@@ -3,6 +3,8 @@
 // kit/grade_match.py) and ffmpeg skip with a note when those are missing.
 // - cropFor: the zoom is the target face height over yours, the eye line and centre land on the target, the zoom is
 //   held at the source's limit, a little extra zoom is allowed to reach the eye line, the face box stays inside
+// - a take already as close as the target keeps zoom 1 (no eye line zoom, no shift, no punch by shot size, no camera
+//   move); the top of the head and the chin stay in frame, and the zoom comes down when they would not
 // - a landscape take (1920x1080 into 9:16) may zoom to 2.2, a 1080x1920 one to 3
 // - steady: a locked-off take's small measure noise is taken out, a real move is kept
 // - the Reel.md shot keys "face" and "lab" round trip, and reach the recipe's shot settings
@@ -52,6 +54,64 @@ t('cropFor: a little extra zoom to reach the eye line, and the face box stays in
   const big = RF.cropFor({ faceH: 0.3, eyeY: 0.5, cx: 0.5, y0: 0.35, y1: 0.68, x0: 0.25, x1: 0.75 }, { faceH: 0.8, eyeY: 0.1, cx: 0.5 }, { maxZoom: 3 });
   const y0 = 0.35 * big.zoom - (big.zoom - 1) * big.punchY, y1 = 0.68 * big.zoom - (big.zoom - 1) * big.punchY, x0 = 0.25 * big.zoom - (big.zoom - 1) * big.punchX, x1 = 0.75 * big.zoom - (big.zoom - 1) * big.punchX;
   assert.ok(y0 >= RF.MARGIN - 0.002 && y1 <= 1 - RF.MARGIN + 0.002 && x0 >= RF.MARGIN - 0.002 && x1 <= 1 - RF.MARGIN + 0.002, `face box inside: ${[x0, y0, x1, y1].map(v => v.toFixed(3))}`);
+});
+
+t('cropFor: a take already closer than the target keeps zoom 1: no eye line zoom, no shift', () => {
+  // a selfie close-up (face 0.213 of the frame, eyes at 0.455) against a look that wants 0.162 at 0.323
+  const ours = { faceH: 0.213, eyeY: 0.455, cx: 0.567, y0: 0.37, y1: 0.583, x0: 0.44, x1: 0.69 }, target = { faceH: 0.162, eyeY: 0.323, cx: 0.5 };
+  const c = RF.cropFor(ours, target, { maxZoom: 3 });
+  assert.deepStrictEqual([c.zoom, c.punchX, c.punchY, c.closer], [1, 0.5, 0.5, true]);
+  assert.deepStrictEqual(c.got, { faceH: 0.213, eyeY: 0.455, cx: 0.567 }, 'the framing is the take\'s own');
+  // the same face height as the target, eyes lower than the target: still no zoom to lift them
+  assert.strictEqual(RF.cropFor({ faceH: 0.18, eyeY: 0.5, cx: 0.5 }, { faceH: 0.18, eyeY: 0.3, cx: 0.5 }, { maxZoom: 3 }).zoom, 1);
+  // you lean back for a moment (0.154 here) in a take that is closer on the whole: not pushed in either
+  const lean = { faceH: 0.154, eyeY: 0.478, cx: 0.55, y0: 0.41, y1: 0.564 };
+  assert.ok(RF.cropFor(lean, { faceH: 0.182, eyeY: 0.323, cx: 0.5 }, { maxZoom: 3 }).zoom > 1.15, 'on its own this moment would be zoomed');
+  const held = RF.cropFor(lean, { faceH: 0.182, eyeY: 0.323, cx: 0.5 }, { maxZoom: 3, take: { faceH: 0.213, eyeY: 0.455, cx: 0.567 } });
+  assert.deepStrictEqual([held.zoom, held.closer], [1, true]);
+  // on the segments: the shot size punch (1.16 here) does not survive on a close take, with or without a face found
+  const segs = [{ in: 0, out: 2, zoom: 1.16 }, { in: 2, out: 4, zoom: 1.3 }], take = { faceH: 0.213, eyeY: 0.455, cx: 0.567 };
+  const r = RF.applyToSegs({ segs, shotStart: [0, 1], targets: [target, target], faces: [ours, null], takes: [take, take], maxZoom: 3 });
+  assert.deepStrictEqual(segs.map(x => [x.zoom, x.closer]), [[1, true], [1, true]]); assert.strictEqual(r.shots[0].closer, true);
+  assert.ok(r.lines.some(l => /already as close as the target/.test(l)), r.lines.join('|'));
+});
+
+t('cropFor headroom: the top of the head and the chin stay in frame; the zoom comes down when they would not', () => {
+  const inFrame = (ours, c) => { const h = RF.headOf(ours); const top = h.crown * c.zoom - (c.zoom - 1) * c.punchY, chin = h.chin * c.zoom - (c.zoom - 1) * c.punchY; return [top, chin]; };
+  // a wide take, the face low in the frame: zoomed to the target, the crown (half a face above the face box) kept in
+  const wide = { faceH: 0.1, eyeY: 0.3, cx: 0.5, y0: 0.26, y1: 0.36, x0: 0.44, x1: 0.56 };
+  const c = RF.cropFor(wide, { faceH: 0.22, eyeY: 0.12, cx: 0.5 }, { maxZoom: 3 });
+  near(c.zoom, 2.2, 0.001, 'the face height is matched'); assert.ok(!c.headroom);
+  { const [top, chin] = inFrame(wide, c); assert.ok(top >= RF.HEAD_MARGIN - 0.002 && chin <= 1 - RF.MARGIN + 0.002, `crown ${top}, chin ${chin}`); near(c.headTop, top, 0.002); }
+  assert.ok(c.got.eyeY > 0.12, 'the eye line gives way to the headroom: ' + c.got.eyeY);
+  // a big head: crown to chin is 0.45 of the frame, so 2.5x cannot hold it. The zoom is lowered to what does (0.95 / 0.45)
+  const big = { faceH: 0.3, eyeY: 0.33, cx: 0.5, y0: 0.2, y1: 0.5, x0: 0.4, x1: 0.6 };
+  const d = RF.cropFor(big, { faceH: 0.75, eyeY: 0.4, cx: 0.5 }, { maxZoom: 3 });
+  near(d.zoom, 0.95 / 0.45, 0.002, 'lowered'); assert.strictEqual(d.headroom, true);
+  { const [top, chin] = inFrame(big, d); assert.ok(top >= RF.HEAD_MARGIN - 0.002 && chin <= 1 - RF.MARGIN + 0.002, `crown ${top}, chin ${chin}`); }
+  // the head already touches the top of your take: no zoom at all, however small the face is against the target
+  const tight = { faceH: 0.12, eyeY: 0.1, cx: 0.5, y0: 0.05, y1: 0.17, x0: 0.42, x1: 0.58 };
+  const e = RF.cropFor(tight, { faceH: 0.2, eyeY: 0.3, cx: 0.5 }, { maxZoom: 3 });
+  assert.deepStrictEqual([e.zoom, e.headroom], [1, true]);
+  const r = RF.applyToSegs({ segs: [{ in: 0, out: 2 }], shotStart: [0], targets: [{ faceH: 0.75, eyeY: 0.4, cx: 0.5 }], faces: [big], maxZoom: 3 });
+  assert.ok(r.shots[0].headroom && r.lines.some(l => /top of your head stays in frame/.test(l)), r.lines.join('|'));
+});
+
+t('capMoves: no camera move on a take already as close as the target; a move is shortened where it would crop the head', () => {
+  const segs = [
+    { zoom: 1, punchY: 0.5, reframed: true, closer: true, push: 0.07, head: [0.26, 0.58] },
+    { zoom: 1, punchY: 0.5, reframed: true, closer: true, bigPunch: true, head: [0.26, 0.58] },
+    { zoom: 1.5, punchY: 0.6, reframed: true, push: 0.07, head: [0.22, 0.55] },   // crown at 0.03 after the crop: room for 2% more
+    { zoom: 1.5, punchY: 0.6, reframed: true, bigPunch: true, head: [0.22, 0.55] },
+    { zoom: 1.2, punchY: 0.5, reframed: true, push: -0.07, bigPunch: false, head: [0.3, 0.6] }, // plenty of room: kept
+    { zoom: 1.12, push: 0.07 },                                                   // not reframed: not ours to change
+  ];
+  const lines = RF.capMoves(segs, { big: 0.12 });
+  assert.ok(segs[0].push === undefined && segs[1].bigPunch === undefined, 'closer: no push in');
+  assert.ok(segs[2].push > 0.01 && segs[2].push < 0.03, 'shortened: ' + segs[2].push); assert.strictEqual(segs[3].bigPunch, undefined);
+  { const z = 1.5 * (1 + segs[2].push); assert.ok(0.22 * z - (z - 1) * 0.6 >= RF.HEAD_MARGIN - 1e-3, 'the crown is in at the end of the move'); }
+  assert.strictEqual(segs[4].push, -0.07); assert.strictEqual(segs[5].push, 0.07);
+  assert.ok(lines.some(l => /2 camera moves left out/.test(l)) && lines.some(l => /2 camera moves shortened or left out/.test(l)), lines.join('|'));
 });
 
 t('maxZoom: a 1920x1080 take into 9:16 may zoom to about 2.2, a 1080x1920 take to 3, a 4K one no further', () => {

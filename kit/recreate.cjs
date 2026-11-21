@@ -77,15 +77,16 @@ function sourceSize(files) {
 // { framing (what you get), target, crop, clamped } or null where the old zoom stays, or null when nothing was matched.
 function reframeShots({ segs, shotStart, targets, build, python, sources = [], log = console.log, what = 'the reference' }) {
   if (!targets.some(Boolean)) { log(`reframe: ${what} has no face measured (an older teardown, or the speaker is never on screen); framing by shot size as before`); return null; }
-  const faces = segs.map(() => null), files = [...new Set(segs.map(s => s.file))];
+  const faces = segs.map(() => null), takes = segs.map(() => null), files = [...new Set(segs.map(s => s.file))];
   for (const file of files) {
     const idx = segs.map((s, i) => (s.file === file ? i : -1)).filter(i => i >= 0);
     const got = RF.measure(python, path.resolve(build, file), idx.map(i => [segs[i].in, segs[i].out]), { samples: 5 });
-    RF.steady(got).forEach((f, n) => { faces[idx[n]] = f; });
+    const mid = RF.medianFace(got); // the take's own framing: a close take is not pushed in where you lean back
+    RF.steady(got).forEach((f, n) => { faces[idx[n]] = f; takes[idx[n]] = mid; });
   }
   if (!faces.some(Boolean)) { log('reframe: we found no face in your take (or Python with opencv is missing); framing by shot size as before'); return null; }
   const size = sourceSize([...sources, ...files.map(f => path.resolve(build, f))]), zMax = size ? RF.maxZoom(size.w, size.h) : 2.2;
-  const res = RF.applyToSegs({ segs, shotStart, targets, faces, maxZoom: zMax, fallback: RF.medianFace(targets) });
+  const res = RF.applyToSegs({ segs, shotStart, targets, faces, takes, maxZoom: zMax, fallback: RF.medianFace(targets) });
   const done = res.shots.filter(Boolean);
   if (!done.length) return null;
   const avg = k => done.reduce((a, x) => a + Math.abs(x.framing[k] - x.target[k]), 0) / done.length;
@@ -102,7 +103,7 @@ function matchShots({ recipe, segs, rc, build, python, sources = [], reframe = t
   const shots = recipe ? RM.shotSettings(recipe) : [], out = { framing: null, grade: null };
   if (reframe) {
     const fr = reframeShots({ segs, shotStart: rc.shotStart, targets: faceTargets || rc.shotOf.map(k => (shots[k] || {}).face || null), build, python, sources, log, what });
-    if (fr) { out.framing = fr; fr.forEach((f, j) => { if (!f || !rc.plan[j]) return; rc.zoom[j] = f.crop.zoom; Object.assign(rc.plan[j], { zoom: f.crop.zoom, face: f.framing, faceTarget: f.target, crop: f.crop, ...(f.clamped ? { clamped: true } : {}) }); }); }
+    if (fr) { out.framing = fr; fr.forEach((f, j) => { if (!f || !rc.plan[j]) return; rc.zoom[j] = f.crop.zoom; Object.assign(rc.plan[j], { zoom: f.crop.zoom, face: f.framing, faceTarget: f.target, crop: f.crop, ...(f.headTop != null ? { headTop: f.headTop } : {}), ...(f.clamped ? { clamped: true } : {}), ...(f.closer ? { closer: true } : {}), ...(f.headroom ? { headroom: true } : {}) }); }); }
   } else log('reframe: off; framing by shot size');
   if (grade) {
     // a cutaway's colour is not the speaker's grade
@@ -161,12 +162,12 @@ function writeAccent(build, accent) {
 
 // build/plan.json: what a recipe draft took from the recipe, on your edit's clock. shots is the re-cut plan (the same
 // list as cut.json refShots; empty without --recut), scale is 1 when nothing was scaled.
-function planOf({ recipe, scale = null, rc = null, cut, shakes = [], sounds = [], flips = [], theme = null, accent = null, mode = null, look = null }) {
+function planOf({ recipe, scale = null, rc = null, cut, shakes = [], sounds = [], flips = [], theme = null, accent = null, mode = null, look = null, goal = null }) {
   const segs = (cut && cut.segs) || [], moveName = v => Object.keys(SPL.MOVES).find(m => SPL.MOVES[m] === v) || null;
   const at = segs.map((s, i) => r3(startOf(segs, i)));
   return {
     version: PLAN_VERSION,
-    mode: mode || (rc ? 'recreate' : 'recipe'), ...(look ? { look } : {}),
+    mode: mode || (rc ? 'recreate' : 'recipe'), ...(look ? { look } : {}), ...(goal ? { goal } : {}),
     recipe: recipe.file || null,
     scale: rc && scale ? scale.k : 1,
     shots: rc ? rc.plan : [],
