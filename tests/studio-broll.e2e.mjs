@@ -92,7 +92,7 @@ try {
 
   await t('before a draft the step says where the beats come from', async () => {
     await open(pg, '#step=broll');
-    await pg.waitForSelector('#broll-empty'); assert.ok(/from a draft/.test(await pg.textContent('#broll-empty')));
+    await pg.waitForSelector('#broll-empty'); assert.ok(/draft|footage/.test(await pg.textContent('#broll-empty')));
     assert.strictEqual(await pg.textContent('#stepper button[data-step="broll"] .sl'), 'B-roll');
   });
   await t('the lane: three beats after the draft; upload onto beat 2; placements and timing; clear', async () => {

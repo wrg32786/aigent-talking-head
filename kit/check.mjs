@@ -383,6 +383,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-looks-teardowns.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { ltderrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Studio looks you can use, teardowns that stand alone (tests/studio-looks-teardowns.test.mjs: a teardown with no video name in its own holding folder, the open video left as it was, a look under the name you typed, Use in this video with Undo, Use for a new video)', errs: ltderrs, warns: [] });
+    const oserrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-one-start.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+    catch (e) { oserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+    results.push({ label: 'Studio one start screen and steps in order (tests/studio-one-start.test.mjs: old start links land on Start, the repo on Start, a look already chosen, a date name becomes the repo or the point, a draft on its own for B-roll, a check only after a visit, Edit this reel lands on Picture)', errs: oserrs, warns: [] });
     const layererrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-teardown-layers.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { layererrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

@@ -6,6 +6,8 @@ import { upload } from './upload.js';
 import { Player, clock } from './Player.jsx';
 import { Toggle, Hint } from './ui.jsx';
 import { StartMode } from './RecreateStart.jsx';
+import { PointField } from './Cut.jsx';
+import { RepoLinks } from './Builder/steps/Content.jsx';
 
 // prepare: an optional async step before the upload that returns the state to upload into (the builder names an
 // unnamed video there); null stops the upload
@@ -55,24 +57,45 @@ export function FootageLink({ s, apply, prepare }) {
   </div>;
 }
 
+// "What is this video about?": you talking, or a GitHub repo (its link box right here: the same plan the builder's
+// Content step saves, POST /api/video-plan { content }), then the point of the video in one line
+function About({ s, apply }) {
+  const c = (s.videoPlan && s.videoPlan.content) || {}, on = !!c.repoFeature; // read from the plan, so a template that turns repo mode on shows here too
+  const save = content => api('/api/video-plan', { content }).then(apply).catch(() => {});
+  const pick = v => { if (v === on) return; save(v ? { repoFeature: true, repos: c.repos || [] } : { repoFeature: false }); };
+  const card = (id, v, icon, label, line) => <button type="button" role="radio" id={id} className="mode-card glass-card" aria-checked={on === v ? 'true' : 'false'} onClick={() => pick(v)}>
+    <Icon n={icon} /><span className="mc-t"><b>{label}</b><span className="fine">{line}</span></span><span className="mc-on" aria-hidden="true"><Icon n="check" /></span></button>;
+  return <div className="start-mode" id="start-about">
+    <h3 className="lbl" id="start-about-h">What is this video about?</h3>
+    <div className="mode-cards" role="radiogroup" aria-labelledby="start-about-h">
+      {card('about-talk', false, 'film', 'Me talking', 'A regular video, just you')}
+      {card('about-repo', true, 'link', 'A GitHub repo', 'We show the repo in a card above you while you talk')}
+    </div>
+    {on && <RepoLinks repos={c.repos || []} keep={repos => save({ repoFeature: true, repos })} />}
+    <PointField s={s} apply={apply} id="point-start" compact />
+  </div>;
+}
+
 export function Footage({ V, s, apply, patch, go, hidden, looks, openRecording }) {
+  // a clip needs a video to go in: a video with no name yet is started here, named by today's date (and renamed from
+  // the repo or the point line once there is one). Returns the state to upload into, or null
+  const named = async () => { if (s.job) return s; try { const v = apply(await api('/api/videos/new', { name: '', keepLook: true })); return v && v.state; } catch { return null; } };
   const [playing, setPlaying] = useState(null), drag = useRef(null), [over, setOver] = useState(null);
   // reorder in place: drag a clip onto another, or the arrow buttons; the draft uses this order
   const move = (f, to) => api('/api/footage/move', { path: f, to }).then(apply).catch(() => {});
   const secs = Object.fromEntries(((V.cut && V.cut.footage) || []).map(x => [x.path, x.seconds]));
   const showing = playing && s.footage.includes(playing) ? playing : null;
   return <section className="step" id="s-footage" data-step="start" aria-labelledby="h-footage" hidden={hidden}>
-    <header className="sh"><h2 id="h-footage">Start</h2><p className="sub">Add your footage or use a recording. Then say if a video you like should guide the edit.</p></header>
+    <header className="sh"><h2 id="h-footage">Start</h2><p className="sub">Add your footage, say what the video is about, then pick how it should look.</p></header>
     <div className={'sources' + (s.footage.length || s.clips ? ' compact' : '')}>
-        <Dropzone id="drop-footage" inputId="file-footage" kind="footage" s={s} apply={apply} big multiple accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" label="Add footage: drop video files or press Enter to choose">
+        <Dropzone id="drop-footage" inputId="file-footage" kind="footage" s={s} apply={apply} prepare={named} big multiple accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" label="Add footage: drop video files or press Enter to choose">
           <Icon n="upload" className="di" /><strong>Drop video here</strong><span>or click to choose</span>
         </Dropzone>
         <button type="button" className="drop big recsrc" id="use-recording" onClick={openRecording}>
           <Icon n="camera" className="di" /><strong>Use a recording</strong><span>Film one now or pick a take you made</span>
         </button>
       </div>
-    <FootageLink s={s} apply={apply} />
-    <a className="build-cta glass-card" id="build-open" href="#build=start"><strong>Build it one choice at a time</strong><span className="fine">Pace first, then words, shots and sound. Your picks carry over here.</span></a>
+    <FootageLink s={s} apply={apply} prepare={named} />
     {showing && <Player apply={apply} path={showing} tx={(s.tx || {})[showing]} onClose={() => setPlaying(null)} />}
     <ul id="footage" className="clips">
       {s.clips && <li className="note">Using the clips folder {s.clips}</li>}
@@ -97,6 +120,8 @@ export function Footage({ V, s, apply, patch, go, hidden, looks, openRecording }
     {s.footage.length > 0 && !s.clips && <div className="as-is"><Toggle id="as-is" label="My clips are already trimmed" description="Use each file as it is, in this order." checked={!!s.asIs} onChange={v => api('/api/state', { asIs: v }).then(apply).catch(() => {})} /></div>}
     {((V.highlights && V.highlights.offer) || s.footage.some(f => (secs[f] || 0) >= 180)) && <button type="button" className="rs-open glass-card" id="hl-open" onClick={() => go('highlights', true)}>
       <Icon n="spark" /><span className="rs-t"><b>Find highlights</b><span className="fine">Pick the best moments from a long talk as your take</span></span><Icon n="right" className="rs-go" /></button>}
+    <About s={s} apply={apply} />
     <StartMode s={s} apply={apply} patch={patch} go={go} looks={looks} />
+    <a className="build-cta glass-card" id="build-open" href="#build=pace"><strong>Fine-tune one choice at a time</strong><span className="fine">Optional. Pace first, then words, shots and sound. Your picks carry over here.</span></a>
   </section>;
 }

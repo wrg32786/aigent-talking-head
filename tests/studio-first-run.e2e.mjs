@@ -56,8 +56,8 @@ try {
   });
 
   await t('Build my own, then Next through every step with the choices as they come', async () => {
-    await pg.goto('about:blank'); await pg.goto(url + '/#build=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#build-own');
-    await pg.click('#build-own'); await pg.waitForSelector('main[data-build="pace"]');
+    await pg.goto('about:blank'); await pg.goto(url + '/#build=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#build-open');
+    await pg.click('#build-open'); await pg.waitForSelector('main[data-build="pace"]');
     await shot(pg, 'first-run-pacing.png');
     const seen = [];
     for (let k = 0; k < 40; k++) {

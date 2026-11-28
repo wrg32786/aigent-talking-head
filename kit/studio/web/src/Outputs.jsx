@@ -37,7 +37,7 @@ export function Outputs({ V, s, apply, go, open, setOpen }) {
     api('/api/outputs?all=' + (scope === 'all' ? 1 : 0)).then(j => live && setLib(j)).catch(e => live && setErr(e.message));
     return () => { live = false; }; }, [open, scope, (V.outputs || []).length, s.job]);
   const close = () => setOpen(false);
-  const reopen = v => api('/api/reopen', { reel: v.reel }).then(j => { apply(j); close(); go('review', true); toast(`v${v.v} is back in the editor. Render makes the next version.`, true); }).catch(e => setErr(e.message));
+  const reopen = v => api('/api/reopen', { reel: v.reel }).then(j => { apply(j); close(); go('picture', true); toast(`v${v.v} is back in the editor. Change the look here on Picture, or any other step, then Render makes the next version.`, true); }).catch(e => setErr(e.message));
   const compare = v => setCmp(c => c.includes(v.v) ? c.filter(x => x !== v.v) : [...c, v.v].slice(-2));
   const openJob = job => api('/api/videos/open', { job }).then(j => { apply(j); close(); go('review', true); toast(`Opened ${job}`, true); }).catch(e => setErr(e.message));
   const vs = lib ? lib.versions : [], pair = cmp.map(n => vs.find(v => v.v === n)).filter(Boolean);
