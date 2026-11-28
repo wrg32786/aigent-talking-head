@@ -310,7 +310,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.export !== undefined) { if (p.export && !cat.exports.includes(p.export)) errs.push(`export: ${cat.exports.join(', ')}`); else if (SZ.EXTRA.includes(p.export)) { s.sizes = SZ.sizesOf({ sizes: s.sizes, export: p.export }); log.push(`sizes 9:16, ${s.sizes.join(', ')}`); } else { s.export = p.export || null; log.push(`export ${s.export}`); } }
   // sizes: the versions a render makes beside the 9:16 reel (kit/studio/sizes.mjs)
   if (p.sizes !== undefined) { const z = SZ.norm(p.sizes); if (z.bad.length) errs.push(`sizes: 9:16 (always made), 4:5 or 1:1 (not ${z.bad.join(', ')})`); else { s.sizes = z.sizes; log.push(`sizes 9:16${z.sizes.map(x => ', ' + SZ.SIZES.find(y => y.id === x).size).join('')}`); } }
-  if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; log.push(`reference mode ${p.reference.mode}`);
+  if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Off" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
     // Recreate or Influence sets the Look from the reference; Off takes it back out (your own picks stay)
     if (was !== s.reference.mode || (s.reference.mode !== 'off' && s.reference.extracted && !s.reference.auto)) { const a = setReferenceLook(s, cat); if (a) log.push(`set the look from the reference (${a.n} change${a.n === 1 ? '' : 's'})`); else if (was !== 'off' && s.reference.mode === 'off') log.push('back to your own look'); } } }
   if (p.reference && p.reference.parts !== undefined) {
@@ -875,6 +875,7 @@ export function autoName(s) {
   const base = nameFrom(s), old = s.job;
   // shortcut: once the words of a take are read (the Cut step) the name stays, the transcript cache is kept by path; move the cache too if late renames matter
   if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || existsSync(join(ROOT, 'jobs', old)) || videoBusy(s)) return null;
+  if (s.reference && (s.reference.file || s.reference.out)) return null; // its breakdown folder carries the video's name (teardown/studio-<video>) and does not move
   const job = freeName(base), from = join(ROOT, 'inbox', 'studio', old);
   try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); } catch { return null; }
   const next = JSON.parse(JSON.stringify(s).split(`inbox/studio/${old}/`).join(`inbox/studio/${job}/`));
@@ -900,11 +901,11 @@ export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy
     if (!job || !JOB_RE.test(job)) fail('name: use letters, numbers and dashes', 400);
     if (job === s.job || taken(job)) fail(`"${job}" is already a video. Open it from the list, or pick another name.`, 409);
   }
-  const from = s.job;
+  const from = s.job, point = !from && open == null ? s.point : ''; // typed on Start before any video: it is this video's
   if (from) saveVideo(s);
   let note, restored;
   if (open !== undefined && open !== null) { restored = openSession(s, job).restored; note = `Opened ${job}${restored ? '' : ' (its footage and reels; it had no saved session)'}`; }
-  else { freshSession(s, { job, keepLook: keepLook !== false }); note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ''}`; }
+  else { freshSession(s, { job, keepLook: keepLook !== false }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ''}`; }
   if (from) note += `. ${from} is saved: More, Open a past video brings it back.`;
   s.videoSeq = (s.videoSeq || 0) + 1;
   applyPatch(s, { reply: note, kind: 'action', from: 'studio' });

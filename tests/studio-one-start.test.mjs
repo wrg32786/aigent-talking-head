@@ -56,10 +56,16 @@ try {
     assert.ok(existsSync(join(inbox(job), 'take.mp4'))); assert.ok(!existsSync(inbox(old)));
     assert.strictEqual(C.load().job, job); assert.ok(C.savedVideo(job)); assert.strictEqual(C.savedVideo(old), null);
     s.point = 'another point'; C.save(s); assert.strictEqual(s.job, job, 'a name that is not a date stays');
-    for (const lock of [{ drafted: { key: 'k' } }, { cut: { candidates: [] } }, { tx: { a: { status: 'ready' } } }, { task: { status: 'running', kind: 'draft' } }, { point: '' }]) {
+    for (const lock of [{ drafted: { key: 'k' } }, { cut: { candidates: [] } }, { tx: { a: { status: 'ready' } } }, { task: { status: 'running', kind: 'draft' } }, { point: '' }, { reference: { file: 'teardown-in/studio/x/ref.mp4' } }, { reference: { out: 'teardown/studio-x' } }]) {
       const z = { ...C.defaultState(), job: AUTO, point: 'name me', ...lock }; assert.strictEqual(C.autoName(z), null, JSON.stringify(lock)); assert.strictEqual(z.job, AUTO);
     }
     const typed = { ...C.defaultState(), job: 'my-reel', point: 'name me' }; assert.strictEqual(C.autoName(typed), null, 'a name you typed is yours');
+  });
+  t('a point typed before the first clip is kept by the video that clip starts, and names it; the next new video starts clean', () => {
+    const s = C.defaultState(); s.point = `first point ${process.pid}`;
+    const r = C.switchVideo(s, { name: '' }); made.push(inbox(r.job), join(ROOT, 'jobs', r.job));
+    assert.strictEqual(s.point, `first point ${process.pid}`); assert.strictEqual(r.job, `first-point-${process.pid}`); assert.strictEqual(s.job, r.job); assert.match(r.note, new RegExp(r.job));
+    const r2 = C.switchVideo(s, { name: '' }); assert.ok(!s.point, 'a point belongs to its video'); assert.match(r2.job, /^video-/);
   });
   t('the template Start shows as chosen is forgotten when you pick another look', () => {
     for (const p of [{ styleLook: null }, { pack: null }, { videoPlan: null }, { reference: { mode: 'look' } }]) { const s = C.defaultState(); s.startTemplate = { name: 'x', label: 'X' }; C.applyPatch(s, p); assert.strictEqual(s.startTemplate, undefined, JSON.stringify(p)); }
@@ -69,7 +75,7 @@ try {
     const foot = src('Footage.jsx'), mode = src('RecreateStart.jsx'), build = src('Builder/Builder.jsx'), broll = src('BRoll.jsx');
     assert.ok(!existsSync(join(ROOT, 'kit', 'studio', 'web', 'src', 'Builder', 'Start.jsx')) && !/Start\.jsx/.test(build), 'the builder has no start screen of its own');
     assert.match(foot, /What is this video about\?/); assert.match(foot, /A GitHub repo/); assert.match(foot, /<RepoLinks/); assert.match(foot, /\/api\/video-plan', \{ content \}/);
-    assert.match(foot, /href="#build=pace"><strong>Fine-tune one choice at a time/);
+    assert.match(foot, /href="#build=pace".*<strong>Fine-tune one choice at a time/);
     assert.ok(foot.indexOf('<About') < foot.indexOf('<StartMode') && foot.indexOf('id="drop-footage"') < foot.indexOf('<About'), 'footage, then what it is about, then the look');
     assert.match(mode, /id="start-chosen"/); assert.ok(mode.indexOf('id="saved-looks"') < mode.indexOf('id="start-starters"') && mode.indexOf('id="start-starters"') < mode.indexOf('id="start-mode"'), 'saved looks, then starters, then a reference');
     assert.match(src('Teardowns.jsx'), /fresh \? '#step=start'/);
@@ -77,6 +83,7 @@ try {
     assert.ok(!/Go to Review/.test(broll)); assert.match(broll, /data-state="drafting"/); assert.match(broll, /id="broll-draft"/);
     for (const f of ['Render.jsx', 'Outputs.jsx']) assert.match(src(f), /\/api\/reopen[^\n]*go\('picture', true\)/, f);
     assert.ok(!/—/.test(foot + mode + broll), 'no em dashes in the page copy');
+    assert.match(mode, /<UseRefLook[^>]*id="start-use-look"/, 'the one Use this look button'); assert.ok(!/idp/.test(src('Recording.jsx')) && !/filter\(x => !x\.look\)/.test(mode + src('Teardowns.jsx')), 'saved looks are filtered once, in useTemplates');
   });
   console.log(`\n${n} passed`);
 } finally {

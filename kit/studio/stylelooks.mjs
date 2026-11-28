@@ -24,12 +24,15 @@ export const exists = name => typeof name === 'string' && SL.exists(name);
 export const jobLookName = job => SL.slug('look-' + job);
 const fail = (msg, code = 400) => Object.assign(new Error(msg), { code });
 
+// older Copy the look drafts were not marked internal: the per-video look of the video its teardown names
+// (studio-<video> or studio-<video>-r<n>). A look you named yourself (Look 1) never matches
+const legacyDraft = (name, l) => { const m = /^studio-(.+)$/.exec(String((l.from && l.from.teardown) || '')); return !!m && [m[1], m[1].replace(/-r\d+$/, '')].some(v => name === jobLookName(v)); };
 // the saved looks, read again only when a look file changed
 let cache = { sig: null, looks: [] };
 export function list() {
   let sig = '';
   try { const d = SL.dirOf(); sig = d + '|' + readdirSync(d).sort().map(n => { try { return n + ':' + statSync(SL.fileOf(n)).mtimeMs; } catch { return ''; } }).join(','); } catch {}
-  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list().filter(x => { const l = SL.load(x.name); return !(l && (l.internal || (!l.label && /^look-/.test(x.name) && /^studio-/.test(String((l.from && l.from.teardown) || ''))))); /* older Copy the look drafts were not marked internal */ }) : []; } catch {} cache = { sig, looks }; }
+  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list().filter(x => { const l = SL.load(x.name); return !(l && (l.internal || (!l.label && legacyDraft(x.name, l)))); }) : []; } catch {} cache = { sig, looks }; }
   return cache.looks;
 }
 
@@ -53,7 +56,8 @@ export function plan(s, root) {
 // the look name Your edit shows (null when the next draft uses none)
 export function inUse(s, root) { const p = plan(s, root); return p && p.kind !== 'missing' ? p.name : null; }
 // the one name a look has on the page: the name you typed. For the reference's own look, the reference's name
-export const labelOf = name => { let l = null; try { l = saved(name); } catch {} return (l && l.label) || String(name || '').replace(/-/g, ' '); };
+const labelFor = (look, name) => (look && look.label) || String(name || '').replace(/-/g, ' ');
+export const labelOf = name => { let l = null; try { l = saved(name); } catch {} return labelFor(l, name); };
 export const refLabel = s => refTitle(s.reference) || 'your reference';
 export function inUseLabel(s, root) { const p = plan(s, root); return !p || p.kind === 'missing' ? null : p.kind === 'reference' ? refLabel(s) : labelOf(p.name); }
 
@@ -102,7 +106,7 @@ export function listView() {
     const thumb = TPL.thumbOf(x.name), from = (look && look.from && look.from.title) || (/^studio-|^ref-\d+\./.test(x.from || '') ? null : x.from);
     return {
       ...x, from,
-      label: (look && look.label) || x.name.replace(/-/g, ' '),
+      label: labelFor(look, x.name),
       thumb: thumb && existsSync(thumb) ? `/api/templates/preview/${x.name}` : null,
       mix: look ? MIX.mixSummary(look) : null,
       sample: { status: sample.status, url: sample.url || null },
