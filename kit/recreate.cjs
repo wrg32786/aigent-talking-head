@@ -127,6 +127,24 @@ function reframeShots({ segs, shotStart, targets, build, python, sources = [], l
   return res.shots;
 }
 
+// No reference and no Look: frame a small, far-off subject (kit/reframe.cjs subjectCrop). Your face is measured per
+// file (kit/framing.py) and every segment of that file gets the same crop. Returns how many segments were set.
+// shortcut: one crop per file from its middle face, so someone who walks around the frame is not followed
+function frameSubject({ segs, build, python, sources = [], log = console.log }) {
+  const files = [...new Set(segs.map(s => s.file))];
+  const size = sourceSize([...sources, ...files.map(f => path.resolve(build, f))]), zMax = size ? RF.maxZoom(size.w, size.h) : 2.2;
+  let n = 0;
+  for (const file of files) {
+    const mine = segs.filter(s => s.file === file);
+    const c = RF.subjectCrop(RF.medianFace(RF.measure(python, path.resolve(build, file), mine.map(s => [s.in, s.out]))), zMax);
+    if (!c) continue;
+    for (const s of mine) Object.assign(s, { zoom: c.zoom, punchX: c.punchX, punchY: c.punchY, head: c.head, reframed: true });
+    n += mine.length;
+    log(`framing: you sit small in ${file}, so we moved in ${c.zoom}x on your face, with headroom (keep it as filmed with --no-reframe)`);
+  }
+  return n;
+}
+
 // Each re-cut shot reframed to a face target and graded to a colour target. Recreate: the targets are the reference
 // shot's own (its Reel.md "face" and "lab"). Copy the look: pass faceTargets and labTargets (one per shot in rc) from
 // the look. Adds face, faceTarget, crop and grade to the plan entries (rc.plan). Returns { framing, grade } for the
@@ -227,4 +245,4 @@ function shotsOf(build, cut) {
   return cut && Array.isArray(cut.refShots) ? cut.refShots : [];
 }
 
-module.exports = { setMove, resizeMoves, motionLine, quietFn, reframeShots, matchShots, sourceSize, scaleOf, lengthOf, recut, applyShotPlan, refSounds, refShakes, addShakes, scaleGraphics, titleSlots, accentFor, writeAccent, planOf, writePlan, dropPlan, readPlan, shotsOf, PLAN_FILE, PLAN_VERSION };
+module.exports = { setMove, resizeMoves, motionLine, quietFn, reframeShots, frameSubject, matchShots, sourceSize, scaleOf, lengthOf, recut, applyShotPlan, refSounds, refShakes, addShakes, scaleGraphics, titleSlots, accentFor, writeAccent, planOf, writePlan, dropPlan, readPlan, shotsOf, PLAN_FILE, PLAN_VERSION };

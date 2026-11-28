@@ -26,6 +26,21 @@ const skip = name => { skipped++; console.log('skip ' + name + ' (needs Python w
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b} (tolerance ${tol})`);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reframe-grade-'));
 
+t('no reference: a small, far-off face is framed with headroom, a closer take stays as filmed', () => {
+  // scenario F of the v1.32.0 retest: seated in the bottom third, the face 4% of the frame height
+  const c = RF.subjectCrop({ faceH: 0.04, eyeY: 0.64, cx: 0.52 }, 3);
+  assert.ok(c && c.zoom === 3, 'held at what the source holds: ' + JSON.stringify(c));
+  near(c.got.faceH, 0.12, 0.001); assert.ok(c.got.eyeY > 0.2 && c.got.eyeY < 0.46, 'the eye line sits in the upper part: ' + c.got.eyeY);
+  assert.ok(c.headTop >= RF.HEADROOM - 1e-6, 'the top of the head stays in the frame: ' + c.headTop);
+  near(c.got.cx, 0.5, 0.03, 'centred on the face');
+  const b = RF.subjectCrop({ faceH: 0.075, eyeY: 0.45, cx: 0.5 }, 3); near(b.got.faceH, RF.SUBJECT.faceH, 0.03);
+  for (const f of [{ faceH: 0.1, eyeY: 0.6, cx: 0.3 }, { faceH: 0.22, eyeY: 0.4, cx: 0.5 }, null]) assert.strictEqual(RF.subjectCrop(f, 3), null);
+  assert.strictEqual(RF.subjectCrop({ faceH: 0.04, eyeY: 0.64, cx: 0.5 }, 1), null, 'a source with no room to zoom is left alone');
+  // no Python (or no face): nothing is touched
+  const segs = [{ file: 'none.mp4', in: 0, out: 2 }];
+  assert.strictEqual(RC.frameSubject({ segs, build: dir, python: path.join(dir, 'no-python'), log: () => {} }), 0); assert.deepStrictEqual(segs, [{ file: 'none.mp4', in: 0, out: 2 }]);
+  assert.ok(/if \(!recipe && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')), 'only with no reference and no Look');
+});
 t('beat sync: a reframed shot\'s zoom is its framing, never a punch to delay (it would open on the raw framing and snap in)', () => {
   const B = require('../kit/beats.cjs'), grid = { beats: [0.5, 2.06, 4.05], downbeats: [], tempo_bpm: 120 };
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 2, out: 4, zoom: 1.8, reframed: true, punchDelay: 0.06 }, { file: 'a.mp4', in: 4, out: 6, zoom: 1.2 }] };

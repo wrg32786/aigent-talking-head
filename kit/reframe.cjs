@@ -191,6 +191,15 @@ function capMoves(segs, { big = 0.12 } = {}) {
   return lines;
 }
 
+// No reference and no Look: a take where you sit small in the frame (a face under SMALL of the frame height) is
+// brought in to a medium shot with headroom, one steady crop for the whole file. Any closer take stays as filmed.
+const SUBJECT = { faceH: 0.15, eyeY: 0.36, cx: 0.5 }, SMALL = 0.1;
+function subjectCrop(face, zMax) {
+  if (!face || !(face.faceH > 0) || face.faceH >= SMALL) return null;
+  const c = cropFor(face, SUBJECT, { maxZoom: zMax });
+  return c && c.zoom > 1.0001 ? c : null;
+}
+
 // the middle face of a list of targets (per value), for shots with none of their own
 function medianFace(list) {
   const fs = list.filter(Boolean);
@@ -199,4 +208,4 @@ function medianFace(list) {
   return { faceH: med('faceH'), eyeY: med('eyeY'), cx: med('cx') };
 }
 
-module.exports = { cropFor, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };
+module.exports = { cropFor, subjectCrop, SUBJECT, SMALL, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };
