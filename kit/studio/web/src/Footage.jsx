@@ -122,6 +122,6 @@ export function Footage({ V, s, apply, patch, go, hidden, looks, openRecording }
       <Icon n="spark" /><span className="rs-t"><b>Find highlights</b><span className="fine">Pick the best moments from a long talk as your take</span></span><Icon n="right" className="rs-go" /></button>}
     <About s={s} apply={apply} />
     <StartMode s={s} apply={apply} patch={patch} go={go} looks={looks} />
-    <a className="build-cta glass-card" id="build-open" href="#build=pace"><strong>Fine-tune one choice at a time</strong><span className="fine">Optional. Pace first, then words, shots and sound. Your picks carry over here.</span></a>
+    <a className="build-cta glass-card" id="build-open" href="#build=pace" onClick={() => { window.__buildFocus = true; /* the builder opens from Start: its heading takes focus */ }}><strong>Fine-tune one choice at a time</strong><span className="fine">Optional. Pace first, then words, shots and sound. Your picks carry over here.</span></a>
   </section>;
 }

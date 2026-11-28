@@ -19,7 +19,7 @@ const has = c => spawnSync(c, ['-version'], { stdio: 'ignore' }).status === 0;
 let tools = null; const ff = () => tools || (tools = { ffmpeg: has('ffmpeg'), ffprobe: has('ffprobe') });
 
 export function keyOf(rel) {
-  const abs = resolve(ROOT, rel), st = statSync(abs);
+  const abs = resolve(ROOT, rel); let st; try { st = statSync(abs); } catch { st = { size: 'missing', mtimeMs: 0 }; } // a take deleted from disk reads as not cached, so the page still loads
   return createHash('sha1').update(`${abs}|${st.size}|${Math.round(st.mtimeMs)}`).digest('hex').slice(0, 16);
 }
 const cacheFile = (rel, ext) => { mkdirSync(mediaDir(), { recursive: true }); return join(mediaDir(), keyOf(rel) + ext); };

@@ -43,7 +43,7 @@ const behindOf = plan => plan.presenter.some(x => x.id === 'behind-head');
 
 export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }) {
   const [steps, setSteps] = useState(null), [view, setView] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hover, setHover] = useState(null), [saveErr, setSaveErr] = useState(''), [ret, setRet] = useState(null);
-  const ask = useRef(0), head = useRef(null), moved = useRef(false);
+  const ask = useRef(0), head = useRef(null), moved = useRef(!!window.__buildFocus);
   const known = BUILT.includes(page);
   useEffect(() => { api('/api/wizard/steps').then(setSteps).catch(e => setErr(e.message)); }, []);
   // read the plan again whenever the session changes anywhere; an older reply never replaces a newer one
@@ -54,7 +54,7 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
   const viaOpen = useRef(false);
   useEffect(() => { setHover(null); setSaveErr(''); if (!viaOpen.current) setRet(null); viaOpen.current = false; }, [page]);
   // focus the new screen's heading after a move inside the builder, not on first load
-  useEffect(() => { if (!moved.current) return; window.scrollTo({ top: 0 }); const h = head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!view]);
+  useEffect(() => { window.__buildFocus = false; if (!moved.current) return; window.scrollTo({ top: 0 }); const h = head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!view]);
   // keepRet: a Change link from Your notes (its Next comes back there); any other move forgets it
   const open = (p, keepRet = false) => { moved.current = true; viaOpen.current = true; if (!keepRet) setRet(null); setPage(p); history.replaceState(null, '', '#build=' + p); };
   // A choice shows at once; choices made while one is saving wait in a queue (choices of the same kind merge, so only
