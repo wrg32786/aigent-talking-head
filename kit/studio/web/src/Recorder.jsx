@@ -9,6 +9,10 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { api, file, toast, RM, cue, Icon, IconBtn } from './lib.jsx';
 import { SpeedBar, PrompterText, PopoutPanel, useRoll, usePopout, clampWpm, pace, canPip, WPM_STEP } from './Prompter.jsx';
 import { NeedFix } from './Setup.jsx';
+import { QUIET_TAKE } from './Cut.jsx';
+
+// the loudest the mic got in a take, on the meter's 0 to 1 scale (-60 dB to 0): under this (about -45 dB) nobody spoke
+export const QUIET_LEVEL = 0.25;
 
 const FRAMES = { '9:16': 9 / 16, '16:9': 16 / 9, '1:1': 1 };
 const MIMES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'];
@@ -30,9 +34,10 @@ export function cropFor(vw, vh, aspect) {
   return { sx: (vw - cw) / 2, sy: (vh - ch) / 2, sw: cw, sh: ch, w: even(cw * k), h: even(ch * k) };
 }
 
-export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptId }) {
+export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scriptId }) {
   const video = useRef(null), canvas = useRef(null), meter = useRef(null), prompter = useRef(null);
-  const stream = useRef(null), rec = useRef(null), audio = useRef(null), sendQ = useRef(null), tick = useRef(null);
+  const stream = useRef(null), rec = useRef(null), audio = useRef(null), sendQ = useRef(null), tick = useRef(null), peak = useRef(0);
+  const [quiet, setQuiet] = useState(null); // the id of a take the mic heard nothing in
   const [phase, setPhase] = useState(window.isSecureContext && navigator.mediaDevices ? 'off' : 'insecure');
   const [err, setErr] = useState('');
   const [devices, setDevices] = useState({ cams: [], mics: [] });
@@ -51,7 +56,7 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
   const [flipText, setFlipText] = useState(localStorage.getItem('studio.rec.flip') === '1');
   const [rehearse, setRehearse] = useState('off'); // off | running | paused: scroll the script with no recording
   const [rollKey, setRollKey] = useState(0);
-  const [count, setCount] = useState(0), [secs, setSecs] = useState(0), [level, setLevel] = useState(0), [lastId, setLastId] = useState(null);
+  const [count, setCount] = useState(0), [secs, setSecs] = useState(0), [level, setLevel] = useState(0);
   const remember = (k, v) => localStorage.setItem('studio.rec.' + k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
   const busy = ['countdown', 'recording', 'paused', 'saving'].includes(phase);
   useEffect(() => { onLive && onLive(busy ? { phase, secs } : null); }, [busy, phase, Math.floor(secs)]);
@@ -85,6 +90,7 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
       an.getFloatTimeDomainData(buf); let sum = 0; for (const x of buf) sum += x * x;
       const db = 20 * Math.log10(Math.sqrt(sum / buf.length) || 1e-6), v = Math.max(0, Math.min(1, (db + 60) / 60));
       if (meter.current) meter.current.style.transform = `scaleX(${v})`;
+      if (v > peak.current) peak.current = v;
       if (t - last > 400) { last = t; setLevel(Math.round(v * 100)); }
       audio.current.raf = requestAnimationFrame(loop);
     };
@@ -109,7 +115,7 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
     const out = new MediaStream([...c.captureStream(30).getVideoTracks(), ...stream.current.getAudioTracks()]);
     const mime = pickMime();
     let id;
-    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : 'Pasted script', text } : null }); id = j.id; apply(j); setLastId(id); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
+    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : 'Pasted script', text } : null }); id = j.id; apply(j); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
     // chunks go out one at a time, in order, with retries; nothing is dropped if a request fails
     const q = { id, seq: 0, items: [], running: false, failed: null, idle: Promise.resolve() };
     sendQ.current = q;
@@ -132,16 +138,20 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
     tick.current = setInterval(() => { const now = performance.now(); if (mr.state === 'recording') elapsed += (now - lastT) / 1000; lastT = now; setSecs(elapsed); }, 250);
     mr.onstop = async () => {
       clearInterval(tick.current); rec.current.stopDraw(); setPhase('saving');
+      // shortcut: the meter stops in a background browser tab, so a take filmed from another tab can warn wrongly; measure in the server (ffmpeg volumedetect) if that bites
+      if (peak.current < QUIET_LEVEL && (audio.current || !out.getAudioTracks().length)) setQuiet(id); // no mic, a muted mic, or the wrong one picked
       while (q.items.length || q.running) { await sleep(100); if (!q.running && q.items.length) pump(); }
       if (q.failed) { toast('The take could not be saved: ' + q.failed); api('/api/record/abort', { id }).then(apply).catch(() => {}); setPhase('ready'); return; }
       try { apply(await api('/api/record/finish', { id, seconds: Math.round(elapsed * 10) / 10 })); } catch {}
       setPhase(stream.current ? 'ready' : 'off');
     };
-    setSecs(0); mr.start(1000); setPhase('recording');
+    setSecs(0); setQuiet(null); peak.current = 0; mr.start(1000); setPhase('recording');
   }
   const pause = () => { const m = rec.current && rec.current.mr; if (!m) return; if (m.state === 'recording') { m.pause(); setPhase('paused'); } else if (m.state === 'paused') { m.resume(); setPhase('recording'); } };
   const stop = () => { const m = rec.current && rec.current.mr; if (m && m.state !== 'inactive') m.stop(); };
   const retake = async id => { await api('/api/record/take', { id, action: 'discard' }).then(apply).catch(() => {}); begin(); };
+  const back = () => { if (busy) return toast('Stop the take first'); go('start', true); }; // leaving turns the camera off (the effect above)
+  const keepOnly = t => api('/api/record/take', { id: t.id, action: 'only' }).then(j => { apply(j); toast(`Take ${t.id} is your footage`, true); back(); }).catch(() => {});
 
   // teleprompter: smooth scroll at the chosen WPM (Prompter.jsx), started by the take (after the countdown, stops
   // when you pause). [pause] holds a line 1.5 s longer. Voice follow is not used: Chrome's speech recognition sends
@@ -191,6 +201,7 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
       {phase === 'recording' && <span className="rec-live" role="status"><i aria-hidden="true" />Recording {clock(secs)}</span>}
       {phase === 'paused' && <span className="rec-live paused" role="status">Paused {clock(secs)}</span>}
       {phase === 'saving' && <span className="rec-live saving" role="status">Saving the take</span>}
+      {s.job && <Button id="rec-back" size="sm" variant="secondary" label="Back to my video" onClick={back} />}
       <IconBtn n="x" label="Close the recorder" onClick={() => { if (busy) return toast('Stop the take first'); stopCamera(); onClose(); }} />
     </div>
     <div className="rec-body">
@@ -264,6 +275,7 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
         </>}
       </div>
     </div>
+    {quiet != null && <p className="err" role="alert" id="rec-quiet">{QUIET_TAKE}</p>}
     {takes.length > 0 && <ol className="takes" id="takes" aria-label="Takes">
       {takes.map(t => <li key={t.id} className={'take' + (t.kept ? ' kept' : '')}>
         <span className="tthumb">{t.thumb ? <img src={file(t.thumb)} alt="" /> : <Icon n="film" />}</span>
@@ -273,8 +285,8 @@ export function Recorder({ V, s, apply, onClose, onLive, visible = true, scriptI
         {t.status === 'failed' && <span className="err">{t.error}</span>}
         <span className="tact">
           {t.status === 'ready' && <a className="icon-btn" href={file(t.file)} target="_blank" rel="noreferrer" aria-label={`Play take ${t.id}`} title="Play"><Icon n="play" /></a>}
-          {t.status === 'ready' && (!t.held || s.job) && <Switch size="sm" label={`Keep take ${t.id}`} isLabelHidden value={!!t.kept} onChange={v => api('/api/record/take', { id: t.id, action: v ? 'keep' : 'unkeep' }).then(apply).catch(() => {})} />}
-          {t.id === lastId && t.status === 'ready' && phase === 'ready' && <Button size="sm" variant="secondary" label="Retake" onClick={() => retake(t.id)} />}
+          {t.status === 'ready' && s.job && !busy && <Button size="sm" variant={t === takes[0] ? 'primary' : 'secondary'} label={`Keep take ${t.id}`} onClick={() => keepOnly(t)} />}
+          {t === takes[0] && t.status === 'ready' && phase === 'ready' && <Button size="sm" variant="secondary" label="Retake" onClick={() => retake(t.id)} />}
           {(t.status === 'ready' || t.status === 'failed') && <IconBtn n="trash" label={`Discard take ${t.id}`} onClick={() => { if (confirm(`Discard take ${t.id}? Its file is deleted.`)) api('/api/record/take', { id: t.id, action: 'discard' }).then(apply).catch(() => {}); }} />}
         </span>
       </li>)}

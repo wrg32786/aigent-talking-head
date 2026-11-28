@@ -427,7 +427,7 @@ function outputOf(s) { if (s.output && s.output.auto === false) return { ...CUT.
 const subJob = (job, id) => `${String(job).slice(0, 48 - id.length)}-${id}`;
 function cutView(s) {
   const src = cutSource(s), o = outputOf(s), secs = src ? durOf(src) : 0, c = s.cut && s.cut.source === src ? s.cut : null;
-  const tx = src ? (s.tx || {})[src] || (MEDIA.transcript(src) ? { status: 'ready' } : null) : null;
+  const tx = src ? (s.tx || {})[src] || (t => (t ? { status: 'ready', words: (t.words || []).length } : null))(MEDIA.transcript(src)) : null; // words: 0 is a take we could not hear (Cut says so)
   const cands = c ? (c.candidates || []).slice().sort((a, b) => a.order - b.order).map(x => ({ ...x, job: s.job ? subJob(s.job, x.id) : null, outputs: s.job ? C.outputsOf({ job: subJob(s.job, x.id) }) : [], file: s.job && existsSync(join(ROOT, `inbox/studio/${s.job}/cuts/${x.id}.mp4`)) ? `inbox/studio/${s.job}/cuts/${x.id}.mp4` : null })) : [];
   const formats = Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, { label: f.label, sub: f.sub, aspect: f.aspect, lengths: Object.fromEntries(CUT.LENGTHS.map(l => [l, CUT.lengthLabel(k, l)])) }]));
   return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, c && c.summary === CUT.summary(o, secs) ? ((cands.find(x => x.kind === 'full') || {}).seconds) || 0 : 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
@@ -438,7 +438,7 @@ function startTranscribe(rel, then, fail) {
   txProgress(rel, { status: 'running', done: 0, total: null, error: null, startedAt: Date.now() });
   return MEDIA.transcribe(rel, {
     onProgress: (done, total) => txProgress(rel, { status: 'running', done, total }),
-    onDone: err => { txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null }); if (err) { if (fail) try { fail(err); } catch (e) { console.error(e.message); } } else if (then) try { then(); } catch (e) { console.error(e.message); } },
+    onDone: err => { txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null, words: ((MEDIA.transcript(rel) || {}).words || []).length }); if (err) { if (fail) try { fail(err); } catch (e) { console.error(e.message); } } else if (then) try { then(); } catch (e) { console.error(e.message); } },
   });
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };

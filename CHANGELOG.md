@@ -2,6 +2,13 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+- **Keep take N works.** In the recorder it keeps that take as your footage, takes the other takes out, and goes back to Start. **Retake** replaces the newest take. New **Back to my video** button.
+- **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
+- **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
+- **Keep my look off means off.** Clicking the words "Keep my look" now flips the switch (only the pill did), and the chat says the new video has a clean look.
+
 ## 1.32.0
 
 Release notes: [docs/releases/v1.32.0.md](docs/releases/v1.32.0.md).
