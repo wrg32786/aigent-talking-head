@@ -538,7 +538,10 @@ function typeCard(c,t){ctx.save();ctx.globalAlpha=1;ctx.fillStyle=c.bg;ctx.fillR
 // the rest of the phrase builds under it, small. Every fourth hero takes the accent colour.
 const OW={small:.62,body:1.25,hero:2.3,under:.62},INS=(window.LOCKOVER||{}).inserts||[],insertAt=t=>INS.find(s=>t>=s.at&&t<s.at+s.dur);
 // a b-roll card with its own text (a made quote, chart or code card; a repo card): titles and stickers wait, so no word is laid over the card's text
-const cardOn=t=>INS.some(s=>s.card&&t>=s.at&&t<s.at+s.dur),OFFCARD=new Set([1,2,7,9]);
+// (LOCKOVER.cards: a made card in a picture-in-picture box, which moves nothing else on screen)
+const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),cardOn=t=>CARDSP.some(s=>t>=s.at&&t<s.at+s.dur),OFFCARD=new Set([1,2,7,9]);
+// the parts of a to z with no text card up: what a title or sticker really has on screen
+const offCard=(a,z)=>CARDSP.reduce((sp,s)=>sp.flatMap(([p,q])=>s.at>=q||s.at+s.dur<=p?[[p,q]]:[[p,s.at],[s.at+s.dur,q]].filter(([u,v])=>v>u+1e-6)),[[a,z]]);
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
 const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
@@ -663,9 +666,9 @@ const titleShows=c=>{let ws=String(c[2]).replace(/\|/g,' ').split(/\s+/).filter(
 const TCLEAR=CAP.titleClear!==false;
 const OWSEQ=(()=>{const ws=[];for(const c of flips)if(c[3]===0&&(c[4].style||CSTYLE)==='one-word')for(const w of wordsOf(c))if(String(w[2]).replace(/[^\p{L}\p{N}]/gu,''))ws.push({a:+w[0],z:+w[1],w:w[2],c});
  if(!ws.length)return null;ws.sort((p,q)=>p.a-q.a);const MIN=CAP.wordMin||.12,FR=1/24;let prev=-1e9;for(const x of ws){x.s=Math.max(x.a,prev+MIN);prev=x.s}
- const TS=TCLEAR?TITLES.map(c=>({a:+c[0],z:c[1]>90?1e9:+c[1],ws:titleShows(c)})):[];
+ const TS=TCLEAR?TITLES.flatMap(c=>offCard(+c[0],c[1]>90?1e9:+c[1]).map(([a,z])=>({a,z,ws:titleShows(c)}))):[]; // a title hidden by a text card holds no words back
  // a title's own word, said from 0.35 s before the title to 0.25 s after it: the title says it, the bar does not
- for(const x of ws)x.key=TS.some(T=>x.a>=T.a-.35&&x.a<T.z+.25&&T.ws.includes(wnorm(x.w)));
+ for(const x of ws)x.key=!cardOn(x.a)&&TS.some(T=>x.a>=T.a-.35&&x.a<T.z+.25&&T.ws.includes(wnorm(x.w)));
  const live=ws.filter(x=>!x.key);
  if(TS.length){prev=-1e9;for(const x of live){x.s=Math.max(x.a,prev+MIN);prev=x.s}
   // the minimum, taken back from the words before a title: the last word said before it starts at least the minimum
@@ -692,7 +695,7 @@ window.__wordsHeld=OWSEQ?OWSEQ.filter(x=>x.e<=x.s+1e-6).map(x=>({at:+x.a.toFixed
 // the word on screen now. While a title or an ordinal word is up, the spoken word that it shows is skipped (it is
 // already on screen); any other word still shows, moved clear of it when both would sit at the top.
 function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e);if(!x||(only&&!only.includes(x.c)))return;use(x.c.ps);
- const over=[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])];
+ const over=cardOn(t)?[]:[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])];
  if(TCLEAR&&over.some(c=>c[3]===7))return; // while a title is up the bar shows nothing
  if(over.some(c=>titleShows(c).includes(wnorm(x.w))))return;
  const yo=zoneAt(t)==='move'?ALTY:0,y=yo||x.c[4].y||KY;
@@ -1461,8 +1464,10 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   if(B.y1>R.y1+1)continue;x.xf=k;x.box=B;x.action=x.action==='none'?'face':x.action+'+face'}
  // 2. titles clear of graphics, then captions clear of graphics and titles
  const G=els.filter(x=>x.kind==='graphic'&&x.c[3]!==8); // a colour card carries the words on it, so it is not something to move clear of
- const place=(x,obs)=>{const hit=obs.filter(o=>live(o,x)&&inter(o.box,x.box,M));if(!hit.length)return;
-  if(hit.some(o=>o.takeover)){x.hide=hit.map(o=>[Math.max(o.s,x.s),Math.min(o.e,x.e)]);x.action='hide';return}
+ // a title or sticker is not drawn while a text card is up (cardOn), so nothing moves or hides for it there
+ const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return OFFCARD.has(o.c[3])?offCard(a,z):[[a,z]]};
+ const place=(x,obs)=>{const hit=obs.filter(o=>live(o,x)&&inter(o.box,x.box,M)&&both(o,x).length);if(!hit.length)return;
+  if(hit.some(o=>o.takeover)){x.hide=hit.flatMap(o=>both(o,x));x.action='hide';return}
   // candidates: just below or just above each graphic it meets, shrunk to no less than 70% when the room is short
   const H=x.box.y1-x.box.y0,fz0=interA(x.box,FACEZ),near=obs.filter(o=>live(o,x)),cand=[];
   for(const o of hit){let sc=Math.min(1,(R.y1-(o.box.y1+M))/H);cand.push({top:o.box.y1+M,s:sc});sc=Math.min(1,((o.box.y0-M)-R.y0)/H);cand.push({top:o.box.y0-M-H*sc,s:sc})}
@@ -1472,7 +1477,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    const cost=Math.abs(B.y0-x.box.y0)+(1-c.s)*500;if(!best||cost<best.cost)best={B,s:c.s,cost}}
   if(best){const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1},s2=+((k0.s||1)*best.s).toFixed(3),rh=x.raw.y1-x.raw.y0;
    const k={cx:k0.cx,cy:k0.cy,dx:k0.dx||0,s:s2,dy:Math.round(best.B.y0+rh*s2/2-k0.cy)};x.xf=k;x.box=xfBox(x.raw,k);x.action='shift';return}
-  x.hide=hit.map(o=>[Math.max(o.s,x.s),Math.min(o.e,x.e)]);x.action='hide'};
+  x.hide=hit.flatMap(o=>both(o,x));x.action='hide'};
  const T=els.filter(x=>x.kind==='title');for(const x of T)place(x,G);
  const C=els.filter(x=>x.kind==='caption');for(const x of C)place(x,G.concat(T.filter(t=>t.action!=='hide')));
  // 3. face keep-out: every caption, title and kinetic word clear of the face zone at every moment it is on screen,
