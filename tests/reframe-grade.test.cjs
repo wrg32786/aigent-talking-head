@@ -103,9 +103,12 @@ t('cropFor: headroom is kept at the zoom limit: the crown and the chin stay in t
   const o2 = { faceH: 0.1, eyeY: 0.3, cx: 0.5, y0: 0.26, y1: 0.36, x0: 0.44, x1: 0.56 }, c2 = RF.cropFor(o2, { faceH: 0.4, eyeY: 0.1, cx: 0.5 }, { maxZoom: 2.2 });
   assert.strictEqual(c2.zoom, 2.2); assert.strictEqual(c2.clamped, true); inside(o2, c2, 'crown kept at the limit');
   assert.ok(c2.got.eyeY > 0.1, 'the eye line stops short of the target rather than cropping the head: ' + c2.got.eyeY);
-  // a low eye-line target: the chin stays in
-  const o3 = { faceH: 0.1, eyeY: 0.6, cx: 0.5, y0: 0.56, y1: 0.66, x0: 0.44, x1: 0.56 }, c3 = RF.cropFor(o3, { faceH: 0.3, eyeY: 0.95, cx: 0.5 }, { maxZoom: 3 });
-  inside(o3, c3, 'chin kept'); assert.strictEqual(c3.held, 'headroom');
+  // a low eye-line target (the reference's speaker sat in the bottom third): a 16:9 take is framed with the eyes about a
+  // third down, not under an empty wall with the head at the bottom edge
+  const o3 = { faceH: 0.083, eyeY: 0.575, cx: 0.55, y0: 0.549, y1: 0.634, x0: 0.496, x1: 0.609 }, c3 = RF.cropFor(o3, { faceH: 0.217, eyeY: 0.753, cx: 0.5 }, { maxZoom: RF.maxZoom(1920, 1080) });
+  inside(o3, c3, 'low target');
+  assert.ok(c3.zoom > 1.5 && c3.got.eyeY >= RF.EYE_BAND[0] && c3.got.eyeY <= RF.EYE_BAND[1] + 0.005, 'eyes about a third down: ' + c3.got.eyeY);
+  assert.ok(RF.cropFor(o3, { faceH: 0.217, eyeY: 0.02, cx: 0.5 }, { maxZoom: 2.2 }).got.eyeY >= RF.EYE_BAND[0] - 0.005, 'and never jammed against the top');
   // a head that already touches the top of your take keeps that edge: no zoom pushes it further out
   const o4 = { faceH: 0.2, eyeY: 0.14, cx: 0.5, y0: 0.06, y1: 0.26, x0: 0.4, x1: 0.6 }, c4 = RF.cropFor(o4, { faceH: 0.3, eyeY: 0.33, cx: 0.5 }, { maxZoom: 3 });
   assert.ok(c4.zoom > 1 && c4.punchY === 0, `anchored to the top: zoom ${c4.zoom}, punchY ${c4.punchY}`);
