@@ -103,9 +103,19 @@ t('cropFor: headroom is kept at the zoom limit: the crown and the chin stay in t
   const o2 = { faceH: 0.1, eyeY: 0.3, cx: 0.5, y0: 0.26, y1: 0.36, x0: 0.44, x1: 0.56 }, c2 = RF.cropFor(o2, { faceH: 0.4, eyeY: 0.1, cx: 0.5 }, { maxZoom: 2.2 });
   assert.strictEqual(c2.zoom, 2.2); assert.strictEqual(c2.clamped, true); inside(o2, c2, 'crown kept at the limit');
   assert.ok(c2.got.eyeY > 0.1, 'the eye line stops short of the target rather than cropping the head: ' + c2.got.eyeY);
-  // a low eye-line target: the chin stays in
-  const o3 = { faceH: 0.1, eyeY: 0.6, cx: 0.5, y0: 0.56, y1: 0.66, x0: 0.44, x1: 0.56 }, c3 = RF.cropFor(o3, { faceH: 0.3, eyeY: 0.95, cx: 0.5 }, { maxZoom: 3 });
-  inside(o3, c3, 'chin kept'); assert.strictEqual(c3.held, 'headroom');
+  // a low eye-line target (the reference's speaker sat in the bottom third): a 16:9 take is framed with the eyes about a
+  // third down, not under an empty wall with the head at the bottom edge
+  const o3 = { faceH: 0.083, eyeY: 0.575, cx: 0.55, y0: 0.549, y1: 0.634, x0: 0.496, x1: 0.609 }, c3 = RF.cropFor(o3, { faceH: 0.217, eyeY: 0.753, cx: 0.5 }, { maxZoom: RF.maxZoom(1920, 1080) });
+  inside(o3, c3, 'low target');
+  assert.ok(c3.zoom > 1.5 && c3.got.eyeY >= 0.33 && c3.got.eyeY <= 0.385, 'eyes about a third down: ' + c3.got.eyeY);
+  assert.ok(c3.headTop >= RF.HEADROOM && c3.headTop < c3.got.eyeY, 'the crown stays in the frame: ' + c3.headTop);
+  // the match score measures against the eye line we aim for, not the reference's low one (the plan keeps the raw target)
+  const fp = require('../kit/fidelity.cjs').framingPart([{ face: { faceH: 0.217, eyeY: c3.got.eyeY }, faceTarget: { faceH: 0.217, eyeY: 0.753 } }]);
+  assert.ok(fp.score >= 90 && fp.shots[0].eyeY.target === RF.EYE_THIRD, 'a low reference scores well when ours sits in the band: ' + fp.note);
+  const sh = RF.applyToSegs({ segs: [{ in: 0, out: 4 }], shotStart: [0], targets: [{ faceH: 0.217, eyeY: 0.753, cx: 0.5 }], faces: [o3], maxZoom: RF.maxZoom(1920, 1080) }).shots[0];
+  assert.strictEqual(sh.target.eyeY, 0.753, 'the plan keeps where the reference really sat');
+  assert.strictEqual(RF.eyeAim(0.4), 0.4, 'a reference inside the band is matched as it is'); near(RF.eyeAim(0.46), 0.44, 1e-9, 'no jump just under the band');
+  assert.ok(RF.cropFor(o3, { faceH: 0.217, eyeY: 0.02, cx: 0.5 }, { maxZoom: 2.2 }).got.eyeY >= RF.EYE_BAND[0] - 0.005, 'and never jammed against the top');
   // a head that already touches the top of your take keeps that edge: no zoom pushes it further out
   const o4 = { faceH: 0.2, eyeY: 0.14, cx: 0.5, y0: 0.06, y1: 0.26, x0: 0.4, x1: 0.6 }, c4 = RF.cropFor(o4, { faceH: 0.3, eyeY: 0.33, cx: 0.5 }, { maxZoom: 3 });
   assert.ok(c4.zoom > 1 && c4.punchY === 0, `anchored to the top: zoom ${c4.zoom}, punchY ${c4.punchY}`);

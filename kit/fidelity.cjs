@@ -16,13 +16,14 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { eyeAim } = require('./reframe.cjs');
 
 const FILE = 'match.json', VERSION = 1;
 const r1 = x => +(+x).toFixed(1), r3 = x => +(+x).toFixed(3);
 const ratio = (a, b) => (a === b ? 1 : !a || !b ? 0 : Math.min(a, b) / Math.max(a, b));
 
 function framingPart(shots) {
-  const rows = (shots || []).map((s, i) => (s && s.face && s.faceTarget ? { shot: i + 1, faceH: { ours: s.face.faceH, target: s.faceTarget.faceH, diff: r3(s.face.faceH - s.faceTarget.faceH) }, eyeY: { ours: s.face.eyeY, target: s.faceTarget.eyeY, diff: r3(s.face.eyeY - s.faceTarget.eyeY) }, ...(s.clamped ? { clamped: true } : {}) } : null)).filter(Boolean);
+  const rows = (shots || []).map((s, i) => (s && s.face && s.faceTarget ? { shot: i + 1, faceH: { ours: s.face.faceH, target: s.faceTarget.faceH, diff: r3(s.face.faceH - s.faceTarget.faceH) }, eyeY: { ours: s.face.eyeY, target: eyeAim(s.faceTarget.eyeY), diff: r3(s.face.eyeY - eyeAim(s.faceTarget.eyeY)) }, ...(s.clamped ? { clamped: true } : {}) } : null)).filter(Boolean);
   if (!rows.length) return { score: null, note: 'not measured (no face found on one side)', shots: [] };
   const each = rows.map(r => (1 - Math.min(1, Math.abs(r.faceH.diff) / r.faceH.target)) * (1 - Math.min(1, Math.abs(r.eyeY.diff) / 0.25)));
   const mean = k => r3(rows.reduce((a, r) => a + Math.abs(r[k].diff), 0) / rows.length), held = rows.filter(r => r.clamped).length;

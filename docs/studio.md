@@ -153,7 +153,7 @@ Every option lives in exactly one of 9 layers (`layers` in `kit/studio/categorie
 - **Sounds.** Sound effects **On** or **Off**, and the switch **Fewer sounds, only the strong moments**.
 - **Pacing** is one line here that says what it is set to (Natural, Tight, Very tight, or set by your Look) with **Change it on Cut**. The control itself is on the Clips layer of the [Cut](#cut) step, so there is one place to set how much quiet comes out.
 - **Every music bed and sound** is a fold with every bed and sound as tiles. A link with `#menu=music` or `#menu=audio` opens it.
-- With a reference in use, one line at the top says what it brought, in plain words: "From your reference: no music, 4 sounds, fast tempo."
+- With a reference in use, one line at the top says what it brought, in plain words: "From your reference: no music, 4 sounds, fast tempo." When the reference has no music, Recreate and Copy the look both set **No music** for the draft. A track you picked yourself stays.
 
 **Search.** The search box on Picture and on Text and graphics finds any option in any step. A group that lives on another step has **Open in** with that step's name, which takes you there with the layer open.
 
@@ -197,6 +197,8 @@ A patch that changes nothing (the setting was already that way) returns `noChang
 ## Menu categories
 
 The categories come from `kit/studio/categories.json`, which maps the engine's own catalogs (transitions, title and caption entrances, caption styles, graphics, effects, finishes, looks, themes, fonts, beds, sounds and editing options) into tabs. It only regroups; it never adds an effect the engine does not have, and `tests/studio.test.mjs` fails if it names one. An item can sit in more than one tab. Empty categories are hidden in the page.
+
+Tiles are for picking. An option that only an agent can set (it has no preview: `accent-script`, the `place-*` title places, `title-places`) is not shown as a tile; it stays in the catalog and in `npm run list -- editing`. Sounds and the beat window stay as tiles, and search still finds them. The `face` title place always sits behind your head, never on your face.
 
 | Category | Items | What is in it |
 | --- | ---: | --- |
@@ -601,6 +603,8 @@ Like the rest of Studio, both endpoints answer on localhost only and refuse cros
 
 The B-roll step sits between Text and graphics and Music and sounds. It needs a draft: with none, it says so and **Go to Review** takes you there. Its **spots** come from the draft: every segment of `build/cut.json` is a spot, and a segment longer than 10 s splits at the end of a caption into spots of about 7 s (`spots` in `kit/studio/lane.mjs`), so a long take is no longer one beat holding every word. When the reference cuts to b-roll (its b-roll parts in What to swap), the spot at the same point of your reel splits there and says **REF**. **Add a spot** splits a spot at a time you type; the b-roll already placed stays on the words it was on. The voice keeps running under every insert; the insert's own sound is dropped.
 
+A clip says where it came from in plain words: **Made in Studio** for a card made here, **Your library**, **Your upload**, **Stock**, **Screen recording**. While a card with its own text is on screen (a made quote, chart or code card, or a repo card), titles and stickers wait, so no word is laid over the card's text.
+
 **B-roll picks itself.** After every draft (when **Picks itself after each draft** is on, the default), Studio reads each spot's words and keeps about one idea every 6 to 10 s, the first spot too (never in its first 1.2 s, so the hook shows your face first):
 
 - A number said ("312 percent", "$5,000", "doubled") becomes a **counter card**, a quote ("she told me...") a **quote card**, anything else a search on the spot's strongest nouns (not verbs like follow or make).
@@ -706,7 +710,7 @@ When your clips changed after the draft, Review says "Your clips changed since t
 
 ![The Render step in the light theme: the Render and Post switch, the Render button and the finished reels](studio/render-light.png)
 
-Full quality, once.
+Full quality, once. Each finished reel under the button says which version it is and when it was made ("Version 2, today 5:23 PM"), so two renders side by side are easy to tell apart.
 
 - **Render vN** is the one Render button, with progress and **Cancel** while it runs. It stays off until the reel is drafted, and then offers **Draft it on Review first**. A cancel that lands after the render wrote its video keeps the video; the task ends done.
 - **Sizes** is one small row under the Render button: **Reels and Stories 9:16** (always made, so its box stays ticked), **Instagram Feed 4:5** (1080x1350) and **Square 1:1**. Tick more than one and the same render makes them all. The Instagram Feed does not take a 9:16 video, so the 4:5 and the square are their own versions of the reel: the frame follows your face, and the captions, titles, graphics and b-roll are laid out again to fit, with all text kept off your face. No words are cut and the timing is the same. See [rendering.md](rendering.md#sizes-916-45-for-the-instagram-feed-11) for how the frame is found.
@@ -748,7 +752,7 @@ Five tools on the Teardowns tab, Review and Render help you see what changed and
 
 **Plan check** (Review step, a video built with Build my own). **Check the plan** runs the measured checks (`kit/plan-check.mjs`, no model) on the draft against the builder plan: filters only in the sections you picked, only the transitions you picked and only where their timing keeps them, the key words level, titles, repo shots, a call to action to show, and after a render the render's own checks (words off your face, text not on text, easy to read). One row per selection with a check or a warning, the moment, and a still from the newest render. **Fix what we can** applies the fixes the check knows to `cut.json` and `captions.js` and checks again, up to 3 rounds; render again to see them. **Ask the agent to fix this** sends a plain request through the chat when your agent is connected, or copies it. Your agent can also look at each moment (`plan_checkpoints`) and add what it saw (`report_plan_check`); with no agent connected the panel says the looked-at checks need one. The report is `build/plan-check.json`, and `build/scene-plan.json` says where each choice lands.
 
-**Edit receipt** (Review step). `choices.json` in plain sentences: the style and your locks, captions and music, then every beat, title, graphic and card with its time and the reason the engine gave. The clean-up shows here too. **Copy** puts it on the clipboard as text. "Every pick and why" below it is still where you change a pick.
+**Edit receipt** (Review step). What we picked, in plain words: the style and your picks, captions and music, then every cut, title, graphic and card with its time and a short reason ("from your reference", "your pick", "our default"). The clean-up shows here too. **Copy** puts the detailed form on the clipboard as text, with the exact names and reasons from `choices.json`, for your agent. "Every pick and why" below it is still where you change a pick.
 
 <img src="studio/receipt-desktop.png" width="620" alt="Edit receipt: the look, the clean-up, each beat with its time, transition, finish and reason, and each title with its entrance and reason">
 
@@ -872,7 +876,7 @@ Nothing is deleted. The old reel's files stay where they were (`inbox/studio/<jo
 
 <img src="studio/new-video-open.png" width="560" alt="Open a past video: launch-teaser, Nov 20, 1 reel">
 
-**More**, Open a past video (or the link at the bottom of New video) lists your past reels, newest first, with the date and how many reels each has. Pick one and Studio puts you back where you left it. A job Studio never saved (made before 1.11.0, or with `npm run reel`) opens with its footage and its reels, so Outputs and **Edit this reel** work. The reel you leave is saved first, so you can switch back and forth.
+**More**, Open a past video (or the link at the bottom of New video) lists your past reels, newest first, with a frame of the newest render, the date and how many reels each has. Pick one and Studio puts you back where you left it. A job Studio never saved (made before 1.11.0, or with `npm run reel`) opens with its footage and its reels, so Outputs and **Edit this reel** work. The reel you leave is saved first, so you can switch back and forth.
 
 Studio will not switch while a draft, render, download, take, transcript or b-roll generate is running: cancel it or let it finish. Your agent does the same with `new_video`, `open_video` and `list_videos` (see [mcp.md](mcp.md)); when it switches, the page follows to Start.
 
@@ -897,7 +901,7 @@ Nothing is deleted from here.
 
 - The session lives in `jobs/.studio/state.json` (`STUDIO_DIR` moves it); each past video's session in `jobs/.studio/videos/<job>.json`. Uploads go to `inbox/studio/<job>/` (recorded takes in its `takes/` folder) and `teardown-in/studio/<job>/`, drafts to `jobs/<job>/`, teardowns to `teardown/studio-<job>/`. All gitignored.
 - The server listens on 127.0.0.1 only, refuses other Host headers (so a web page can't reach it by DNS rebinding) and cross-site posts, and serves files only from the kit's media folders.
-- API keys stay in `jobs/.studio/keys.json` (owner-only) or the environment and never leave the server: the page and the agent see set or not. B-roll stock and generated media go to the b-roll library, never the repo. Agent-made cards render with JavaScript off and no network; web captures take public pages only.
+- API keys stay in `jobs/.studio/keys.json` (owner-only) or the environment and never leave the server: the page and the agent see set or not. B-roll stock and generated media go to the b-roll library, never the repo. Cards made in Studio render with JavaScript off and no network; web captures take public pages only.
 - One task runs at a time; Cancel stops it.
 - `STUDIO_REEL_ARGS` and `STUDIO_TEARDOWN_ARGS` add flags to every draft or teardown (for example `--engine lite --no-asr`). `STUDIO_TEARDOWN` and `STUDIO_SETUP` swap the teardown and setup scripts (the tests use stand-ins).
 
