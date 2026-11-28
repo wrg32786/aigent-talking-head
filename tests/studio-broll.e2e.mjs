@@ -92,10 +92,12 @@ try {
 
   await t('before a draft the step says where the beats come from', async () => {
     await open(pg, '#step=broll');
-    await pg.waitForSelector('#broll-empty'); assert.ok(/from a draft/.test(await pg.textContent('#broll-empty')));
+    // with footage in, opening B-roll starts a quick draft by itself (1.32.0): the step says so, or the spots are already there
+    await pg.waitForSelector('#broll-empty, #broll-lane .beat'); const empty = await pg.$('#broll-empty'); if (empty) assert.ok(/draft|footage/.test(await empty.textContent()));
     assert.strictEqual(await pg.textContent('#stepper button[data-step="broll"] .sl'), 'B-roll');
   });
   await t('the lane: three beats after the draft; upload onto beat 2; placements and timing; clear', async () => {
+    await waitTask(); // the draft B-roll started by itself, if it is still running
     const d = await api('/api/draft', {}); assert.ok(!d.error, d.error); const v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task));
     await pg.waitForSelector('#broll-lane .beat[data-beat="3"]');
     await pg.click('#broll-lane .beat[data-beat="2"]'); await tab(pg, '#btab-upload');

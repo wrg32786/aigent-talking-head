@@ -51,8 +51,9 @@ export function Make({ apply, go, open, flush, plan }) {
       Add a repo link on the Content step before you make the video.{' '}
       <button type="button" className="btn sm outline" id="build-make-need-go" onClick={() => (open || go)('content')}>Go to Content</button>
     </p>}
+    <p className="fine" id="build-make-says">A draft is a quick plan of your video. Check it on Review, then Render makes the video.</p>
     <div {...stylex.props(s.go)}>
-      <button type="button" className="btn" id="build-make-go" disabled={making || needed(plan).length > 0} onClick={make}>{making ? 'Starting' : 'Make my video'}</button>
+      <button type="button" className="btn" id="build-make-go" disabled={making || needed(plan).length > 0} onClick={make}>{making ? 'Starting' : 'Make a draft'}</button>
     </div>
     {err && <p className="fine" role="alert" id="build-make-err">{err}</p>}
   </>;

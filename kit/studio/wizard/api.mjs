@@ -54,6 +54,8 @@ export function mount({ C, json, readBody, view, pushState }) {
           if (aside) { const off = C.applyPatch(s, { reference: { mode: 'off' }, from: 'ui' }); if (off.errs.length) { json(res, 400, { error: off.errs.join(' '), errs: off.errs }); return true; } }
           const r = C.applyPatch(s, { videoPlan: plan, from: 'ui' }); if (aside) r.log.unshift('the reference steps aside so the template is used');
           if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
+          // Start shows this as the chosen template and does not ask again (core.mjs applyPatch forgets it on another pick)
+          const card = TPL.list(cat).find(x => x.name === b.name); s.startTemplate = { name: b.name, label: (card && card.label) || b.name };
           C.save(s); pushState(); json(res, 200, { ...view(s), ...planView(s, cat), log: r.log }); return true;
         }
         const out = tm[1] === 'rename' ? TPL.rename(b.name, b.label, cat) : tm[1] === 'duplicate' ? TPL.duplicate(b.name, cat) : TPL.remove(b.name, cat);

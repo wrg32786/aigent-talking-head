@@ -27,7 +27,7 @@ export const useTemplates = () => {
   const [list, setList] = useState(null), [err, setErr] = useState('');
   const reload = () => api('/api/templates').then(j => { setList(j.templates); setErr(''); }).catch(e => setErr(e.message));
   useEffect(() => { reload(); }, []);
-  return { list, err, reload, setList };
+  return { list: list && list.filter(x => !x.look), err, reload, setList }; // a saved look shows once, in the Look library
 };
 
 function Card({ x, mode, act, busy }) {

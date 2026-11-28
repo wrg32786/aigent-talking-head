@@ -4,6 +4,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
 import { aigentTheme } from './theme.js';
 import { api, quiet, toast, onToast, onOffline, setOffline, isOffline, STEPS, stepName, stepShort, stepOf, viewOf, menuStep, layerOf, STEP_LAYERS, LAYER_STEP, pickState, Icon, IconBtn, cap1 } from './lib.jsx';
+import { isOldStart, checked, wantsDraft } from './steps.js';
 import { YourEdit } from './Edit.jsx';
 import { BRoll } from './BRoll.jsx';
 import { Keys } from './Keys.jsx';
@@ -31,6 +32,9 @@ import { NewVideo, cleanJob } from './NewVideo.jsx';
 import { FixActions } from './Fix.jsx';
 import { Vault } from './Vault.jsx';
 
+// one start screen: the builder's old start and the older #wizards link open the Start step
+const oneStart = () => { if (isOldStart(location.hash)) history.replaceState(null, '', '#step=start'); };
+oneStart();
 const hashStep = () => (location.hash.match(/step=([a-z]+)/) || [])[1];
 const hashMenu = () => (location.hash.match(/menu=([a-z-]+)/) || [])[1];
 // where the page opens: a #step= link (old names land on the step that holds them now), a #menu= link (the step
@@ -59,8 +63,6 @@ export function App() {
   const [CAT, setCat] = useState(null);
   const [V, setV] = useState(null);
   const [step, setStep] = useState(firstStep);
-  // an old #wizards link opens the builder, which took their place
-  if (/wizards/.test(location.hash) && !buildOf()) history.replaceState(null, '', '#build=start');
   const [build, setBuild] = useState(buildOf); // the step by step builder page, or null for the classic steps
   const buildRef = useRef(build); buildRef.current = build;
   const [tab, setTab] = useState(hashMenu() || null);
@@ -104,9 +106,9 @@ export function App() {
     if (v.seq && v.boot === k.boot && v.seq < k.seq) return v; // an older reply than what is on screen
     const video = v.state.videoSeq || 0;
     if (k.video !== null && video !== k.video) {
-      // a new video opens where you started it: the builder's first screen, or the classic Start step
-      setStep('start'); setStartView('main'); localStorage.setItem('studio.step', 'start'); history.replaceState(null, '', buildRef.current ? '#build=start' : '#step=start');
-      if (buildRef.current) { buildRef.current = 'start'; setBuild('start'); }
+      // a new video opens on the one Start step, wherever you started it
+      setStep('start'); setStartView('main'); localStorage.setItem('studio.step', 'start'); history.replaceState(null, '', '#step=start');
+      if (buildRef.current) { buildRef.current = null; setBuild(null); }
       setLog(''); setRecLive(null); // a task log and a recorder status belong to the previous board
     }
     if (v.seq) seen.current = { boot: v.boot, seq: v.seq, video };
@@ -153,7 +155,7 @@ export function App() {
       es.addEventListener('error', () => { fetch('/api/state', { cache: 'no-store' }).then(r => { if (r.ok) setOffline(false); }).catch(() => setOffline(true)); });
       es.addEventListener('open', () => { if (isOffline()) { setOffline(false); api('/api/state').then(apply).catch(() => {}); } });
     })();
-    const onHash = () => { if (/wizards/.test(location.hash) && !buildOf()) history.replaceState(null, '', '#build=start'); const b = buildOf(); if (b) { setBuild(b); setArea('new', false); return; } if (!location.hash || location.hash === '#' || hashArea() === 'new') setBuild(null); const a = hashArea(), m = hashMenu(), st = hashStep(); if (a && a !== 'new') setArea(a, false); else if (m) pickTab(m); else if (st && STEPS.includes(stepOf(st))) go(st, true); else if (a) setArea(a, false); };
+    const onHash = () => { oneStart(); const b = buildOf(); if (b) { setBuild(b); setArea('new', false); return; } if (!location.hash || location.hash === '#' || hashArea() === 'new') setBuild(null); const a = hashArea(), m = hashMenu(), st = hashStep(); if (a && a !== 'new') setArea(a, false); else if (m) pickTab(m); else if (st && STEPS.includes(stepOf(st))) go(st, true); else if (a) setArea(a, false); };
     // "/" searches every option: from Picture or Text and graphics it stays there, from anywhere else it opens Picture
     const onKey = e => {
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); if (!document.getElementById('filter')) go('picture'); setTimeout(() => document.getElementById('filter')?.focus(), 30); }
@@ -168,6 +170,18 @@ export function App() {
   const wantLooks = !!V && (V.state.styleLook !== undefined || V.state.reference.mode === 'look');
   useEffect(() => { if (wantLooks) reloadLooks(); }, [wantLooks, reloadLooks]);
   const run = useRun(V || { compose: {} }, V ? V.state : { footage: [] }, log, setLog);
+  // the steps you have been to in this video: a step shows its check only after a visit
+  const vid = V ? V.state.videoSeq || 0 : null;
+  const [visited, setVisited] = useState(() => { try { const j = JSON.parse(localStorage.getItem('studio.visited')); return j && Array.isArray(j.steps) ? j : { vid: null, steps: [] }; } catch { return { vid: null, steps: [] }; } });
+  useEffect(() => { if (vid === null || area !== 'new' || build) return;
+    setVisited(x => { if (x.vid === vid && x.steps.includes(step)) return x; const n = { vid, steps: [...(x.vid === vid ? x.steps : []), step] }; localStorage.setItem('studio.visited', JSON.stringify(n)); return n; }); }, [vid, step, area, build]);
+  // B-roll needs a draft for its spots: we make one quietly (a plan, no video) when you leave Cut with clips or open
+  // B-roll without one. The same draft task as Review's button; a refusal says nothing here, B-roll shows what to do
+  const cameFrom = useRef(step);
+  useEffect(() => { const from = cameFrom.current; cameFrom.current = step; if (!V || area !== 'new' || build) return;
+    const st = V.state, tk = V.task;
+    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) { run.clear(); quiet('/api/draft', {}).then(j => { if (j) apply(j); }); }
+  }, [step, area, build, !!V]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;
 
@@ -179,6 +193,7 @@ export function App() {
   const looks = { on: looksList !== null, list: looksList || [], reload: reloadLooks,
     save: name => quiet('/api/style-looks/save', { name }).then(j => { if (!j) return false; if (Array.isArray(j.looks)) setLooksList(j.looks); else reloadLooks(); return true; }),
     pick: name => quiet('/api/state', { styleLook: name }).then(j => { if (j) apply(j); else toast('We could not switch the saved look.'); }) };
+  const chk = checked(done, visited.vid === vid ? visited.steps : []);
   const i = STEPS.indexOf(step);
   const openConnect = () => { setSettingsOpen(false); setChatOpen(false); setConnectOpen(true); };
   const openSetup = () => { setSettingsOpen(false); setSetupOpen(true); };
@@ -223,9 +238,9 @@ export function App() {
       <div className={'layout' + (chatAway ? ' nochat' : '')}>
         <main id="main" data-area={area} data-build={building ? build : undefined} data-step={step} data-view={step === 'render' ? outView : step === 'start' ? startView : 'main'} ref={mainRef}>
           {onNew && <div className="stepbar"><nav className="stepper" aria-label="Steps"><ol id="stepper">
-          {STEPS.map((st, k) => <li key={st} className={done[st] ? 'done' : ''}>
-            <button type="button" data-step={st} aria-current={st === step ? 'step' : 'false'} title={stepName(st)} aria-label={`${k + 1}. ${stepName(st)}${done[st] && st !== step ? ', done' : ''}`} onClick={() => go(st, true)}>
-              <span className="sn">{done[st] && st !== step ? <Icon n="check" /> : k + 1}</span><span className="sl">{stepShort(st)}</span>
+          {STEPS.map((st, k) => <li key={st} className={chk[st] ? 'done' : ''}>
+            <button type="button" data-step={st} aria-current={st === step ? 'step' : 'false'} title={stepName(st)} aria-label={`${k + 1}. ${stepName(st)}${chk[st] && st !== step ? ', done' : ''}`} onClick={() => go(st, true)}>
+              <span className="sn">{chk[st] && st !== step ? <Icon n="check" /> : k + 1}</span><span className="sl">{stepShort(st)}</span>
             </button></li>)}
           </ol></nav></div>}
           <Recording key={'r' + (s.videoSeq || 0)} {...ctx} hidden={area !== 'recording'} onLive={setRecLive} toNew={() => setArea('new')} />

@@ -7,8 +7,8 @@
 // studio_set_selections read and write the same file, and the page updates live when they do.
 import http from 'http';
 import { spawn } from 'child_process';
-import { createHash } from 'crypto';
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
+import { createHash, randomBytes } from 'crypto';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
 import { join, extname, basename, resolve, sep } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
@@ -268,7 +268,7 @@ function lookSources(s, cat = C.catalog()) {
 // Recreate and Copy the look need the reference's recipe: while it is still being read, Draft says so plainly (never a generic busy)
 function refWait(s) {
   const r = s.reference || {}; if (!['recreate', 'look'].includes(r.mode) || (r.mode === 'look' ? SLK.refDir(s, ROOT) : C.recreateRecipe(s, ROOT))) return null;
-  const it = (r.queue || []).find(x => C.REF_READING.includes(x.status));
+  const it = (r.queue || []).find(x => !x.alone && C.REF_READING.includes(x.status));
   const what = it ? (it.status === 'tearing' ? 'being broken down' : 'downloading') : r.status === 'running' ? 'being broken down' : null;
   return what ? `The reference is still ${what}. ${r.mode === 'look' ? 'Copy the look' : 'Recreate'} needs it: draft again when it is ready, or set the reference to Off to draft without it.` : null;
 }
@@ -900,10 +900,11 @@ function showAlone(st, x) {
   if (r.extracted || waiting) return false;
   r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Off. Pick Use this reference to use it.'; return true;
 }
+// one way into the queue: the next id, the newest 30 kept
+function enqueue(st, item) { const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
 // a file uploaded on Teardowns joins the same queue as a link, with nothing to download
 function addLocalRef(relp, name) {
-  const st = update(x => { const q = x.reference.queue || (x.reference.queue = []), id = (x.refSeq = (x.refSeq || 0) + 1);
-    q.push({ id, url: null, local: true, alone: true, file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', progress: 0, error: null, at: new Date().toISOString() }); if (q.length > 30) x.reference.queue = q.slice(-30); });
+  const st = update(x => { enqueue(x, { url: null, local: true, alone: true, file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', error: null }); });
   setImmediate(pump); return st;
 }
 function addLinks(urls, { alone = false } = {}) {
@@ -911,14 +912,10 @@ function addLinks(urls, { alone = false } = {}) {
   if (!list.length) throw Object.assign(new Error('paste one or more links'), { code: 400 });
   const added = [];
   update(st => {
-    const q = st.reference.queue || (st.reference.queue = []);
     for (const url of list) {
-      const c = F.classify(url), id = (st.refSeq = (st.refSeq || 0) + 1);
-      const miss = c.ok ? F.missingFor(c) : null;
-      const it = { id, ...(alone ? { alone: true } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', progress: 0, error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null, at: new Date().toISOString() };
-      q.push(it); added.push(it);
+      const c = F.classify(url), miss = c.ok ? F.missingFor(c) : null;
+      added.push(enqueue(st, { ...(alone ? { alone: true } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null }));
     }
-    if (q.length > 30) st.reference.queue = q.slice(-30);
     C.syncRefFont(st); // Recreate or Copy the look with a link on its way: the older look is set aside now, so what you pick while it is read is yours
   });
   setImmediate(pump);
@@ -1101,14 +1098,20 @@ async function api(req, res, u) {
     }
     if (!['footage', 'reference', 'music'].includes(kind)) return json(res, 400, { error: 'kind: footage, reference, music or brand' });
     if (!(kind === 'music' ? AUDIO : VIDEO).includes(ext)) return json(res, 400, { error: `${kind}: ${(kind === 'music' ? AUDIO : VIDEO).join(', ')} files` });
-    const s0 = C.load(); if (!s0.job && kind !== 'reference') return json(res, 400, { error: 'name the job first' });
+    if (!C.load().job && kind !== 'reference') return json(res, 400, { error: 'name the job first' });
+    // The file streams to a holding name first: a video named by date can take its real name while a big clip is
+    // still coming in (kit/studio/core.mjs autoName), so the folder is worked out only once the file is all here.
+    const tmp = join(ROOT, 'inbox', 'studio', `.upload-${randomBytes(6).toString('hex')}`);
+    mkdirSync(join(ROOT, 'inbox', 'studio'), { recursive: true });
+    try { await new Promise((ok, bad) => { const w = createWriteStream(tmp); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); req.on('aborted', () => bad(new Error('the upload stopped'))); }); }
+    catch (e) { rmSync(tmp, { force: true }); throw e; }
+    const s0 = C.load(); if (!s0.job && kind !== 'reference') { rmSync(tmp, { force: true }); return json(res, 400, { error: 'name the job first' }); }
     const dir = kind === 'footage' ? join('inbox', 'studio', s0.job) : kind === 'reference' ? join('teardown-in', 'studio', tdJob(s0)) : join('inbox', 'studio', s0.job, 'music');
     mkdirSync(join(ROOT, dir), { recursive: true });
     let relp = join(dir, name).split(sep).join('/');
-    // two Teardowns uploads with the same file name keep two files, so removing one never deletes the other's source
-    if (kind === 'reference' && u.searchParams.get('alone') === '1') for (let i = 2, used = new Set((s0.reference.queue || []).map(x => x.file)); used.has(relp); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
-    const dest = join(ROOT, relp);
-    await new Promise((ok, bad) => { const w = createWriteStream(dest); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); });
+    // a reference with a file name already there keeps its own file (-2, -3), from Start or Teardowns: one in use is never overwritten, and removing one never deletes another's source
+    if (kind === 'reference') for (let i = 2; existsSync(join(ROOT, relp)); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
+    renameSync(tmp, join(ROOT, relp));
     // from the Teardowns tab (alone=1): broken down by itself, and the open video keeps its reference and its picks
     if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });
     let radd = null;
@@ -1322,7 +1325,7 @@ async function api(req, res, u) {
   if (p === '/api/reference/item' && M === 'POST') {
     const b = await readBody(req), id = +b.id, s = C.load(), it = (s.reference.queue || []).find(x => x.id === id);
     if (!it) return json(res, 404, { error: `no reference ${id}` });
-    if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => useItem(st, st.reference.queue.find(x => x.id === id))); }
+    if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => { const x = st.reference.queue.find(q => q.id === id); delete x.note; useItem(st, x); }); }
     else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
     else if (b.action === 'remove') {
       if (['downloading', 'tearing'].includes(it.status) && refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }

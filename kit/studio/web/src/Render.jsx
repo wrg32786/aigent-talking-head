@@ -104,7 +104,7 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
       .then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 409 && j.memory) return setMem(j.memory); if (!r.ok) return toast(j.error || `request failed (${r.status})`, false, j.fix); apply(j); if (j.effectsSkipped) toast(j.effectsSkipped, false, j.fix); else if (j.effectsUnplaced) toast(j.effectsUnplaced, false); })
       .catch(e => toast(String(e.message || e))); };
   const bites = useBites(V, s);
-  const reopen = o => api('/api/reopen', { reel: o }).then(j => { apply(j); run.loadChoices(); toast(`${o.split('/').pop()} is back in the editor. Render makes the next version.`, true); }).catch(() => {});
+  const reopen = o => api('/api/reopen', { reel: o }).then(j => { apply(j); run.loadChoices(); go('picture', true); toast(`${o.split('/').pop()} is back in the editor. Change the look here on Picture, or any other step, then Render makes the next version.`, true); }).catch(() => {});
   const canReopen = new Set(V.reopenable || []), earlier = Math.max(0, (V.outputs || []).length - (V.currentOutputs || []).length);
   const setFin = p => patch({ finish: p }).catch(() => {});
   const needDraft = fin.reel && (!isDrafted || stale);

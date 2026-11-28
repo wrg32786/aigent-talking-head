@@ -240,7 +240,7 @@ export function undoReferenceLook(s) {
 export const copiesStyle = r => !!r && ['recreate', 'look'].includes(r.mode) && !!(r.extracted || r.out);
 const refKey = r => (r && (r.out || r.active || r.url || r.file)) || null;
 // a reference you chose to copy that is still being read: what you pick while you wait is already yours
-const pendingRef = r => !!r && ['recreate', 'look'].includes(r.mode) && !(r.extracted || r.out) && (r.status === 'running' || (r.queue || []).some(x => ['queued', 'downloading', 'tearing'].includes(x.status)));
+const pendingRef = r => !!r && ['recreate', 'look'].includes(r.mode) && !(r.extracted || r.out) && (r.status === 'running' || (r.queue || []).some(x => !x.alone && ['queued', 'downloading', 'tearing'].includes(x.status))); // one from the Teardowns tab (alone) is not this video's
 export const styleKey = r => (copiesStyle(r) ? refKey(r) : pendingRef(r) ? 'pending' : null);
 export function clearFontPick(s) { const had = ((s.picks && s.picks.font && s.picks.font.allow) || []).slice(); if (s.picks && s.picks.font) delete s.picks.font; s.fontLock = false; return had; }
 export function syncRefFont(s) {
@@ -373,7 +373,7 @@ export function savedLookOf(s, cat = catalog()) {
 // Recreate or Copy the look your own picks since go. Returns reference.auto, or null when no reference is broken down.
 export function useReferenceLook(s, cat = catalog()) {
   const r = s.reference; if (!r || !r.extracted) return null;
-  if (!['recreate', 'look'].includes(r.mode)) r.mode = ['recreate', 'look'].includes(r.copyMode) ? r.copyMode : 'look';
+  if (!['recreate', 'look'].includes(r.mode)) { r.mode = ['recreate', 'look'].includes(r.copyMode) ? r.copyMode : 'look'; for (const q of r.queue || []) delete q.note; }
   r.lookFor = null; r.fontFor = null; r.auto = null;
   return setReferenceLook(s, cat);
 }

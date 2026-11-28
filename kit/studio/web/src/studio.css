@@ -1306,6 +1306,9 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 /* Start: one calm row of three choices under the footage */
 .start-mode { margin-top: 24px; }
 .start-mode > .lbl { display: block; margin: 0 0 8px; }
+.start-mode > #start-ref-h { margin-top: 16px; }
+.start-mode > .saved-looks { margin-bottom: 4px; }
+.start-mode > #build-repo-links { margin-bottom: 12px; }
 .mode-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .mode-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 68px; }
 .mode-card > .ic { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }

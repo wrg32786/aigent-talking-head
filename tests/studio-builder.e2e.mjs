@@ -1,5 +1,5 @@
 // The step by step builder (phase 4), in a real Chrome with no keys and no network:
-// - the classic Start step links to it; #build=start opens the start screen with the three clip cards and Build my own
+// - one start screen: the Start step links to the builder (Fine-tune one choice at a time); #build=start lands on Start
 //   and Use a template (the Template Library, phase 8)
 // - Build my own opens Pacing: the zone map, the Applies to line, five pace cards with their moving strips
 // - picking a pace saves the plan (GET /api/video-plan) and today's pace setting (state.pace.tighten), and says what it does
@@ -44,18 +44,16 @@ try {
   const pg = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
 
-  await t('the classic Start step links to the builder; #build=start shows the clip cards, Build my own and Use a template', async () => {
-    await open(pg, '#step=start'); await pg.waitForSelector('#build-open');
-    await pg.click('#build-open'); await pg.waitForSelector('main[data-build="start"] #build-start');
-    for (const id of ['#build-src-recording', '#build-src-upload', '#build-src-link', '#build-own', '#build-template']) assert.ok(await pg.isVisible(id), id);
-    assert.strictEqual(await pg.isVisible('#stepper'), false, 'the classic step bar steps aside');
-    assert.strictEqual(await pg.$('#build-name'), null, 'a named video asks for no name');
-    await pg.click('#build-src-link'); await pg.waitForSelector('#build-start #footage-link');
+  await t('one start screen: #build=start lands on the Start step, with footage, what it is about, the look and the way into the builder', async () => {
+    await open(pg, '#build=start'); await pg.waitForSelector('#s-footage:not([hidden]) #start-about');
+    assert.strictEqual(new URL(pg.url()).hash, '#step=start');
+    for (const id of ['#drop-footage', '#use-recording', '#footage-link', '#about-talk', '#about-repo', '#start-mode', '#build-open']) assert.ok(await pg.isVisible(id), id);
     await noCmd(pg, 'the start screen'); await shot(pg, 'builder-start-dark.png');
   });
 
   await t('Build my own opens Pacing with the zone map, the Applies to line and five pace cards', async () => {
-    await pg.click('#build-own'); await pg.waitForSelector('main[data-build="pace"] #build-pace');
+    await pg.click('#build-open'); await pg.waitForSelector('main[data-build="pace"] #build-pace');
+    assert.strictEqual(await pg.isVisible('#stepper'), false, 'the classic step bar steps aside');
     await pg.waitForFunction(() => document.activeElement && document.activeElement.id === 'build-h-pace');
     assert.match(await pg.textContent('#build-pace .applies'), /^Applies to: The whole video/);
     assert.ok(await pg.$('#build-pace svg[role="img"]'), 'the zone map');
@@ -81,8 +79,8 @@ try {
   });
 
   await t('Next goes on to Words; Back returns to the start screen', async () => {
-    await pg.click('#build-back'); await pg.waitForSelector('#build-start');
-    await pg.click('#build-own'); await pg.waitForSelector('#build-pace');
+    await pg.click('#build-back'); await pg.waitForSelector('#s-footage:not([hidden]) #start-about');
+    await pg.click('#build-open'); await pg.waitForSelector('#build-pace');
     await pg.click('#build-next'); await pg.waitForSelector('main[data-build="captionType"] #build-captionType');
     await pg.click('#build-back'); await pg.waitForSelector('#build-pace');
     await open(pg, '#step=cut'); await pg.waitForSelector('main[data-step="cut"]:not([data-build])');
@@ -231,8 +229,10 @@ try {
     await noCmd(pg, 'the Template Library');
     // New video: Use a template, pick it, land on Your notes with its choices
     await api('/api/video-plan', { plan: (await import('../kit/studio/wizard/plan.mjs')).defaults('calm') });
-    await open(pg, '#build=start'); await pg.click('#build-template'); await pg.waitForSelector('#build-tlib [data-template="builder-test"]');
-    await pg.click('#build-tlib [data-template="builder-test"]'); await pg.waitForSelector('#build-notes-text');
+    await open(pg, '#step=start'); await pg.click('#start-starters summary'); await pg.waitForSelector('#start-templates [data-template="builder-test"]');
+    await pg.click('#start-templates [data-template="builder-test"]'); await pg.waitForSelector('#start-chosen');
+    assert.match(await pg.textContent('#start-chosen'), /is chosen/, 'a picked template shows as chosen and is not asked again');
+    await open(pg, '#build=notes'); await pg.waitForSelector('#build-notes-text');
     assert.strictEqual(new URL(pg.url()).hash, '#build=notes');
     assert.match(await pg.innerText('#build-summary [data-row="filters"]'), /mono, hook only/);
     assert.strictEqual((await api('/api/state')).state.finishWhen, 'hook');
@@ -255,8 +255,8 @@ try {
     await pg.click('#areas [role="tab"] >> nth=1'); await pg.waitForSelector('main[data-area="teardowns"]');
     await pg.click('#areas [role="tab"] >> nth=0'); await pg.waitForSelector('#build-pace');
     assert.strictEqual(new URL(pg.url()).hash, '#build=pace', 'coming back keeps the builder in the address');
-    await open(pg, '#build=words'); await pg.waitForSelector('#build-start');
-    assert.strictEqual(new URL(pg.url()).hash, '#build=start', 'a step with no screen yet starts at the beginning');
+    await open(pg, '#build=words'); await pg.waitForSelector('#s-footage:not([hidden]) #start-about');
+    assert.strictEqual(new URL(pg.url()).hash, '#step=start', 'a step with no screen starts at the beginning, the Start step');
     // music energy set on a classic step stays when you pick another pace
     await api('/api/state', { music: { energy: 'low' } });
     await open(pg, '#build=pace'); await pg.waitForSelector('#build-pace');
@@ -265,15 +265,13 @@ try {
     assert.strictEqual((await api('/api/state')).state.music.energy, 'low');
   });
 
-  await t('a video with no name yet: the start screen offers one, filled with the date, and a clip card uses it', async () => {
+  await t('a video with no name yet: a dropped clip starts one named by the date', async () => {
     await api('/api/state', { job: null });
-    await open(pg, '#build=start'); await pg.waitForSelector('#build-name');
-    assert.match(await pg.getAttribute('#build-name', 'placeholder'), /^video-\d{4}-\d{2}-\d{2}$/);
-    // a dropped file starts the video with the typed name, then uploads into it
-    await pg.fill('#build-name', 'My Builder Reel');
-    await pg.setInputFiles('#build-file', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not really a video') });
-    await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).state.job === 'my-builder-reel');
-    await pg.waitForSelector('#build-start'); assert.strictEqual(new URL(pg.url()).hash, '#build=start', 'a new video keeps the builder in the address');
+    await open(pg, '#step=start'); await pg.waitForSelector('#file-footage', { state: 'attached' });
+    await pg.setInputFiles('#file-footage', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not really a video') });
+    await pg.waitForFunction(async () => /^video-\d{4}-\d{2}-\d{2}/.test((await (await fetch('/api/state')).json()).state.job || ''));
+    const dated = (await api('/api/state')).state.job; rmSync(join(ROOT, 'inbox', 'studio', dated), { recursive: true, force: true });
+    await pg.waitForSelector('#start-about'); assert.strictEqual(new URL(pg.url()).hash, '#step=start', 'a new video opens on Start');
     await api('/api/state', { job: JOB });
   });
 

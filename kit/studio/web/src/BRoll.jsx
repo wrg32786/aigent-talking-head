@@ -16,6 +16,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { api, toast, cap1, Icon, IconBtn } from './lib.jsx';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Hint } from './ui.jsx';
 import { FixActions, agentOn } from './Fix.jsx';
 import { copyText } from './Connect.jsx';
@@ -295,6 +296,7 @@ function Testimonials({ B, V, after }) {
 
 export function BRoll({ V, apply, go, openKeys, openVault }) {
   const noMask = !!(V && V.env && V.env.effectsReady === false);
+  const s = V.state, drafting = !!(V.task && V.task.status === 'running' && V.task.kind === 'draft');
   const B = V.broll || { beats: [], sources: [], asks: [], gens: [], generate: { providers: [] }, library: {} };
   const [sel, setSel] = useState(null), [tab, setTab] = useState('library'), [busy, setBusy] = useState(''), [addAt, setAddAt] = useState(null), [confirmClear, setConfirmClear] = useState(false), [more, setMore] = useState(null), [swapAt, setSwapAt] = useState(null);
   const beat = B.beats.find(b => b.n === sel) || null;
@@ -328,7 +330,10 @@ export function BRoll({ V, apply, go, openKeys, openVault }) {
       <span><b>{a.by}</b> asks to generate{a.beat != null ? ` for spot ${a.beat}` : ''} with {a.provider}: "{a.prompt}" <Badge label={money(a.estimate)} variant="warning" /></span>
       <Button size="sm" variant="primary" label={`Approve ${money(a.estimate)}`} onClick={() => ask(a, true)} /><Button size="sm" variant="ghost" label="Decline" onClick={() => ask(a, false)} /></div>)}</div>}
     {B.gens.filter(g => g.status !== 'done').map(g => <p key={g.id} className={'gen-st ' + g.status} data-id={g.id}>{g.status === 'running' ? `Generating with ${g.provider}${g.phase ? ' (' + g.phase.replace('_', ' ') + ')' : ''}: "${g.prompt.slice(0, 60)}"` : `Generate failed: ${g.error}`}</p>)}
-    {!B.draft ? <div className="empty-art" id="broll-empty"><Icon n="film" /><p>The spots come from a draft. Draft on the Review step and b-roll picks itself from what you said.</p><Button id="broll-to-render" variant="secondary" size="sm" label="Go to Review" onClick={() => go('review', true)} /></div>
+    {!B.draft ? (drafting
+      ? <div className="empty-art" id="broll-empty" data-state="drafting" role="status"><Icon n="film" /><p>We are making a quick draft to find your B-roll spots. No video is made yet. The spots show up here when it is done.</p><ProgressBar label="Making a draft" isLabelHidden isIndeterminate /></div>
+      : <div className="empty-art" id="broll-empty"><Icon n="film" /><p>{s.footage.length || s.clips ? 'B-roll spots come from a quick draft of your video (a plan, no video yet). We make it for you when you get here.' : 'Add your footage on Start first. Then we find the B-roll spots for you.'}</p>
+        {s.footage.length || s.clips ? <Button id="broll-draft" variant="secondary" size="sm" label="Make the draft" onClick={() => api('/api/draft', {}).then(apply).catch(() => {})} /> : <Button id="broll-to-start" variant="secondary" size="sm" label="Go to Start" onClick={() => go('start', true)} />}</div>)
       : <>
         {needs.length > 0 && <ul className="need-list" id="broll-needs" aria-label="Slots that need B-roll">{needs.map(b => <Need key={b.need.slot} b={b} V={V} after={after} sel={b.n === sel} onPick={() => setSel(b.n)} onRun={() => openRun(b.n)} openVault={openVault} />)}</ul>}
         <div className="blane spots" id="broll-lane" role="list" aria-label="Spots">

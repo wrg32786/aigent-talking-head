@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { api } from '../lib.jsx';
-import { Start } from './Start.jsx';
 import { StepFrame } from './StepFrame.jsx';
 import { SectionBar } from './SectionBar.jsx';
 import { Pacing } from './steps/Pacing.jsx';
@@ -24,7 +23,8 @@ import { Content, CONTENT_SAYS } from './steps/Content.jsx';
 import { Notes } from './steps/Notes.jsx';
 import { Make } from './steps/Make.jsx';
 
-// The step by step builder on New video (#build=start, #build=<step>). A choice is saved with POST /api/video-plan
+// The step by step builder on New video (#build=<step>), the optional Fine-tune path from the Start step. It has no
+// start screen of its own: Back from its first step, or a link to a step that is not there, opens Start. A choice is saved with POST /api/video-plan
 // { pace } or { words }: the server reads the plan from the session as it is right then and changes only the picks
 // that choice moves, so a choice made on a classic step, in the chat or by an agent is never written over. Past the
 // last step, Make it starts the draft and Review shows it.
@@ -43,18 +43,18 @@ const behindOf = plan => plan.presenter.some(x => x.id === 'behind-head');
 
 export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }) {
   const [steps, setSteps] = useState(null), [view, setView] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hover, setHover] = useState(null), [saveErr, setSaveErr] = useState(''), [ret, setRet] = useState(null);
-  const ask = useRef(0), head = useRef(null), startHead = useRef(null), moved = useRef(false);
-  const known = page === 'start' || BUILT.includes(page);
+  const ask = useRef(0), head = useRef(null), moved = useRef(!!window.__buildFocus);
+  const known = BUILT.includes(page);
   useEffect(() => { api('/api/wizard/steps').then(setSteps).catch(e => setErr(e.message)); }, []);
   // read the plan again whenever the session changes anywhere; an older reply never replaces a newer one
   useEffect(() => { const k = ++ask.current; api('/api/video-plan').then(v => { if (k === ask.current) { setView(v); setErr(''); } }).catch(e => { if (k === ask.current) setErr(e.message); }); }, [st.rev, st.videoSeq]);
-  // a link to a step that has no screen yet starts at the beginning
-  useEffect(() => { if (!known) { history.replaceState(null, '', '#build=start'); setPage('start'); } }, [known, setPage]);
+  // a link to a step that has no screen starts at the beginning: the Start step
+  useEffect(() => { if (!known) go('start'); }, [known, go]);
   // a move made with the browser's Back or a typed link (not open) forgets the way back to Your notes too
   const viaOpen = useRef(false);
   useEffect(() => { setHover(null); setSaveErr(''); if (!viaOpen.current) setRet(null); viaOpen.current = false; }, [page]);
   // focus the new screen's heading after a move inside the builder, not on first load
-  useEffect(() => { if (!moved.current) return; window.scrollTo({ top: 0 }); const h = page === 'start' ? startHead.current : head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!view]);
+  useEffect(() => { window.__buildFocus = false; if (!moved.current) return; window.scrollTo({ top: 0 }); const h = head.current; if (h) h.focus({ preventScroll: true }); }, [page, !!view]);
   // keepRet: a Change link from Your notes (its Next comes back there); any other move forgets it
   const open = (p, keepRet = false) => { moved.current = true; viaOpen.current = true; if (!keepRet) setRet(null); setPage(p); history.replaceState(null, '', '#build=' + p); };
   // A choice shows at once; choices made while one is saving wait in a queue (choices of the same kind merge, so only
@@ -79,7 +79,6 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
     })());
   };
   if (!known) return null;
-  if (page === 'start') return <Start s={st} apply={apply} onBuild={() => open('pace')} onTemplate={() => open('notes')} headRef={startHead} />;
   if (err && !view) return <p className="fine" role="alert">The builder could not load: {err}</p>;
   if (!steps || !view) return <p className="fine" role="status">Loading the builder</p>;
   const plan = view.plan, w = mergeWords(plan.words, shown && shown.words), pace = (shown && shown.pace) || plan.pace;
@@ -117,7 +116,7 @@ export function Builder({ s: st, CAT, V: appV, apply, patch, go, page, setPage }
   const doneSecs = [['pace', 'pace'], ['words', 'words'], ['transitions', 'shots'], ['presenter', 'you'], ['graphics', 'extras'], ['filters', 'look'], ['content', 'content'], ['music', 'sound'], ['notes', 'finish']].filter(([f]) => plan.touched.includes(f)).map(([, sec]) => sec);
   return <div id="builder" {...stylex.props(s.wrap)}>
     <SectionBar sections={steps.sections} current={step.section} done={doneSecs} ready={READY} onOpen={id => open(visible.find(x => x.section === id).id)} />
-    <StepFrame step={step} count={`${sec.label}, ${k} of ${inSec.length}`} does={does} back={() => open(prevStep ? prevStep.id : 'start')} headRef={head} face={step.id === 'place'}
+    <StepFrame step={step} count={`${sec.label}, ${k} of ${inSec.length}`} does={does} back={() => (prevStep ? open(prevStep.id) : go('start', true))} headRef={head} face={step.id === 'place'}
       next={next} nextDisabled={busy || (step.id === 'captionType' && !w.type)} nextLabel={back ? 'Back to your notes' : lock ? 'Lock and continue' : nextStep ? 'Next' : 'Continue in the classic steps'}>
       {body}
       {saveErr && <p className="fine" role="alert" id="build-save-err">We could not save that choice: {saveErr}</p>}

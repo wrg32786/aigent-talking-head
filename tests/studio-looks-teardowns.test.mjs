@@ -7,7 +7,8 @@
 // Run: node tests/studio-looks-teardowns.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawn } from 'child_process';
-import { mkdtempSync, rmSync, existsSync } from 'fs';
+import http from 'http';
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -19,7 +20,7 @@ const { refTitle } = await import('../kit/studio/teardown-layers.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, LOOKS_DIR: LOOKS, STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_VLM: 'off', STUDIO_BROLL_AUTO: '', CHROME_PATH: join(STATE, 'no-chrome') };
+const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, LOOKS_DIR: LOOKS, STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_VLM: 'off', STUDIO_BROLL_AUTO: '', CHROME_PATH: join(STATE, 'no-chrome') };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let out = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -65,6 +66,7 @@ try {
   await t('Use this look in my video is the explicit step: only then does the reference set the look', async () => {
     const v = await api('/api/state', { reference: { mode: 'look' } }); assert.strictEqual(v.status, 200); assert.strictEqual(v.state.reference.mode, 'look');
     assert.match(v.edit.look.text, /^style look cinematic, reference \(copy the look\)/, 'the reference by its name (the stand-in recipe is named cinematic), never look-<video>');
+    assert.ok(!v.state.reference.queue[0].note, 'the mode changed, so "set to Off" is no longer said');
   });
 
   await t('a second teardown from the Teardowns tab waits in the list: the reference in use and its mode stay, and the same file name keeps its own file', async () => {
@@ -82,6 +84,17 @@ try {
     assert.deepStrictEqual(r.looks.map(x => [x.name, x.label, x.from]), [['claude-tips-reel', 'Claude Tips Reel', 'cinematic']]);
     const T = await import('../kit/studio/templates.mjs'), C = await import('../kit/studio/core.mjs');
     const mine = T.list(C.catalog()).filter(x => x.name === 'claude-tips-reel'); assert.strictEqual(mine.length, 1); assert.strictEqual(mine[0].label, 'Claude Tips Reel'); assert.strictEqual(mine[0].look, true, 'the Teardowns Template Library leaves it out');
+  });
+
+  await t('older per-video look drafts stay out of the library; a look you named Look 1 stays in', async () => {
+    const SLK = await import('../kit/studio/stylelooks.mjs');
+    const base = JSON.parse(readFileSync(join(LOOKS, 'claude-tips-reel', 'look.json'), 'utf8')); delete base.label; delete base.internal;
+    const put = (name, teardown) => { mkdirSync(join(LOOKS, name), { recursive: true }); writeFileSync(join(LOOKS, name, 'look.json'), JSON.stringify({ ...base, name, from: { ...base.from, teardown } })); };
+    put('look-my-video', 'studio-my-video-r3'); put('look-other', 'studio-other'); put('look-1', 'studio-my-video-r3'); put('look-warm', 'studio-my-video');
+    const names = SLK.list().map(x => x.name);
+    assert.ok(!names.includes('look-my-video') && !names.includes('look-other'), 'the old drafts are hidden: ' + names);
+    assert.ok(names.includes('look-1') && names.includes('look-warm'), 'your own looks are kept: ' + names);
+    for (const n of ['look-my-video', 'look-other', 'look-1', 'look-warm']) rmSync(join(LOOKS, n), { recursive: true, force: true });
   });
 
   await t('Use in this video: one change, the reference steps back to Off, Undo puts it all back', async () => {
@@ -102,6 +115,44 @@ try {
     assert.match(j.note, /^New video started with Claude Tips Reel/);
     const vs = await api('/api/videos'); assert.ok(vs.videos.some(x => x.job === JOB), 'the old video is in Past videos');
     made.push(join(ROOT, 'jobs', j.state.job), join(ROOT, 'jobs', JOB));
+  });
+
+  let job;
+  await t('a clip is kept when the video takes its name from the point while the clip is still uploading', async () => {
+    const v = await api('/api/videos/new', { name: '', keepLook: false }); assert.match(v.state.job, /^video-\d{4}-\d{2}-\d{2}/); const old = v.state.job;
+    made.push(join(ROOT, 'inbox', 'studio', old), join(ROOT, 'jobs', old));
+    const req = http.request(`${url}/api/upload?kind=footage&name=race.mp4`, { method: 'POST' }), done = new Promise((ok, bad) => { req.on('error', bad); req.on('response', r => { let b = ''; r.on('data', d => { b += d; }); r.on('end', () => ok({ ...JSON.parse(b), status: r.statusCode })); }); });
+    req.write(Buffer.alloc(1024, 1)); await wait(200);
+    const p = await api('/api/state', { point: `race clip ${process.pid}` }); job = p.state.job; assert.match(job, /^race-clip-/, 'renamed mid-upload');
+    made.push(join(ROOT, 'inbox', 'studio', job), join(ROOT, 'jobs', job));
+    req.end(Buffer.alloc(1024, 1)); const j = await done; assert.strictEqual(j.status, 200, JSON.stringify(j).slice(0, 300));
+    assert.strictEqual(j.path, `inbox/studio/${job}/race.mp4`); assert.ok(existsSync(join(ROOT, j.path)), 'the clip is in the renamed folder');
+    assert.deepStrictEqual(j.state.footage, [j.path]); assert.ok(!existsSync(join(ROOT, 'inbox', 'studio', old)));
+  });
+
+  await t('a Teardowns link on its way, then failing, is never this video\'s reference: Look, picks and mode stay, and a draft is not refused', async () => {
+    const socks = new Set(), hang = http.createServer(() => {}); hang.on('connection', c => { socks.add(c); c.on('error', () => {}); }); await new Promise(r => hang.listen(0, '127.0.0.1', r)); // a link that never answers
+    try {
+      const was = (await api('/api/state', { pack: 'magazine', reference: { mode: 'look' } })).state; assert.strictEqual(was.pack, 'magazine'); assert.strictEqual(was.reference.mode, 'look');
+      const j = await api('/api/reference/url', { urls: [`http://127.0.0.1:${hang.address().port}/x.mp4`], alone: true }); assert.strictEqual(j.status, 202);
+      const id = j.added[0].id, item = async () => (await api('/api/state')).state.reference.queue.find(q => q.id === id);
+      assert.strictEqual(j.added[0].status, 'queued'); assert.strictEqual(lookOf(j.state), lookOf(was), 'nothing set aside when it is queued');
+      await until(async () => (await item()).status === 'downloading');
+      const d = await api('/api/draft', {}); assert.ok(d.status !== 409 && !/reference is still/.test(d.error || ''), 'the draft is not refused: ' + JSON.stringify(d).slice(0, 200));
+      await api('/api/task/cancel', {}); await until(async () => { const t = (await api('/api/state')).state.task; return !t || t.status !== 'running'; });
+      for (const c of socks) c.destroy();
+      await until(async () => (await item()).status === 'failed');
+      const s = (await api('/api/state')).state; assert.strictEqual(lookOf(s), lookOf(was)); assert.strictEqual(s.reference.mode, 'look'); assert.ok(!(await item()).note);
+      await api('/api/reference/item', { id, action: 'remove' });
+    } finally { for (const c of socks) c.destroy(); hang.close(); }
+  });
+
+  await t('the same file name on Start and then on Teardowns: two files, the reference in use is not overwritten', async () => {
+    const a = await up('kind=reference', 'same.mp4'); assert.strictEqual(a.path, `teardown-in/studio/${job}/same.mp4`); made.push(join(ROOT, 'teardown-in', 'studio', job));
+    const b = await up('kind=reference&alone=1', 'same.mp4'); assert.strictEqual(b.path, `teardown-in/studio/${job}/same-2.mp4`);
+    assert.strictEqual(b.state.reference.file, a.path); assert.ok(existsSync(join(ROOT, a.path)) && existsSync(join(ROOT, b.path)));
+    const it = await until(async () => { const x = (await api('/api/state')).state.reference.queue.at(-1); return ['ready', 'failed'].includes(x.status) ? x : null; }); if (it.out) made.push(join(ROOT, it.out));
+    await api('/api/reference/item', { id: it.id, action: 'remove' }); assert.ok(existsSync(join(ROOT, a.path)), 'removing the Teardowns one leaves the Start file');
   });
 
   console.log(`studio-looks-teardowns: ${n} passed`);

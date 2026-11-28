@@ -4,13 +4,23 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
-Fixes from the real-user test of Studio (findings 1, 2 and the Look half of 11).
+Fixes from the real-user test of Studio (findings 1, 2, 5, 6 and the Look half of 11).
 
+- **One start screen.** The **+**, a template's or a Look's **Use for a new video**, and the old `#build=start` and `#wizards` links all land on the Start step: your footage, then **What is this video about?** (Me talking, or **A GitHub repo** with the repo link boxes right there, and the point line), then **How should it look?** (saved looks first, then templates and starters, or a video you like). A Look or template already chosen shows as chosen with **Change**. The builder stays as the optional **Fine-tune one choice at a time**, with no start screen of its own.
+- **Make a draft, said honestly.** The builder's last button was "Make my video" but only made a draft. It now says **Make a draft**, with one line on what a draft is. Render still makes the video.
+- **Videos named for what they are.** A video we named by date takes its name from the repo or the point line once there is one, while it is still new (before the Cut step reads the take or a draft is made).
+- **B-roll always has spots.** A draft makes itself (a plan, no video) when you leave Cut with clips or open B-roll without one, with progress in place. No more "Go to Review" from step 5.
+- **Step checks mean you were there.** A step shows its check only after you visited it.
+- **Edit this reel takes you to Picture**, and the note says where to go, instead of leaving you on Render.
 - **Saved Looks are no longer a dead end.** Every Look card on Teardowns has **Use in this video** (one change, with Undo) and **Use for a new video** (the open video is saved first). Picture lists your saved looks and mixes first on the Look row, with their sample or still. New: `POST /api/style-looks/use`.
 - **A Look has one name.** The name you typed shows in the library, on Picture, in Your edit, in the draft log and in the Combine a look menus; a reference shows by its title or file name, never `studio-<video>` or `look-<video>`.
 - **A draft adds nothing to your libraries.** Copy the look keeps the reference's style in the engine's own file, out of the Look library and the Template Library.
 - **A saved look shows once.** One **Save as a look** on Teardowns; the Template Library there lists templates and starters only. `POST /api/templates/from-teardown` still works.
 - **Teardowns stand alone.** A link or an upload on Teardowns needs no video name (holding folder `_teardowns`), an uploaded file is broken down by itself, and the open video keeps its picks. **Use this look in my video** applies it; Start and Picture offer it.
+- **A Teardowns link never touches the open video while it is read.** With the video on Recreate it or Copy the look and no reference yet, a link or file added on Teardowns no longer sets your Look aside, stops a draft, or shows as "Your reference" on Start. The line "its reference is set to Off" goes away once you use the reference or change the mode.
+- **Your own looks stay in the library.** Only the older per-video copies (`look-<video>`) are hidden; a look you named "Look 1" shows again.
+- **A reference file never overwrites another.** A second upload with the same file name gets `-2`, `-3`, from Start or Teardowns.
+- **A clip is not lost while the video takes its name.** An upload (footage, music, reference) goes into the video's folder as it is named when the file has arrived. A video with a reference file or breakdown keeps its date name. A point typed before the first clip stays with the video that clip starts, and names it.
 - **One set of mode words.** Recreate it, Copy the look, Borrow a few parts, Off on Start, Teardowns and Picture, with the same current choice. State values are unchanged.
 - **Notices sit clear of the chat**, the breakdown plates take a click while they move, and the reference plays in a small player beside them.
 

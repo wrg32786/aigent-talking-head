@@ -141,7 +141,7 @@ try {
   });
 
   await t('the Wizards are gone: an old #wizards link opens the builder, and run_wizard goals set the plan (pace and a note)', async () => {
-    await pg.goto('about:blank'); await pg.goto(url + '/#wizards', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#build-start'); assert.match(await pg.evaluate(() => location.hash), /build=start/);
+    await pg.goto('about:blank'); await pg.goto(url + '/#wizards', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#start-about'); assert.match(await pg.evaluate(() => location.hash), /step=start/);
     assert.strictEqual(await pg.$('#wizards'), null, 'no Wizards dialog');
     const r = await api('/api/wizard', { wizard: 'reel', goal: 'sell' }); assert.ok(!r.error, r.error);
     const out = (await api('/api/cut')).output; assert.strictEqual(out.goal, 'ad'); assert.strictEqual(out.adCuts, true);

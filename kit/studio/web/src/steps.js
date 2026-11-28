@@ -38,3 +38,10 @@ export const MATCH_PARTS = [['framing', 'Framing'], ['grade', 'Color'], ['captio
 export const matchWord = v => (v >= 0.9 ? 'Matched' : v >= 0.7 ? 'Close' : 'Off');
 const matchPart = (m, k) => { const p = m.parts && typeof m.parts[k] === 'object' ? m.parts[k] : null, raw = p ? p.score : m[k]; if (typeof raw !== 'number' || !isFinite(raw)) return null; return { v: p ? raw / 100 : raw, note: (p && p.note) || null, word: (p && typeof p.word === 'string' && p.word) || null }; };
 export const matchChips = m => (m && typeof m === 'object' ? MATCH_PARTS.map(([k, label]) => { const x = matchPart(m, k); return x ? { id: k, label, word: x.word || matchWord(x.v), note: x.note } : null; }).filter(Boolean) : []);
+// one start screen: the builder's old start (#build=start) and the older #wizards link land on the Start step
+export const isOldStart = hash => /build=start\b|wizards/.test(hash || '') && !/build=(?!start\b)[A-Za-z]+/.test(hash || '');
+// a step shows its check only once you have been to it (a look or a teardown can fill Picture and Text before you go)
+export const checked = (done, visited) => Object.fromEntries(STEPS.map(st => [st, !!done[st] && visited.includes(st)]));
+// a draft makes itself (a plan, no video) when you leave Cut with clips, or open B-roll, and there is no current draft
+export const wantsDraft = ({ from, to, hasClips, hasFootage, job, drafted, running }) =>
+  !!job && hasFootage && !drafted && !running && ((from === 'cut' && to !== 'cut' && to !== 'start' && hasClips) || to === 'broll');
