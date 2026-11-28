@@ -42,6 +42,47 @@ t('no clip starts or ends on a filler, and every edge sits between words', () =>
   }
   const full = CUT.candidates(w, CUT.defaultsFor(11.5), { duration: 11.5 }).find(c => c.id === 'full');
   assert.ok(inside(full, 4.8, 7.96) && inside(full, 9.6, 10.96), 'whole sentences stay: ' + JSON.stringify(full.ranges));
+  // the hook opens on "Um,": the "Um," goes, the hook stays, on the page's Best marks and in the full edit
+  assert.ok(inside(full, 0.8, 3.16) && full.ranges[0][0] >= 0.4, 'the opening hook stays: ' + JSON.stringify(full.ranges));
+  assert.strictEqual(PZ.build(CUT.lines(w)).pieces[0].category, 'hook');
+  assert.strictEqual(PZ.categoryOf({ text: 'Um, stop scrolling if your videos get no views.', start: 0, end: 3 }, 0, 3), 'hook');
+  assert.strictEqual(PZ.categoryOf({ text: 'Uh...', start: 0, end: 1 }, 2, 3), 'aside', 'a line that is only a filler is still an aside');
+});
+t('real words that look like fillers are never trimmed: "ER.", "35mm.", "M&M", "mm"', () => {
+  for (const [line, last] of [['Last year I ended up in the ER.', 'ER.'], ['I shot this whole reel on a 35mm.', '35mm.'], ['I really love M&M', 'M&M'], ['The lens on this one is 35 mm', 'mm'], ['Er, that was the day I ended up in the ER.', 'ER.']]) {
+    const w = say(line, 0.4, 2.6), end = w[w.length - 1][1];
+    for (const c of CUT.candidates(w, CUT.defaultsFor(3), { duration: 3 })) {
+      assert.ok(c.ranges[0][0] <= 0.4 && c.ranges[c.ranges.length - 1][1] >= end, `${line}: ${JSON.stringify(c.ranges)} cuts a word`);
+      assert.ok(c.text.endsWith(last) && c.text.startsWith(line.split(' ')[0]), c.text);
+    }
+    assert.ok(!CUT.marks(w).some(m => m.type === 'filler'), line);
+  }
+  for (const f of ['um', 'Uh...', 'Umm,', 'erm', 'Hmm.', 'ah']) assert.ok(CUT.isFiller(f), f);
+  for (const f of ['ER', 'er', 'mm', '35mm', 'M&M', 'a.h', 'uh-oh', 'hmm2']) assert.ok(!CUT.isFiller(f), f);
+});
+t('fillers spoken back to back with the next word: the clip opens after the "Um" and ends before the "uh"', () => {
+  // word times as Whisper gives them: 30 ms between "Um" and "this", 20 ms before the "uh."
+  const w = [[0.5, 0.9, 'Um'], ...say('this is the one trick that doubled my views', 0.93, 3.3), [3.28, 3.6, 'uh.'], ...say('Follow for the next one.', 4.4, 5.8)];
+  const body = w[9][1]; // the end of "views"
+  for (const out of [{ kind: 'full' }, { kind: 'clips', clips: 2, clipSeconds: 3 }, { kind: 'full', goal: 'ad', adCuts: true }]) {
+    const cs = CUT.candidates(w, { ...CUT.defaultsFor(6), ...out }, { duration: 6 }); assert.ok(cs.length, JSON.stringify(out));
+    for (const c of cs) for (const [a, b] of c.ranges) for (const f of [w[0], w[10]])
+      assert.ok(b <= f[0] || a >= f[1], `${c.id} ${a}-${b} plays part of "${f[2]}" (${f[0]}-${f[1]})`);
+  }
+  const full = CUT.candidates(w, CUT.defaultsFor(6), { duration: 6 }).find(c => c.id === 'full');
+  assert.ok(inside(full, 0.93, body), 'the line itself is whole: ' + JSON.stringify(full.ranges));
+});
+t('a middle line longer than the length still gets in when it is the first one: a clip needs a body', () => {
+  // a 3 s hook, a 28 s list and a call to action in a 36 s take
+  const L3 = 'Follow for the repo.', w = [...say(L1, 0.4, 3.5), ...say(L2.replace(', so follow for the repo', ''), 4.2, 32.2), ...say(L3, 33, 34.6)], o36 = CUT.defaultsFor(36);
+  const best = PZ.choose(PZ.build(CUT.lines(w), { goal: o36.goal }).pieces, CUT.bestRange(o36));
+  assert.deepStrictEqual(best.ids, ['l1', 'l2', 'l3']);
+  const full = CUT.candidates(w, o36, { duration: 36 }).find(c => c.id === 'full');
+  assert.ok(inside(full, 0.4, 3.46) && inside(full, 4.2, 32.16) && inside(full, 33, 34.56) && full.seconds > 30, JSON.stringify(full.ranges));
+});
+t('bestRange: the one length rule for the Best lines', () => {
+  assert.deepStrictEqual(CUT.bestRange({ ...CUT.defaultOutput(), format: 'short', length: 'medium' }), { min: 30, max: 60 });
+  assert.deepStrictEqual(CUT.bestRange({ ...CUT.defaultOutput(), format: 'long', length: 'long' }), { min: 900, max: 900 * 1.33 });
 });
 t('a line you moved to Aside on Best lines leaves the full edit', () => {
   const full = CUT.candidates(words, o, { duration: DUR, cats: { l2: 'aside' } }).find(c => c.id === 'full');

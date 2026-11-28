@@ -45,6 +45,8 @@ export function range(o, which = 'main') {
   const r = FORMATS[o.format].lengths[o.length];
   return [r[0], o.max || r[1]];
 }
+// the length our Best lines aim for (pieces.mjs choose): the page's Best marks, Let AI choose and the full edit share it
+export const bestRange = o => { const r = range(o); return { min: r[0], max: r[1] == null ? r[0] * 1.33 : r[1] }; };
 const mid = ([a, b], cap) => b == null ? Math.min(a * 1.33, cap || Infinity) : (a + b) / 2;
 
 export function defaultOutput() { return { format: 'short', length: 'medium', kind: 'clips', split: false, clips: 5, clipLength: 'medium', goal: 'organic', adCuts: false, aspect: null, seconds: null, clipSeconds: null, max: null, cta: null, auto: true }; }
@@ -96,14 +98,25 @@ export function summary(o, sourceSeconds, actual) {
 // ---------- transcript to sentences ----------
 const END = /[.?!]["')\]]*$/;
 const say = ws => ws.map(w => w[2]).join(' ').replace(/\s+([,.?!])/g, '$1');
-// a sound that is not a word: "uh", "um", "er", "erm", "hmm", "ah", "mm"
-const UH = /^(um+|uh+|er+m*|hmm+|ah+|mm+)$/i, isUh = w => UH.test(String(w[2]).replace(/[^a-z]/gi, ''));
+// a sound that is not a word: "uh", "um", "erm", "hmm", "ah". One list for the trim, the marks and the filler share.
+// The whole word must be the sound once the punctuation around it is off: "ER.", "35mm" and "M&M" are real words
+const SOUNDS = 'um+|uh+|erm|hmm+|ah+', UH = new RegExp(`^(${SOUNDS})$`, 'i');
+const bare = t => String(t).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+export const isFiller = t => UH.test(bare(t));
+const isUh = w => isFiller(w[2]);
+// a line's text with the sounds at its start and end off ("Um, stop scrolling." rates as "stop scrolling.")
+export const trimFillers = text => { const w = String(text || '').trim().split(/\s+/); while (w.length && isFiller(w[0])) w.shift(); while (w.length && isFiller(w[w.length - 1])) w.pop(); return w.join(' '); };
+const pad = 0.12; // a breath before and after each range
 // the sentences a clip is made of: a line that is only "Uh..." goes, and an "um" at the start or end of a line is
-// trimmed off. The edge moves to the gap between two words, so no word is cut. Each keeps its place in the take (i)
+// trimmed off. The edge moves to the gap between two words, so no word is cut, and the breath there (pa, pb) is never
+// longer than that gap, so a clip does not open on the tail of the "um". Each keeps its place in the take (i)
 function spoken(S) {
-  return S.map(s => { const w = s.w.slice(); while (w.length && isUh(w[0])) w.shift(); while (w.length && isUh(w[w.length - 1])) w.pop();
-    return w.length === s.w.length ? s : w.length ? { ...s, start: w[0][0], end: w[w.length - 1][1], text: say(w), words: w.length, w } : null; }).filter(Boolean);
+  return S.map(s => { const w = s.w.slice(); let a = null, b = null; while (w.length && isUh(w[0])) a = w.shift(); while (w.length && isUh(w[w.length - 1])) b = w.pop();
+    return !a && !b ? s : w.length ? { ...s, start: w[0][0], end: w[w.length - 1][1], text: say(w), words: w.length, w,
+      ...(a ? { pa: Math.max(0, Math.min(pad, w[0][0] - a[1])) } : {}), ...(b ? { pb: Math.max(0, Math.min(pad, b[0] - w[w.length - 1][1])) } : {}) } : null; }).filter(Boolean);
 }
+// a sentence's edges with its breath, inside the take
+const lo = s => +Math.max(0, s.start - (s.pa ?? pad)).toFixed(2), hi = (s, dur) => +Math.min(dur || Infinity, s.end + (s.pb ?? pad)).toFixed(2);
 export function sentences(words, { gap = 0.9 } = {}) {
   const out = []; let cur = [];
   const flush = () => { if (!cur.length) return; out.push({ i: out.length, start: cur[0][0], end: cur[cur.length - 1][1], text: say(cur), words: cur.length, w: cur }); cur = []; };
@@ -115,7 +128,7 @@ export function sentences(words, { gap = 0.9 } = {}) {
   return out;
 }
 
-const FILLER = /^(um+|uh+|erm|hmm+|ah+|like|basically|literally|actually)$/i;
+const FILLER = new RegExp(`^(${SOUNDS}|like|basically|literally|actually)$`, 'i');
 const HOOK = /^(what|why|how|stop|here'?s|this|you|your|the (one|secret|truth|biggest|real)|if you|most people|nobody|everyone|i (tried|spent|made|lost|quit|built))\b/i;
 const CTA = /\b(follow|subscribe|link in (my )?bio|comment|dm me|sign up|join|download|check out|try it|book a call|grab|get yours|click)\b/i;
 const WEAK_START = /^(and|but|so|because|or|then|also|which)\b/i;
@@ -126,7 +139,7 @@ const content = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9' ]/g, ' '
 export function signals(s) {
   const ws = s.text.split(/\s+/), dur = Math.max(0.3, s.end - s.start);
   return { hook: HOOK.test(s.text.trim()), question: /\?\s*$/.test(s.text), number: /\b\d|\b(one|two|three|five|ten|hundred|thousand|million)\b/i.test(s.text), cta: CTA.test(s.text),
-    weakStart: WEAK_START.test(s.text.trim()), filler: ws.filter(w => FILLER.test(w.replace(/[^a-z]/gi, ''))).length / Math.max(1, ws.length), rate: ws.length / dur, short: ws.length < 4 };
+    weakStart: WEAK_START.test(s.text.trim()), filler: ws.filter(w => FILLER.test(bare(w))).length / Math.max(1, ws.length), rate: ws.length / dur, short: ws.length < 4 };
 }
 // pt: the scorer for the point of the video (kit/studio/point.mjs pointScorer), or nothing
 export function sentenceScore(s, goal, pt) {
@@ -155,8 +168,7 @@ function windowOf(S, i, j, goal, kind, pt) {
 }
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 const snippet = (S, i, j) => { const t = S.slice(i, j + 1).map(s => s.text).join(' '); return t.length > 160 ? t.slice(0, 157).replace(/\s+\S*$/, '') + '...' : t; };
-const pad = 0.12; // a breath before and after each range
-const rng = (S, i, j, dur) => [+Math.max(0, S[i].start - pad).toFixed(2), +Math.min(dur || Infinity, S[j].end + pad).toFixed(2)];
+const rng = (S, i, j, dur) => [lo(S[i]), hi(S[j], dur)];
 export const lengthOf = c => +c.ranges.reduce((a, [x, y]) => a + (y - x), 0).toFixed(2);
 
 // the best non-overlapping windows between min and max seconds
@@ -191,16 +203,15 @@ function parts(S, [min, max], dur, goal, pt) {
 }
 
 // the best version: our Best lines (kit/studio/pieces.mjs choose, the same pick the Best marks on the page show), in
-// the take's order. all: every sentence of the take, S: the spoken ones (no "uh" lines or edges)
-function bestVersion(S, r, dur, goal, pt, { all, point, cats } = {}) {
-  const sc = s => sentenceScore(s, goal, pt), H = lineHints(all);
-  const L = all.map((s, i) => ({ id: 'l' + (i + 1), n: i + 1, start: s.start, end: s.end, seconds: s.end - s.start, text: s.text, hint: H[i].hint }));
-  const best = new Set(choose(build(L, { goal, cats, point }).pieces, { min: r[0], max: r[1] == null ? r[0] * 1.33 : r[1] }).ids);
+// the take's order. L: every line of the take (lines(words)), S: the spoken sentences (no "uh" lines or edges)
+function bestVersion(S, L, o, dur, pt, { point, cats } = {}) {
+  const goal = o.goal, sc = s => sentenceScore(s, goal, pt);
+  const best = new Set(choose(build(L, { goal, cats, point }).pieces, bestRange(o)).ids);
   let keep = S.filter(s => best.has('l' + (s.i + 1)));
   if (!keep.length) keep = S; // a take with no line we would call Best: every spoken line
   // neighbouring sentences join into one range
   const ranges = [];
-  for (const s of keep) { const a = +Math.max(0, s.start - pad).toFixed(2), b = +Math.min(dur || Infinity, s.end + pad).toFixed(2), l = ranges[ranges.length - 1]; if (l && a - l[1] < 0.6) l[1] = b; else ranges.push([a, b]); }
+  for (const s of keep) { const a = lo(s), b = hi(s, dur), l = ranges[ranges.length - 1]; if (l && a - l[1] < 0.6) l[1] = b; else ranges.push([a, b]); }
   const avg = keep.length ? Math.round(keep.reduce((a, s) => a + sc(s), 0) / keep.length) : 0;
   const cut = S.length - keep.length, fits = !!pt && keep.some(s => pt.fits(s.text));
   return { ranges, score: avg, reason: cut ? `Our ${keep.length} best line${keep.length === 1 ? '' : 's'} of ${S.length}, in order. ${cut} weaker one${cut === 1 ? '' : 's'} left out` : 'Every line, in order, with the pauses trimmed', ...(fits ? { fits: true } : {}), text: snippet(keep.length ? keep : S, 0, Math.min(2, (keep.length || S.length) - 1)), label: 'Best version' };
@@ -211,24 +222,24 @@ function adCut(S, secs, dur, pt) {
   const hooks = S.map(s => ({ s, v: sentenceScore(s, 'ad', pt) + (signals(s).hook || signals(s).question ? 20 : 0) })).sort((a, b) => b.v - a.v);
   const hook = hooks[0] && hooks[0].s; if (!hook) return null;
   const cta = [...S].reverse().find(s => signals(s).cta && s !== hook);
-  const L = s => s.end - s.start + 2 * pad, chosen = new Set([hook]); let t = L(hook) + (cta ? L(cta) : 0);
+  const L = s => hi(s) - lo(s), chosen = new Set([hook]); let t = L(hook) + (cta ? L(cta) : 0);
   if (t > secs * 1.1) return null;
   if (cta) chosen.add(cta);
   for (const x of S.filter(s => !chosen.has(s)).map(s => ({ s, v: sentenceScore(s, 'ad', pt) })).sort((a, b) => b.v - a.v)) { const d = L(x.s); if (t + d > secs) continue; chosen.add(x.s); t += d; }
   const ord = [hook, ...S.filter(s => chosen.has(s) && s !== hook && s !== cta), ...(cta ? [cta] : [])];
   const fits = !!pt && ord.some(s => pt.fits(s.text));
-  const ranges = ord.map(s => [+Math.max(0, s.start - pad).toFixed(2), +Math.min(dur || Infinity, s.end + pad).toFixed(2)]);
+  const ranges = ord.map(s => [lo(s), hi(s, dur)]);
   return { ranges, score: Math.round(ord.reduce((a, s) => a + sentenceScore(s, 'ad', pt), 0) / ord.length), reason: `Hook first, then the strongest lines${cta ? ', ends on your call to action' : ', an end card adds the call to action'}`, ...(fits ? { fits: true } : {}), text: snippet(ord, 0, Math.min(1, ord.length - 1)), label: `${secs} s ad` };
 }
 
 // every candidate for the output, ranked; ids are stable per kind and order (full, p1.., c1.., ad15, ad30)
 // cats: lines you moved to another group on Best lines ({ l3: 'aside' }), so the full edit follows them
 export function candidates(words, o, { duration, point, cats } = {}) {
-  const pt = pointScorer(point), all = sentences(words), S = spoken(all), dur = duration || (words && words.length ? words[words.length - 1][1] : 0), out = [];
+  const pt = pointScorer(point), S = spoken(sentences(words)), dur = duration || (words && words.length ? words[words.length - 1][1] : 0), out = [];
   if (!S.length) return [];
   if (o.kind === 'full' || o.kind === 'both') {
     if (o.split && o.kind === 'full') parts(S, range(o), dur, o.goal, pt).forEach((c, k) => out.push({ id: 'p' + (k + 1), kind: 'part', ...c }));
-    else out.push({ id: 'full', kind: 'full', ...bestVersion(S, range(o), dur, o.goal, pt, { all, point, cats }) });
+    else out.push({ id: 'full', kind: 'full', ...bestVersion(S, lines(words), o, dur, pt, { point, cats }) });
   }
   if (o.kind === 'clips' || o.kind === 'both') {
     const r = o.kind === 'both' || o.format !== 'long' ? range(o, 'clip') : range(o);
@@ -246,7 +257,7 @@ export function marks(words, { silence = 0.9 } = {}) {
   const out = [];
   for (let k = 0; k < (words || []).length; k++) {
     const w = words[k], n = words[k + 1];
-    if (FILLER.test(String(w[2]).replace(/[^a-z]/gi, '')) && /^(um+|uh+|erm|hmm+|ah+)$/i.test(String(w[2]).replace(/[^a-z]/gi, ''))) out.push({ type: 'filler', from: w[0], to: w[1], text: w[2] });
+    if (isUh(w)) out.push({ type: 'filler', from: w[0], to: w[1], text: w[2] });
     if (n && n[0] - w[1] >= silence) out.push({ type: 'silence', from: w[1], to: n[0] });
   }
   return out;
