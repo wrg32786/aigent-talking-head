@@ -36,7 +36,7 @@ export function StartMode({ s, apply, patch, go, looks }) {
     if (m === 'own') { if (has && r.mode !== 'off') setMode('off'); if (s.styleLook && looks) looks.pick(null); return; }
     if (m === 'look' && looks && !looks.on) looks.reload();
     if (r.mode !== m) setMode(m);
-    if (m === 'recreate' && s.styleLook && looks) looks.pick(null);
+    if (m !== 'look' && s.styleLook && looks) looks.pick(null);
   };
   const onKey = e => {
     const d = ['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 0; if (!d) return;
@@ -71,7 +71,7 @@ export function StartMode({ s, apply, patch, go, looks }) {
         : has ? <p className="rs-line" id="recreate-reading" role="status"><span className="rn-spin" aria-hidden="true" /><span>{reading ? `${STATUS[reading.status]}${reading.status === 'downloading' && reading.progress ? ` ${reading.progress}%` : ''}` : 'Breaking down'}. Record or add your footage while we read it.</span></p>
         : using ? <p className="rs-line" id="recreate-using"><Icon n="check" /><span>Using your saved look <b>{lookLabel(looks && looks.list, using)}</b>. No reference needed.</span></p>
         : <form className="row rs-form" onSubmit={addLink}>
-          <label className="sr" htmlFor="recreate-link">{isLook ? 'Link to the video whose look you want' : 'Link to the video to recreate'}</label>
+          <label className="sr" htmlFor="recreate-link">{isLook ? 'Link to the video whose look you want' : isParts ? 'Link to the video to borrow from' : 'Link to the video to recreate'}</label>
           <input id="recreate-link" className="grow" type="url" inputMode="url" placeholder="Paste the link of the video you like" spellCheck="false" autoComplete="off" value={url} onChange={e => setUrl(e.target.value)} />
           <Button id="recreate-add" type="submit" variant="primary" label="Use this video" isLoading={busy} />
           <Button id="recreate-upload" type="button" variant="secondary" label="Upload" icon={<Icon n="upload" />} onClick={() => fileIn.current.click()} />

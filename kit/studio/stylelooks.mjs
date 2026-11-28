@@ -29,7 +29,7 @@ let cache = { sig: null, looks: [] };
 export function list() {
   let sig = '';
   try { const d = SL.dirOf(); sig = d + '|' + readdirSync(d).sort().map(n => { try { return n + ':' + statSync(SL.fileOf(n)).mtimeMs; } catch { return ''; } }).join(','); } catch {}
-  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list().filter(x => { const l = SL.load(x.name); return !(l && l.internal); }) : []; } catch {} cache = { sig, looks }; }
+  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list().filter(x => { const l = SL.load(x.name); return !(l && (l.internal || (!l.label && /^look-/.test(x.name) && /^studio-/.test(String((l.from && l.from.teardown) || ''))))); /* older Copy the look drafts were not marked internal */ }) : []; } catch {} cache = { sig, looks }; }
   return cache.looks;
 }
 

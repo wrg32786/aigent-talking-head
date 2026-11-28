@@ -53,6 +53,7 @@ export function Reference({ CAT, V, s, apply, patch }) {
           </span>
           {it.stages && (busy || it.status === 'failed') ? <div className="qbar"><Stages v={it.stages} id={`ref-stages-${it.id}`} onRetry={() => item(it.id, 'retry')} /></div> : busy && <div className="qbar"><ProgressBar label={STATUS[it.status]} isLabelHidden value={it.status === 'downloading' && it.progress ? it.progress : undefined} isIndeterminate={it.status === 'tearing' || !it.progress} /></div>}
           {it.error && <p className="err">{it.error}</p>}
+          {it.note && !it.error && <p className="sub">{it.note}</p>}
           {it.fix && it.status === 'failed' && <FixActions V={V} id={it.fix} apply={apply} />}
           {it.trimmed && <p className="fine">Kept the first part of a longer video.</p>}
         </li>;
