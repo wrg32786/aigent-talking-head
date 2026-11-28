@@ -88,11 +88,13 @@ function setupStatus(fresh) {
   if (fresh || !setupCache || Date.now() - setupAt > 5 * 60e3) { try { setupCache = process.env.STUDIO_SETUP_STATUS ? JSON.parse(readFileSync(process.env.STUDIO_SETUP_STATUS, 'utf8')) : SETUP.status(); } catch (e) { setupCache = { ready: false, items: [], missing: 0, forUser: [], error: e.message }; } setupAt = Date.now(); }
   return setupCache;
 }
+// a breakdown stopped: look at this computer again, so the page can offer Fix it for what is missing or broken
+const recheckSetup = () => setTimeout(() => { setupStatus(true); pushState(true); }, 50).unref();
 // only what is missing: { id: { label, feature, need } } and whether the core is ready. The page shows the fix buttons
 // for an id (kit/studio/fixes.mjs, env.fixes); no command ever goes to the page as text.
 function setupBrief() {
   if (!setupCache) return null;
-  return { ready: setupCache.ready, missing: Object.fromEntries(setupCache.items.filter(x => x.status !== 'ready').map(x => [x.id, { label: FX.describe(x.id) ? FX.describe(x.id).label : x.label, feature: x.feature, need: x.need, user: !!x.user }])) };
+  return { ready: setupCache.ready, missing: Object.fromEntries(setupCache.items.filter(x => x.status !== 'ready').map(x => [x.id, { label: FX.describe(x.id) ? FX.describe(x.id).label : x.label, feature: x.feature, need: x.need, user: !!x.user, ...(x.broken ? { broken: true } : {}) }])) };
 }
 // the setup list for the page: the same items, with the command fix swapped for the fix id
 function setupForPage(st) {
@@ -927,7 +929,7 @@ function pump() {
         if (l.startsWith('{"file"')) { try { const j = JSON.parse(l); title = j.title; setItem(it.id, x => { x.title = j.title; x.seconds = j.seconds; x.trimmed = j.trimmed; }); } catch {} }
       },
       lane: 'reference',
-      end: (status, lines) => { if (status !== 'done') setItem(it.id, x => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const e = lines.filter(l => /download failed|error|Error|failed|not found/i.test(l) && !l.startsWith('$')).pop(); x.fix = F.fixOf(e); x.error = (e || lines[lines.length - 1] || 'failed').replace(/^download failed: /, '').slice(0, 300); } }); },
+      end: (status, lines) => { if (status === 'failed') recheckSetup(); if (status !== 'done') setItem(it.id, x => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const e = lines.filter(l => /download failed|error|Error|failed|not found/i.test(l) && !l.startsWith('$')).pop(); x.fix = F.fixOf(e); x.error = (e || lines[lines.length - 1] || 'failed').replace(/^download failed: /, '').slice(0, 300); } }); },
     });
   } catch (e) { setItem(it.id, x => { x.status = 'failed'; x.error = e.message; }); }
 }
@@ -1279,7 +1281,7 @@ async function api(req, res, u) {
       update(st => { st.reference.status = 'ready'; st.reference.stages = stages(); st.reference.extracted = ex; st.reference.out = t.out; st.reference.contact = existsSync(join(ROOT, t.out, 'contact.jpg')) ? `${t.out}/contact.jpg`.split(sep).join('/') : null; st.reference.auto = null; C.setReferenceLook(st); });
       return { extracted: ex };
     }, { line: l => { if (STG.feed(run, l, Date.now())) update(st => { st.reference.stages = stages(); }); },
-      end: status => { if (status !== 'done') update(st => { C.settleReference(st); if (status === 'cancelled') delete st.reference.stages; else { STG.fail(run, Date.now()); st.reference.stages = stages(); } }); } }); // failed or cancelled: not "running" forever
+      end: status => { if (status === 'failed') recheckSetup(); if (status !== 'done') update(st => { C.settleReference(st); if (status === 'cancelled') delete st.reference.stages; else { STG.fail(run, Date.now()); st.reference.stages = stages(); } }); } }); // failed or cancelled: not "running" forever
     return json(res, 202, view(C.load()));
   }
   if (p === '/api/reference/url' && M === 'POST') {

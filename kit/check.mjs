@@ -232,6 +232,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'manual-cuts.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { mcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
     results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
+    const blerrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'cut-best-lines.test.mjs')], { cwd: ROOT, stdio: 'pipe' }); }
+    catch (e) { blerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
+    results.push({ label: 'Cut defaults (tests/cut-best-lines.test.mjs: the full edit is the Best lines in order, no filler lines or edges, no word cut, the length shown matches the clip)', errs: blerrs, warns: [] });
     const serrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { serrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
@@ -351,6 +355,10 @@ if (target) {
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'teardown-extras.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
       catch (e) { xe.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: 'Teardown extras tests (tests/teardown-extras.test.mjs: a word box entirely on the person writes valid JSON, a corrupt extras.json drops layer hints, ig_fetch prints a plain refusal with no traceback)', errs: xe, warns: [] }); }
+    { const fe = [];
+      try { execFileSync(process.execPath, [join(ROOT, 'tests', 'teardown-fallback.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+      catch (e) { fe.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+      results.push({ label: 'Teardown engine tests (tests/teardown-fallback.test.mjs: a rea-video that does not start falls back to the built-in reader with one plain line, the Setup check starts it, Fix it on the page)', errs: fe, warns: [] }); }
     { const se = [];
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'setup-all.test.mjs')], { cwd: ROOT, stdio: 'pipe' }); }
       catch (e) { se.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

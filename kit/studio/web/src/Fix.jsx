@@ -8,8 +8,12 @@ import { copyText } from './Connect.jsx';
 export const fixOf = (V, id) => (V && V.env && V.env.fixes && V.env.fixes[id]) || null;
 export const agentOn = V => !!(V && V.env && V.env.backend === 'agent' && V.env.agent && V.env.agent.connected);
 
-// the buttons for one fix id; apply is optional (the server pushes the new state either way)
-export function FixActions({ V, id, apply }) {
+// what the page can fix when a breakdown stops: the tools it runs on, or rea-video when it is there but does not start
+export const teardownFix = V => { const m = (V && V.env && V.env.setup && V.env.setup.missing) || {}; return ['python', 'ffmpeg'].find(k => m[k]) || (m.rea && m.rea.broken ? 'rea' : null); };
+
+// the buttons for one fix id; apply is optional (the server pushes the new state either way). label names the
+// install button where Install would not say enough ("Fix it" on a breakdown that stopped)
+export function FixActions({ V, id, apply, label = 'Install' }) {
   const f = fixOf(V, id); if (!f) return null;
   const t = V.task, inst = !!(t && t.kind === 'install'), running = inst && t.status === 'running', mine = inst && t.fix === id;
   const ended = mine && !running, ok = ended && t.status === 'done' && t.result && t.result.ready, failed = ended && !ok && t.status !== 'cancelled';
@@ -18,7 +22,7 @@ export function FixActions({ V, id, apply }) {
   const copy = () => copyText(f.prompt, 'Copied. Paste it into your agent.');
   if (ok) return <span className="fix" data-fix={id}><span className="fix-ok" role="status"><Icon n="check" />{f.label} installed</span></span>;
   return <span className="fix" data-fix={id}>
-    {f.install && <Button size="sm" variant="secondary" label={mine && running ? 'Installing' : failed ? 'Try again' : 'Install'} isLoading={mine && running} isDisabled={running && !mine} onClick={install} />}
+    {f.install && <Button size="sm" variant="secondary" label={mine && running ? 'Installing' : failed ? 'Try again' : label} isLoading={mine && running} isDisabled={running && !mine} onClick={install} />}
     {f.link && <a className="fix-link" href={f.link} target="_blank" rel="noreferrer">{f.linkLabel}</a>}
     {agentOn(V) && <Button size="sm" variant="ghost" label="Send to my agent" onClick={send} />}
     <Button size="sm" variant="ghost" label="Copy for my agent" icon={<Icon n="copy" />} onClick={copy} />

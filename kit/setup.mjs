@@ -85,6 +85,14 @@ function findRea(py) {
   const bin = WIN ? 'rea-video.exe' : 'rea-video', pyDir = py && (py.includes('/') || py.includes('\\')) ? dirname(py) : null;
   return (pyDir && existsSync(join(pyDir, bin)) ? join(pyDir, bin) : null) || onPath('rea-video');
 }
+// 'ready' | 'missing' | 'broken' (the program is there but does not start, for one when its Python module is gone).
+// It is started once with --help; the answer is kept for half a minute, since one setup run asks many times.
+let reaCache = null;
+export function reaState(py = python()) {
+  const at = findRea(py); if (!at) return 'missing';
+  if (!reaCache || reaCache.at !== at || Date.now() - reaCache.t > 30e3) reaCache = { at, t: Date.now(), ok: okRun(at, ['--help'], { timeout: 30e3 }) };
+  return reaCache.ok ? 'ready' : 'broken';
+}
 // each check: { id, label, need: 'core' | 'feature', feature, ready, detail, fix, user (only the user can do the fix) }
 export function checks() {
   const py = python(), out = [];
@@ -110,8 +118,9 @@ export function checks() {
   add('mask', 'Person mask weights (birefnet-portrait)', 'feature', 'titles and captions behind your head', !!maskW, maskW ? 'cached' : 'about 928 MB, not downloaded yet', 'npm run effects:setup -- --birefnet');
   // rea-video (Apache-2.0): the full reference breakdown. Without it the built-in analyzer reads references, much rougher
   // (session report 2, F: 11 shots of 21, 0 titles of 7). Optional; needs Git, and the first breakdown downloads ~216 MB.
-  const rea = !!findRea(py);
-  add('rea', 'rea-video (reference breakdown)', 'feature', 'reading a reference: shots, titles, captions, grade (else the rougher built-in analyzer)', rea, rea ? findRea(py) : 'not installed: the built-in analyzer reads references', 'npm run setup:all -- --only rea');
+  const rea = reaState(py);
+  add('rea', 'rea-video (reference breakdown)', 'feature', 'reading a reference: shots, titles, captions, grade (else the rougher built-in analyzer)', rea === 'ready', rea === 'ready' ? findRea(py) : rea === 'broken' ? 'installed, but it does not start: the built-in analyzer reads references until it is installed again' : 'not installed: the built-in analyzer reads references', 'npm run setup:all -- --only rea');
+  if (rea === 'broken') out[out.length - 1].broken = true; // Studio says "did not start" and offers Fix it
   add('humanizer', 'Humanizer skill', 'feature', 'scripts your agent writes', existsSync(join(ROOT, 'skills', 'humanizer', 'SKILL.md')), 'skills/humanizer/SKILL.md', 'git checkout skills/humanizer (it ships with the kit)');
   let built = false, why = 'missing';
   try { const stamp = JSON.parse(readFileSync(join(KIT, 'studio', 'public', 'build.json'), 'utf8')); built = existsSync(join(KIT, 'studio', 'public', 'index.html')); why = built ? 'built ' + (stamp.built || '') : why; } catch {}
@@ -193,12 +202,15 @@ export function install({ yes = false, skip = [], log = console.log } = {}) {
     const p2 = python(); if (!p2) return { result: 'needs you', detail: 'needs the Python venv first' };
     if (!onPath('git')) return { result: 'needs you', detail: 'rea-video installs from GitHub and needs Git: install Git, then npm run setup:all -- --only rea' };
     try {
+      // there but it does not start: pip would call it installed and do nothing, so its own files go in again first
+      if (reaState(p2) === 'broken') sh(p2, ['-m', 'pip', 'install', '--quiet', '--force-reinstall', '--no-deps', REA_PKG], log);
       sh(p2, ['-m', 'pip', 'install', '--quiet', REA_PKG], log);
       // rapidocr-onnxruntime pulls opencv-python, which fights opencv-python-headless for cv2 (rea-video's setup note)
       run(p2, ['-m', 'pip', 'uninstall', '-y', 'opencv-python']);
       sh(p2, ['-m', 'pip', 'install', '--quiet', '--force-reinstall', '--no-deps', 'opencv-python-headless>=4.8,<5'], log);
+      reaCache = null;
     } catch (e) { return { result: 'needs you', detail: `rea-video did not install (${e.message}); references use the built-in analyzer. Retry: npm run setup:all -- --only rea` }; }
-    return has('rea') ? { result: 'installed' } : { result: 'needs you', detail: 'pip finished but rea-video is not on PATH; set REA_VIDEO to its path' };
+    return has('rea') ? { result: 'installed' } : { result: 'needs you', detail: reaState(p2) === 'broken' ? 'pip finished but rea-video still does not start; references use the built-in analyzer' : 'pip finished but rea-video is not on PATH; set REA_VIDEO to its path' };
   }, log)));
   res.push(skipIf('humanizer', () => step('Humanizer skill', () => has('humanizer') ? { result: 'ready' } : { result: 'failed', detail: 'skills/humanizer is missing from this copy: git checkout skills/humanizer' }, log)));
   res.push(skipIf('studio', () => step('Studio page', () => { if (has('studio')) return { result: 'ready' }; sh(process.execPath, [join(KIT, 'studio', 'build.mjs')], log); return { result: 'installed' }; }, log)));
