@@ -96,7 +96,7 @@ for(const c of TITLES){const o=c[4];c.fx=TFX.includes(o.effect)?o.effect:o.swap?
 // whole job, lands it at titleY). Slam rise runs for behind and front titles.
 const LAYERS=['front','behind','auto'];
 const jobLayer=(()=>{const v=String((CAP.titleLayer!=null?CAP.titleLayer:((window.LOCKOVER||{}).titleLayer))||'front').toLowerCase();return LAYERS.includes(v)?v:'front'})();
-{const raw=TITLES.map(c=>{const v=String((c[4].layer!=null?c[4].layer:(c[4].place==='face'?'behind':jobLayer))).toLowerCase();return LAYERS.includes(v)?v:jobLayer}); // a title set big over the face sits behind the head unless its layer says front
+{const raw=TITLES.map(c=>{const v=String((c[4].place==='face'?'behind':c[4].layer!=null?c[4].layer:jobLayer)).toLowerCase();return LAYERS.includes(v)?v:jobLayer}); // a title placed at the face always sits behind the head (titles stay off faces), whatever its layer says
  const behind=new Set();raw.forEach((v,i)=>{if(v==='behind')behind.add(i)});
  const autos=raw.map((v,i)=>v==='auto'?i:-1).filter(i=>i>=0);
  if(autos.length){const scored=autos.map(i=>{const c=TITLES[i];let s=0;if(i===0||i===TITLES.length-1)s+=3;if(c.entr==='slam')s+=2;if(c.flick)s+=1;return{i,s}}).sort((a,b)=>b.s-a.s||a.i-b.i);

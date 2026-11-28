@@ -107,29 +107,56 @@ export function subtract(spans, cuts) {
 }
 
 // ---------- edit receipt ----------
-// rows: { at (s or null), what, why }; text: the same as plain lines to copy
+// rows: { at (s or null), what, why } in plain words for the page; detail and detailWhy keep the exact names and
+// reasons from choices.json. text: the detailed form as plain lines to copy (for your agent).
+const nice = id => String(id == null ? '' : id).replace(/-/g, ' ');
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const PLACE_SAYS = { left: 'left of your head', right: 'right of your head', above: 'above your head', chest: 'across your chest', face: 'behind your head', center: 'in the centre', centre: 'in the centre' };
+// a reason from kit/choices.cjs in plain words
+export function plainWhy(w) {
+  const v = String(w || '').replace(/\.$/, '');
+  if (!v || v === 'none') return null;
+  if (/^engine picks at render/.test(v)) return 'we give each title a different entrance';
+  if (v === 'recipe') return 'from your reference';
+  if (v === 'you' || /^locked/.test(v)) return 'your pick';
+  if (v === 'set') return 'set for this video';
+  if (/^kit default/.test(v)) return 'our default';
+  if (/^set in (cut\.json|captions\.js)/.test(v)) return 'set by hand';
+  if (/^hard cut \(glitch off: the reference/.test(v)) return 'a plain cut, like your reference';
+  if (/^hard cut/.test(v)) return 'a plain cut';
+  if (/^the job finish/.test(v)) return 'the color finish for the whole video';
+  if (/(weighted pick|finish pool|entrance order)/.test(v)) return 'from your look';
+  return v.split('; ').map(x => (x === v ? x : plainWhy(x) || x)).join('; ');
+}
 export function receipt(x) {
   if (!x) return null;
-  const sec = [], row = (at, what, why) => ({ at: at == null ? null : +(+at).toFixed(2), what, why: why ? String(why).replace(/\.$/, '') : null });
-  const look = [];
-  if (x.style) look.push(row(null, `Style from ${x.style.recipe ? `the recipe ${x.style.recipe}` : x.style.pack ? `the pack ${x.style.pack}` : x.style.preset ? `the preset ${x.style.preset}` : 'the kit defaults'}`));
-  look.push(row(null, x.locksText ? `Locked: ${x.locksText}` : 'Nothing locked', x.locksText ? 'your picks; the auto-picker only chose inside them' : 'the auto-picker chose freely'));
-  if (x.captions) look.push(row(null, `Captions ${x.captions.style || 'kinetic'}, entrance ${x.captions.entrance || 'pop'}${x.captions.fonts ? `, fonts ${x.captions.fonts}` : ''}`, x.captions.entranceWhy));
-  if (x.music) look.push(row(null, `Music ${x.music.bed || 'none'}${x.music.beatSync ? ', cuts on the beat' : ''}`, x.music.why || x.music.bedWhy));
-  if (x.punch !== undefined) look.push(row(null, `Zoom punch ${x.punch === false ? 'off' : 'on'}`));
+  const sec = [], row = (at, detail, why, what) => { const dw = why ? String(why).replace(/\.$/, '') : null; return { at: at == null ? null : +(+at).toFixed(2), what: what || detail, why: plainWhy(dw), detail, detailWhy: dw }; };
+  const look = [], locked = !!x.locksText && x.locksText !== 'none';
+  if (x.style) look.push(row(null, `Style from ${x.style.recipe ? `the recipe ${x.style.recipe}` : x.style.pack ? `the pack ${x.style.pack}` : x.style.preset ? `the preset ${x.style.preset}` : 'the kit defaults'}`, null,
+    x.style.recipe ? 'Style from your reference' : x.style.pack ? `Style from the ${nice(x.style.pack)} look` : x.style.preset ? `Style from the ${nice(x.style.preset)} preset` : 'Our default style'));
+  look.push(row(null, locked ? `Locked: ${x.locksText}` : 'Nothing locked', locked ? 'your picks; the auto-picker only chose inside them' : 'the auto-picker chose freely', locked ? `Your picks: ${x.locksText}` : 'We picked everything for you'));
+  if (locked) look[look.length - 1].why = 'we only chose from these'; else look[look.length - 1].why = null;
+  if (x.captions) look.push(row(null, `Captions ${x.captions.style || 'kinetic'}, entrance ${x.captions.entrance || 'pop'}${x.captions.fonts ? `, fonts ${x.captions.fonts}` : ''}`, x.captions.entranceWhy,
+    `Captions: ${nice(x.captions.style || 'kinetic')} style, ${nice(x.captions.entrance || 'pop')} entrance${x.captions.fonts && x.captions.fonts !== 'theme' ? `, ${nice(x.captions.fonts)} font` : ''}`));
+  if (x.music) look.push(row(null, `Music ${x.music.bed || 'none'}${x.music.beatSync ? ', cuts on the beat' : ''}`, x.music.why || x.music.bedWhy, `Music: ${x.music.bed && x.music.bed !== 'none' ? nice(x.music.bed) : 'none'}${x.music.beatSync ? ', cuts on the beat' : ''}`));
+  if (x.punch !== undefined) look.push(row(null, `Zoom punch ${x.punch === false ? 'off' : 'on'}`, null, `Quick zoom on the cuts: ${x.punch === false ? 'off' : 'on'}`));
   sec.push({ h: 'Look', rows: look });
-  const beats = (x.beats || []).map(b => row(b.start, `Beat ${b.n}: ${b.n === 1 ? 'opening shot' : b.jump ? 'jump cut' : `${b.transition || 'glitch'} transition`}${b.finish ? `, ${b.finish} finish` : ''}${b.bigPunch ? ', big punch-in' : ''}`,
-    [b.n === 1 || b.jump ? null : b.transitionWhy, b.finish ? b.finishWhy : null].filter(Boolean).join('; ')));
+  const beatSays = (b, tr, fin) => `${b.n === 1 ? 'opening shot' : b.jump ? 'jump cut' : tr}${b.finish ? `, ${fin} finish` : ''}`;
+  const beats = (x.beats || []).map(b => row(b.start, `Beat ${b.n}: ${beatSays(b, `${b.transition || 'glitch'} transition`, b.finish)}${b.bigPunch ? ', big punch-in' : ''}`,
+    [b.n === 1 || b.jump ? null : b.transitionWhy, b.finish ? b.finishWhy : null].filter(Boolean).join('; '),
+    `Cut ${b.n}: ${beatSays(b, b.transition === 'cut' ? 'plain cut' : `${nice(b.transition || 'glitch')} transition`, nice(b.finish))}${b.bigPunch ? ', big zoom in' : ''}`));
   if (beats.length) sec.push({ h: `Cuts, ${beats.length} beat${beats.length === 1 ? '' : 's'}`, rows: beats });
-  const titles = (x.titles || []).map(t => row(t.start, `Title "${t.text}": ${t.entrance || 'engine pick'}, ${t.place || 'centre'}, ${t.layer || 'front'}`, t.entranceWhy));
-  sec.push({ h: `Titles, ${titles.length}`, rows: titles.length ? titles : [row(null, 'No kinetic titles')] });
-  const gfx = (x.graphics || []).map(g => row(g.start, `${g.id}${g.text ? ` "${g.text}"` : ''}${g.keep === false ? ', removed by you' : ''}`, g.why));
+  const titles = (x.titles || []).map(t => { const eng = /render: ([\w-]+)/.exec(t.entranceWhy || '');
+    return row(t.start, `Title "${t.text}": ${t.entrance || 'engine pick'}, ${t.place || 'centre'}, ${t.layer || 'front'}`, t.entranceWhy,
+      `Title "${t.text}": ${t.entrance || eng ? nice(t.entrance || eng[1]) + ' entrance, ' : ''}${PLACE_SAYS[t.place || 'center'] || nice(t.place)}${t.layer === 'behind' && t.place !== 'face' ? ', behind you' : ''}`); });
+  sec.push({ h: `Titles, ${titles.length}`, rows: titles.length ? titles : [row(null, 'No kinetic titles', null, 'No titles')] });
+  const gfx = (x.graphics || []).map(g => row(g.start, `${g.id}${g.text ? ` "${g.text}"` : ''}${g.keep === false ? ', removed by you' : ''}`, g.why, `${cap(nice(g.id))}${g.text ? ` "${g.text}"` : ''}${g.keep === false ? ', removed by you' : ''}`));
   const cards = (x.cards || []).map(c => row(c.start, `${c.chapter ? `Chapter card ${c.chapter}` : 'Colour card'}${c.bg ? `, ${c.bg}` : ''}`, c.why));
   if (gfx.length || cards.length) sec.push({ h: `Graphics and cards, ${gfx.length + cards.length}`, rows: [...gfx, ...cards].sort((a, b) => a.at - b.at) });
   const n = (x.beats || []).length, t = (x.titles || []).length, g = (x.graphics || []).filter(z => z.keep !== false).length;
   const end = (x.beats || []).reduce((m, b) => Math.max(m, +b.end || 0), 0);
   const summary = `${n} beat${n === 1 ? '' : 's'}${end ? ` over ${Math.round(end)} s` : ''}, ${t} title${t === 1 ? '' : 's'}, ${g} graphic${g === 1 ? '' : 's'}.`;
-  const line = r => `- ${r.at != null ? clock(r.at) + ' ' : ''}${r.what}.${r.why ? ` Why: ${r.why}.` : ''}`;
+  const line = r => `- ${r.at != null ? clock(r.at) + ' ' : ''}${r.detail}.${r.detailWhy ? ` Why: ${r.detailWhy}.` : ''}`;
   return { summary, sections: sec, text: `Edit receipt for ${x.job || 'this reel'}: ${summary}\n\n` + sec.map(s => `${s.h}\n${s.rows.map(line).join('\n')}`).join('\n\n') };
 }
 

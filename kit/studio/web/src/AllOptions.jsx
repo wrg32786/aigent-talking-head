@@ -10,7 +10,10 @@ import { contextOf, blockOf, needsOf } from '../../conflicts.mjs';
 export function Layers({ step, bare, CAT, V, s, apply, patch, tab, setTab }) {
   const [q, setQ] = useState(''), [paused, setPaused] = useState(isPaused()), [tip, setTip] = useState(null);
   const tabsRef = useRef(null), gridRef = useRef(null), focusKey = useRef(null);
-  const every = (CAT.layers || []).map(l => ({ ...l, label: LAYER_LABEL[l.id] || l.label }));
+  // tiles are for picking: an option only an agent can set (mode info: a raw id, no preview) is not shown here
+  const pickable = r => CAT.items[r] && CAT.items[r].mode !== 'info';
+  const every = (CAT.layers || []).map(l => { const groups = l.groups.map(g => ({ ...g, items: g.items.filter(pickable) })).filter(g => g.items.length), items = groups.flatMap(g => g.items);
+    return { ...l, label: LAYER_LABEL[l.id] || l.label, groups, items, count: items.length }; });
   // this step's layers, in the step's order; a layer the map does not know yet shows on Picture
   // step 'all' (the builder's All options): every layer, with its tabs and the search
   const mine = step === 'all' ? every.map(l => l.id) : STEP_LAYERS[step] || [], layers = [...mine.map(id => every.find(l => l.id === id)).filter(Boolean), ...(step === 'picture' ? every.filter(l => !LAYER_STEP[l.id]) : [])];

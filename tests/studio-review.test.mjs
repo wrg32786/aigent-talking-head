@@ -58,6 +58,18 @@ await t('edit receipt: choices.json as plain lines with times and reasons', asyn
   assert.ok(/Title "Hi": typewriter, left, front/.test(r.text));
   assert.ok(!/\u2014/.test(r.text));
   assert.strictEqual(RV.receipt(null), null);
+  // the page reads plain words (real-user test, 2026-11-27: "engine picks at render: stagger-rise (next unused, fixed
+  // order)", "Locked: none", "kit default: pop, per word" and "screen-card. recipe." were on the Review step); the
+  // exact names and reasons stay in the copied text
+  const p = RV.receipt({ job: 'x', style: { recipe: 'look-my-first-reel' }, locksText: 'none', captions: { style: 'kinetic', entrance: null, entranceWhy: 'kit default: pop, per word', fonts: 'haas' }, music: { bed: 'vinyl-sunrise' },
+    beats: [{ n: 1, start: 0, end: 2 }, { n: 2, start: 2, end: 5, transition: 'cut', transitionWhy: 'hard cut (glitch off: the reference does not glitch)' }],
+    titles: [{ n: 1, start: 1, text: 'Hi', entrance: null, entranceWhy: 'engine picks at render: stagger-rise (next unused, fixed order)', place: 'chest', layer: 'front' }, { n: 2, start: 3, text: 'Yo', entrance: 'slam', entranceWhy: 'you', place: 'face', layer: 'front' }],
+    graphics: [{ start: 4, id: 'screen-card', why: 'recipe' }] });
+  const page = p.sections.flatMap(s => s.rows.map(r => `${r.what}. ${r.why || ''}`)).join('\n');
+  assert.ok(!/engine|kit default|auto-picker|recipe|Locked|next unused|screen-card|stagger-rise|cut\.json|\u2014/.test(page), page);
+  assert.ok(/We picked everything for you/.test(page) && /Title "Hi": stagger rise entrance, across your chest\. we give each title a different entrance/.test(page) && /Screen card\. from your reference/.test(page) && /Cut 2: plain cut\. a plain cut, like your reference/.test(page), page);
+  assert.ok(/Title "Yo": slam entrance, behind your head\. your pick/.test(page), 'place face reads as what it does: ' + page);
+  assert.ok(/engine picks at render: stagger-rise/.test(p.text) && /Nothing locked/.test(p.text) && /screen-card\. Why: recipe/.test(p.text), 'the copied text keeps the detail: ' + p.text);
 });
 await t('comment line: time, box or spot, the note and the frame', async () => {
   assert.strictEqual(RV.commentLine({ text: 'smaller title', t: 12.34, region: { x: 0.1, y: 0.2, w: 0.3, h: 0.1 }, video: 'jobs/a/reel-v2.mp4', frame: 'jobs/a/comments/comment-1.jpg' }),
