@@ -339,6 +339,10 @@ Tick **Show cut points** under the timeline to see where each edge landed: the w
 
 **Long form.** The engine renders 9:16, so a Long form output is a plain edit for now: the cut joined with short fades, centered over a blurred copy of itself at 1920x1080, loudness-normalized to -14 LUFS. No captions or graphics yet.
 
+**Read as soon as it lands (1.32.1).** We start reading the words of your take when it arrives (an upload, a link, a recording or a take you pick), so you do not have to press anything on the Cut step. When the words are read we find our suggested clips, the same ones **Find the clips** gives with our own rules, and the reel uses them by default. One take is read at a time, and a read waits while a draft, a render or a reference is being worked on; the Cut step says so. If you press **Draft** before the clips are found, the draft waits and then starts by itself from our best lines, so it never quietly uses the whole take; Review says "Reading the words of your take first". We do not read footage marked **My clips are already trimmed**, and ticking it later takes our suggested clips away again (clips you made or trimmed stay). With several takes we read the words and leave the clips to you, because clips come from one take and the draft uses every take. `STUDIO_AUTOREAD=0` switches this off.
+
+**No speech dropped (1.32.1).** After each read we check the words against the speech we heard in the audio. When the words cover much less than the speech (a take once came back with its first 35 s missing), we listen again without skipping the quiet parts and keep the fuller result. References are read the same way (`kit/teardown.py`).
+
 **Long takes.** We read the words 2 minutes at a time (`kit/studio/tx_chunks.py`, faster-whisper `small.en`, `TX_MODEL` picks another) with progress on the page, save after each part and pick up where we stopped. Transcripts, waveforms and preview copies are cached by file in `jobs/.studio/media/`.
 
 ### For agents

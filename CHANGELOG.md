@@ -2,6 +2,11 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+- **Words read as soon as footage lands.** A take is read in the background when it arrives, then our suggested clips are found, so the reel uses them by default. A Draft pressed early waits for them instead of using the whole take. Not for footage marked as already trimmed.
+- **No speech dropped from a transcript.** When the words cover much less than the speech we heard, we listen again without skipping quiet parts and keep the fuller result. References are read the same way.
+
 ## 1.32.0
 
 Release notes: [docs/releases/v1.32.0.md](docs/releases/v1.32.0.md).
