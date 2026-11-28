@@ -17,6 +17,10 @@ Fixes from the real-user test of Studio (findings 1, 2, 5, 6 and the Look half o
 - **A draft adds nothing to your libraries.** Copy the look keeps the reference's style in the engine's own file, out of the Look library and the Template Library.
 - **A saved look shows once.** One **Save as a look** on Teardowns; the Template Library there lists templates and starters only. `POST /api/templates/from-teardown` still works.
 - **Teardowns stand alone.** A link or an upload on Teardowns needs no video name (holding folder `_teardowns`), an uploaded file is broken down by itself, and the open video keeps its picks. **Use this look in my video** applies it; Start and Picture offer it.
+- **A Teardowns link never touches the open video while it is read.** With the video on Recreate it or Copy the look and no reference yet, a link or file added on Teardowns no longer sets your Look aside, stops a draft, or shows as "Your reference" on Start. The line "its reference is set to Off" goes away once you use the reference or change the mode.
+- **Your own looks stay in the library.** Only the older per-video copies (`look-<video>`) are hidden; a look you named "Look 1" shows again.
+- **A reference file never overwrites another.** A second upload with the same file name gets `-2`, `-3`, from Start or Teardowns.
+- **A clip is not lost while the video takes its name.** An upload (footage, music, reference) goes into the video's folder as it is named when the file has arrived. A video with a reference file or breakdown keeps its date name. A point typed before the first clip stays with the video that clip starts, and names it.
 - **One set of mode words.** Recreate it, Copy the look, Borrow a few parts, Off on Start, Teardowns and Picture, with the same current choice. State values are unchanged.
 - **Notices sit clear of the chat**, the breakdown plates take a click while they move, and the reference plays in a small player beside them.
 
