@@ -114,7 +114,7 @@ try {
   await t('Cut step: smart defaults and the summary; the cards behind Change change it; the clips find themselves, Find clips again fills the list and the timeline', async () => {
     await open(pg, '#step=cut');
     await pg.waitForSelector('#cut-summary');
-    assert.strictEqual(await pg.textContent('#cut-summary'), 'Full edit: 1 short video (~75 s), for organic');
+    assert.match(await pg.textContent('#cut-summary'), /^Full edit: 1 short video \(~\d+ s\), for organic$/); // the choice (~75 s), or the real length once the clips are found
     assert.strictEqual(await pg.getAttribute('#cut-layer-clips', 'aria-selected'), 'true', 'this test works on Clips');
     // the words are read (the test above), so Clips finds our suggestions by itself, by the rules
     await pg.waitForSelector(row('full'), { timeout: 20000 });
@@ -123,7 +123,7 @@ try {
     assert.strictEqual(await pg.$('#fmt-short'), null, 'What to make is folded until you ask');
     await pg.click('#cut-change'); await pg.waitForSelector('#fmt-short');
     assert.strictEqual(await pg.$eval('#fmt-short', e => e.getAttribute('aria-checked')), 'true');
-    await pg.click('#out-both'); await pg.waitForFunction(() => /^Both: 1 full edit \(~75 s\) \+ 5 short clips, for organic$/.test(document.querySelector('#cut-summary').textContent));
+    await pg.click('#out-both'); await pg.waitForFunction(() => /^Both: 1 full edit \(~\d+ s\) \+ 5 short clips, for organic$/.test(document.querySelector('#cut-summary').textContent));
     await pg.click('#clip-count + button'); await pg.click('#len-short'); await pg.click('#len-medium');
     await pg.waitForFunction(() => /\+ 3 short clips/.test(document.querySelector('#cut-summary').textContent) || /\+ 6 short clips/.test(document.querySelector('#cut-summary').textContent));
     await api('/api/cut/output', { clips: 3, clipLength: 'short' });

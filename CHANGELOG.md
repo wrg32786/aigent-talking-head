@@ -2,7 +2,9 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
-## Unreleased
+## 1.32.0
+
+Release notes: [docs/releases/v1.32.0.md](docs/releases/v1.32.0.md).
 
 Fixes from the real-user test of Studio (findings 1, 2, 5, 6 and the Look half of 11).
 
