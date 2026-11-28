@@ -2,6 +2,13 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+- **New video tab.** Clicked while you are on your video, it opens the same New video popover as the **+**.
+- **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
+- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. A reference or saved look still sets its own framing.
+- **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
+
 ## 1.32.0
 
 Release notes: [docs/releases/v1.32.0.md](docs/releases/v1.32.0.md).
