@@ -51,6 +51,27 @@ def pick_tx_model():
 VAD = {"min_silence_duration_ms": 700, "speech_pad_ms": 300}
 VAD_VERSION = 1
 
+def thin(words, speech_s):
+    """True when the words span under half of the speech VAD found: a decode that dropped speech (seen on a 49 s take
+    whose first 35 s went missing, with every word bunched at the end)."""
+    return speech_s > 5 and (not words or words[-1][1] - words[0][0] < 0.5 * speech_s)
+
+def hear(m, path, t0=0.0, vad=VAD, **kw):
+    """The words of each segment, [[start, end, word], ...] per segment, with VAD on. When they cover much less than
+    the speech VAD found, we listen once more without VAD and keep the fuller result, so speech is not dropped."""
+    def run(**o):
+        segs, info = m.transcribe(path, word_timestamps=True, condition_on_previous_text=False, **o, **kw)
+        out = [[[round(w.start + t0, 2), round(w.end + t0, 2), w.word.strip()] for w in (g.words or []) if w.word.strip()] for g in segs]
+        return [x for x in out if x], info
+    flat = lambda segs: [w for g in segs for w in g]
+    segs, info = run(vad_filter=True, vad_parameters=vad)
+    if thin(flat(segs), getattr(info, "duration_after_vad", 0) or 0):
+        print("note: the first listen missed some speech, so we listen again without skipping the quiet parts.", file=sys.stderr, flush=True)
+        again, _ = run(vad_filter=False)
+        if len(flat(again)) > len(flat(segs)):
+            segs = again
+    return segs
+
 def probe(f):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", f], capture_output=True, text=True)
     return float(json.loads(r.stdout or "{}").get("format", {}).get("duration") or 0)
@@ -84,8 +105,7 @@ def main():
         t0 = k * chunk
         wav = os.path.join(tmp, f"c{k}.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t0), "-t", str(chunk), "-i", src, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
-        segs, _ = m.transcribe(wav, language="en", word_timestamps=True, vad_filter=True, vad_parameters=VAD, condition_on_previous_text=False)
-        ws = [[round(w.start + t0, 2), round(w.end + t0, 2), w.word.strip()] for g in segs for w in (g.words or []) if w.word.strip()]
+        ws = [w for g in hear(m, wav, t0, language="en") for w in g]
         st["words"] = sorted(st["words"] + ws, key=lambda w: w[0])
         st["done"].append(k)
         os.remove(wav)
