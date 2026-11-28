@@ -117,6 +117,9 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
   const SZ = V.sizes || { list: [], on: [], files: {} }, sizeOn = SZ.on || [];
   const setSize = (id, on) => patch({ sizes: on ? [...sizeOn, id] : sizeOn.filter(x => x !== id) }).catch(() => {});
   const useOf = o => (SZ.files && SZ.files[o] && SZ.files[o].use) || '';
+  // "Version 2, today 5:23 PM": two renders side by side are told apart
+  const verOf = o => { const f = SZ.files && SZ.files[o]; if (!f || !f.v) return ''; const d = f.at ? new Date(f.at) : null;
+    return `Version ${f.v}${d ? ', ' + (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : ''}`; };
   return <section className="step" id="s-render" data-step="render" aria-labelledby="h-render" hidden={hidden}>
     <header className="sh"><h2 id="h-render">Render</h2><p className="sub">Full quality, once. This is the only place that makes the video.</p></header>
     <NeedFix V={V} ids={['ffmpeg', 'python', 'chrome', 'npm']} what="Rendering" apply={apply} />
@@ -139,7 +142,7 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
     {mine && <div id="progress"><ProgressBar label="Render running" isLabelHidden isIndeterminate /></div>}
     <div id="outputs" className="outputs">
       {outputs.length ? outputs.map(o => <figure key={o} className="glass-card" data-size={(SZ.files && SZ.files[o] && SZ.files[o].size) || '9:16'}><video src={file(o) + '?v=' + s.rev + '#t=1.2'} controls preload="metadata" aria-label={o} />
-        <figcaption><span className="out-name" title={o.split('/').pop()}>{useOf(o) ? <b className="out-use">{useOf(o)}</b> : <small className="fine mono">{o.split('/').pop()}</small>}</span>{canReopen.has(o) && <button type="button" className="btn ghost sm" data-reopen={o} disabled={running} onClick={() => reopen(o)}><Icon n="edit" />Edit this reel</button>}<a className="btn ghost sm" href={file(o) + '?download'} download={o.split('/').pop()}><Icon n="download" />Download</a></figcaption></figure>)
+        <figcaption>{verOf(o) && <span className="out-ver" data-ver={SZ.files[o].v}>{verOf(o)}</span>}<span className="out-name" title={o.split('/').pop()}>{useOf(o) ? <b className="out-use">{useOf(o)}</b> : <small className="fine mono">{o.split('/').pop()}</small>}</span>{canReopen.has(o) && <button type="button" className="btn ghost sm" data-reopen={o} disabled={running} onClick={() => reopen(o)}><Icon n="edit" />Edit this reel</button>}<a className="btn ghost sm" href={file(o) + '?download'} download={o.split('/').pop()}><Icon n="download" />Download</a></figcaption></figure>)
         : <div className="empty-art" id="render-empty"><Icon n="film" /><p>{mine ? 'Rendering. Your reel shows up here when it is done.' : 'Your finished reel shows up here.'}</p></div>}
     </div>
     {outputs.length > 0 && !running && <div className="row render-next"><Button id="to-post" variant="secondary" label="Post it" icon={<Icon n="send" />} onClick={toPost} /><span className="fine">Each channel gets the size it needs, saved as drafts in Buffer.</span></div>}

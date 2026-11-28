@@ -823,9 +823,10 @@ export function listVideos(current = null, { limit = Infinity } = {}) {
   for (const job of names) {
     const saved = savedVideo(job);
     const at = Math.max(mtime(join(ROOT, 'jobs', job)), mtime(join(ROOT, 'inbox', 'studio', job)), saved && saved.savedAt ? Date.parse(saved.savedAt) || 0 : 0);
-    const outputs = outputsOf({ job }).length;
+    const outs = outputsOf({ job }), outputs = outs.length;
     const footage = saved ? (saved.footage || []).length : videoFromDisk(job).footage.length;
-    out.push({ job, at: at ? new Date(at).toISOString() : null, outputs, footage, saved: !!saved, current: job === current });
+    // newest: the newest render (the list shows a frame of it)
+    out.push({ job, at: at ? new Date(at).toISOString() : null, outputs, newest: outs[0] || null, footage, saved: !!saved, current: job === current });
   }
   out.sort((a, b) => (b.current - a.current) || (Date.parse(b.at || 0) || 0) - (Date.parse(a.at || 0) || 0) || a.job.localeCompare(b.job));
   return out.slice(0, limit);

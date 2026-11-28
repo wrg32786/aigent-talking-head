@@ -7,6 +7,8 @@
 //   - a take whose face is already as big as the target, or bigger, is left as filmed: zoom 1, no shift
 //   - a little more zoom (up to EYE_EXTRA past the face height target) is allowed when that is what it takes to reach
 //     the eye line
+//   - the eye line we aim for (eyeAim) follows the reference inside EYE_BAND; a reference that sat lower gets about a
+//     third down (EYE_THIRD)
 //   - the head stays inside the frame: the crown (estimated from the face box) and the chin keep a margin from the top
 //     and bottom edges, the face box from the sides. The zoom and the zoom centre are held back to make sure, and the
 //     result says so (clamped, held)
@@ -25,8 +27,13 @@ const HEADROOM = 0.03;      // the crown and the chin keep this share of the fra
 const CROWN = 0.45;         // the top of the head sits about this share of the face height above the face box
 const CHIN = 0.05;          // and the chin this share below it
 const SAME = 0.02;          // a face within this of the target size counts as already there
+const EYE_BAND = [0.22, 0.45]; // the eye line we frame to: inside this band we match the reference
+const EYE_THIRD = 0.36;     // a reference whose speaker sits lower (under a split panel, say) must not put you in the bottom
+                            // third under an empty wall: the lower it sat, the nearer a third down we aim, never under this
 const r3 = x => +(+x).toFixed(3);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// the eye line we aim for, given the reference's: what the crop, the match score and the log all measure against
+const eyeAim = y => (y > EYE_BAND[1] ? Math.max(EYE_THIRD, 2 * EYE_BAND[1] - y) : Math.max(y, EYE_BAND[0])); // no jump at the band's edge
 
 // shot sizes by face height (share of the frame height), closest first
 const CLASSES = [['ECU', 0.33], ['CU', 0.22], ['MCU', 0.13], ['MS', 0.07], ['WS', 0]];
@@ -69,11 +76,11 @@ function cropFor(ours, target, opts = {}) {
   const zMax = opts.maxZoom || 2.2;
   if (!ours || !target || !(ours.faceH > 0) || !(target.faceH > 0)) return null;
   const want = target.faceH / ours.faceH;
-  const v = ours.eyeY, vt = target.eyeY, cxT = target.cx != null ? target.cx : 0.5;
+  const v = ours.eyeY, vt = eyeAim(target.eyeY), cxT = target.cx != null ? target.cx : 0.5;
   const done = (z, px, py, held) => {
     const got = { faceH: r3(ours.faceH * z), eyeY: r3(move(v, z, py)), cx: r3(move(ours.cx, z, px)) };
     return { zoom: r3(z), punchX: r3(px), punchY: r3(py), clamped: !!held, ...(held ? { held } : {}), ...(closer ? { closer: true } : {}), want: r3(want), got, head: [r3(top), r3(bot)], headTop: r3(move(top, z, py)),
-      diff: { faceH: r3(got.faceH - target.faceH), eyeY: r3(got.eyeY - target.eyeY), cx: r3(got.cx - cxT) } };
+      diff: { faceH: r3(got.faceH - target.faceH), eyeY: r3(got.eyeY - vt), cx: r3(got.cx - cxT) } };
   };
   // the face box, and the head around it: the crown is above the face box (hair, a cap), the chin just under it
   const y0 = ours.y0 != null ? ours.y0 : ours.eyeY - ours.faceH * 0.42, y1 = ours.y1 != null ? ours.y1 : ours.eyeY + ours.faceH * 0.58;
@@ -192,4 +199,4 @@ function medianFace(list) {
   return { faceH: med('faceH'), eyeY: med('eyeY'), cx: med('cx') };
 }
 
-module.exports = { cropFor, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME };
+module.exports = { cropFor, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };

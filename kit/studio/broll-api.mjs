@@ -56,7 +56,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return [
       { id: 'upload', name: 'Upload', on: true }, { id: 'library', name: 'Library', on: true, note: BR.libDir() },
       { id: 'pexels', name: 'Pexels', on: !!k.pexels, note: k.pexels ? 'your key' : 'optional, add a free key' }, { id: 'pixabay', name: 'Pixabay', on: !!k.pixabay, note: k.pixabay ? 'your key' : 'optional, add a free key' },
-      { id: 'agent', name: 'Agent-made', on: chromeOk(), note: chromeOk() ? 'charts, counters, quotes, code, terminal, HTML scenes' : 'needs Chrome' },
+      { id: 'agent', name: 'Made in Studio', on: chromeOk(), note: chromeOk() ? 'charts, counters, quotes, code, terminal, HTML scenes' : 'needs Chrome' },
       { id: 'screen', name: 'Screen recording', on: true, note: 'in this browser' }, { id: 'capture', name: 'Web capture', on: chromeOk(), note: 'public pages' },
       { id: 'generate', name: 'Generate', on: !!(st.broll.generate && gen.length), note: !st.broll.generate ? 'off (Settings)' : gen.length ? gen.map(id => KEYS.byId(id).name).join(', ') : 'add a provider key' },
     ];

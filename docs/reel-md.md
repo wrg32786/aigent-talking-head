@@ -243,7 +243,7 @@ It holds no shot list, no script, no title text and no times from the reference.
 | Key | Values | Maps to |
 |---|---|---|
 | entrance | `stagger-rise`, `slam`, `blur-rise`, `slide-left`, `elastic`, `flip`, `pop-zoom`, `drop`, `typewriter` (each once per reel; drop lets each letter fall in from above with a small bounce; typewriter types the letters on behind a blinking caret) | the title's `entrance` |
-| place | `left`, `right`, `above`, `chest`, `face`, `center` (default center) | the title's `place`: beside your head at eye level, above it, across your chest, or big over your face. `face` sits behind your head unless `layer front`, and moves above your head when the head would cover more than 22% of its letters. Your head is measured with the person mask |
+| place | `left`, `right`, `above`, `chest`, `face`, `center` (default center) | the title's `place`: beside your head at eye level, above it, across your chest, or big behind your head. `face` always sits behind your head (titles stay off faces, even with `layer front`), and moves above your head when the head would cover more than 22% of its letters. Your head is measured with the person mask |
 | accent | `script`, or a word index | three faces in one phrase: one partner word in the pairing's italic serif (the `playfair` and `dmserif` pairings do this on every phrase) |
 | layer | `front`, `behind`, `auto` | the title's `layer` |
 | hero | word indexes, comma list | the title's `hero` |

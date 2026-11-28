@@ -121,7 +121,7 @@ function reframeShots({ segs, shotStart, targets, build, python, sources = [], l
   const res = RF.applyToSegs({ segs, shotStart, targets, faces, takes, maxZoom: zMax, fallback: RF.medianFace(targets) });
   const done = res.shots.filter(Boolean);
   if (!done.length) return null;
-  const avg = k => done.reduce((a, x) => a + Math.abs(x.framing[k] - x.target[k]), 0) / done.length;
+  const avg = k => done.reduce((a, x) => a + Math.abs(x.framing[k] - (k === 'eyeY' ? RF.eyeAim(x.target[k]) : x.target[k])), 0) / done.length; // the eye line is aimed inside EYE_BAND
   log(`reframe: ${done.length} of ${shotStart.length} shots set to ${what}'s face size and eye line (zoom ${Math.min(...done.map(x => x.crop.zoom))} to ${Math.max(...done.map(x => x.crop.zoom))}, limit ${zMax}${size ? ` on your ${size.w}x${size.h} source` : ''}); off by ${(avg('faceH') * 100).toFixed(1)}% of the frame in face height and ${(avg('eyeY') * 100).toFixed(1)}% in eye line on average${done.some(x => x.borrowed) ? `; ${done.filter(x => x.borrowed).length} with no face in the reference use its middle framing` : ''}`);
   res.lines.forEach(l => log(l));
   return res.shots;

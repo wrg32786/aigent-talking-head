@@ -33,7 +33,7 @@ export const PROVIDERS = [
   { id: 'fal', name: 'fal', group: 'generate', for: 'Generate b-roll with a model you pick on fal (paid)', env: ['FAL_KEY'], base: 'https://queue.fal.run', get: 'https://fal.ai/dashboard/keys', docs: 'https://docs.fal.ai/model-apis/model-endpoints/queue',
     test: null }, // fal documents no key-check endpoint, so Test key says so instead of spending a request
   // Posting (the Post step, kit/studio/post.mjs): your own Buffer key, and where the video is hosted so Buffer can fetch it
-  { id: 'buffer', name: 'Buffer', group: 'post', for: 'Send reels to Buffer as drafts or scheduled posts (your account, every plan)', env: ['BUFFER_API_KEY'], base: 'https://api.buffer.com', get: 'https://publish.buffer.com/settings/api', docs: 'https://developers.buffer.com/guides/getting-started.html', free: true,
+  { id: 'buffer', name: 'Buffer', group: 'post', for: 'Send reels to Buffer as drafts. Nothing is published until you say so (your account, every plan)', env: ['BUFFER_API_KEY'], base: 'https://api.buffer.com', get: 'https://publish.buffer.com/settings/api', docs: 'https://developers.buffer.com/guides/getting-started.html', free: true,
     test: { run: async (key, o) => (await import('./post.mjs')).testBuffer(key, o) } },
   { id: 'r2', name: 'Cloudflare R2', group: 'post', for: 'Host the video for Buffer in your R2 bucket (an R2 API token with Object Read and Write)', env: ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'], pair: ['Access key ID', 'Secret access key'], base: 'https://r2.cloudflarestorage.com', get: 'https://dash.cloudflare.com/?to=/:account/r2/api-tokens', docs: 'https://developers.cloudflare.com/r2/api/s3/api/',
     test: { run: async (key, o) => (await import('./post.mjs')).testHost('r2', o) } },

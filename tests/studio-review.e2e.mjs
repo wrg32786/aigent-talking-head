@@ -134,7 +134,7 @@ try {
     await open(pg, '#step=review'); await pg.waitForSelector('#s-review:not([hidden])');
     await pg.waitForSelector('#receipt .rc-sec');
     const r = await pg.textContent('#receipt');
-    assert.ok(/Beat 1: opening shot/.test(r) && /Clean-up/.test(r) && /Why:|pack|locked|kit/.test(r), r.slice(0, 500));
+    assert.ok(/Cut 1: opening shot/.test(r) && /Clean-up/.test(r) && /your pick|from your look|our default|we only chose/.test(r), r.slice(0, 500)); // plain words, no raw ids
     if (shots) await shot(pg, '#receipt', 'receipt-desktop.png');
   });
 

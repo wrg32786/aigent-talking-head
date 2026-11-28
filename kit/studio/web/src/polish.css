@@ -332,3 +332,9 @@ main:not([data-area="new"]) { padding-bottom: 32px; }
 .tpl-dlg-back { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); }
 .tpl-dlg { position: relative; max-width: 380px; width: 100%; display: grid; gap: 10px; padding: 18px; }
 .tpl-dlg h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+
+/* a render says which version it is and when it was made; a past video shows a frame of its newest render */
+.outputs figcaption { flex-wrap: wrap; }
+.outputs figcaption .out-ver { flex-basis: 100%; font-size: 12.5px; font-weight: 600; opacity: .85; }
+.nv-list button { grid-template-columns: 36px 1fr auto; }
+.nv-list .nv-thumb { width: 36px; height: 64px; border-radius: 6px; object-fit: cover; background: #0008; display: grid; place-items: center; pointer-events: none; }
