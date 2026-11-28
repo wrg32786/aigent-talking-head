@@ -6,6 +6,7 @@
 //                           { words } change some words choices (a builder step); only the picks they move change
 //                           { transitions } { presenter } { graphics } { filters } { music } { notes } the same for
 //                           Between shots, You on screen, Extras, Look, Sound and Your notes (notes is the text)
+//                           { content, start: true } from Start's "A GitHub repo" / "Me talking" (startAbout below)
 //   GET  /api/wizard/steps  the builder steps (kit/studio/wizard/steps.json)
 //   GET  /api/templates     the Template Library (kit/studio/templates.mjs list)
 //   POST /api/templates     { name? } save the plan as it is now as a template; no notes
@@ -25,6 +26,26 @@ import * as TPL from '../templates.mjs';
 import * as PC from '../../plan-check.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const lastPace = s => VP.lastPace(s);
+// repo links you saved stay when a template or starter is applied (its own plan has none)
+const reposOf = s => (s.videoPlan && s.videoPlan.content && s.videoPlan.content.repos) || [];
+const keepRepos = (plan, s) => { if (!plan.content.repos.length) plan.content.repos = reposOf(s).slice(0, 3); return plan; };
+// Start's "A GitHub repo" brings the Repo feature starter with it, unless you picked a look in this video (s.lookPicked,
+// core.mjs applyPatch; a look carried over by Keep my look is not a pick) or a reference is on. "Me talking" puts
+// back the look that was there (s.lookBack)
+export const REPO_STARTER = 'repo-feature-breakout';
+export function startAbout(C, s, cat, on) {
+  const ref = s.reference || {};
+  if (on && !s.lookPicked && !s.lookBack && !(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file))) {
+    let plan; try { plan = keepRepos(TPL.planFor(REPO_STARTER, cat), s); } catch { return; }
+    const back = {}; for (const k of C.LOOK_KEYS) if (s[k] !== undefined) back[k] = JSON.parse(JSON.stringify(s[k]));
+    if (C.applyPatch(s, { videoPlan: plan, from: 'ui' }).errs.length) return;
+    const card = TPL.list(cat).find(x => x.name === REPO_STARTER);
+    delete s.lookPicked; s.lookBack = back; s.startTemplate = { name: REPO_STARTER, label: (card && card.label) || REPO_STARTER };
+  } else if (!on && s.lookBack) {
+    const back = s.lookBack; for (const k of C.LOOK_KEYS) { if (back[k] !== undefined) s[k] = back[k]; else delete s[k]; }
+    delete s.lookBack; delete s.startTemplate;
+  }
+}
 
 export const STEPS_FILE = join(dirname(fileURLToPath(import.meta.url)), 'steps.json');
 export const stepsOf = () => JSON.parse(readFileSync(STEPS_FILE, 'utf8'));
@@ -50,7 +71,7 @@ export function mount({ C, json, readBody, view, pushState }) {
         if (tm[1] === 'use') {
           // a reference (Influence, Recreate or Copy the look, broken down or still being read) would win over the template,
           // so it steps aside first, with its own clean-up, and the template goes on after (picking it again brings it back)
-          const plan = TPL.planFor(b.name, cat, { edit: b.edit === true }), s = C.load(), ref = s.reference || {}, aside = !!(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file));
+          const s = C.load(), plan = keepRepos(TPL.planFor(b.name, cat, { edit: b.edit === true }), s), ref = s.reference || {}, aside = !!(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file));
           if (aside) { const off = C.applyPatch(s, { reference: { mode: 'off' }, from: 'ui' }); if (off.errs.length) { json(res, 400, { error: off.errs.join(' '), errs: off.errs }); return true; } }
           const r = C.applyPatch(s, { videoPlan: plan, from: 'ui' }); if (aside) r.log.unshift('the reference steps aside so the template is used');
           if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
@@ -117,7 +138,9 @@ export function mount({ C, json, readBody, view, pushState }) {
       if (part) {
         const val = b[part], okShape = part === 'presenter' ? Array.isArray(val) : part === 'notes' ? typeof val === 'string' : val && typeof val === 'object' && !Array.isArray(val);
         if (!okShape) { json(res, 400, { error: part === 'presenter' ? 'presenter: a list of { id, when }.' : part === 'notes' ? 'notes: plain text.' : `${part}: an object.` }); return true; }
-        const s = C.load(), cat = C.catalog(), prev = planOf(s, cat), next = VP.withPart(prev, part, val), v = VP.validate(next, cat);
+        const s = C.load(), cat = C.catalog();
+        if (part === 'content' && b.start === true && typeof val.repoFeature === 'boolean') startAbout(C, s, cat, val.repoFeature);
+        const prev = planOf(s, cat), next = VP.withPart(prev, part, val), v = VP.validate(next, cat);
         if (!v.ok) { json(res, 400, { error: v.errs.join(' '), errs: v.errs }); return true; }
         const r = C.applyPatch(s, { ...VP.diffPatch(prev, next, cat), from: 'ui' });
         if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
