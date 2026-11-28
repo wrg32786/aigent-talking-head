@@ -6,11 +6,11 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 Framing and plain words, from the real-user test of Studio.
 
-- **Framing.** A reference whose speaker sat low in the frame no longer puts you in the bottom third under an empty wall: the reframe keeps your eyes about a third down (`kit/reframe.cjs` `EYE_BAND`), with the same headroom rules as before.
-- **Titles stay off text cards.** While a card with its own text is on screen (a quote, chart or code card made in Studio, or a repo card), titles and stickers wait. Plain b-roll keeps its titles.
-- **No music means no music.** When the reference has no music, Copy the look now sets No music for the draft, as Recreate does. A track you picked yourself stays.
+- **Framing.** A reference whose speaker sat low in the frame no longer puts you in the bottom third under an empty wall: the reframe aims your eyes about a third down (`kit/reframe.cjs` `eyeAim`: 0.36 of the frame for a low reference; a reference inside `EYE_BAND` is matched as before), with the same headroom rules, so the top of your head stays in. The match score and the reframe log line measure against that aim, so Review no longer calls this framing "Off". The plan still keeps where the reference really sat.
+- **Titles stay off text cards.** While a card with its own text is on screen (a quote, chart or code card made in Studio, or a repo card), titles and stickers wait. This covers a made card in a picture-in-picture box too. One-word captions keep showing their words while the card hides the title, and a caption no longer moves or hides for a title that is not drawn. Plain b-roll keeps its titles.
+- **No music means no music.** When the reference has no music, Copy the look now sets No music for the draft, as Recreate does. A track you picked yourself stays, on Recreate as well (before, Recreate forced No music).
 - **"Place face" is gone from the tiles.** It never put text on a face by default; now a title with `place face` always sits behind your head, even with `layer front`. Old plans and Reel.md files with `place face` still work.
-- **Text step tiles.** Options only an agent can set (raw ids with no preview: `accent-script`, `place-left`, `title-places` and the like) are no longer shown as tiles. They stay in the catalog and `npm run list`.
+- **Text step tiles.** Options only an agent can set (raw ids with no preview: `accent-script`, `place-left`, `title-places` and the like) are no longer shown as tiles. They stay in the catalog and `npm run list`. Every sound and the beat window are still tiles, and search still finds them.
 - **Edit receipt in plain words.** "From your reference", "your pick", "our default", "we give each title a different entrance". Copy still gives the detailed form for your agent. "Locked: none" no longer reads as if you had locked something.
 - **Made in Studio.** A card made in Studio says so, in place of the raw source name "agent".
 - **Render and Past videos.** Each render says its version and time. Past videos shows a frame of the newest render beside the name and date.

@@ -17,6 +17,7 @@ try {
     assert.ok(C.compose(s).args.includes('--no-bed'), `${mode}: the draft is made with no music`);
   }
   assert.strictEqual(withRef('look', { music: { noBed: true } }, 'vinyl-sunrise').music.bed, 'vinyl-sunrise', 'a track you picked stays');
+  assert.strictEqual(withRef('recreate', { music: { noBed: true } }, 'vinyl-sunrise').music.bed, 'vinyl-sunrise', 'on Recreate too');
   assert.strictEqual(withRef('look', { music: { bed: 'lofi' } }).music.bed, 'auto', 'a reference with music leaves the choice alone');
   console.log('ok a reference with no music gives a draft with no music\nREF NO MUSIC PASS');
 } finally { rmSync(TMP, { recursive: true, force: true }); }

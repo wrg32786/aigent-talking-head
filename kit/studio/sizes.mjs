@@ -50,7 +50,7 @@ export const WHERE = 'Reels and Stories get the 9:16 file. The Instagram Feed ge
 // what the page shows: the three boxes and the plain label of every output file
 // (each file also says which version it is and, with root, when it was made, so two renders side by side can be told apart)
 const madeAt = (root, f) => { try { return root ? statSync(resolve(root, f)).mtime.toISOString() : null; } catch { return null; } };
-export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => [f, { use: labelOf(f), size: (info(f) || {}).size || null, v: (info(f) || {}).v || null, at: madeAt(root, f) }])), where: WHERE, makeFeed: MAKE_FEED }; }
+export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => { const i = info(f) || {}; return [f, { use: labelOf(f), size: i.size || null, v: i.v || null, at: madeAt(root, f) }]; })), where: WHERE, makeFeed: MAKE_FEED }; }
 
 export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
   async function route(p, M, u, req, res) {

@@ -207,7 +207,7 @@ export const refParts = r => ({ ...INFLUENCE_PARTS, ...((r && r.parts) || {}) })
 export function referenceLook(ex, mode, cat = catalog(), parts = null) {
   // Copy the look takes its style from the saved look at render (--style-look), so it sets no picks here; but a
   // reference with no music still means no music in the draft
-  const noBed = !!((ex && ex.music && ex.music.noBed) || (ex && ex.plan && ex.plan.noBed));
+  const noBed = !!(ex?.music?.noBed || ex?.plan?.noBed);
   if (ex && mode === 'look') return noBed ? { picks: {}, music: { bed: 'none' } } : null;
   if (!ex || !['recreate', 'influence'].includes(mode)) return null;
   const picks = referencePicks(ex, null, cat);

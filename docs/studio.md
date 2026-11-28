@@ -198,7 +198,7 @@ A patch that changes nothing (the setting was already that way) returns `noChang
 
 The categories come from `kit/studio/categories.json`, which maps the engine's own catalogs (transitions, title and caption entrances, caption styles, graphics, effects, finishes, looks, themes, fonts, beds, sounds and editing options) into tabs. It only regroups; it never adds an effect the engine does not have, and `tests/studio.test.mjs` fails if it names one. An item can sit in more than one tab. Empty categories are hidden in the page.
 
-Tiles are for picking. An option that only an agent can set (it has no preview: `accent-script`, the `place-*` title places, `title-places`) is not shown as a tile; it stays in the catalog and in `npm run list -- editing`. The `face` title place always sits behind your head, never on your face.
+Tiles are for picking. An option that only an agent can set (it has no preview: `accent-script`, the `place-*` title places, `title-places`) is not shown as a tile; it stays in the catalog and in `npm run list -- editing`. Sounds and the beat window stay as tiles, and search still finds them. The `face` title place always sits behind your head, never on your face.
 
 | Category | Items | What is in it |
 | --- | ---: | --- |

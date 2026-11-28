@@ -135,7 +135,7 @@ export function receipt(x) {
   if (x.style) look.push(row(null, `Style from ${x.style.recipe ? `the recipe ${x.style.recipe}` : x.style.pack ? `the pack ${x.style.pack}` : x.style.preset ? `the preset ${x.style.preset}` : 'the kit defaults'}`, null,
     x.style.recipe ? 'Style from your reference' : x.style.pack ? `Style from the ${nice(x.style.pack)} look` : x.style.preset ? `Style from the ${nice(x.style.preset)} preset` : 'Our default style'));
   look.push(row(null, locked ? `Locked: ${x.locksText}` : 'Nothing locked', locked ? 'your picks; the auto-picker only chose inside them' : 'the auto-picker chose freely', locked ? `Your picks: ${x.locksText}` : 'We picked everything for you'));
-  if (locked) look[look.length - 1].why = 'we only chose from these'; else look[look.length - 1].why = null;
+  look[look.length - 1].why = locked ? 'we only chose from these' : null;
   if (x.captions) look.push(row(null, `Captions ${x.captions.style || 'kinetic'}, entrance ${x.captions.entrance || 'pop'}${x.captions.fonts ? `, fonts ${x.captions.fonts}` : ''}`, x.captions.entranceWhy,
     `Captions: ${nice(x.captions.style || 'kinetic')} style, ${nice(x.captions.entrance || 'pop')} entrance${x.captions.fonts && x.captions.fonts !== 'theme' ? `, ${nice(x.captions.fonts)} font` : ''}`));
   if (x.music) look.push(row(null, `Music ${x.music.bed || 'none'}${x.music.beatSync ? ', cuts on the beat' : ''}`, x.music.why || x.music.bedWhy, `Music: ${x.music.bed && x.music.bed !== 'none' ? nice(x.music.bed) : 'none'}${x.music.beatSync ? ', cuts on the beat' : ''}`));
