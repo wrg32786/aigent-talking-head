@@ -8,6 +8,7 @@
 // Pure functions: the server (kit/studio/server.mjs), the MCP tools and the tests share them.
 import CP from '../cutpoints.cjs';
 import { pointScorer, pointLine } from './point.mjs';
+import { build, choose } from './pieces.mjs'; // (pieces.mjs imports this file back; both only call each other inside functions)
 
 export const FORMATS = {
   short: { label: 'Short', sub: 'Reels, Shorts, TikTok', aspect: '9:16', export: 'shorts', lengths: { short: [15, 30], medium: [30, 60], long: [60, 90] } },
@@ -78,13 +79,14 @@ export const aspectOf = o => o.aspect || FORMATS[o.format].aspect;
 export const exportOf = (o, which = 'main') => which === 'clip' ? (o.format === 'square' ? 'square' : 'shorts') : (o.aspect ? ASPECTS[o.aspect] : FORMATS[o.format].export);
 
 // "Both: 1 full edit (~10 min) + 5 short clips, for organic"
-export function summary(o, sourceSeconds) {
+// actual: the length of the full edit we found, so the line matches the clip on the page
+export function summary(o, sourceSeconds, actual) {
   const f = FORMATS[o.format], goal = o.goal === 'ad' ? 'for an ad' : 'for organic';
-  const len = o.seconds ? `~${fmtLen(o.seconds)}` : (() => { const r = f.lengths[o.length]; return r[1] == null ? `${fmtLen(r[0])}+` : `~${fmtLen(mid(r))}`; })();
+  const len = actual ? `~${fmtLen(actual)}` : o.seconds ? `~${fmtLen(o.seconds)}` : (() => { const r = f.lengths[o.length]; return r[1] == null ? `${fmtLen(r[0])}+` : `~${fmtLen(mid(r))}`; })();
   const what = f.label.toLowerCase(), clipName = o.format === 'square' ? 'square clips' : 'short clips';
   const parts = sourceSeconds ? Math.max(1, Math.round(sourceSeconds / mid(range(o), sourceSeconds))) : null;
   // a take shorter than the target length: the target says nothing useful, so it is left out
-  const under = !o.seconds && !!sourceSeconds && f.lengths[o.length][1] != null && sourceSeconds < mid(f.lengths[o.length]);
+  const under = !actual && !o.seconds && !!sourceSeconds && f.lengths[o.length][1] != null && sourceSeconds < mid(f.lengths[o.length]);
   const ad = o.goal === 'ad' && o.adCuts ? ' + 15 s and 30 s ad cuts' : '';
   if (o.kind === 'full') return o.split ? `Full edit in parts: ${parts ? parts + ' ' : ''}${what} videos (${len} each), ${goal}${ad}` : `Full edit: 1 ${what} video${under ? '' : ` (${len})`}, ${goal}${ad}`;
   if (o.kind === 'clips') return `Clips: ${o.clips} ${o.format === 'long' ? 'long form clips' : clipName} (${o.clipSeconds || o.seconds ? '~' + fmtLen(o.clipSeconds || o.seconds) : lengthLabel(o.format === 'long' ? 'short' : o.format, o.length)}), ${goal}${ad}`;
@@ -93,9 +95,18 @@ export function summary(o, sourceSeconds) {
 
 // ---------- transcript to sentences ----------
 const END = /[.?!]["')\]]*$/;
+const say = ws => ws.map(w => w[2]).join(' ').replace(/\s+([,.?!])/g, '$1');
+// a sound that is not a word: "uh", "um", "er", "erm", "hmm", "ah", "mm"
+const UH = /^(um+|uh+|er+m*|hmm+|ah+|mm+)$/i, isUh = w => UH.test(String(w[2]).replace(/[^a-z]/gi, ''));
+// the sentences a clip is made of: a line that is only "Uh..." goes, and an "um" at the start or end of a line is
+// trimmed off. The edge moves to the gap between two words, so no word is cut. Each keeps its place in the take (i)
+function spoken(S) {
+  return S.map(s => { const w = s.w.slice(); while (w.length && isUh(w[0])) w.shift(); while (w.length && isUh(w[w.length - 1])) w.pop();
+    return w.length === s.w.length ? s : w.length ? { ...s, start: w[0][0], end: w[w.length - 1][1], text: say(w), words: w.length, w } : null; }).filter(Boolean);
+}
 export function sentences(words, { gap = 0.9 } = {}) {
   const out = []; let cur = [];
-  const flush = () => { if (!cur.length) return; out.push({ i: out.length, start: cur[0][0], end: cur[cur.length - 1][1], text: cur.map(w => w[2]).join(' ').replace(/\s+([,.?!])/g, '$1'), words: cur.length }); cur = []; };
+  const flush = () => { if (!cur.length) return; out.push({ i: out.length, start: cur[0][0], end: cur[cur.length - 1][1], text: say(cur), words: cur.length, w: cur }); cur = []; };
   for (let k = 0; k < (words || []).length; k++) {
     const w = words[k], next = words[k + 1];
     cur.push(w);
@@ -179,26 +190,20 @@ function parts(S, [min, max], dur, goal, pt) {
   return out.map(([a, b], k) => ({ ranges: [rng(S, a, b, dur)], ...windowOf(S, a, b, goal, 'part', pt), text: snippet(S, a, b), label: `Part ${k + 1} of ${out.length}`, from: a, to: b }));
 }
 
-// the best version: the strongest sentences, in order, up to the target; the opening hook always stays
-function bestVersion(S, r, dur, goal, pt) {
-  const sc = s => sentenceScore(s, goal, pt);
-  const total = S.length ? S[S.length - 1].end - S[0].start : 0, target = Math.min(mid(r, total), total);
-  const scored = S.map(s => ({ s, v: sc(s) }));
-  let keep;
-  if (total <= target * 1.08) keep = scored.filter(x => x.v >= 25 || x.s.words >= 4).map(x => x.s);
-  else {
-    const firstHook = S.slice(0, Math.max(1, Math.ceil(S.length * 0.2))).reduce((b, s) => (sc(s) > sc(b) ? s : b), S[0]);
-    const order = scored.filter(x => x.s !== firstHook).sort((a, b) => b.v - a.v), chosen = new Set([firstHook]); let t = firstHook.end - firstHook.start;
-    for (const x of order) { const d = x.s.end - x.s.start; if (t + d > target * 1.04) continue; chosen.add(x.s); t += d; }
-    if (goal === 'ad') { const c = [...S].reverse().find(s => signals(s).cta); if (c && !chosen.has(c)) chosen.add(c); }
-    keep = S.filter(s => chosen.has(s));
-  }
+// the best version: our Best lines (kit/studio/pieces.mjs choose, the same pick the Best marks on the page show), in
+// the take's order. all: every sentence of the take, S: the spoken ones (no "uh" lines or edges)
+function bestVersion(S, r, dur, goal, pt, { all, point, cats } = {}) {
+  const sc = s => sentenceScore(s, goal, pt), H = lineHints(all);
+  const L = all.map((s, i) => ({ id: 'l' + (i + 1), n: i + 1, start: s.start, end: s.end, seconds: s.end - s.start, text: s.text, hint: H[i].hint }));
+  const best = new Set(choose(build(L, { goal, cats, point }).pieces, { min: r[0], max: r[1] == null ? r[0] * 1.33 : r[1] }).ids);
+  let keep = S.filter(s => best.has('l' + (s.i + 1)));
+  if (!keep.length) keep = S; // a take with no line we would call Best: every spoken line
   // neighbouring sentences join into one range
   const ranges = [];
   for (const s of keep) { const a = +Math.max(0, s.start - pad).toFixed(2), b = +Math.min(dur || Infinity, s.end + pad).toFixed(2), l = ranges[ranges.length - 1]; if (l && a - l[1] < 0.6) l[1] = b; else ranges.push([a, b]); }
   const avg = keep.length ? Math.round(keep.reduce((a, s) => a + sc(s), 0) / keep.length) : 0;
   const cut = S.length - keep.length, fits = !!pt && keep.some(s => pt.fits(s.text));
-  return { ranges, score: avg, reason: cap(cut ? `${keep.length} of ${S.length} lines kept in order, ${cut} weaker or filler ones cut, opens on its strongest early line` : 'Every line, in order, with the pauses trimmed'), ...(fits ? { fits: true } : {}), text: snippet(keep.length ? keep : S, 0, Math.min(2, (keep.length || S.length) - 1)), label: 'Best version' };
+  return { ranges, score: avg, reason: cut ? `Our ${keep.length} best line${keep.length === 1 ? '' : 's'} of ${S.length}, in order. ${cut} weaker one${cut === 1 ? '' : 's'} left out` : 'Every line, in order, with the pauses trimmed', ...(fits ? { fits: true } : {}), text: snippet(keep.length ? keep : S, 0, Math.min(2, (keep.length || S.length) - 1)), label: 'Best version' };
 }
 
 // ad cuts: the best hook, then the strongest lines, then the call to action, inside 15 or 30 s
@@ -217,12 +222,13 @@ function adCut(S, secs, dur, pt) {
 }
 
 // every candidate for the output, ranked; ids are stable per kind and order (full, p1.., c1.., ad15, ad30)
-export function candidates(words, o, { duration, point } = {}) {
-  const pt = pointScorer(point), S = sentences(words), dur = duration || (words && words.length ? words[words.length - 1][1] : 0), out = [];
+// cats: lines you moved to another group on Best lines ({ l3: 'aside' }), so the full edit follows them
+export function candidates(words, o, { duration, point, cats } = {}) {
+  const pt = pointScorer(point), all = sentences(words), S = spoken(all), dur = duration || (words && words.length ? words[words.length - 1][1] : 0), out = [];
   if (!S.length) return [];
   if (o.kind === 'full' || o.kind === 'both') {
     if (o.split && o.kind === 'full') parts(S, range(o), dur, o.goal, pt).forEach((c, k) => out.push({ id: 'p' + (k + 1), kind: 'part', ...c }));
-    else out.push({ id: 'full', kind: 'full', ...bestVersion(S, range(o), dur, o.goal, pt) });
+    else out.push({ id: 'full', kind: 'full', ...bestVersion(S, range(o), dur, o.goal, pt, { all, point, cats }) });
   }
   if (o.kind === 'clips' || o.kind === 'both') {
     const r = o.kind === 'both' || o.format !== 'long' ? range(o, 'clip') : range(o);

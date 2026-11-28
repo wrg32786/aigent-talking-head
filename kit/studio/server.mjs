@@ -428,7 +428,7 @@ function cutView(s) {
   const tx = src ? (s.tx || {})[src] || (MEDIA.transcript(src) ? { status: 'ready' } : null) : null;
   const cands = c ? (c.candidates || []).slice().sort((a, b) => a.order - b.order).map(x => ({ ...x, job: s.job ? subJob(s.job, x.id) : null, outputs: s.job ? C.outputsOf({ job: subJob(s.job, x.id) }) : [], file: s.job && existsSync(join(ROOT, `inbox/studio/${s.job}/cuts/${x.id}.mp4`)) ? `inbox/studio/${s.job}/cuts/${x.id}.mp4` : null })) : [];
   const formats = Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, { label: f.label, sub: f.sub, aspect: f.aspect, lengths: Object.fromEntries(CUT.LENGTHS.map(l => [l, CUT.lengthLabel(k, l)])) }]));
-  return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
+  return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, ((cands.find(x => x.kind === 'full') || {}).seconds) || 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
 }
 function txProgress(rel, st) { update(x => { x.tx = x.tx || {}; x.tx[rel] = { ...(x.tx[rel] || {}), ...st }; }); }
 function startTranscribe(rel, then, fail) {
@@ -446,7 +446,7 @@ const snapOne = (c, words, env, dur) => (env ? CUT.snapCandidate(c, words || [],
 const CTA_LINE = 'Pick the cuts';
 async function findCuts(rel, scorer = 'auto', { keepPicks = false } = {}) {
   const s = C.load(), o = outputOf(s), words = wordsOf(rel); if (!words) throw Object.assign(new Error('transcribe the footage first'), { code: 400 });
-  const env = await energyOf(rel), cands = CUT.candidates(words, o, { duration: durOf(rel), point: s.point }).map(c => snapOne(c, words, env, durOf(rel)));
+  const env = await energyOf(rel), cands = CUT.candidates(words, o, { duration: durOf(rel), point: s.point, cats: piecesState(s, rel).cats }).map(c => snapOne(c, words, env, durOf(rel)));
   // finding again after the point changed (keepPicks): what you kept or dropped stays, and so do the clips you added
   if (keepPicks && s.cut && s.cut.source === rel) { const was = Object.fromEntries((s.cut.candidates || []).map(c => [c.id, c]));
     // (the ids are positions, so a pick is carried only onto a clip that still covers the same stretch of the take)
