@@ -2,7 +2,7 @@
 // same npm run reel arguments you could type yourself. No network, no keys; the server (kit/studio/server.mjs) and the
 // MCP server (kit/mcp.mjs) both use this file, so the UI and an assistant always see and edit the same thing.
 //   state file: jobs/.studio/state.json (or STUDIO_DIR); the server watches it and pushes changes to the page.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, rmSync } from 'fs';
 import { dirname, join, resolve, relative, basename } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -159,6 +159,7 @@ function oneBed(s) {
 }
 export function save(s) {
   mkdirSync(stateDir(), { recursive: true });
+  autoName(s);
   s.rev = (s.rev || 0) + 1; s.updated = new Date().toISOString();
   if (s.chat.length > 200) s.chat = s.chat.slice(-200);
   const tmp = statePath() + '.tmp'; writeFileSync(tmp, JSON.stringify(s, null, 2)); renameSync(tmp, statePath());
@@ -195,6 +196,8 @@ export const effectsReady = () => existsSync(join(ROOT, 'effects', '.venv'));
 export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const errs = [], log = [];
   if (!p || typeof p !== 'object') return { errs: ['patch must be an object'], log, noop: false };
+  // another look, template or reference: the template Start showed as chosen (POST /api/templates/use) is not it any more
+  if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) delete s.startTemplate;
   const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'sizes', 'boost', 'videoPlan', 'titles'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
@@ -859,6 +862,28 @@ export function settleStale(s) {
 }
 const taken = j => existsSync(join(ROOT, 'jobs', j)) || existsSync(join(ROOT, 'inbox', 'studio', j)) || !!savedVideo(j);
 export function freeName(base) { if (!taken(base)) return base; for (let i = 2; i < 1000; i++) { const n = `${base.slice(0, 44)}-${i}`; if (!taken(n)) return n; } return base.slice(0, 40) + '-' + Date.now().toString(36); }
+// A video we named by date (video-2026-11-28) takes its name from the repo it is about, or from the point line, once
+// there is one. Only while the video is still new (never drafted or rendered, nothing running), so no build is left
+// under the old name: the footage folder moves and every path in the session follows. Returns the new name or null.
+const AUTO_RE = /^video-\d{4}-\d{2}-\d{2}(-\d+)?$/;
+export function nameFrom(s) {
+  const c = s.videoPlan && s.videoPlan.content, repo = c && c.repoFeature && (c.repos || [])[0];
+  return jobName(repo ? String(repo).replace(/\/+$/, '').split('/').pop() : String(s.point || '').split(/\s+/).slice(0, 5).join(' ')).slice(0, 40).replace(/-+$/, '');
+}
+export function autoName(s) {
+  if (!s.job || !AUTO_RE.test(s.job)) return null;
+  const base = nameFrom(s), old = s.job;
+  // shortcut: once the words of a take are read (the Cut step) the name stays, the transcript cache is kept by path; move the cache too if late renames matter
+  if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || existsSync(join(ROOT, 'jobs', old)) || videoBusy(s)) return null;
+  const job = freeName(base), from = join(ROOT, 'inbox', 'studio', old);
+  try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); } catch { return null; }
+  const next = JSON.parse(JSON.stringify(s).split(`inbox/studio/${old}/`).join(`inbox/studio/${job}/`));
+  for (const k of Object.keys(s)) delete s[k];
+  Object.assign(s, next, { job });
+  try { rmSync(videoPath(old), { force: true }); } catch {}
+  saveVideo(s);
+  return job;
+}
 // the one switch the page, the server and the MCP tools share: checks the name, saves the current video's session,
 // then starts fresh or opens. Changes s in place; returns { job, restored?, note }. Throws (with .code) when refused.
 export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy = true } = {}) {
