@@ -8,7 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { api, quiet, toast, Icon, STATUS } from './lib.jsx';
 import { upload } from './upload.js';
 import { Stages } from './Stages.jsx';
-import { READING, refName, LookChips, MODE_LABEL, lookLabel } from './RefCard.jsx';
+import { READING, refName, LookChips, MODE_LABEL, lookLabel, UseRefLook } from './RefCard.jsx';
 import { Library, useTemplates } from './Library.jsx';
 
 export const START_MODES = [
@@ -19,11 +19,11 @@ export const START_MODES = [
 ];
 
 // your templates and our starters; a saved look shows once, in the saved looks above
-function Templates({ apply, onUse }) { const T = useTemplates(); return <div id="start-templates"><Library T={{ ...T, list: T.list && T.list.filter(x => !x.look) }} mode="pick" apply={apply} onUse={onUse} /></div>; }
+function Templates({ apply, onUse }) { const T = useTemplates(); return <div id="start-templates"><Library T={T} mode="pick" apply={apply} onUse={onUse} /></div>; }
 
 export function StartMode({ s, apply, patch, go, looks }) {
   const [change, setChange] = useState(false);
-  const r = s.reference, q = r.queue || [], ex = r.extracted, sm = (ex && ex.summary) || {};
+  const r = s.reference, q = (r.queue || []).filter(x => !x.alone), ex = r.extracted, sm = (ex && ex.summary) || {};
   const [local, setLocal] = useState(null), [url, setUrl] = useState(''), [busy, setBusy] = useState(false);
   const fileIn = useRef(null), box = useRef(null);
   const reading = q.find(x => READING.includes(x.status)), last = q[q.length - 1];
@@ -79,7 +79,7 @@ export function StartMode({ s, apply, patch, go, looks }) {
         <Icon n={icon} /><span className="mc-t"><b>{label}</b><span className="fine">{line}</span></span><span className="mc-on" aria-hidden="true"><Icon n="check" /></span></button>)}
     </div>
     {/* a teardown that is kept but not used: we only offer it */}
-    {ex && r.mode === 'off' && !s.styleLook && <p className="fine" id="start-ref-offer">You broke down <b>{refName(s)}</b>. <button type="button" className="linkish" id="start-use-look" onClick={() => pick('look')}>Use this look in my video</button></p>}
+    {ex && r.mode === 'off' && !s.styleLook && <p className="fine" id="start-ref-offer">You broke down <b>{refName(s)}</b>. <UseRefLook s={s} patch={patch} id="start-use-look" /></p>}
     {open && <div className="rs glass-card" id="recreate-card" ref={box} data-state={ex ? 'ready' : has ? 'reading' : 'empty'} data-mode={choice}>
       <b className="rs-h" id="recreate-h">{has ? 'Your reference' : using ? 'Your look' : isLook ? 'The video you like' : isParts ? 'The video to borrow from' : 'The video to recreate'}</b>
       {ex ? <p className="rs-line" id="recreate-ready"><Icon n="check" /><span><b>{refName(s)}</b>{meta ? `, ${meta}` : ''}. {isLook ? 'We copy its style. Your own words set the timing.' : isParts ? 'We take only the parts you switch on. Pick them on Picture.' : 'We follow its cuts and timing on your take.'}</span>
