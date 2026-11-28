@@ -145,3 +145,13 @@ test('when audio outlasts the video, the full-decode retry still finds the last 
   assert.ok(full && full.equals(last));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// Bold captions (1.32.1): the spoken word's pop used to grow over the spaces beside it ("LEDSIGNDOT REVEAL")
+test('bold captions: the highlighted word never grows into the spaces beside it', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'kit', 'overlay.html'), 'utf8');
+  const src = html.match(/^const capPop=.*$/m);
+  assert.ok(src && html.includes('sc=1+capPop(sp,ww)*q'), 'boldCap scales the spoken word by capPop');
+  const capPop = new Function(src[0] + ';return capPop')();
+  for (const ww of [60, 200, 420, 900]) assert.ok(ww * capPop(22, ww) / 2 <= 22 / 4 + 1e-9, 'a ' + ww + ' px word keeps the spaces');
+  assert.strictEqual(capPop(22, 60), 0.12); // a short word still pops in full
+});

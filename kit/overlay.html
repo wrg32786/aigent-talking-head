@@ -189,11 +189,13 @@ function wordsOf(c){const o=c[4];if(o.words&&o.words.length)return o.words;const
 function pill(c,t,yo){const dt=t-c[0],txt=c[2],o=c[4];let fs=fit([txt],S,Math.round(CSZ*.86),900);ctx.save();ctx.font=fnt(S,fs);ctx.letterSpacing='0px';const w=ctx.measureText(txt).width,ph=fs*1.55,pw=w+fs*1.1,s=.86+.14*backOut(cl(dt/.16)),y=yo||o.y||PY;
  ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(s,s);ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle=TH.colors.pill||'rgba(12,12,14,.82)';rrect(ctx,-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.shadowColor='transparent';
  ctx.textAlign='left';ctx.textBaseline='middle';let x=-w/2;const ws=wordsOf(c);ws.forEach(([a,,wd],k)=>{const sp=k<ws.length-1?wd+' ':wd;ctx.fillStyle=t>=a?(CCOL||IV):'rgba(255,255,255,.55)';ctx.fillText(sp,x,fs*.04);x+=ctx.measureText(sp).width});ctx.restore()}
+// the spoken word's pop, as extra scale: never more than a quarter of a space each side, so the words beside it stay apart
+const capPop=(sp,ww)=>Math.min(.12,.5*sp/Math.max(1,ww));
 function boldCap(c,t,karaoke,yo){const dt=t-c[0],o=c[4],ws=wordsOf(c).map(([a,b,w])=>[a,b,String(w).toUpperCase()]),txt=ws.map(w=>w[2]).join(' ');const fs=fit([txt],G,Math.round(CSZ*1.25),960),y=yo||o.y||PY,HL=o.highlight||CCOL||CY,y0_=0;
  ctx.save();ctx.font=fnt(G,fs);ctx.letterSpacing='0px';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.miterLimit=2;const sp=ctx.measureText(' ').width,tot=ctx.measureText(txt).width;let x=540-tot/2;
  ctx.globalAlpha*=cl(dt/.06);const pop=.9+.1*backOut(cl(dt/.14));ctx.translate(540,y);ctx.scale(pop,pop);ctx.translate(-540,-y);
  ws.forEach(([a,b,w])=>{const ww=ctx.measureText(w).width,on=t>=a&&t<b+.02;ctx.save();
-  if(!karaoke&&on){const q=backOut(cl((t-a)/.12)),sc=1+.12*q;ctx.translate(x+ww/2,y);ctx.scale(sc,sc);ctx.translate(-(x+ww/2),-y)}
+  if(!karaoke&&on){const q=backOut(cl((t-a)/.12)),sc=1+capPop(sp,ww)*q;ctx.translate(x+ww/2,y);ctx.scale(sc,sc);ctx.translate(-(x+ww/2),-y)}
   ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=fs*.06;ctx.shadowOffsetY=fs*.05;ctx.lineWidth=Math.max(6,fs*.11);ctx.strokeStyle=o.outline||'#000';ctx.strokeText(w,x,y);ctx.shadowColor='transparent';
   if(karaoke){ctx.fillStyle=IV;ctx.fillText(w,x,y);const f=cl((t-a)/Math.max(.05,b-a));if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-4,y-fs,(ww+8)*f,fs*2);ctx.clip();ctx.fillStyle=HL;ctx.fillText(w,x,y);ctx.restore()}}
   else{ctx.fillStyle=on?HL:IV;ctx.fillText(w,x,y)}
