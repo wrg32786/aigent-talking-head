@@ -7,7 +7,7 @@ import { refSays } from './RefCard.jsx';
 export function YourEdit({ V, s, go, step }) {
   const e = V.edit; if (!e || e.error) return null;
   // the mode in plain words: Recreating a reference, or its look on your own words
-  const says = s ? refSays(s) : null;
+  const says = s ? refSays(s, V.styleLooks) : null;
   const parts = [
     ['making', 'Making', `${e.making.text}, ${e.making.aspect}${e.making.goal === 'ad' ? ', ad' : ''}`, 'cut'],
     ['from', 'From', e.from.text, 'cut'],

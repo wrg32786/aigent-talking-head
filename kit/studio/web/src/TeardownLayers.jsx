@@ -1,4 +1,5 @@
-// Stacked plates of what a finished teardown measured. CSS 3D only; click a plate to read the lines.
+// Stacked plates of what a finished teardown measured. CSS 3D only; click a plate to read the lines. The button is
+// the flat row and never moves; its face (no pointer events) tilts and lifts, so a click lands while it animates.
 import { useState } from 'react';
 import { layersView } from '../../teardown-layers.mjs';
 
@@ -18,7 +19,7 @@ export function TeardownLayers({ extracted, recipe = null }) {
         <button key={l.id} type="button" role="listitem" id={'td-layer-' + l.id} className={'td-plate' + (open === l.id ? ' open' : '') + (l.empty ? ' empty' : '')}
           aria-pressed={open === l.id} aria-controls="td-layer-detail" style={{ '--i': i }}
           onClick={() => toggle(l.id)} onKeyDown={e => onKey(e, i)}>
-          <span className="td-plate-name">{l.label}</span>
+          <span className="td-plate-face"><span className="td-plate-name">{l.label}</span></span>
         </button>
       ))}
     </div>

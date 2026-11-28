@@ -64,8 +64,8 @@ try {
     await open(pg, '#step=picture'); await pg.waitForSelector('#looks .pack[data-look="magazine"][aria-checked="true"]');
     assert.strictEqual((await pg.textContent('#looks .pack[data-look="magazine"] b')).trim(), 'Magazine', 'a built-in Look shows its plain name and no second line');
     assert.ok(/Hormozi hook/.test(await pg.textContent('#ref-card'))); assert.strictEqual(await pg.getAttribute('#ref-card-mode [data-mode="influence"]', 'aria-checked'), 'true');
-    assert.ok(/Influence/.test(await pg.textContent('#ref-card-mode [aria-checked="true"]')));
-    assert.deepStrictEqual(await pg.$$eval('#ref-card-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate', 'Copy the look', 'Influence', 'Off'], 'one vocabulary on the card');
+    assert.ok(/Borrow a few parts/.test(await pg.textContent('#ref-card-mode [aria-checked="true"]')));
+    assert.deepStrictEqual(await pg.$$eval('#ref-card-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate it', 'Copy the look', 'Borrow a few parts', 'Off'], 'one vocabulary on the card');
     assert.ok(!/Use all|Use parts/.test(await pg.textContent('#s-look')));
     assert.match(await pg.textContent('#ref-card-meta'), /^\d+ s, \d+ shots$/); assert.strictEqual(await pg.$('#ref-notice'), null, 'the card says it once');
     await pg.click('#ref-more'); for (const id of ['#save-ref-look', '#ref-clear', '#ref-open']) await pg.waitForSelector(id, { state: 'visible' });
@@ -186,7 +186,7 @@ try {
     await pg.click('#ref-more'); await pg.click('#ref-open'); await pg.waitForSelector('#ref-notice-td[data-mode="influence"]');
     assert.strictEqual(await pg.getAttribute('main', 'data-area'), 'teardowns', 'the breakdown opens on the Teardowns tab');
     assert.match(await pg.textContent('#ref-notice-td'), /We set your picks from the reference\. Your Look and sound stay yours\./);
-    assert.deepStrictEqual(await pg.$$eval('#ref-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate', 'Copy the look', 'Influence', 'Off'], 'the same vocabulary in the Breakdown');
+    assert.deepStrictEqual(await pg.$$eval('#ref-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate it', 'Copy the look', 'Borrow a few parts', 'Off'], 'the same vocabulary in the Breakdown');
     assert.strictEqual(await pg.getAttribute('#ref-mode [data-mode="influence"]', 'aria-checked'), 'true'); assert.strictEqual(await pg.getAttribute('#ref-mode', 'role'), 'radiogroup');
     assert.strictEqual(await pg.textContent('#ref-mode-hint'), cardHint);
     for (const th of ['dark', 'light']) { await theme(pg, th); if (!(await pg.isVisible('#ref-out'))) { await pg.click('#ref-more'); await pg.click('#ref-open'); } await pg.waitForSelector('#ref-notice-td'); await top(pg, `refstyle-influence-reference-${th}.png`); }
