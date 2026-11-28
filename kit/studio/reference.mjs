@@ -205,6 +205,10 @@ const partOfKind = k => (REF_PARTS.find(p => p.kinds.includes(k)) || {}).id || n
 export const partOf = it => (it && it.made && it.made.kind === 'effect' ? 'effects' : it ? partOfKind(it.kind) : null);
 export const refParts = r => ({ ...INFLUENCE_PARTS, ...((r && r.parts) || {}) });
 export function referenceLook(ex, mode, cat = catalog(), parts = null) {
+  // Copy the look takes its style from the saved look at render (--style-look), so it sets no picks here; but a
+  // reference with no music still means no music in the draft
+  const noBed = !!((ex && ex.music && ex.music.noBed) || (ex && ex.plan && ex.plan.noBed));
+  if (ex && mode === 'look') return noBed ? { picks: {}, music: { bed: 'none' } } : null;
   if (!ex || !['recreate', 'influence'].includes(mode)) return null;
   const picks = referencePicks(ex, null, cat);
   for (const x of (ex.summary && ex.summary.suggestions) || []) { const it = cat.items[x.ref]; if (it && it.mode !== 'info' && it.kind !== 'entrance') picks[x.ref] = 'allow'; }
@@ -213,7 +217,7 @@ export function referenceLook(ex, mode, cat = catalog(), parts = null) {
   const out = { picks };
   if (mode === 'recreate' && ex.preset && cat.packs.some(x => x.name === ex.preset)) out.pack = ex.preset;
   // a reference with no music bed (its music stem -37 dB or quieter): Recreate, or Influence with sound on, plays none
-  if (ex.music && ex.music.noBed && (mode === 'recreate' || { ...INFLUENCE_PARTS, ...(parts || {}) }.sound)) out.music = { bed: 'none' };
+  if (noBed && (mode === 'recreate' || { ...INFLUENCE_PARTS, ...(parts || {}) }.sound)) out.music = { bed: 'none' };
   return out;
 }
 const allowedRefs = s => new Set([...Object.entries(s.picks || {}).flatMap(([k, v]) => ((v && v.allow) || []).map(id => `${k}:${id}`)), ...(s.music && s.music.bed ? [`bed:${s.music.bed}`] : [])]);
@@ -412,6 +416,7 @@ export function setReferenceLook(s, cat = catalog()) {
   if ((r.added && r.added.length) || r.prev || r.auto) undoReferenceLook(s);
   syncRefFont(s); // the font and the rest of the look: what was on the board before this reference is set aside
   const p = referenceLook(r.extracted, r.mode, cat, r.parts); if (!p) return null;
+  if (p.music && !['auto', 'none'].includes(s.music.bed)) delete p.music; // a track you picked stays
   const had = allowedRefs(s), prev = { one: {} };
   for (const ref of Object.keys(p.picks)) { const it = cat.items[ref]; if (it.kind !== 'bed' && it.mode === 'one') { const k = it.kind === 'editing' ? 'editing' : it.kind; prev.one[k] = ((s.picks[k] && s.picks[k].allow) || []).slice(); } }
   if (p.pack !== undefined) prev.pack = s.pack || null;
