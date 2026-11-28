@@ -13,7 +13,7 @@ export const READING = ['queued', 'downloading', 'tearing'];
 // one set of words everywhere a reference is used (Start, Teardowns, Picture): Recreate it, Copy the look, Borrow a few
 // parts, Off. The saved values stay recreate, look, influence and off (reference.mode)
 export const MODE_LABEL = { recreate: 'Recreate it', look: 'Copy the look', influence: 'Borrow a few parts', off: 'Off' };
-export const REF_MODES = ['recreate', 'look', 'influence', 'off'].map(m => [m, MODE_LABEL[m]]);
+export const REF_MODES = Object.entries(MODE_LABEL);
 // a saved look by the name you typed (the list is view.styleLooks)
 export const lookLabel = (list, name) => ((list || []).find(x => x.name === name) || {}).label || String(name || '').replace(/-/g, ' ');
 export const REF_HINT = {

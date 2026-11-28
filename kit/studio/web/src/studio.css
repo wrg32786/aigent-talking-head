@@ -1309,7 +1309,7 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 .start-mode > #start-ref-h { margin-top: 16px; }
 .start-mode > .saved-looks { margin-bottom: 4px; }
 .start-mode > #build-repo-links { margin-bottom: 12px; }
-.mode-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mode-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .mode-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 68px; }
 .mode-card > .ic { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 .mode-card .mc-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; } .mode-card .fine { margin: 0; }
@@ -1320,7 +1320,6 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 .mode-card[aria-checked="true"] > .ic { color: var(--primary); }
 .mode-card[aria-checked="true"] .mc-on { background: var(--primary); border-color: transparent; color: var(--primary-foreground); }
 .mode-card[aria-checked="true"] .mc-on .ic { opacity: 1; }
-#start-mode-note { margin: 8px 0 0; }
 .start-mode .rs { margin-top: 10px; }
 .saved-looks { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .saved-looks .lbl { margin: 0; }

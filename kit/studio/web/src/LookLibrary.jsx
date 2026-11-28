@@ -91,7 +91,7 @@ export function LookLibrary({ looks, onChange, apply, go }) {
     setBusy(true);
     try {
       // the look on the open video (one change, Undo on Picture), or on a new video (the open one is saved first)
-      if (what === 'use' || what === 'new') { const j = await api('/api/style-looks/use', { name: x.name, target: what === 'new' ? 'new' : 'this' }); if (apply) apply(j); toast(j.note, true); if (go) go(what === 'new' ? 'start' : 'picture', true); return true; }
+      if (what === 'use' || what === 'new') { const j = await api('/api/style-looks/use', { name: x.name, target: what }); if (apply) apply(j); toast(j.note, true); if (go) go(what === 'new' ? 'start' : 'picture', true); return true; }
       if (what === 'rename') { const j = await api('/api/style-looks/rename', { name: x.name, label }); L.setList(j.looks); toast('Renamed'); return true; }
       if (what === 'duplicate') { const j = await api('/api/style-looks/duplicate', { name: x.name }); L.setList(j.looks); toast(`Made ${j.look.label}`); return true; }
       if (what === 'delete') { const j = await api('/api/style-looks/delete', { name: x.name }); L.setList(j.looks); toast(`Deleted ${x.label}`, true); return true; }

@@ -882,15 +882,18 @@ function useItem(st, it) {
   st.reference = { ...st.reference, active: it.id, file: it.file, url: it.url, status: 'ready', out: it.out, extracted: it.extracted, contact: it.contact || null, applied: false, auto: null, stages: it.stages || null };
   C.setReferenceLook(st); // Recreate or Influence: the Look is set from it now, so nobody has to pick it again
 }
-// A teardown started on the Teardowns tab ({ alone: true }) must not change the open video: with no reference in use
-// or on its way, the mode goes to Off, so the breakdown is kept and nothing is picked until you ask for it.
-function standAlone(st) {
-  const r = st.reference, waiting = (r.queue || []).some(x => ['queued', 'downloading', 'tearing'].includes(x.status)) || ['running', 'uploaded'].includes(r.status);
-  if (r.mode !== 'off' && !r.extracted && !waiting) C.applyPatch(st, { reference: { mode: 'off' } });
+// A teardown started on the Teardowns tab ({ alone: true }) must not change the open video. When it is ready and the
+// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Off (set directly,
+// so the Undo stays) and the item says so in one line. With a reference in use it just waits in the list.
+function showAlone(st, x) {
+  const r = st.reference; if (r.mode === 'off') return true;
+  const waiting = (r.queue || []).some(q => q.id !== x.id && !q.alone && ['queued', 'downloading', 'tearing'].includes(q.status)) || ['running', 'uploaded'].includes(r.status);
+  if (r.extracted || waiting) return false;
+  r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Off. Pick Use this reference to use it.'; return true;
 }
 // a file uploaded on Teardowns joins the same queue as a link, with nothing to download
 function addLocalRef(relp, name) {
-  const st = update(x => { standAlone(x); const q = x.reference.queue || (x.reference.queue = []), id = (x.refSeq = (x.refSeq || 0) + 1);
+  const st = update(x => { const q = x.reference.queue || (x.reference.queue = []), id = (x.refSeq = (x.refSeq || 0) + 1);
     q.push({ id, url: null, local: true, alone: true, file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', progress: 0, error: null, at: new Date().toISOString() }); if (q.length > 30) x.reference.queue = q.slice(-30); });
   setImmediate(pump); return st;
 }
@@ -899,7 +902,6 @@ function addLinks(urls, { alone = false } = {}) {
   if (!list.length) throw Object.assign(new Error('paste one or more links'), { code: 400 });
   const added = [];
   update(st => {
-    if (alone) standAlone(st);
     const q = st.reference.queue || (st.reference.queue = []);
     for (const url of list) {
       const c = F.classify(url), id = (st.refSeq = (st.refSeq || 0) + 1);
@@ -933,7 +935,7 @@ function pump() {
       STG.finish(run, Date.now());
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
         // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
-        if (x.alone ? st.reference.mode === 'off' || !st.reference.extracted : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
+        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
       return { extracted: ex };
     }, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
@@ -1094,7 +1096,10 @@ async function api(req, res, u) {
     const s0 = C.load(); if (!s0.job && kind !== 'reference') return json(res, 400, { error: 'name the job first' });
     const dir = kind === 'footage' ? join('inbox', 'studio', s0.job) : kind === 'reference' ? join('teardown-in', 'studio', tdJob(s0)) : join('inbox', 'studio', s0.job, 'music');
     mkdirSync(join(ROOT, dir), { recursive: true });
-    const relp = join(dir, name).split(sep).join('/'), dest = join(ROOT, relp);
+    let relp = join(dir, name).split(sep).join('/');
+    // two Teardowns uploads with the same file name keep two files, so removing one never deletes the other's source
+    if (kind === 'reference' && u.searchParams.get('alone') === '1') for (let i = 2, used = new Set((s0.reference.queue || []).map(x => x.file)); used.has(relp); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
+    const dest = join(ROOT, relp);
     await new Promise((ok, bad) => { const w = createWriteStream(dest); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); });
     // from the Teardowns tab (alone=1): broken down by itself, and the open video keeps its reference and its picks
     if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });

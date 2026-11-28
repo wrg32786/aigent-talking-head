@@ -53,6 +53,7 @@ try {
   await t('the teardown changed nothing on the open video: Off until you ask, the same picks and Look', async () => {
     const s = (await api('/api/state')).state;
     assert.strictEqual(s.reference.mode, 'off'); assert.ok(!s.reference.auto && !(s.reference.added || []).length); assert.strictEqual(lookOf(s), before);
+    assert.match(s.reference.queue[0].note, /^Kept apart from your open video/, 'the switch to Off is said, not quiet');
   });
 
   await t('a link on Teardowns needs no video name either', async () => {
@@ -64,6 +65,16 @@ try {
   await t('Use this look in my video is the explicit step: only then does the reference set the look', async () => {
     const v = await api('/api/state', { reference: { mode: 'look' } }); assert.strictEqual(v.status, 200); assert.strictEqual(v.state.reference.mode, 'look');
     assert.match(v.edit.look.text, /^style look cinematic, reference \(copy the look\)/, 'the reference by its name (the stand-in recipe is named cinematic), never look-<video>');
+  });
+
+  await t('a second teardown from the Teardowns tab waits in the list: the reference in use and its mode stay, and the same file name keeps its own file', async () => {
+    const s0 = (await api('/api/state')).state, active = s0.reference.active;
+    const j = await up('kind=reference&alone=1', 'my-clip.mp4'); assert.strictEqual(j.status, 200); made.push(join(ROOT, j.path));
+    assert.strictEqual(j.path, 'teardown-in/studio/_teardowns/my-clip-2.mp4', 'the same file name gets its own file');
+    const id = j.state.reference.queue.at(-1).id;
+    const v = await until(async () => { const x = (await api('/api/state')).state; const it = x.reference.queue.find(q => q.id === id); return it && it.status === 'ready' ? x : null; });
+    made.push(join(ROOT, v.reference.queue.find(q => q.id === id).out));
+    assert.strictEqual(v.reference.active, active); assert.strictEqual(v.reference.mode, 'look'); assert.ok(!v.reference.queue.find(q => q.id === id).note);
   });
 
   await t('a saved look keeps the name you typed, and shows once', async () => {
