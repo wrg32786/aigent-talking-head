@@ -86,6 +86,8 @@ try {
     assert.deepStrictEqual(st.forUser, ['ffmpeg: Studio needs it to draft, render and trim video.', 'Chrome: Studio draws titles, graphics and B-roll cards with it.']);
     const v = (await req('/api/state')).j;
     assert.deepStrictEqual(Object.keys(v.env.setup.missing), ['ffmpeg', 'chrome', 'ytdlp', 'effects', 'rea']);
+    // a rea-video that is there but does not start is marked, so a stopped breakdown can offer Fix it (and nothing else is)
+    assert.strictEqual(v.env.setup.missing.rea.broken, true); assert.ok(!('broken' in v.env.setup.missing.ytdlp));
     assert.ok(v.env.fixes.rea.prompt.includes(ROOT));
     assert.ok(v.env.restart.startsWith(`AIgent Studio stopped. In my aigent-talking-head folder (${ROOT}), start it again by running npm run studio:agent`), v.env.restart);
     assert.ok(!/\u2014/.test(v.env.restart), 'no em dash');

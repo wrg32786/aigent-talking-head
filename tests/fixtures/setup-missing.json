@@ -107,9 +107,10 @@
    "need": "feature",
    "feature": "reading a reference",
    "status": "missing",
-   "detail": "not found",
+   "detail": "installed, but it does not start",
    "fix": "npm run setup:all -- --only rea",
-   "user": false
+   "user": false,
+   "broken": true
   },
   {
    "id": "humanizer",

@@ -70,7 +70,10 @@ try {
   await t('candidates: a best version near the length, N clips in range, parts, ad cuts within 15 s and 30 s, each with a score and reason', async () => {
     const w = talk(600);
     const both = CUT.candidates(w, { ...CUT.defaultOutput(), format: 'short', length: 'long', kind: 'both', clips: 4, clipLength: 'short' }, { duration: 600 });
-    const full = both.find(c => c.id === 'full'); assert.ok(full && full.seconds >= 55 && full.seconds <= 95, 'full ' + (full && full.seconds));
+    // the full edit is our Best lines (1.32.0), which leave out a line said again later, so its take says each line once
+    const POOL = 'apple river stone candle garden window bridge pencil rocket violin harbor meadow lantern compass blanket ticket bakery castle desert engine feather glacier hammock island jacket kettle ladder magnet napkin orchard'.split(' ');
+    const once = []; let x = 0.3; for (let k = 0; k < 40; k++) { for (const word of `The ${POOL[k % 30]}${k} trick beats the ${POOL[(k + 7) % 30]}${k} trick when you film ${POOL[(k + 13) % 30]}${k} clips.`.split(' ')) { once.push([+x.toFixed(2), +(x + 0.3).toFixed(2), word]); x += 0.38; } x += 0.5; }
+    const full = CUT.candidates(once, { ...CUT.defaultOutput(), format: 'short', length: 'long', kind: 'full' }, { duration: x }).find(c => c.id === 'full'); assert.ok(full && full.seconds >= 55 && full.seconds <= 95, 'full ' + (full && full.seconds));
     const clips = both.filter(c => c.kind === 'clip'); assert.strictEqual(clips.length, 4);
     for (const c of clips) { assert.ok(c.seconds >= 12 && c.seconds <= 34, c.id + ' ' + c.seconds); assert.ok(c.score >= 0 && c.score <= 100 && c.reason && c.text); }
     for (let i = 1; i < clips.length; i++) assert.ok(clips[i - 1].score >= clips[i].score, 'clips sorted by score');

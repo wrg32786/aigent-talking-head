@@ -88,11 +88,13 @@ function setupStatus(fresh) {
   if (fresh || !setupCache || Date.now() - setupAt > 5 * 60e3) { try { setupCache = process.env.STUDIO_SETUP_STATUS ? JSON.parse(readFileSync(process.env.STUDIO_SETUP_STATUS, 'utf8')) : SETUP.status(); } catch (e) { setupCache = { ready: false, items: [], missing: 0, forUser: [], error: e.message }; } setupAt = Date.now(); }
   return setupCache;
 }
+// a breakdown stopped: look at this computer again, so the page can offer Fix it for what is missing or broken
+const recheckSetup = () => setTimeout(() => { setupStatus(true); pushState(true); }, 50).unref();
 // only what is missing: { id: { label, feature, need } } and whether the core is ready. The page shows the fix buttons
 // for an id (kit/studio/fixes.mjs, env.fixes); no command ever goes to the page as text.
 function setupBrief() {
   if (!setupCache) return null;
-  return { ready: setupCache.ready, missing: Object.fromEntries(setupCache.items.filter(x => x.status !== 'ready').map(x => [x.id, { label: FX.describe(x.id) ? FX.describe(x.id).label : x.label, feature: x.feature, need: x.need, user: !!x.user }])) };
+  return { ready: setupCache.ready, missing: Object.fromEntries(setupCache.items.filter(x => x.status !== 'ready').map(x => [x.id, { label: FX.describe(x.id) ? FX.describe(x.id).label : x.label, feature: x.feature, need: x.need, user: !!x.user, ...(x.broken ? { broken: true } : {}) }])) };
 }
 // the setup list for the page: the same items, with the command fix swapped for the fix id
 function setupForPage(st) {
@@ -428,7 +430,7 @@ function cutView(s) {
   const tx = src ? (s.tx || {})[src] || (MEDIA.transcript(src) ? { status: 'ready' } : null) : null;
   const cands = c ? (c.candidates || []).slice().sort((a, b) => a.order - b.order).map(x => ({ ...x, job: s.job ? subJob(s.job, x.id) : null, outputs: s.job ? C.outputsOf({ job: subJob(s.job, x.id) }) : [], file: s.job && existsSync(join(ROOT, `inbox/studio/${s.job}/cuts/${x.id}.mp4`)) ? `inbox/studio/${s.job}/cuts/${x.id}.mp4` : null })) : [];
   const formats = Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, { label: f.label, sub: f.sub, aspect: f.aspect, lengths: Object.fromEntries(CUT.LENGTHS.map(l => [l, CUT.lengthLabel(k, l)])) }]));
-  return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
+  return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, c && c.summary === CUT.summary(o, secs) ? ((cands.find(x => x.kind === 'full') || {}).seconds) || 0 : 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
 }
 function txProgress(rel, st) { update(x => { x.tx = x.tx || {}; x.tx[rel] = { ...(x.tx[rel] || {}), ...st }; }); }
 function startTranscribe(rel, then, fail) {
@@ -444,9 +446,16 @@ const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : n
 const energyOf = rel => MEDIA.energy(rel).catch(() => null);
 const snapOne = (c, words, env, dur) => (env ? CUT.snapCandidate(c, words || [], env, dur) : c);
 const CTA_LINE = 'Pick the cuts';
+// what we recommend changed (the point, a line's group on Best lines): the suggested clips are found again, keeping
+// what you kept or dropped. Only the rules' own clips; clips your agent or a model picked stay. src: only for this take
+async function refindCuts(s, src) {
+  const c = s.cut; if (!(c && c.source && (!src || c.source === src) && c.scoredBy === 'rules' && !c.pending && (c.candidates || []).length && MEDIA.transcript(c.source))) return false;
+  try { await findCuts(c.source, 'rules', { keepPicks: true }); } catch (e) { console.error(e.message); }
+  return true;
+}
 async function findCuts(rel, scorer = 'auto', { keepPicks = false } = {}) {
   const s = C.load(), o = outputOf(s), words = wordsOf(rel); if (!words) throw Object.assign(new Error('transcribe the footage first'), { code: 400 });
-  const env = await energyOf(rel), cands = CUT.candidates(words, o, { duration: durOf(rel), point: s.point }).map(c => snapOne(c, words, env, durOf(rel)));
+  const env = await energyOf(rel), cands = CUT.candidates(words, o, { duration: durOf(rel), point: s.point, cats: piecesState(s, rel).cats }).map(c => snapOne(c, words, env, durOf(rel)));
   // finding again after the point changed (keepPicks): what you kept or dropped stays, and so do the clips you added
   if (keepPicks && s.cut && s.cut.source === rel) { const was = Object.fromEntries((s.cut.candidates || []).map(c => [c.id, c]));
     // (the ids are positions, so a pick is carried only onto a clip that still covers the same stretch of the take)
@@ -639,7 +648,7 @@ function piecesOf(s, rel = cutSource(s)) {
   const b = PIECES.build(L, { goal: outputOf(s).goal, cats: st.cats || {}, point: s.point, topics: named && named.list }), by = Object.fromEntries(b.pieces.map(p => [p.id, p]));
   const ids = (st.ids || []).filter(id => by[id]);
   // best: the lines we would pick for the length you asked for (what Let AI choose takes), each with its reason
-  const r = CUT.range(outputOf(s)), ch = PIECES.choose(b.pieces, { min: r[0], max: r[1] == null ? r[0] * 1.33 : r[1] });
+  const ch = PIECES.choose(b.pieces, CUT.bestRange(outputOf(s)));
   return { source: rel, cats: PIECES.CATS, topics: b.topics, topicsBy: b.topics.length ? (named ? named.by : 'rules') : null, point: s.point || '', pieces: b.pieces, best: { ids: ch.ids, reasons: ch.reasons, seconds: ch.seconds },
     combo: { ids, reasons: st.reasons || {}, by: st.by, off: !!st.off, seconds: +ids.reduce((a, id) => a + by[id].seconds, 0).toFixed(2) } };
 }
@@ -945,7 +954,7 @@ function pump() {
         if (l.startsWith('{"file"')) { try { const j = JSON.parse(l); title = j.title; setItem(it.id, x => { x.title = j.title; x.seconds = j.seconds; x.trimmed = j.trimmed; }); } catch {} }
       },
       lane: 'reference',
-      end: (status, lines) => { if (status !== 'done') setItem(it.id, x => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const e = lines.filter(l => /download failed|error|Error|failed|not found/i.test(l) && !l.startsWith('$')).pop(); x.fix = F.fixOf(e); x.error = (e || lines[lines.length - 1] || 'failed').replace(/^download failed: /, '').slice(0, 300); } }); },
+      end: (status, lines) => { if (status === 'failed') recheckSetup(); if (status !== 'done') setItem(it.id, x => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const e = lines.filter(l => /download failed|error|Error|failed|not found/i.test(l) && !l.startsWith('$')).pop(); x.fix = F.fixOf(e); x.error = (e || lines[lines.length - 1] || 'failed').replace(/^download failed: /, '').slice(0, 300); } }); },
     });
   } catch (e) { setItem(it.id, x => { x.status = 'failed'; x.error = e.message; }); }
 }
@@ -1073,8 +1082,7 @@ async function api(req, res, u) {
     C.save(s); pushState();
     // a new point changes what we recommend: the lines rescore by themselves, the suggested clips are found again
     // (only the rules' own clips: clips your agent or a model picked stay, they read the new point from get_cuts)
-    if (patch.point !== undefined && r.log.some(l => /^(point:|no point set)/.test(l)) && s.cut && s.cut.source && s.cut.scoredBy === 'rules' && !s.cut.pending && (s.cut.candidates || []).length && MEDIA.transcript(s.cut.source)) {
-      try { await findCuts(s.cut.source, 'rules', { keepPicks: true }); } catch (e) { console.error(e.message); }
+    if (patch.point !== undefined && r.log.some(l => /^(point:|no point set)/.test(l)) && await refindCuts(s)) {
       return json(res, 200, { ...view(C.load()), log: r.log });
     }
     return json(res, 200, { ...view(s), log: r.log });
@@ -1302,7 +1310,7 @@ async function api(req, res, u) {
       update(st => { st.reference.status = 'ready'; st.reference.stages = stages(); st.reference.extracted = ex; st.reference.out = t.out; st.reference.contact = existsSync(join(ROOT, t.out, 'contact.jpg')) ? `${t.out}/contact.jpg`.split(sep).join('/') : null; st.reference.auto = null; C.setReferenceLook(st); });
       return { extracted: ex };
     }, { line: l => { if (STG.feed(run, l, Date.now())) update(st => { st.reference.stages = stages(); }); },
-      end: status => { if (status !== 'done') update(st => { C.settleReference(st); if (status === 'cancelled') delete st.reference.stages; else { STG.fail(run, Date.now()); st.reference.stages = stages(); } }); } }); // failed or cancelled: not "running" forever
+      end: status => { if (status === 'failed') recheckSetup(); if (status !== 'done') update(st => { C.settleReference(st); if (status === 'cancelled') delete st.reference.stages; else { STG.fail(run, Date.now()); st.reference.stages = stages(); } }); } }); // failed or cancelled: not "running" forever
     return json(res, 202, view(C.load()));
   }
   if (p === '/api/reference/url' && M === 'POST') {
@@ -1393,8 +1401,7 @@ async function api(req, res, u) {
     let note = null;
     update(st => { st.pieces = st.pieces || {}; const x = st.pieces[rel] = { ...piecesState(st, rel) }; x.ids = [...(x.ids || [])]; x.reasons = { ...(x.reasons || {}) }; x.cats = { ...(x.cats || {}) };
       if (b.cats) for (const [id, c] of Object.entries(b.cats)) { if (c === null) delete x.cats[id]; else x.cats[id] = c; }
-      if (b.choose) { const r = CUT.range(outputOf(st)), mn = r[0], mx = r[1] == null ? r[0] * 1.33 : r[1];
-        const ch = PIECES.choose(piecesOf(st, rel).pieces, { min: mn, max: mx }); x.ids = ch.ids; x.reasons = ch.reasons; x.by = 'ai'; note = `Picked ${ch.ids.length} lines, ${Math.round(ch.seconds)} s, for your clip. Drag to reorder, click x to drop.`; }
+      if (b.choose) { const ch = PIECES.choose(piecesOf(st, rel).pieces, CUT.bestRange(outputOf(st))); x.ids = ch.ids; x.reasons = ch.reasons; x.by = 'ai'; note = `Picked ${ch.ids.length} lines, ${Math.round(ch.seconds)} s, for your clip. Drag to reorder, click x to drop.`; }
       if (Array.isArray(b.ids)) { x.ids = [...new Set(b.ids.map(String))]; x.reasons = b.reasons && typeof b.reasons === 'object' ? Object.fromEntries(Object.entries(b.reasons).filter(([k]) => x.ids.includes(k)).map(([k, v]) => [k, String(v).replace(/\u2014/g, ', ').slice(0, 160)])) : {}; x.by = who === 'you' ? 'you' : who;
         if (who !== 'you') C.applyPatch(st, { reply: `${who} picked the lines for your clip: ${x.ids.length} line${x.ids.length === 1 ? '' : 's'}.`, from: 'assistant', kind: 'action' }); }
       if (b.add != null && !x.ids.includes(b.add)) { x.ids.push(String(b.add)); x.by = x.by === 'ai' ? 'ai, changed by you' : x.by || 'you'; }
@@ -1409,6 +1416,7 @@ async function api(req, res, u) {
         if (list) st.topics[rel] = { key: txKey(L), by: who === 'you' ? 'you' : who, list }; else { delete st.topics[rel]; if (b.topics.length) throw Object.assign(new Error('topics: 2 to 5 themes, each { label: 2 to 5 words, lines: [line numbers] }'), { code: 400 }); } }
       if ((b.add != null || b.remove != null || b.move) && x.by === 'ai') x.by = 'ai, changed by you';
     });
+    if (b.cats) await refindCuts(C.load(), rel); // the full edit is the Best lines, so it follows a line you moved
     const s1 = C.load(); return json(res, 200, { ...view(s1), pieces: piecesOf(s1, rel), note });
   }
   if (p === '/api/outputs' && M === 'GET') return json(res, 200, outputsLib(C.load(), u.searchParams.get('all') === '1'));
@@ -1637,7 +1645,7 @@ async function api(req, res, u) {
     if (w.look) { update(x => { C.applyPatch(x, { pack: w.look }); }); done.push(`look: ${w.look}`); next = 'choose'; }
     if (w.choose) {
       if (!(await linesOf(rel))) { if (!MEDIA.transcript(rel)) startTranscribe(rel, () => findCuts(rel, 'auto').catch(e => console.error(e.message))); pending = 'transcript'; next = 'cut'; note = 'Reading the words of the take first. Use our best lines on Cut when it is ready.'; }
-      else { update(st => { const r = CUT.range(outputOf(st)), mn = r[0], mx = r[1] == null ? r[0] * 1.33 : r[1], ch = PIECES.choose(piecesOf(st, rel).pieces, { min: mn, max: mx });
+      else { update(st => { const ch = PIECES.choose(piecesOf(st, rel).pieces, CUT.bestRange(outputOf(st)));
         st.pieces = st.pieces || {}; st.pieces[rel] = { ...piecesState(st, rel), ids: ch.ids, reasons: ch.reasons, by: 'ai' }; note = `Picked ${ch.ids.length} lines, ${Math.round(ch.seconds)} s, for your clip. Draft it on Review.`; });
         done.push('combo: AI chose'); next = 'finish'; }
     }
