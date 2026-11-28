@@ -6,7 +6,7 @@
 //   topics: the themes this footage keeps coming back to ("starting with ChatGPT"), to filter by subject
 //   choose: Let AI choose. The best hook, then the strongest story, tip, proof and list pieces up to the length you
 //     picked, in the take's order, then the call to action, each with one reason
-import { sentenceScore, signals } from './cut.mjs';
+import { sentenceScore, signals, trimFillers } from './cut.mjs';
 import { themesOf } from './topics.mjs';
 import { pointScorer, FITS } from './point.mjs';
 
@@ -33,7 +33,8 @@ const STOP = new Set('the a an and or but so of to in on at for with by from is 
 export const contentWords = t => String(t || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).map(w => w.replace(/'s$|'/g, '')).filter(w => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w) && !/(ing|ly|ed)$/.test(w));
 
 export function categoryOf(line, i, n) {
-  const t = String(line.text || '').trim(), g = signals({ text: t, start: line.start, end: line.end });
+  // rated without an "um" at its start or end, so "Um, stop scrolling." is still a hook; a line that is only "Uh..." stays an aside
+  const t = trimFillers(line.text) || String(line.text || '').trim(), g = signals({ text: t, start: line.start, end: line.end });
   if (line.hint === 'retake' || line.hint === 'fragment') return 'retake';
   if (ASIDE.test(t) || (g.filler > 0.3) || (g.short && !g.hook && !g.cta && !PROOF.test(t))) return 'aside';
   if (CTA.test(t)) return 'cta';
@@ -73,7 +74,8 @@ export function choose(pieces, { min = 30, max = 60 } = {}) {
   let secs = [hook, cta].filter(Boolean).reduce((a, p) => a + p.seconds, 0);
   const mid = [];
   for (const p of ok.filter(x => !used.has(x.id) && ['story', 'tip', 'proof', 'list', 'hook'].includes(x.category)).sort((a, b) => b.score - a.score || a.start - b.start)) {
-    if (secs + p.seconds > max) continue; mid.push(p); secs += p.seconds; if (secs >= aim) break;
+    // the first middle line always gets in, even over the length: a clip needs a body
+    if (mid.length && secs + p.seconds > max) continue; mid.push(p); secs += p.seconds; if (secs >= aim) break;
   }
   mid.sort((a, b) => a.start - b.start);
   const out = [hook, ...mid, cta].filter(Boolean);

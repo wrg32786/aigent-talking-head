@@ -7,6 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { api, quiet, toast, Icon, STATUS } from './lib.jsx';
 import { upload } from './upload.js';
 import { Stages } from './Stages.jsx';
+import { TeardownFix } from './Fix.jsx';
 import { READING, refName, LookChips } from './RefCard.jsx';
 import { PointField } from './Cut.jsx';
 
@@ -16,7 +17,7 @@ export const START_MODES = [
   ['look', 'Copy the look', 'Same style, your script', 'spark'],
 ];
 
-export function StartMode({ s, apply, patch, go, looks }) {
+export function StartMode({ V, s, apply, patch, go, looks }) {
   const r = s.reference, q = r.queue || [], ex = r.extracted, sm = (ex && ex.summary) || {};
   const [local, setLocal] = useState(null), [url, setUrl] = useState(''), [busy, setBusy] = useState(false);
   const fileIn = useRef(null), box = useRef(null);
@@ -76,7 +77,7 @@ export function StartMode({ s, apply, patch, go, looks }) {
           <input type="file" id="recreate-file" ref={fileIn} accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden onChange={e => { addFile([...e.target.files]); e.target.value = ''; }} />
         </form>}
       {!ex && has && <Stages v={live} id="recreate-stages" />}
-      {failed && failed.stages && failed.stages.failed ? <Stages v={failed.stages} id="recreate-stages" onRetry={() => api('/api/reference/item', { id: failed.id, action: 'retry' }).then(apply).catch(() => {})} />
+      {failed && failed.stages && failed.stages.failed ? <Stages v={failed.stages} id="recreate-stages" onRetry={() => api('/api/reference/item', { id: failed.id, action: 'retry' }).then(apply).catch(() => {})} fix={TeardownFix({ V, apply, own: failed.fix })} />
         : failed && <p className="err" id="recreate-err" role="alert">{failed.error}</p>}
       {saved && !has && <div className="saved-looks" id="saved-looks"><span className="lbl" id="saved-looks-h">{using ? 'Your saved looks' : 'Or use a saved look'}</span>
         <ul className="sl-list" aria-labelledby="saved-looks-h">{saved.map(x => <li key={x.name}><button type="button" className={'chip' + (s.styleLook === x.name ? ' on' : '')} data-look={x.name} aria-pressed={String(s.styleLook === x.name)} title={x.from ? `Saved from ${x.from}` : undefined} onClick={() => looks.pick(s.styleLook === x.name ? null : x.name)}>

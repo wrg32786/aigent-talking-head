@@ -121,6 +121,13 @@ function checkJob(captionsFile, cutFile, label) {
 }
 
 const results = [];
+// one test file as one line of the report (the older runners below are written out by hand)
+function runTest(file, label, env) {
+  const errs = [];
+  try { execFileSync(process.execPath, [join(ROOT, 'tests', file)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, ...env } }); }
+  catch (e) { errs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+  results.push({ label, errs, warns: [] });
+}
 {
   const v = SFXPLAN.validateManifest();
   results.push({ label: 'kit/sfx/sfx.json', errs: v.errs, warns: v.warns });
@@ -232,6 +239,7 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'manual-cuts.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { mcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
     results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
+    runTest('cut-best-lines.test.mjs', 'Cut defaults (tests/cut-best-lines.test.mjs: the full edit is the Best lines in order, no filler lines or edges, no real word taken for a filler, a long first line still gets in, the length shown matches the clip)');
     const serrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { serrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
@@ -351,6 +359,7 @@ if (target) {
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'teardown-extras.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
       catch (e) { xe.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: 'Teardown extras tests (tests/teardown-extras.test.mjs: a word box entirely on the person writes valid JSON, a corrupt extras.json drops layer hints, ig_fetch prints a plain refusal with no traceback)', errs: xe, warns: [] }); }
+    runTest('teardown-fallback.test.mjs', 'Teardown engine tests (tests/teardown-fallback.test.mjs: a rea-video that does not start falls back to the built-in reader with one plain line and leaves no breakdown behind, the Setup check starts it, Fix it on the page)', { CI: '1' });
     { const se = [];
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'setup-all.test.mjs')], { cwd: ROOT, stdio: 'pipe' }); }
       catch (e) { se.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

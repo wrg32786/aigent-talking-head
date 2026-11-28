@@ -5,7 +5,7 @@ import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { api, file, toast, grow, pickState, Icon, IconBtn, SITE, STATUS, KIND_NAME } from './lib.jsx';
 import { upload } from './upload.js';
 import { canWrite, NO_WRITER } from './Scripts.jsx';
-import { FixActions } from './Fix.jsx';
+import { FixActions, TeardownFix } from './Fix.jsx';
 import { Stages } from './Stages.jsx';
 import { RefMode, RefNotice, RefParts, RefPlan, SavedLookNote } from './RefCard.jsx';
 import { TeardownLayers } from './TeardownLayers.jsx';
@@ -52,7 +52,7 @@ export function Reference({ CAT, V, s, apply, patch }) {
             {['failed', 'cancelled'].includes(it.status) && <IconBtn n="retry" label="Try again" onClick={() => item(it.id, 'retry')} />}
             <IconBtn n="x" label={(busy ? 'Stop ' : 'Remove ') + (it.title || it.url)} onClick={() => item(it.id, 'remove')} />
           </span>
-          {it.stages && (busy || it.status === 'failed') ? <div className="qbar"><Stages v={it.stages} id={`ref-stages-${it.id}`} onRetry={() => item(it.id, 'retry')} /></div> : busy && <div className="qbar"><ProgressBar label={STATUS[it.status]} isLabelHidden value={it.status === 'downloading' && it.progress ? it.progress : undefined} isIndeterminate={it.status === 'tearing' || !it.progress} /></div>}
+          {it.stages && (busy || it.status === 'failed') ? <div className="qbar"><Stages v={it.stages} id={`ref-stages-${it.id}`} onRetry={() => item(it.id, 'retry')} fix={it.status === 'failed' && !it.fix && TeardownFix({ V, apply })} /></div> : busy && <div className="qbar"><ProgressBar label={STATUS[it.status]} isLabelHidden value={it.status === 'downloading' && it.progress ? it.progress : undefined} isIndeterminate={it.status === 'tearing' || !it.progress} /></div>}
           {it.error && <p className="err">{it.error}</p>}
           {it.fix && it.status === 'failed' && <FixActions V={V} id={it.fix} apply={apply} />}
           {it.trimmed && <p className="fine">Kept the first part of a longer video.</p>}
@@ -60,7 +60,7 @@ export function Reference({ CAT, V, s, apply, patch }) {
       })}
     </ol>
     {r.status === 'uploaded' && <Button id="ref-go" variant="secondary" label="Break down the file" isDisabled={running} onClick={() => api('/api/reference', {}).then(apply).catch(() => {})} />}
-    {r.stages && (r.status === 'running' || r.stages.failed) && !r.extracted && <Stages v={r.stages} id="ref-stages-file" onRetry={running ? null : () => api('/api/reference', {}).then(apply).catch(() => {})} />}
+    {r.stages && (r.status === 'running' || r.stages.failed) && !r.extracted && <Stages v={r.stages} id="ref-stages-file" onRetry={running ? null : () => api('/api/reference', {}).then(apply).catch(() => {})} fix={!running && TeardownFix({ V, apply })} />}
     <span id="ref-status" className="sr" role="status">{r.status === 'running' ? 'Breaking it down' : r.status === 'ready' ? 'Reference ready' : ''}</span>
     {(r.file || r.out) && <PullScript V={V} s={s} apply={apply} />}
     {r.extracted ? <Breakdown CAT={CAT} V={V} s={s} apply={apply} patch={patch} /> : !q.length && <div id="ref-empty" className="empty-art"><Icon n="film" /><p>Add a link to see its shots, beats and effects.</p></div>}
@@ -152,6 +152,7 @@ function RefRan({ V, s, apply, ran, fallback }) {
   // the parts that stopped with nothing to install: reading it again is the fix
   const stopped = miss.filter(x => !x.fix || !fixes.includes(x.fix)).filter(x => x.id === 'layers' || x.id === 'sheet').map(x => x.label);
   if (!miss.length && !fallback) return null;
+  const reaBroken = !!(env.setup && env.setup.missing.rea && env.setup.missing.rea.broken);
   // read it again: the link in the queue, or the file you uploaded
   const canAgain = r.active != null || !!r.file;
   const again = () => (r.active != null ? api('/api/reference/item', { id: r.active, action: 'retry' }) : api('/api/reference', {})).then(v => { apply(v); toast('Reading the reference again', true); }).catch(() => {});
@@ -159,7 +160,7 @@ function RefRan({ V, s, apply, ran, fallback }) {
     <div className="ran-top">{fallback && <span id="ref-engine" title="It is rougher and can miss shots, titles and the grade."><Badge label="Read by the built-in analyzer" variant="warning" /></span>}
       {ran.length > 0 && <ul className="ran" aria-label="What we read from the reference">{ran.map(x => <li key={x.id} className={x.ok ? 'ok' : 'miss'} title={x.why} data-part={x.id}><i aria-hidden="true" />{x.label}<span className="sr">{x.ok ? ', read' : ', not read: ' + x.why}</span></li>)}</ul>}</div>
     <div className="ran-fix fine">
-      {fallback && !fixes.includes('rea') && <div className="ran-row" data-fix="rea"><span>It can miss shots, titles and the grade. <b>{(V.env && V.env.fixes && V.env.fixes.rea && V.env.fixes.rea.label) || 'rea-video'}</b> reads it in full.</span><FixActions V={V} id="rea" apply={apply} /></div>}
+      {fallback && !fixes.includes('rea') && <div className="ran-row" data-fix="rea"><span>{reaBroken ? 'rea-video did not start, so our built-in reader read this one. ' : ''}It can miss shots, titles and the grade. <b>{(V.env && V.env.fixes && V.env.fixes.rea && V.env.fixes.rea.label) || 'rea-video'}</b> reads it in full.</span><FixActions V={V} id="rea" label={reaBroken ? 'Fix it' : undefined} apply={apply} /></div>}
       {fixes.map(id => { const ls = miss.filter(x => x.fix === id).map(x => x.label), parts = ls.length > 1 ? ls.slice(0, -1).join(', ') + ' and ' + ls[ls.length - 1].toLowerCase() : ls[0], f = V.env && V.env.fixes && V.env.fixes[id];
         return <div className="ran-row" key={id} data-fix={id}><span>{parts} did not run. <b>{f ? f.label : id}</b> reads {ls.length > 1 ? 'them' : 'it'}.</span><FixActions V={V} id={id} apply={apply} /></div>; })}
       {stopped.length > 0 && <div className="ran-row" id="ran-stopped" data-fix=""><span>{stopped.length > 1 ? stopped.slice(0, -1).join(', ') + ' and ' + stopped[stopped.length - 1].toLowerCase() : stopped[0]} did not finish. Nothing is missing on this computer{canAgain ? ', so read it again.' : '.'}</span></div>}
