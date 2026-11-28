@@ -98,21 +98,24 @@ try {
     }
     await pg.waitForFunction(() => /^2 clips, \d+ s$/.test(document.querySelector('#your-edit [data-part="from"] dd').textContent));
     const e = await api('/api/edit'); assert.strictEqual(e.combo.pieces.length, 2); assert.deepStrictEqual(e.combo.pieces.map(x => x.id), ['c1', 'c2']); assert.strictEqual(e.edit.from.mode, 'pieces');
-    assert.ok(/^1 reel/.test(e.edit.making.text), e.edit.making.text); assert.strictEqual(e.edit.next.label, 'Draft it');
+    assert.ok(/^1 reel/.test(e.edit.making.text), e.edit.making.text); assert.ok(['Draft it', 'Render'].includes(e.edit.next.label), e.edit.next.label); // leaving Cut starts a quick draft by itself (1.32.0), so Render can be next
     if (shots) { await pg.click('#stepper button[data-step="cut"]'); await pg.waitForTimeout(500); await pg.screenshot({ path: join(shots, 'redesign-cut-your-edit-dark.png') }); }
   });
 
   await t('Review: Draft from your pieces cuts once and hands them over as they are; Render waits for it', async () => {
     // Render, before a draft: off, and it sends you to Review
+    // leaving Cut above started a quick draft by itself (1.32.0): let it finish, then the "before a draft" checks run only when there is none
+    { const a0 = await api('/api/state'); if (a0.task && a0.task.status === 'running') await waitTask(null); }
     await toStep(pg, 'render');
-    assert.ok(await pg.isDisabled('#render'), 'no Render before a draft'); assert.strictEqual(await pg.textContent('#render-status'), 'Draft it on Review first');
+    const pre = !(await api('/api/state')).edit.drafted;
+    if (pre) { assert.ok(await pg.isDisabled('#render'), 'no Render before a draft'); assert.strictEqual(await pg.textContent('#render-status'), 'Draft it on Review first'); }
     assert.strictEqual(await pg.$$eval('#s-render button', x => x.filter(b => /^Render/.test(b.textContent.trim())).length), 1, 'one Render button');
     assert.strictEqual(await pg.$('#kept-cuts'), null, 'no second render card');
     if (shots) { await pg.screenshot({ path: join(shots, 'redesign-render-dark.png') }); }
-    await pg.click('#render-to-review'); await onStep(pg, 'review'); await pg.waitForSelector('#s-review:not([hidden])');
+    if (pre) await pg.click('#render-to-review'); else await pg.click('#stepper button[data-step="review"]'); await onStep(pg, 'review'); await pg.waitForSelector('#s-review:not([hidden])');
     await pg.waitForSelector('#fin-from button[data-from="pieces"][aria-checked="true"]');
     assert.ok(/^Your 2 clips, \d+ s$/.test(await pg.textContent('#fin-from button[data-from="pieces"]')));
-    assert.strictEqual(await pg.textContent('#elapsed'), 'A draft is a quick plan of the reel, with no video yet.');
+    if (pre) assert.strictEqual(await pg.textContent('#elapsed'), 'A draft is a quick plan of the reel, with no video yet.');
     assert.strictEqual(await pg.$$eval('#s-review button', x => x.filter(b => /^Render/.test(b.textContent.trim())).length), 0, 'no Render button on Review');
     if (shots) { await pg.screenshot({ path: join(shots, 'redesign-finish-dark.png') }); }
     const d0 = await taskId(); await pg.click('#draft'); const v = await waitTask(d0); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800));

@@ -81,9 +81,9 @@ try {
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
 
   await t('after a draft b-roll picks itself: the first spot too, a counter card for "doubled", the rest wait with why', async () => {
-    await open(pg, '#step=broll'); await pg.waitForSelector('#broll-empty');
-    assert.ok(/draft|footage/.test(await pg.textContent('#broll-empty')));
-    const d = await api('/api/draft', {}); assert.ok(!d.error, d.error); assert.strictEqual((await waitTask()).task.status, 'done');
+    // opening B-roll with footage starts a quick draft by itself (1.32.0): the step says so, or the spots are already there
+    await open(pg, '#step=broll'); await pg.waitForSelector('#broll-empty, #broll-lane .spot'); const empty = await pg.$('#broll-empty'); if (empty) assert.ok(/draft|footage/.test(await empty.textContent()));
+    await waitTask(); const d = await api('/api/draft', {}); assert.ok(!d.error, d.error); assert.strictEqual((await waitTask()).task.status, 'done');
     await pg.waitForSelector('#broll-lane .spot[data-beat="3"]');
     const s3 = await until(async () => { const b = await spot(3); return b.slot ? b : null; }, 60000);
     assert.strictEqual(s3.slot.clip.source, 'agent'); assert.strictEqual(s3.slot.by, 'Studio'); assert.ok(/doubled/.test(s3.slot.why), s3.slot.why);
