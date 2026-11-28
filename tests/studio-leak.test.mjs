@@ -143,10 +143,10 @@ try {
     C.save(got); const again = C.load(); ok(again, { picks: { 'theme:neutral': 'allow' } }); C.save(again);
     assert.deepStrictEqual(C.load().picks.theme.allow, ['neutral'], 'a pick after that is kept across reads'); });
 
-  t('new footage on a board with an edit clears the reference, its picks and the B-roll ideas', () => {
-    const s = oldBoard(); useRef(s, A, 'recreate'); s.drafted = { key: 'k', at: 1 };
+  t('new footage on a board with an edit keeps the reference, its mode and its picks (1.32.1); the old look still does not come back', () => {
+    const s = oldBoard(); useRef(s, A, 'recreate'); s.drafted = { key: 'k', at: 1 }; const picks = JSON.stringify(s.picks);
     C.addFootage(s, 'inbox/studio/from-the-heart/b.mp4');
-    assert.strictEqual(s.reference.extracted, null); assert.deepStrictEqual(queries(s), []); assert.strictEqual(s.pack, null); assert.deepStrictEqual(s.picks, {}); });
+    assert.ok(s.reference.extracted); assert.strictEqual(s.reference.mode, 'recreate'); assert.strictEqual(JSON.stringify(s.picks), picks); noneOfOld(s, 'after new footage'); assert.strictEqual(s.drafted, null); });
 
   t('your agent is told whose look it is, so it does not bring an old style back', () => {
     const s = oldBoard(); useRef(s, A, 'recreate');

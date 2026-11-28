@@ -68,7 +68,7 @@ try {
     assert.strictEqual(C.draftIsCurrent(s), false);
   });
 
-  await t('core: adding footage to an edited board clears cuts, pieces, b-roll, reference, draft and the look', () => {
+  await t('core: adding footage to an edited board clears cuts, pieces, b-roll and the draft; the look, the reference and the point stay (1.32.1)', () => {
     const s = editedBoard(JOB), pack = s.pack, take = s.footage[0];
     const r = C.addFootage(s, `inbox/studio/${JOB}/two.mp4`);
     assert.strictEqual(r.reset, true); assert.ok(/fresh edit/.test(r.note));
@@ -76,9 +76,8 @@ try {
     assert.strictEqual(s.cut, null); assert.strictEqual(s.pieces, undefined);
     assert.deepStrictEqual((s.broll[JOB] || {}).slots, {});
     assert.strictEqual(s.drafted, null); assert.strictEqual(s.draftStale, true);
-    assert.deepStrictEqual(s.reference, C.defaultState().reference);
-    assert.strictEqual(s.pack, null, 'look resets unless Keep my look was chosen');
-    assert.notStrictEqual(s.pack, pack);
+    assert.strictEqual(s.reference.status, 'ready', 'the reference stays'); assert.deepStrictEqual(s.reference.extracted, { look: 'x' });
+    assert.strictEqual(s.pack, pack, 'the look stays, with or without Keep my look');
     assert.strictEqual(C.draftIsCurrent(s), false);
   });
 
@@ -89,7 +88,7 @@ try {
     assert.strictEqual(JSON.stringify(s.picks), picks);
     assert.strictEqual(s.cut, null);
     assert.deepStrictEqual((s.broll[JOB] || {}).slots, {});
-    assert.ok(/kept your look/.test(C.footageResetNote(s)));
+    assert.ok(/Your look, your reference and your point are kept/.test(C.footageResetNote(s)));
   });
 
   await t('core: files are not the session; resetEdit never drops the job or footage list', () => {
@@ -151,7 +150,7 @@ try {
     assert.ok(r.j.beats.some(b => b.slot && b.slot.clip && b.slot.clip.id === clip.id), JSON.stringify(r.j.beats.map(b => b.slot && b.slot.clip && b.slot.clip.name)));
   });
 
-  await t('uploading new footage starts a fresh edit: the old B-roll leaves the timeline, the look resets, files stay', async () => {
+  await t('uploading new footage starts a fresh edit: the old B-roll leaves the timeline, the look and the reference stay, files stay', async () => {
     const r = await req(`/api/upload?kind=footage&name=${encodeURIComponent('new-take.mp4')}`, undefined, { raw: BODY });
     assert.strictEqual(r.status, 200, r.text);
     assert.strictEqual(r.j.reset, true);
@@ -160,8 +159,8 @@ try {
     assert.ok(r.j.state.footage.some(f => f.endsWith('new-take.mp4')));
     assert.ok(r.j.state.footage.some(f => f.endsWith('take.mp4')), 'the first file stays in the list');
     assert.strictEqual(r.j.state.cut, null);
-    assert.strictEqual(r.j.state.pack, null);
-    assert.deepStrictEqual(r.j.state.reference.extracted, null);
+    assert.ok(r.j.state.pack, 'the look stays');
+    assert.ok(r.j.state.reference.extracted, 'the reference stays');
     assert.strictEqual(r.j.broll.draft, false, 'the leftover build must not drive the timeline');
     assert.ok(!(r.j.broll.beats || []).some(b => b.slot), 'no old clip on the timeline');
     assert.ok(existsSync(join(ROOT, 'jobs', JOB, 'build', 'cut.json')), 'the old draft files stay on disk');
