@@ -1,7 +1,8 @@
 // Studio and style looks (Copy the look). A style look is the style of a reference, saved under a name, with none of
 // its timeline or words (kit/stylelook.cjs). Here: which look the next draft uses, saving the reference's look, the
 // list the page shows, and the fidelity read-out of a draft (kit/fidelity.cjs, build/match.json). No server, no network.
-//   reference mode "look" (Copy the look): the reference's own look, saved as look-<job> on every draft
+//   reference mode "look" (Copy the look): the reference's own look, kept as look-<job> on every draft. That file is
+//     the engine's own (internal: true): it is in no library, and the page calls it by the reference's name
 //   state.styleLook: a saved look, used when no reference is in use (mode off, or none broken down)
 //   a reference on recreate or influence wins over state.styleLook
 import { existsSync, readdirSync, statSync } from 'fs';
@@ -11,6 +12,7 @@ import { styleKey } from './reference.mjs';
 import * as MIX from './lookmix.mjs';
 import * as SAMP from './look-sample.mjs';
 import * as TPL from './templates.mjs';
+import { refTitle } from './teardown-layers.mjs';
 
 const require = createRequire(import.meta.url);
 const SL = require('../stylelook.cjs');
@@ -27,7 +29,7 @@ let cache = { sig: null, looks: [] };
 export function list() {
   let sig = '';
   try { const d = SL.dirOf(); sig = d + '|' + readdirSync(d).sort().map(n => { try { return n + ':' + statSync(SL.fileOf(n)).mtimeMs; } catch { return ''; } }).join(','); } catch {}
-  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list() : []; } catch {} cache = { sig, looks }; }
+  if (cache.sig !== sig) { let looks = []; try { looks = sig ? SL.list().filter(x => { const l = SL.load(x.name); return !(l && (l.internal || (!l.label && /^look-/.test(x.name) && /^studio-/.test(String((l.from && l.from.teardown) || ''))))); /* older Copy the look drafts were not marked internal */ }) : []; } catch {} cache = { sig, looks }; }
   return cache.looks;
 }
 
@@ -50,19 +52,25 @@ export function plan(s, root) {
 }
 // the look name Your edit shows (null when the next draft uses none)
 export function inUse(s, root) { const p = plan(s, root); return p && p.kind !== 'missing' ? p.name : null; }
+// the one name a look has on the page: the name you typed. For the reference's own look, the reference's name
+export const labelOf = name => { let l = null; try { l = saved(name); } catch {} return (l && l.label) || String(name || '').replace(/-/g, ' '); };
+export const refLabel = s => refTitle(s.reference) || 'your reference';
+export function inUseLabel(s, root) { const p = plan(s, root); return !p || p.kind === 'missing' ? null : p.kind === 'reference' ? refLabel(s) : labelOf(p.name); }
 
 // make the look from a teardown folder and save it under name (replaces one of the same name)
-export function saveFrom(dir, name) {
+// label: the name you typed. title: the reference's name, for "from ...". internal: the engine's own copy, in no library
+export function saveFrom(dir, name, { label, title, internal } = {}) {
   let look; try { look = SL.fromTeardown(dir, { name }); } catch (e) { throw fail(`We could not read the look of this reference: ${e.message}`); }
-  return SL.save(look, name);
+  return SL.save({ ...look, ...(label ? { label } : {}), ...(internal ? { internal: true } : {}), from: { ...(look.from || {}), ...(title ? { title } : {}) } }, name);
 }
+export const saveForDraft = (s, dir) => saveFrom(dir, jobLookName(s.job || 'reference'), { label: refLabel(s), internal: true });
 // Save the current reference's look under a name the user chose. Returns { name, file }.
 export function saveCurrent(s, root, rawName) {
   const name = SL.slug(rawName);
   if (!name || !SL.NAME_RE.test(name)) throw fail('Give the look a name with letters or numbers.');
   const dir = refDir(s, root);
   if (!dir) throw fail('Add a reference and let us break it down first. Then we can save its look.');
-  return saveFrom(dir, name);
+  return saveFrom(dir, name, { label: String(rawName).trim().slice(0, 60), title: refTitle(s.reference) });
 }
 
 // The draft's reel arguments for a style look: like Recreate, no pack (the look names its own style), then
@@ -72,10 +80,10 @@ export function saveCurrent(s, root, rawName) {
 export function forDraft(s, root, args) {
   const p = plan(s, root); if (!p) return null;
   if (p.kind === 'missing') return { name: null, clear: true, note: `The saved look "${p.name}" is no longer there, so we drafted without it.` };
-  const name = p.kind === 'reference' ? saveFrom(p.dir, p.name).name : p.name;
+  const name = p.kind === 'reference' ? saveForDraft(s, p.dir).name : p.name;
   const i = args.indexOf('--pack'); if (i >= 0) args.splice(i, 2);
   args.push('--style-look', name);
-  return { name, kind: p.kind, note: p.kind === 'reference' ? `Copy the look: we saved the style of the reference as "${name}" and used it on your take.` : `Using your saved look "${name}".` };
+  return { name, kind: p.kind, note: p.kind === 'reference' ? `Copy the look: we used the style of ${refLabel(s)} on your take.` : `Using your saved look "${labelOf(name)}".` };
 }
 
 // how close the current draft is to what it copies (build/match.json), or null
@@ -91,9 +99,11 @@ export function listView() {
   return list().map(x => {
     const look = SL.load(x.name);
     const sample = look ? SAMP.statusOf(x.name, look) : { status: 'missing' };
+    const thumb = TPL.thumbOf(x.name), from = (look && look.from && look.from.title) || (/^studio-|^ref-\d+\./.test(x.from || '') ? null : x.from);
     return {
-      ...x,
+      ...x, from,
       label: (look && look.label) || x.name.replace(/-/g, ' '),
+      thumb: thumb && existsSync(thumb) ? `/api/templates/preview/${x.name}` : null,
       mix: look ? MIX.mixSummary(look) : null,
       sample: { status: sample.status, url: sample.url || null },
     };

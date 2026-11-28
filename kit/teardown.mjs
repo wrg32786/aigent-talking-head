@@ -19,7 +19,7 @@
 // Writes teardown/<name>/: Reel.md, teardown.md (what was detected and how sure), contact.jpg, videomd/ (rea-video's
 // package and report.html) or fallback.json.
 import { execFileSync, spawnSync, spawn } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'fs';
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -120,6 +120,9 @@ if (engine === 'rea' && !rea) {
 let b;
 if (engine === 'rea') {
   const pkg = join(out, 'videomd');
+  // rea-video can be there and still not run (its Python module gone, a crash part way). The breakdown must not stop
+  // for that: the built-in reader takes over, and one plain line says so.
+  try {
   if (flag('reuse') && existsSync(join(pkg, 'breakdown.json'))) console.log('reusing ' + join(pkg, 'breakdown.json') + ' (--reuse)');
   else {
     const base = ['decompose', video, '-o', pkg, '--lang', 'en', ...(flag('no-ocr') ? ['--no-ocr'] : []), ...(flag('no-asr') ? ['--no-asr'] : [])];
@@ -129,7 +132,13 @@ if (engine === 'rea') {
     else await runRea(rea, base, pkg);
   }
   b = V.loadBreakdown(pkg);
-} else {
+  } catch (e) {
+    console.warn(`note: rea-video did not run (${String(e.message).split('\n')[0]}), so the built-in reader is reading this reference. It is rougher. The Setup check can install rea-video again.`);
+    engine = 'lite';
+    rmSync(join(pkg, 'breakdown.json'), { force: true }); // a part-written or unreadable one would make Studio say rea-video read it
+  }
+}
+if (engine !== 'rea') {
   const f = join(out, 'fallback.json');
   run(PY, [join(KIT, 'teardown.py'), 'analyze', video, '--out', f, ...(flag('no-ocr') ? ['--no-ocr'] : []), ...(flag('no-asr') ? ['--no-asr'] : []), '--model', opt('model', 'base.en')]);
   b = V.loadBreakdown(f);

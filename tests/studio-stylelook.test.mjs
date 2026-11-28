@@ -1,6 +1,7 @@
 // Copy the look in Studio (1.28.0), with no Chrome, no keys and no network (a stand-in reel, looks kept in a temp folder):
 // - reference mode "look" is accepted and kept; an unknown mode is refused
-// - a draft in mode look saves the reference's style as look-<job> and drafts with --style-look, never --recipe or --recut
+// - a draft in mode look keeps the reference's style as look-<job> (the engine's own file, in no library) and drafts with
+//   --style-look, never --recipe or --recut; the log names the reference, never look-<job>
 // - a saved style look (state.styleLook) drafts with --style-look when no reference is in use; a reference on Recreate wins
 // - an unknown styleLook is refused; one that is gone is cleared at Draft with a line in the task log
 // - GET /api/style-looks lists, POST /api/style-looks/save checks the name and the reference
@@ -69,23 +70,27 @@ try {
     assert.ok(!/--recipe|--recut|--pack/.test(L), L);
     assert.ok(/take\.mp4/.test(L) && /--draft/.test(L), L);
     const f = join(LOOKS, AUTO, 'look.json'); assert.ok(existsSync(f), 'the look file, under LOOKS_DIR');
-    const look = JSON.parse(readFileSync(f, 'utf8')); assert.strictEqual(look.kind, 'style-look'); assert.strictEqual(look.name, AUTO);
+    const look = JSON.parse(readFileSync(f, 'utf8')); assert.strictEqual(look.kind, 'style-look'); assert.strictEqual(look.name, AUTO); assert.strictEqual(look.internal, true, 'the engine\'s own file');
     assert.ok(look.framing.measured && look.grade.target, 'framing and grade from the teardown');
-    assert.ok(v.task.lines.some(l => /Copy the look: we saved the style of the reference/.test(l)), v.task.lines.join(' | '));
+    assert.ok(v.task.lines.some(l => /Copy the look: we used the style of ref4 on your take/.test(l)), v.task.lines.join(' | '));
+    assert.ok(!v.task.lines.some(l => l.includes(AUTO) && !l.startsWith('$')), 'the log never names look-<job>: ' + v.task.lines.join(' | '));
+    assert.strictEqual((await api('/api/edit')).edit.look.text.split(',')[0], 'style look ref4', 'Your edit names the reference');
     assert.ok(!existsSync(join(ROOT, 'looks', 'local', AUTO)), 'nothing written into the repo');
   });
 
-  await t('GET /api/style-looks lists the saved looks with a summary; the polled state carries the same list', async () => {
-    const r = await api('/api/style-looks'); assert.strictEqual(r.status, 200); assert.strictEqual(r.looks.length, 1);
-    const l = r.looks[0]; assert.strictEqual(l.name, AUTO); assert.ok(l.created);
-    for (const k of ['framing', 'grade', 'captions', 'pace', 'music', 'sfx']) assert.strictEqual(typeof l.summary[k], 'string', k);
-    assert.deepStrictEqual((await api('/api/state')).styleLooks.map(x => x.name), [AUTO]);
+  await t('a draft adds no look the user never saved: look-<job> is in no library', async () => {
+    const r = await api('/api/style-looks'); assert.strictEqual(r.status, 200); assert.deepStrictEqual(r.looks, []);
+    assert.deepStrictEqual((await api('/api/state')).styleLooks, []);
+    const T = await import('../kit/studio/templates.mjs'); assert.ok(!T.list(C.catalog()).some(x => x.name === AUTO), 'not in the Template Library either');
   });
 
   await t('POST /api/style-looks/save: an empty name is refused, a name is cleaned, the list comes back', async () => {
     for (const name of ['', '   ', '!!!']) { const r = await api('/api/style-looks/save', { name }); assert.strictEqual(r.status, 400, name); assert.match(r.error, /name/); assert.ok(!/npm |node /.test(r.error)); }
     const r = await api('/api/style-looks/save', { name: 'My Brand Look!' }); assert.strictEqual(r.status, 200, JSON.stringify(r).slice(0, 300));
-    assert.strictEqual(r.ok, true); assert.strictEqual(r.name, 'my-brand-look'); assert.deepStrictEqual(r.looks.map(x => x.name), [AUTO, 'my-brand-look'].sort());
+    assert.strictEqual(r.ok, true); assert.strictEqual(r.name, 'my-brand-look'); assert.deepStrictEqual(r.looks.map(x => x.name), ['my-brand-look']);
+    const l = r.looks[0]; assert.strictEqual(l.label, 'My Brand Look!', 'one name: the one you typed'); assert.strictEqual(l.from, 'ref4'); assert.ok(l.created);
+    for (const k of ['framing', 'grade', 'captions', 'pace', 'music', 'sfx']) assert.strictEqual(typeof l.summary[k], 'string', k);
+    assert.deepStrictEqual((await api('/api/state')).styleLooks.map(x => x.name), ['my-brand-look'], 'the polled state carries the same list');
     assert.ok(existsSync(join(LOOKS, 'my-brand-look', 'look.json')));
   });
 
@@ -111,7 +116,8 @@ try {
     assert.strictEqual((await api('/api/edit')).edit.look.styleLook, 'my-brand-look');
     const v = await draft(), L = lastCall();
     assert.ok(/--style-look my-brand-look( |$)/.test(L) && !/--recipe|--recut|--pack/.test(L), L);
-    assert.ok(v.task.lines.some(l => /Using your saved look "my-brand-look"/.test(l)));
+    assert.ok(v.task.lines.some(l => /Using your saved look "My Brand Look!"/.test(l)), v.task.lines.join(' | '));
+    assert.match((await api('/api/edit')).edit.look.text, /^style look My Brand Look!/);
   });
 
   await t('match: build/match.json of the current draft is passed through', async () => {
@@ -128,7 +134,7 @@ try {
     const call = async (name, args = {}) => { const r = await client.callTool({ name, arguments: args }); return { err: !!r.isError, text: r.content.map(c => c.text).join(''), get json() { return JSON.parse(this.text); } }; };
     let e = (await call('get_edit')).json;
     assert.strictEqual(e.referenceMode, 'off'); assert.strictEqual(e.styleLook, 'my-brand-look'); assert.strictEqual(e.match.overall, 81);
-    assert.deepStrictEqual(e.styleLooks.map(x => x.name), [AUTO, 'my-brand-look'].sort()); assert.ok(e.styleLooks[0].summary.framing);
+    assert.deepStrictEqual(e.styleLooks.map(x => x.name), ['my-brand-look']); assert.ok(e.styleLooks[0].summary.framing);
     const bad = await call('studio_set_selections', { styleLook: 'no-such-look' }); assert.ok(bad.err && /no saved look/.test(bad.text), bad.text);
     assert.ok(!(await call('studio_set_selections', { reference: { mode: 'look' }, styleLook: null })).err);
     await until(async () => (await api('/api/state')).state.reference.mode === 'look');

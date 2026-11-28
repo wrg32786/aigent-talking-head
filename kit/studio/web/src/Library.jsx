@@ -92,7 +92,7 @@ export function Library({ T, mode = 'manage', apply, onUse }) {
   return <>
     <h3 {...stylex.props(s.h)} id={`tlib-yours-h-${mode}`} tabIndex={-1}>Your templates</h3>
     {yours.length ? <ul {...stylex.props(s.grid)} aria-labelledby={`tlib-yours-h-${mode}`}>{yours.map(x => <Card key={x.name} x={x} mode={mode} act={act} busy={busy} />)}</ul>
-      : <p className="fine" id={`tlib-empty-${mode}`}>None yet. Break down a video on the Teardowns tab and save it, or save one at the end of the builder.</p>}
+      : <p className="fine" id={`tlib-empty-${mode}`}>None yet. Save one at the end of the builder.</p>}
     <h3 {...stylex.props(s.h)} id={`tlib-start-h-${mode}`}>Starter templates</h3>
     <ul {...stylex.props(s.grid)} aria-labelledby={`tlib-start-h-${mode}`}>{starters.map(x => <Card key={x.name} x={x} mode={mode} act={act} busy={busy} />)}</ul>
   </>;

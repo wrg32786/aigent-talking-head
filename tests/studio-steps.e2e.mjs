@@ -68,11 +68,12 @@ try {
     assert.ok(await pg.$('#render-sub-post'), 'Post is a view of Render');
   });
 
-  await t('Start: three choices, Just my footage by default', async () => {
+  await t('Start: the same four choices as Teardowns and Picture, Off (just my footage) by default', async () => {
     await pg.click('#stepper [data-step="start"]');
     const modes = await pg.$$eval('#start-mode [role="radio"]', bs => bs.map(b => [b.dataset.mode, b.getAttribute('aria-checked'), b.textContent]));
-    assert.deepStrictEqual(modes.map(m => m[0]), ['own', 'recreate', 'look']);
-    assert.deepStrictEqual(modes.map(m => m[1]), ['true', 'false', 'false']);
+    assert.deepStrictEqual(modes.map(m => m[0]), ['own', 'recreate', 'look', 'influence']);
+    assert.deepStrictEqual(modes.map(m => m[1]), ['true', 'false', 'false', 'false']);
+    assert.deepStrictEqual(modes.map(m => m[2].replace(/(Just my footage|Same edit.*|Same style.*|Only the parts.*)$/, '')), ['Off', 'Recreate it', 'Copy the look', 'Borrow a few parts']);
     assert.match(modes[1][2], /Same edit, your take/); assert.match(modes[2][2], /Same style, your script/);
     assert.strictEqual(await pg.$('#recreate-card'), null, 'no reference box until you ask for one');
     assert.strictEqual(await pg.$('#saved-looks'), null, 'no empty list of saved looks');
@@ -137,7 +138,7 @@ try {
     srv.kill(); await new Promise(r => srv.on('close', r)); seed(true); ({ srv, url } = await start());
     await open(pg, '#step=picture');
     await pg.waitForSelector('#ref-card');
-    assert.deepStrictEqual(await pg.$$eval('#ref-card-mode [role="radio"]', bs => bs.map(b => b.textContent)), ['Recreate', 'Copy the look', 'Influence', 'Off']);
+    assert.deepStrictEqual(await pg.$$eval('#ref-card-mode [role="radio"]', bs => bs.map(b => b.textContent)), ['Recreate it', 'Copy the look', 'Borrow a few parts', 'Off']);
     assert.match(await pg.$eval('#your-edit [data-part="look"]', e => e.textContent), /Recreating /);
     await open(pg, '#step=start');
     assert.strictEqual(await pg.$eval('#mode-recreate', b => b.getAttribute('aria-checked')), 'true');
