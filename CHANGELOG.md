@@ -2,6 +2,13 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+Fixes from the real-user test of Studio (findings 7 and 8, and the cut half of 14).
+
+- **Cut: the default clip is the Best lines.** The full edit on Clips is made from the lines marked Best, in the take's order. Before, a line that overshot the target length was skipped, so a 3 s hook, a 21 s list and a trailing "Uh..." became a 4 s clip of the hook plus "Uh...". A line that is only a filler is in no clip, a filler at the start or end of a line is trimmed off between words, and no word or sentence is cut in the middle. "What to make" shows the length of the clip we made. A full edit no longer keeps a line you say again later.
+- **Teardown: a broken rea-video no longer stops a breakdown.** When rea-video is installed but does not start (or stops part way), the built-in reader takes over and one plain line says so. The Setup check starts rea-video to check it, so a broken one shows as missing, and Install (or `npm run setup:all -- --only rea`) puts it in again. A breakdown that stops shows **Fix it** beside Try again when something it runs on is missing or broken. The time a stage has run is easy to read, and after 45 s the line says it is still working.
+
 ## 1.31.1 (unreleased)
 
 Release notes: [docs/releases/v1.31.1.md](docs/releases/v1.31.1.md).
