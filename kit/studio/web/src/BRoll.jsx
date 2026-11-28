@@ -38,7 +38,7 @@ const queryOf = t => [...new Set(String(t || '').toLowerCase().replace(/[^a-z0-9
 function Thumb({ c, onClick, on }) {
   return <button type="button" className={'bthumb' + (on ? ' on' : '')} onClick={onClick} title={c.name} data-id={c.id}>
     {c.thumb ? <img src={c.thumb} alt="" loading="lazy" /> : <span className="bt-ph"><Icon n="film" /></span>}
-    <span className="bt-n">{c.name}</span><span className="bt-m">{c.source}{c.seconds ? ` · ${t1(c.seconds)} s` : ''}</span></button>;
+    <span className="bt-n">{c.name}</span><span className="bt-m">{srcSays(c)}{c.seconds ? ` · ${t1(c.seconds)} s` : ''}</span></button>;
 }
 
 function Library({ fill }) {
@@ -72,7 +72,7 @@ function Run({ beat, B, done }) {
     {clips && !clips.length && <p className="fine">{q ? 'Nothing matches.' : 'Your library is empty. Add a site below, or upload pictures and clips on the Upload tab.'}</p>}
     <div className="bgrid run-grid" id="run-grid">{(clips || []).map(c => { const k = picked.indexOf(c.id); return <button key={c.id} type="button" className={'bthumb run-pick' + (k >= 0 ? ' on' : '')} aria-pressed={String(k >= 0)} onClick={() => toggle(c.id)} title={c.name} data-id={c.id}>
       {c.thumb ? <img src={c.thumb} alt="" loading="lazy" /> : <span className="bt-ph"><Icon n="film" /></span>}{k >= 0 && <em className="run-n">{k + 1}</em>}
-      <span className="bt-n">{c.name}</span><span className="bt-m">{c.source}</span></button>; })}</div>
+      <span className="bt-n">{c.name}</span><span className="bt-m">{srcSays(c)}</span></button>; })}</div>
     {B.card && <form className="row run-site" id="run-site" onSubmit={addSite}><input id="run-url" className="grow" type="url" placeholder="Add a site: paste a public link" value={url} onChange={e => setUrl(e.target.value)} />
       <Button id="run-add-site" type="submit" size="sm" variant="secondary" label="Add" isLoading={busy === 'site'} isDisabled={!url.trim()} /></form>}
   </div>;
@@ -218,6 +218,9 @@ function Generate({ beat, V, done, openKeys }) {
 
 const clock = x => { const t = Math.max(0, Math.round(+x || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const SRC = { library: 'Library', upload: 'Upload', pexels: 'Stock', pixabay: 'Stock', agent: 'Card', screen: 'Screen rec', capture: 'Web capture', generate: 'AI gen' };
+// where a clip came from, in plain words (a card is made here in Studio, whoever asked for it)
+const SRC_SAYS = { library: 'Your library', upload: 'Your upload', pexels: 'Stock, Pexels', pixabay: 'Stock, Pixabay', agent: 'Made in Studio', screen: 'Screen recording', capture: 'Web capture', generate: 'AI generated', run: 'Fast run' };
+const srcSays = c => SRC_SAYS[c.source] || c.source;
 // an idea in plain words: what it is, never a search term as a title ("Stock: effect second")
 const ideaWords = i => { const t = String((i && i.idea) || ''), m = t.match(/^Stock:\s*(.+)$/i), sc = t.match(/^Screen recording:\s*(.+)$/i), lk = t.match(/^Like the reference:\s*(.+)$/i);
   return m ? `A stock clip about "${m[1]}"` : sc ? `A screen recording of ${sc[1]}` : lk ? cap1(lk[1]) : t; };
@@ -351,7 +354,7 @@ export function BRoll({ V, apply, go, openKeys, openVault }) {
           {beat.slot && <div className="slot-set" id="slot-set">
             <div className={'slot-prev lay-' + (beat.slot.place || 'full')} id="slot-prev">{beat.slot.clip.kind === 'video' ? <video src={beat.slot.clip.url + '#t=' + beat.slot.in} muted playsInline preload="metadata" controls={beat.slot.place === 'full' || !beat.slot.place} /> : <img src={beat.slot.clip.url} alt="" />}{LAYOUT_PREVIEW.has(beat.slot.place) && <span className="lay-you" aria-hidden="true"><i className="bd" /><i className="hd" /></span>}</div>
             <div className="col">
-              <span className="fine">{beat.slot.clip.name} · {beat.slot.clip.run ? `${plural(beat.slot.clip.run.n, 'cut')}, one every ${beat.slot.clip.run.step} s, on the beat` : beat.slot.clip.source}{beat.slot.by && beat.slot.by !== 'you' ? ` · ${beat.slot.by === 'Studio' ? (beat.brief ? 'Picked for you' : 'picked from your words') : 'placed by ' + beat.slot.by}` : ''}</span>
+              <span className="fine">{beat.slot.clip.name} · {beat.slot.clip.run ? `${plural(beat.slot.clip.run.n, 'cut')}, one every ${beat.slot.clip.run.step} s, on the beat` : srcSays(beat.slot.clip)}{beat.slot.by && beat.slot.by !== 'you' ? ` · ${beat.slot.by === 'Studio' ? (beat.brief ? 'Picked for you' : 'picked from your words') : 'placed by ' + beat.slot.by}` : ''}</span>
               <span className="lbl">How it sits</span>
               <div className="seg-row" role="radiogroup" aria-label="Placement">{Object.entries(B.places).map(([k, l]) => <button key={k} type="button" role="radio" id={'place-' + k} aria-checked={String(beat.slot.place === k)} className={'chip place plc-' + k + (beat.slot.place === k ? ' on' : '')} title={PLACE_TIP[k] + (noMask && PLACE_NEEDS[k] ? '. ' + PLACE_NEEDS[k] : '')} onClick={() => fill({ clip: beat.slot.clip.id, place: k })}><i aria-hidden="true" />{l}</button>)}</div>
               {noMask && PLACE_NEEDS[beat.slot.place] && <p className="fine ctl-off" id="place-need">{PLACE_NEEDS[beat.slot.place]}</p>}

@@ -2,6 +2,20 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+Framing and plain words, from the real-user test of Studio.
+
+- **Framing.** A reference whose speaker sat low in the frame no longer puts you in the bottom third under an empty wall: the reframe keeps your eyes about a third down (`kit/reframe.cjs` `EYE_BAND`), with the same headroom rules as before.
+- **Titles stay off text cards.** While a card with its own text is on screen (a quote, chart or code card made in Studio, or a repo card), titles and stickers wait. Plain b-roll keeps its titles.
+- **No music means no music.** When the reference has no music, Copy the look now sets No music for the draft, as Recreate does. A track you picked yourself stays.
+- **"Place face" is gone from the tiles.** It never put text on a face by default; now a title with `place face` always sits behind your head, even with `layer front`. Old plans and Reel.md files with `place face` still work.
+- **Text step tiles.** Options only an agent can set (raw ids with no preview: `accent-script`, `place-left`, `title-places` and the like) are no longer shown as tiles. They stay in the catalog and `npm run list`.
+- **Edit receipt in plain words.** "From your reference", "your pick", "our default", "we give each title a different entrance". Copy still gives the detailed form for your agent. "Locked: none" no longer reads as if you had locked something.
+- **Made in Studio.** A card made in Studio says so, in place of the raw source name "agent".
+- **Render and Past videos.** Each render says its version and time. Past videos shows a frame of the newest render beside the name and date.
+- **Buffer.** Checked: drafts are the default everywhere (the page, the API and the agent tool), Post now needs a clear yes, and nothing is sent without your click. The key row now says "drafts" plainly.
+
 ## 1.31.1 (unreleased)
 
 Release notes: [docs/releases/v1.31.1.md](docs/releases/v1.31.1.md).

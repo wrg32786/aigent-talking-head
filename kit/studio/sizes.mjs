@@ -5,7 +5,7 @@
 //   exportArg(s): the --export value of a render: the 9:16 preset the reel is laid out for, then the sizes
 //   fileOf(reel, size): the file of the same version in that size (reel-v1-feed-4x5.mp4), whether it exists or not
 //   POST /api/sizes/make { size, file? }: make one size of a finished reel (kit/export.mjs), as a task with progress
-import { existsSync } from 'fs';
+import { existsSync, statSync } from 'fs';
 import { basename, dirname, join, resolve } from 'path';
 import { createRequire } from 'module';
 const X = createRequire(import.meta.url)('../exports.cjs');
@@ -48,7 +48,9 @@ export const MAKE_FEED = 'Make the 4:5 version for the Feed';
 export const WHERE = 'Reels and Stories get the 9:16 file. The Instagram Feed gets the 4:5 file.';
 
 // what the page shows: the three boxes and the plain label of every output file
-export function viewOf(s, outputs = []) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => [f, { use: labelOf(f), size: (info(f) || {}).size || null }])), where: WHERE, makeFeed: MAKE_FEED }; }
+// (each file also says which version it is and, with root, when it was made, so two renders side by side can be told apart)
+const madeAt = (root, f) => { try { return root ? statSync(resolve(root, f)).mtime.toISOString() : null; } catch { return null; } };
+export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => [f, { use: labelOf(f), size: (info(f) || {}).size || null, v: (info(f) || {}).v || null, at: madeAt(root, f) }])), where: WHERE, makeFeed: MAKE_FEED }; }
 
 export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
   async function route(p, M, u, req, res) {

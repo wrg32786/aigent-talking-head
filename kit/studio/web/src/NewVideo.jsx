@@ -2,7 +2,7 @@
 // Nothing on disk is deleted: the server (kit/studio/core.mjs switchVideo) saves the current video's session first.
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { api, toast, Icon, IconBtn } from './lib.jsx';
+import { api, file, toast, Icon, IconBtn } from './lib.jsx';
 import { Toggle, Spinner } from './ui.jsx';
 
 export const cleanJob = v => String(v || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 49).replace(/-+$/, '');
@@ -58,7 +58,7 @@ export function NewVideo({ s, V, apply, go, mode, setMode }) {
     {mode === 'open' && <ul className="fb-list nv-list" id="nv-list" aria-label="Past videos">
       {!list ? <li className="fb-empty"><Spinner label="Loading videos" /></li>
         : list.length ? list.map(x => <li key={x.job}><button type="button" data-job={x.job} disabled={working || !!blocked} onClick={() => openJob(x.job)}>
-          <Icon n="film" /><span className="nv-j">{x.job}</span><small className="nv-m">{[when(x.at), reels(x.outputs)].filter(Boolean).join(', ')}</small></button></li>)
+          {x.newest ? <video className="nv-thumb" src={file(x.newest) + '#t=1.2'} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : <span className="nv-thumb nv-none"><Icon n="film" /></span>}<span className="nv-j">{x.job}</span><small className="nv-m">{[when(x.at), reels(x.outputs)].filter(Boolean).join(', ')}</small></button></li>)
         : <li className="fine fb-empty">No past videos yet.</li>}
     </ul>}
     {blocked && <p className="nv-busy" role="status" id="nv-busy"><Icon n="info" />{blocked}. Cancel it or let it finish first.{running && <button type="button" className="linkish" id="nv-cancel-task" onClick={cancelTask}>Cancel it</button>}</p>}
