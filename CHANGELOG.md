@@ -2,6 +2,18 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
+## Unreleased
+
+Fixes from the real-user test of Studio (findings 1, 2 and the Look half of 11).
+
+- **Saved Looks are no longer a dead end.** Every Look card on Teardowns has **Use in this video** (one change, with Undo) and **Use for a new video** (the open video is saved first). Picture lists your saved looks and mixes first on the Look row, with their sample or still. New: `POST /api/style-looks/use`.
+- **A Look has one name.** The name you typed shows in the library, on Picture, in Your edit, in the draft log and in the Combine a look menus; a reference shows by its title or file name, never `studio-<video>` or `look-<video>`.
+- **A draft adds nothing to your libraries.** Copy the look keeps the reference's style in the engine's own file, out of the Look library and the Template Library.
+- **A saved look shows once.** One **Save as a look** on Teardowns; the Template Library there lists templates and starters only. `POST /api/templates/from-teardown` still works.
+- **Teardowns stand alone.** A link or an upload on Teardowns needs no video name (holding folder `_teardowns`), an uploaded file is broken down by itself, and the open video keeps its picks. **Use this look in my video** applies it; Start and Picture offer it.
+- **One set of mode words.** Recreate it, Copy the look, Borrow a few parts, Off on Start, Teardowns and Picture, with the same current choice. State values are unchanged.
+- **Notices sit clear of the chat**, the breakdown plates take a click while they move, and the reference plays in a small player beside them.
+
 ## 1.31.1 (unreleased)
 
 Release notes: [docs/releases/v1.31.1.md](docs/releases/v1.31.1.md).
