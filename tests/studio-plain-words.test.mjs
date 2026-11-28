@@ -11,7 +11,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), TMP = mkdtempSync(join(tmpdir(), 'plain-words-')), JOB = 'plain-words-' + process.pid;
 process.env.STUDIO_DIR = TMP;
-for (const k of ['BUFFER_API_KEY']) process.env[k] = '';
+process.env.BUFFER_API_KEY = '';
 const C = await import('../kit/studio/core.mjs'), SZ = await import('../kit/studio/sizes.mjs'), P = await import('../kit/studio/post.mjs'), KEYS = await import('../kit/studio/keys.mjs');
 const src = f => readFileSync(join(ROOT, 'kit', 'studio', 'web', 'src', f), 'utf8');
 const jobDir = join(ROOT, 'jobs', JOB);
@@ -19,7 +19,13 @@ try {
   // tiles
   const cat = C.catalog(), info = Object.values(cat.items).filter(it => it.mode === 'info').map(it => it.ref);
   assert.ok(['editing:accent-script', 'editing:place-left', 'editing:place-face', 'editing:title-places'].every(r => info.includes(r)), 'the raw-id entries are the agent-only ones');
-  assert.ok(/pickable = r => CAT\.items\[r\] && CAT\.items\[r\]\.mode !== 'info'/.test(src('AllOptions.jsx')) && /items: g\.items\.filter\(pickable\)/.test(src('AllOptions.jsx')), 'the tile grid leaves agent-only entries out');
+  const { tileOf } = await import('../kit/studio/conflicts.mjs'), tiles = cat.layers.flatMap(l => l.groups.flatMap(g => g.items)).map(r => cat.items[r]).filter(tileOf);
+  assert.ok(!tiles.some(it => ['accent-script', 'place-left', 'place-face', 'title-places'].includes(it.id)), 'the raw-id entries are not tiles');
+  const sounds = Object.values(cat.items).filter(it => it.kind === 'sfx');
+  assert.ok(sounds.length > 30 && sounds.every(it => tiles.includes(it)), 'every sound is still a tile');
+  assert.ok(tiles.some(it => it.kind === 'sfx' && it.id.includes('whoosh')), 'and a search for "whoosh" still finds one');
+  assert.ok(tiles.some(it => it.ref === 'beatSync:beatWindow'), 'the beat window stays too');
+  assert.ok(/pickable = r => tileOf\(CAT\.items\[r\]\)/.test(src('AllOptions.jsx')) && /items: g\.items\.filter\(pickable\)/.test(src('AllOptions.jsx')), 'the tile grid uses that rule');
   console.log('ok tiles: agent-only entries (raw ids, "Place face") are not shown as tiles');
   // b-roll source
   const br = src('BRoll.jsx');
@@ -42,7 +48,7 @@ try {
   assert.strictEqual(inp.saveToDraft, true, 'a post with no mode is a draft'); assert.ok(!inp.dueAt && inp.mode !== 'shareNow' && inp.mode !== 'customScheduled', 'never scheduled or published by default');
   await assert.rejects(P.send({ reel: 'x.mp4', channels: ['c1'], mode: 'now' }), /on purpose|confirmNow/, 'post now needs a clear yes');
   assert.ok(/useState\('draft'\)/.test(src('Post.jsx')), 'the Post page starts on Drafts');
-  const say = KEYS.PROVIDERS ? KEYS.PROVIDERS.find(x => x.id === 'buffer').for : readFileSync(join(ROOT, 'kit', 'studio', 'keys.mjs'), 'utf8');
+  const say = KEYS.PROVIDERS.find(x => x.id === 'buffer').for;
   assert.ok(/Send reels to Buffer as drafts\. Nothing is published until you say so/.test(say) && !/scheduled posts/.test(say), 'the key row says drafts plainly');
   console.log('ok Buffer: drafts by default, nothing published without a clear yes\nPLAIN WORDS PASS');
 } finally { rmSync(TMP, { recursive: true, force: true }); rmSync(jobDir, { recursive: true, force: true }); }

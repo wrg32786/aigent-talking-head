@@ -67,6 +67,9 @@ export const CONTROLS = {
   energy: { ok: c => c.bed === 'auto', reason: c => c.bed === 'none' ? 'Not with No music' : 'Set by the music you picked', fix: () => ({ music: { bed: 'auto' } }), act: 'Use Auto music' },
   cap: { ok: c => c.sfx, reason: () => 'Not with sound effects off', fix: () => ({ sound: { sfx: 'on' } }), act: 'Turn sound effects on' },
 };
+// tiles are for picking. An editing option only an agent can set (a raw id with no preview: accent-script, place-left,
+// title-places) is not a tile; sounds and the beat window are also mode info, and they stay
+export const tileOf = it => !!it && !(it.mode === 'info' && it.kind === 'editing');
 export function controlOf(id, ctx) { const r = CONTROLS[id]; return r && !r.ok(ctx) ? { reason: r.reason(ctx), fix: r.fix(ctx), act: r.act } : null; }
 
 export function blockOf(it, ctx) {

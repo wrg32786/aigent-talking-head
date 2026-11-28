@@ -3,15 +3,14 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { file, toast, pickState, isPaused, Icon, KIND_NAME, showName, STEP_LAYERS, LAYER_STEP, LAYER_LABEL, layerOf, stepName } from './lib.jsx';
 import { REF_LABEL, MADE_LABEL } from './RefCard.jsx';
-import { contextOf, blockOf, needsOf } from '../../conflicts.mjs';
+import { contextOf, blockOf, needsOf, tileOf } from '../../conflicts.mjs';
 
 // All options: every layer's tiles (pick, forbid, search across layers), as the classic steps show them and as the
 // builder's Your notes step shows them in its All options fold. Moved here unchanged from Style.jsx (Phase 7).
 export function Layers({ step, bare, CAT, V, s, apply, patch, tab, setTab }) {
   const [q, setQ] = useState(''), [paused, setPaused] = useState(isPaused()), [tip, setTip] = useState(null);
   const tabsRef = useRef(null), gridRef = useRef(null), focusKey = useRef(null);
-  // tiles are for picking: an option only an agent can set (mode info: a raw id, no preview) is not shown here
-  const pickable = r => CAT.items[r] && CAT.items[r].mode !== 'info';
+  const pickable = r => tileOf(CAT.items[r]);
   const every = (CAT.layers || []).map(l => { const groups = l.groups.map(g => ({ ...g, items: g.items.filter(pickable) })).filter(g => g.items.length), items = groups.flatMap(g => g.items);
     return { ...l, label: LAYER_LABEL[l.id] || l.label, groups, items, count: items.length }; });
   // this step's layers, in the step's order; a layer the map does not know yet shows on Picture
