@@ -12,11 +12,11 @@ No commands needed. Open Studio and follow these steps.
 
    ![A take waiting in Recording, with Use in a new video](studio/first-run-recording.png)
 
-2. **Build my own.** Studio opens the builder. Pick a pace first (Steady is a good start). Each step after that is one choice: the words on screen, transitions, effects on you, filters, extras, a repo if your video features one, music, then your notes for the agent. Press **Next** to keep the choice Studio made for you.
+2. **Start, then fine-tune.** Studio opens the Start step with your take in it. Say what the video is about (a GitHub repo gets its link box here) and pick a look, or keep ours. For one choice per screen, press **Fine-tune one choice at a time** at the bottom: it opens the builder. Pick a pace first (Steady is a good start). Each step after that is one choice: the words on screen, transitions, effects on you, filters, extras, a repo if your video features one, music, then your notes for the agent. Press **Next** to keep the choice Studio made for you.
 
    ![Pacing, the first step](studio/first-run-pacing.png)
 
-3. **Make it.** The last step shows your plan. If we did not hear a call to action in your take (like "follow for more"), it says so here, with a link to change the timing or turn the call to action off. Press **Make my video**.
+3. **Make it.** The last step shows your plan. If we did not hear a call to action in your take (like "follow for more"), it says so here, with a link to change the timing or turn the call to action off. Press **Make a draft**. A draft is a quick plan of your video, not the video itself: you check it on Review, and Render makes the video.
 
    ![Make it, with the note about a missing call to action](studio/first-run-make.png)
 

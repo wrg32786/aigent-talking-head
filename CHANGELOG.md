@@ -4,8 +4,14 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
-Fixes from the real-user test of Studio (findings 1, 2 and the Look half of 11).
+Fixes from the real-user test of Studio (findings 1, 2, 5, 6 and the Look half of 11).
 
+- **One start screen.** The **+**, a template's or a Look's **Use for a new video**, and the old `#build=start` and `#wizards` links all land on the Start step: your footage, then **What is this video about?** (Me talking, or **A GitHub repo** with the repo link boxes right there, and the point line), then **How should it look?** (saved looks first, then templates and starters, or a video you like). A Look or template already chosen shows as chosen with **Change**. The builder stays as the optional **Fine-tune one choice at a time**, with no start screen of its own.
+- **Make a draft, said honestly.** The builder's last button was "Make my video" but only made a draft. It now says **Make a draft**, with one line on what a draft is. Render still makes the video.
+- **Videos named for what they are.** A video we named by date takes its name from the repo or the point line once there is one, while it is still new (before the Cut step reads the take or a draft is made).
+- **B-roll always has spots.** A draft makes itself (a plan, no video) when you leave Cut with clips or open B-roll without one, with progress in place. No more "Go to Review" from step 5.
+- **Step checks mean you were there.** A step shows its check only after you visited it.
+- **Edit this reel takes you to Picture**, and the note says where to go, instead of leaving you on Render.
 - **Saved Looks are no longer a dead end.** Every Look card on Teardowns has **Use in this video** (one change, with Undo) and **Use for a new video** (the open video is saved first). Picture lists your saved looks and mixes first on the Look row, with their sample or still. New: `POST /api/style-looks/use`.
 - **A Look has one name.** The name you typed shows in the library, on Picture, in Your edit, in the draft log and in the Combine a look menus; a reference shows by its title or file name, never `studio-<video>` or `look-<video>`.
 - **A draft adds nothing to your libraries.** Copy the look keeps the reference's style in the engine's own file, out of the Look library and the Template Library.
