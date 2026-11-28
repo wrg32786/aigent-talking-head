@@ -348,7 +348,7 @@ const GLOWV=GNORM(CAP.titleGlow),DIMV=DNORM(CAP.titleDim);let GV=GLOWV;
 const glowOf=o=>!o||o.glow==null?GLOWV:o.glow===false?0:GNORM(o.glow),dimOf=o=>o.dim==null?DIMV:o.dim===false?0:DNORM(o.dim);
 const glowing=o=>(GV=glowOf(o))>0&&!FLAT&&ctx!==MSX;
 function glowSet(col,size){const m=/^#([0-9a-f]{6})$/i.exec(String(CAP.glowColor||(col&&col!==IV?col:CY))),n=m?parseInt(m[1],16):0xffd400;ctx.shadowColor=`rgba(${n>>16},${(n>>8)&255},${n&255},${(.55+.4*GV).toFixed(2)})`;ctx.shadowBlur=size*(.14+.3*GV);ctx.shadowOffsetX=0;ctx.shadowOffsetY=0}
-function dimDraw(t,layer){if(layer==='panels'||cardAt(t)||zoneAt(t)==='hide')return;let a=0;for(const c of TITLES){const dv=dimOf(c[4]);if(!dv||t<c[0]||t>=c[1])continue;const beh=(c.layer||'front')==='behind';if(layer==='titles'?!beh:layer==='front'?beh:false)continue;
+function dimDraw(t,layer){if(layer==='panels'||cardAt(t)||cardOn(t)||zoneAt(t)==='hide')return;let a=0;for(const c of TITLES){const dv=dimOf(c[4]);if(!dv||t<c[0]||t>=c[1])continue;const beh=(c.layer||'front')==='behind';if(layer==='titles'?!beh:layer==='front'?beh:false)continue;
   a=Math.max(a,dv*cl((t-c[0])/.18)*(c[1]>90?1:cl((c[1]-t)/.14)))}
  if(a>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=`rgba(0,0,0,${a.toFixed(3)})`;ctx.fillRect(0,0,1080,1920);ctx.restore()}}
 window.__glow=()=>({glow:GLOWV,dim:DIMV});
@@ -537,6 +537,8 @@ function typeCard(c,t){ctx.save();ctx.globalAlpha=1;ctx.fillStyle=c.bg;ctx.fillR
 // partner face. The hero comes in big in the display face (an italic serif reads best) with a short blur, holds, and
 // the rest of the phrase builds under it, small. Every fourth hero takes the accent colour.
 const OW={small:.62,body:1.25,hero:2.3,under:.62},INS=(window.LOCKOVER||{}).inserts||[],insertAt=t=>INS.find(s=>t>=s.at&&t<s.at+s.dur);
+// a b-roll card with its own text (a made quote, chart or code card; a repo card): titles and stickers wait, so no word is laid over the card's text
+const cardOn=t=>INS.some(s=>s.card&&t>=s.at&&t<s.at+s.dur),OFFCARD=new Set([1,2,7,9]);
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
 const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
@@ -699,7 +701,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  if(!RAW){let a=1;for(const [h0,h1] of x.hid||[]){const f=.08;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}if(a<=.001){ctx.restore();return}if(a<1)ctx.globalAlpha*=a;if(x.adj)xfApply(x.adj)}
  {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);ctx.restore()}
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
-const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])); // a top caption also waits for an ordinal word
+const titleUp=t=>!cardOn(t)&&((zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]))); // a top caption also waits for an ordinal word
 function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='pill')return pill(c,t,yo);if(st==='hormozi')return boldCap(c,t,false,yo);if(st==='karaoke')return boldCap(c,t,true,yo);if(st==='one-word')return oneWord(c,t,yo);glyphs(c[2],fit([c[2]],S,CSZ,980),540,yo||CYB,t-c[0],CCOL||IV,true)}
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
@@ -1566,7 +1568,7 @@ window.__titleFrames=(fps=24,dur=1e9)=>{if(!OWSEQ)return null;let band=null;for(
 window.__textCheck=(dur,fps=24)=>{const clashes=[];let n=0,busy=0;for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){for(const c of (only||flips)){if(t<c[0]||t>=c[1])continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);const dt=t-c[0],m=c[3],out=c[1]>90?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){for(const c of (only||flips)){if(t<c[0]||t>=c[1])continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);const dt=t-c[0],m=c[3],out=c[1]>90?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
