@@ -14,13 +14,17 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const TMP = mkdtempSync(join(tmpdir(), 'td-fallback-'));
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+// the built-in reader needs ffmpeg and the kit's Python (OpenCV); without them (the CI check job) only the Setup and page checks run, smoke runs the rest
+const PY = process.env.PYTHON || 'python3';
+const canRead = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 && spawnSync(PY, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0;
 // stand-ins for rea-video: one that fails the way a missing module does, one that starts
 const stub = (name, body) => { const f = join(TMP, name + (process.platform === 'win32' ? '.cmd' : '')); writeFileSync(f, process.platform === 'win32' ? `@echo off\r\n${body.win}\r\n` : `#!/bin/sh\n${body.sh}\n`); chmodSync(f, 0o755); return f; };
 const BROKEN = stub('rea-broken', { sh: 'echo "ModuleNotFoundError: No module named \'rea_video\'" >&2\nexit 1', win: 'echo ModuleNotFoundError 1>&2\r\nexit /b 1' });
 const WORKS = stub('rea-works', { sh: 'exit 0', win: 'exit /b 0' });
 
 try {
-  await t('teardown: a rea-video that does not start falls back to the built-in reader, with one plain line', async () => {
+  if (!canRead) console.log('skip teardown fallback run: needs ffmpeg and the kit\'s Python');
+  else await t('teardown: a rea-video that does not start falls back to the built-in reader, with one plain line', async () => {
     const clip = join(TMP, 'ref.mp4'), out = join(TMP, 'out');
     execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=320x568:rate=24:duration=2', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-shortest', '-pix_fmt', 'yuv420p', clip]);
     const r = spawnSync(process.execPath, [join(ROOT, 'kit', 'teardown.mjs'), clip, '--out', out, '--no-asr', '--no-ocr', '--no-scenes'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, REA_VIDEO: BROKEN }, timeout: 240e3 });
