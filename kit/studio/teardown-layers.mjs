@@ -122,3 +122,11 @@ export function layersView(extracted, recipe = null) {
     pack('motion', 'Motion', motionLines, 'Nothing measured for this layer yet.'),
   ];
 }
+
+// The name we show for a reference: its own name, the video's title or the file you uploaded. Never our folder name
+// (studio-<video>) or the file we downloaded it to (ref-<n>.mp4). null when there is nothing to call it.
+export function refTitle(r) {
+  r = r || {}; const ex = r.extracted, item = (r.queue || []).find(x => x.id === r.active);
+  const file = r.file && !/(^|[\\/])ref-\d+\.mp4$/.test(r.file) ? String(r.file).split(/[\\/]/).pop().replace(/\.[^.]+$/, '') : null;
+  return (ex && ex.name && !/^studio-/.test(ex.name) ? ex.name : null) || (item && (item.title || item.url)) || file || null;
+}
