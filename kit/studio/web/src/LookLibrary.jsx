@@ -1,8 +1,10 @@
-// The Look library on the Teardowns tab: saved looks with a playable sample, rename, duplicate and delete (asks first).
+// The Look library on the Teardowns tab: saved looks with a playable sample, Use in this video, Use for a new video,
+// rename, duplicate and delete (asks first). A look is called by the name you typed (label) everywhere.
 import { useEffect, useState } from 'react';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Description } from '@headlessui/react';
 import { api, toast, Icon } from './lib.jsx';
 import { MoreMenu } from './ui.jsx';
+import { refTitle } from '../../teardown-layers.mjs';
 
 export const PARTS = [
   { id: 'captions', label: 'Captions' },
@@ -63,6 +65,10 @@ function Card({ x, act, busy }) {
       <b className="look-name">{x.label}</b>
       <span className="fine">{[x.mix, x.from].filter(Boolean).join(' · ')}</span>
     </div>}
+    <div className="row look-use">
+      <button type="button" className="btn sm" id={`look-use-${x.name}`} disabled={busy} onClick={() => act('use', x)}>Use in this video</button>
+      <button type="button" className="btn sm outline" id={`look-new-${x.name}`} disabled={busy} onClick={() => act('new', x)}>Use for a new video</button>
+    </div>
     <span className="look-menu"><MoreMenu id={`look-menu-${x.name}`} label={`Options for ${x.label}`} items={items} /></span>
     <Dialog open={asking} onClose={keep} className="tpl-dlg-wrap" role="alertdialog">
       <DialogBackdrop className="tpl-dlg-back" />
@@ -78,12 +84,14 @@ function Card({ x, act, busy }) {
   </li>;
 }
 
-export function LookLibrary({ looks, onChange }) {
+export function LookLibrary({ looks, onChange, apply, go }) {
   const L = looks || { list: [], err: '', reload: () => {}, setList: () => {} };
   const [busy, setBusy] = useState(false);
   const act = async (what, x, label) => {
     setBusy(true);
     try {
+      // the look on the open video (one change, Undo on Picture), or on a new video (the open one is saved first)
+      if (what === 'use' || what === 'new') { const j = await api('/api/style-looks/use', { name: x.name, target: what }); if (apply) apply(j); toast(j.note, true); if (go) go(what === 'new' ? 'start' : 'picture', true); return true; }
       if (what === 'rename') { const j = await api('/api/style-looks/rename', { name: x.name, label }); L.setList(j.looks); toast('Renamed'); return true; }
       if (what === 'duplicate') { const j = await api('/api/style-looks/duplicate', { name: x.name }); L.setList(j.looks); toast(`Made ${j.look.label}`); return true; }
       if (what === 'delete') { const j = await api('/api/style-looks/delete', { name: x.name }); L.setList(j.looks); toast(`Deleted ${x.label}`, true); return true; }
@@ -91,16 +99,12 @@ export function LookLibrary({ looks, onChange }) {
       return false;
     } catch (e) { toast(e.message, false); return false; } finally { setBusy(false); if (onChange) onChange(); }
   };
-  useEffect(() => {
-    // when the session view refreshes with new sample urls, pick them up
-    if (looks && looks.list) return;
-  }, [looks]);
   if (L.err && !L.list) return <div role="alert" id="look-lib-err"><p className="fine">The look library could not load: {L.err}</p>
     <button type="button" className="btn sm outline" id="look-lib-retry" onClick={() => L.reload()}>Try again</button></div>;
   if (!L.list) return <p className="fine" role="status">Loading your looks</p>;
   return <section className="look-lib" id="look-library" aria-labelledby="look-lib-h">
     <header className="sh"><h2 id="look-lib-h">Look library</h2>
-      <p className="sub">Looks you saved from teardowns, including mixes. Play a sample to see the parts in action.</p></header>
+      <p className="sub">Looks you saved from teardowns, including mixes. Play a sample to see the parts in action, then use one in your video.</p></header>
     {L.list.length ? <ul className="look-grid" aria-labelledby="look-lib-h">{L.list.map(x => <Card key={x.name} x={x} act={act} busy={busy} />)}</ul>
       : <p className="fine" id="look-lib-empty">None yet. Break down a video above and save it as a look, or combine parts from more than one.</p>}
   </section>;
@@ -109,7 +113,7 @@ export function LookLibrary({ looks, onChange }) {
 export function CombineLooks({ s, looks }) {
   const queue = ((s && s.reference && s.reference.queue) || []).filter(x => x.status === 'ready' && x.out);
   const fileRef = s && s.reference && s.reference.extracted && s.reference.out && !queue.some(x => x.id === s.reference.active)
-    ? [{ id: 'active', title: s.reference.extracted.name || s.reference.file || 'This video', kind: 'teardown', teardownId: s.reference.active, out: s.reference.out, ready: true }]
+    ? [{ id: 'active', title: refTitle(s.reference) || 'This video', kind: 'teardown', teardownId: s.reference.active, out: s.reference.out, ready: true }]
     : [];
   const videos = [
     ...queue.map(x => ({ key: 'td:' + x.id, kind: 'teardown', id: x.id, title: x.title || x.file || 'Video ' + x.id })),
@@ -139,7 +143,7 @@ export function CombineLooks({ s, looks }) {
       }
       if (!Object.keys(picked).length) { setErr('Pick a source for at least one part.'); setBusy(false); return; }
       const j = await api('/api/style-looks/mix', { name, parts: picked, label: name });
-      looks.setList(j.looks); toast(`Saved ${j.name}. We are making its sample.`); setName('');
+      looks.setList(j.looks); toast(`Saved ${name.trim()}. We are making its sample.`); setName('');
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return <section className="look-mix glass-card" id="look-mix" aria-labelledby="look-mix-h">
@@ -171,11 +175,11 @@ export function SaveLook({ s, looks }) {
   if (!r.extracted || !r.out) return null;
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { const j = await api('/api/style-looks/save', { name }); looks.setList(j.looks); toast(`Saved ${j.name}. We are making its sample.`); setName(''); }
+    try { const j = await api('/api/style-looks/save', { name }); looks.setList(j.looks); toast(`Saved ${name.trim()}. We are making its sample.`); setName(''); }
     catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return <form className="look-save glass-card" id="look-save" onSubmit={save}>
-    <label htmlFor="look-save-name"><b>Save as a look</b> <span className="fine">Keeps this video's style, with none of its words or timing.</span></label>
+    <label htmlFor="look-save-name"><b>Save as a look</b> <span className="fine">Keeps this video's style, with none of its words or timing. Use it in any video from the Look library below.</span></label>
     <div className="row"><input id="look-save-name" value={name} maxLength={60} placeholder="Name it, like my podcast look" onChange={e => setName(e.target.value)} />
       <button type="submit" className="btn sm" id="look-save-go" disabled={busy || !name.trim()}>Save as a look</button></div>
     {err && <p className="fine" role="alert" id="look-save-err">{err}</p>}

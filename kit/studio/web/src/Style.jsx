@@ -3,7 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { api, quiet, file, toast, Icon, IconBtn, RM, showName, layerOf } from './lib.jsx';
-import { RefMode, RefNotice, RefParts, RefPlan, refName, refBrought, LookChips, SavedLookNote, TitleCheckLine } from './RefCard.jsx';
+import { RefMode, RefNotice, RefParts, RefPlan, refName, refBrought, LookChips, SavedLookNote, TitleCheckLine, UseRefLook } from './RefCard.jsx';
 import { Fold } from './ui.jsx';
 import { Layers, ChangeNote } from './AllOptions.jsx';
 export { ChangeNote };
@@ -66,11 +66,11 @@ function SaveLook({ id, label, reloadCat, apply, variant = 'ghost' }) {
 function SaveStyleLook({ saved, from }) {
   const [name, setName] = useState(''), [busy, setBusy] = useState(false);
   const save = async (e, close) => { e.preventDefault(); const n = name.trim(); if (!n) return; setBusy(true);
-    const ok = await saved.save(n); setBusy(false); if (ok) { toast(`Saved the look as ${n}. It is on Start for your next video.`, true); setName(''); close(); } else toast('We could not save that look. Try another name.'); };
+    const ok = await saved.save(n); setBusy(false); if (ok) { toast(`Saved the look as ${n}. It is first on the Look row and in the Look library.`, true); setName(''); close(); } else toast('We could not save that look. Try another name.'); };
   return <Popover className="pop" id="save-style-look-pop">{({ close }) => <><PopoverButton className="btn sm outline" id="save-style-look">Save as a look</PopoverButton>
     <PopoverPanel anchor={{ to: 'bottom end', gap: 8, padding: 8 }} className="popover glass pop-panel" transition><form id="save-style-look-form" onSubmit={e => save(e, close)}><label className="lbl" htmlFor="save-style-look-name">Name the look</label>
       <div className="row"><input id="save-style-look-name" placeholder={String(from || 'my look').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'my-look'} required maxLength={40} autoFocus value={name} onChange={e => setName(e.target.value)} /><Button type="submit" size="sm" variant="primary" label="Save" isLoading={busy} /></div>
-      <span className="fine">Use it on any new video from Start, Copy the look.</span></form></PopoverPanel></>}
+      <span className="fine">Use it on any video: it shows first on the Look row.</span></form></PopoverPanel></>}
   </Popover>;
 }
 
@@ -93,7 +93,7 @@ function RefMore(props) {
   </>}</Popover>;
 }
 
-// One row of Looks (the built-in packs and the ones you saved) and the reference card when one is in use. In Recreate
+// One row of Looks (the looks you saved from teardowns first, then the built-in packs) and the reference card when one is in use. In Recreate
 // the reference sets the Look, so its card comes first and the Looks row steps back
 function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved }) {
   const r = s.reference, ex = r.extracted, item = (r.queue || []).find(x => x.id === r.active);
@@ -101,7 +101,10 @@ function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved })
   const clear = () => api('/api/reference/clear', {}).then(j => { apply(j); toast(j.note, true); }).catch(() => {});
   const undo = () => api('/api/reference/clear', { undo: true }).then(j => { apply(j); toast(j.note, true); }).catch(() => {});
   const sm = (ex && ex.summary) || {}, byRef = !!ex && (r.mode === 'recreate' || r.mode === 'look'), isLook = !!ex && r.mode === 'look';
-  const picked = !ex && s.styleLook ? ((saved && saved.list) || []).find(x => x.name === s.styleLook) || { name: s.styleLook } : null;
+  // your saved looks (and mixes) come first; one is in use when no reference is (a reference in use wins)
+  const mine = V.styleLooks || [], refOn = !!ex && r.mode !== 'off', lookOn = !refOn && !!s.styleLook;
+  const picked = lookOn ? mine.find(x => x.name === s.styleLook) || { name: s.styleLook } : null;
+  const useLook = x => api('/api/style-looks/use', { name: x.name }).then(j => { apply(j); toast(j.note, true); }).catch(() => {});
   // the made chip: open the layer that holds the scenes made from the reference and bring that group into view
   const showMade = made => { const layer = made[0] && made[0].kind === 'effect' ? 'color' : 'graphics'; setTab(layer);
     let n = 0; const find = () => { const g = document.querySelector(`#grid[aria-labelledby="tab-${layer}"] [data-group="ref-made"]`); if (g) g.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); else if (n++ < 30) requestAnimationFrame(find); }; requestAnimationFrame(find); };
@@ -110,7 +113,11 @@ function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved })
   const row = <div className="looks-wrap" key="looks">
     {byRef && <p className="fine looks-by-ref" id="looks-by-ref">Set by your reference</p>}
     <div id="looks" className={'packs looks' + (byRef ? ' by-ref' : '')} role="radiogroup" aria-label="Look" aria-describedby={byRef ? 'looks-by-ref' : undefined}>
-      {looks.map(p => <button key={p.name || 'none'} className="pack" type="button" role="radio" data-look={p.name || ''} aria-checked={String((s.pack || null) === p.name)} title={p.description || (p.label || '').split(':')[0]} onClick={() => patch({ pack: p.name })}>
+      {mine.map(x => <button key={'sl-' + x.name} className="pack" type="button" role="radio" data-style-look={x.name} aria-checked={String(lookOn && s.styleLook === x.name)} title={x.from ? `Saved from ${x.from}` : x.label} onClick={() => useLook(x)}>
+        <span className="pv">{x.sample && x.sample.url ? <video src={x.sample.url} poster={x.thumb || undefined} muted loop autoPlay playsInline width={112} height={199} aria-hidden="true" /> : x.thumb ? <img src={x.thumb} alt="" loading="lazy" width={112} height={199} /> : <span className="ph">No sample yet</span>}</span>
+        <b>{x.label}</b><small className="fine">your saved look</small>
+      </button>)}
+      {looks.map(p => <button key={p.name || 'none'} className="pack" type="button" role="radio" data-look={p.name || ''} aria-checked={String(!lookOn && (s.pack || null) === p.name)} title={p.description || (p.label || '').split(':')[0]} onClick={() => patch({ pack: p.name, ...(s.styleLook ? { styleLook: null } : {}) })}>
         <span className="pv">{p.preview ? <img src={file(p.preview)} alt="" loading="lazy" width={112} height={199} /> : <span className="ph">{p.name ? 'No preview' : 'No Look'}</span>}</span>
         <b>{p.name ? (p.shipped ? showName(p.name) : p.name) : 'No Look'}</b>{(!p.name || !p.shipped) && <small className="fine">{!p.name ? 'Studio picks the basics' : /reference/i.test(p.label || '') ? 'saved from a reference' : 'yours'}</small>}
       </button>)}
@@ -125,6 +132,7 @@ function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved })
       {isLook && saved && saved.on && <SaveStyleLook saved={saved} from={refName(s)} />}
       <RefMore reloadCat={reloadCat} apply={apply} clear={clear} open={() => go && go('reference', true)} canSave={!(isLook && saved && saved.on)} />
     </div>
+    <UseRefLook s={s} patch={patch} id="ref-card-use-look" />
     <RefMode id="ref-card-mode" mode={r.mode} patch={patch} />
     <SavedLookNote V={V} apply={apply} />
     {r.mode === 'influence' && <RefParts V={V} s={s} patch={patch} />}
@@ -132,7 +140,7 @@ function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved })
     <TitleCheckLine s={s} go={go} />
   </div> : picked ? <div className="ref-card glass-card first" id="look-card" key="card">
     <div className="rc-h"><span className="src src-ref">Saved look</span>
-      <div className="rc-t"><b id="look-card-name">Your look from {picked.name}</b><span className="fine">Its style on your own words. Change anything you like.</span></div>
+      <div className="rc-t"><b id="look-card-name">{picked.label || picked.name}</b><span className="fine">Its style on your own words. Change anything you like.</span></div>
       <Button id="look-card-off" size="sm" variant="ghost" label="Stop using it" onClick={() => saved && saved.pick(null)} /></div>
     <LookChips summary={picked.summary} id="look-card-chips" />
   </div> : s.undoRef ? <p className="fine ref-undo" id="ref-undo" key="undo">Reference cleared. <button type="button" className="linkish" id="ref-undo-btn" onClick={undo}>Undo</button></p> : null;

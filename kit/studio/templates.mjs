@@ -86,7 +86,7 @@ export function list(cat = null) {
     const t = load(n), look = existsSync(SL.fileOf(n)) ? lookOf(n) : null;
     if (t) { const fk = (t.from && t.from.kind) || 'builder', src = t.from && (t.from.url || t.from.file);
       out.push({ name: n, label: t.label || n, kind: 'template', look: !!look, source: SOURCE[fk] || 'Yours', from: src || null, createdAt: t.createdAt || null, pace: (t.plan && t.plan.pace) || 'look', preview: previewOf(t.plan, cat), thumb: thumbUrl(n), readOnly: false }); }
-    else if (look) out.push({ name: n, label: n.replace(/-/g, ' '), kind: 'look', look: true, source: 'From a teardown', from: (look.from && (look.from.reference || look.from.teardown)) || null, createdAt: look.created || null, pace: planFromLook(look, cat).pace, preview: null, thumb: thumbUrl(n), readOnly: false });
+    else if (look && !look.internal) out.push({ name: n, label: look.label || n.replace(/-/g, ' '), kind: 'look', look: true, source: 'From a teardown', from: (look.from && (look.from.reference || look.from.teardown)) || null, createdAt: look.created || null, pace: planFromLook(look, cat).pace, preview: null, thumb: thumbUrl(n), readOnly: false });
   }
   out.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   const seen = new Set(out.map(x => x.name));

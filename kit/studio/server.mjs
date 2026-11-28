@@ -600,7 +600,7 @@ function cutSteps(s, ids, over) {
   // a clip made on its own takes the same style as the reel: the reference's look in Recreate and Copy the look (a clip
   // cannot be re-cut to the reference's timeline, so Recreate gives it the look), or your saved look with no reference
   try { const rd = C.recreateRecipe(s, ROOT) ? SLK.refDir(s, ROOT) : null;
-    if (rd) { const nm = SLK.saveFrom(rd, SLK.jobLookName(s.job)).name; const i = base.indexOf('--pack'); if (i >= 0) base.splice(i, 2); base.push('--style-look', nm); }
+    if (rd) { const nm = SLK.saveForDraft(s, rd).name; const i = base.indexOf('--pack'); if (i >= 0) base.splice(i, 2); base.push('--style-look', nm); }
     else SLK.forDraft(s, ROOT, base); } catch (err) { console.error('clips: the reference look could not be used: ' + err.message); }
   const tight = o.goal === 'ad' && !base.includes('--tighten') && !base.includes('--no-tighten') ? ['--tighten', '0.25'] : [];
   const REEL = process.env.STUDIO_REEL || 'kit/reel.cjs', steps = [], plan = [];
@@ -749,7 +749,7 @@ function editOf(s, v) {
   return {
     making: { text: making, format: fmt, aspect, goal: o.goal, length: (cut.summary && cut.summary.length) || null },
     from: { takes, source: src, seconds: from === 'pieces' ? combo.seconds : (cut.seconds || null), mode: from, pieces: combo.pieces.length, text: from === 'pieces' ? fromText(s, combo) : takes ? `the whole take${takes > 1 ? ` (${takes} files)` : ''}` : 'no footage yet' },
-    look: { pack: s.pack || null, reference: ref, styleLook, picks, text: [styleLook ? `style look ${styleLook}` : s.pack || 'No Look', ref ? `reference (${ref === 'look' ? 'copy the look' : ref})` : null, picks ? `${picks} change${picks === 1 ? '' : 's'} by you` : null].filter(Boolean).join(', ') },
+    look: { pack: s.pack || null, reference: ref, styleLook, picks, text: [styleLook ? `style look ${SLK.inUseLabel(s, ROOT)}` : s.pack || 'No Look', ref ? `reference (${ref === 'look' ? 'copy the look' : ref === 'influence' ? 'borrow a few parts' : ref})` : null, picks ? `${picks} change${picks === 1 ? '' : 's'} by you` : null].filter(Boolean).join(', ') },
     broll: { spots, ideas: ((v.broll && v.broll.beats) || []).filter(b => b.idea && !b.slot).length, cutins: combo.pieces.filter(x => x.kind === 'testimonial').length, needs: brollNeeds(v), text: [spots ? `${spots} spot${spots === 1 ? '' : 's'}` : brollNeeds(v) ? null : 'none yet', brollNeeds(v) ? `${brollNeeds(v)} need${brollNeeds(v) === 1 ? 's' : ''} a clip` : null, combo.pieces.some(x => x.kind === 'testimonial') ? `${combo.pieces.filter(x => x.kind === 'testimonial').length} testimonial` : null].filter(Boolean).join(', ') },
     sound: { bed: s.music.bed, sfx: s.sound.sfx, text: `${s.music.bed === 'auto' ? 'Music picked for you' : s.music.bed === 'none' ? 'No music' : s.music.bed}, sounds ${s.sound.sfx}` },
     drafted: !!drafted, stale: !!(s.drafted && !drafted && fin.reel), next,
@@ -865,12 +865,14 @@ async function adaptScript(s, id, topic) {
   return { via: r.provider, script: out };
 }
 
+// Teardowns stand alone: with no video named yet they use their own holding folder, as takes use _recordings. The
+// name is never a video (it fails JOB_RE).
+const TD_HOLD = '_teardowns', tdJob = s => s.job || TD_HOLD;
 function teardownSteps(s, url) {
-  if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
-  const out = join('teardown', `studio-${s.job}`);
+  const out = join('teardown', `studio-${tdJob(s)}`);
   const args = url ? ['--url', url] : [s.reference.file];
   if (!url && !s.reference.file) throw Object.assign(new Error('add a reference video or a link first'), { code: 400 });
-  args.push('--out', out, '--name', `studio-${s.job}`);
+  args.push('--out', out, '--name', `studio-${tdJob(s)}`);
   if (process.env.STUDIO_TEARDOWN_ARGS) args.push(...process.env.STUDIO_TEARDOWN_ARGS.split(' '));
   const v = vlmOf(); if (v) args.push(...v.args);
   return { steps: [['kit/teardown.mjs', args, v && v.env]], out };
@@ -883,14 +885,28 @@ function vlmOf() { if (/^(0|off|no)$/i.test(process.env.STUDIO_VLM || '')) retur
 // ---------- reference links: a queue, one download and teardown at a time ----------
 const TEARDOWN = process.env.STUDIO_TEARDOWN || 'kit/teardown.mjs';
 const relOf = p => (p.startsWith(ROOT + sep) ? p.slice(ROOT.length + 1) : p).split(sep).join('/');
-function refDir(s) { const st = S.load(); return st.downloads ? join(st.downloads, s.job) : join(ROOT, 'teardown-in', 'studio', s.job); }
+function refDir(s) { const st = S.load(); return st.downloads ? join(st.downloads, tdJob(s)) : join(ROOT, 'teardown-in', 'studio', tdJob(s)); }
 const setItem = (id, fn) => update(st => { const it = (st.reference.queue || []).find(x => x.id === id); if (it) fn(it, st); });
 function useItem(st, it) {
   st.reference = { ...st.reference, active: it.id, file: it.file, url: it.url, status: 'ready', out: it.out, extracted: it.extracted, contact: it.contact || null, applied: false, auto: null, stages: it.stages || null };
   C.setReferenceLook(st); // Recreate or Influence: the Look is set from it now, so nobody has to pick it again
 }
-function addLinks(urls) {
-  const s0 = C.load(); if (!s0.job) throw Object.assign(new Error('name the job first'), { code: 400 });
+// A teardown started on the Teardowns tab ({ alone: true }) must not change the open video. When it is ready and the
+// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Off (set directly,
+// so the Undo stays) and the item says so in one line. With a reference in use it just waits in the list.
+function showAlone(st, x) {
+  const r = st.reference; if (r.mode === 'off') return true;
+  const waiting = (r.queue || []).some(q => q.id !== x.id && !q.alone && ['queued', 'downloading', 'tearing'].includes(q.status)) || ['running', 'uploaded'].includes(r.status);
+  if (r.extracted || waiting) return false;
+  r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Off. Pick Use this reference to use it.'; return true;
+}
+// a file uploaded on Teardowns joins the same queue as a link, with nothing to download
+function addLocalRef(relp, name) {
+  const st = update(x => { const q = x.reference.queue || (x.reference.queue = []), id = (x.refSeq = (x.refSeq || 0) + 1);
+    q.push({ id, url: null, local: true, alone: true, file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', progress: 0, error: null, at: new Date().toISOString() }); if (q.length > 30) x.reference.queue = q.slice(-30); });
+  setImmediate(pump); return st;
+}
+function addLinks(urls, { alone = false } = {}) {
   const list = [...new Set(urls.map(u => String(u || '').trim()).filter(Boolean))].slice(0, 20);
   if (!list.length) throw Object.assign(new Error('paste one or more links'), { code: 400 });
   const added = [];
@@ -899,7 +915,7 @@ function addLinks(urls) {
     for (const url of list) {
       const c = F.classify(url), id = (st.refSeq = (st.refSeq || 0) + 1);
       const miss = c.ok ? F.missingFor(c) : null;
-      const it = { id, url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', progress: 0, error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null, at: new Date().toISOString() };
+      const it = { id, ...(alone ? { alone: true } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', progress: 0, error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null, at: new Date().toISOString() };
       q.push(it); added.push(it);
     }
     if (q.length > 30) st.reference.queue = q.slice(-30);
@@ -911,25 +927,27 @@ function addLinks(urls) {
 function pump() {
   if (refTask && refTask.status === 'running') return;
   const s = C.load(), it = (s.reference.queue || []).find(x => x.status === 'queued');
-  if (!it || !s.job) return;
-  const dir = refDir(s), file = join(dir, `ref-${it.id}.mp4`), out = join('teardown', `studio-${s.job}-r${it.id}`);
+  if (!it) return;
+  const dir = refDir(s), file = it.local ? resolve(ROOT, it.file) : join(dir, `ref-${it.id}.mp4`), out = join('teardown', `studio-${tdJob(s)}-r${it.id}`);
   const max = String(+(process.env.STUDIO_REF_MAX_SECONDS || F.DEFAULT_MAX_SECONDS));
   let lastP = -1, title = null;
   // where the breakdown is (kit/studio/stages.mjs): kept on the item in the saved state, so a reload shows the same line
-  const run = STG.newRun(), stages = part => STG.view(run, { part });
-  setItem(it.id, x => { x.status = 'downloading'; x.progress = 0; x.error = null; x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(0); });
+  const run = STG.newRun(), stages = part => STG.view(run, { part, skip: it.local ? ['download'] : [] });
+  if (it.local) STG.feed(run, 'stage cuts', Date.now());
+  setItem(it.id, x => { x.status = it.local ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local ? undefined : 0); });
   try {
-    runTask('reference', () => [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']],
-      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${s.job}-r${it.id}`, ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
+    runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
+      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
       const recipe = join(ROOT, out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
       const ex = C.extract(recipe);
       STG.finish(run, Date.now());
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
-        if (!st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
+        // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
+        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
       return { extracted: ex };
     }, {
-      step: i => { if (i === 1) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
+      step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
       line: l => {
         const m = /^progress (\d+)%/.exec(l); if (m && +m[1] !== lastP && (+m[1] - lastP >= 5 || +m[1] === 100)) { lastP = +m[1]; STG.feed(run, l, Date.now()); setItem(it.id, x => { if (x.status === 'downloading') { x.progress = lastP; x.stages = stages(lastP / 100); } }); }
         else if (!m && STG.feed(run, l, Date.now())) setItem(it.id, x => { x.stages = stages(run.stage === 'download' ? Math.max(0, lastP) / 100 : undefined); });
@@ -1083,11 +1101,16 @@ async function api(req, res, u) {
     }
     if (!['footage', 'reference', 'music'].includes(kind)) return json(res, 400, { error: 'kind: footage, reference, music or brand' });
     if (!(kind === 'music' ? AUDIO : VIDEO).includes(ext)) return json(res, 400, { error: `${kind}: ${(kind === 'music' ? AUDIO : VIDEO).join(', ')} files` });
-    const s0 = C.load(); if (!s0.job) return json(res, 400, { error: 'name the job first' });
-    const dir = kind === 'footage' ? join('inbox', 'studio', s0.job) : kind === 'reference' ? join('teardown-in', 'studio', s0.job) : join('inbox', 'studio', s0.job, 'music');
+    const s0 = C.load(); if (!s0.job && kind !== 'reference') return json(res, 400, { error: 'name the job first' });
+    const dir = kind === 'footage' ? join('inbox', 'studio', s0.job) : kind === 'reference' ? join('teardown-in', 'studio', tdJob(s0)) : join('inbox', 'studio', s0.job, 'music');
     mkdirSync(join(ROOT, dir), { recursive: true });
-    const relp = join(dir, name).split(sep).join('/'), dest = join(ROOT, relp);
+    let relp = join(dir, name).split(sep).join('/');
+    // two Teardowns uploads with the same file name keep two files, so removing one never deletes the other's source
+    if (kind === 'reference' && u.searchParams.get('alone') === '1') for (let i = 2, used = new Set((s0.reference.queue || []).map(x => x.file)); used.has(relp); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
+    const dest = join(ROOT, relp);
     await new Promise((ok, bad) => { const w = createWriteStream(dest); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); });
+    // from the Teardowns tab (alone=1): broken down by itself, and the open video keeps its reference and its picks
+    if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });
     let radd = null;
     const s = update(st => {
       if (kind === 'footage') radd = C.addFootage(st, relp);
@@ -1293,17 +1316,17 @@ async function api(req, res, u) {
   if (p === '/api/reference/url' && M === 'POST') {
     const b = await readBody(req);
     if (b.mode) update(st => { C.applyPatch(st, { reference: { mode: b.mode } }); });
-    const added = addLinks([].concat(b.urls || [], b.url || []).flatMap(x => String(x).split(/\n+/)));
+    const added = addLinks([].concat(b.urls || [], b.url || []).flatMap(x => String(x).split(/\n+/)), { alone: !!b.alone });
     return json(res, 202, { added, ...view(C.load()) });
   }
   if (p === '/api/reference/item' && M === 'POST') {
     const b = await readBody(req), id = +b.id, s = C.load(), it = (s.reference.queue || []).find(x => x.id === id);
     if (!it) return json(res, 404, { error: `no reference ${id}` });
     if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => useItem(st, st.reference.queue.find(x => x.id === id))); }
-    else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
+    else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
     else if (b.action === 'remove') {
       if (['downloading', 'tearing'].includes(it.status) && refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }
-      if (it.file && b.deleteFile !== false) rmSync(it.file, { force: true });
+      if (it.file && b.deleteFile !== false) rmSync(resolve(ROOT, it.file), { force: true });
       update(st => { st.reference.queue = st.reference.queue.filter(x => x.id !== id); if (st.reference.active === id) { C.undoReferenceLook(st); } if (st.reference.active === id) { st.reference = { ...st.reference, active: null, file: null, url: null, status: 'none', out: null, extracted: null, applied: false, contact: null, stages: null }; } C.syncRefFont(st); });
     } else return json(res, 400, { error: 'action: use, retry or remove' });
     return json(res, 200, view(C.load()));
@@ -1504,14 +1527,28 @@ async function api(req, res, u) {
   if (p === '/api/style-looks' && M === 'GET') return json(res, 200, { looks: SLK.listView() });
   if (p === '/api/style-looks/save' && M === 'POST') {
     const b = await readBody(req).catch(() => ({})); let r;
-    try { r = SLK.saveCurrent(C.load(), ROOT, b.name); } catch (e) { return json(res, e.code || 500, { error: e.message }); }
+    const s0 = C.load();
+    try { r = SLK.saveCurrent(s0, ROOT, b.name); } catch (e) { return json(res, e.code || 500, { error: e.message }); }
+    if (s0.reference.file) TPL.setThumb(r.name, resolve(ROOT, s0.reference.file)).catch(() => {}); // its still, for the Look tiles
     queueLookSample(r.name); pushState(true); return json(res, 200, { ok: true, name: r.name, looks: SLK.listView() });
+  }
+  // Use a saved look: { name } on the open video, as one change with Undo (kit/studio/core.mjs useStyleLook);
+  // { name, target: 'new' } starts a new video with it (the open one is saved first, as New video does)
+  if (p === '/api/style-looks/use' && M === 'POST') {
+    const b = await readBody(req).catch(() => ({})), name = String(b.name || ''), x = SLK.listView().find(l => l.name === name);
+    if (!x) return json(res, 404, { error: 'That look is no longer in your library.' });
+    try {
+      if (b.target === 'new') { switchVideo({ keepLook: false }); const st = update(v => { C.applyPatch(v, { styleLook: name }); }); return json(res, 200, { ...view(st), note: `New video started with ${x.label}. Add your clip.` }); }
+      let r; const st = update(v => { r = C.applyPatch(v, { useStyleLook: name }); });
+      if (r.errs.length) return json(res, 400, { error: r.errs.join('; ') });
+      return json(res, 200, { ...view(st), log: r.log, note: r.noop ? `${x.label} is already the look of this video.` : `${x.label} is now the look of this video. Undo brings the last one back.` });
+    } catch (e) { return json(res, typeof e.code === 'number' ? e.code : 500, { error: e.message }); }
   }
   if (p === '/api/style-looks/mix' && M === 'POST') {
     const b = await readBody(req).catch(() => ({})), s = C.load(); let r;
     // an uploaded reference that is not in the queue is id -1 (Combine's "This video")
     const ref = s.reference || {}, queue = [...(ref.queue || [])];
-    if (ref.out && ref.extracted && !queue.some(x => x.id === ref.active)) queue.push({ id: -1, status: 'ready', out: ref.out, title: ref.extracted.name || ref.file || 'This video' });
+    if (ref.out && ref.extracted && !queue.some(x => x.id === ref.active)) queue.push({ id: -1, status: 'ready', out: ref.out, title: SLK.refLabel(s) });
     try { r = SLK.mixAndSave(b, { queue, root: ROOT, cat: C.catalog() }); }
     catch (e) { return json(res, e.code || 500, { error: e.message }); }
     queueLookSample(r.name); pushState(true); return json(res, 200, { ok: true, name: r.name, looks: SLK.listView() });
@@ -1574,7 +1611,7 @@ async function api(req, res, u) {
     if (K.shipped().some(x => x.name === name)) return json(res, 400, { error: `${name} is a shipped pack; pick another name` });
     // a Look saved with a reference in use keeps the reference's look too (its soft defaults as the base)
     const useRef = b.reference !== false && s.reference.extracted && (b.fromReference || s.reference.mode !== 'off'), ref = useRef ? writeRefPack(s, { force: true }) : null;
-    const comp = C.compose(s, { refPack: ref }), base = ref ? K.load(ref) : s.pack ? K.load(s.pack) : null, refName = ref && s.reference.extracted.name;
+    const comp = C.compose(s, { refPack: ref }), base = ref ? K.load(ref) : s.pack ? K.load(s.pack) : null, refName = ref && SLK.refLabel(s);
     const pack = { format: K.FORMAT, formatVersion: K.FORMAT_VERSION, name, version: '1.0.0', label: String(b.label || (refName ? `From the reference ${refName}` : `My look (${name})`)).slice(0, 80), description: String(b.label || (refName ? `Saved from Studio with the reference ${refName}.` : 'Saved from Studio.')).slice(0, 200), author: 'you', license: 'Apache-2.0',
       extends: base ? base.extends : 'aigent', style: { ...(base ? base.style || {} : {}), ...(comp.effects.length ? { effectsFavourites: comp.effects } : {}) }, locks: { ...(base ? base.locks || {} : {}), ...comp.locks }, ...(base && base.weights ? { weights: base.weights } : {}) };
     C.fitStyle(pack);
@@ -1714,7 +1751,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/agui' && req.method === 'POST') return await aguiRun(req, res);
     if (u.pathname.startsWith('/api/')) {
       // Requests which await work may still write the old edit when they finish. Do not switch underneath them.
-      const changing = req.method !== 'GET' && !u.pathname.startsWith('/api/videos/') && u.pathname !== '/api/recordings/use' && u.pathname !== '/api/task/cancel'; // a video switch (Use in a new video too) checks for the others, so it is not one
+      const changing = req.method !== 'GET' && !u.pathname.startsWith('/api/videos/') && u.pathname !== '/api/recordings/use' && u.pathname !== '/api/style-looks/use' && u.pathname !== '/api/task/cancel'; // a video switch (Use in a new video too) checks for the others, so it is not one
       if (changing) activeRequests++;
       try { return await api(req, res, u); } finally { if (changing) activeRequests--; }
     }

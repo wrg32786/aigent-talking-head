@@ -5,12 +5,17 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { api, toast, Icon } from './lib.jsx';
+import { refTitle } from '../../teardown-layers.mjs';
 
 // the two labels for what a reference gives you: a built-in option it picked, and a scene made from it for the menu
 export const REF_LABEL = 'From reference', MADE_LABEL = 'Made for you';
 export const READING = ['queued', 'downloading', 'tearing'];
-// one vocabulary everywhere a reference is used: Recreate, Copy the look, Influence, Off (reference.mode)
-export const REF_MODES = [['recreate', 'Recreate'], ['look', 'Copy the look'], ['influence', 'Influence'], ['off', 'Off']];
+// one set of words everywhere a reference is used (Start, Teardowns, Picture): Recreate it, Copy the look, Borrow a few
+// parts, Off. The saved values stay recreate, look, influence and off (reference.mode)
+export const MODE_LABEL = { recreate: 'Recreate it', look: 'Copy the look', influence: 'Borrow a few parts', off: 'Off' };
+export const REF_MODES = Object.entries(MODE_LABEL);
+// a saved look by the name you typed (the list is view.styleLooks)
+export const lookLabel = (list, name) => ((list || []).find(x => x.name === name) || {}).label || String(name || '').replace(/-/g, ' ');
 export const REF_HINT = {
   recreate: 'Same edit, your take: its cuts and timing, with its look, titles, sounds and music.',
   look: 'Same style, your script: its look and sound, with the timing from your own words.',
@@ -18,16 +23,13 @@ export const REF_HINT = {
   off: 'Kept here, not used.',
 };
 // the name we show for the reference in use
-export function refName(s) {
-  const r = s.reference || {}, ex = r.extracted, item = (r.queue || []).find(x => x.id === r.active);
-  return (ex && ex.name) || (item && (item.title || item.url)) || 'your reference';
-}
+export const refName = s => refTitle(s.reference) || 'your reference';
 // the mode in plain words for the Your edit line: null when no reference and no saved look is in use
-export function refSays(s) {
+export function refSays(s, looks) {
   const r = s.reference || {}, on = !!r.extracted && r.mode !== 'off';
   if (on && r.mode === 'recreate') return `Recreating ${refName(s)}`;
   if (on && r.mode === 'look') return `The look of ${refName(s)}, your words`;
-  if (!on && s.styleLook) return `The look of ${s.styleLook}, your words`;
+  if (!on && s.styleLook) return `The look of ${lookLabel(looks, s.styleLook)}, your words`;
   return null;
 }
 // what the reference brought to the sound, in plain words (no tempo numbers): "no music, 4 sounds, fast tempo"
@@ -49,7 +51,7 @@ export function LookChips({ summary, id }) {
   return <ul className="ref-plan look-chips" id={id} aria-label="What this look sets">{bits.map(([k, l, v]) => <li key={k} className="rp-chip" data-part={k}><span className="rp-k">{l}</span>{v}</li>)}</ul>;
 }
 
-// How the reference is used: Recreate, Copy the look, Influence or Off, with one line for the mode you are in
+// How the reference is used: Recreate it, Copy the look, Borrow a few parts or Off, with one line for the mode you are in
 export function RefMode({ id, mode, patch }) {
   const box = useRef(null), refocus = useRef(false);
   // the card moves when the mode changes (above the Looks in Recreate), so put the focus back on the mode you chose
@@ -65,6 +67,11 @@ export function RefMode({ id, mode, patch }) {
     </div>
     <p className="fine ref-mode-hint" id={id + '-hint'}>{REF_HINT[mode] || ''}</p>
   </div>;
+}
+// A breakdown that is kept but not used (Off): the one button that puts its look on the open video
+export function UseRefLook({ s, patch, id = 'ref-use-look' }) {
+  const r = s.reference || {}; if (!r.extracted || r.mode !== 'off') return null;
+  return <Button id={id} size="sm" variant="primary" label="Use this look in my video" onClick={() => patch({ reference: { mode: 'look' } }).then(() => toast('Your video now copies this look. Off takes it back out.', true)).catch(() => {})} />;
 }
 
 // What Recreate takes besides the Look (shots, framing, cutaways, sounds, no music), one small chip each, and what

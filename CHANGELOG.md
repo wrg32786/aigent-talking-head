@@ -4,6 +4,16 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+Fixes from the real-user test of Studio (findings 1, 2 and the Look half of 11).
+
+- **Saved Looks are no longer a dead end.** Every Look card on Teardowns has **Use in this video** (one change, with Undo) and **Use for a new video** (the open video is saved first). Picture lists your saved looks and mixes first on the Look row, with their sample or still. New: `POST /api/style-looks/use`.
+- **A Look has one name.** The name you typed shows in the library, on Picture, in Your edit, in the draft log and in the Combine a look menus; a reference shows by its title or file name, never `studio-<video>` or `look-<video>`.
+- **A draft adds nothing to your libraries.** Copy the look keeps the reference's style in the engine's own file, out of the Look library and the Template Library.
+- **A saved look shows once.** One **Save as a look** on Teardowns; the Template Library there lists templates and starters only. `POST /api/templates/from-teardown` still works.
+- **Teardowns stand alone.** A link or an upload on Teardowns needs no video name (holding folder `_teardowns`), an uploaded file is broken down by itself, and the open video keeps its picks. **Use this look in my video** applies it; Start and Picture offer it.
+- **One set of mode words.** Recreate it, Copy the look, Borrow a few parts, Off on Start, Teardowns and Picture, with the same current choice. State values are unchanged.
+- **Notices sit clear of the chat**, the breakdown plates take a click while they move, and the reference plays in a small player beside them.
+
 Fixes from the real-user test of Studio (findings 7 and 8, and the cut half of 14).
 
 - **Cut: the default clip is the Best lines.** The full edit on Clips is made from the lines marked Best, in the take's order. Before, a line that overshot the target length was skipped, so a 3 s hook, a 21 s list and a trailing "Uh..." became a 4 s clip of the hook plus "Uh...". The first middle line always gets in, even when it runs over the length, so a clip always has a body. A line that is only a filler is in no clip, a filler at the start or end of a line (um, uh, erm, hmm, ah) is trimmed off between words, and no word or sentence is cut in the middle: real words that look like one ("ER", "35mm", "M&M") stay, and a clip does not open on the tail of an "um". A hook that opens with "Um," is still a hook, on Best lines and in the full edit. Moving a line to another group on Best lines finds the full edit again, so the two agree. "What to make" shows the length of the clip we made, until you change the choice. A full edit no longer keeps a line you say again later.
