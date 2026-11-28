@@ -6051,10 +6051,6 @@
       padding: 14px;
     }
 
-    .x1tamke2 {
-      padding: 16px;
-    }
-
     .x1qhigcl {
       padding: 20px;
     }
@@ -6181,10 +6177,6 @@
       padding-block: 1px;
     }
 
-    .xj8oexa {
-      padding-block: 2px;
-    }
-
     .xf4egzd {
       padding-block: 3px;
     }
@@ -6207,10 +6199,6 @@
 
     .x1xijbu4 {
       padding-inline: 6px;
-    }
-
-    .xdqyycr {
-      padding-inline: 8px;
     }
 
     .x1ku5rj1 {
@@ -6263,10 +6251,6 @@
       background-color: color-mix(in srgb,var(--primary) 14%,transparent);
     }
 
-    .x1x8uds5 {
-      background-color: color-mix(in srgb,var(--primary) 16%,transparent);
-    }
-
     .xjbqb8w {
       background-color: #0000;
     }
@@ -6281,10 +6265,6 @@
 
     .x8qxh4v {
       background-color: var(--primary);
-    }
-
-    .xrkfzz1 {
-      box-shadow: 0 0 0 1px var(--primary) inset;
     }
 
     .x14wedtx {
@@ -6395,10 +6375,6 @@
       font-size: 14px;
     }
 
-    .x1jvydc1 {
-      font-size: 15px;
-    }
-
     .x1i1m3gp {
       font-size: 22px;
     }
@@ -6431,16 +6407,8 @@
       grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     }
 
-    .x19vt64s {
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    }
-
     .x1qughib {
       justify-content: space-between;
-    }
-
-    .x619ttb {
-      justify-items: start;
     }
 
     .xl1xv1r {
@@ -6655,10 +6623,6 @@
 
     .x1983irj {
       max-height: 220px;
-    }
-
-    .xxc7z9f {
-      max-width: 360px;
     }
 
     .x1lnxjyg {
