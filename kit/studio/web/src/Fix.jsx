@@ -8,8 +8,9 @@ import { copyText } from './Connect.jsx';
 export const fixOf = (V, id) => (V && V.env && V.env.fixes && V.env.fixes[id]) || null;
 export const agentOn = V => !!(V && V.env && V.env.backend === 'agent' && V.env.agent && V.env.agent.connected);
 
-// what the page can fix when a breakdown stops: the tools it runs on, or rea-video when it is there but does not start
-export const teardownFix = V => { const m = (V && V.env && V.env.setup && V.env.setup.missing) || {}; return ['python', 'ffmpeg'].find(k => m[k]) || (m.rea && m.rea.broken ? 'rea' : null); };
+// what the page can fix when a breakdown stops: the tools it runs on. A rea-video that does not start is not one of
+// them: the built-in reader takes over, and that fix is offered beside the breakdown it read (Reference.jsx)
+export const teardownFix = V => { const m = (V && V.env && V.env.setup && V.env.setup.missing) || {}; return ['python', 'ffmpeg'].find(k => m[k]) || null; };
 
 // the buttons for one fix id; apply is optional (the server pushes the new state either way). label names the
 // install button where Install would not say enough ("Fix it" on a breakdown that stopped)
@@ -29,6 +30,10 @@ export function FixActions({ V, id, apply, label = 'Install' }) {
     {failed && <span className="fine fix-note" role="status">That did not finish. Your agent can take it from here.</span>}
   </span>;
 }
+
+// Fix it on a breakdown that stopped: the failed link's own fix (own), else what the breakdown needs; nothing when
+// there is nothing to fix. Called as a function, so a parent gets null and draws no empty slot
+export function TeardownFix({ V, apply, own }) { const id = own || teardownFix(V); return id ? <FixActions V={V} id={id} label="Fix it" apply={apply} /> : null; }
 
 // one note where a feature needs something missing: what is missing and why, then the buttons for each
 export function NeedFix({ V, ids, what, apply }) {

@@ -19,7 +19,7 @@
 // Writes teardown/<name>/: Reel.md, teardown.md (what was detected and how sure), contact.jpg, videomd/ (rea-video's
 // package and report.html) or fallback.json.
 import { execFileSync, spawnSync, spawn } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'fs';
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -135,6 +135,7 @@ if (engine === 'rea') {
   } catch (e) {
     console.warn(`note: rea-video did not run (${String(e.message).split('\n')[0]}), so the built-in reader is reading this reference. It is rougher. The Setup check can install rea-video again.`);
     engine = 'lite';
+    rmSync(join(pkg, 'breakdown.json'), { force: true }); // a part-written or unreadable one would make Studio say rea-video read it
   }
 }
 if (engine !== 'rea') {

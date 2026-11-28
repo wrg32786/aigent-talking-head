@@ -17,9 +17,10 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 // the built-in reader needs ffmpeg and the kit's Python (OpenCV); without them (the CI check job) only the Setup and page checks run, smoke runs the rest
 const PY = process.env.PYTHON || 'python3';
 const canRead = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 && spawnSync(PY, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0;
-// stand-ins for rea-video: one that fails the way a missing module does, one that starts
+// stand-ins for rea-video: one that fails the way a missing module does (and, asked for a breakdown, leaves a
+// part-written breakdown.json behind first), one that starts
 const stub = (name, body) => { const f = join(TMP, name + (process.platform === 'win32' ? '.cmd' : '')); writeFileSync(f, process.platform === 'win32' ? `@echo off\r\n${body.win}\r\n` : `#!/bin/sh\n${body.sh}\n`); chmodSync(f, 0o755); return f; };
-const BROKEN = stub('rea-broken', { sh: 'echo "ModuleNotFoundError: No module named \'rea_video\'" >&2\nexit 1', win: 'echo ModuleNotFoundError 1>&2\r\nexit /b 1' });
+const BROKEN = stub('rea-broken', { sh: '[ "$3" = "-o" ] && mkdir -p "$4" && echo "{" > "$4/breakdown.json"\necho "ModuleNotFoundError: No module named \'rea_video\'" >&2\nexit 1', win: 'if "%3"=="-o" ( mkdir %4 & echo { > %4\\breakdown.json )\r\necho ModuleNotFoundError 1>&2\r\nexit /b 1' });
 const WORKS = stub('rea-works', { sh: 'exit 0', win: 'exit /b 0' });
 
 try {
@@ -36,6 +37,7 @@ try {
     assert.ok(existsSync(join(out, 'fallback.json')) && existsSync(join(out, 'Reel.md')), 'the built-in reader wrote the recipe');
     assert.ok(/fallback/.test(readFileSync(join(out, 'Reel.md'), 'utf8')), 'the recipe says which reader made it (Studio shows "Read by the built-in analyzer" from this)');
     assert.ok(/teardown\.py"? analyze/.test(r.stdout), 'the built-in reader ran');
+    assert.ok(!existsSync(join(out, 'videomd', 'breakdown.json')), 'what rea-video left behind is gone, so the page does not say rea-video read it');
   });
 
   await t('setup: rea-video counts as ready only when it starts', async () => {
@@ -52,8 +54,12 @@ try {
     assert.strictEqual(FX.stepOf('rea'), 'rea');
     const d = FX.describe('rea'); assert.ok(d.install && !/npm |pip |setup:all/.test(d.label + d.why), d.why);
     const web = f => readFileSync(join(ROOT, 'kit', 'studio', 'web', 'src', f), 'utf8');
-    assert.ok(/label="Fix it"/.test(web('Reference.jsx')) && /label="Fix it"/.test(web('RecreateStart.jsx')), 'the stopped breakdown offers Fix it');
-    assert.ok(/m\.rea && m\.rea\.broken \? 'rea'/.test(web('Fix.jsx')), 'only for a rea-video that is there and broken');
+    // one Fix it for a stopped breakdown (TeardownFix), in all three places; on Start a failed link's own fix counts too
+    assert.strictEqual(web('Reference.jsx').match(/TeardownFix\(\{ V, apply \}\)/g).length, 2); assert.ok(/TeardownFix\(\{ V, apply, own: failed\.fix \}\)/.test(web('RecreateStart.jsx')));
+    assert.ok(/const id = own \|\| teardownFix\(V\); return id \? <FixActions V=\{V\} id=\{id\} label="Fix it"/.test(web('Fix.jsx')));
+    // a broken rea-video does not stop a breakdown, so it is not offered there: only beside a breakdown the built-in reader read
+    assert.ok(!/rea/.test(web('Fix.jsx').match(/export const teardownFix = .*/)[0]), 'a stopped breakdown does not blame rea-video');
+    assert.ok(/fallback && !fixes\.includes\('rea'\)[^\n]*label=\{reaBroken \? 'Fix it' : undefined\}/.test(web('Reference.jsx')), 'Fix it for rea-video where it is the cause');
   });
   console.log(`\nteardown-fallback: ${n} tests passed`);
 } finally { rmSync(TMP, { recursive: true, force: true }); }
