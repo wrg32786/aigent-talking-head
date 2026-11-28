@@ -164,6 +164,23 @@ try {
     assert.ok(r.cut.candidates.some(c => c.fits), 'the clips were found again with the point'); assert.strictEqual(r.cut.candidates.find(c => c.id === id).keep, false, 'a dropped clip stays dropped');
     assert.match(r.edit.from.text, /clip|whole take/);
   });
+  await t('server: "What to make" shows the found length only for the choice the clips were found for', async () => {
+    await req('/api/state', { point: '' });
+    const f = await req('/api/cut/output', { kind: 'full', format: 'short', length: 'short' }).then(() => req('/api/cut/find', { scorer: 'rules' }));
+    const full = f.cut.candidates.find(c => c.id === 'full'), o = f.cut.output;
+    assert.strictEqual(f.cut.summary, CUT.summary(o, f.cut.seconds, full.seconds), 'the length of the full edit we found');
+    const r = await req('/api/cut/output', { length: 'long' });
+    assert.strictEqual(r.cut.summary, CUT.summary(r.cut.output, r.cut.seconds), 'a new choice shows its own length until the clips are found again'); assert.match(r.cut.summary, /~75 s/);
+    const back = await req('/api/cut/output', { length: 'short' }); assert.strictEqual(back.cut.summary, f.cut.summary);
+  });
+  await t('server: a line you move to Aside on Best lines leaves the full edit, and back; the Best marks agree', async () => {
+    const before = (await req('/api/cut')).candidates.find(c => c.id === 'full'), p0 = await req('/api/pieces');
+    const id = p0.best.ids[1], line = p0.pieces.find(x => x.id === id), has = c => c.ranges.some(([a, b]) => a <= line.start + 0.01 && b >= line.end - 0.01);
+    assert.ok(has(before), 'a Best line is in the full edit');
+    const r = await req('/api/pieces', { cats: { [id]: 'aside' } }); assert.strictEqual(r.status, 200);
+    assert.ok(!r.pieces.best.ids.includes(id)); assert.ok(!has(r.cut.candidates.find(c => c.id === 'full')), 'the full edit was found again without it');
+    const back = await req('/api/pieces', { cats: { [id]: null } }); assert.ok(has(back.cut.candidates.find(c => c.id === 'full')));
+  });
   await t('server: the stitched previews, your own clip you can untick, and pacing from the state', async () => {
     await req('/api/pieces', { choose: true });
     const pv = await req('/api/cut/preview'); assert.strictEqual(pv.pacing, 'natural'); assert.deepStrictEqual(pv.options.map(o => o.id), ['natural', 'tight', 'very']);

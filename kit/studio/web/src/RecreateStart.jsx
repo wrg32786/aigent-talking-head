@@ -8,6 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { api, quiet, toast, Icon, STATUS } from './lib.jsx';
 import { upload } from './upload.js';
 import { Stages } from './Stages.jsx';
+import { TeardownFix } from './Fix.jsx';
 import { READING, refName, LookChips, MODE_LABEL, lookLabel, UseRefLook } from './RefCard.jsx';
 import { Library, useTemplates } from './Library.jsx';
 
@@ -21,7 +22,7 @@ export const START_MODES = [
 // your templates and our starters; a saved look shows once, in the saved looks above
 function Templates({ apply, onUse }) { const T = useTemplates(); return <div id="start-templates"><Library T={T} mode="pick" apply={apply} onUse={onUse} /></div>; }
 
-export function StartMode({ s, apply, patch, go, looks }) {
+export function StartMode({ V, s, apply, patch, go, looks }) {
   const [change, setChange] = useState(false);
   const r = s.reference, q = (r.queue || []).filter(x => !x.alone), ex = r.extracted, sm = (ex && ex.summary) || {};
   const [local, setLocal] = useState(null), [url, setUrl] = useState(''), [busy, setBusy] = useState(false);
@@ -96,7 +97,7 @@ export function StartMode({ s, apply, patch, go, looks }) {
           <input type="file" id="recreate-file" ref={fileIn} accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden onChange={e => { addFile([...e.target.files]); e.target.value = ''; }} />
         </form>}
       {!ex && has && <Stages v={live} id="recreate-stages" />}
-      {failed && failed.stages && failed.stages.failed ? <Stages v={failed.stages} id="recreate-stages" onRetry={() => api('/api/reference/item', { id: failed.id, action: 'retry' }).then(apply).catch(() => {})} />
+      {failed && failed.stages && failed.stages.failed ? <Stages v={failed.stages} id="recreate-stages" onRetry={() => api('/api/reference/item', { id: failed.id, action: 'retry' }).then(apply).catch(() => {})} fix={TeardownFix({ V, apply, own: failed.fix })} />
         : failed && <p className="err" id="recreate-err" role="alert">{failed.error}</p>}
     </div>}
   </div>;
