@@ -51,7 +51,8 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
   if (s.reference.mode === 'recreate' && s.reference.out && s.reference.extracted) notes.unshift('Recreate: we follow the reference, and it sets the look.');
   // a draft is a plan, not a video: say so when it ends, so it never reads like a finished render
   const planReady = t && !running && t.kind === 'draft' && t.status === 'done';
-  const status = stale && !running ? 'Your clips changed since the draft. Draft again first.' : !fin.reel ? 'The reel is switched off under What to make, on Render.' : mine ? ticking : running ? '' : planReady || (isDrafted && !stale) ? 'Draft ready. Check it below, then go to Render.' : t && t.kind === 'draft' ? took : 'A draft is a quick plan of the reel, with no video yet.';
+  // the draft waits for our clips while the take's words are still being read, so it never quietly uses the whole take
+  const status = s.draftWaiting && !running ? 'Reading the words of your take first. The draft starts by itself when our best lines are found.' : stale && !running ? 'Your clips changed since the draft. Draft again first.' : !fin.reel ? 'The reel is switched off under What to make, on Render.' : mine ? ticking : running ? '' : planReady || (isDrafted && !stale) ? 'Draft ready. Check it below, then go to Render.' : t && t.kind === 'draft' ? took : 'A draft is a quick plan of the reel, with no video yet.';
   // only when a reference or a saved look is in use: there is nothing to be close to otherwise
   const guided = !!(s.reference.extracted && s.reference.mode !== 'off') || !!s.styleLook;
   const match = guided ? matchChips(V.match || (V.edit && V.edit.match) || s.match) : [];

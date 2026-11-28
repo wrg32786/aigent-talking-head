@@ -38,7 +38,8 @@ writeFileSync(join(STATE, 'state.json'), JSON.stringify({ ...base, job: JOB, pac
   reference: { ...base.reference, status: 'ready', mode: 'off', out: TD, extracted: EX } }));
 
 const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, LOOKS_DIR: LOOKS, STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '50',
-  STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_BROLL_AUTO: '', CHROME_PATH: join(STATE, 'no-chrome') };
+  STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_BROLL_AUTO: '', CHROME_PATH: join(STATE, 'no-chrome'),
+  STUDIO_AUTOREAD: '0' }; // the take here is a 2 KB stand-in file, so it is drafted whole and not read on landing
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let out = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });

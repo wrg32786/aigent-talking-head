@@ -86,7 +86,7 @@ export function transcript(rel) {
 }
 export function partial(rel) { return readJson(txFile(rel)); }
 const txJobs = new Map();
-export function transcribing(rel) { return txJobs.has(rel); }
+export function transcribing(rel) { return rel ? txJobs.has(rel) : txJobs.size > 0; } // no rel: is any transcript running
 export function transcribe(rel, { onProgress = () => {}, onDone = () => {}, chunk = 120 } = {}) {
   if (txJobs.has(rel)) return { status: 'running' };
   const out = txFile(rel), stand = process.env.STUDIO_TX;
