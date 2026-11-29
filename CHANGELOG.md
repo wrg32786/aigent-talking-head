@@ -4,9 +4,9 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
-- **New video tab.** Clicked while you are on your video, it opens the same New video popover as the **+**.
+- **New video tab.** Clicked (or Enter or Space) while you are on your video, it opens the same New video popover as the **+**.
 - **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
-- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. A reference or saved look still sets its own framing.
+- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. Decided once for the whole edit, so every cut has the same framing, and the zoom punch on the cuts stays where the source has room. A reference or saved look still sets its own framing.
 - **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
 
 ## 1.32.0

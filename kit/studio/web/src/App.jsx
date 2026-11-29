@@ -213,10 +213,10 @@ export function App() {
       <div className="ambient" aria-hidden="true" />
       <header className="top glass">
         <div className="brand"><img className="wm wm-dark" src={wordmarkDark} alt="AIgent" width="127" height="59" /><img className="wm wm-light" src={wordmarkLight} alt="AIgent" width="127" height="59" /><span className="bname">Studio</span></div>
-        <div className="jobrow"><JobName s={s} patch={patch} /><IconBtn id="new-video-open" n="plus" className="nv-btn" label="New video" aria-haspopup="dialog" onClick={() => setVideoMode('new')} /></div>
-        {/* New video, clicked while you are already on your video, opens the same New video popover as the plus */}
+        <div className="jobrow"><JobName s={s} patch={patch} /><IconBtn id="new-video-open" n="plus" className="nv-btn" label="New video" aria-haspopup="dialog" onClick={openNewVideo} /></div>
+        {/* New video, clicked (or Enter / Space) while you are already on your video, opens the same New video popover as the plus */}
         <TabGroup as="nav" className="areas" id="areas" aria-label="Studio" selectedIndex={AREA_IDS.indexOf(area)} onChange={k => setArea(AREA_IDS[k])}>
-          <TabList className="seg areas-list">{AREAS.map(([a, label, icon]) => <Tab key={a} id={'tab-' + a} data-area={a} title={label} aria-label={label} onClick={a === 'new' && area === 'new' ? openNewVideo : undefined}><Icon n={icon} /><span className="al">{label}</span></Tab>)}</TabList>
+          <TabList className="seg areas-list">{AREAS.map(([a, label, icon]) => <Tab key={a} id={'tab-' + a} data-area={a} title={label} aria-label={label} {...(a === 'new' && area === 'new' ? { onClick: openNewVideo, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') openNewVideo(); } } : {})}><Icon n={icon} /><span className="al">{label}</span></Tab>)}</TabList>
         </TabGroup>
         <div className="topr">
           {recLive && area !== 'recording' && <button type="button" className="rec-pill" id="rec-pill" onClick={() => setArea('recording')} aria-label="Recording, go back to the recorder"><i aria-hidden="true" />{recLive.phase === 'paused' ? 'Paused' : recLive.phase === 'saving' ? 'Saving take' : 'Recording'}</button>}
