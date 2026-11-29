@@ -45,7 +45,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.border ? { border: rs.border } : {}), ...(rs.y != null ? { y: rs.y } : {}), ...(rs.w != null ? { w: rs.w } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}) });
+      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.y != null ? { y: rs.y } : {}), ...(rs.w != null ? { w: rs.w } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}) });
   }
   return out;
 }
