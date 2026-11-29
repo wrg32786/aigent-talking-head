@@ -239,6 +239,7 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'manual-cuts.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { mcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
     results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
+    runTest('studio-tab-setup.test.mjs', 'New video tab and Needs setup (tests/studio-tab-setup.test.mjs: the tab opens the New video popover, a Needs setup tile says what is missing and where)');
     runTest('cut-best-lines.test.mjs', 'Cut defaults (tests/cut-best-lines.test.mjs: the full edit is the Best lines in order, no filler lines or edges, no real word taken for a filler, a long first line still gets in, the length shown matches the clip)');
     const serrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
