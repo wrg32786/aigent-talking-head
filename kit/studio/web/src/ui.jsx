@@ -7,7 +7,7 @@ import { Icon } from './lib.jsx';
 export function Hint({ id, label = 'More about this', children, align = 'start' }) {
   return <Popover className="hint">
     <PopoverButton className="hint-btn" id={id} aria-label={label} title={label}><Icon n="info" /></PopoverButton>
-    <PopoverPanel anchor={{ to: 'bottom ' + align, gap: 6, padding: 8 }} className="hint-panel glass" transition>{children}</PopoverPanel>
+    <PopoverPanel modal anchor={{ to: 'bottom ' + align, gap: 6, padding: 8 }} className="hint-panel glass" transition>{children}</PopoverPanel>
   </Popover>;
 }
 
