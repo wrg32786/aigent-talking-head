@@ -132,7 +132,12 @@ try {
     await asCurrentDraft(JOB);
     await open(pg, '#step=render'); await pg.waitForSelector('#s-render:not([hidden])');
     await pg.click('#compare-fold > summary'); await pg.waitForSelector('#comment-start');
-    await pg.click('#comment-start'); await pg.fill('#cmp-seek', '4'); await wait(300); await pg.click('#comment-end');
+    // the seek slider's max is 0 until the reel has a duration, so filling 4 too early leaves the playhead at 0 and Mark the end does nothing
+    await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'), r = document.querySelector('#cmp-seek'); return v && v.duration > 4 && r && +r.max > 4; }));
+    await pg.click('#comment-start');
+    await pg.$eval('#cmp-seek', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 4); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'); return v && Math.abs(v.currentTime - 4) < 0.2; }));
+    await pg.click('#comment-end');
     assert.ok(/From 0:00\.0 to 0:04\.0/.test(await pg.textContent('#cm-hint')), await pg.textContent('#cm-hint'));
     await pg.fill('#comment-text', 'This stretch drags');
     await shot(pg, '#compare', 'redesign-note-range-dark.png');
