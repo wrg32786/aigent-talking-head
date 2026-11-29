@@ -268,7 +268,7 @@ try {
     const bad = await client.callTool({ name: 'add_broll', arguments: {} }); assert.ok(bad.isError);
   });
   await t('a drawn card is reused: the same spec for the same video gives the same clip, a changed one a new clip', async () => {
-    if (!(await req('/api/broll')).j.card) return; // no Chrome: nothing to draw a card with
+    if (!(await req('/api/broll')).j.card || spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return; // no Chrome or no ffmpeg: nothing to draw a card with
     const spec = { kind: 'quote', text: 'Draw it once', seconds: 1 }, a = await req('/api/broll/make', { spec }); assert.strictEqual(a.status, 200, a.text);
     const b = await req('/api/broll/make', { spec }); assert.strictEqual(b.j.clip.id, a.j.clip.id, 'the same card is not drawn again');
     const c = await req('/api/broll/make', { spec: { ...spec, text: 'Draw it twice' } }); assert.notStrictEqual(c.j.clip.id, a.j.clip.id, 'a changed card is a new clip');
