@@ -57,6 +57,10 @@ const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
+// Studio's step samples (kit/studio/step-sample.mjs): SAMPLE_SCALE=360x640 makes a small picture, SAMPLE_FAST=1 encodes
+// fast and skips the caption pass (the page draws the words). Unset, nothing here changes.
+const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST;
+if (SF) delete C.overlay;
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
@@ -351,7 +355,7 @@ function shake(g, src) {
   return 'hv';
 }
 if (!C.overlay) vcur = shake(f, vcur);
-f.push(`[${vcur}]fps=24,trim=0:${LEN}[vo]`);
+f.push(`[${vcur}]fps=24,trim=0:${LEN}${SS ? `,scale=${SS}` : ''}[vo]`);
 
 // Sound: the locked set in kit/rules.cjs, plus pack hits from cut.json sfxHits (or sfx-hits.json).
 // Each sound's hit point (measured peak, or the cutoff for a riser) lands on the time given.
@@ -417,7 +421,7 @@ if (lbl.length || bed) {
 }
 f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000[ao]`);
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', '-map', '[ao]', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+args.push('-filter_complex', f.join(';'), '-map', '[vo]', '-map', '[ao]', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');

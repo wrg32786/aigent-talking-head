@@ -42,6 +42,11 @@ export const matchChips = m => (m && typeof m === 'object' ? MATCH_PARTS.map(([k
 export const isOldStart = hash => /build=start\b|wizards/.test(hash || '') && !/build=(?!start\b)[A-Za-z]+/.test(hash || '');
 // a step shows its check only once you have been to it (a look or a teardown can fill Picture and Text before you go)
 export const checked = (done, visited) => Object.fromEntries(STEPS.map(st => [st, !!done[st] && visited.includes(st)]));
-// a draft makes itself (a plan, no video) when you leave Cut with clips, or open B-roll, and there is no current draft
-export const wantsDraft = ({ from, to, hasClips, hasFootage, job, drafted, running }) =>
-  !!job && hasFootage && !drafted && !running && ((from === 'cut' && to !== 'cut' && to !== 'start' && hasClips) || to === 'broll');
+// A draft makes itself (a plan, no video) once the words of your footage are read and you are past Start, so every
+// step can show your own video (the live sample). Only the first one: a draft gone stale (you changed your clip) is
+// made again when you leave Cut, never on each visit. Not on Start: a running draft would refuse a second take or a
+// reference there. Without the words yet: when you leave Cut with clips, or open B-roll.
+export const wantsDraft = ({ from, to, hasClips, hasFootage, hasWords, stale, job, drafted, running }) =>
+  !!job && hasFootage && !drafted && !running && ((!!hasWords && !stale && to !== 'start') || (from === 'cut' && to !== 'cut' && to !== 'start' && hasClips) || to === 'broll');
+// the live sample plays its parts back to back: the reel time of a moment in the sample
+export const reelTime = (parts, t) => { let off = 0; for (const p of parts || []) { if (t < off + p.dur) return p.t0 + t - off; off += p.dur; } const l = (parts || []).slice(-1)[0]; return l ? l.t0 + l.dur : t; };

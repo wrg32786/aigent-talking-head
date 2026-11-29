@@ -9,6 +9,7 @@ import { PlanCheck } from './PlanCheck.jsx';
 import { Fold, Hint } from './ui.jsx';
 import { TitleCheckLine } from './RefCard.jsx';
 import { PublishKit } from './PublishKit.jsx';
+import { StepSample } from './StepSample.jsx';
 
 // What Review and Render share (both stay mounted): the last draft's choices and receipt, the task log and a clock
 // while something runs. One copy, held by the App, so a redraft on Review is what Render sees.
@@ -75,7 +76,7 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
     {good && match.length > 0 && <div className="match glass-card" id="match"><span className="lbl" id="match-h">How close to your reference</span>
       <ul className="match-chips" id="match-chips" aria-labelledby="match-h">{match.map(m => <li key={m.id} className={'match-chip ' + m.word.toLowerCase()} data-part={m.id} data-match={m.word.toLowerCase()} title={m.note || undefined}><span>{m.label}</span><b>{m.word}</b></li>)}</ul></div>}
     <div id="draft-view" className="outputs">
-      {good && V.draftPreview ? <DraftPreview preview={V.draftPreview} s={s} />
+      {good && V.draftPreview ? (hidden ? null : <StepSample step="review" s={s} big fallback={<DraftPreview preview={V.draftPreview} s={s} />} />)
         : !good && <div className="empty-art" id="fin-plan"><Icon n="film" /><p>{!s.job ? 'Name the reel at the top to start.' : stale ? 'Your clips changed. Draft again to see the new plan.' : 'Your draft shows up here. Earlier reels stay in Outputs.'}</p></div>}
     </div>
     {(isDrafted || drafted) && <>

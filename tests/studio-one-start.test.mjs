@@ -37,6 +37,15 @@ try {
     assert.ok(!S.wantsDraft({ ...base, from: 'cut', to: 'picture', hasClips: false }));
     assert.ok(!S.wantsDraft({ ...base, from: 'picture', to: 'text' }));
     for (const off of [{ drafted: true }, { running: true }, { hasFootage: false }, { job: null }]) assert.ok(!S.wantsDraft({ ...base, from: 'cut', to: 'broll', ...off }), JSON.stringify(off));
+    // the live sample: once the words are read the draft makes itself on any step after Start, still never twice or over running work
+    assert.ok(S.wantsDraft({ ...base, hasWords: true, hasClips: false, from: 'start', to: 'cut' }), 'words read, on to Cut');
+    assert.ok(!S.wantsDraft({ ...base, hasWords: true, from: 'start', to: 'start' }), 'not on Start: a draft would refuse a second take or a reference');
+    assert.ok(!S.wantsDraft({ ...base, hasWords: true, stale: true, from: 'cut', to: 'cut' }), 'a clip you are still changing is not drafted on each visit');
+    assert.ok(S.wantsDraft({ ...base, hasWords: true, stale: true, from: 'cut', to: 'picture' }), 'it is drafted again when you leave Cut');
+    assert.ok(S.wantsDraft({ ...base, hasWords: true, from: 'picture', to: 'text' }));
+    for (const off of [{ drafted: true }, { running: true }, { hasFootage: false }, { job: null }]) assert.ok(!S.wantsDraft({ ...base, hasWords: true, from: 'start', to: 'cut', ...off }), JSON.stringify(off));
+    const parts = [{ t0: 0, dur: 5 }, { t0: 20, dur: 5 }];
+    assert.deepStrictEqual([S.reelTime(parts, 1), S.reelTime(parts, 6), S.reelTime(parts, 99), S.reelTime([], 3)], [1, 21, 25, 3], 'the trailer plays its parts back to back');
   });
   t('a video named by date is named from the repo, else from the point line', () => {
     const s = C.defaultState(); s.job = AUTO; s.point = 'Show beginners they can build an app with AI in a weekend';

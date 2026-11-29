@@ -338,3 +338,6 @@ main:not([data-area="new"]) { padding-bottom: 32px; }
 .outputs figcaption .out-ver { flex-basis: 100%; font-size: 12.5px; font-weight: 600; opacity: .85; }
 .nv-list button { grid-template-columns: 36px 1fr auto; }
 .nv-list .nv-thumb { width: 36px; height: 64px; border-radius: 6px; object-fit: cover; background: #0008; display: grid; place-items: center; pointer-events: none; }
+
+/* The live sample (StepSample.jsx) floats at the top right of a step: on a wide screen the step leaves it room. */
+@media (min-width: 901px) { main:has(#step-sample[data-open]) > .step { padding-inline-end: 196px; } }

@@ -1141,6 +1141,7 @@ async function api(req, res, u) {
   // the Recording tab: every take across videos, and Use in this video / Use in a new video (kit/studio/recordings.mjs)
   // the menu's animated previews: how many are missing, and Make missing previews (kit/studio/previews.mjs)
   if (p.startsWith('/api/preview/overlay/') && LIVE.route(p, M, res)) return; // the live text preview (kit/studio/preview.mjs)
+  if (p.startsWith('/api/sample') && await (await import('./step-sample.mjs')).route({ ROOT, C, json, serveFile }, p, M, u, req, res)) return; // the live sample on every step
   if (p === '/api/previews' && M === 'GET') return json(res, 200, PREVIEWS.status());
   if (p === '/api/previews/make' && M === 'POST') return json(res, 200, PREVIEWS.start(() => C.catalog({ fresh: true }))); // new previews show without a restart
   if (p === '/api/recordings' && M === 'GET') return json(res, 200, { recordings: RECS.list(C.load()) });
