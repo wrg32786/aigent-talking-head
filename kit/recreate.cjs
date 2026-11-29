@@ -127,22 +127,18 @@ function reframeShots({ segs, shotStart, targets, build, python, sources = [], l
   return res.shots;
 }
 
-// No reference and no Look: frame a small, far-off subject (kit/reframe.cjs subjectCrop). Your face is measured per
-// file (kit/framing.py) and every segment of that file gets the same crop. Returns how many segments were set.
-// shortcut: one crop per file from its middle face, so someone who walks around the frame is not followed
-function frameSubject({ segs, build, python, sources = [], log = console.log }) {
+// No reference framing: an edit whose subject sits small and far off is moved in on the face (kit/reframe.cjs
+// subjectCrop). Decided once for the whole edit, from the middle face of every kept file (kit/framing.py), so every
+// cut has the same zoom and centre. Where the source has room, the jump-cut zoom punch still goes on top (punchRoom).
+// shortcut: one crop for the whole edit, so a file filmed closer than the rest is moved in too; frame per file group if that shows up
+function frameSubject({ segs, build, python, sources = [], punch = 0.1, log = console.log, measure = RF.measure }) {
   const files = [...new Set(segs.map(s => s.file))];
-  const size = sourceSize([...sources, ...files.map(f => path.resolve(build, f))]), zMax = size ? RF.maxZoom(size.w, size.h) : 2.2;
-  let n = 0;
-  for (const file of files) {
-    const mine = segs.filter(s => s.file === file);
-    const c = RF.subjectCrop(RF.medianFace(RF.measure(python, path.resolve(build, file), mine.map(s => [s.in, s.out]))), zMax);
-    if (!c) continue;
-    for (const s of mine) Object.assign(s, { zoom: c.zoom, punchX: c.punchX, punchY: c.punchY, head: c.head, reframed: true });
-    n += mine.length;
-    log(`framing: you sit small in ${file}, so we moved in ${c.zoom}x on your face, with headroom (keep it as filmed with --no-reframe)`);
-  }
-  return n;
+  const faces = files.flatMap(file => measure(python, path.resolve(build, file), segs.filter(s => s.file === file).map(s => [s.in, s.out])));
+  const size = sourceSize([...sources, ...files.map(f => path.resolve(build, f))]);
+  const c = RF.subjectCrop(RF.medianFace(faces), size ? RF.maxZoom(size.w, size.h) : 2.2, punch);
+  if (!c) return;
+  for (const s of segs) Object.assign(s, { zoom: c.zoom, punchX: c.punchX, punchY: c.punchY, head: c.head, reframed: true, framed: true, punchRoom: c.punchRoom });
+  log(`framing: you sit small in the frame, so we moved in ${c.zoom}x on your face, with headroom, the same on every cut${c.punchRoom ? '' : ' (no room left for the zoom punch on the cuts)'}`);
 }
 
 // Each re-cut shot reframed to a face target and graded to a colour target. Recreate: the targets are the reference

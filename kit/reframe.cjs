@@ -191,13 +191,23 @@ function capMoves(segs, { big = 0.12 } = {}) {
   return lines;
 }
 
-// No reference and no Look: a take where you sit small in the frame (a face under SMALL of the frame height) is
-// brought in to a medium shot with headroom, one steady crop for the whole file. Any closer take stays as filmed.
+// No reference and no Look: an edit where you sit small in the frame (a face under SMALL of the frame height) is
+// brought in to a medium shot with headroom, one steady crop for the whole edit. Any closer edit stays as filmed.
+// punchRoom: the jump-cut zoom punch (extra zoom `punch`) still fits on top, inside the source's limit and the headroom.
 const SUBJECT = { faceH: 0.15, eyeY: 0.36, cx: 0.5 }, SMALL = 0.1;
-function subjectCrop(face, zMax) {
+function subjectCrop(face, zMax, punch = 0.1) {
   if (!face || !(face.faceH > 0) || face.faceH >= SMALL) return null;
   const c = cropFor(face, SUBJECT, { maxZoom: zMax });
-  return c && c.zoom > 1.0001 ? c : null;
+  if (!c || !(c.zoom > 1.0001)) return null;
+  const z = c.zoom * (1 + punch), [top, bot] = c.head;
+  return { ...c, punchRoom: z <= zMax + 1e-6 && move(top, z, c.punchY) >= Math.min(HEADROOM, top) - 1e-6 && move(bot, z, c.punchY) <= 1 - Math.min(HEADROOM, 1 - bot) + 1e-6 };
+}
+
+// a head box measured on the take as filmed (kit/teardown.py headwidth), as it sits once segment s's subject framing is on
+function headOn(hw, s) {
+  if (!hw || !hw.head_w || !s || !s.framed) return hw;
+  const z = +s.zoom, at = (v, c) => (v == null ? v : r3(Math.max(0, move(v, z, c))));
+  return { ...hw, head_w: r3(hw.head_w * z), head_cx: at(hw.head_cx != null ? hw.head_cx : 0.5, s.punchX), head_cy: at(hw.head_cy, s.punchY), head_top: at(hw.head_top, s.punchY) };
 }
 
 // the middle face of a list of targets (per value), for shots with none of their own
@@ -208,4 +218,4 @@ function medianFace(list) {
   return { faceH: med('faceH'), eyeY: med('eyeY'), cx: med('cx') };
 }
 
-module.exports = { cropFor, subjectCrop, SUBJECT, SMALL, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };
+module.exports = { cropFor, subjectCrop, headOn, SUBJECT, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };
