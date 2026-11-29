@@ -278,7 +278,7 @@ const repoOn = s => !!(s.videoPlan && s.videoPlan.content && s.videoPlan.content
 const repoStep = s => ['kit/repo-broll.mjs', ['apply', '--name', s.job, '--plan', join('jobs', s.job, 'build', 'video-plan.json')]];
 function neededErr(s) {
   const wait = VP.needed(planOf(s, C.catalog()));
-  if (wait.length) throw Object.assign(new Error(wait.map(x => x.text).join('. ') + ' on the Content step first.'), { code: 400 });
+  if (wait.length) throw Object.assign(new Error(wait.map(x => x.text).join('. ') + ' on Start, under "A GitHub repo", then draft again.'), { code: 400 });
 }
 function draftSteps(s) {
   const d = draftSteps0(s);
@@ -494,7 +494,7 @@ async function previewOf(s, rel) {
 async function editCut(b) {
   const c0 = C.load().cut, env = c0 && b.snap !== false && (b.add || b.ranges) ? await energyOf(c0.source) : null;
   return update(x => {
-    const c = x.cut; if (!c) throw Object.assign(new Error('find the clips first (Clips on the Cut step, or get_cuts find true)'), { code: 400 });
+    const c = x.cut; if (!c) throw Object.assign(new Error('find the clips first (Find the clips on the Cut step, or get_cuts find true)'), { code: 400 });
     const dur = durOf(c.source), list = c.candidates;
     if (b.add) {
       const ranges = CUT.cleanRanges(b.add.ranges, dur), kind = ['full', 'part', 'clip', 'ad'].includes(b.add.kind) ? b.add.kind : 'clip';
@@ -592,7 +592,7 @@ async function biteSteps(s, ids, path) {
 
 function cutSteps(s, ids, over) {
   const c = over || s.cut; if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
-  if (!c || !c.candidates.length) throw Object.assign(new Error('find the clips first (Clips on the Cut step, or get_cuts find true)'), { code: 400 });
+  if (!c || !c.candidates.length) throw Object.assign(new Error('find the clips first (Find the clips on the Cut step, or get_cuts find true)'), { code: 400 });
   const o = outputOf(s), src = c.source;
   const keep = c.candidates.filter(x => (ids ? ids.includes(x.id) : x.keep)).sort((a, b) => a.order - b.order);
   if (!keep.length) throw Object.assign(new Error('keep at least one clip'), { code: 400 });

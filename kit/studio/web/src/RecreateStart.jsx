@@ -34,7 +34,7 @@ export function StartMode({ V, s, apply, patch, go, looks }) {
   // what is in use decides the choice; before any reference is in, the card you clicked does
   const choice = has ? (r.mode === 'off' ? (s.styleLook ? 'look' : 'own') : r.mode) : s.styleLook ? 'look' : local || (failed && r.mode !== 'off' ? r.mode : 'own'); // a link that stopped keeps its box open after a reload
   const needJob = () => { if (s.job) return false; toast('Name the reel first (top left)'); document.getElementById('job')?.focus(); return true; };
-  const setMode = m => (m === 'look' ? quiet('/api/state', { reference: { mode: m } }).then(j => { if (j) apply(j); }) : patch({ reference: { mode: m } }).catch(() => {}));
+  const setMode = m => (m === 'look' ? quiet('/api/state', { reference: { mode: m } }).then(j => { if (j) apply(j); else toast('We could not switch to Copy the look. Try again.'); }) : patch({ reference: { mode: m } }).catch(() => {}));
   const pick = m => {
     if (m === choice) return;
     if (m !== 'own' && needJob()) return;

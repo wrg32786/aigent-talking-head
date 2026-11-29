@@ -4,6 +4,10 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Repo links stay.** Applying a template or starter keeps the repo links you saved (and your point and footage). The link boxes always show what is saved.
+- **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
+- **A refused Draft says why.** The reason stays on Review (and on B-roll) until you add what is missing or draft again. Error messages stay up 9 seconds, and name real places: the repo link is on Start, under **A GitHub repo**.
+- **Tests.** `tests/studio-repo-link.test.mjs` (in `npm run check`), `tests/studio-repo-link.e2e.mjs` (in `npm run smoke`).
 - **Keep take N works.** In the recorder it keeps that take as your footage, takes the other takes out, and goes back to Start. **Retake** replaces the take in your footage, and asks first for a take filmed earlier. New **Back to my video** button.
 - **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
 - **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
