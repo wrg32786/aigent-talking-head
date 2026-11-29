@@ -267,6 +267,9 @@ await t('a drawn card builds on the words: "at" from the word times, a touch ear
   assert.ok(list && list.extra.fill.card.at.filter(x => x != null).length >= 2, 'a list with two or more spoken items builds on the words: ' + JSON.stringify(list && list.extra.fill.card));
   assert.ok(list.extra.events.length >= 2 && list.extra.events.every(e => e.kind === 'step'));
   assert.strictEqual(B.plan(inputOf(fixtures.repo)).slots.length, 0, 'repo mode: no card, so no card events');
+  // items that share a first word: each row lands on its own item, not on a word inside the one before
+  const W = [['a', 0.2], ['pen', 0.4], ['and', 0.7], ['a', 1.2], ['pad,', 1.4], ['a', 2], ['laptop,', 2.2], ['a', 3], ['plan', 3.2]].map(([word, start]) => ({ word, start, end: start + 0.15 }));
+  assert.deepStrictEqual(B.atOf({ kind: 'list', items: ['a pen and a pad', 'a laptop', 'a plan'] }, { start: 0, end: 4 }, W), [0.2, 2, 3].map(x => +Math.max(0, x - lead).toFixed(3)));
 });
 
 await t('the open choice drawnFirst (kit/brain.json decisions): on, a list line gets the drawn list; off, a Vault match goes first', () => {

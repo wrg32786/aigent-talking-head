@@ -16,7 +16,7 @@
 // hypit code).
 'use strict';
 const { createHash } = require('crypto');
-const M = require('../brain.json').motion;
+const M = require('../brain.json').motion, VERSION = require('../../package.json').version;
 
 const ENERGIES = Object.keys(M.unit), PLATES = ['drift', 'dots', 'flat'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = x => +(+x).toFixed(3);
@@ -102,11 +102,11 @@ function holdFilter(secs, n) {
 }
 
 // the same card always has the same key: its spec (which holds its size, length and the Look's theme and accent)
-// with the keys in order, and the motion numbers it is drawn with
+// with the keys in order, the motion numbers it is drawn with, and the kit version (an update may change how a card is drawn)
 function keyOf(spec) {
   const flat = v => (Array.isArray(v) ? v.map(flat) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, flat(v[k])])) : v);
   const s = spec || {};
-  return 'card-' + createHash('sha1').update(JSON.stringify([flat({ ...s, seconds: secsOf(s), aspect: s.aspect || '9:16', theme: s.theme === 'light' ? 'light' : 'dark', energy: energyOf(s) }), M])).digest('hex').slice(0, 12);
+  return 'card-' + createHash('sha1').update(JSON.stringify([flat({ ...s, seconds: secsOf(s), aspect: s.aspect || '9:16', theme: s.theme === 'light' ? 'light' : 'dark', energy: energyOf(s) }), M, VERSION])).digest('hex').slice(0, 12);
 }
 
 module.exports = { MOTION: M, ENERGIES, PLATES, secsOf, energyOf, bez, timing, springAt, springSecs, springStops, springCss, sizeOf, stepsOf, eventsOf, swap, shell, holdFilter, keyOf };

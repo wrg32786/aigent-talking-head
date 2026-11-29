@@ -427,8 +427,9 @@ function atOf(card, slot, W) {
   const parts = { kinetic: () => card.words, list: () => card.items, diagram: () => card.nodes, mockup: () => card.lines, versus: () => [card.left.label, card.right.label], chart: () => card.bars.map(x => x.value) }[card.kind];
   if (!parts) return null;
   let k = W.findIndex(w => w.start >= slot.start - 0.001);
-  const at = k < 0 ? [] : parts().map(p => { const want = bare(String(p).trim().split(/\s+/)[0]);
-    for (let i = k; want && i < W.length && W[i].start < slot.end; i++) if (bare(W[i].word) === want) { k = i + 1; return r3(Math.max(0, W[i].start - CFG.motion.lead - slot.start)); }
+  // after a match the search moves past the whole item, so the next row never matches a word inside this one
+  const at = k < 0 ? [] : parts().map(p => { const ws = String(p).trim().split(/\s+/), want = bare(ws[0]);
+    for (let i = k; want && i < W.length && W[i].start < slot.end; i++) if (bare(W[i].word) === want) { k = i + ws.length; return r3(Math.max(0, W[i].start - CFG.motion.lead - slot.start)); }
     return null; });
   return at.some(x => x != null) ? at : null;
 }
@@ -541,4 +542,4 @@ function check(p, cut = null, _flips = null, ctx = {}) {
   return rows;
 }
 
-module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };
+module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check, atOf };

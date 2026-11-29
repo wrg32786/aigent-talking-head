@@ -54,12 +54,16 @@ function autoHits(cut, flips = [], caps = null) {
   return out.sort((a, b) => a.t - b.t);
 }
 
-// placed: [{ slot (a plan slot with events, kit/brain.cjs), at (where its card starts on the reel) }] -> pack hits,
+// placed: [{ slot (a plan slot with events, kit/brain.cjs), at (where its card starts on the reel), dur (how long it stays) }] -> pack hits,
 // each "auto" and "card" so the next run replaces them
 function cardHits(placed) {
   const big = placed.filter(p => p.slot.takeover).sort((a, b) => (b.slot.score || 0) - (a.slot.score || 0))[0];
-  return placed.filter(p => p.slot.cls !== 'question').flatMap(p => (p.slot.events || []).slice(0, CARD.max).map((e, i) => { const snd = SFXPLAN.lookup(CARD.sounds[e.kind]);
-    return snd ? { id: snd.id, t: +(+p.at + e.at).toFixed(3), gain: +(snd.gain * CARD.gain).toFixed(3), auto: true, card: true, why: `card ${e.kind}`, ...(p === big && !i ? { quiet: CARD.quiet } : {}) } : null; }).filter(Boolean)).sort((a, b) => a.t - b.t);
+  // an event at or after the card's length (dur, when the card was trimmed or moved later) has no card left to sound on
+  return placed.filter(p => p.slot.cls !== 'question').flatMap(p => { const hits = (p.slot.events || []).filter(e => !(e.at >= p.dur)).slice(0, CARD.max).map(e => { const snd = SFXPLAN.lookup(CARD.sounds[e.kind]);
+    return snd ? { id: snd.id, t: +(+p.at + e.at).toFixed(3), gain: +(snd.gain * CARD.gain).toFixed(3), auto: true, card: true, why: `card ${e.kind}` } : null; }).filter(Boolean);
+    // the quiet starts at the big card's last sound, so it never swallows the card's own sounds
+    if (p === big && hits.length) hits[hits.length - 1].quiet = CARD.quiet;
+    return hits; }).sort((a, b) => a.t - b.t);
 }
 
 // events: [{ t, kind, manual }] -> the same list with keep: true|false. Bigger moves first, then yours, then earlier.

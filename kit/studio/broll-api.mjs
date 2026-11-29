@@ -210,7 +210,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   async function makeCard(spec, extra = {}) {
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
-    // the same card for the same video is drawn once (its key: spec, size, length, colours and the motion numbers),
+    // the same card for the same video is drawn once (its key: spec, size, length, colours, the motion numbers and the kit version),
     // so a new plan or a restyle redraws only the cards that changed
     // (not a still: its key holds the picture's path, not the picture, and a new picture at the same path must be drawn again)
     const job = C.load().job, key = MAKE.keyOf(spec), had = spec.kind !== 'still' && BR.load().clips.find(c => c.source === 'agent' && c.extId === key && (c.madeFor || null) === (job || null) && existsSync(BR.pathOf(c)));

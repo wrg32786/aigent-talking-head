@@ -31,7 +31,7 @@ for (const x of plan.inserts || []) {
   if (!x.file || !existsSync(x.file)) { console.log(`b-roll: beat ${x.beat}: no file ${x.file}, skipped`); continue; }
   const sl = x.slot != null ? slots.find(q => q.n === +x.slot) : null;
   if (sl) state[sl.n] = { state: 'filled', file: x.file, clip: x.clip };
-  if (sl && x.card && sl.events) made.push({ slot: sl, at: +x.at });
+  if (sl && x.card && sl.events) made.push({ slot: sl, at: +x.at, dur: +x.dur });
   if (x.place === 'card') {
     if (!caps) { console.log(`b-roll: beat ${x.beat}: no captions.js to draw the panel in, skipped`); continue; }
     const f = BS.flipOf({ ...(sl || { n: 100 + (+x.beat || 0), kind: 'panel', fx: BS.fxOf({ in: 'pop', out: 'fade' }) }), ...(x.border ? { border: x.border } : {}), start: +x.at, end: +(+x.at + +x.dur).toFixed(3), file: x.file, in: x.image ? 0 : +x.in || 0 });

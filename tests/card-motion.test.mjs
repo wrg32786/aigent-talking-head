@@ -88,7 +88,9 @@ await t('card sounds: at most 3 a card, quieter, none on a question, quiet after
   const hits = SM.cardHits(placed);
   assert.deepStrictEqual(hits.map(h => h.t), [4.2, 4.7, 5.2, 16.2, 16.7, 22.2], 'three from the list, none from the question');
   for (const h of hits) { const s = SFX.lookup(h.id); assert.ok(s && h.auto && h.card, h.id); assert.ok(h.gain < s.gain, 'quieter than the sound as shipped'); assert.ok(h.gain < SFX.lookup(SM.MAP.transition).gain, 'quieter than a transition'); }
-  assert.deepStrictEqual(hits.filter(h => h.quiet).map(h => [h.t, h.quiet]), [[16.2, 1.5]], 'only the strongest takeover asks for quiet');
+  assert.deepStrictEqual(hits.filter(h => h.quiet).map(h => [h.t, h.quiet]), [[16.7, 1.5]], 'only the strongest takeover asks for quiet, from its last sound');
+  assert.deepStrictEqual(SM.capHits(hits.map(h => ({ t: h.t, kind: 'card', p: h })), { minGap: 0, per10: 99 }).filter(e => !e.keep), [], 'the quiet never drops the big card\'s own sounds');
+  assert.deepStrictEqual(SM.cardHits([{ ...placed[0], dur: 1 }]).map(h => h.t), [4.2, 4.7], 'a trimmed card: no sound after it has left');
   assert.deepStrictEqual(SM.cardHits([]), []);
 });
 
