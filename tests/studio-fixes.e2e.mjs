@@ -1,7 +1,7 @@
 // Fix buttons in a real Chrome (v1.10.2): Studio never shows a terminal command for something missing.
 // - Render: the "needs ffmpeg and Chrome" note has a link, Send to my agent and Copy for my agent; Copy puts a plain
-//   instruction with the command on the clipboard; Review has its own note for Drafting; Draft (on Review) refused for a
-//   missing tool shows the same buttons in the toast
+//   instruction with the command on the clipboard; Review has its own note for Drafting; Draft stays off when a
+//   needed tool is missing, with the reason on the page
 // - Setup check: missing first, Install where Studio can do it (it runs setup --only <step> and says when it did not
 //   finish), Send to my agent queues the ask in the Studio chat, which shows the short ask, not the command
 // - the For your agent fold (under Review and Render) copies the reel as an instruction
@@ -58,17 +58,15 @@ try {
       await noCmd(pg, '#s-render', 'Render');
       await shot(pg, `render-${theme}`);
     });
-    await t(`${theme}: a refused Draft shows the fix buttons in the toast, not a command`, async () => {
+    await t(`${theme}: Draft stays off when ffmpeg is missing, with the reason on the page, not a command`, async () => {
       // Draft is on Review, with its own note: drafting needs ffmpeg, not Chrome
       await pg.click('#stepper [data-step="review"]'); await pg.waitForSelector('#s-review:not([hidden]) .needfix [data-fix="ffmpeg"]');
       assert.match(await pg.locator('#s-review .needfix').first().innerText(), /Drafting needs ffmpeg, and it is not installed yet\./);
       assert.strictEqual(await pg.$('#s-review .needfix [data-fix="chrome"]'), null);
+      assert.ok(await pg.isDisabled('#draft'), 'Draft stays off until the tools are installed');
+      assert.match(await pg.textContent('#elapsed'), /Draft needs a few tools first/);
       await noCmd(pg, '#s-review', 'Review');
-      await pg.click('#draft');
-      await pg.waitForSelector('#toast.has-fix [data-fix="ffmpeg"]');
-      assert.match(await pg.textContent('#toast'), /ffmpeg is missing, so Studio cannot draft yet\./);
-      await noCmd(pg, '#toast', 'the toast');
-      await shot(pg, `toast-${theme}`);
+      await shot(pg, `draft-off-${theme}`);
     });
     await t(`${theme}: Setup check lists the missing first with Install, a link or the agent buttons; Install runs and reports back`, async () => {
       listen();

@@ -355,7 +355,7 @@ main[data-step="picture"][data-view="main"] .picks, main[data-step="text"] .pick
   .top .brand .wm { height: 24px; width: auto; margin: 0; } /* .top: liquid.css loads later and sets the full-size mark */
   .brand .bname { display: none; }
   .td-body > img, .td-body > .empty-art { order: 2; }
-  .job input { width: 100%; max-width: 96px; min-width: 0; }
+  .job input { width: 100%; min-width: 0; }
   .job { flex: 1; min-width: 0; }
   .step:not([hidden]) { padding-bottom: 96px; }
   .stepper { margin: 0; } .stepper ol { gap: 1px; } .stepper button { padding: 2px; min-height: 36px; } .stepper .sn { width: 22px; height: 22px; } .stepper li + li::before { width: 3px; margin-right: 1px; }
@@ -1507,5 +1507,7 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 @media (max-width: 640px) {
   .drop.big { min-height: 160px; }
 }
-/* every control in the chrome is at least 24px; coarse pointers already get 44px */
-.top button, .top a, .stepnav button, .areas-list button, .hint-btn { min-width: 24px; min-height: 24px; }
+/* mouse: chrome controls are at least 24px. Touch screens already get 44px from the coarse rule above. */
+@media (pointer: fine) {
+  .top button, .top a, .stepnav button, .areas-list button, .hint-btn { min-width: 24px; min-height: 24px; }
+}

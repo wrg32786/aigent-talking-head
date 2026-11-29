@@ -21,7 +21,7 @@ Do not describe the UI as clean, modern, sleek, minimal or premium.
 These are not taste. Do not relax them for a bolder title or a denser layout.
 
 - Captions and titles stay off faces. Words are never cut.
-- The stack is React, StyleX, Headless UI and Open Props only. No Tailwind, no Three.js, no new CSS framework in the Studio UI. (The B-roll render pipeline is separate and may use Canvas.)
+- The stack is React, StyleX, Headless UI, Open Props and Astryx only. No Tailwind, no Three.js, no new CSS framework in the Studio UI. (The B-roll render pipeline is separate and may use Canvas.)
 - Keys stay on this machine. No analytics. Buffer stays drafts. No auto-posting.
 - In repo mode, B-roll never goes full screen, never shows plain text, never shows README text.
 - JetBrains Mono stays on instrument readouts (job names, timers, status). It does not go on headlines.
@@ -42,7 +42,7 @@ These are not taste. Do not relax them for a bolder title or a denser layout.
 - A first visit, or a visit with no saved "open" preference, starts with the chat away so the editor is the page. A `#chat` link, or a saved "open", opens it. While the chat is away, a new message marks the chat button. With no agent connected, do not make an empty chat column the first thing a person sees.
 - The four Start / Teardowns / Picture mode choices sit in a 2-by-2 grid (Just my footage, Recreate it, Copy the look, Borrow a few parts). The saved mode value `off` is labelled Just my footage.
 - On a phone, keep a compact wordmark so the product is still named. Under 390px wide there is no room for both, so the job name wins and the wordmark gives way. The job name must not collide with the icon row, and the step footer must not cover the footage-link field. Leave scroll room above the footer on every screen, including a short 1280x720 desktop.
-- Until you pick a theme, follow the device (prefers-color-scheme). A saved choice in `studio.theme` wins.
+- Until you pick a theme, the page starts in the device theme (prefers-color-scheme). A saved choice in `studio.theme` wins.
 - Draft stays off, with a reason on the page, when the tools it needs are not installed. Do not leave an enabled Draft that does nothing.
 - "Use a recording" opens the Recording tab; keep a clear way back to Start. Picking "A GitHub repo" still needs your footage, and the page should say so.
 - The product name is AIgent Studio. Do not rename it to Talking Head Studio.
