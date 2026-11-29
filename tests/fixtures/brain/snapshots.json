@@ -4,11 +4,11 @@
   "energy": "standard",
   "classes": "hook emotion story list list list list number question claim emotion cta cta",
   "shots": [
-   "1.68-2.775 kinetic over flash-card",
+   "1.68-2.775 kinetic over split-flap",
    "7.775-10.815 counter takeover",
    "13.955-23.42 list over checklist",
    "23.9-25.56 counter over stat-callout",
-   "28.56-30.26 kinetic over flash-card",
+   "28.56-30.26 kinetic over keyword-caption",
    "33.36-39.79 ctaCard over cta-card"
   ],
   "punches": [
@@ -36,7 +36,7 @@
    "1.27-2.53 kinetic takeover card",
    "8.53-10.12 counter panel",
    "10.57-12.115 counter panel",
-   "17.045-17.74 kinetic over flash-card",
+   "17.045-17.74 kinetic over split-flap",
    "19.585-21.155 counter takeover",
    "24.73-27.01 ctaCard over cta-card"
   ],
@@ -60,7 +60,7 @@
   "energy": "standard",
   "classes": "hook howto howto howto number contrast claim number cta cta",
   "shots": [
-   "2.94-3.985 kinetic over flash-card",
+   "2.94-3.985 kinetic over split-flap",
    "4.405-8.425 list over step-counter",
    "8.74-12.735 list over step-counter",
    "13.12-15.985 list over step-counter",
@@ -89,7 +89,7 @@
   "shots": [
    "2.75-5.005 headline takeover card",
    "9.01-10.825 counter over stat-callout",
-   "11.105-12.05 kinetic over flash-card",
+   "11.105-12.05 kinetic over keyword-caption",
    "16.505-20.245 counter takeover",
    "21.69-23.215 headline over news-strap",
    "27.205-30.01 ctaCard over cta-card"
@@ -139,10 +139,10 @@
   "energy": "standard",
   "classes": "hook story howto number claim number contrast cta cta",
   "shots": [
-   "1.785-2.845 kinetic over flash-card",
+   "1.785-2.845 kinetic over split-flap",
    "11.665-13.495 counter panel",
    "17.515-20.774 counter takeover",
-   "21.22-22.045 kinetic over flash-card",
+   "21.22-22.045 kinetic over split-flap",
    "25.71-32.245 ctaCard over cta-card"
   ],
   "punches": [

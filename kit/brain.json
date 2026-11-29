@@ -22,7 +22,7 @@
     "icon": [1.5, 4], "label": [1.5, 4], "headline": [1.5, 4], "quote": [2, 4], "clip": [1.5, 4], "photo": [1.5, 4], "ctaCard": [1.5, 6]
   },
   "made": {
-    "kinetic": { "over": ["keyword-caption", "flash-card", "split-flap"] },
+    "kinetic": { "over": ["keyword-caption", "split-flap"] },
     "counter": { "over": ["stat-callout", "price-tag"], "card": "counter" },
     "chart": { "card": "chart" },
     "list": { "over": ["checklist", "step-counter"] },

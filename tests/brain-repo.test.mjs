@@ -43,6 +43,8 @@ try {
     assert.ok(!has({ ...s, videoPlan: { content: { repoFeature: true, repos: ['https://github.com/a/b'] } } }), 'repo mode plans its own B-roll');
     assert.ok(has({ ...s, videoPlan: { content: { repoFeature: true, repos: [] } } }), 'repo mode with no repo is not repo mode');
     delete process.env.STUDIO_BRAIN;
+    // the reel inherits Studio's environment, so it must not read the variable itself: only the flag turns the brain on
+    assert.ok(!/STUDIO_BRAIN\s*===/.test(readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8')), 'kit/reel.cjs reads only --brain');
   });
   console.log(`\nbrain in repo mode: ${n} tests passed`);
 } finally { rmSync(STATE, { recursive: true, force: true }); }

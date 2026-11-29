@@ -22,6 +22,9 @@ const LANE = await import('../kit/studio/lane.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const OFFLINE = { network: false, agent: false, keys: {}, gen: { on: false } };
 const COVER = ['cutaway', 'takeover'];
+// overlay graphics that fill the frame (kit/graphics.json says so): never placed as a graphic "over you", which skips the face guards
+const FULL = new Set(require('../kit/graphics.json').graphics.filter(g => /covers the frame|full-bleed|full screen/i.test(g.label)).map(g => g.id));
+assert.ok(FULL.has('flash-card'));
 
 const fixtures = Object.fromEntries(readdirSync(FIX).filter(f => f !== 'snapshots.json').map(f => { const x = JSON.parse(readFileSync(join(FIX, f), 'utf8')); const words = x.words.map(([start, end, word]) => ({ start, end, word })); return [x.id, { ...x, words, len: +(words[words.length - 1].end + 0.3).toFixed(3) }]; }));
 const inputOf = (f, extra = {}) => ({ job: f.id, words: f.words, len: f.len, bounds: SEC.bounds(f.words, f.len), point: f.point, repo: { on: f.id === 'repo' }, can: OFFLINE, ...extra });
@@ -109,6 +112,7 @@ await t('guards hold on every fixture in the three energies, with and without Ch
       if (s.type === 'kinetic' && s.spec.text) assert.ok(s.spec.text.split(' ').length <= Math.min(4, bt.text.split(' ').length * 0.6), `${tag}: echo`);
       if (s.type === 'quote') assert.ok(bt.quoteOf, `${tag}: a quote needs someone quoted`);
       if (!s.takeover) assert.ok(s.layout !== 'takeover');
+      if (s.layout === 'over') assert.ok(!FULL.has(s.graphic), `${tag}: ${s.graphic} covers the frame, so it is not a graphic over you`);
     });
     for (const bt of p.beats) assert.ok(bt.key.length <= Math.max(0, Math.min(4, Math.floor(bt.text.split(' ').length * 0.6))), `${tag}: key words are never most of the line`);
     const tk = sh.filter(s => s.takeover); tk.forEach((s, i) => { if (i) assert.ok(s.start - tk[i - 1].end >= 4 && s.beat - tk[i - 1].beat >= 2, `${tag}: takeover-adjacent`); });
