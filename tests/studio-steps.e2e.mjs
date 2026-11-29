@@ -155,6 +155,23 @@ try {
     await pg.waitForFunction(() => /^Your font is used/.test((document.querySelector('#font-ref') || {}).textContent || ''), null, { timeout: 8000 });
   });
 
+  await t('the top bar on a phone: nothing overlaps or runs off, a compact wordmark from 390 px, a solid main button, one display title on Teardowns', async () => {
+    for (const w of [320, 360, 390, 430]) {
+      const p2 = await browser.newPage({ viewport: { width: w, height: 800 } }); await open(p2, '#step=start'); await p2.waitForSelector('#next');
+      const r = await p2.evaluate(() => {
+        const B = q => document.querySelector(q).getBoundingClientRect(), ji = B('.job input'), nv = B('.nv-btn'), tr = B('.topr'), top = document.querySelector('.top'), nx = getComputedStyle(document.querySelector('#next'));
+        return { order: ji.right <= nv.left + 1 && nv.right <= tr.left + 1, name: ji.width, fits: top.scrollWidth <= top.clientWidth, wm: [...document.querySelectorAll('.brand .wm')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height),
+          next: [nx.backgroundImage, nx.boxShadow, getComputedStyle(document.querySelector('#next'), '::before').content], font: getComputedStyle(document.querySelector('.sh h2')).fontFamily };
+      });
+      assert.ok(r.order, `the job name, New video and the icons overlap at ${w} px`); assert.ok(r.name >= 50, `the job name is ${r.name} px wide at ${w} px`); assert.ok(r.fits, `the top bar runs off at ${w} px`);
+      if (w >= 390) { assert.strictEqual(r.wm.length, 1, 'one wordmark'); assert.ok(r.wm[0] <= 28, `the wordmark is ${r.wm[0]} px tall at ${w} px`); }
+      assert.deepStrictEqual(r.next, ['none', 'none', 'none'], 'the main button is a solid fill: no gradient, glow or ring'); assert.ok(!/impact/i.test(r.font), r.font);
+      await open(p2, '#tab=teardowns'); await p2.waitForSelector('#h-ref');
+      assert.deepStrictEqual(await p2.$$eval('h1, h2, h3', hs => hs.filter(h => h.offsetParent && getComputedStyle(h).textTransform === 'uppercase' && parseFloat(getComputedStyle(h).fontSize) >= 24).map(h => h.textContent)), ['Teardowns']);
+      await p2.close();
+    }
+  });
+
   assert.deepStrictEqual(errs, [], 'no page errors');
 
   if (shots) {

@@ -352,7 +352,7 @@ main[data-step="picture"][data-view="main"] .picks, main[data-step="text"] .pick
   .top { gap: 8px; padding: 0 10px; }
   #taskpill, .hide-sm { display: none; }
   .brand { display: flex; flex: none; }
-  .brand .wm { height: 28px; width: auto; margin: 0; }
+  .top .brand .wm { height: 24px; width: auto; margin: 0; } /* .top: liquid.css loads later and sets the full-size mark */
   .brand .bname { display: none; }
   .td-body > img, .td-body > .empty-art { order: 2; }
   .job input { width: 100%; max-width: 96px; min-width: 0; }
@@ -1373,7 +1373,11 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 @media (max-width: 1700px) { .out-btn .ob-l, .connect-btn .cb-l, .setup-pill .sp-l { display: none; } .out-btn, .connect-btn { padding: 0 10px; } .setup-pill { padding: 0 9px; } }
 @media (max-width: 1500px) { .stepper li + li::before { width: 8px; margin-right: 2px; } .stepper ol { gap: 2px; } }
 @media (max-width: 1280px) { .job input { width: 140px; } }
-@media (max-width: 640px) { .out-btn { display: none; } .jobrow { flex: 1; } .stepper li + li::before { width: auto; } }
+/* under 390px there is no room for the mark and a readable job name: the job name wins */
+@media (max-width: 389px) { .top .brand { display: none; } }
+@media (max-width: 359px) { .top .areas-list button { padding: 5px 4px; gap: 4px; } }
+/* .top .job input: the 1280px width above would otherwise push the name under the icons */
+@media (max-width: 640px) { .top .job input { width: 100%; } .out-btn { display: none; } .jobrow { flex: 1; } .stepper li + li::before { width: auto; } }
 .sound-cards > .block { margin-top: 0; }
 .sound-cards { margin-top: 14px; } .sound-cards > .block.sound-card { margin-top: 0; }
 @media (max-width: 640px) { .picks .none { display: none; } .stepnav #next { max-width: 62vw; } }

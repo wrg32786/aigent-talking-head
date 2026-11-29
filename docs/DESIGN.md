@@ -41,7 +41,7 @@ These are not taste. Do not relax them for a bolder title or a denser layout.
 
 - A first visit, or a visit with no saved "open" preference, starts with the chat away so the editor is the page. A `#chat` link, or a saved "open", opens it. While the chat is away, a new message marks the chat button. With no agent connected, do not make an empty chat column the first thing a person sees.
 - The four Start / Teardowns / Picture mode choices sit in a 2-by-2 grid (Just my footage, Recreate it, Copy the look, Borrow a few parts). The saved mode value `off` is labelled Just my footage.
-- On a phone, keep a compact wordmark so the product is still named. The job name must not collide with the icon row, and the step footer must not cover the footage-link field. Leave scroll room above the footer.
+- On a phone, keep a compact wordmark so the product is still named. Under 390px wide there is no room for both, so the job name wins and the wordmark gives way. The job name must not collide with the icon row, and the step footer must not cover the footage-link field. Leave scroll room above the footer.
 - Footage wells and the recording stage are the one rich moment on Start and Recording: more stage, less equal-card noise.
 - Prefer a 4px spacing rhythm.
 
