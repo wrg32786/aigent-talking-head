@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { Field, Label, Input, Description } from '@headlessui/react';
 import { Toggle } from './Toggle.jsx';
@@ -27,7 +27,10 @@ const goodOf = ls => [...new Set(ls.map(u => u.trim()).filter(ok).map(u => u.rep
 // the 1 to 3 repo link boxes, the same on the Start step and on the builder's Content step. keep(list) saves the good
 // links: the list may be empty while the mode stays on (a starter waits for a link)
 export function RepoLinks({ repos, keep }) {
-  const [links, setLinks] = useState([...(repos.length ? repos : ['']), '', ''].slice(0, 3)), [seen, setSeen] = useState({});
+  const boxes = r => [...(r.length ? r : ['']), '', ''].slice(0, 3), saved = repos.join('\n');
+  const [links, setLinks] = useState(boxes(repos)), [seen, setSeen] = useState({});
+  // the boxes follow what is saved: when the saved links change under us (a template, an agent), show those
+  useEffect(() => { if (goodOf(links).join('\n') !== saved) { setLinks(boxes(repos)); setSeen({}); } }, [saved]);
   const leave = i => { setSeen(x => ({ ...x, [i]: true })); keep(goodOf(links)); };
   const enter = f => e => { if (e.key === 'Enter') { e.preventDefault(); f(); } };
   return <div {...stylex.props(s.list)} id="build-repo-links">

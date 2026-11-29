@@ -176,11 +176,11 @@ export function App() {
   useEffect(() => { if (vid === null || area !== 'new' || build) return;
     setVisited(x => { if (x.vid === vid && x.steps.includes(step)) return x; const n = { vid, steps: [...(x.vid === vid ? x.steps : []), step] }; localStorage.setItem('studio.visited', JSON.stringify(n)); return n; }); }, [vid, step, area, build]);
   // B-roll needs a draft for its spots: we make one quietly (a plan, no video) when you leave Cut with clips or open
-  // B-roll without one. The same draft task as Review's button; a refusal says nothing here, B-roll shows what to do
+  // B-roll without one. The same draft task as Review's button; a refusal is not a toast, Review and B-roll show its line (run.refused)
   const cameFrom = useRef(step);
   useEffect(() => { const from = cameFrom.current; cameFrom.current = step; if (!V || area !== 'new' || build) return;
     const st = V.state, tk = V.task;
-    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) { run.clear(); quiet('/api/draft', {}).then(j => { if (j) apply(j); }); }
+    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) run.draft(apply);
   }, [step, area, build, !!V]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;
@@ -258,7 +258,7 @@ export function App() {
           {step === 'cut' && <Cut {...ctx} />}
           {step === 'picture' && <Picture {...ctx} tab={tab} setTab={pickTab} />}
           {step === 'text' && <TextStep {...ctx} tab={tab} setTab={pickTab} />}
-          {step === 'broll' && <BRoll {...ctx} />}
+          {step === 'broll' && <BRoll {...ctx} run={run} />}
           {step === 'broll' && <BrollLayer {...ctx} tab={tab} setTab={pickTab} />}
           {step === 'music' && <Music {...ctx} tab={tab} setTab={pickTab} />}
           <ReviewStep {...ctx} run={run} hidden={step !== 'review'} />
@@ -334,7 +334,7 @@ function StudioOffline({ onBack, prompt }) {
 
 function Toast({ V }) {
   const [t, setT] = useState(null);
-  useEffect(() => { let timer; const off = onToast(x => { setT(x); clearTimeout(timer); timer = setTimeout(() => setT(null), x.fix ? 15000 : 4200); }); return () => { off(); clearTimeout(timer); }; }, []);
+  useEffect(() => { let timer; const off = onToast(x => { setT(x); clearTimeout(timer); timer = setTimeout(() => setT(null), x.fix ? 15000 : x.ok === false ? 9000 : 4200); }); return () => { off(); clearTimeout(timer); }; }, []);
   const fixes = t && t.fix && V ? t.fix.filter(id => V.env.fixes && V.env.fixes[id]) : [];
   return <div id="toast" className={'toast glass' + (t && t.ok ? ' ok' : '') + (fixes.length ? ' has-fix' : '')} role="alert" hidden={!t}>{t ? t.msg : ''}
     {fixes.map(id => <div className="fix-row" key={id}>{fixes.length > 1 && <b className="fine">{V.env.fixes[id].label}</b>}<FixActions V={V} id={id} /></div>)}</div>;
