@@ -21,9 +21,10 @@ export function brainDefaults(s) {
   const want = { 'pace.tighten': E.tighten, 'music.energy': E.musicEnergy, 'sound.cap': E.sfxCap }, was = s.brainSet || {}, now = {};
   for (const [id, v] of Object.entries(want)) {
     const [group, key] = id.split('.'), o = s[group]; if (!o) continue;
-    // yours: anything but the factory value or the value we filled last time. It is never overwritten.
+    // yours: a value that is not the factory one, or one you changed after we filled it (back to the factory value
+    // too). It is never overwritten, and 'yours' is remembered so no later draft takes it back.
     // shortcut: a value you picked that equals ours counts as ours, so a later energy change moves it; track real touches in the state patch if that ever matters
-    if (o[key] !== FACTORY[id] && !(id in was && o[key] === was[id])) continue;
+    if (id in was ? o[key] !== was[id] : o[key] !== FACTORY[id]) { if (id in was) now[id] = 'yours'; continue; }
     if (id === 'pace.tighten' && o[key] === null && (s.output || {}).goal === 'ad') continue; // an ad with no pacing chosen stays Very tight (server.mjs pacingFor)
     o[key] = v; now[id] = v;
   }

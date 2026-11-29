@@ -108,6 +108,9 @@ await t('brainDefaults: only what you have not set, it follows a new energy, and
       brainDefaults(s); brainDefaults(s); assert.deepStrictEqual([s.pace.tighten, s.pace.punch, s.music.energy, s.sound.cap, s.sound.sfx], [0.6, 'off', 'mid', 'off', 'off'], energy); }
     { const s = fresh(); C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); C.applyPatch(s, { pace: { tighten: 'off' } }); C.applyPatch(s, { pace: { energy: 'standard' } });
       assert.deepStrictEqual(set(brainDefaults(s)), ['off', 'auto', 'on'], 'a pacing you chose after our fill stays; the rest follows'); }
+    { const s = fresh(); C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); C.applyPatch(s, { sound: { cap: 'on' }, music: { energy: 'auto' } });
+      brainDefaults(s); assert.deepStrictEqual(set(brainDefaults(s)), [0.25, 'auto', 'on'], 'a setting you put back after our fill is yours, on every later draft'); }
+    { const s = fresh(); s.pace.energy = 'punchy'; brainDefaults(s); C.resetEdit(s, { keepLook: false }); s.pace.energy = 'calm'; assert.deepStrictEqual(set(brainDefaults(s)), ['off', 'low', 'on'], 'a full reset is not your choice: the next energy fills again'); }
     { const s = fresh(); s.pace.energy = 'standard'; s.output = { goal: 'ad' }; assert.strictEqual(brainDefaults(s).pace.tighten, null, 'an ad with no pacing chosen stays Very tight'); }
     { const s = fresh(); s.pace.energy = 'punchy'; s.videoPlan = { content: { repoFeature: true, repos: ['https://github.com/demo/tool'] } }; assert.deepStrictEqual(set(brainDefaults(s)), [null, 'auto', 'on'], 'repo mode keeps its own pace'); }
     process.env.STUDIO_BRAIN = '1';

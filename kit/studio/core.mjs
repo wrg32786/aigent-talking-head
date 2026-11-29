@@ -761,6 +761,7 @@ export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false
     s.music = clone(d.music);
     s.sound = clone(d.sound);
     s.pace = clone(d.pace);
+    delete s.brainSet; // what the energy filled went with them (kit/studio/brain-defaults.mjs)
     s.export = d.export;
     s.sizes = [];
     delete s.brands;
