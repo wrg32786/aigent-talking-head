@@ -11,7 +11,7 @@ export function TemplateLibrary({ apply }) {
   const T = useTemplates();
   const go = (edit, fresh) => { location.hash = edit ? '#build=pace' : fresh ? '#step=start' : '#build=notes'; }; // a new video starts on Start, with the template shown as chosen
   return <section className="tlib" id="template-library" aria-labelledby="tlib-h">
-    <header className="sh"><h2 id="tlib-h">Template Library</h2><p className="sub">Templates you saved in the builder and our starters. Use one for a new video, or open it in the builder to change it. Looks you saved are in the Look library above.</p></header>
+    <header className="sh-sec"><h3 id="tlib-h">Template library</h3><p className="sub">Templates you saved in the builder and our starters. Use one for a new video, or open it in the builder to change it. Looks you saved are in the Look library above.</p></header>
     <Library T={T} mode="manage" apply={apply} onUse={go} />
   </section>;
 }

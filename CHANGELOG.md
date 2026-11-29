@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Studio chrome is quieter.** The main button is a solid fill with no glow or gradient. Mode choices sit in a 2-by-2 grid. Teardowns keeps one display title. A compact wordmark stays on a phone, and the step footer no longer covers the footage-link field. Impact is gone from the display-font fallback. The design language is in `docs/DESIGN.md`.
 - **The chat starts away.** A first visit, or a visit with no saved "open" preference, starts with the chat away so the editor is the page, not an empty chat column. A #chat link, or a saved "open", still opens it. While it is away, a new message from your agent marks the chat button.
 - **"Off" is now "Just my footage."** The same words on Start, Teardowns and Picture. The saved value is still `off`.
 - **B-roll brain, second part: animated built-ins (still behind the flag).** Nine new cards drawn on your computer with nothing connected: key words (`kinetic`), a list that builds row by row, an icon that draws on, a diagram of boxes and arrows, a versus card, a drawn browser, phone, chat or search window (`mockup`), an emoji pop or burst, a headline card in your own words, and a slow move on a picture (`still`). HTML and CSS only: no script, nothing loaded from anywhere, every word escaped. An agent can make any of them with `add_broll`.
