@@ -67,7 +67,7 @@ Two steps have a second view, behind a small switch above the step. **Start** ha
    - **Recreate:** same edit, your take. The draft uses the reference's Reel.md as the recipe (`--recipe --recut`). Your kept pieces (or your one take) are re-cut to the reference's shot plan, scaled to your length, every cut on a word boundary in the quiet between words, and each shot gets the reference's framing as a punch in or out. Its sound effects play at its times (scaled), a quiet music stem means no bed, the boxes and stickers it drew become graphics slots, and your titles take the style of the reference title doing the same job (hook, number, timer, brand).
    - **Copy the look (1.28.0):** same style, your script. The reference gives its look and sound, and the timing comes from your own words.
    - **Borrow a few parts:** only the parts you switch on, as soft defaults on top of the pack you picked (the pack's locks stay). Saved as a local pack, `ref-<job>`.
-   - **Off:** the reference is kept and nothing from it is used.
+   - **Just my footage:** the reference is kept and nothing from it is used.
 3. **Picture.** One Look sets every layer; change any layer and a badge says where each choice came from. Picture holds the Looks row and four of the 9 layers: Color and finish, Motion, Transitions and Layout. See [The 9 layers and the steps that show them](#the-9-layers-and-the-steps-that-show-them-1280).
    - **Looks.** One row: the built-in packs and the Looks you saved. **Save as a new Look** writes `packs/local/<name>/pack.json` (validated, gitignored) so you can reuse it with `--pack <name>`; with a reference in use, its look is saved too.
    - **No reference, no saved look (1.32.1):** when you sit small and far off in your take (your face under a tenth of the frame height), the draft and the render move in on your face, with headroom. We decide it once for the whole edit, from the middle face of all the kept takes, so every cut has the same zoom and centre. The zoom punch on the cuts goes on top where your source has room, and titles and captions are placed around your head as it sits in the framed picture. A closer edit stays as filmed, and a reference or a saved look still sets its own framing.
@@ -119,7 +119,7 @@ You can change your mind at any time. **Just my footage** turns a reference off 
 
 The Text layer has one switch, **Make hard-to-read words easier to read**: when a caption word is hard to read against the picture, the build puts a soft shadow behind that word. It is on by default. It starts off when the reference whose style you copy draws its captions with no outline or no shadow, and your own choice always wins (`boost` in `studio_set_selections`: `on`, `off` or null).
 
-![The Picture step in dark: the reference card with Recreate, Copy the look, Borrow a few parts and Off, then the row of Looks](studio/picture.png)
+![The Picture step in dark: the reference card with Recreate, Copy the look, Borrow a few parts and Just my footage, then the row of Looks](studio/picture.png)
 
 ![The Music and sounds step in the light theme: one line for what the reference brought, then Music, Sounds and Pace](studio/music-light.png)
 

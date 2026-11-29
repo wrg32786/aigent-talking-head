@@ -65,6 +65,9 @@ try {
     await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
     assert.ok(await pg.isVisible('#chat-close') && !(await pg.isVisible('#chat-open')));
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])'); assert.ok(await pg.isVisible('#chat'));
+    // a #chat link opens it with no saved preference; the saved "open" goes back for the tests below
+    await pg.evaluate(() => localStorage.removeItem('studio.chat')); await open(pg, '#chat'); assert.ok(await pg.isVisible('#chat'), 'a #chat link opens the chat');
+    await pg.evaluate(() => localStorage.setItem('studio.chat', 'open')); await open(pg, '#step=text'); assert.ok(await pg.isVisible('#chat'), 'a saved open shows the chat');
   });
   await t('Ask my agent opens a chat that was put away', async () => {
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
