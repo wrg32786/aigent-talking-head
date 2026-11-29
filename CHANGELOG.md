@@ -2,7 +2,9 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
-## Unreleased
+## 1.32.1
+
+Release notes: [docs/releases/v1.32.1.md](docs/releases/v1.32.1.md).
 
 - **Repo links stay.** Applying a template or starter keeps the repo links you saved (and your point and footage). The link boxes always show what is saved.
 - **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
