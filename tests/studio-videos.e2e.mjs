@@ -113,7 +113,7 @@ try {
   await t('a switch made by your agent (new_video) moves the page to Start with the new name', async () => {
     await pg.click('#stepper button[data-step="picture"]'); await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'picture');
     const AG = NEW + '-agent';
-    await api('/api/videos/new', { name: AG });
+    const sw = await api('/api/videos/new', { name: AG }); assert.ok(!sw.error, 'the switch is not refused (a draft the page made by itself is dropped): ' + sw.error);
     await pg.waitForFunction(j => document.querySelector('#job').value === j && document.querySelector('main').dataset.step === 'start' && !!document.querySelector('#s-footage:not([hidden])'), AG, { timeout: 15e3 });
   });
   assert.deepStrictEqual(errs, []);

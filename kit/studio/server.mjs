@@ -212,32 +212,36 @@ function runTask(kind, steps, done, hooks = {}) {
         // len <s>"), does not throw the finished result away: the task ends done, not cancelled. Until the step exits
         // the task still reads running (cancelling: true), so the page never flashes "cancelled" for a kept result.
         const wrote = me.lines.map(l => /^wrote (.+\.(?:mp4|mov)) len /.exec(l)).filter(Boolean).pop();
-        if (si === list.length && (code === 0 || (wrote && existsSync(resolve(ROOT, wrote[1]))))) { log('finished before the cancel landed; kept the result'); break; }
+        if (!me.gone && si === list.length && (code === 0 || (wrote && existsSync(resolve(ROOT, wrote[1]))))) { log('finished before the cancel landed; kept the result'); break; }
         else { me.status = 'cancelled'; return; }
       }
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); } setImmediate(pump); setImmediate(readOnLand); });
+  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
 // ---------- switching videos ----------
 // what would be cut off by switching now: a task, a download, a take being saved, a transcript, a generation
-function busyWith(s) {
+function busyWith(s, t = task) {
   if (activeRequests) return 'Studio is still saving a change';
-  if (task && task.status === 'running') return `${task.kind === 'draft' ? 'A draft' : task.kind === 'render' ? 'A render' : 'A ' + task.kind} is running`;
+  if (t && t.status === 'running') return `${t.kind === 'draft' ? 'A draft' : t.kind === 'render' ? 'A render' : 'A ' + t.kind} is running`;
   if (refTask && refTask.status === 'running') return C.REF_BUSY;
-  return C.videoBusy({ ...s, tx: null }); // a read of the words never blocks: switchVideo stops it
+  return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
 }
 // { name, keepLook } starts a new video; { open: job } opens a past one (kit/studio/core.mjs switchVideo). The current
 // video's session is saved first; nothing on disk is deleted.
+// A draft the page started by itself (the live sample's first draft, { auto: true }) never refuses a switch: nobody
+// asked for it, so it is dropped (stopped, its result and status never land on the next video).
+const autoTask = () => (task && task.status === 'running' && task.auto ? task : null);
 function switchVideo(o = {}) {
-  const busy = busyWith(C.load());
+  const auto = autoTask(), busy = busyWith(C.load(), auto ? null : task);
   if (busy) throw Object.assign(new Error(`${busy}. Cancel it or let it finish, then switch videos.`), { code: 409 });
+  if (auto) { auto.gone = auto.cancel = true; if (auto.proc) auto.proc.kill('SIGTERM'); }
   task = null; // do not show the previous video's finished draft or render
   // a read of the words stops here and picks up from its saved parts when the video is opened again; a draft that waited for it goes
-  let r; const s = update(st => { unread(st); delete st.draftWaiting; delete st.draftNote; r = C.switchVideo(st, o); });
+  let r; const s = update(st => { unread(st); delete st.draftWaiting; delete st.draftNote; if (auto) st.task = null; /* the core checks the saved task too */ r = C.switchVideo(st, o); });
   MEDIA.stopTx(); txWaiters.clear(); setImmediate(readOnLand);
   return { s, r };
 }
@@ -507,9 +511,9 @@ function readOnLand({ now = false } = {}) {
 // whole take without saying so, so it waits (draftWaiting) and starts by itself when the clips are there
 const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {})[rel] || {}).status !== 'failed'; };
 // note: why the draft uses the whole take after all, one plain line for Review
-function draftIfWaiting(note) { if (!C.load().draftWaiting) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
-function beginDraft(s = C.load(), d = draftSteps(s)) {
-  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; });
+function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
+function beginDraft(s = C.load(), d = draftSteps(s), auto = false) {
+  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
   return d;
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };
@@ -1460,9 +1464,9 @@ async function api(req, res, u) {
     const d = draftSteps(s); // footage first, then a missing repo link, so an empty job says that before a missing tool
     const miss = needFor('draft'); if (miss) return json(res, 400, miss);
     // the words are still being read: the draft waits for our clips instead of quietly using the whole take
-    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
+    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
     { const rel = autoTake(s), lost = !!rel && ((s.tx || {})[rel] || {}).status === 'failed'; if (lost || s.draftNote) update(x => { if (lost) x.draftNote = NO_WORDS; else delete x.draftNote; }); } // the read failed earlier: say why this draft is the whole take
-    beginDraft(s, d);
+    beginDraft(s, d, b && b.auto === true);
     return json(res, 202, { ...view(C.load()), from: d.from });
   }
   // ---------- pieces and the Combo (kit/studio/pieces.mjs) ----------
@@ -1775,7 +1779,7 @@ async function api(req, res, u) {
   // for the Claude Code hook (kit/studio/hooks/studio-pending.mjs): a cheap peek, nothing is marked seen
   if (p === '/api/agent/pending' && M === 'GET') { const q = CH.peek(); return json(res, 200, { ...q, notice: CH.notice(q) }); }
   // New video and Open a past video (kit/studio/core.mjs: freshSession, openSession). Nothing on disk is deleted.
-  if (p === '/api/videos' && M === 'GET') { const s = C.load(); return json(res, 200, { videos: C.listVideos(s.job), current: s.job, busy: busyWith(s) }); }
+  if (p === '/api/videos' && M === 'GET') { const s = C.load(); return json(res, 200, { videos: C.listVideos(s.job), current: s.job, busy: busyWith(s, autoTask() ? null : task) }); }
   if (p === '/api/videos/new' && M === 'POST') { const b = await readBody(req); const { s, r } = switchVideo({ name: b.name, keepLook: b.keepLook !== false }); return json(res, 200, { ...view(s), video: r }); }
   if (p === '/api/videos/open' && M === 'POST') { const b = await readBody(req); const { s, r } = switchVideo({ open: String(b.job || '') }); return json(res, 200, { ...view(s), video: r }); }
   if (p === '/api/reset' && M === 'POST') { const s = C.defaultState(), o = C.load(); s.rev = o.rev; s.chatSeq = o.chatSeq || 0; s.refSeq = o.refSeq || 0; C.save(s); pushState(); return json(res, 200, view(s)); }

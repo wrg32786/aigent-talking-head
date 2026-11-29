@@ -181,7 +181,7 @@ export function App() {
   const cameFrom = useRef(step);
   useEffect(() => { const from = cameFrom.current; cameFrom.current = step; if (!V || area !== 'new' || build) return;
     const st = V.state, tk = V.task;
-    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasWords: st.footage.some(f => ((st.tx || {})[f] || {}).status === 'ready'), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), stale: !!(V.edit && V.edit.stale), running: !!(tk && tk.status === 'running') })) run.draft(apply);
+    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasWords: st.footage.some(f => ((st.tx || {})[f] || {}).status === 'ready'), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), stale: !!(V.edit && V.edit.stale), running: !!(tk && tk.status === 'running') })) run.draft(apply, true); // auto: a video switch drops it instead of waiting
   }, [step, area, build, !!V, !!V && V.state.footage.some(f => ((V.state.tx || {})[f] || {}).status === 'ready')]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;

@@ -103,7 +103,7 @@ try {
   });
   await t('only error toasts stay 9 s; a draft refusal is one line, not a toast too', async () => {
     assert.match(readFileSync(join(ROOT, 'kit/studio/web/src/App.jsx'), 'utf8'), /x\.ok === false \? 9000 : 4200/);
-    assert.match(readFileSync(join(ROOT, 'kit/studio/web/src/Render.jsx'), 'utf8'), /api\('\/api\/draft', \{\}, undefined, true\)/);
+    assert.match(readFileSync(join(ROOT, 'kit/studio/web/src/Render.jsx'), 'utf8'), /api\('\/api\/draft', [^)]*, undefined, true\)/);
   });
   await t('messages name places that exist: no "Content step" outside the builder', async () => {
     for (const f of ['kit/studio/server.mjs', 'kit/plan-check.mjs', 'kit/studio/web/src/Render.jsx', 'kit/studio/web/src/Footage.jsx']) {
