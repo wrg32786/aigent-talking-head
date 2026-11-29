@@ -1504,5 +1504,8 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
   .start-mode { margin-top: 12px; }
   #start-about .mode-card { min-height: 56px; padding: 10px 14px; }
 }
+@media (max-width: 640px) {
+  .drop.big { min-height: 160px; }
+}
 /* every control in the chrome is at least 24px; coarse pointers already get 44px */
 .top button, .top a, .stepnav button, .areas-list button, .hint-btn { min-width: 24px; min-height: 24px; }
