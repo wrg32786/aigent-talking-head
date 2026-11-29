@@ -26,6 +26,52 @@ const skip = name => { skipped++; console.log('skip ' + name + ' (needs Python w
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b} (tolerance ${tol})`);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reframe-grade-'));
 
+t('no reference: a small, far-off face is framed with headroom, a closer take stays as filmed', () => {
+  // scenario F of the v1.32.0 retest: seated in the bottom third, the face 4% of the frame height
+  const c = RF.subjectCrop({ faceH: 0.04, eyeY: 0.64, cx: 0.52 }, 3);
+  assert.ok(c && c.zoom === 3, 'held at what the source holds: ' + JSON.stringify(c));
+  near(c.got.faceH, 0.12, 0.001); assert.ok(c.got.eyeY > 0.2 && c.got.eyeY < 0.46, 'the eye line sits in the upper part: ' + c.got.eyeY);
+  assert.ok(c.headTop >= RF.HEADROOM - 1e-6, 'the top of the head stays in the frame: ' + c.headTop);
+  near(c.got.cx, 0.5, 0.03, 'centred on the face');
+  const b = RF.subjectCrop({ faceH: 0.075, eyeY: 0.45, cx: 0.5 }, 3); near(b.got.faceH, RF.SUBJECT.faceH, 0.03);
+  for (const f of [{ faceH: 0.1, eyeY: 0.6, cx: 0.3 }, { faceH: 0.22, eyeY: 0.4, cx: 0.5 }, null]) assert.strictEqual(RF.subjectCrop(f, 3), null);
+  assert.strictEqual(RF.subjectCrop({ faceH: 0.04, eyeY: 0.64, cx: 0.5 }, 1), null, 'a source with no room to zoom is left alone');
+  // no Python (or no face): nothing is touched
+  const segs = [{ file: 'none.mp4', in: 0, out: 2 }];
+  RC.frameSubject({ segs, build: dir, python: path.join(dir, 'no-python'), log: () => {} }); assert.deepStrictEqual(segs, [{ file: 'none.mp4', in: 0, out: 2 }]);
+  // any edit with no reference shots and no Look, a recipe without --recut too
+  assert.ok(/if \(!RECUT && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')));
+});
+t('no reference: the move-in is decided once for the whole edit, so no cut jumps between framed and as filmed', () => {
+  // two files either side of the "small" line, with noisy measures: one crop, the same on every segment
+  const mk = () => ['a.mp4', 'a.mp4', 'b.mp4', 'b.mp4', 'b.mp4'].map((file, i) => ({ file, in: i, out: i + 1 }));
+  const seen = { 'a.mp4': [{ faceH: 0.101, eyeY: 0.6, cx: 0.5 }, { faceH: 0.104, eyeY: 0.61, cx: 0.51 }], 'b.mp4': [{ faceH: 0.097, eyeY: 0.6, cx: 0.5 }, { faceH: 0.099, eyeY: 0.59, cx: 0.49 }, { faceH: 0.098, eyeY: 0.6, cx: 0.5 }] };
+  const lines = [], run = (segs, faces = seen) => { RC.frameSubject({ segs, build: dir, python: 'x', log: l => lines.push(l), measure: (py, f) => faces[path.basename(f)] }); return segs; };
+  const segs = run(mk()), crop = s => [s.zoom, s.punchX, s.punchY, s.reframed, s.framed, s.punchRoom].join();
+  assert.ok(segs[0].zoom > 1.4 && Array.isArray(segs[0].head) && segs[0].reframed && segs[0].framed, JSON.stringify(segs[0]));
+  assert.strictEqual(new Set(segs.map(crop)).size, 1, 'the same zoom and centre on every cut');
+  assert.strictEqual(lines.length, 1); assert.ok(!/--|npm /.test(lines[0]), 'the log line has no command: ' + lines[0]);
+  // the middle face on the other side of the line: the whole edit stays as filmed
+  const far = run(mk(), { 'a.mp4': seen['a.mp4'], 'b.mp4': [{ faceH: 0.12, eyeY: 0.5, cx: 0.5 }, { faceH: 0.12, eyeY: 0.5, cx: 0.5 }, { faceH: 0.12, eyeY: 0.5, cx: 0.5 }] });
+  assert.deepStrictEqual(far, mk());
+});
+t('no reference: the zoom punch stays on a framed take where the source has room, and the head box follows the framing', () => {
+  const face = { faceH: 0.075, eyeY: 0.45, cx: 0.5 };
+  assert.strictEqual(RF.subjectCrop(face, 3).punchRoom, true); assert.strictEqual(RF.subjectCrop(face, 2.1).punchRoom, false, 'no room past what the source holds');
+  const asm = fs.readFileSync(path.join(KIT, 'assemble.cjs'), 'utf8').match(/^const zoomOf = .*$/m)[0];
+  const zoomOf = new Function('PZ', asm + ';return zoomOf')(0.1);
+  near(zoomOf({ zoom: 2, punchRoom: true }, 1), 2.2, 1e-9); assert.strictEqual(zoomOf({ zoom: 2, punchRoom: true }, 2), 2);
+  assert.strictEqual(zoomOf({ zoom: 2, punchRoom: false }, 1), 2); assert.strictEqual(zoomOf({ zoom: 1.8, reframed: true }, 1), 1.8, 'a reference framing is never punched');
+  near(zoomOf({}, 1), 1.1, 1e-9); assert.strictEqual(zoomOf({}, 0), 1);
+  // beat sync does not delay that punch: it would open on the raw framing
+  const B = require('../kit/beats.cjs'), cut = { punch: true, segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 2, out: 4, zoom: 2, reframed: true, framed: true, punchRoom: true }] };
+  const r = B.applySync(cut, { flips: [] }, { beats: [0.5, 2.06], downbeats: [], tempo_bpm: 120 }); assert.strictEqual((r.cut || r).segs[1].punchDelay, undefined);
+  // a head measured small and low on the take as filmed, as it sits in the framed picture
+  const hw = { head_w: 0.1, head_cx: 0.5, head_cy: 0.6, head_top: 0.55 }, on = RF.headOn(hw, { framed: true, zoom: 2, punchX: 0.5, punchY: 0.8 });
+  near(on.head_w, 0.2, 1e-9); near(on.head_cx, 0.5, 1e-9); near(on.head_cy, 0.4, 1e-9); near(on.head_top, 0.3, 1e-9);
+  assert.strictEqual(RF.headOn(hw, { zoom: 1.8, reframed: true }), hw, 'a reference framing is left as it was'); assert.strictEqual(RF.headOn(null, { framed: true, zoom: 2 }), null);
+  assert.strictEqual((fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8').match(/RF\.headOn\(JSON\.parse\(execFileSync\(fxPy, \[path\.join\(KIT, 'teardown\.py'\), 'headwidth'/g) || []).length, 2, 'both head measures in reel.cjs go through the framing');
+});
 t('beat sync: a reframed shot\'s zoom is its framing, never a punch to delay (it would open on the raw framing and snap in)', () => {
   const B = require('../kit/beats.cjs'), grid = { beats: [0.5, 2.06, 4.05], downbeats: [], tempo_bpm: 120 };
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 2, out: 4, zoom: 1.8, reframed: true, punchDelay: 0.06 }, { file: 'a.mp4', in: 4, out: 6, zoom: 1.2 }] };

@@ -8,6 +8,10 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
 - **A refused Draft says why.** The reason stays on Review (and on B-roll) until you add what is missing or draft again. Error messages stay up 9 seconds, and name real places: the repo link is on Start, under **A GitHub repo**.
 - **Tests.** `tests/studio-repo-link.test.mjs` (in `npm run check`), `tests/studio-repo-link.e2e.mjs` (in `npm run smoke`).
+- **New video tab.** Clicked (or Enter or Space) while you are on your video, it opens the same New video popover as the **+**.
+- **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
+- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. Decided once for the whole edit, so every cut has the same framing, and the zoom punch on the cuts stays where the source has room. A reference or saved look still sets its own framing.
+- **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
 - **Words read as soon as footage lands.** A take is read in the background when it arrives, then our suggested clips are found, so the reel uses them by default. A Draft pressed early waits for them instead of using the whole take. Not for footage marked as already trimmed. If the read fails the draft uses the whole take and Review says so. A read never blocks New video or switching videos, and picks up after a restart.
 - **No speech dropped from a transcript.** When the words cover much less than the speech we heard, we listen again without skipping quiet parts and keep the fuller result. References and drafts from clips are read the same way, and transcripts made by 1.32.0 are read again.
 
