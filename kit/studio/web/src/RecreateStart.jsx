@@ -13,7 +13,7 @@ import { READING, refName, LookChips, MODE_LABEL, lookLabel, UseRefLook } from '
 import { Library, useTemplates } from './Library.jsx';
 
 export const START_MODES = [
-  ['own', MODE_LABEL.off, 'Just my footage', 'film'],
+  ['own', MODE_LABEL.off, 'Your take, no reference', 'film'],
   ['recreate', MODE_LABEL.recreate, 'Same edit, your take', 'dup'],
   ['look', MODE_LABEL.look, 'Same style, your script', 'spark'],
   ['influence', MODE_LABEL.influence, 'Only the parts you switch on', 'sliders'],
@@ -53,7 +53,7 @@ export function StartMode({ V, s, apply, patch, go, looks }) {
   const addLink = async e => {
     e.preventDefault(); const u = url.trim(); if (!u) { toast('Paste a link first'); return; }
     setBusy(true);
-    try { const j = await api('/api/reference/url', { urls: u.split(/\s+/) }); apply(j); setUrl(''); const bad = j.added.find(x => x.status === 'failed'); if (bad) toast(bad.error, false, bad.fix); } catch {} finally { setBusy(false); }
+    try { const j = await api('/api/reference/url', { urls: u.split(/\s+/) }); apply(j); setUrl(''); const bad = j.added.find(x => x.status === 'failed'); if (bad) { toast(bad.error, false, bad.fix); setLocal(choice); } } catch {} finally { setBusy(false); }
   };
   const addFile = async files => { if (!files.length) return; await upload('reference', files.slice(0, 1), s, apply); breakDown(); };
 

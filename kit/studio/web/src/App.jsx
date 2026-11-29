@@ -81,9 +81,12 @@ export function App() {
   const [glass, setGlassState] = useState(document.documentElement.dataset.glass !== 'off');
   const [chatOpen, setChatOpenState] = useState(/chat/.test(location.hash));
   // the chat can be put away at any width (Close in its header) and comes back from the chat button in the top bar;
-  // on a wide screen that is remembered, so a reload keeps it away
-  const [chatAway, setChatAway] = useState(() => !/chat/.test(location.hash) && localStorage.getItem('studio.chat') === 'away');
-  const setChatOpen = useCallback(on => { setChatOpenState(on); if (on) { setChatAway(false); localStorage.setItem('studio.chat', 'open'); } }, []);
+  // on a wide screen that is remembered. A first visit, or a visit with no saved "open" preference, starts with
+  // the chat away so the editor is the page, not an empty chat column. A #chat link, or a saved "open", opens it.
+  const [chatAway, setChatAway] = useState(() => !/chat/.test(location.hash) && localStorage.getItem('studio.chat') !== 'open');
+  const [chatUnread, setChatUnread] = useState(false);
+  const seenChatN = useRef(null);
+  const setChatOpen = useCallback(on => { setChatOpenState(on); if (on) { setChatAway(false); localStorage.setItem('studio.chat', 'open'); setChatUnread(false); } }, []);
   const closeChat = useCallback(() => { setChatOpenState(false); if (matchMedia('(min-width: 901px)').matches) { setChatAway(true); localStorage.setItem('studio.chat', 'away'); } }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(/keys/.test(location.hash));
@@ -183,6 +186,20 @@ export function App() {
     const st = V.state, tk = V.task;
     if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasWords: st.footage.some(f => ((st.tx || {})[f] || {}).status === 'ready'), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), stale: !!(V.edit && V.edit.stale), running: !!(tk && tk.status === 'running') })) run.draft(apply, true); // auto: a video switch drops it instead of waiting
   }, [step, area, build, !!V, !!V && V.state.footage.some(f => ((V.state.tx || {})[f] || {}).status === 'ready')]);
+  // while the chat is away (or the phone sheet is closed), a new agent or action line marks the chat button
+  useEffect(() => {
+    if (!V) return;
+    const chat = V.state.chat || [], n = chat.length;
+    if (seenChatN.current === null) { seenChatN.current = n; return; }
+    if (n < seenChatN.current) { seenChatN.current = n; setChatUnread(false); return; }
+    const visible = chatOpen || (!chatAway && matchMedia('(min-width: 901px)').matches);
+    if (visible) { seenChatN.current = n; setChatUnread(false); return; }
+    if (n > seenChatN.current) {
+      const newest = chat.slice(seenChatN.current);
+      if (newest.some(m => m.role === 'assistant' || m.kind === 'action')) setChatUnread(true);
+      seenChatN.current = n;
+    }
+  }, [V, V && (V.state.chat || []).length, chatOpen, chatAway]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;
 
@@ -226,7 +243,7 @@ export function App() {
           <button type="button" className="connect-btn vault-btn" id="open-vault" aria-label="Vault" aria-haspopup="dialog" onClick={openVault} title="Everything you can show, in one place"><Icon n="grid" /><span className="cb-l">Vault</span></button>
           <span id="taskpill" role="status" aria-live="polite" className={t ? '' : 'idle'}>{t ? <Badge label={pill} variant={running ? 'cyan' : t.status === 'failed' ? 'error' : 'neutral'} /> : <span className="sr">{pill}</span>}</span>
           <button type="button" className="icon-btn theme-btn" id="theme" data-mode={theme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon n="moon" className="tm-moon" /><Icon n="sun" className="tm-sun" /></button>
-          <button className={'icon-btn fab' + (chatAway ? ' away' : '')} id="chat-open" type="button" aria-controls="chat" aria-expanded={String(chatOpen || (!chatAway && matchMedia('(min-width: 901px)').matches))} title="Open chat" aria-label="Open chat" onClick={() => setChatOpen(true)}><Icon n="chat" /><span className={'dot ' + agentState} id="fab-dot" aria-hidden="true" /></button>
+          <button className={'icon-btn fab' + (chatAway ? ' away' : '')} id="chat-open" type="button" aria-controls="chat" aria-expanded={String(chatOpen || (!chatAway && matchMedia('(min-width: 901px)').matches))} title={chatUnread ? 'Open chat, new message' : 'Open chat'} aria-label={chatUnread ? 'Open chat, new message' : 'Open chat'} onClick={() => setChatOpen(true)}><Icon n="chat" /><span className={'dot ' + (chatUnread ? 'unread' : agentState)} id="fab-dot" aria-hidden="true" /></button>
           <IconBtn id="open-settings" n="sliders" label="Settings" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)} />
           <MoreMenu id="more-open" label="More" items={[
             { id: 'more-open-video', label: 'Past videos', icon: 'film', onClick: () => setVideoMode('open') },
@@ -272,7 +289,7 @@ export function App() {
             <span style={{ visibility: i ? 'visible' : 'hidden' }}><Button id="prev" variant="ghost" label="Back" icon={<Icon n="left" />} onClick={() => go(STEPS[Math.max(0, i - 1)], true)} /></span>
             <PicksTray step={step} s={s} patch={patch} cat={CAT} added={(V.look && V.look.added) || []} openLayer={pickTab} />
             <AskAgent step={post ? 'post' : step} apply={apply} openChat={openChat} />
-            {i < STEPS.length - 1 ? <Button id="next" variant={step === 'review' && !drafted ? 'secondary' : 'primary'} label={stepName(STEPS[i + 1])} endContent={<Icon n="right" />} onClick={() => go(STEPS[i + 1], true)} /> : <span className="nextpad" />}
+            {i < STEPS.length - 1 ? <Button id="next" variant={step === 'review' && !drafted ? 'secondary' : 'primary'} label={stepShort(STEPS[i + 1])} aria-label={'Next, ' + stepName(STEPS[i + 1])} endContent={<Icon n="right" />} onClick={() => go(STEPS[i + 1], true)} /> : <span className="nextpad" />}
           </footer>
           </>}
         </main>

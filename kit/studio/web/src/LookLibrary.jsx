@@ -103,7 +103,7 @@ export function LookLibrary({ looks, onChange, apply, go }) {
     <button type="button" className="btn sm outline" id="look-lib-retry" onClick={() => L.reload()}>Try again</button></div>;
   if (!L.list) return <p className="fine" role="status">Loading your looks</p>;
   return <section className="look-lib" id="look-library" aria-labelledby="look-lib-h">
-    <header className="sh"><h2 id="look-lib-h">Look library</h2>
+    <header className="sh-sec"><h3 id="look-lib-h">Look library</h3>
       <p className="sub">Looks you saved from teardowns, including mixes. Play a sample to see the parts in action, then use one in your video.</p></header>
     {L.list.length ? <ul className="look-grid" aria-labelledby="look-lib-h">{L.list.map(x => <Card key={x.name} x={x} act={act} busy={busy} />)}</ul>
       : <p className="fine" id="look-lib-empty">None yet. Break down a video above and save it as a look, or combine parts from more than one.</p>}
@@ -127,7 +127,7 @@ export function CombineLooks({ s, looks }) {
   const [err, setErr] = useState('');
   if (sources.length < 2) {
     return <section className="look-mix glass-card" id="look-mix">
-      <header className="sh"><h2 id="look-mix-h">Combine a look</h2>
+      <header className="sh-sec"><h3 id="look-mix-h">Combine a look</h3>
         <p className="sub">Break down at least two videos, or save one look and break down another, then pick captions from one and the grade from another.</p></header>
     </section>;
   }
@@ -147,7 +147,7 @@ export function CombineLooks({ s, looks }) {
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return <section className="look-mix glass-card" id="look-mix" aria-labelledby="look-mix-h">
-    <header className="sh"><h2 id="look-mix-h">Combine a look</h2>
+    <header className="sh-sec"><h3 id="look-mix-h">Combine a look</h3>
       <p className="sub">Take each part from the video or look you want, then save it as a new look.</p></header>
     <form id="look-mix-form" onSubmit={save}>
       <div className="look-mix-parts" role="group" aria-label="Parts of the look">

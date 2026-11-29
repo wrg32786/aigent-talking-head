@@ -11,8 +11,8 @@ import { refTitle } from '../../teardown-layers.mjs';
 export const REF_LABEL = 'From reference', MADE_LABEL = 'Made for you';
 export const READING = ['queued', 'downloading', 'tearing'];
 // one set of words everywhere a reference is used (Start, Teardowns, Picture): Recreate it, Copy the look, Borrow a few
-// parts, Off. The saved values stay recreate, look, influence and off (reference.mode)
-export const MODE_LABEL = { recreate: 'Recreate it', look: 'Copy the look', influence: 'Borrow a few parts', off: 'Off' };
+// parts, Just my footage. The saved values stay recreate, look, influence and off (reference.mode)
+export const MODE_LABEL = { recreate: 'Recreate it', look: 'Copy the look', influence: 'Borrow a few parts', off: 'Just my footage' };
 export const REF_MODES = Object.entries(MODE_LABEL);
 // a saved look by the name you typed (the list is view.styleLooks)
 export const lookLabel = (list, name) => ((list || []).find(x => x.name === name) || {}).label || String(name || '').replace(/-/g, ' ');
@@ -51,7 +51,7 @@ export function LookChips({ summary, id }) {
   return <ul className="ref-plan look-chips" id={id} aria-label="What this look sets">{bits.map(([k, l, v]) => <li key={k} className="rp-chip" data-part={k}><span className="rp-k">{l}</span>{v}</li>)}</ul>;
 }
 
-// How the reference is used: Recreate it, Copy the look, Borrow a few parts or Off, with one line for the mode you are in
+// How the reference is used: Recreate it, Copy the look, Borrow a few parts or Just my footage, with one line for the mode you are in
 export function RefMode({ id, mode, patch }) {
   const box = useRef(null), refocus = useRef(false);
   // the card moves when the mode changes (above the Looks in Recreate), so put the focus back on the mode you chose
@@ -68,10 +68,10 @@ export function RefMode({ id, mode, patch }) {
     <p className="fine ref-mode-hint" id={id + '-hint'}>{REF_HINT[mode] || ''}</p>
   </div>;
 }
-// A breakdown that is kept but not used (Off): the one button that puts its look on the open video
+// A breakdown that is kept but not used (Just my footage): the one button that puts its look on the open video
 export function UseRefLook({ s, patch, id = 'ref-use-look' }) {
   const r = s.reference || {}; if (!r.extracted || r.mode !== 'off') return null;
-  return <Button id={id} size="sm" variant="primary" label="Use this look in my video" onClick={() => patch({ reference: { mode: 'look' } }).then(() => toast('Your video now copies this look. Off takes it back out.', true)).catch(() => {})} />;
+  return <Button id={id} size="sm" variant="primary" label="Use this look in my video" onClick={() => patch({ reference: { mode: 'look' } }).then(() => toast('Your video now copies this look. Just my footage takes it back out.', true)).catch(() => {})} />;
 }
 
 // What Recreate takes besides the Look (shots, framing, cutaways, sounds, no music), one small chip each, and what
@@ -114,7 +114,7 @@ export function RefNotice({ s, patch, id = 'ref-notice' }) {
     <Button id={id + '-back'} size="sm" variant="secondary" label="Back to my look" onClick={back} /></div>;
 }
 
-// The reference wins by default, so this shows only when an earlier look is in use over it: the reference is Off
+// The reference wins by default, so this shows only when an earlier look is in use over it: the reference is on Just my footage
 // (Back to my look) or on Influence (the server's savedLook, kit/studio/reference.mjs savedLookOf). One line, one
 // button that sets the board from the reference alone; Undo is on the change note.
 export function SavedLookNote({ V, apply, id = 'saved-look' }) {

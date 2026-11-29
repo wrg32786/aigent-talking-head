@@ -280,7 +280,7 @@ function refWait(s) {
   const r = s.reference || {}; if (!['recreate', 'look'].includes(r.mode) || (r.mode === 'look' ? SLK.refDir(s, ROOT) : C.recreateRecipe(s, ROOT))) return null;
   const it = (r.queue || []).find(x => !x.alone && C.REF_READING.includes(x.status));
   const what = it ? (it.status === 'tearing' ? 'being broken down' : 'downloading') : r.status === 'running' ? 'being broken down' : null;
-  return what ? `The reference is still ${what}. ${r.mode === 'look' ? 'Copy the look' : 'Recreate'} needs it: draft again when it is ready, or set the reference to Off to draft without it.` : null;
+  return what ? `The reference is still ${what}. ${r.mode === 'look' ? 'Copy the look' : 'Recreate'} needs it: draft again when it is ready, or choose Just my footage to draft without it.` : null;
 }
 // repo or tool feature mode on the draft too (kit/repo-broll.mjs), after the reel has written cut.json, so Review's
 // draft already holds the split and full screen spots; the render applies it again on the cut as it is then
@@ -970,13 +970,13 @@ function useItem(st, it) {
   C.setReferenceLook(st); // Recreate or Influence: the Look is set from it now, so nobody has to pick it again
 }
 // A teardown started on the Teardowns tab ({ alone: true }) must not change the open video. When it is ready and the
-// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Off (set directly,
+// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Just my footage (set directly,
 // so the Undo stays) and the item says so in one line. With a reference in use it just waits in the list.
 function showAlone(st, x) {
   const r = st.reference; if (r.mode === 'off') return true;
   const waiting = (r.queue || []).some(q => q.id !== x.id && !q.alone && ['queued', 'downloading', 'tearing'].includes(q.status)) || ['running', 'uploaded'].includes(r.status);
   if (r.extracted || waiting) return false;
-  r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Off. Pick Use this reference to use it.'; return true;
+  r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Just my footage. Pick Use this reference to use it.'; return true;
 }
 // one way into the queue: the next id, the newest 30 kept
 function enqueue(st, item) { const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
