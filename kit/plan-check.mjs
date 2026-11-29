@@ -150,7 +150,7 @@ export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   if (caps && tOn === true) row('titles', 'Titles: on', titles.length > 0, titles.length ? `${titles.length} title${titles.length > 1 ? 's' : ''}.` : 'Titles are on but none were made: say a short line that can be one, or add one on Words.', {});
   // repo mode
   const c = plan.content || {}, rep = (cut.inserts || []).filter(x => x.repo);
-  if (c.repoFeature) row('repo', 'Repo feature', rep.length > 0, !(c.repos || []).length ? 'Add a repo link on the Content step.' : rep.length ? `${rep.length} repo card shots.` : 'No repo shots yet: check the links, or try again online.', { time: rep.length ? r2(+rep[0].at + 0.3) : null });
+  if (c.repoFeature) row('repo', 'Repo feature', rep.length > 0, !(c.repos || []).length ? 'Add a repo link on Start, under "A GitHub repo".' : rep.length ? `${rep.length} repo card shots.` : 'No repo shots yet: check the links, or try again online.', { time: rep.length ? r2(+rep[0].at + 0.3) : null });
   if (c.repoFeature && (cut.inserts || []).length) { const br = RB.repoRuleBreaks(cut.inserts); row('repo-rule', 'Repo shots stay in their card', !br.length, br.length ? `At ${(+br[0].at).toFixed(1)} s: ${br[0].why}. Make the draft again so the repo stays in its card.` : 'No full screen b-roll and no README or page text.', { time: br.length ? r2(+br[0].at + 0.3) : null }); }
   else if (rep.length) row('repo', 'Repo feature: off', false, 'Repo shots from an earlier plan are still in the cut.', { time: r2(+rep[0].at + 0.3), fix: { kind: 'repo-off' } });
   // a call to action to show the CTA card on
