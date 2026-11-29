@@ -5,6 +5,8 @@ import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { resolveFonts } from './fonts.mjs';
+import { createRequire } from 'module';
+const SPL = createRequire(import.meta.url)('./split.cjs');
 
 const KIT = dirname(fileURLToPath(import.meta.url));
 
@@ -21,3 +23,11 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
   const defaults = Object.fromEntries(GJ.graphics.map(g => [g.mode, g.defaults || {}])), panelModes = GJ.graphics.filter(g => g.mode >= 11).map(g => g.mode);
   return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
 }
+
+// lockover.js: font lockup overrides from cut.json, and where b-roll sits, so captions and titles keep off it and off
+// your face (kit/render.mjs writes it; Studio's step samples serve it live)
+export const lockoverDoc = C => ({ lockup: C.lockup || null, hero: C.hero || null, titleLayer: C.titleLayer || null,
+      // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
+      cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
+      // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face
+      ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => ({ at: +s.at, dur: +s.dur, y: s.y || SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }).capY, tint: s.tint, split: s.place, light: SPL.lightBg(s), ...(s.card || s.repo ? { card: true } : {}) }))] });

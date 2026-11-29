@@ -5,6 +5,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { aigentTheme } from './theme.js';
 import { api, quiet, toast, onToast, onOffline, setOffline, isOffline, STEPS, stepName, stepShort, stepOf, viewOf, menuStep, layerOf, STEP_LAYERS, LAYER_STEP, pickState, Icon, IconBtn, cap1 } from './lib.jsx';
 import { isOldStart, checked, wantsDraft } from './steps.js';
+import { StepSample } from './StepSample.jsx';
 import { YourEdit } from './Edit.jsx';
 import { BRoll } from './BRoll.jsx';
 import { Keys } from './Keys.jsx';
@@ -180,8 +181,8 @@ export function App() {
   const cameFrom = useRef(step);
   useEffect(() => { const from = cameFrom.current; cameFrom.current = step; if (!V || area !== 'new' || build) return;
     const st = V.state, tk = V.task;
-    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) run.draft(apply);
-  }, [step, area, build, !!V]);
+    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasWords: st.footage.some(f => ((st.tx || {})[f] || {}).status === 'ready'), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), stale: !!(V.edit && V.edit.stale), running: !!(tk && tk.status === 'running') })) run.draft(apply, true); // auto: a video switch drops it instead of waiting
+  }, [step, area, build, !!V, !!V && V.state.footage.some(f => ((V.state.tx || {})[f] || {}).status === 'ready')]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;
 
@@ -249,6 +250,7 @@ export function App() {
           {building && <Builder key={'b' + (s.videoSeq || 0)} {...ctx} page={build} setPage={setBuild} />}
           {onNew && <>
           {!post && step !== 'start' && <YourEdit V={V} s={s} go={go} step={step} />}
+          {step !== 'review' && step !== 'render' && <StepSample step={step} s={s} />}
           {step === 'render' && <ViewSwitch id="render-switch" label="Render" value={outView} set={v => { setOutView(v); history.replaceState(null, '', '#step=' + (v === 'post' ? 'post' : 'render')); }} views={[['main', 'Render', 'render-sub-main'], ['post', 'Post', 'render-sub-post']]} />}
           {/* a new or opened video remounts the steps, so no step keeps the last board's local picks */}
           <Fragment key={'v' + (s.videoSeq || 0)}>
