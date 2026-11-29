@@ -86,8 +86,21 @@ export function finish(id, { seconds } = {}, save) {
 }
 // keep (back into the footage) or discard (out of the footage, files deleted)
 export function act(s, id, action) {
-  const x = (s.takes || []).find(y => y.id === id);
+  let x = (s.takes || []).find(y => y.id === id);
   if (!x) throw Object.assign(new Error(`no take ${id}`), { code: 404 });
+  // Keep take N: this take is the video's footage, and the other takes filmed here leave it (their files stay, and
+  // clips you uploaded stay). One footage change, so the edit resets once
+  if (action === 'only') {
+    if (x.status !== 'ready' || !x.file) throw Object.assign(new Error('wait until the take is saved'), { code: 409 });
+    if (x.held) { R.use(s, x.file); x = s.takes.at(-1); }
+    const others = s.takes.filter(y => y !== x).map(y => { y.kept = false; return y.file; }).filter(Boolean); // a take still saving has no file yet: unkept, it stays out when it lands
+    const had = C.hasEdit(s), stamp = C.draftStamp(s), was = s.footage.join('|'), adding = !s.footage.includes(x.file);
+    x.kept = true;
+    s.footage = [...s.footage.filter(f => !others.includes(f)), ...(adding ? [x.file] : [])];
+    if (adding) s.clips = null;
+    if (s.footage.join('|') !== was) C.onFootageListChanged(s, { added: adding, hadEdit: had, stamp });
+    return;
+  }
   if (action === 'keep') { if (x.held) { if (x.status !== 'ready') throw Object.assign(new Error('wait until the take is saved'), { code: 409 }); R.use(s, x.file); return; } x.kept = true; if (x.status === 'ready' && x.file) C.addFootage(s, x.file); return; }
   if (action === 'unkeep') { x.kept = false; const n = (s.footage || []).length, stamp = C.draftStamp(s); s.footage = s.footage.filter(f => f !== x.file); if (s.footage.length !== n) C.onFootageListChanged(s, { stamp }); return; }
   if (action === 'discard') {
@@ -98,7 +111,7 @@ export function act(s, id, action) {
     for (const f of [x.file, x.file && R.sideOf(x.file), x.thumb, x.status === 'failed' ? x.raw : null]) if (f) rmSync(join(ROOT, f), { force: true });
     s.takes = s.takes.filter(y => y.id !== id); return;
   }
-  throw Object.assign(new Error('action: keep, unkeep or discard'), { code: 400 });
+  throw Object.assign(new Error('action: keep, only, unkeep or discard'), { code: 400 });
 }
 // stop a take without saving (the page was closed or the recorder failed)
 export function abort(s, id) {

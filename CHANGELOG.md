@@ -12,6 +12,10 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
 - **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. Decided once for the whole edit, so every cut has the same framing, and the zoom punch on the cuts stays where the source has room. A reference or saved look still sets its own framing.
 - **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
+- **Keep take N works.** In the recorder it keeps that take as your footage, takes the other takes out, and goes back to Start. **Retake** replaces the take in your footage, and asks first for a take filmed earlier. New **Back to my video** button.
+- **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
+- **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
+- **Keep my look off means off.** Clicking the words "Keep my look" now flips the switch (only the pill did), and the chat says the new video has a clean look.
 - **Words read as soon as footage lands.** A take is read in the background when it arrives, then our suggested clips are found, so the reel uses them by default. A Draft pressed early waits for them instead of using the whole take. Not for footage marked as already trimmed. If the read fails the draft uses the whole take and Review says so. A read never blocks New video or switching videos, and picks up after a restart.
 - **No speech dropped from a transcript.** When the words cover much less than the speech we heard, we listen again without skipping quiet parts and keep the fuller result. References and drafts from clips are read the same way, and transcripts made by 1.32.0 are read again.
 
