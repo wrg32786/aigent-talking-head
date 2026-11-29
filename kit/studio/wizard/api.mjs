@@ -28,14 +28,17 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const lastPace = s => VP.lastPace(s);
 // repo links you saved stay when a template or starter is applied (its own plan has none)
 const reposOf = s => (s.videoPlan && s.videoPlan.content && s.videoPlan.content.repos) || [];
-const keepRepos = (plan, s) => { if (!plan.content.repos.length) plan.content.repos = reposOf(s).slice(0, 3); return plan; };
+// and repo mode stays on: a template never flips Start back to "Me talking"
+const keepRepos = (plan, s) => { if (!plan.content.repos.length) plan.content.repos = reposOf(s); if (s.videoPlan && s.videoPlan.content && s.videoPlan.content.repoFeature) plan.content.repoFeature = true; return plan; };
+// a reference (Influence, Recreate or Copy the look, broken down or still being read) is on
+const refOn = s => { const ref = s.reference || {}; return !!(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file)); };
 // Start's "A GitHub repo" brings the Repo feature starter with it, unless you picked a look in this video (s.lookPicked,
-// core.mjs applyPatch; a look carried over by Keep my look is not a pick) or a reference is on. "Me talking" puts
-// back the look that was there (s.lookBack)
+// core.mjs applyPatch; a look carried over by Keep my look is not a pick), a template is chosen (s.startTemplate) or a
+// reference is on. "Me talking" (or the builder's Content toggle, off) puts back the look that was there (s.lookBack),
+// unless the look was edited since: any look edit drops s.lookBack, so no edit is ever thrown away
 export const REPO_STARTER = 'repo-feature-breakout';
 export function startAbout(C, s, cat, on) {
-  const ref = s.reference || {};
-  if (on && !s.lookPicked && !s.lookBack && !(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file))) {
+  if (on && !s.lookPicked && !s.startTemplate && !s.lookBack && !refOn(s)) {
     let plan; try { plan = keepRepos(TPL.planFor(REPO_STARTER, cat), s); } catch { return; }
     const back = {}; for (const k of C.LOOK_KEYS) if (s[k] !== undefined) back[k] = JSON.parse(JSON.stringify(s[k]));
     if (C.applyPatch(s, { videoPlan: plan, from: 'ui' }).errs.length) return;
@@ -71,7 +74,7 @@ export function mount({ C, json, readBody, view, pushState }) {
         if (tm[1] === 'use') {
           // a reference (Influence, Recreate or Copy the look, broken down or still being read) would win over the template,
           // so it steps aside first, with its own clean-up, and the template goes on after (picking it again brings it back)
-          const s = C.load(), plan = keepRepos(TPL.planFor(b.name, cat, { edit: b.edit === true }), s), ref = s.reference || {}, aside = !!(ref.mode && ref.mode !== 'off' && (ref.extracted || ref.url || ref.file));
+          const s = C.load(), plan = keepRepos(TPL.planFor(b.name, cat, { edit: b.edit === true }), s), aside = refOn(s);
           if (aside) { const off = C.applyPatch(s, { reference: { mode: 'off' }, from: 'ui' }); if (off.errs.length) { json(res, 400, { error: off.errs.join(' '), errs: off.errs }); return true; } }
           const r = C.applyPatch(s, { videoPlan: plan, from: 'ui' }); if (aside) r.log.unshift('the reference steps aside so the template is used');
           if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
@@ -131,7 +134,7 @@ export function mount({ C, json, readBody, view, pushState }) {
         if (!v.ok) { json(res, 400, { error: v.errs.join(' '), errs: v.errs }); return true; }
         const r = C.applyPatch(s, { ...VP.diffPatch(prev, next, cat), from: 'ui' });
         if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
-        s.videoPlan = VP.normalize(next); C.save(s); pushState();
+        s.videoPlan = VP.normalize(next); delete s.lookBack; C.save(s); pushState();
         json(res, 200, { ...view(s), ...planView(s, cat), log: r.log }); return true;
       }
       const part = b && !('plan' in b) && VP.PARTS.find(k => k in b);
@@ -139,12 +142,15 @@ export function mount({ C, json, readBody, view, pushState }) {
         const val = b[part], okShape = part === 'presenter' ? Array.isArray(val) : part === 'notes' ? typeof val === 'string' : val && typeof val === 'object' && !Array.isArray(val);
         if (!okShape) { json(res, 400, { error: part === 'presenter' ? 'presenter: a list of { id, when }.' : part === 'notes' ? 'notes: plain text.' : `${part}: an object.` }); return true; }
         const s = C.load(), cat = C.catalog();
-        if (part === 'content' && b.start === true && typeof val.repoFeature === 'boolean') startAbout(C, s, cat, val.repoFeature);
+        // on: only from Start (the builder's toggle changes no look); off: from either, so the two stay in step
+        if (part === 'content' && typeof val.repoFeature === 'boolean' && (b.start === true || !val.repoFeature)) startAbout(C, s, cat, val.repoFeature);
+        // the link or the mode alone is no look edit: s.lookBack stays. Anything else (notes and timings too) drops it
+        const back = part === 'content' && Object.keys(val).every(k => k === 'repoFeature' || k === 'repos') ? s.lookBack : null;
         const prev = planOf(s, cat), next = VP.withPart(prev, part, val), v = VP.validate(next, cat);
         if (!v.ok) { json(res, 400, { error: v.errs.join(' '), errs: v.errs }); return true; }
         const r = C.applyPatch(s, { ...VP.diffPatch(prev, next, cat), from: 'ui' });
         if (r.errs.length) { json(res, 400, { error: r.errs.join(' '), errs: r.errs }); return true; }
-        s.videoPlan = VP.normalize(next); C.save(s); pushState();
+        s.videoPlan = VP.normalize(next); if (back) s.lookBack = back; else delete s.lookBack; C.save(s); pushState();
         json(res, 200, { ...view(s), ...planView(s, cat), log: r.log }); return true;
       }
       if (!b || !('plan' in b)) { json(res, 400, { error: 'Send { plan }, { pace }, { words }, { transitions }, { presenter }, { graphics }, { filters }, { music }, { notes }, or { plan: null } to clear it.' }); return true; }

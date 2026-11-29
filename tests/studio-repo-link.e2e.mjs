@@ -53,7 +53,8 @@ try {
     await pg.click('#draft'); await pg.waitForSelector('#draft-error');
     const said = await pg.textContent('#draft-error');
     assert.match(said, /Add a repo link on Start, under "A GitHub repo"/); assert.ok(!/Content step/.test(said));
-    await pg.waitForTimeout(10000); // longer than any toast
+    assert.ok(!(await pg.isVisible('#toast')), 'one line, no second copy in a toast');
+    await pg.waitForTimeout(5000); // longer than a plain toast
     assert.ok(await pg.isVisible('#draft-error'), 'still on screen');
     await pg.goto(url + '/#step=broll'); await pg.waitForSelector('#broll-draft-error');
     assert.match(await pg.textContent('#broll-draft-error'), /Add a repo link on Start/);
@@ -65,6 +66,9 @@ try {
     await pg.waitForFunction(() => !document.getElementById('build-repo-need'));
     for (let i = 0; i < 40 && !(await repos()).length; i++) await pg.waitForTimeout(100);
     assert.deepStrictEqual(await repos(), [REPO]);
+    await pg.goto(url + '/#step=review'); await pg.waitForSelector('#draft');
+    assert.ok(!(await pg.$('#draft-error')), 'the refusal line goes once the link is in');
+    await pg.goto(url + '/#step=start'); await pg.waitForSelector('#build-repo-0');
     await api('/api/templates/use', { name: 'repo-feature-breakout' });
     assert.deepStrictEqual(await repos(), [REPO]);
     assert.strictEqual(await pg.inputValue('#build-repo-0'), REPO);
