@@ -98,7 +98,7 @@ try {
     for (const th of ['dark', 'light']) { await theme(pg, th, '#step=reference'); await pg.waitForSelector('#ref-ran'); await pg.$eval('#ref-ran', e => e.scrollIntoView({ block: 'center' })); if (shots) { await pg.waitForTimeout(300); await (await pg.$('#ref-out')).screenshot({ path: join(shots, `recreate-ran-${th}.png`) }); } }
   });
   await t('the Breakdown is calm: the same mode control, parts switches in Influence, the rest behind Details', async () => {
-    assert.deepStrictEqual(await pg.$$eval('#ref-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate it', 'Copy the look', 'Borrow a few parts', 'Off']);
+    assert.deepStrictEqual(await pg.$$eval('#ref-mode [role="radio"]', x => x.map(e => e.textContent.trim())), ['Recreate it', 'Copy the look', 'Borrow a few parts', 'Just my footage']);
     assert.strictEqual(await pg.getAttribute('#ref-mode [data-mode="influence"]', 'aria-checked'), 'true');
     assert.match(await pg.textContent('#ref-mode-hint'), /Only the parts you switch on/);
     assert.ok(await pg.isVisible('#ref-out #ref-parts'), 'the part switches stay in view');
@@ -140,7 +140,7 @@ try {
     await api('/api/reference/clear', {}); await api('/api/state', { reference: { mode: 'influence' } }); await theme(pg, 'dark');
     await open(pg, '#step=start'); await pg.waitForSelector('#start-mode #mode-recreate');
     assert.match(await pg.textContent('#mode-recreate'), /Recreate it/); assert.strictEqual(await pg.$('#recreate-card'), null, 'one row until you ask');
-    assert.deepStrictEqual(await pg.$$eval('#start-mode [role="radio"]', x => x.map(e => [e.dataset.mode, e.getAttribute('aria-checked')])), [['own', 'true'], ['recreate', 'false'], ['look', 'false'], ['influence', 'false']], 'the same four choices as Teardowns and Picture, Off (just my footage) first');
+    assert.deepStrictEqual(await pg.$$eval('#start-mode [role="radio"]', x => x.map(e => [e.dataset.mode, e.getAttribute('aria-checked')])), [['own', 'true'], ['recreate', 'false'], ['look', 'false'], ['influence', 'false']], 'the same four choices as Teardowns and Picture, Just my footage first');
     assert.ok(await pg.$eval('#mode-recreate', e => e.getBoundingClientRect().height < 80), 'a quiet row, not a third big tile');
     await shot(pg, 'recreate-first-dark.png');
     await pg.click('#mode-recreate'); await pg.waitForSelector('#recreate-card[data-state="empty"][data-mode="recreate"] #recreate-link');

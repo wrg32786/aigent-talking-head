@@ -182,7 +182,7 @@ export function referencePicks(ex, kinds = null, cat = catalog()) {
 }
 
 // ---------- the Look a reference sets ----------
-// Choosing Recreate or Influence sets the Look for you, and Off (Back to my look) takes it back out.
+// Choosing Recreate or Influence sets the Look for you, and Just my footage (Back to my look) takes it back out.
 //   recreate: every layer the reference read: its Look when it is a built-in one, captions, titles, transitions,
 //             finishes, graphics, effects, the music bed, beat sync and pace.
 //   influence: the same picks as soft defaults, but your Look, music and pace stay yours.
@@ -328,7 +328,7 @@ export function syncRefLook(s) {
 }
 // ---------- whose look is in use, and the one switch ----------
 // The reference wins by default (above), so the page has one line for the times it does not: "Your saved look is in
-// use, not the reference's", with one button, Use the reference's look. An earlier look wins when the reference is Off
+// use, not the reference's", with one button, Use the reference's look. An earlier look wins when the reference is on Just my footage
 // (Back to my look, with a saved look, a Look or picks on the board) and in Influence (your Look and your own picks are
 // the base, the reference goes on top). In Recreate and Copy the look nothing earlier is left, so the line never shows;
 // what you picked after the reference is yours, listed in `yours` for the agent.
@@ -352,7 +352,7 @@ export function ownParts(s, cat = catalog()) {
   if (!plainPace(s.pace)) out.add('pace');
   return PART_KEYS.filter(k => out.has(k));
 }
-// the earlier look on the board: the Look, a saved style look (only with the reference Off: a reference in use wins
+// the earlier look on the board: the Look, a saved style look (only with the reference on Just my footage: a reference in use wins
 // over it) and every pick the reference did not set
 function earlierLook(s, cat) {
   const r = s.reference, off = r.mode === 'off', added = new Set(off ? [] : r.added || []), by = [];
@@ -368,7 +368,7 @@ export function savedLookOf(s, cat = catalog()) {
   const copies = copiesStyle(r), by = copies ? [] : earlierLook(s, cat);
   return { inUse: by.length > 0, by, text: by.length ? (r.mode === 'influence' ? SAVED_LOOK_BASE_TEXT : SAVED_LOOK_TEXT) : null, mode: r.mode, name: copies ? null : (r.mode === 'off' && s.styleLook) || s.pack || null, yours: copies ? ownParts(s, cat) : [] };
 }
-// the one button: the board is set from the reference alone. With the reference Off or on Influence it comes on in the
+// the one button: the board is set from the reference alone. With the reference on Just my footage or on Influence it comes on in the
 // mode you last copied it with (else Copy the look, so your own cut stays), and your earlier look is set aside; in
 // Recreate or Copy the look your own picks since go. Returns reference.auto, or null when no reference is broken down.
 export function useReferenceLook(s, cat = catalog()) {

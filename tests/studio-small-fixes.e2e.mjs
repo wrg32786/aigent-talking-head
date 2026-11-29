@@ -44,15 +44,35 @@ try {
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await open(pg, '#step=text');
 
-  await t('wide screen: the chat has a Close button; it puts the chat away and the page takes the room', async () => {
-    assert.ok(await pg.isVisible('#chat') && await pg.isVisible('#chat-close'), 'the chat and its Close button show at 1440 px');
+  await t('wide screen: the chat starts away; Open shows Close, and putting it away gives the page the room', async () => {
+    assert.ok(!(await pg.isVisible('#chat')) && await pg.isVisible('#chat-open'), 'with no saved preference the chat starts away');
+    const away = await mainW(pg);
+    await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
+    assert.ok(await pg.isVisible('#chat-close'), 'the chat and its Close button show at 1440 px');
     assert.ok(!(await pg.isVisible('#chat-open')), 'no chat button in the top bar while the chat is open');
-    const before = await mainW(pg); await shot(pg, 'r4-chat-open-dark.png');
+    const openW = await mainW(pg);
+    assert.ok(away > openW + 200, 'the page was wider while the chat was away');
+    await shot(pg, 'r4-chat-open-dark.png');
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
     assert.ok(await pg.isVisible('#chat-open'), 'the chat button shows in the top bar');
-    assert.ok(await mainW(pg) > before + 200, 'the page is wider');
+    assert.ok(await mainW(pg) > openW + 200, 'the page is wider');
     await pg.waitForFunction(() => document.activeElement && document.activeElement.id === 'chat-open', null, { timeout: 3000 }).catch(() => assert.fail('the keyboard should land on the button that brings the chat back'));
     await shot(pg, 'r4-chat-closed-dark.png');
+  });
+  await t('a new message while the chat is away marks the button, and opening it clears the mark', async () => {
+    assert.ok(await pg.isVisible('#chat-open') && !(await pg.isVisible('#chat')));
+    assert.ok(!(await pg.$eval('#fab-dot', e => e.classList.contains('unread'))), 'no mark before a new message');
+    const ok = await pg.evaluate(async () => {
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'make it calmer', offline: true }) });
+      return r.ok;
+    });
+    assert.ok(ok, 'an offline chat turn should land');
+    await pg.waitForSelector('#fab-dot.unread', { timeout: 8000 });
+    assert.strictEqual(await pg.getAttribute('#chat-open', 'aria-label'), 'Open chat, new message');
+    await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
+    await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
+    assert.ok(await pg.isVisible('#chat-open'));
+    assert.ok(!(await pg.$eval('#fab-dot', e => e.classList.contains('unread'))), 'opening the chat clears the mark');
   });
   await t('a reload keeps the chat away; the chat button brings it back, and that is kept too', async () => {
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])');
@@ -60,6 +80,9 @@ try {
     await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
     assert.ok(await pg.isVisible('#chat-close') && !(await pg.isVisible('#chat-open')));
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])'); assert.ok(await pg.isVisible('#chat'));
+    // a #chat link opens it with no saved preference; the saved "open" goes back for the tests below
+    await pg.evaluate(() => localStorage.removeItem('studio.chat')); await open(pg, '#chat'); assert.ok(await pg.isVisible('#chat'), 'a #chat link opens the chat');
+    await pg.evaluate(() => localStorage.setItem('studio.chat', 'open')); await open(pg, '#step=text'); assert.ok(await pg.isVisible('#chat'), 'a saved open shows the chat');
   });
   await t('Ask my agent opens a chat that was put away', async () => {
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });

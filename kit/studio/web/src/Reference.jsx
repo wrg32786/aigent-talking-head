@@ -93,7 +93,7 @@ function Breakdown({ CAT, V, s, apply, patch }) {
       {r.file && <video className="td-ref-vid" id="td-ref-vid" src={'/api/reference/video?v=' + encodeURIComponent(r.file)} controls preload="metadata" playsInline aria-label="The video we broke down" />}
     </div>
     <RefRan V={V} s={s} apply={apply} ran={Array.isArray(ex.ran) ? ex.ran : []} fallback={/fallback/.test(engine || '')} />
-    {/* your saved look in use (the reference Off, or Borrow a few parts), then what the reference set (nothing when it is Off) */}
+    {/* your saved look in use (the reference on Just my footage, or Borrow a few parts), then what the reference set (nothing when it is on Just my footage) */}
     <SavedLookNote V={V} apply={apply} id="saved-look-td" />
     {ex.vision === 'off' && <p className="fine ref-vision" id="ref-vision" role="note">We read this reference without the vision pass, so titles may be misread.</p>}
     <RefTitles V={V} apply={apply} />

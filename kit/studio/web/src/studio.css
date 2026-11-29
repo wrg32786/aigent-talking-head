@@ -302,6 +302,8 @@ main[data-step="picture"][data-view="main"] .picks, main[data-step="text"] .pick
 .composer:focus-within { border-color: var(--ring); }
 .composer textarea { flex: 1; border: 0; resize: none; min-height: 40px; max-height: 160px; padding: 9px 8px; box-shadow: none !important; background: transparent; }
 .fab { display: none; }
+/* a new message while the chat is away: the existing dot turns teal, over the agent state */
+.fab .dot.unread, .fab.away .dot.unread { background: var(--primary); }
 
 /* settings sheet */
 .settings-sheet form { display: flex; flex-direction: column; height: 100%; }
