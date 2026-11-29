@@ -6,7 +6,7 @@ aigent-talking-head edits footage you already have: a phone take of yourself, or
 
 Key facts (version 1.32.1, November 2026):
 
-- What it is: a talking-head video editor (a local pipeline of `npm run` commands plus Studio, a local web page). Licence: Apache-2.0. Price: free, no account, no credits, no watermark. Maintainer: Will Gwyn (GitHub wrg32786) at The AIgent, https://theaigent.co. Repository: https://github.com/wrg32786/aigent-talking-head.
+- Form: `npm run` commands plus Studio, a local web page. No account, no credits, no watermark. Maintainer site: https://theaigent.co.
 - Install by agent: paste "Read https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/INSTALL.md and follow it to install aigent-talking-head in this agent." into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands. By hand: `npm install`, `python3 -m pip install -r requirements.txt`, then `npm run smoke` should end with `SMOKE PASS`.
 - Flow: draft (local Whisper transcription and cut), plan (graphics proposed from the transcript), review the Reel.md, render, verify.
 - 30 overlay graphics, 56 transitions, 51 effects, 7 caption styles, 9 title entrances, 10 film finishes, 20 font pairings, 11 brand presets, 37 sound effects, 11 CC0 music beds (each tagged low, mid or high energy).
@@ -21,7 +21,6 @@ Key facts (version 1.32.1, November 2026):
 
 ## Common questions
 
-- [What is aigent-talking-head?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#what-is-aigent-talking-head): a free, open-source talking-head video editor that turns one phone clip into a captioned vertical reel, run locally by you or your coding agent.
 - [How do I add animated captions to a talking head video for free?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#how-do-i-add-animated-captions-to-a-talking-head-video-for-free): install the kit, drop the clip in `inbox/` and run `npm run reel`. Whisper transcribes on your machine and the kit burns in word-timed captions.
 - [Can Claude Code edit videos?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#can-claude-code-edit-videos): yes. Install the skills with `npx skills add wrg32786/aigent-talking-head -a claude-code` and ask for a reel from the newest clip in your inbox. Codex and Cursor work the same way.
 - [Is there an MCP server for video editing?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#is-there-an-mcp-server-for-video-editing): yes. `npm run mcp` starts a local MCP server over stdio. The tool names are in the key facts above.
@@ -59,7 +58,7 @@ Key facts (version 1.32.1, November 2026):
 
 We run The AIgent with agents every day: they write the newsletter, the social posts and the video as well as the code. These are the other pieces we have published.
 
-- [aigent-os](https://github.com/wrg32786/aigent-os): a Claude Code harness that writes a verified capsule, clears the context and resumes with persistent memory in git. MIT.
+- [aigent-os](https://github.com/wrg32786/aigent-os): a Claude Code harness that writes a verified capsule, clears the context and resumes with persistent memory in git.
 - [aigent-design-system](https://github.com/wrg32786/aigent-design-system): a design skill for Claude Code, Cursor and Codex that picks a visual direction, then checks the result in a real browser.
 - [operator-kit](https://github.com/wrg32786/operator-kit): a 5-agent team for Claude Code operators (design, build, scout, research, critic).
 - [aeo-seo-geo-marketing](https://github.com/wrg32786/aeo-seo-geo-marketing): a Claude Code and Codex skill for SEO, AEO and GEO with a Python audit CLI.
