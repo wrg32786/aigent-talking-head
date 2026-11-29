@@ -1,0 +1,237 @@
+{
+ "educational": {
+  "type": "educational",
+  "energy": "standard",
+  "classes": "hook emotion story list list list list number question claim emotion cta cta",
+  "shots": [
+   "1.68-2.775 kinetic over flash-card",
+   "7.775-10.815 counter takeover",
+   "13.955-23.42 list over checklist",
+   "23.9-25.56 counter over stat-callout",
+   "28.56-30.26 kinetic over flash-card",
+   "33.36-39.79 ctaCard over cta-card"
+  ],
+  "punches": [
+   "3.44 emotion",
+   "16.88 ceiling",
+   "19.765 ceiling",
+   "26.185 question",
+   "36.61 ceiling"
+  ],
+  "stats": {
+   "shots": 6,
+   "kinds": 4,
+   "takeovers": 1,
+   "share": 0.076,
+   "longestStill": 4.8,
+   "punches": 5,
+   "faceShare": 0.924
+  }
+ },
+ "entertainment": {
+  "type": "entertainment",
+  "energy": "punchy",
+  "classes": "hook emotion claim number number story list number emotion emotion emotion cta",
+  "shots": [
+   "1.27-2.53 kinetic takeover card",
+   "8.53-10.12 counter panel",
+   "10.57-12.115 counter panel",
+   "17.045-17.74 kinetic over flash-card",
+   "19.585-21.155 counter takeover",
+   "24.73-27.01 ctaCard over cta-card"
+  ],
+  "punches": [
+   "5.315 claim",
+   "14.485 ceiling",
+   "23.215 emotion"
+  ],
+  "stats": {
+   "shots": 6,
+   "kinds": 3,
+   "takeovers": 2,
+   "share": 0.104,
+   "longestStill": 3.215,
+   "punches": 3,
+   "faceShare": 0.896
+  }
+ },
+ "howto": {
+  "type": "howto",
+  "energy": "standard",
+  "classes": "hook howto howto howto number contrast claim number cta cta",
+  "shots": [
+   "2.94-3.985 kinetic over flash-card",
+   "4.405-8.425 list over step-counter",
+   "8.74-12.735 list over step-counter",
+   "13.12-15.985 list over step-counter",
+   "16.3-17.74 counter panel",
+   "20.265-21.29 kinetic over keyword-caption",
+   "26.58-28.06 counter panel",
+   "28.325-32.87 ctaCard over cta-button"
+  ],
+  "punches": [
+   "23.925 claim"
+  ],
+  "stats": {
+   "shots": 8,
+   "kinds": 4,
+   "takeovers": 0,
+   "share": 0,
+   "longestStill": 4.695,
+   "punches": 1,
+   "faceShare": 1
+  }
+ },
+ "news": {
+  "type": "news",
+  "energy": "standard",
+  "classes": "hook hook number claim number claim story claim cta",
+  "shots": [
+   "2.75-5.005 headline takeover card",
+   "9.01-10.825 counter over stat-callout",
+   "11.105-12.05 kinetic over flash-card",
+   "16.505-20.245 counter takeover",
+   "21.69-23.215 headline over news-strap",
+   "27.205-30.01 ctaCard over cta-card"
+  ],
+  "punches": [
+   "13.345 ceiling",
+   "24.43 claim"
+  ],
+  "stats": {
+   "shots": 6,
+   "kinds": 4,
+   "takeovers": 2,
+   "share": 0.199,
+   "longestStill": 4.005,
+   "punches": 2,
+   "faceShare": 0.801
+  }
+ },
+ "opinion": {
+  "type": "opinion",
+  "energy": "standard",
+  "classes": "hook hook claim claim claim howto claim question claim emotion cta",
+  "shots": [
+   "7.985-10.51 kinetic takeover card",
+   "23.84-25.565 icon over icon-badge",
+   "28.175-29.895 ctaCard over cta-button"
+  ],
+  "punches": [
+   "3.39 ceiling",
+   "13.715 ceiling",
+   "16.29 claim",
+   "19.12 ceiling",
+   "25.775 emotion"
+  ],
+  "stats": {
+   "shots": 3,
+   "kinds": 3,
+   "takeovers": 1,
+   "share": 0.084,
+   "longestStill": 4.72,
+   "punches": 5,
+   "faceShare": 0.916
+  }
+ },
+ "promo": {
+  "type": "promo",
+  "energy": "standard",
+  "classes": "hook story howto number claim number contrast cta cta",
+  "shots": [
+   "1.785-2.845 kinetic over flash-card",
+   "11.665-13.495 counter panel",
+   "17.515-20.774 counter takeover",
+   "21.22-22.045 kinetic over flash-card",
+   "25.71-32.245 ctaCard over cta-card"
+  ],
+  "punches": [
+   "3.685 ceiling",
+   "5.925 ceiling",
+   "8 ceiling",
+   "23.395 ceiling",
+   "29.73 ceiling"
+  ],
+  "stats": {
+   "shots": 5,
+   "kinds": 3,
+   "takeovers": 1,
+   "share": 0.101,
+   "longestStill": 4.02,
+   "punches": 5,
+   "faceShare": 0.899
+  }
+ },
+ "repo": {
+  "type": "repo",
+  "energy": "standard",
+  "classes": "hook howto number list list list contrast cta",
+  "shots": [],
+  "punches": [
+   "3.58 ceiling",
+   "7.52 ceiling",
+   "10.935 ceiling",
+   "13.205 ceiling",
+   "15.91 ceiling",
+   "20.175 ceiling",
+   "22.675 ceiling"
+  ],
+  "stats": {
+   "shots": 0,
+   "kinds": 0,
+   "takeovers": 0,
+   "share": 0,
+   "longestStill": 4.265,
+   "punches": 7,
+   "faceShare": 1
+  }
+ },
+ "story": {
+  "type": "story",
+  "energy": "calm",
+  "classes": "hook story story story claim story story story claim",
+  "shots": [
+   "6.655-9.36 kinetic takeover card"
+  ],
+  "punches": [
+   "4.455 ceiling",
+   "14.98 claim",
+   "18.115 ceiling",
+   "22.825 ceiling",
+   "27.355 claim"
+  ],
+  "stats": {
+   "shots": 1,
+   "kinds": 1,
+   "takeovers": 1,
+   "share": 0.089,
+   "longestStill": 5.62,
+   "punches": 5,
+   "faceShare": 0.911
+  }
+ },
+ "vlog": {
+  "type": "vlog",
+  "energy": "calm",
+  "classes": "hook claim claim story number emotion claim emotion cta",
+  "shots": [
+   "4.605-7.13 kinetic takeover card",
+   "17.02-19.193 counter panel",
+   "25.235-27.165 ctaCard over cta-button"
+  ],
+  "punches": [
+   "10.375 ceiling",
+   "14.875 ceiling",
+   "23.51 emotion"
+  ],
+  "stats": {
+   "shots": 3,
+   "kinds": 3,
+   "takeovers": 1,
+   "share": 0.092,
+   "longestStill": 4.605,
+   "punches": 3,
+   "faceShare": 0.908
+  }
+ }
+}

@@ -11,7 +11,7 @@
 // Run: node tests/studio-spots.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawn } from 'child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -94,6 +94,8 @@ try {
   await t('server: Approve with no key and no Chrome says what fixes it (the Chrome fix button), not "add a Pexels key"', async () => {
     await req('/api/broll/ideas', { ideas: [{ beat: 1, idea: 'A dark desk', query: 'dark desk nothing' }] });
     const ap = await req('/api/broll/idea', { beat: 1, action: 'approve' }); assert.strictEqual(ap.status, 400);
+    assert.strictEqual((await req('/api/broll')).j.beats[0].slot, null, 'the spot stays empty: your own line is never drawn as a quote slide');
+    assert.ok(!/noFallback|kind: 'quote', text: String\(text\)/.test(readFileSync(join(ROOT, 'kit', 'studio', 'broll-api.mjs'), 'utf8')), 'the quote-your-own-words fallback is gone');
     assert.ok(/Install Chrome/.test(ap.j.error) && /fill the spot by hand/.test(ap.j.error), ap.j.error); assert.deepStrictEqual(ap.j.fix, ['chrome']);
     await req('/api/broll/idea', { beat: 1, action: 'dismiss' });
   });

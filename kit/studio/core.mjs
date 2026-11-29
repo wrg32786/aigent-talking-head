@@ -453,6 +453,9 @@ export function compose(s, { refPack = null } = {}) {
   if (MOTIONS.includes(s.pace.motion)) args.push('--motion', s.pace.motion);
   // the point of the video (kit/studio/point.mjs): the engine leans its big caption word and a look's stickers on it
   if (s.point) args.push('--goal', s.point);
+  // the B-roll brain (kit/brain.cjs), behind a flag for now and never in repo mode, which plans its own B-roll
+  const rc = (s.videoPlan && s.videoPlan.content) || {};
+  if (process.env.STUDIO_BRAIN === '1' && !(rc.repoFeature && (rc.repos || []).length)) args.push('--brain');
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number') args.push('--tighten', String(s.pace.tighten));
   else if (on('tighten')) args.push('--tighten', '0.3');

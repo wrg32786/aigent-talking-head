@@ -150,7 +150,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // plan slots are matched to the Vault by their brief (a slot on a line that serves your point chooses first)
     const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
     for (const bt of d.beats) {
-      if (j.slots[bt.n] || bt.seconds < 1.2) continue;
+      // a brain slot keeps its own length, so a short spot under it still counts
+      if (j.slots[bt.n] || (bt.seconds < 1.2 && !(bt.ref && bt.ref.slot && bt.ref.slot.fill))) continue;
       // a spot under a plan slot that started on an earlier spot is taken: nothing else goes on top of that slot
       if (underOf(bt, d.beats)) continue;
       const p = LANE.pick(bt); if (!p && !bt.ref) continue;
@@ -164,8 +165,11 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       // slot has no brief, so it keeps the search by what the reference showed
       const rs = bt.ref && bt.ref.slot, byBrief = rs && !rs.run, vp = byBrief ? ((va[bt.n] || [])[0] || null) : null;
       let hit = byBrief ? (vp && vp.ok && !used.has(vp.id) ? vp.item : null) : wq ? (BR.rank(wq + ' ' + what, { exclude: used }).find(c => c.matched >= 1) || null) : null;
-      if (rs) { if (hit) used.add(hit.id); if (!hit) continue; // a plan slot with nothing over the bar stays "Needs B-roll", with the best guess as its suggestion
-        out.push({ beat: bt.n, at: +rs.start, offset: +Math.max(0, rs.start - bt.start).toFixed(2), dur: +(rs.end - rs.start).toFixed(2), idea: `${hit.name} from your Vault`, why: vp ? vp.reason : `It matches what this slot should show${rs.what ? ` (${rs.what})` : ''}.`, role, query: wq || null, card: null, clip: hit.id, place: BS.placeOf(rs), source: 'vault' }); continue; }
+      // a slot from the brain (kit/brain.cjs) says what fills it: the Vault clip it matched, else the card it planned
+      const bf = rs && rs.fill ? rs.fill : null, bc = bf && (bf.card || (bf.offline && bf.offline.card)) || null;
+      if (!hit && bf && bf.clip) hit = lib.find(c => c.id === bf.clip && !used.has(c.id)) || null;
+      if (rs) { if (hit) used.add(hit.id); if (!hit && !bc) continue; // a plan slot with nothing over the bar stays "Needs B-roll", with the best guess as its suggestion
+        out.push({ beat: bt.n, at: +rs.start, offset: +Math.max(0, rs.start - bt.start).toFixed(2), dur: +(rs.end - rs.start).toFixed(2), idea: hit ? `${hit.name} from your Vault` : MAKE.titleOf(bc), why: !hit ? rs.why || 'It shows what you say here.' : vp ? vp.reason : `It matches what this slot should show${rs.what ? ` (${rs.what})` : ''}.`, role, query: wq || (bf && bf.query) || null, card: hit ? null : bc, clip: hit ? hit.id : null, place: BS.placeOf(rs), source: hit ? 'vault' : 'brain' }); continue; }
       if (!hit) hit = p && p.query ? (BR.rank(p.query, { exclude: used })[0] || null) : null;
       if (!hit && bt.text) { const r = BR.rank(LANE.nounQuery(bt.text) + ' ' + bt.text, { exclude: used }).find(c => c.matched >= 2); if (r) hit = r; }
       if (!hit && want.length) hit = lib.find(c => want.includes(c.type) && !used.has(c.id) && !(c.raw && c.type === 'testimonial' && j.cutins.some(x => x.clip === c.id))) || null;
@@ -194,7 +198,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const s = C.load(); if (s.job !== job || !draftOf(job, s)) return;
       const ideas = pickIdeas(s, { auto: true }); if (ideas.length) saveIdeas(ideas, 'Studio');
       let placed = 0;
-      for (const x of ideas) { try { await approveIdea(C.load(), x.beat, 'Studio', { quiet: true, noFallback: true, auto: true }); placed++; } catch {} }
+      for (const x of ideas) { try { await approveIdea(C.load(), x.beat, 'Studio', { quiet: true, auto: true }); placed++; } catch {} }
       // one count that matches the step: what was placed, what waits for a yes, and the slots that need a clip from you
       const vw = view(C.load()), needs = vw.beats.filter(x => x.need && !x.need.skipped).length, waits = ideas.length - placed;
       if (!ideas.length && !needs) return;
@@ -241,8 +245,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const f = join(r.dir, 'scroll.mp4'); if (!existsSync(f)) throw bad('the capture made no video');
     return BR.add(f, { name: 'capture.mp4', title: (r.title || url).slice(0, 70), source: 'capture', sourceUrl: url, tags: BR.words(url) });
   }
-  // Approve: the idea's clip, else its card, else the library, else stock (with a key), else a card made from the
-  // spot's words. A fresh install with no keys still gets b-roll: library clips and made cards need no account.
+  // Approve: the idea's clip, else its card, else the library, else stock (with a key). Your own line is never drawn
+  // as a quote slide: a spot with nothing to show stays empty. Library clips and made cards need no account.
   async function approveIdea(s, n, by = 'you', o = {}) {
     const idea = peek(s).ideas[n]; if (!idea) throw bad(`no idea on spot ${n}`, 404);
     const ok = c => !o.auto || autoOk(s, c), cards = !(o.auto && repoMode(s));
@@ -251,8 +255,6 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (!clip && idea.query) clip = BR.search(idea.query).find(ok) || null;
     if (!clip && idea.query) { const prov = ['pexels', 'pixabay'].find(p => KEYS.isSet(p));
       if (prov) { try { const res = await BR.searchStock(prov, { query: idea.query, orientation: idea.place === 'pip' ? 'landscape' : 'portrait' }); if (res.length) clip = await BR.downloadStock(prov, res[0]); else tried.push(`${KEYS.byId(prov).name} found nothing for "${idea.query}"`); } catch (e) { tried.push(e.message); } } }
-    if (!clip && !o.noFallback && cards && chromeOk()) { const bt = (draftOf(s.job, s) || { beats: [] }).beats.find(b => b.n === +n), text = idea.card && idea.card.text || (bt && bt.text) || idea.idea;
-      clip = await makeCard(idea.card || { kind: 'quote', text: String(text).split(/\s+/).slice(0, 14).join(' ') }); }
     if (!clip) throw bad(`Nothing in the library${idea.query ? ` for "${idea.query}"` : ''}${tried.length ? ` (${tried.join('; ')})` : ''}. Install Chrome so Studio can make a card here, add a free Pexels key for stock, or fill the spot by hand.`, 400, { fix: chromeOk() ? null : ['chrome'] });
     return fill(C.load(), n, clip.id, { place: idea.place, offset: idea.offset != null ? idea.offset : undefined, dur: idea.dur != null ? idea.dur : undefined, by, quiet: o.quiet, why: idea.why });
   }
