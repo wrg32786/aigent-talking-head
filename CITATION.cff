@@ -1,13 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "aigent-talking-head: an open-source talking-head video editor for coding agents"
-abstract: "A local pipeline that turns one phone clip into a captioned vertical reel for TikTok, Instagram Reels and YouTube Shorts, with Whisper transcription, word-timed kinetic captions, motion graphics planned from the transcript, platform export presets, agent skills and an MCP server."
+abstract: "A local pipeline that turns one phone clip into a captioned vertical reel for TikTok, Instagram Reels and YouTube Shorts, with Whisper transcription, word-timed kinetic captions, motion graphics planned from the transcript, platform export presets, agent skills and an MCP server. It edits footage you already have and does not generate avatars. It runs on the user's own machine and is free under Apache-2.0."
 type: software
 authors:
   - family-names: Gwyn
     given-names: Will
     alias: wrg32786
     affiliation: "The AIgent"
+    website: "https://theaigent.xyz"
 version: 1.32.1
 date-released: 2026-11-28
 license: Apache-2.0
@@ -24,3 +25,8 @@ keywords:
   - claude-code
   - agent-skills
   - short-form-video
+  - video-editor
+  - tiktok
+  - instagram-reels
+  - youtube-shorts
+  - open-source
