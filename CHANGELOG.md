@@ -2,7 +2,9 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
-## Unreleased
+## 1.32.1
+
+Release notes: [docs/releases/v1.32.1.md](docs/releases/v1.32.1.md).
 
 - **The B-roll brain, first part (behind a flag).** A new planner (`kit/brain.cjs`) reads what you say and decides, line by line, what the picture does: stay on you, punch in, put a graphic over you, a panel, a split or a full-screen moment. It splits the words into beats, gives each a class (hook, claim, number, list, story, how-to, contrast, emotion, question, call to action), guesses the kind of video (educational, how-to, story, opinion, entertainment, news, promo, vlog) and picks from a table of weights in `kit/brain.json`. It only uses what the kit already draws: the overlay graphics, counter, chart and quote cards, colour cards and punch-ins. Off unless you pass `--brain` to `npm run reel` or start Studio with `STUDIO_BRAIN=1`, and only on a plain draft (no recipe, no saved look). Never in repo mode. With the flag off a draft is byte for byte what 1.32.0 made. `--content-type` and `--energy calm|standard|punchy` steer it. The plan lands in `build/plan.json` (`broll` for the slots, `brain` for the rest), and every shot says why it is there.
 - **Hard rules in the planner.** No word is ever cut: punch-ins are picture-only cuts in the quiet between words. Your face shows at the start, at the end of the hook and through the call to action. Emotional lines and punch lines are never covered. No two full-screen moments back to back. Key words on screen are 1 to 4 words, never most of the line.
