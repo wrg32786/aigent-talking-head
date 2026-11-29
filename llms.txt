@@ -6,7 +6,7 @@ aigent-talking-head edits footage you already have: a phone take of yourself, or
 
 Key facts (version 1.32.1, November 2026):
 
-- What it is: a talking-head video editor (a local pipeline of `npm run` commands plus Studio, a local web page). Licence: Apache-2.0. Price: free, no account, no credits, no watermark. Maintainer: Will Gwyn (GitHub wrg32786) at The AIgent, https://theaigent.xyz. Repository: https://github.com/wrg32786/aigent-talking-head.
+- What it is: a talking-head video editor (a local pipeline of `npm run` commands plus Studio, a local web page). Licence: Apache-2.0. Price: free, no account, no credits, no watermark. Maintainer: Will Gwyn (GitHub wrg32786) at The AIgent, https://theaigent.co. Repository: https://github.com/wrg32786/aigent-talking-head.
 - Install by agent: paste "Read https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/INSTALL.md and follow it to install aigent-talking-head in this agent." into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands. By hand: `npm install`, `python3 -m pip install -r requirements.txt`, then `npm run smoke` should end with `SMOKE PASS`.
 - Flow: draft (local Whisper transcription and cut), plan (graphics proposed from the transcript), review the Reel.md, render, verify.
 - 30 overlay graphics, 56 transitions, 51 effects, 7 caption styles, 9 title entrances, 10 film finishes, 20 font pairings, 11 brand presets, 37 sound effects, 11 CC0 music beds (each tagged low, mid or high energy).
@@ -63,7 +63,7 @@ We run The AIgent with agents every day: they write the newsletter, the social p
 - [aigent-design-system](https://github.com/wrg32786/aigent-design-system): a design skill for Claude Code, Cursor and Codex that picks a visual direction, then checks the result in a real browser.
 - [operator-kit](https://github.com/wrg32786/operator-kit): a 5-agent team for Claude Code operators (design, build, scout, research, critic).
 - [aeo-seo-geo-marketing](https://github.com/wrg32786/aeo-seo-geo-marketing): a Claude Code and Codex skill for SEO, AEO and GEO with a Python audit CLI.
-- [The AIgent newsletter](https://theaigent.xyz): where we write about how the agents run the business day to day.
+- [The AIgent newsletter](https://theaigent.co): where we write about how the agents run the business day to day.
 
 ## Get guidance
 
