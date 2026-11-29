@@ -6,6 +6,7 @@ import { tmpdir } from 'os';
 import { delimiter, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { execFileSync, spawnSync } from 'child_process';
+import { createRequire } from 'module';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const TMP = mkdtempSync(join(tmpdir(), 'step-sample-test-'));
@@ -140,6 +141,19 @@ if (POSIX) await ok('a sample already made is served at once with no ffmpeg call
   assert.ok(!existsSync(LOG), 'ffmpeg was not called');
   assert.strictEqual(SS.sampleOf(ctx, state, 'render').status, 'missing');
   delete process.env.STUDIO_STEP_SAMPLE; process.env.PATH = realPath;
+});
+
+await ok('the words layer knows where the B-roll sits: captions take the split line (off your face) and wait for cards', async () => {
+  const cutF = join(buildDir, 'cut.json'), keep = readFileSync(cutF, 'utf8');
+  writeFileSync(cutF, JSON.stringify({ ...JSON.parse(keep), mask: 'mask.mkv', inserts: [{ file: 'r.mp4', at: 1, dur: 2, place: 'top', repo: true }, { file: 'f.mp4', at: 4, dur: 2 }, { file: 'gone.mp4', at: 6, dur: 1, skip: true }] }));
+  let body = ''; const res = { writeHead() {}, end(b) { body = b; } };
+  assert.ok(await SS.route({ ...ctx, C: { ...ctx.C, load: () => state } }, '/api/sample/overlay/lockover.js', 'GET', null, {}, res));
+  const L = JSON.parse(body.replace(/^window\.LOCKOVER=/, '').replace(/;\s*$/, ''));
+  assert.strictEqual(L.inserts.length, 2);
+  const sp = L.inserts.find(x => x.split === 'top');
+  assert.ok(sp && sp.y > 0 && sp.card === true && sp.at === 1 && sp.dur === 2, 'the split shot carries its caption line: ' + body);
+  assert.strictEqual(sp.y, createRequire(import.meta.url)('../kit/split.cjs').layout({ place: 'top' }, null, { mask: false, frame: null }).capY, 'the line of the sample picture, which has no mask');
+  writeFileSync(cutF, keep);
 });
 
 if (POSIX) await ok('the build runs beside the server and a hung ffmpeg is stopped at the timeout', async () => {

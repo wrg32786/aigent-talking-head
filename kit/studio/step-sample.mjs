@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import * as LIVE from './preview.mjs';
 import * as MEDIA from './media.mjs';
+import * as OF from '../overlay-files.mjs';
 
 const require = createRequire(import.meta.url);
 const R = require('../rules.cjs');
@@ -193,6 +194,8 @@ export function sampleOf({ ROOT, C }, s, step, at) {
 // the words layer: the real overlay page with the open video's own captions.js; the rest as the live preview serves it
 function overlayFile({ ROOT, C }, s, name) {
   if (name === 'captions.js') { const f = s.job && join(ROOT, 'jobs', s.job, 'build', 'captions.js'); return f && existsSync(f) ? { type: 'text/javascript; charset=utf-8', body: readFileSync(f, 'utf8') } : null; }
+  // where the B-roll sits in the sample's own picture (no mask, no 4:5 frame), so captions keep off your face and off cards
+  if (name === 'lockover.js') { const src = sourceOf(ROOT, C, s); if (src && src.capF) return { type: 'text/javascript; charset=utf-8', body: 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc({ ...src.cut, mask: null, frame: null })) + ';\n' }; }
   const look = lookOf(s); let fonts = look.fonts;
   if (!fonts) { try { fonts = R.readCaptions(join(ROOT, 'jobs', s.job, 'build', 'captions.js')).fonts; } catch {} }
   return LIVE.file(LIVE.keyOf({ colors: { theme: look.theme }, fonts: String(fonts || '').split(',')[0] }), name);
