@@ -8,6 +8,8 @@
 // - punch-ins are picture-only cuts: the audio span never changes
 // - 200 seeded random transcripts never break the words, face, takeover or repo rules
 // - the seams: slots in the shape Studio reads, flips for the overlay, the fields carried onto an insert
+// - the animated built-ins: 3 or more kinds on every fixture, every card is one the card maker draws
+// - the open choice drawnFirst (kit/brain.json decisions) changes the source order on a list line
 // Run: node tests/brain.test.mjs   (npm run check runs it too). UPDATE_SNAPSHOTS=1 rewrites the snapshot.
 import assert from 'assert';
 import { readFileSync, writeFileSync, readdirSync } from 'fs';
@@ -18,7 +20,7 @@ import { createRequire } from 'module';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), FIX = join(ROOT, 'tests', 'fixtures', 'brain');
 const require = createRequire(import.meta.url);
 const B = require('../kit/brain.cjs'), BS = require('../kit/broll-slots.cjs'), SEC = require('../kit/sections.cjs');
-const LANE = await import('../kit/studio/lane.mjs');
+const LANE = await import('../kit/studio/lane.mjs'), MAKE = await import('../kit/studio/broll-make.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const OFFLINE = { network: false, agent: false, keys: {}, gen: { on: false } };
 const COVER = ['cutaway', 'takeover'];
@@ -114,10 +116,10 @@ await t('guards hold on every fixture in the three energies, with and without Ch
       const bt = p.beats[s.beat - 1], cover = COVER.includes(s.layout);
       if (i) assert.ok(s.start >= sh[i - 1].end + 0.149, `${tag}: gap of 0.15 s before the shot at ${s.start}`);
       assert.ok(s.end - s.start >= 0.6, `${tag}: no shot under 0.6 s`);
-      if (cover) { assert.ok(s.start >= p.pace.faceOpen - 0.001, `${tag}: face-open`); assert.ok(s.end - s.start <= p.pace.faceAway + 0.05, `${tag}: face-away`); assert.ok(!(bt.cls === 'emotion'), `${tag}: face-emotion`); }
+      if (cover) { assert.ok(s.start >= p.pace.faceOpen - 0.001, `${tag}: face-open`); assert.ok(s.end - s.start <= p.pace.faceAway + 0.05, `${tag}: face-away`); assert.ok(bt.cls !== 'emotion' || (s.type === 'emoji' && p.type === 'entertainment' && s.end - s.start <= 1.5 + 0.05), `${tag}: face-emotion`); }
       if (cover && s.start < b.hookEnd) assert.ok(s.end <= b.hookEnd - 0.8 + 0.001, `${tag}: face-hook-end`);
       if (b.ctaStart != null && s.layout !== 'over') assert.ok(s.end <= b.ctaStart + 0.001, `${tag}: face-cta`);
-      if (s.type === 'kinetic' && s.spec.text) assert.ok(s.spec.text.split(' ').length <= Math.min(4, bt.text.split(' ').length * 0.6), `${tag}: echo`);
+      { const shown = s.spec ? (s.spec.text || '').split(' ').filter(Boolean) : (s.fill.card && s.fill.card.words) || []; if (s.type === 'kinetic') assert.ok(shown.length <= Math.min(4, bt.text.split(' ').length * 0.6), `${tag}: echo`); }
       if (s.type === 'quote') assert.ok(bt.quoteOf, `${tag}: a quote needs someone quoted`);
       if (!s.takeover) assert.ok(s.layout !== 'takeover');
       if (s.layout === 'over') assert.ok(!FULL.has(s.graphic), `${tag}: ${s.graphic} covers the frame, so it is not a graphic over you`);
@@ -178,7 +180,7 @@ await t('punch-ins are picture-only cuts: the audio span is unchanged and every 
 });
 
 await t('200 seeded random transcripts never break the words, face, takeover or repo rules', () => {
-  const BANK = 'the a my we you coffee phone city office money laptop people think most never always because but instead first second third then when I was years ago one day step open click type install love hate honestly crazy why how follow subscribe for more revenue grew doubled 40 percent $49 3 things 80 hours 2019 Sarah said it works versus vs Chicago in app tool best worst new idea fast really and so which'.split(' ');
+  const BANK = 'the a my we you coffee phone city office money laptop people think most never always because but instead first second third then when I was years ago one day step open click type install love hate honestly crazy why how follow subscribe for more revenue grew doubled 40 percent $49 3 things 80 hours 2019 Sarah said it works versus vs Chicago in app tool best worst new idea fast really and so which constructor scared funny'.split(' ');
   const NEED = ['brain-words', 'brain-face', 'brain-takeovers', 'repo-rule'];
   for (let seed = 1; seed <= 200; seed++) {
     let a = seed * 2654435761 >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -189,6 +191,7 @@ await t('200 seeded random transcripts never break the words, face, takeover or 
     const p = B.plan(input), bad = B.check(p, null, null, { words }).filter(r => !r.ok && NEED.includes(r.id));
     assert.deepStrictEqual(bad, [], `seed ${seed}: ${JSON.stringify(bad)}`);
     if (repo) assert.deepStrictEqual([p.type, p.slots.length, p.overs.length], ['repo', 0, 0], `seed ${seed}`);
+    for (const s of p.slots) { const c = s.extra.fill.card; if (c) MAKE.html(c); if (s.extra.type === 'emoji' && s.kind === 'full') assert.ok(s.end - s.start <= 1.5 + 0.001, `seed ${seed}: an emoji burst of ${(s.end - s.start).toFixed(2)} s, 1.5 s at most`); }
     const pc = B.punchCut([{ file: 'x.mp4', in: 0, out: len }], () => words.map(w => [w.start, w.end, w.word]), p.punches, null);
     assert.deepStrictEqual(B.check({ ...p, punches: pc.punches }, { segs: pc.segs }, null, { words, audioBefore: len }).filter(r => !r.ok && NEED.includes(r.id)), [], `seed ${seed} after the cut`);
   }
@@ -203,10 +206,52 @@ await t('the seams: slots in the shape Studio reads, flips the overlay draws, an
   assert.deepStrictEqual(BS.forBrain(null), []);
   const fl = B.flips(p); assert.strictEqual(fl.length, p.overs.length);
   for (const x of fl) assert.ok(x.mode === 8 || (x.mode >= 9 && x.mode <= 38), 'a graphic the overlay draws: ' + x.mode);
-  const list = fl.find(x => x.mode === 14); assert.ok(Array.isArray(list.items) && list.items.length === 3, JSON.stringify(list));
+  const list = B.flips(B.plan(inputOf(f, { can: { ...OFFLINE, chrome: false } }))).find(x => x.mode === 14); assert.ok(Array.isArray(list.items) && list.items.length === 3, 'no Chrome: the list is the checklist graphic');
+  const lc = slots.find(x => x.type === 'list'); assert.deepStrictEqual([lc.layout, lc.fill.card.kind, lc.fill.card.items.length], ['panel', 'list', 3], 'with Chrome: the list is a card in a panel');
+  assert.ok(lc.fill.card.seconds >= 1 && lc.fill.card.seconds <= 8, 'a card runs as long as its slot, 8 s at most');
   const [ins] = LANE.inserts({ 1: { clip: 'c1' } }, [{ n: 1, start: s.start, seconds: 3, ref: { slot: { ...s, src: { stage: 'builtin' } } } }], id => ({ id, kind: 'video' }), () => '/x/card.mp4');
   assert.deepStrictEqual([ins.takeover, ins.type, ins.src.stage, ins.slot, ins.place], [true, 'counter', 'builtin', s.n, 'full']);
   const [plain] = LANE.inserts({ 1: { clip: 'c1' } }, [{ n: 1, start: 0, seconds: 3 }], id => ({ id, kind: 'video' }), () => '/x/a.mp4'); assert.ok(!('takeover' in plain) && !('type' in plain));
+});
+
+await t('the animated built-ins: 3 or more kinds on every fixture, every card is one the card maker draws, icons and emoji by word', () => {
+  const kinds = new Set();
+  for (const f of Object.values(fixtures)) { if (f.id === 'repo') continue;
+    const p = B.plan(inputOf(f)), sh = shotsOf(p);
+    // a story keeps mostly to the face (its rows are mostly "none", and footage needs a Vault): 3 shots of 2 kinds is its floor
+    assert.ok(p.stats.shots >= 3 && p.stats.kinds >= (f.id === 'story' ? 2 : 3), `${f.id}: ${JSON.stringify(p.stats)}`);
+    assert.deepStrictEqual(red(p, f), [], f.id + ': every row green, the count too');
+    for (const e of B.ENERGIES) for (const s of B.plan(inputOf(f, { energy: e })).slots) { const c = s.extra.fill.card; if (!c) continue; kinds.add(c.kind);
+      const h = MAKE.html(c); assert.ok(h.startsWith('<!doctype html>') && !/<script|https?:/i.test(h), `${f.id}: a ${c.kind} card draws`); }
+    if (f.id === 'entertainment') { const em = sh.find(s => s.type === 'emoji'); assert.ok(em && em.takeover && em.end - em.start <= 1.55 && p.beats[em.beat - 1].cls === 'emotion', 'entertainment: an emoji burst on a feeling line'); }
+    if (f.id !== 'entertainment') assert.ok(!sh.some(s => s.type === 'emoji' && s.layout !== 'over'), f.id + ': no emoji burst outside entertainment');
+  }
+  for (const k of ['kinetic', 'list', 'icon', 'mockup', 'emoji', 'headline', 'counter']) assert.ok(kinds.has(k), `the fixtures use a ${k} card (${[...kinds]})`);
+  assert.deepStrictEqual([B.iconFor(['our', 'Calendars,']), B.iconFor(['nothing', 'here']), B.emojiFor(['I', 'LOVE', 'it'])], ['calendar', null, 'heart']);
+  assert.deepStrictEqual([B.iconFor(['constructor']), B.emojiFor(['constructor'])], [null, null], 'a word that is also an Object property names no drawing');
+  const words = say('Here is the thing most people miss about this. Open the dashboard, click export, and share the link. It is manual vs automatic. And it keeps going from here for a while longer.'), len = words[words.length - 1].end + 0.3;
+  const cards = ['educational', 'howto', 'promo'].flatMap(type => B.plan({ job: 'd', words, len, bounds: SEC.bounds(words, len), type }).slots.map(s => s.extra.fill.card).filter(Boolean));
+  const dg = cards.find(c => c.kind === 'diagram'), vs = cards.find(c => c.kind === 'versus'), mk = cards.find(c => c.kind === 'mockup');
+  assert.deepStrictEqual(dg && dg.nodes, ['click export', 'share the link'], 'a diagram joins the parts of a line: ' + JSON.stringify(cards));
+  assert.deepStrictEqual(vs && [vs.left.label, vs.right.label], ['Manual', 'Automatic']); assert.ok(mk && mk.frame === 'browser' && mk.lines.length >= 2, JSON.stringify(mk));
+  for (const c of cards) MAKE.html(c);
+});
+
+await t('filler words name no icon or emoji; a list slot is no longer than its 8 s card', () => {
+  for (const type of B.TYPES) { const words = say('This is the hook line for today. It feels like nobody really understands this type of problem right now. That is the time it takes to work. Thanks for watching.'), len = words[words.length - 1].end + 0.3;
+    const p = B.plan({ job: 'fw', words, len, bounds: SEC.bounds(words, len), type });
+    for (const s of p.slots) { const c = s.extra.fill.card; assert.ok(!c || !['icon', 'emoji'].includes(c.kind), `${type}: ${JSON.stringify(c)}`); } }
+  const words = say('Here are the five habits that changed how I run my whole company this year. First, block every single morning for the deep focused work that matters. Second, write down each decision in the shared company handbook. Third, ship a small visible improvement every single Friday afternoon. Fourth, review the numbers with the whole team on Monday. Fifth, protect the calendar from recurring status meetings. That is how the company runs today.'), len = words[words.length - 1].end + 0.3;
+  const lists = B.TYPES.flatMap(type => B.plan({ job: 'll', words, len, bounds: SEC.bounds(words, len), type }).slots.filter(s => s.extra.type === 'list'));
+  assert.ok(lists.length, 'the long list is planned as a list card'); for (const s of lists) assert.ok(s.end - s.start <= 8.001, `list slot ${(s.end - s.start).toFixed(2)} s`);
+});
+
+await t('the open choice drawnFirst (kit/brain.json decisions): on, a list line gets the drawn list; off, a Vault match goes first', () => {
+  assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, offlineBar: true });
+  const words = say('Today I am showing you my whole morning routine here. So I got up early and it was cold. First, coffee at the beach. Second, a long walk. Third, breakfast with friends. And that was the whole morning for me.'), len = words[words.length - 1].end + 0.3;
+  const vault = [{ id: 'v1', name: 'beach coffee.mp4', tags: ['coffee', 'beach'], kind: 'video', rights: 'mine' }];
+  const first = on => { const p = B.plan({ job: 'df', words, len, bounds: SEC.bounds(words, len), type: 'vlog', vault, drawnFirst: on }), bt = p.beats.find(b => /^First/.test(b.text)); return shotsOf(p).filter(s => s.beat === bt.n).map(s => s.type).join(); };
+  assert.deepStrictEqual([first(true), first(undefined), first(false)], ['list', 'list', 'clip']);
 });
 
 console.log(`\nbrain: ${n} tests passed`);

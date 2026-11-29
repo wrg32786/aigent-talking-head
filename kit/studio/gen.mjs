@@ -17,13 +17,13 @@
 // 2026-10-22; use Google above), Kling (use it through Higgsfield) and Sora (closed).
 // STUDIO_API_BASE_<ID> points an adapter at a mock server (tests).
 import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs';
-import { spawnSync } from 'child_process';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import * as KEYS from './keys.mjs';
+import { stillClip } from './broll-make.mjs';
 
 const bad = (m, code = 400, x) => Object.assign(new Error(m), { code }, x || {});
 export const DEFAULT_MODELS = {
@@ -87,12 +87,6 @@ export async function estimate(r, settings, { env = process.env, fetchImpl = fet
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function download(url, out, fetchImpl) { const r = await fetchImpl(url); if (!r.ok || !r.body) throw bad(`download failed (${r.status})`, 502); await pipeline(Readable.fromWeb(r.body), createWriteStream(out)); return out; }
-// a still into a short clip with a slow push in, so a generated picture can sit in the lane like video
-export function stillToVideo(img, out, seconds = 4, aspect = '9:16') {
-  const [w, h] = aspect === '16:9' ? [1920, 1080] : aspect === '1:1' ? [1080, 1080] : [1080, 1920], n = Math.round(seconds * 24);
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-framerate', '24', '-t', String(seconds), '-i', img, '-vf', `scale=${Math.round(w * 1.1)}:${Math.round(h * 1.1)}:force_original_aspect_ratio=increase,crop=${Math.round(w * 1.1)}:${Math.round(h * 1.1)},zoompan=z='1+0.08*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${w}x${h}:fps=24,format=yuv420p`, '-c:v', 'libx264', '-crf', '20', '-an', out], { stdio: 'ignore' });
-  if (r.status !== 0) throw bad('could not turn the picture into a clip (ffmpeg)', 500); return out;
-}
 // run one generate (the caller has the user's yes). Resolves { file, provider, model, prompt, kind }.
 export async function run(r, settings, { env = process.env, fetchImpl = fetch, onStatus = () => {}, pollMs = 4000, timeoutMs = 15 * 60e3 } = {}) {
   const q = check(r, settings, env), key = KEYS.get(q.provider, env), dir = join(tmpdir(), 'studio-gen'); mkdirSync(dir, { recursive: true });
@@ -134,7 +128,7 @@ export async function run(r, settings, { env = process.env, fetchImpl = fetch, o
     const looksImg = isImage || (url && /\.(png|jpe?g|webp)(\?|$)/i.test(url));
     const raw = join(dir, `${id}${looksImg ? '.png' : '.mp4'}`);
     if (b64) writeFileSync(raw, Buffer.from(b64, 'base64')); else await download(url, raw, fetchImpl);
-    const file = looksImg ? stillToVideo(raw, join(dir, `${id}.mp4`), Math.min(6, Math.max(3, q.seconds || 4)), q.aspect) : raw;
+    const file = looksImg ? stillClip(raw, join(dir, `${id}.mp4`), { seconds: Math.min(6, Math.max(3, q.seconds || 4)), aspect: q.aspect }) : raw;
     return { file, provider: q.provider, model: q.model, prompt: q.prompt, kind: q.kind };
   } catch (e) { e.message = KEYS.scrub(e.message, key); throw e; }
 }
