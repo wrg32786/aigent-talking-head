@@ -62,7 +62,8 @@ export function FootageLink({ s, apply, prepare }) {
 function About({ s, apply }) {
   const c = (s.videoPlan && s.videoPlan.content) || {}, on = !!c.repoFeature; // read from the plan, so a template that turns repo mode on shows here too
   const save = content => api('/api/video-plan', { content }).then(apply).catch(() => {});
-  const pick = v => { if (v === on) return; save(v ? { repoFeature: true, repos: c.repos || [] } : { repoFeature: false }); };
+  // start: true lets the server bring the Repo feature starter along, or put the old look back (wizard/api.mjs startAbout)
+  const pick = v => { if (v === on) return; api('/api/video-plan', { content: { repoFeature: v, repos: c.repos || [] }, start: true }).then(apply).catch(() => {}); };
   const card = (id, v, icon, label, line) => <button type="button" role="radio" id={id} className="mode-card glass-card" aria-checked={on === v ? 'true' : 'false'} onClick={() => pick(v)}>
     <Icon n={icon} /><span className="mc-t"><b>{label}</b><span className="fine">{line}</span></span><span className="mc-on" aria-hidden="true"><Icon n="check" /></span></button>;
   return <div className="start-mode" id="start-about">

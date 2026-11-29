@@ -167,6 +167,9 @@ function ClipRow({ c, pv, n, playing, onPlay, onKeep, onRemove, muted, sel, onSe
   </li>;
 }
 
+// a take with no words (or almost none) is a mic problem, not an edit: say so here and in the recorder
+const QUIET_WORDS = 3;
+export const QUIET_TAKE = 'We couldn\'t hear you in this take. Check your mic is on and picked, then record again.';
 export function Cut({ V, s, apply, go }) {
   const cut = V.cut || { candidates: [] }, t = V.task;
   const src = cut.source, tx = src ? (s.tx || {})[src] || cut.tx : null;
@@ -217,6 +220,7 @@ export function Cut({ V, s, apply, go }) {
     {tx && tx.status === 'running' && <div className="tx-run" id="cut-tx"><ProgressBar label="Reading the words of your take" value={tx.total ? Math.round(100 * tx.done / tx.total) : undefined} isIndeterminate={!tx.total} />
       <span className="fine">Reading the words{tx.total ? `, part ${Math.min(tx.done + 1, tx.total)} of ${tx.total}` : ''}. Lines and clips show up when it is done. Safe to leave this page.</span></div>}
     {tx && tx.status === 'failed' && <p className="err" role="alert">{tx.error}</p>}
+    {tx && tx.status === 'ready' && tx.words != null && tx.words < QUIET_WORDS && <p className="err" role="alert" id="cut-quiet">{/\/takes\//.test(src) ? QUIET_TAKE : 'We couldn\'t hear any words in this clip. Check it has sound, or add another one on Start.'}</p>}
     {tx && tx.status === 'failed' && tx.fix && <FixActions V={V} id={tx.fix} apply={apply} />}
     <div className={'cut-body v-' + layer} id="cut-body" role="tabpanel" aria-labelledby={'cut-layer-' + layer} data-layer={layer}>
       <div className="cut-play">{src && <Player apply={apply} path={src} tx={tx} playerRef={player} onAddRange={r => add(r, 'clip')} playingNote={stitch.playing ? `Playing: ${stitch.playing === 'own' ? 'Your clip' : (c => (c ? (c.kind === 'full' && (!c.label || c.label === 'Best version') ? 'Full edit' : c.label || c.name || 'a clip') : 'a clip'))([...cut.candidates, ...bites].find(x => x.id === stitch.playing))}` : null} />}</div>

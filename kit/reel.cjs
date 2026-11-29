@@ -437,6 +437,8 @@ if (!flag('rebuild')) {
     MATCH = RC.matchShots({ segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), reframe: !flag('no-reframe'), grade: !flag('no-grade-match'), what: 'the look',
       faceTargets: shotPlan.map(p => p.face || null), labTargets: shotPlan.map(() => (LOOK.grade && LOOK.grade.target) || null) });
   }
+  // no reference shots and no Look to set the framing (a recipe without --recut too): a subject who sits small and far off is framed on their face
+  if (!RECUT && !flag('no-reframe')) RC.frameSubject({ segs, build, python: PY, sources: [].concat(cjAll.src || []), punch: R.PUNCH.zoom });
   let t = 0; const seams = [], jumpSeams = new Set();
   segs.forEach((s, i) => { if (i) { seams.push(+t.toFixed(3)); if (s.jump || s.recut) jumpSeams.add(+t.toFixed(3)); } t += s.out - s.in; });
   // sound, fewer and deeper: a whoosh on the big-punch cuts (or the first cut), the boom (loudest) into the payoff;
@@ -688,7 +690,7 @@ if (!flag('rebuild')) {
       if (hwMemo !== undefined) return hwMemo;
       const fxPy = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
       hwMemo = null;
-      if (fs.existsSync(fxPy) && segs.length) try { hwMemo = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'teardown.py'), 'headwidth', path.resolve(build, segs[0].file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop()); } catch {}
+      if (fs.existsSync(fxPy) && segs.length) try { hwMemo = RF.headOn(JSON.parse(execFileSync(fxPy, [path.join(KIT, 'teardown.py'), 'headwidth', path.resolve(build, segs[0].file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop()), segs[0]); } catch {}
       return hwMemo;
     };
     // (not when the shots were reframed to the reference's face: the burst's own place and size then fit your head)
@@ -779,7 +781,7 @@ if (!flag('rebuild')) {
       // the head box for placing words around it (left, right, above, chest, face), from the person mask
       if ((places.length || fl.some(f => f.place)) && caps.headX0 == null) {
         const fxPy = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-        let hw = null; if (fs.existsSync(fxPy)) try { hw = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'teardown.py'), 'headwidth', path.resolve(build, segs[0].file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop()); } catch {}
+        let hw = null; if (fs.existsSync(fxPy)) try { hw = RF.headOn(JSON.parse(execFileSync(fxPy, [path.join(KIT, 'teardown.py'), 'headwidth', path.resolve(build, segs[0].file)], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop()), segs[0]); } catch {}
         if (hw && hw.head_w) {
           const cx = (hw.head_cx != null ? hw.head_cx : 0.5) * 1080, w = hw.head_w * 1080;
           caps.headX0 = Math.round(cx - w / 2); caps.headX1 = Math.round(cx + w / 2);

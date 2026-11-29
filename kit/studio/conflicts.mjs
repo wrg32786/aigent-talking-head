@@ -83,12 +83,13 @@ export function switchPatch(it, ctx) {
   return { ...b.fix, picks: { ...(b.fix.picks || {}), [it.ref]: 'allow' } };
 }
 
-// softer: it works once something is set up (the render says how)
-export const PLACE_NEEDS = { top: 'Your head stays under the panel until the person mask is set up (Set up effects on Render).', frame: 'Your head stays inside its card until the person mask is set up (Set up effects on Render).' };
+// softer: it works once something is set up. The tile says what is missing and where to install it
+const where = 'Open More at the top right, then Setup check, and press Install next to Effects pass.';
+export const PLACE_NEEDS = { top: `Your head stays under the panel until the Effects pass is installed. ${where}`, frame: `Your head stays inside its card until the Effects pass is installed. ${where}` };
 export function needsOf(it, ctx) {
   if (!it || ctx.effectsReady) return null;
-  if (it.kind === 'effect') return 'Needs the effects pass set up. Render shows how.';
-  if (it.kind === 'titleLayer' && it.id !== 'front') return 'Needs the person mask set up. Until then titles stay in front.';
+  if (it.kind === 'effect') return `This effect needs the Effects pass, and it is not installed yet. ${where} You can pick it now, it shows once that is done.`;
+  if (it.kind === 'titleLayer' && it.id !== 'front') return `Putting a title behind you needs the Effects pass (it finds your outline), and it is not installed yet. Until then titles stay in front. ${where}`;
   return null;
 }
 

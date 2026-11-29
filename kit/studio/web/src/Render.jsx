@@ -19,6 +19,11 @@ export function useRun(V, s, log, setLog) {
   const last = useRef(''), loadedFor = useRef(null);
   const loadChoices = async () => { const j = await api('/api/choices').catch(() => ({})); setChoices(j.choices || null); setReceipt(j.receipt || null); setDirty(false); };
   const clear = () => { setChoices(null); setReceipt(null); setLog(''); };
+  // Draft, from Review, B-roll or by itself: a refusal stays on screen (refused, no toast) until a task starts, the
+  // repo links change or a new video
+  const [refused, setRefused] = useState(null), links = ((s.videoPlan && s.videoPlan.content && s.videoPlan.content.repos) || []).join('\n');
+  const draft = apply => { clear(); setRefused(null); return api('/api/draft', {}, undefined, true).then(apply).catch(e => e.fix && e.fix.length ? toast(e.message, false, e.fix) : setRefused(/^\d+$/.test(e.message) ? 'We could not make the draft. Try again.' : e.message)); };
+  useEffect(() => { setRefused(null); }, [s.job, links, running]);
   useEffect(() => { if (t && !running && (t.kind === 'draft' || t.kind === 'render') && last.current !== t.id + t.status) { last.current = t.id + t.status; loadChoices(); } });
   useEffect(() => { if (!choices && s.job && loadedFor.current !== s.job) { loadedFor.current = s.job; loadChoices(); } }, [s.job, choices]);
   // a new or opened video: the last board's draft picks are not this one's. This hook lives above the per-video key
@@ -27,7 +32,7 @@ export function useRun(V, s, log, setLog) {
   useEffect(() => { if (vidSeen.current === vid) return; vidSeen.current = vid; loadedFor.current = s.job || null; setChoices(null); setReceipt(null); setDirty(false); if (s.job) loadChoices(); }, [vid]);
   useEffect(() => { if (!running) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [running]);
   useEffect(() => { if (t && (!running || !log)) setLog(t.lines.join('\n')); }, [t && t.id, t && t.status, t && t.lines && t.lines.length]);
-  return { choices, setChoices, receipt, setReceipt, dirty, setDirty, loadChoices, clear, now, running };
+  return { choices, setChoices, receipt, setReceipt, dirty, setDirty, loadChoices, clear, draft, refused, now, running };
 }
 
 // where the edit stands, read the same way by Review and Render
@@ -63,9 +68,9 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
     <TitleCheckLine s={s} go={go} id="draft-title-check" />
     <div className="runbar glass-card" id="draft-bar">
       <Button id="draft" size="lg" variant={good ? 'secondary' : 'primary'} label={isDrafted || stale ? 'Draft again' : 'Draft'} isDisabled={running || !s.job || (!s.footage.length && !s.clips) || !fin.reel}
-        onClick={() => { run.clear(); api('/api/draft', {}).then(apply).catch(() => {}); }} />
+        onClick={() => run.draft(apply)} />
       {mine && <Button id="cancel" variant="ghost" label="Cancel" onClick={() => api('/api/task/cancel', {}).then(apply)} />}
-      <span id="elapsed" className="fine" role="status">{!s.job ? 'Name the reel at the top to start.' : status}</span>
+      {run.refused && !running ? <span id="draft-error" className="err" role="alert">{run.refused}</span> : <span id="elapsed" className="fine" role="status">{!s.job ? 'Name the reel at the top to start.' : status}</span>}
       {n > 0 && <div className="draft-from"><span className="lbl" id="fin-from-l">Draft from</span><div className="seg" role="radiogroup" aria-labelledby="fin-from-l" aria-describedby="fin-from-note" id="fin-from">
         <button type="button" role="radio" aria-checked={fromPieces} data-from="pieces" onClick={() => patch({ finish: { from: 'pieces' } }).catch(() => {})}>{combo.pieces.some(x => x.kind === 'piece') ? `Your ${lineN} line${lineN > 1 ? 's' : ''}` : `Your ${combo.pieces.length} clip${combo.pieces.length > 1 ? 's' : ''}`}, {Math.round(combo.seconds)} s</button>
         <button type="button" role="radio" aria-checked={!fromPieces} data-from="take" onClick={() => patch({ finish: { from: 'take' } }).catch(() => {})}>The whole take</button>

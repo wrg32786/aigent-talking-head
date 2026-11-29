@@ -74,7 +74,8 @@ const G = "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,cur
 const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
 const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
 const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
-const zoomOf = (s, i) => s.zoom != null ? +s.zoom : 1 + (PZ && i % 2 === 1 ? PZ : 0);
+// a take framed on its subject (kit/recreate.cjs frameSubject) keeps the punch on top of its framing zoom where there is room
+const zoomOf = (s, i) => { const p = 1 + (PZ && i % 2 === 1 ? PZ : 0); return s.zoom != null ? +s.zoom * (s.punchRoom ? p : 1) : p; };
 const TL = R.timeline(C);
 // a title's exit is the transition at the cut it ends on (captions.js "exit" on a title, kit/rules.cjs titleExitSeams):
 // it wins over the segment's own transition, and most of it plays before the cut, under the title as it leaves

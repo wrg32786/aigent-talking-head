@@ -8,6 +8,18 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Review plays a short trailer** of the draft (the hook, the best B-roll shot and the ending) in place of "Draft preview, cuts only". If a sample cannot be made, the cuts-only preview shows as before.
 - **The first draft makes itself sooner**: once the words of your footage are read and you are past Start, on any step, so the samples have something to show. On Start the sample shows the start of your take. After you change your clip the draft is made again when you leave Cut, as before. It is the same quiet draft (a plan, no video) that B-roll already made.
 - New: `GET /api/sample?step=<id>` (`kit/studio/step-sample.mjs`), and two options the assembler reads only for samples (`SAMPLE_SCALE`, `SAMPLE_FAST`). With both unset a render is unchanged. Samples use no person mask, so a title set behind the head draws in front in the sample.
+- **Repo links stay.** Applying a template or starter keeps the repo links you saved (and your point and footage). The link boxes always show what is saved.
+- **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
+- **A refused Draft says why.** The reason stays on Review (and on B-roll) until you add what is missing or draft again. Error messages stay up 9 seconds, and name real places: the repo link is on Start, under **A GitHub repo**.
+- **Tests.** `tests/studio-repo-link.test.mjs` (in `npm run check`), `tests/studio-repo-link.e2e.mjs` (in `npm run smoke`).
+- **New video tab.** Clicked (or Enter or Space) while you are on your video, it opens the same New video popover as the **+**.
+- **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
+- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. Decided once for the whole edit, so every cut has the same framing, and the zoom punch on the cuts stays where the source has room. A reference or saved look still sets its own framing.
+- **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
+- **Keep take N works.** In the recorder it keeps that take as your footage, takes the other takes out, and goes back to Start. **Retake** replaces the take in your footage, and asks first for a take filmed earlier. New **Back to my video** button.
+- **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
+- **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
+- **Keep my look off means off.** Clicking the words "Keep my look" now flips the switch (only the pill did), and the chat says the new video has a clean look.
 
 ## 1.32.0
 

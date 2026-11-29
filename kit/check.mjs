@@ -239,6 +239,7 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'manual-cuts.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { mcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
     results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
+    runTest('studio-tab-setup.test.mjs', 'New video tab and Needs setup (tests/studio-tab-setup.test.mjs: the tab opens the New video popover, a Needs setup tile says what is missing and where)');
     runTest('cut-best-lines.test.mjs', 'Cut defaults (tests/cut-best-lines.test.mjs: the full edit is the Best lines in order, no filler lines or edges, no real word taken for a filler, a long first line still gets in, the length shown matches the clip)');
     const serrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
@@ -319,6 +320,7 @@ if (target) {
     for (const [f, what] of [
       ['wizard-steps.test.mjs', 'Studio builder step map (tests/wizard-steps.test.mjs: one decision per screen, every option owned by one step or All options, featured options real, plain copy)'],
       ['studio-recordings.test.mjs', 'Studio recordings (tests/studio-recordings.test.mjs: takes from every video and the holding folder, Use in a video moves a held take and copies another video\'s, no clashing take numbers, plain refusals)'],
+      ['studio-takes.test.mjs', 'Studio takes (tests/studio-takes.test.mjs: Keep take keeps only that take, a retake replaces it, new footage keeps the look, reference and point, Keep my look off, a silent take says so)'],
       ['demos-visible.test.mjs', 'Menu previews (tests/demos-visible.test.mjs: every effect, graphic, finish and title layer has a small moving preview that visibly changes the picture, every sound has a waveform)'],
       ['preview-face.test.mjs', 'Live text preview (tests/preview-face.test.mjs: the preview serves the render own overlay files, no sample word lands on the face in any combination, key words grow in turn and off changes nothing)'],
       ['sections.test.cjs', 'Reel sections (tests/sections.test.cjs: hook, body and CTA on each segment, transitions only on the seams a timing keeps)'],
@@ -400,6 +402,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'step-sample.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { sserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Studio live samples (tests/step-sample.test.mjs: the cut clipped and shifted to the window, the window per step, a signature of the picture only, a cached sample with no ffmpeg call, a hung build stopped at the timeout, the assembler unchanged with the sample options unset, a real 6 s sample)', errs: sserrs, warns: [] });
+    const rlerrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-repo-link.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+    catch (e) { rlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+    results.push({ label: 'Studio repo links and the repo starter (tests/studio-repo-link.test.mjs: a template keeps the repo links, the point and the footage, A GitHub repo brings the Repo feature starter, Me talking puts the old look back, a picked template stays, messages name real places)', errs: rlerrs, warns: [] });
     const layererrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-teardown-layers.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { layererrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
