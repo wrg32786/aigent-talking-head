@@ -2,7 +2,7 @@
   "version": 1,
   "note": "Numbers for the B-roll brain (kit/brain.cjs). Starting points from vendor rules of thumb, tuned on our own retests. A weights cell lists shot types with their weight and default layout: (o) over, (p) panel, (s) split, (i) pip, (c) cutaway, (t) takeover.",
   "decisions": {
-    "note": "Open choices, each read in one place. drawnFirst: kit/brain.cjs plan(). The others are read by later parts (free-library search, the default Look, the ship bench).",
+    "note": "Open choices, each read in one place. drawnFirst: kit/brain.cjs plan(); off only changes a line whose weights row offers a Vault clip (today: vlog). The others are read by later parts (free-library search, the default Look, the ship bench).",
     "drawnFirst": true,
     "selfSearch": true,
     "cinematicNewOnly": true,

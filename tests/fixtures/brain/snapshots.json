@@ -6,7 +6,7 @@
   "shots": [
    "1.68-2.775 kinetic over split-flap",
    "7.775-10.815 counter takeover",
-   "13.955-23.42 list panel",
+   "13.955-21.7 list panel",
    "23.9-25.56 counter over stat-callout",
    "28.56-30.26 kinetic over keyword-caption",
    "33.36-39.79 ctaCard over cta-card"
@@ -14,7 +14,6 @@
   "punches": [
    "3.44 emotion",
    "16.88 ceiling",
-   "19.765 ceiling",
    "26.185 question",
    "36.61 ceiling"
   ],
@@ -23,8 +22,8 @@
    "kinds": 4,
    "takeovers": 1,
    "share": 0.076,
-   "longestStill": 4.8,
-   "punches": 5,
+   "longestStill": 4.82,
+   "punches": 4,
    "faceShare": 0.924
   }
  },

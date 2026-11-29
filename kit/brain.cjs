@@ -37,6 +37,7 @@ const stem = w => { const b = bare(w); return b.length > 4 ? b.replace(/(ing|ed|
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 const STOP = new Set('the a an and or but so of to in on at for with by from is are was were be been it its this that these those i you we they he she my your our their me us them just really very like about into than then there here what when where which who how all any some more most much can will would could should do does did have has had get got going gonna not no yes one because if as up out over also only even still now im ive dont its thats youre make made makes want wants know think need needs said says tell told thing things people time look looks feel right good great actually literally every never always something someone everything nothing means mean getting doing done maybe pretty little lot stuff okay yeah well whole real same other first last next used sure kind sort work works'.split(' '));
 const content = w => { const b = bare(w); return b.length > 3 && !STOP.has(b); };
+const filler = w => { const b = bare(w); return STOP.has(b) || STOP.has(b.replace(/s$/, '')); }; // "like", "times": no icon or emoji for these
 // "kinetic(o) .45, none .15" -> [{ type, layout, w }]
 const cellOf = str => String(str).split(',').map(x => { const m = x.trim().match(/^(\w+)(?:\((\w)\))?\s+([\d.]+)$/); return { type: m[1], layout: m[2] ? LAYOUT[m[2]] : 'face', w: +m[3] }; });
 const WEIGHTS = Object.fromEntries(Object.entries(CFG.weights).map(([t, rows]) => [t, Object.fromEntries(Object.entries(rows).map(([c, s]) => [c, cellOf(s)]))]));
@@ -274,10 +275,10 @@ function plan(input = {}) {
       const ns = b.feats.numbers.filter(n => n.label); if (ns.length >= 2 && new Set(ns.map(n => n.label)).size >= 2 && new Set(ns.map(n => n.prefix + n.suffix)).size === 1 && (ns[0].prefix || ns[0].suffix)) f.card = { kind: 'chart', bars: ns.slice(0, 5).map(n => ({ label: n.label, value: n.value })) };
     } else if (t === 'icon') {
       const gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(Boolean); if (gl && phrase) f.over = { graphic: 'icon-badge', spec: { glyph: gl, text: phrase } };
-      const named = [...b.key.map(k => k.word), ...b.text.split(' ')].find(w => iconFor([w])); // the label is the word the icon draws
+      const named = [...b.key.map(k => k.word), ...b.text.split(' ')].find(w => !filler(w) && iconFor([w])); // the label is the word the icon draws
       if (named) f.card = { kind: 'icon', icon: iconFor([named]), label: named.replace(/^[^\w$]+|[^\w%+]+$/g, '') };
     } else if (t === 'emoji') {
-      const em = emojiFor([b.feats.emotion, ...b.text.split(' ')].filter(Boolean)), gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(x => STICKERS.has(x));
+      const em = emojiFor([b.feats.emotion, ...b.text.split(' ').filter(w => !filler(w))].filter(Boolean)), gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(x => STICKERS.has(x));
       if (em) f.card = { kind: 'emoji', emoji: em, count: 'burst' };
       if (em && gl) f.over = { graphic: 'sticker-pop', spec: { glyph: gl } };
     } else if (t === 'diagram') {
@@ -318,11 +319,12 @@ function plan(input = {}) {
     // a colour card under the key words is a short beat (1.2 to 2.5 s); a filled takeover runs the energy's length
     if (c.layout === 'takeover') { const [tl, th] = pace.takeLen; a = kf ? kf.start : b.start; e = a + (c.type === 'emoji' ? clamp(1.2 * j, 0.8, 1.5) : c.graphic === 'card' || c.type === 'kinetic' ? clamp((tl + th) / 2 * j, 1.2, 2.5) : Math.min((tl + th) / 2 * j, 4)); }
     else if (c.type === 'counter') { a = b.num.start - 0.2; e = Math.min(Math.max(b.num.end + 0.6, a + lo * j), a + hi); }
-    else if (c.type === 'list') { a = b.itemsStart != null ? b.itemsStart : b.start; e = Math.min(Math.max((b.groupEnd || b.end) + 0.6, a + 3), a + 10); }
+    else if (c.type === 'list') { a = b.itemsStart != null ? b.itemsStart : b.start; e = Math.min(Math.max((b.groupEnd || b.end) + 0.6, a + 3), a + 8); } // 8 s: the longest card clip (kit/studio/lane.mjs cuts the insert to the clip)
     else if (c.type === 'ctaCard') { a = b.start; e = len - a <= 8 ? len - 0.15 : a + hi; }
     else if (kf && ['kinetic', 'icon', 'headline'].includes(c.type)) { a = kf.start; e = Math.min(Math.max(kl.end + 0.3, a + lo), a + hi); }
     else { a = b.start; e = a + clamp(b.end - b.start, lo, hi) * j; }
-    return [lead(back(Math.max(0, a))), Math.min(len, fwd(e))];
+    const from = lead(back(Math.max(0, a))), to = Math.min(len, fwd(e));
+    return [from, c.type === 'list' && to - from > 8 ? back(from + 8) : to]; // the word edges may not stretch a list past its 8 s card
   }
   // the hard rules on one shot. Returns [start, end] or null with the guard that stopped it.
   function fit(c, b, a, e) {

@@ -237,6 +237,15 @@ await t('the animated built-ins: 3 or more kinds on every fixture, every card is
   for (const c of cards) MAKE.html(c);
 });
 
+await t('filler words name no icon or emoji; a list slot is no longer than its 8 s card', () => {
+  for (const type of B.TYPES) { const words = say('This is the hook line for today. It feels like nobody really understands this type of problem right now. That is the time it takes to work. Thanks for watching.'), len = words[words.length - 1].end + 0.3;
+    const p = B.plan({ job: 'fw', words, len, bounds: SEC.bounds(words, len), type });
+    for (const s of p.slots) { const c = s.extra.fill.card; assert.ok(!c || !['icon', 'emoji'].includes(c.kind), `${type}: ${JSON.stringify(c)}`); } }
+  const words = say('Here are the five habits that changed how I run my whole company this year. First, block every single morning for the deep focused work that matters. Second, write down each decision in the shared company handbook. Third, ship a small visible improvement every single Friday afternoon. Fourth, review the numbers with the whole team on Monday. Fifth, protect the calendar from recurring status meetings. That is how the company runs today.'), len = words[words.length - 1].end + 0.3;
+  const lists = B.TYPES.flatMap(type => B.plan({ job: 'll', words, len, bounds: SEC.bounds(words, len), type }).slots.filter(s => s.extra.type === 'list'));
+  assert.ok(lists.length, 'the long list is planned as a list card'); for (const s of lists) assert.ok(s.end - s.start <= 8.001, `list slot ${(s.end - s.start).toFixed(2)} s`);
+});
+
 await t('the open choice drawnFirst (kit/brain.json decisions): on, a list line gets the drawn list; off, a Vault match goes first', () => {
   assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, offlineBar: true });
   const words = say('Today I am showing you my whole morning routine here. So I got up early and it was cold. First, coffee at the beach. Second, a long walk. Third, breakfast with friends. And that was the whole morning for me.'), len = words[words.length - 1].end + 0.3;
