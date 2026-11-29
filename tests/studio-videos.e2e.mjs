@@ -100,7 +100,8 @@ try {
   });
 
   await t('light theme: the same dialog reads on a light ground', async () => {
-    await pg.click('#theme');
+    // the page starts in the device theme when nothing is saved, so do not assume it began dark
+    if (await pg.evaluate(() => document.documentElement.dataset.theme) !== 'light') await pg.click('#theme');
     assert.strictEqual(await pg.evaluate(() => document.documentElement.dataset.theme), 'light');
     await openDialog();
     await pg.fill('#nv-name', 'Next Reel');
