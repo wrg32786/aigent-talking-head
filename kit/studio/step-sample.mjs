@@ -15,6 +15,7 @@ import { createRequire } from 'module';
 import * as LIVE from './preview.mjs';
 import * as MEDIA from './media.mjs';
 import * as OF from '../overlay-files.mjs';
+import { copiesStyle } from './reference.mjs';
 
 const require = createRequire(import.meta.url);
 const R = require('../rules.cjs');
@@ -103,8 +104,13 @@ export const sigOf = (sample, extra = null) => createHash('sha1').update(JSON.st
 // the Look's part of the picture that a pick changes before the next draft: the finish and the music bed
 export function lookOf(s) {
   let p = null; try { if (s.pack) p = K.toPreset(K.load(s.pack)); } catch {}
-  const bed = (s.music || {}).bed;
-  return { pack: s.pack || null, finish: p ? p.finish || (p.finishPool || [])[0] || null : null, bed: bed === 'none' ? false : R.isBed(bed) ? bed : null, packBed: p && R.isBed(p.bed) ? p.bed : null, theme: p ? p.theme : null, fonts: p ? p.fonts : null };
+  const bed = (s.music || {}).bed, picks = s.picks || {};
+  // your own theme and font come before the Look's, as in a draft (core.mjs runArgs); a copied reference sets the font until you pick one
+  const theme = (picks.theme && picks.theme.allow[0]) || (p ? p.theme : null), mine = ((picks.font && picks.font.allow) || []).filter(f => f !== 'theme');
+  const copied = copiesStyle(s.reference) || (!!s.styleLook && !(s.reference && s.reference.mode !== 'off' && s.reference.extracted));
+  const fonts = mine.length && !(copied && !s.fontLock) ? mine.join(',') : p ? p.fonts : null;
+  // your uploaded music stays: the Look's track never replaces it
+  return { pack: s.pack || null, finish: p ? p.finish || (p.finishPool || [])[0] || null : null, bed: bed === 'none' ? false : R.isBed(bed) ? bed : null, packBed: bed !== 'upload' && p && R.isBed(p.bed) ? p.bed : null, theme, fonts };
 }
 export function applyLook(sample, look) {
   // a Look picked after the draft (or before any draft): its finish on every piece and its music
@@ -116,7 +122,7 @@ export function applyLook(sample, look) {
 }
 
 // ---------- the build: a child process, never the server's own thread ----------
-const running = new Map(), failed = new Set();
+const running = new Map(), failed = new Set(), slow = new Set();
 // shortcut: on Windows only the assembler is stopped, its ffmpeg ends by itself; use taskkill /T if that ever hangs
 const stop = child => { try { if (process.platform === 'win32') child.kill(); else process.kill(-child.pid, 'SIGKILL'); } catch {} };
 export const statusOf = (key, sig, file) => (file && existsSync(file) ? 'ready' : running.has(key) && running.get(key).sig === sig ? 'building' : 'missing');
@@ -133,14 +139,15 @@ export function build(key, sig, sample, dest, { timeout = TIMEOUT, scale = SCALE
   writeFileSync(join(work, 'cut.json'), JSON.stringify(sample));
   const child = spawn(process.execPath, [ASSEMBLE, tmp], { cwd: work, stdio: 'ignore', detached: process.platform !== 'win32', env: { ...process.env, SAMPLE_SCALE: scale, SAMPLE_FAST: '1', MASK_WARNED: '1' } });
   const me = { sig, child, old: false };
-  const timer = setTimeout(() => stop(child), timeout);
+  const timer = setTimeout(() => { me.late = true; stop(child); }, timeout);
   me.done = new Promise(done => {
     let ended = false;
     const end = code => { if (ended) return; ended = true; clearTimeout(timer);
       if (running.get(key) === me) running.delete(key);
       let ok = false;
       try { if (code === 0 && existsSync(tmp)) { mkdirSync(dirname(dest), { recursive: true }); copyFileSync(tmp, dest + '.part'); renameSync(dest + '.part', dest); ok = true; prune(dirname(dest)); } } catch {}
-      if (!ok && !me.old) failed.add(sig);
+      // a build that ran out of time (a busy machine) gets one more try; any other failure, or a second timeout, is final
+      if (!ok && !me.old) (me.late && !slow.has(sig) ? slow : failed).add(sig);
       try { rmSync(work, { recursive: true, force: true }); } catch {}
       done(ok); };
     child.on('close', end); child.on('error', () => end(1));

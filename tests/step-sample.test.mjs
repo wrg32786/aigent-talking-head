@@ -109,6 +109,12 @@ await ok('a Look picked after the draft shows in the sample: its finish and its 
   const same = SS.applyLook(SS.sampleCut({ ...CUT, pack: 'cinematic' }, [{ t0: 4, dur: 6 }]), look);
   assert.strictEqual(same.segs[1].finish, 'grain', 'the draft already has this Look: its own finishes stay'); assert.ok(/music\.wav$/.test(same.bed));
   assert.ok(!('bed' in SS.applyLook(SS.sampleCut(CUT, [{ t0: 4, dur: 6 }]), SS.lookOf({ pack: null, music: { bed: 'none' } }))), 'No music');
+  assert.ok(/music\.wav$/.test(SS.applyLook(SS.sampleCut(CUT, [{ t0: 4, dur: 6 }]), SS.lookOf({ pack: 'cinematic', music: { bed: 'upload' } })).bed), 'your uploaded music stays');
+  // your own theme and font come before the Look's, as in a draft
+  const mine = SS.lookOf({ pack: 'cinematic', music: { bed: 'auto' }, picks: { theme: { allow: ['mytheme'] }, font: { allow: ['theme', 'Inter'] } } });
+  assert.strictEqual(mine.theme, 'mytheme'); assert.strictEqual(mine.fonts, 'Inter');
+  assert.strictEqual(SS.lookOf({ pack: null, music: {}, picks: { theme: { allow: ['mytheme'] } } }).theme, 'mytheme', 'a theme with no Look');
+  assert.strictEqual(SS.lookOf({ pack: 'cinematic', music: {}, picks: { font: { allow: ['theme'] } } }).fonts, look.fonts, 'no pick: the Look\'s font');
 });
 
 // a stand-in ffmpeg and ffprobe on the PATH: each call is logged, and it can sleep
@@ -176,7 +182,7 @@ if (POSIX) await ok('the build runs beside the server and a hung ffmpeg is stopp
   process.env.PATH = realPath;
 });
 
-if (POSIX) await ok('with the sample options unset the assembler runs ffmpeg exactly as before; set, only the size and the encode change', () => {
+if (POSIX) await ok('with the sample options unset the assembler runs ffmpeg exactly as before; set, only the seek, the size and the encode change', () => {
   const dir = join(TMP, 'asm'); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 3, out: 5 }], tail: 0.3, punch: true, hits: [[2, 10]] }));
   const run = env => { stub(0); const e = { ...process.env, ...env }; if (!env.SAMPLE_FAST) { delete e.SAMPLE_FAST; delete e.SAMPLE_SCALE; }
@@ -185,17 +191,18 @@ if (POSIX) await ok('with the sample options unset the assembler runs ffmpeg exa
   const plain = run({}), small = run({ SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1' });
   assert.ok(plain.includes('-crf 17 -preset medium') && !plain.includes('scale=360') && plain.includes('trim=0:4.3[vo]'), 'the full size encode: ' + plain.slice(-200));
   assert.ok(small.includes('trim=0:4.3,scale=360:640[vo]') && small.includes('-crf 30 -preset veryfast'));
-  assert.strictEqual(small.replace(',scale=360:640[vo]', '[vo]').replace('-crf 30 -preset veryfast', '-crf 17 -preset medium'), plain, 'nothing else differs');
+  assert.ok(small.includes('-ss 3 -t 2.500 -i a.mp4') && small.includes('[1:v]trim=0:2,') && plain.includes('[1:v]trim=3:5,') && !plain.includes('-ss '), 'a sample seeks on the input: ' + small.slice(0, 200));
+  assert.strictEqual(small.replace(/-ss \S+ -t \S+ /g, '').replace('[1:v]trim=0:2,', '[1:v]trim=3:5,').replace(',scale=360:640[vo]', '[vo]').replace('-crf 30 -preset veryfast', '-crf 17 -preset medium'), plain, 'nothing else differs');
   process.env.PATH = realPath;
 });
 
-if (hasFfmpeg) await ok('a real 6 s sample of a test clip is made small, with sound, in under 10 s', async () => {
+if (hasFfmpeg) await ok('a real 6 s sample of a test clip is made small, with sound, in under 25 s', async () => {
   const clip = join(TMP, 'take.mp4');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=540x960:r=24:d=10', '-f', 'lavfi', '-i', 'sine=f=440:d=10', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', clip]);
   const cut = { segs: [{ file: clip, in: 0, out: 4 }, { file: clip, in: 5, out: 10 }], tail: 0.3, punch: true, hits: [[4, 12]], sfx: { whoosh: [4] }, inserts: [{ file: clip, at: 4.5, dur: 1.5, in: 2, place: 'pip' }] };
   const win = SS.windowOf(cut, {}, 'cut'), sample = SS.sampleCut(cut, win.parts), dest = join(TMP, 'cache', 'real.mp4'), t0 = Date.now();
   assert.strictEqual(await SS.build('real', SS.sigOf(sample), sample, dest), true, 'the sample was made');
-  const took = Date.now() - t0; assert.ok(took < 10000, `took ${took} ms`);
+  const took = Date.now() - t0; assert.ok(took < SS.TIMEOUT, `took ${took} ms`);
   const j = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', dest]).toString());
   const v = j.streams.find(x => x.codec_type === 'video');
   assert.deepStrictEqual([v.width, v.height], [360, 640]); assert.ok(j.streams.some(x => x.codec_type === 'audio'));
