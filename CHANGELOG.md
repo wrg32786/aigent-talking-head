@@ -2,7 +2,9 @@
 
 Each version below is one GitHub release. `npm run release:notes -- --version X.Y.Z` drafts its plain-words notes from here; the edited notes live in `docs/releases/`.
 
-## Unreleased
+## 1.32.1
+
+Release notes: [docs/releases/v1.32.1.md](docs/releases/v1.32.1.md).
 
 - **Your video so far, on every step.** Start, Cut, Picture, Text and graphics, B-roll and Music and sounds show a small player with a few seconds of your own video and your picks: the real cuts, punch-ins, the Look's finish, B-roll and music, with your captions and titles drawn live on top. It picks the seconds that show the step (the hook on Picture, the first cut on Cut, the first B-roll shot on B-roll). The picture is made small and fast beside the server, so the page never waits; the last sample keeps playing while a new one is made. **Hide** puts it away. It says "Sample quality. The render is sharper."
 - **Review plays a short trailer** of the draft (the hook, the best B-roll shot and the ending) in place of "Draft preview, cuts only". If a sample cannot be made, the cuts-only preview shows as before.
