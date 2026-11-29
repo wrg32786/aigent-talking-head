@@ -16,7 +16,14 @@ const FACTORY = { 'pace.tighten': null, 'music.energy': 'auto', 'sound.cap': 'on
 
 export function brainDefaults(s) {
   const picked = ENERGIES.includes(s.pace && s.pace.energy), rc = (s.videoPlan && s.videoPlan.content) || {};
-  if ((!picked && process.env.STUDIO_BRAIN !== '1') || (rc.repoFeature && (rc.repos || []).length)) return s;
+  if (rc.repoFeature && (rc.repos || []).length) return s;
+  if (!picked && process.env.STUDIO_BRAIN !== '1') {
+    // back to Auto: what Energy filled and you left alone goes back to the factory value; what is yours stays yours
+    const yours = {};
+    for (const [id, v] of Object.entries(s.brainSet || {})) { const [group, key] = id.split('.'), o = s[group]; if (v === 'yours') yours[id] = v; else if (o && o[key] === v) o[key] = FACTORY[id]; }
+    if (Object.keys(yours).length) s.brainSet = yours; else delete s.brainSet;
+    return s;
+  }
   const E = CFG.energy[picked ? s.pace.energy : (CFG.types[s.contentType] || {}).energy || 'standard'];
   const want = { 'pace.tighten': E.tighten, 'music.energy': E.musicEnergy, 'sound.cap': E.sfxCap }, was = s.brainSet || {}, now = {};
   for (const [id, v] of Object.entries(want)) {

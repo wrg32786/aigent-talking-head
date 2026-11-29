@@ -109,7 +109,7 @@ export function mount({ C, json, readBody, view, pushState }) {
           // a fix writes cut.json and captions.js: never while a draft or render is writing them too
           if (b.fix === true && s.task && s.task.status === 'running') { json(res, 409, { error: 'Wait for the draft or render to finish, then fix.' }); return true; }
           // the plan as it is now beside the draft, then the newest render for the stills
-          mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1));
+          if (s.videoPlan) { mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1)); }
           // the newest main reel (reel-vN.mp4): a size export of an older reel is newer, but it is not a render of the fixed cut
           const outs = (C.outputsOf ? C.outputsOf(s) : []).filter(f => /(^|\/)reel-v\d+\.mp4$/.test(f)).map(f => join(ROOT, f)).filter(f => existsSync(f)).sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs);
           json(res, 200, { planChanged: false, report: PC.run(build, { fix: b.fix === true, video: outs[0] || null, state: { finishWhen: s.finishWhen, transitionsWhen: s.transitionsWhen, keyWords: s.keyWords } }), job: s.job }); return true;

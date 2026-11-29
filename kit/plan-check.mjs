@@ -25,7 +25,7 @@
 // (Studio: Render again); the report says which fixes wait for it.
 // Writes build/plan-check.json { round, rounds, checks: [{ id, selection, ok, measured, time, frame, note, fix }],
 // points, fixed, needsRender, looked, at }. --video pulls a small still per checked moment into build/plan-check/.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { join, dirname, resolve } from 'path';
@@ -298,8 +298,12 @@ export function run(build, { fix = false, rounds = 3, video = null, state = null
   writeFileSync(join(build, 'scene-plan.json'), JSON.stringify(scenePlan(st), null, 1) + '\n');
   return rep;
 }
-// the end of a draft: a draft the brain planned is checked by itself. Null when it did not plan this one.
-export const autoRun = build => { try { return brainOf(build) ? run(build, { auto: true }) : null; } catch { return null; } };
+// the end of a draft: a draft the brain planned is checked by itself. Null when it did not plan this one, and a
+// report with brain rows from an earlier draft goes, so the panel never shows them for this one.
+export const autoRun = build => {
+  try { if (brainOf(build)) return run(build, { auto: true }); const f = join(build, 'plan-check.json'); if (((readJson(f) || {}).checks || []).some(r => /^brain-/.test(r.id))) rmSync(f); } catch {}
+  return null;
+};
 // an agent's looked-at checks: [{ id, selection, ok, note, time }], kept beside the measured ones
 export function report(build, looked) {
   const f = join(build, 'plan-check.json'), rep = readJson(f) || { round: 0, rounds: [], checks: [], points: [], fixed: [], looked: [] };

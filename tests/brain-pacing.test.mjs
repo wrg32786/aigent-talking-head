@@ -5,7 +5,7 @@
 // - the ceiling takes a graphic that fits a line before it takes a punch-in
 // - pattern interrupts, the sound effect count and the music level follow the energy
 // - a reference Look: Copy the look brings its numbers, an energy chosen by hand wins, Borrow changes nothing,
-//   Recreate keeps the reference's slots and only says what fills them
+//   Recreate changes nothing yet
 // - brainDefaults: fills only what you have not set, follows a new energy, and is off unless asked for
 // Run: node tests/brain-pacing.test.mjs   (npm run check runs it too)
 import assert from 'assert';
@@ -69,7 +69,7 @@ await t('pattern interrupts, sound effects and the music level follow the energy
   function p0(p, s) { return p.beats[s.extra.beat - 1] && ['number', 'list', 'howto', 'contrast'].includes(p.beats[s.extra.beat - 1].cls) || s.extra.takeover || !!s.extra.fill.clip; }
 });
 
-await t('a reference Look: Copy brings its numbers, a chosen energy wins, Borrow changes nothing, Recreate keeps its slots', () => {
+await t('a reference Look: Copy brings its numbers, a chosen energy wins, Borrow and Recreate change nothing', () => {
   const f = fixtures.promo, chrome = { ...OFFLINE, chrome: true }, base = B.plan(inputOf(f, { can: chrome }));
   const look = { mode: 'copy', perMin: 6, share: 0.2, slots: [{ kind: 'full', dur: 2 }, { kind: 'panel', dur: 3 }], takeovers30: 0, punchEvery: 6 };
   const p = B.plan(inputOf(f, { can: chrome, look }));
@@ -84,12 +84,8 @@ await t('a reference Look: Copy brings its numbers, a chosen energy wins, Borrow
   const mine = B.plan(inputOf(f, { can: chrome, look, energy: 'punchy' })); assert.strictEqual(mine.energyBy, 'user'); assert.deepStrictEqual(mine.pace, B.paceOf('promo', 'punchy'));
   // Borrow a few parts: our numbers stand
   assert.strictEqual(JSON.stringify(B.plan(inputOf(f, { can: chrome, look: { ...look, mode: 'influence' } }))), JSON.stringify(base));
-  // Recreate: the reference's slots, untouched, each with what fills it; nothing added
-  const ref = [{ start: 4.2, end: 6.4, kind: 'full' }, { start: 12, end: 15, kind: 'panel' }, { start: 20.5, end: 22, kind: 'split' }];
-  const r = B.plan(inputOf(f, { can: chrome, look: { mode: 'recreate', slots: ref } }));
-  assert.deepStrictEqual(r.slots.map(s => [s.start, s.end, s.kind]), ref.map(x => [x.start, x.end, x.kind])); assert.deepStrictEqual([r.overs.length, r.punches.length], [0, 0]);
-  assert.ok(r.slots.some(s => s.extra.fill.card), 'a slot gets a card to fill it: ' + JSON.stringify(r.slots.map(s => s.extra.fill)));
-  for (const s of r.slots) assert.ok(s.extra.type && s.extra.why && s.extra.cls);
+  // Recreate is not the brain's yet: it changes nothing until the PR that wires a Look, and then with the hard rules
+  assert.strictEqual(JSON.stringify(B.plan(inputOf(f, { can: chrome, look: { mode: 'recreate', slots: [{ start: 0.2, end: 12, kind: 'full' }] } }))), JSON.stringify(base));
 });
 
 await t('brainDefaults: only what you have not set, it follows a new energy, and it is off unless asked for', () => {
@@ -110,6 +106,10 @@ await t('brainDefaults: only what you have not set, it follows a new energy, and
       assert.deepStrictEqual(set(brainDefaults(s)), ['off', 'auto', 'on'], 'a pacing you chose after our fill stays; the rest follows'); }
     { const s = fresh(); C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); C.applyPatch(s, { sound: { cap: 'on' }, music: { energy: 'auto' } });
       brainDefaults(s); assert.deepStrictEqual(set(brainDefaults(s)), [0.25, 'auto', 'on'], 'a setting you put back after our fill is yours, on every later draft'); }
+    { const s = fresh(); C.applyPatch(s, { pace: { energy: 'calm' } }); brainDefaults(s); C.applyPatch(s, { pace: { energy: null } });
+      assert.deepStrictEqual(brainDefaults(s), fresh(), 'back to Auto: what Energy filled goes back, as if it was never picked'); }
+    { const s = fresh(); C.applyPatch(s, { pace: { energy: 'calm' } }); brainDefaults(s); C.applyPatch(s, { music: { energy: 'high' }, pace: { energy: null } });
+      assert.deepStrictEqual(set(brainDefaults(s)), [null, 'high', 'on'], 'back to Auto keeps what you changed after the fill'); }
     { const s = fresh(); s.pace.energy = 'punchy'; brainDefaults(s); C.resetEdit(s, { keepLook: false }); s.pace.energy = 'calm'; assert.deepStrictEqual(set(brainDefaults(s)), ['off', 'low', 'on'], 'a full reset is not your choice: the next energy fills again'); }
     { const s = fresh(); s.pace.energy = 'standard'; s.output = { goal: 'ad' }; assert.strictEqual(brainDefaults(s).pace.tighten, null, 'an ad with no pacing chosen stays Very tight'); }
     { const s = fresh(); s.pace.energy = 'punchy'; s.videoPlan = { content: { repoFeature: true, repos: ['https://github.com/demo/tool'] } }; assert.deepStrictEqual(set(brainDefaults(s)), [null, 'auto', 'on'], 'repo mode keeps its own pace'); }

@@ -187,6 +187,9 @@ try {
     const { build: plain } = job('bplain'); rmSync(join(plain, 'video-plan.json'));
     assert.strictEqual(PC.autoRun(plain), null); assert.ok(!existsSync(join(plain, 'plan-check.json'))); assert.throws(() => PC.run(plain), /no plan for this video/);
     assert.ok(!PC.run(job('bold').build).checks.some(c => /^brain-/.test(c.id)), 'a builder plan with no brain: the rows it always had');
+    // the next draft of the same video is one the brain did not plan: its old rows go; a builder report stays
+    rmSync(join(build, 'plan.json')); assert.strictEqual(PC.autoRun(build), null); assert.ok(!existsSync(join(build, 'plan-check.json')), 'the old brain report is gone');
+    const { build: old } = job('bkeep'); PC.run(old); assert.strictEqual(PC.autoRun(old), null); assert.ok(existsSync(join(old, 'plan-check.json')), 'a builder report is kept');
   });
   await t('the brain rows: each fails on a crafted bad draft', () => {
     const one = (name, opts, id, re) => { const { build } = brainJob(name, opts), r = PC.run(build), row = r.checks.find(c => c.id === id); assert.ok(row && row.ok === false && re.test(row.note), `${id}: ${JSON.stringify(r.checks.filter(c => !c.ok))}`); return r.checks.filter(c => c.ok === false).map(c => c.id); };

@@ -233,9 +233,9 @@ function plan(input = {}) {
   const drawnFirst = input.drawnFirst != null ? !!input.drawnFirst : CFG.decisions.drawnFirst !== false;
   const g = guessType(W, input.point);
   const type = repo ? 'repo' : TYPES.includes(input.type) && input.type !== 'repo' ? input.type : g.type;
-  // a reference Look (section 5.5 of the design): Recreate keeps its own slots, Copy the look brings its measured
-  // numbers, Borrow a few parts changes nothing here. An energy you chose by hand wins over the Look's numbers.
-  const look = input.look && ['copy', 'recreate'].includes(input.look.mode) ? input.look : null, byLook = !!(look && look.mode === 'copy' && !ENERGIES.includes(input.energy));
+  // a reference Look (section 5.5 of the design): Copy the look brings its measured numbers; Recreate and Borrow a few
+  // parts change nothing here yet. An energy you chose by hand wins over the Look's numbers.
+  const look = input.look && input.look.mode === 'copy' ? input.look : null, byLook = !!(look && !ENERGIES.includes(input.energy));
   const energy = ENERGIES.includes(input.energy) ? input.energy : CFG.types[type].energy, pace = paceOf(type, energy, byLook ? look : null);
   const bounds = { hookEnd: input.bounds && input.bounds.hookEnd != null ? +input.bounds.hookEnd : Math.min(3, len), ctaStart: input.bounds && input.bounds.ctaStart != null ? +input.bounds.ctaStart : null };
   const guards = [], guard = (id, beat) => guards.push({ id, beat });
@@ -272,7 +272,7 @@ function plan(input = {}) {
     b.span = [b.words[0], beats[j].words[1]]; b.itemsStart = first.start; b.groupEnd = beats[j].end;
   });
 
-  const shots = [], spare = [], recreate = !!(look && look.mode === 'recreate');
+  const shots = [], spare = [];
   // the ceiling, by meaning first: a still stretch takes the best graphic that lost to staying on the face on a line inside it
   const fill = (a, e, room) => { for (;;) {
     const k = spare.map((x, i) => ({ ...x, i })).filter(({ c, b }) => c.score > 0.2 && !shots.some(s => s.beat === b.n)).map(x => ({ ...x, at: windowOf(x.c, x.b)[0] })).filter(x => x.at > a + room && x.at < e - room).sort((p, q) => q.c.score - p.c.score || p.b.n - q.b.n)[0];
@@ -283,7 +283,7 @@ function plan(input = {}) {
     const s = shots.find(x => x.beat === k.b.n); if (s.start > a + 0.5 && s.start < e - 0.5) return guard('ceiling', k.b.n), true;
     shots.splice(shots.indexOf(s), 1); // the hard rules moved it out of the stretch
   } };
-  const out = () => finish({ type, typeBy: repo ? 'repo' : input.type && type === input.type ? 'user' : 'guess', g, energy, energyBy: input.energy === energy ? 'user' : byLook ? 'look' : 'type', pace, beats, shots, guards, guard, W, len, bounds, segs: input.segs || [], repo, fill: repo || recreate ? null : fill, fixed: recreate, chrome });
+  const out = () => finish({ type, typeBy: repo ? 'repo' : input.type && type === input.type ? 'user' : 'guess', g, energy, energyBy: input.energy === energy ? 'user' : byLook ? 'look' : 'type', pace, beats, shots, guards, guard, W, len, bounds, segs: input.segs || [], repo, fill: repo ? null : fill, chrome });
   if (repo || !beats.length) return out(); // repo mode keeps its own B-roll (kit/repo-broll.mjs): pacing and punch-ins only
 
   // what the kit can draw for a shot type on this beat: { over: { graphic, spec }, card, full8, clip }
@@ -394,17 +394,6 @@ function plan(input = {}) {
     return [...m.values()];
   }
 
-  // Recreate: the reference's slots keep their times and kinds. The brain adds and moves nothing; it only says what
-  // fills each one (the best card or Vault clip for the line under it), so a slot no longer waits for an upload.
-  if (recreate) {
-    for (const r of look.slots || []) {
-      const b = beats.find(x => +r.start < x.end) || beats[beats.length - 1], layout = r.kind === 'full' ? 'cutaway' : r.kind;
-      const c = cell(b).filter(x => x.type !== 'none').sort((p, q) => q.w - p.w).map(x => resolve({ ...x, layout }, b)).find(x => x && (x.card || x.clip));
-      shots.push({ beat: b.n, start: r3(r.start), end: r3(r.end), type: c ? c.type : 'clip', layout, score: c ? +c.w.toFixed(3) : 0, anchor: true, why: c ? whyOf(c, b) : 'The reference shows B-roll here.', ...(c && c.card ? { card: c.card } : {}), ...(c && c.clip ? { clip: c.clip } : {}) });
-      if (c && c.clip) usedVault.add(c.clip);
-    }
-    return out();
-  }
   // 3. takeovers first, so every other shot is placed round them: the hook's own, the biggest number, then the first
   // line after the hook. Never two back to back: a beat and 4 s of face between them.
   const maxTake = pace.takeovers30[1] > 0 ? Math.max(len >= 20 ? 1 : 0, Math.round(pace.takeovers30[1] * len / 30)) : 0;
@@ -471,11 +460,11 @@ function plan(input = {}) {
 }
 
 // 6 and 7: punch-ins, the output lists and the stats
-function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards, guard, W, len, bounds, segs, repo, fill, fixed, chrome }) {
+function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards, guard, W, len, bounds, segs, repo, fill, chrome }) {
   const seams = segs.slice(1).map(s => r3(s.start)), stuck = new Set(), gaps = gapsOf(W), room = ROOM;
   // pattern interrupts: each 30 s wants a few layout changes. Too few: the strongest graphic over you becomes a panel.
   // Too many: the weakest panel that no number, list, step or contrast needs becomes a graphic over you.
-  if (!repo && !fixed) for (let w0 = 0; w0 < len; w0 += 30) {
+  if (!repo) for (let w0 = 0; w0 < len; w0 += 30) {
     const wlen = Math.min(30, len - w0), lo = Math.floor(pace.interrupts30[0] * wlen / 30), hi = Math.ceil(pace.interrupts30[1] * wlen / 30);
     const win = () => shots.filter(s => s.start >= w0 && s.start < w0 + 30), count = () => win().filter(interrupt).length;
     for (let k = 0; k < 20 && count() < lo; k++) {
@@ -490,7 +479,7 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
   const punches = [], changes = () => [0, ...seams, ...shots.flatMap(s => (s.layout === 'over' ? [s.start] : [s.start, s.end])), ...punches.map(p => p.at), len].sort((a, b) => a - b);
   const free = (t, rm) => openGaps([t], shots, -Infinity, Infinity, 0, len).length > 0 && changes().slice(1, -1).every(c => Math.abs(c - t) >= rm);
   // by meaning: a claim, an emotion or a question that got no shot, spaced by the punch-in row
-  for (const b of fixed ? [] : beats) {
+  for (const b of beats) {
     if (!['claim', 'emotion', 'question'].includes(b.cls) || shots.some(s => s.beat === b.n)) continue;
     const at = gaps.find(x => Math.abs(x - b.start) < 0.3), last = punches[punches.length - 1];
     if (at != null && (!last || at - last.at >= pace.punchEvery[0]) && free(at, 1.5)) punches.push({ at, scale: pace.punchScale, beat: b.n, why: b.cls });
@@ -498,7 +487,7 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
   // the ceiling: a stretch with no visual change longer than the ceiling first takes a graphic that fits a line
   // inside it, else a punch-in at the word gap nearest its middle. No word gap there: it is left alone, a word is
   // never cut.
-  for (let n = 0; n < 200 && !fixed; n++) {
+  for (let n = 0; n < 200; n++) {
     const ch = changes(); let i = ch.findIndex((c, k) => k && c - ch[k - 1] > pace.ceiling && !stuck.has(ch[k - 1]));
     if (i < 0) break;
     const a = ch[i - 1], e = ch[i], mid = (a + e) / 2;
@@ -514,7 +503,7 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
   for (const s of shots) {
     const b = beats[s.beat - 1], common = { beat: s.beat, cls: b.cls, type: s.type, layout: s.layout, ...(s.takeover ? { takeover: true } : {}), why: s.why, score: s.score };
     if (s.layout === 'over' || s.graphic === 'card') overs.push({ ...common, start: s.start, end: s.end, graphic: s.graphic, spec: s.graphic === 'card' ? { bg: overs.filter(o => o.graphic === 'card').length % 2 ? 'ivory' : 'olive' } : s.spec, alt: s.alt || [] });
-    else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip || !s.card ? s.type : `${s.card.kind} card`,
+    else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip ? s.type : `${s.card.kind} card`,
       extra: { ...common, fill: { card: s.card ? { ...s.card, seconds: +clamp(s.end - s.start, 1, 8).toFixed(2) } : null, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
   }
   const ch = changes(), cov = shots.filter(s => COVER.has(s.layout)).reduce((a, s) => a + s.end - s.start, 0);
