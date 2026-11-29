@@ -110,11 +110,11 @@ test('the pick reads local overrides and validates its fallback', () => {
 });
 
 // Outline switch
-test('captionOutline reaches the kinetic caption partners only', () => {
+test('captionOutline reaches the partners of kinetic captions and of titles', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'kit', 'overlay.html'), 'utf8');
   assert.match(html, /const ol=\(x,y\)=>\{if\(!p\.outline\)return;/);
   assert.match(html, /partnerDraw\(COUT==='none'\?\{\.\.\.p,outline:false\}:COUT==='thin'\?\{\.\.\.p,thin:true\}:p,R\.pc/);
-  assert.match(html, /partnerDraw\(\{\.\.\.p,outline:!cd\},pc,/);   // title partners: unchanged
+  assert.ok(html.includes("partnerDraw(cd||COUT==='none'?{...p,outline:false}:COUT==='thin'?{...p,outline:true,thin:true}:{...p,outline:true},pc,"));   // title partners too
 });
 
 // Contact sheet last frame
@@ -144,4 +144,14 @@ test('when audio outlasts the video, the full-decode retry still finds the last 
   const full = png(['-i', v, '-update', '1'], path.join(dir, 'b.png'));   // the clip.py retry
   assert.ok(full && full.equals(last));
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// Bold captions (1.32.1): the spoken word's pop used to grow over the spaces beside it ("LEDSIGNDOT REVEAL")
+test('bold captions: the highlighted word never grows into the spaces beside it', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'kit', 'overlay.html'), 'utf8');
+  const src = html.match(/^const capPop=.*$/m);
+  assert.ok(src && html.includes('sc=1+capPop(sp,ww)*q'), 'boldCap scales the spoken word by capPop');
+  const capPop = new Function(src[0] + ';return capPop')();
+  for (const ww of [60, 200, 420, 900]) assert.ok(ww * capPop(22, ww) * 1.2 / 2 < 22 / 2, 'a ' + ww + ' px word keeps the spaces, at the top of its overshoot too');
+  assert.strictEqual(capPop(22, 60), 0.12); // a short word still pops in full
 });

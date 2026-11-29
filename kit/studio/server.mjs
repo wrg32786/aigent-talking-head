@@ -278,7 +278,7 @@ const repoOn = s => !!(s.videoPlan && s.videoPlan.content && s.videoPlan.content
 const repoStep = s => ['kit/repo-broll.mjs', ['apply', '--name', s.job, '--plan', join('jobs', s.job, 'build', 'video-plan.json')]];
 function neededErr(s) {
   const wait = VP.needed(planOf(s, C.catalog()));
-  if (wait.length) throw Object.assign(new Error(wait.map(x => x.text).join('. ') + ' on the Content step first.'), { code: 400 });
+  if (wait.length) throw Object.assign(new Error(wait.map(x => x.text).join('. ') + ' on Start, under "A GitHub repo", then draft again.'), { code: 400 });
 }
 function draftSteps(s) {
   const d = draftSteps0(s);
@@ -427,7 +427,8 @@ function outputOf(s) { if (s.output && s.output.auto === false) return { ...CUT.
 const subJob = (job, id) => `${String(job).slice(0, 48 - id.length)}-${id}`;
 function cutView(s) {
   const src = cutSource(s), o = outputOf(s), secs = src ? durOf(src) : 0, c = s.cut && s.cut.source === src ? s.cut : null;
-  const tx = src ? (s.tx || {})[src] || (MEDIA.transcript(src) ? { status: 'ready' } : null) : null;
+  const saved = src ? (s.tx || {})[src] : null, counted = src && (!saved || (saved.status === 'ready' && saved.words == null)) ? MEDIA.transcript(src) : null; // a ready tx saved before 1.32.1 has no word count
+  const tx = counted ? { status: 'ready', words: (counted.words || []).length } : saved || null; // words: 0 is a take we could not hear (Cut says so)
   const cands = c ? (c.candidates || []).slice().sort((a, b) => a.order - b.order).map(x => ({ ...x, job: s.job ? subJob(s.job, x.id) : null, outputs: s.job ? C.outputsOf({ job: subJob(s.job, x.id) }) : [], file: s.job && existsSync(join(ROOT, `inbox/studio/${s.job}/cuts/${x.id}.mp4`)) ? `inbox/studio/${s.job}/cuts/${x.id}.mp4` : null })) : [];
   const formats = Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, { label: f.label, sub: f.sub, aspect: f.aspect, lengths: Object.fromEntries(CUT.LENGTHS.map(l => [l, CUT.lengthLabel(k, l)])) }]));
   return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, c && c.summary === CUT.summary(o, secs) ? ((cands.find(x => x.kind === 'full') || {}).seconds) || 0 : 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
@@ -438,7 +439,7 @@ function startTranscribe(rel, then, fail) {
   txProgress(rel, { status: 'running', done: 0, total: null, error: null, startedAt: Date.now() });
   return MEDIA.transcribe(rel, {
     onProgress: (done, total) => txProgress(rel, { status: 'running', done, total }),
-    onDone: err => { txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null }); if (err) { if (fail) try { fail(err); } catch (e) { console.error(e.message); } } else if (then) try { then(); } catch (e) { console.error(e.message); } },
+    onDone: err => { txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null, words: ((MEDIA.transcript(rel) || {}).words || []).length }); if (err) { if (fail) try { fail(err); } catch (e) { console.error(e.message); } } else if (then) try { then(); } catch (e) { console.error(e.message); } },
   });
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };
@@ -493,7 +494,7 @@ async function previewOf(s, rel) {
 async function editCut(b) {
   const c0 = C.load().cut, env = c0 && b.snap !== false && (b.add || b.ranges) ? await energyOf(c0.source) : null;
   return update(x => {
-    const c = x.cut; if (!c) throw Object.assign(new Error('find the clips first (Clips on the Cut step, or get_cuts find true)'), { code: 400 });
+    const c = x.cut; if (!c) throw Object.assign(new Error('find the clips first (Find the clips on the Cut step, or get_cuts find true)'), { code: 400 });
     const dur = durOf(c.source), list = c.candidates;
     if (b.add) {
       const ranges = CUT.cleanRanges(b.add.ranges, dur), kind = ['full', 'part', 'clip', 'ad'].includes(b.add.kind) ? b.add.kind : 'clip';
@@ -591,7 +592,7 @@ async function biteSteps(s, ids, path) {
 
 function cutSteps(s, ids, over) {
   const c = over || s.cut; if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
-  if (!c || !c.candidates.length) throw Object.assign(new Error('find the clips first (Clips on the Cut step, or get_cuts find true)'), { code: 400 });
+  if (!c || !c.candidates.length) throw Object.assign(new Error('find the clips first (Find the clips on the Cut step, or get_cuts find true)'), { code: 400 });
   const o = outputOf(s), src = c.source;
   const keep = c.candidates.filter(x => (ids ? ids.includes(x.id) : x.keep)).sort((a, b) => a.order - b.order);
   if (!keep.length) throw Object.assign(new Error('keep at least one clip'), { code: 400 });

@@ -54,6 +54,8 @@ try {
     if (shots) { await pg.waitForTimeout(400); await pg.screenshot({ path: join(shots, 'newvideo-header-dark.png'), clip: { x: 0, y: 0, width: 760, height: 72 } }); }
     await openDialog();
     assert.strictEqual(await pg.getAttribute('#nv-keep', 'aria-checked'), 'true');
+    await pg.click('dialog#new-video label:has-text("Keep my look")'); assert.strictEqual(await pg.getAttribute('#nv-keep', 'aria-checked'), 'false', 'the words flip the switch');
+    await pg.click('dialog#new-video label:has-text("Keep my look")'); assert.strictEqual(await pg.getAttribute('#nv-keep', 'aria-checked'), 'true');
     assert.ok((await pg.textContent('dialog#new-video')).includes(OLD + ' is saved'));
     await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('dialog#new-video[open]'), null, { timeout: 15e3 });
     await openDialog();

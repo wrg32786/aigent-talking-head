@@ -176,11 +176,11 @@ export function App() {
   useEffect(() => { if (vid === null || area !== 'new' || build) return;
     setVisited(x => { if (x.vid === vid && x.steps.includes(step)) return x; const n = { vid, steps: [...(x.vid === vid ? x.steps : []), step] }; localStorage.setItem('studio.visited', JSON.stringify(n)); return n; }); }, [vid, step, area, build]);
   // B-roll needs a draft for its spots: we make one quietly (a plan, no video) when you leave Cut with clips or open
-  // B-roll without one. The same draft task as Review's button; a refusal says nothing here, B-roll shows what to do
+  // B-roll without one. The same draft task as Review's button; a refusal is not a toast, Review and B-roll show its line (run.refused)
   const cameFrom = useRef(step);
   useEffect(() => { const from = cameFrom.current; cameFrom.current = step; if (!V || area !== 'new' || build) return;
     const st = V.state, tk = V.task;
-    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) { run.clear(); quiet('/api/draft', {}).then(j => { if (j) apply(j); }); }
+    if (wantsDraft({ from, to: step, job: st.job && (st.finish || {}).reel !== false, hasFootage: !!(st.footage.length || st.clips), hasClips: !!(V.cut && V.cut.candidates && V.cut.candidates.length), drafted: !!(V.edit && V.edit.drafted), running: !!(tk && tk.status === 'running') })) run.draft(apply);
   }, [step, area, build, !!V]);
 
   if (!CAT || !V) return <Theme theme={aigentTheme} mode={theme}><div className="boot" role="status"><span className="spin" aria-hidden="true" />Loading Studio</div><StudioOffline onBack={() => location.reload()} /><Toast /></Theme>;
@@ -213,9 +213,10 @@ export function App() {
       <div className="ambient" aria-hidden="true" />
       <header className="top glass">
         <div className="brand"><img className="wm wm-dark" src={wordmarkDark} alt="AIgent" width="127" height="59" /><img className="wm wm-light" src={wordmarkLight} alt="AIgent" width="127" height="59" /><span className="bname">Studio</span></div>
-        <div className="jobrow"><JobName s={s} patch={patch} /><IconBtn id="new-video-open" n="plus" className="nv-btn" label="New video" aria-haspopup="dialog" onClick={() => setVideoMode('new')} /></div>
+        <div className="jobrow"><JobName s={s} patch={patch} /><IconBtn id="new-video-open" n="plus" className="nv-btn" label="New video" aria-haspopup="dialog" onClick={openNewVideo} /></div>
+        {/* New video, clicked (or Enter / Space) while you are already on your video, opens the same New video popover as the plus */}
         <TabGroup as="nav" className="areas" id="areas" aria-label="Studio" selectedIndex={AREA_IDS.indexOf(area)} onChange={k => setArea(AREA_IDS[k])}>
-          <TabList className="seg areas-list">{AREAS.map(([a, label, icon]) => <Tab key={a} id={'tab-' + a} data-area={a} title={label} aria-label={label}><Icon n={icon} /><span className="al">{label}</span></Tab>)}</TabList>
+          <TabList className="seg areas-list">{AREAS.map(([a, label, icon]) => <Tab key={a} id={'tab-' + a} data-area={a} title={label} aria-label={label} {...(a === 'new' && area === 'new' ? { onClick: openNewVideo, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') openNewVideo(); } } : {})}><Icon n={icon} /><span className="al">{label}</span></Tab>)}</TabList>
         </TabGroup>
         <div className="topr">
           {recLive && area !== 'recording' && <button type="button" className="rec-pill" id="rec-pill" onClick={() => setArea('recording')} aria-label="Recording, go back to the recorder"><i aria-hidden="true" />{recLive.phase === 'paused' ? 'Paused' : recLive.phase === 'saving' ? 'Saving take' : 'Recording'}</button>}
@@ -257,7 +258,7 @@ export function App() {
           {step === 'cut' && <Cut {...ctx} />}
           {step === 'picture' && <Picture {...ctx} tab={tab} setTab={pickTab} />}
           {step === 'text' && <TextStep {...ctx} tab={tab} setTab={pickTab} />}
-          {step === 'broll' && <BRoll {...ctx} />}
+          {step === 'broll' && <BRoll {...ctx} run={run} />}
           {step === 'broll' && <BrollLayer {...ctx} tab={tab} setTab={pickTab} />}
           {step === 'music' && <Music {...ctx} tab={tab} setTab={pickTab} />}
           <ReviewStep {...ctx} run={run} hidden={step !== 'review'} />
@@ -333,7 +334,7 @@ function StudioOffline({ onBack, prompt }) {
 
 function Toast({ V }) {
   const [t, setT] = useState(null);
-  useEffect(() => { let timer; const off = onToast(x => { setT(x); clearTimeout(timer); timer = setTimeout(() => setT(null), x.fix ? 15000 : 4200); }); return () => { off(); clearTimeout(timer); }; }, []);
+  useEffect(() => { let timer; const off = onToast(x => { setT(x); clearTimeout(timer); timer = setTimeout(() => setT(null), x.fix ? 15000 : x.ok === false ? 9000 : 4200); }); return () => { off(); clearTimeout(timer); }; }, []);
   const fixes = t && t.fix && V ? t.fix.filter(id => V.env.fixes && V.env.fixes[id]) : [];
   return <div id="toast" className={'toast glass' + (t && t.ok ? ' ok' : '') + (fixes.length ? ' has-fix' : '')} role="alert" hidden={!t}>{t ? t.msg : ''}
     {fixes.map(id => <div className="fix-row" key={id}>{fixes.length > 1 && <b className="fine">{V.env.fixes[id].label}</b>}<FixActions V={V} id={id} /></div>)}</div>;

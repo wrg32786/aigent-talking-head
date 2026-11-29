@@ -1483,3 +1483,4 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
   .td-plate, .td-plate.open { position: relative; left: auto; right: auto; top: auto; height: auto; z-index: auto; }
   .td-plate-face, .td-plate.open .td-plate-face { position: static; min-height: 2.55rem; transform: none; transition: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 }
+#draft-error, #broll-draft-error { color: var(--destructive); font-size: 13px; margin: 0; }

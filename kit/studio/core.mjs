@@ -197,7 +197,9 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const errs = [], log = [];
   if (!p || typeof p !== 'object') return { errs: ['patch must be an object'], log, noop: false };
   // another look, template or reference: the template Start showed as chosen (POST /api/templates/use) is not it any more
-  if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) delete s.startTemplate;
+  if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
+  // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
+  if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
   const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'sizes', 'boost', 'videoPlan', 'titles'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
@@ -342,7 +344,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
         const adding = want.some(f => !s.footage.includes(f)), had = hasEdit(s), sameSet = want.length === s.footage.length && want.every(f => s.footage.includes(f));
         const stamp = draftStamp(s);
         s.footage = want; s.clips = null;
-        if (adding && had) { onFootageAdded(s, { hadEdit: true, stamp }); log.push(footageResetNote(s)); }
+        if (adding && had) { onFootageAdded(s, { hadEdit: true, stamp }); log.push(footageResetNote()); }
         else if (!sameSet) onFootageListChanged(s, { added: adding, hadEdit: had, stamp });
         log.push(`footage ${want.length ? want.map(f => basename(f)).join(', ') : 'none'}`);
       }
@@ -726,22 +728,27 @@ export function clearBrollTimeline(s) {
   return s;
 }
 // start a fresh edit on this job: cuts, pieces, b-roll spots, notes (reference), draft and render
-// state go; the look stays only when Keep my look was chosen on New video (s.keepLook). Footage,
-// the job name, your words, chat, takes, transcripts and files on disk stay.
-export function resetEdit(s, { keepLook = s.keepLook === true } = {}) {
+// state go; the look stays only with keepLook. Footage, the job name, your words, chat, takes, transcripts and
+// files on disk stay. The app only calls this with keepStart now; the tests still use the full reset.
+// keepStart (new footage on the same video, 1.32.1): what you chose on Start stays too: the look as it is, the
+// reference and its mode, and the point. Only the cuts, b-roll and the draft go.
+export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false } = {}) {
   const d = defaultState();
-  if (keepLook) { const mine = ownLook(s); if (mine !== s) for (const k of LOOK_KEYS) { if (mine[k] !== undefined) s[k] = clone(mine[k]); else delete s[k]; } } // your look, not the reference's
+  if (keepStart) keepLook = true;
+  else if (keepLook) { const mine = ownLook(s); if (mine !== s) for (const k of LOOK_KEYS) { if (mine[k] !== undefined) s[k] = clone(mine[k]); else delete s[k]; } } // your look, not the reference's
   s.cut = null;
   s.lines = {};
   delete s.pieces;
   delete s.topics;
-  s.point = ''; // the point belongs to the video that was on the board
   clearBrollTimeline(s);
   delete s.cleanup;
   s.output = null;
-  s.reference = clone(d.reference);
-  clearFontPick(s); // and so does the font picked for it
-  delete s.undoRef;
+  if (!keepStart) {
+    s.point = ''; // the point belongs to the video that was on the board
+    s.reference = clone(d.reference);
+    clearFontPick(s); // and so does the font picked for it
+    delete s.undoRef;
+  }
   delete s.lastChange; // its Undo belongs to the old video
   s.finish = clone(d.finish);
   delete s.asIs;
@@ -760,16 +767,14 @@ export function resetEdit(s, { keepLook = s.keepLook === true } = {}) {
   }
   return s;
 }
-export function footageResetNote(s) {
-  return s.keepLook === true
-    ? 'Started a fresh edit for this footage and kept your look. Cuts, b-roll and the draft are cleared. Earlier reels stay in Outputs. Use New video if you want this as its own job.'
-    : 'Started a fresh edit for this footage. Cuts, b-roll, the look and the draft are cleared. Earlier reels stay in Outputs. Use New video if you want this as its own job.';
+export function footageResetNote() {
+  return 'Started a fresh edit for this footage. Your look, your reference and your point are kept. Cuts, b-roll and the draft are cleared. Earlier reels stay in Outputs. Use New video if you want this as its own job.';
 }
 // stamp: the draft identity from before the footage list changed, so earlier reels keep their own key
 export function onFootageAdded(s, { hadEdit, stamp } = {}) {
   if (stamp) tagJobOutputs(s, stamp);
   const had = hadEdit === undefined ? hasEdit(s) : hadEdit;
-  if (had) { resetEdit(s, { keepLook: s.keepLook === true }); return true; }
+  if (had) { resetEdit(s, { keepStart: true }); return true; }
   clearBrollTimeline(s);
   return false;
 }
@@ -783,7 +788,7 @@ export function addFootage(s, relp) {
   s.footage = [...(s.footage || []), path];
   s.clips = null;
   const reset = onFootageAdded(s, { hadEdit: had, stamp });
-  return { added: true, reset, note: reset ? footageResetNote(s) : null };
+  return { added: true, reset, note: reset ? footageResetNote() : null };
 }
 export function onFootageListChanged(s, { added = false, hadEdit = false, stamp } = {}) {
   if (stamp) tagJobOutputs(s, stamp);
@@ -909,7 +914,7 @@ export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy
   if (from) saveVideo(s);
   let note, restored;
   if (open !== undefined && open !== null) { restored = openSession(s, job).restored; note = `Opened ${job}${restored ? '' : ' (its footage and reels; it had no saved session)'}`; }
-  else { freshSession(s, { job, keepLook: keepLook !== false }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ''}`; }
+  else { freshSession(s, { job, keepLook: keepLook !== false }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
   if (from) note += `. ${from} is saved: More, Open a past video brings it back.`;
   s.videoSeq = (s.videoSeq || 0) + 1;
   applyPatch(s, { reply: note, kind: 'action', from: 'studio' });

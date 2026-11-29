@@ -8,6 +8,18 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Hard rules in the planner.** No word is ever cut: punch-ins are picture-only cuts in the quiet between words. Your face shows at the start, at the end of the hook and through the call to action. Emotional lines and punch lines are never covered. No two full-screen moments back to back. Key words on screen are 1 to 4 words, never most of the line.
 - **No more quote slide of your own words.** Approving a B-roll idea that found no clip used to make a quote card from the line you had just said. That fallback is gone: the spot stays empty and says what would fill it.
 - Studio: a B-roll slot from the brain brings its own card, so Suggest and the pick after a draft offer it with the brain's reason.
+- **Repo links stay.** Applying a template or starter keeps the repo links you saved (and your point and footage). The link boxes always show what is saved.
+- **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
+- **A refused Draft says why.** The reason stays on Review (and on B-roll) until you add what is missing or draft again. Error messages stay up 9 seconds, and name real places: the repo link is on Start, under **A GitHub repo**.
+- **Tests.** `tests/studio-repo-link.test.mjs` (in `npm run check`), `tests/studio-repo-link.e2e.mjs` (in `npm run smoke`).
+- **New video tab.** Clicked (or Enter or Space) while you are on your video, it opens the same New video popover as the **+**.
+- **Bold captions keep their spaces.** The highlighted word no longer grows over the words beside it ("LEDSIGNDOT").
+- **Framing with no reference.** When you sit small and far off, the draft and render move in on your face, with headroom. Decided once for the whole edit, so every cut has the same framing, and the zoom punch on the cuts stays where the source has room. A reference or saved look still sets its own framing.
+- **"Needs setup" explained.** The tile says what is missing (the Effects pass) and where to install it (More, then Setup check).
+- **Keep take N works.** In the recorder it keeps that take as your footage, takes the other takes out, and goes back to Start. **Retake** replaces the take in your footage, and asks first for a take filmed earlier. New **Back to my video** button.
+- **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
+- **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
+- **Keep my look off means off.** Clicking the words "Keep my look" now flips the switch (only the pill did), and the chat says the new video has a clean look.
 
 ## 1.32.0
 

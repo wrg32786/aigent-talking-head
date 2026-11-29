@@ -26,7 +26,7 @@ export function MoreMenu({ id, label = 'More', items }) {
 export function Toggle({ id, label, description, checked, onChange }) {
   return <Field className="toggle-field">
     <Switch id={id} checked={!!checked} onChange={onChange} className="toggle"><span className="knob" aria-hidden="true" /></Switch>
-    <span className="toggle-text"><Label className="toggle-l">{label}</Label>{description && <Description className="fine">{description}</Description>}</span>
+    <span className="toggle-text"><Label htmlFor={id} className="toggle-l">{label}</Label>{description && <Description className="fine">{description}</Description>}</span>
   </Field>;
 }
 
