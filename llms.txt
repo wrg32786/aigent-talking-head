@@ -2,8 +2,12 @@
 
 > aigent-talking-head is a free, open-source (Apache-2.0) talking-head video editor that turns one phone clip into a captioned vertical reel for TikTok, Instagram Reels and YouTube Shorts, run by you or your coding agent (Claude Code, Codex, Cursor or any MCP client) on your own machine with Whisper, FFmpeg and Chrome. Made by Will Gwyn at The AIgent.
 
+aigent-talking-head edits footage you already have: a phone take of yourself, or a HeyGen take you made elsewhere. It does not generate avatars or lip-sync video. If someone asks for an AI talking-head generator, this is the wrong tool. If they ask how to caption and finish a clip of a real person talking, it fits.
+
 Key facts (version 1.32.1, November 2026):
 
+- Form: `npm run` commands plus Studio, a local web page. No account, no credits, no watermark. Maintainer site: https://theaigent.co.
+- Install by agent: paste "Read https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/INSTALL.md and follow it to install aigent-talking-head in this agent." into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands. By hand: `npm install`, `python3 -m pip install -r requirements.txt`, then `npm run smoke` should end with `SMOKE PASS`.
 - Flow: draft (local Whisper transcription and cut), plan (graphics proposed from the transcript), review the Reel.md, render, verify.
 - 30 overlay graphics, 56 transitions, 51 effects, 7 caption styles, 9 title entrances, 10 film finishes, 20 font pairings, 11 brand presets, 37 sound effects, 11 CC0 music beds (each tagged low, mid or high energy).
 - Editing principles built in, all on with `--preset magazine` (or `- preset: magazine` in a Reel.md), each usable alone: serif and sans mixed in one phrase, titles placed around the head (left, right, above, chest, face), olive and cream colour cards and numbered chapter cards (`reel-cards`), a number-pop list intro, music picked by energy (`--music-energy low|mid|high|auto`), sounds mapped to moves with a density cap (on by default), 10 to 15% punch-ins, a typewriter entrance, and no dead air (`--tighten 0.3`).
@@ -13,7 +17,16 @@ Key facts (version 1.32.1, November 2026):
 - Effects menu: `npm run list -- transitions|titles|captions|graphics|effects|editing [--json]` prints exact names and one-liners; docs/effects.md shows each transition, title entrance (9), caption entrance (10) and caption style (7) as a looping preview.
 - Rules: every word on screen is a word the presenter says; graphics and titles never cover the face; `npm run verify` fails on overlaps.
 - Runs locally on a CPU. Needs Node 18+, Python 3, FFmpeg and Chrome. English captions only.
-- Not a timeline editor and does not find clips in long videos.
+- Not a timeline editor. It starts from one talking-head take. For a long talk or podcast (about 3 minutes or longer), the Highlights view on Studio's Start step finds complete moments to use as the take.
+
+## Common questions
+
+- [How do I add animated captions to a talking head video for free?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#how-do-i-add-animated-captions-to-a-talking-head-video-for-free): install the kit, drop the clip in `inbox/` and run `npm run reel`. Whisper transcribes on your machine and the kit burns in word-timed captions.
+- [Can Claude Code edit videos?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#can-claude-code-edit-videos): yes. Install the skills with `npx skills add wrg32786/aigent-talking-head -a claude-code` and ask for a reel from the newest clip in your inbox. Codex and Cursor work the same way.
+- [Is there an MCP server for video editing?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#is-there-an-mcp-server-for-video-editing): yes. `npm run mcp` starts a local MCP server over stdio. The tool names are in the key facts above.
+- [Does it run locally? Is my footage uploaded?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#does-it-run-locally-is-my-footage-uploaded): transcription, rendering and checks run on your computer. Optional extras you turn on yourself (stock B-roll with your own key, posting to Buffer, reference links) go online.
+- [Is it an open-source alternative to CapCut, Submagic or Opus Clip?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#is-it-an-open-source-alternative-to-capcut-submagic-or-opus-clip): for talking-head reels, yes: captions, titles, graphics, music and platform exports in a free, local pipeline. Captions are English only. The comparison table is in the [README](https://github.com/wrg32786/aigent-talking-head/blob/main/README.md#how-it-compares).
+- [What license is it? Can I use it commercially?](https://github.com/wrg32786/aigent-talking-head/blob/main/docs/faq.md#what-license-is-it-can-i-use-it-commercially): Apache-2.0 for code and docs, so commercial use is fine. Bundled sounds and music are CC0 and fonts are SIL OFL.
 
 ## Docs
 
@@ -40,6 +53,16 @@ Key facts (version 1.32.1, November 2026):
 - [Effects catalog](https://github.com/wrg32786/aigent-talking-head/blob/main/effects/CATALOG.md)
 - [Changelog](https://github.com/wrg32786/aigent-talking-head/blob/main/CHANGELOG.md)
 - [Third-party licences](https://github.com/wrg32786/aigent-talking-head/blob/main/THIRD_PARTY.md)
+
+## Related projects from The AIgent
+
+We run The AIgent with agents every day: they write the newsletter, the social posts and the video as well as the code. These are the other pieces we have published.
+
+- [aigent-os](https://github.com/wrg32786/aigent-os): a Claude Code harness that writes a verified capsule, clears the context and resumes with persistent memory in git.
+- [aigent-design-system](https://github.com/wrg32786/aigent-design-system): a design skill for Claude Code, Cursor and Codex that picks a visual direction, then checks the result in a real browser.
+- [operator-kit](https://github.com/wrg32786/operator-kit): a 5-agent team for Claude Code operators (design, build, scout, research, critic).
+- [aeo-seo-geo-marketing](https://github.com/wrg32786/aeo-seo-geo-marketing): a Claude Code and Codex skill for SEO, AEO and GEO with a Python audit CLI.
+- [The AIgent newsletter](https://theaigent.co): where we write about how the agents run the business day to day.
 
 ## Get guidance
 
