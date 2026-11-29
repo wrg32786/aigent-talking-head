@@ -23,7 +23,7 @@ export async function api(path, body, method, silent) {
   catch { setOffline(true); throw new Error(OFFLINE_MSG); }
   setOffline(false);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { if (!silent) toast(j.error || `request failed (${r.status})`, false, j.fix); throw new Error(j.error || r.status); }
+  if (!r.ok) { if (!silent) toast(j.error || `request failed (${r.status})`, false, j.fix); throw Object.assign(new Error(j.error || r.status), { fix: j.fix }); }
   return j;
 }
 

@@ -21,7 +21,7 @@ export function useRun(V, s, log, setLog) {
   // Draft, from Review, B-roll or by itself: a refusal stays on screen (refused, no toast) until a task starts, the
   // repo links change or a new video
   const [refused, setRefused] = useState(null), links = ((s.videoPlan && s.videoPlan.content && s.videoPlan.content.repos) || []).join('\n');
-  const draft = apply => { clear(); setRefused(null); return api('/api/draft', {}, undefined, true).then(apply).catch(e => setRefused(/^\d+$/.test(e.message) ? 'We could not make the draft. Try again.' : e.message)); };
+  const draft = apply => { clear(); setRefused(null); return api('/api/draft', {}, undefined, true).then(apply).catch(e => e.fix && e.fix.length ? toast(e.message, false, e.fix) : setRefused(/^\d+$/.test(e.message) ? 'We could not make the draft. Try again.' : e.message)); };
   useEffect(() => { setRefused(null); }, [s.job, links, running]);
   useEffect(() => { if (t && !running && (t.kind === 'draft' || t.kind === 'render') && last.current !== t.id + t.status) { last.current = t.id + t.status; loadChoices(); } });
   useEffect(() => { if (!choices && s.job && loadedFor.current !== s.job) { loadedFor.current = s.job; loadChoices(); } }, [s.job, choices]);
