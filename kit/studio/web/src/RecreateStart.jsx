@@ -13,7 +13,7 @@ import { READING, refName, LookChips, MODE_LABEL, lookLabel, UseRefLook } from '
 import { Library, useTemplates } from './Library.jsx';
 
 export const START_MODES = [
-  ['own', MODE_LABEL.off, 'Just my footage', 'film'],
+  ['own', MODE_LABEL.off, 'Your take, no reference', 'film'],
   ['recreate', MODE_LABEL.recreate, 'Same edit, your take', 'dup'],
   ['look', MODE_LABEL.look, 'Same style, your script', 'spark'],
   ['influence', MODE_LABEL.influence, 'Only the parts you switch on', 'sliders'],

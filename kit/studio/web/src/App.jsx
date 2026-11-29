@@ -81,8 +81,9 @@ export function App() {
   const [glass, setGlassState] = useState(document.documentElement.dataset.glass !== 'off');
   const [chatOpen, setChatOpenState] = useState(/chat/.test(location.hash));
   // the chat can be put away at any width (Close in its header) and comes back from the chat button in the top bar;
-  // on a wide screen that is remembered, so a reload keeps it away
-  const [chatAway, setChatAway] = useState(() => !/chat/.test(location.hash) && localStorage.getItem('studio.chat') === 'away');
+  // on a wide screen that is remembered. A first visit, or a visit with no saved "open" preference, starts with
+  // the chat away so the editor is the page, not an empty chat column. A #chat link, or a saved "open", opens it.
+  const [chatAway, setChatAway] = useState(() => !/chat/.test(location.hash) && localStorage.getItem('studio.chat') !== 'open');
   const setChatOpen = useCallback(on => { setChatOpenState(on); if (on) { setChatAway(false); localStorage.setItem('studio.chat', 'open'); } }, []);
   const closeChat = useCallback(() => { setChatOpenState(false); if (matchMedia('(min-width: 901px)').matches) { setChatAway(true); localStorage.setItem('studio.chat', 'away'); } }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);

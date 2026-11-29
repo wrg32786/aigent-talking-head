@@ -44,13 +44,18 @@ try {
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await open(pg, '#step=text');
 
-  await t('wide screen: the chat has a Close button; it puts the chat away and the page takes the room', async () => {
-    assert.ok(await pg.isVisible('#chat') && await pg.isVisible('#chat-close'), 'the chat and its Close button show at 1440 px');
+  await t('wide screen: the chat starts away; Open shows Close, and putting it away gives the page the room', async () => {
+    assert.ok(!(await pg.isVisible('#chat')) && await pg.isVisible('#chat-open'), 'with no saved preference the chat starts away');
+    const away = await mainW(pg);
+    await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
+    assert.ok(await pg.isVisible('#chat-close'), 'the chat and its Close button show at 1440 px');
     assert.ok(!(await pg.isVisible('#chat-open')), 'no chat button in the top bar while the chat is open');
-    const before = await mainW(pg); await shot(pg, 'r4-chat-open-dark.png');
+    const openW = await mainW(pg);
+    assert.ok(away > openW + 200, 'the page was wider while the chat was away');
+    await shot(pg, 'r4-chat-open-dark.png');
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
     assert.ok(await pg.isVisible('#chat-open'), 'the chat button shows in the top bar');
-    assert.ok(await mainW(pg) > before + 200, 'the page is wider');
+    assert.ok(await mainW(pg) > openW + 200, 'the page is wider');
     await pg.waitForFunction(() => document.activeElement && document.activeElement.id === 'chat-open', null, { timeout: 3000 }).catch(() => assert.fail('the keyboard should land on the button that brings the chat back'));
     await shot(pg, 'r4-chat-closed-dark.png');
   });
