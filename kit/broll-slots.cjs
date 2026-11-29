@@ -254,6 +254,9 @@ function forLook(lookBroll, { len, words = [], log = () => {} } = {}) {
   if (out.length < want) log(`b-roll: the look has about ${want} slot${want === 1 ? '' : 's'} for this length; ${out.length} of your lines fit one`);
   return number(out);
 }
+// The brain's slots (kit/brain.cjs plan().slots) in the same shape: the brain has already timed and guarded them, so
+// they pass through with their class, type, layout, fill and alternatives.
+const forBrain = (plan, words = []) => number(((plan && plan.slots) || []).map(s => slotOut(s, s.start, s.end, words, s.extra)));
 // what a look keeps of a reference's B-roll (kit/stylelook.cjs)
 function lookSummary(refSlots, dur) {
   const total = refSlots.reduce((a, s) => a + (s.end - s.start), 0), by = k => refSlots.filter(s => s.kind === k).length;
@@ -329,4 +332,4 @@ function clearFaces(flips, fz, H = 1920) {
   return moved;
 }
 
-module.exports = { fastRuns, RUN, KINDS, SPLIT_PLACES, KIND_PLACE, placeOf, MOTIONS, COLOURS, EDGES, BLOCK, BLOCK_NOTE, fxOf, kindOf, cleanWhat, detect, blockLines, appendBlock, fromRecipe, ownsCard, linesOf, snap, wantScore, forRecreate, forLook, lookSummary, brief, agentAsk, flipOf, insertOf, clearFaces };
+module.exports = { fastRuns, RUN, KINDS, SPLIT_PLACES, KIND_PLACE, placeOf, MOTIONS, COLOURS, EDGES, BLOCK, BLOCK_NOTE, fxOf, kindOf, cleanWhat, detect, blockLines, appendBlock, fromRecipe, ownsCard, linesOf, snap, wantScore, forRecreate, forLook, forBrain, lookSummary, brief, agentAsk, flipOf, insertOf, clearFaces };

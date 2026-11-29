@@ -95,7 +95,7 @@ given = json.load(open(a.words, encoding="utf-8")) if a.words else None
 # the same Whisper settings as Studio's transcript (kit/studio/tx_chunks.py): voice activity detection on, so a long
 # pause never becomes one 12 s word that hides a sentence break
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio"))
-from tx_chunks import VAD
+from tx_chunks import hear
 # one clear line before a model download (faster-whisper caches models under the Hugging Face hub folder)
 SIZES = {"tiny": "75 MB", "base": "145 MB", "small": "460 MB", "medium": "1.5 GB", "large": "3 GB", "distil": "1.5 GB", "turbo": "1.6 GB"}
 def notice_download(name):
@@ -121,8 +121,8 @@ def words_of(src):
         from faster_whisper import WhisperModel
         notice_download(a.model)
         model = WhisperModel(a.model, device="cpu", compute_type="int8")
-    segs, _ = model.transcribe(src, language="en", word_timestamps=True, vad_filter=True, vad_parameters=VAD, condition_on_previous_text=False, initial_prompt=os.environ.get("TX_PROMPT") or None)
-    return [{"s": w.start, "e": w.end, "w": w.word.strip(), "p": float(getattr(w, "probability", 0.9) or 0.9)} for g in segs for w in g.words if w.word.strip()]
+    # hear() listens again without VAD when the first listen dropped speech
+    return [{"s": w[0], "e": w[1], "w": w[2], "p": w[3]} for g in hear(model, src, prob=True, language="en", initial_prompt=os.environ.get("TX_PROMPT") or None) for w in g]
 
 norm = lambda s: [re.sub(r"[^a-z0-9']", "", x["w"].lower()) for x in s]
 grams = lambda ws: {" ".join(ws[k:k + 4]) for k in range(max(0, len(ws) - 3))}

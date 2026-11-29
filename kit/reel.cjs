@@ -61,6 +61,9 @@
 //          --goal "<one line>"  the point of this video ("Show beginners they can build an app with AI in a weekend").
 //            Its words (kit/goalwords.cjs) are the big word of a caption or title when you say one, and with
 //            --style-look they get a sticker after your ordinals and numbers. Kept in plan.json and cut.json as goal.
+//          --brain  the B-roll brain (kit/brain.cjs): graphics, B-roll slots and punch-ins planned from your words on a
+//            plain draft (no --recipe, no --style-look). Studio passes it when started with STUDIO_BRAIN=1. --content-type <id> names the
+//            kind of video (else it is guessed) and --energy calm|standard|punchy the pace. Writes build/plan.json.
 //          --clip <file>  the video to use (same as passing the path; reads well with --recipe)
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
@@ -130,7 +133,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -266,6 +269,8 @@ if (opt('recipe')) {
 let LOOK = null;
 // the B-roll slots of this draft (kit/broll-slots.cjs), kept in build/plan.json "broll"
 let BROLL = [];
+// the B-roll brain's plan for this draft (kit/brain.cjs), kept in build/plan.json "brain"; null without --brain
+let BRAINPLAN = null;
 if (opt('style-look')) {
   if (recipe) die('Use --style-look or --recipe, not both: a recipe re-cuts the reference\'s timeline, a style look keeps only its style.');
   LOOK = SL.load(opt('style-look'));
@@ -437,7 +442,19 @@ if (!flag('rebuild')) {
     MATCH = RC.matchShots({ segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), reframe: !flag('no-reframe'), grade: !flag('no-grade-match'), what: 'the look',
       faceTargets: shotPlan.map(p => p.face || null), labTargets: shotPlan.map(() => (LOOK.grade && LOOK.grade.target) || null) });
   }
+  // --brain: the B-roll brain (kit/brain.cjs) plans graphics, B-roll slots and punch-ins from
+  // your words. Only on a plain draft: a recipe or a style look keeps its own plan. Punch-ins are picture-only cuts.
+  if (flag('brain') && !recipe && !LOOK && segs.length) { // the flag only: Studio turns STUDIO_BRAIN=1 into it (core.mjs compose), and leaves it out in repo mode
+    const BRAIN = require('./brain.cjs'), words = S.timeline(segs, build), len = RC.lengthOf(segs);
+    for (const [k, list] of [['content-type', BRAIN.TYPES.filter(x => x !== 'repo')], ['energy', BRAIN.ENERGIES]]) if (opt(k) && !list.includes(opt(k))) die(`--${k} must be one of ${list.join(', ')}`);
+    let t0 = 0; const spans = segs.map(sg => ({ start: t0, end: (t0 += sg.out - sg.in) }));
+    BRAINPLAN = BRAIN.plan({ job: name, words, len, bounds: require('./sections.cjs').bounds(words, len), segs: spans, point: GOAL, type: opt('content-type') || null, energy: opt('energy') || null });
+    const pc = wantPunch ? BRAIN.punchCut(segs, i => segClip[i].words || [], BRAINPLAN.punches, RC.quietFn({ segClip, clipsDir })) : { segs, punches: [] };
+    segs.splice(0, segs.length, ...pc.segs); BRAINPLAN.punches = pc.punches; BRAINPLAN.stats.punches = pc.punches.length;
+    console.log(`brain: ${BRAINPLAN.type} video (${BRAINPLAN.typeBy}), ${BRAINPLAN.energy} energy: ${BRAINPLAN.overs.length} graphics, ${BRAINPLAN.slots.length} B-roll slots, ${pc.punches.length} punch-ins`);
+  }
   // no reference shots and no Look to set the framing (a recipe without --recut too): a subject who sits small and far off is framed on their face
+  // (after the brain's punch-ins: the framing zoom goes on every segment, and the punch on the brain's cuts rides on top where there is room, kit/assemble.cjs)
   if (!RECUT && !flag('no-reframe')) RC.frameSubject({ segs, build, python: PY, sources: [].concat(cjAll.src || []), punch: R.PUNCH.zoom });
   let t = 0; const seams = [], jumpSeams = new Set();
   segs.forEach((s, i) => { if (i) { seams.push(+t.toFixed(3)); if (s.jump || s.recut) jumpSeams.add(+t.toFixed(3)); } t += s.out - s.in; });
@@ -635,10 +652,11 @@ if (!flag('rebuild')) {
     const refSlots = recipe && !LOOK ? BS.fromRecipe(recipe).map(x => (x.src ? { ...x, src: path.resolve(path.dirname(path.resolve(recipe.file || 'Reel.md')), x.src) } : x)) : [];
     if (refSlots.length) for (let i = gfx.length - 1; i >= 0; i--) if (gfx[i].mode === 11 && !gfx[i].src && BS.ownsCard(refSlots, gfx[i])) gfx.splice(i, 1);
     // Recreate: the reference's graphics at its times scaled to your edit, like its shots and sounds
+    if (BRAINPLAN) gfx.push(...require('./brain.cjs').flips(BRAINPLAN)); // the brain's graphics over you, and its colour cards
     if (RECUT && gfx.length && RC.scaleGraphics(gfx, SCALE)) console.log(`recut: ${gfx.length} graphics from the reference at its times, scaled by ${SCALE.k.toFixed(2)}`);
     {
       const words = S.timeline(segs, build), len = RC.lengthOf(segs);
-      BROLL = LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
+      BROLL = LOOK ? BS.forLook(LOOK.broll, { len, words, log: console.log }) : BRAINPLAN ? BS.forBrain(BRAINPLAN, words) : BS.forRecreate(refSlots, { k: RECUT && SCALE ? SCALE.k : 1, len, words, refLen: SCALE ? SCALE.ref : null, log: console.log });
       for (const slot of BROLL) if (slot.kind === 'split') slot.place = BS.placeOf(slot, preset?.splitPlace);
       BROLL = BROLL.filter(x => !x.file || fs.existsSync(x.file) || (console.warn(`b-roll: slot ${x.n}: no file ${x.file}; the slot stays empty`), Object.assign(x, { state: 'needs' }), delete x.file, true));
       if (BROLL.length) {
@@ -646,7 +664,7 @@ if (!flag('rebuild')) {
         const ins = BROLL.filter(x => x.kind !== 'panel').map(BS.insertOf).filter(Boolean);
         if (ins.length) { cut.inserts = [...(cut.inserts || []).filter(x => x.slot == null), ...ins.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }))].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
         const need = BROLL.filter(x => x.state === 'needs');
-        console.log(`b-roll: ${BROLL.length} slot${BROLL.length === 1 ? '' : 's'} ${LOOK ? 'from the look, on your lines' : RECUT ? "at the reference's moments on your edit" : 'from the recipe'} (${BROLL.map(x => `${x.kind} ${x.start}-${x.end}s`).join(', ')})${need.length ? `; ${need.length} need${need.length === 1 ? 's' : ''} a clip: ${need.map(x => `#${x.n} ${BS.brief(x).what}`).join('; ')}` : ''}`);
+        console.log(`b-roll: ${BROLL.length} slot${BROLL.length === 1 ? '' : 's'} ${LOOK ? 'from the look, on your lines' : BRAINPLAN ? 'from what you say' : RECUT ? "at the reference's moments on your edit" : 'from the recipe'} (${BROLL.map(x => `${x.kind} ${x.start}-${x.end}s`).join(', ')})${need.length ? `; ${need.length} need${need.length === 1 ? 's' : ''} a clip: ${need.map(x => `#${x.n} ${BS.brief(x).what}`).join('; ')}` : ''}`);
       }
     }
     // scenes (kit/scenes.cjs): what the menu had no item for, made from the reference (its scenes.json, else the
@@ -878,6 +896,11 @@ if (!flag('rebuild')) {
       const m = FID.write(build, FID.measure({ mode: plan.mode, plan, cut: cutNow, caps: { ...capsNow, fonts: capsNow.fonts || FONTS || 'theme' }, grade: MATCH && MATCH.grade, target }));
       console.log(FID.line(m));
     } else FID.drop(build);
+  } else if (BRAINPLAN) {
+    // a brain draft has a plan too: its slots as "broll" (the shape Studio already reads) and the rest as "brain"
+    const { slots, ...brain } = BRAINPLAN;
+    RC.writePlan(build, { version: RC.PLAN_VERSION, mode: 'brain', recipe: null, scale: 1, shots: [], transitions: [], moves: [], shakes: [], sounds: [], scenes: [], broll: BROLL.map(x => ({ ...x, brief: require('./broll-brief.cjs').rules(x, { glossary: GLOSS, brands: BRANDS, point: GOAL }) })), brain, theme: path.basename(th, '.js'), accent: null, ...(GOAL ? { goal: GOAL } : {}) });
+    FID.drop(build);
   } else { RC.dropPlan(build); FID.drop(build); }
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {

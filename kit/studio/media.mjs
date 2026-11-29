@@ -78,6 +78,7 @@ export const txFile = rel => cacheFile(rel, '.tx.json');
 // (kit/cutpoints.cjs offsetOf), once; "aligned" says by how much
 export function transcript(rel) {
   const t = readJson(txFile(rel)); if (!(t && t.total && t.done && t.done.length >= t.total)) return null;
+  if (t.vad === 1) return null; // read by v1.32.0, which could drop speech: it is read again (kit/studio/tx_chunks.py VAD_VERSION)
   if (t.aligned == null && Array.isArray(t.words)) {
     const env = CP.fromJSON(readJson(cacheFile(rel, '.cut.json')));
     if (env) { const o = CP.offsetOf(t.words, env); if (o.shift) t.words = CP.align(t.words, env); t.aligned = { shift: o.shift, n: o.n }; try { writeFileSync(txFile(rel), JSON.stringify(t)); } catch {} }
@@ -86,7 +87,7 @@ export function transcript(rel) {
 }
 export function partial(rel) { return readJson(txFile(rel)); }
 const txJobs = new Map();
-export function transcribing(rel) { return txJobs.has(rel); }
+export function transcribing(rel) { return rel ? txJobs.has(rel) : txJobs.size > 0; } // no rel: is any transcript running
 export function transcribe(rel, { onProgress = () => {}, onDone = () => {}, chunk = 120 } = {}) {
   if (txJobs.has(rel)) return { status: 'running' };
   const out = txFile(rel), stand = process.env.STUDIO_TX;
@@ -98,9 +99,11 @@ export function transcribe(rel, { onProgress = () => {}, onDone = () => {}, chun
   const read = d => { for (const l of String(d).split(/\r?\n/)) { const m = l.match(/^progress (\d+) (\d+)/); if (m) onProgress(+m[1], +m[2]); else if (l.trim()) err = l.trim().slice(0, 300); } };
   p.stdout.on('data', read); p.stderr.on('data', read);
   p.on('error', e => { err = e.message; });
-  p.on('close', c => { txJobs.delete(rel); onDone(c === 0 && transcript(rel) ? null : /faster_whisper/.test(err) ? Object.assign(new Error('The Python tools for transcribing (faster-whisper) are missing, so Studio cannot transcribe yet.'), { fix: 'python' }) : new Error(err || `transcription stopped (${c})`)); });
+  p.on('close', c => { if (p.stopped) return; txJobs.delete(rel); onDone(c === 0 && transcript(rel) ? null : /faster_whisper/.test(err) ? Object.assign(new Error('The Python tools for transcribing (faster-whisper) are missing, so Studio cannot transcribe yet.'), { fix: 'python' }) : new Error(err || `transcription stopped (${c})`)); });
   return { status: 'running' };
 }
+// stop every read and say nothing more about it (the video was switched); saved parts stay, so a later read picks up
+export function stopTx() { for (const p of txJobs.values()) { p.stopped = true; try { p.kill(); } catch {} } txJobs.clear(); }
 export function stopAll() { for (const p of [...running.values(), ...txJobs.values()]) try { p.kill(); } catch {} }
 
 // the envelope for cut points (kit/cutpoints.cjs): whole band and s/f/th band levels every 5 ms, cached per file

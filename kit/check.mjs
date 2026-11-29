@@ -352,6 +352,13 @@ if (target) {
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'broll-slots.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
       catch (e) { be.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: 'B-roll slots tests (tests/broll-slots.test.mjs: a speaker shot is not a cutaway, panels merge and keep their effects, the Reel.md B-roll block, Recreate and Copy the look keep every slot with no assets and land it on your words, effects in plan.json, a panel under the chin, Studio needs, Skip, a clip as a panel, slot states at render)', errs: be, warns: [] }); }
+    // The B-roll brain (kit/brain.cjs): the pure planner, and that it stays out of repo mode
+    for (const [file, label] of [['brain.test.mjs', 'B-roll brain tests (tests/brain.test.mjs: beats, classes, the content type guess, a plan snapshot per type, every guard, two runs byte equal, punch-ins as picture-only cuts, 200 seeded random transcripts)'], ['brain-repo.test.mjs', 'B-roll brain in repo mode (tests/brain-repo.test.mjs: no slots, no graphics, no takeover; --brain only behind the flag)']]) {
+      const be = [];
+      try { execFileSync(process.execPath, [join(ROOT, 'tests', file)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+      catch (e) { be.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+      results.push({ label, errs: be, warns: [] });
+    }
     // The Asset Vault and the brief (1.29.0): what a slot should show, the Vault index, matching with reasons, the tools
     { const ve = [];
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'vault.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
