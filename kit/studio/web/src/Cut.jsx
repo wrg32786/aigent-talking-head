@@ -219,6 +219,7 @@ export function Cut({ V, s, apply, go }) {
     <p className="cut-explain" id="cut-explain">{LAYERS.find(l => l[0] === layer)[2]}{layer === 'lines' && combo.ids.length > 0 ? ' A number on a line is its place in your clip.' : ''}</p>
     {tx && tx.status === 'running' && <div className="tx-run" id="cut-tx"><ProgressBar label="Reading the words of your take" value={tx.total ? Math.round(100 * tx.done / tx.total) : undefined} isIndeterminate={!tx.total} />
       <span className="fine">Reading the words{tx.total ? `, part ${Math.min(tx.done + 1, tx.total)} of ${tx.total}` : ''}. Lines and clips show up when it is done. Safe to leave this page.</span></div>}
+    {tx && tx.status === 'queued' && <p className="fine" id="cut-tx-wait" role="status">We read the words of your take as soon as the work that is running now is done. Lines and clips show up then.</p>}
     {tx && tx.status === 'failed' && <p className="err" role="alert">{tx.error}</p>}
     {tx && tx.status === 'ready' && tx.words != null && tx.words < QUIET_WORDS && <p className="err" role="alert" id="cut-quiet">{/\/takes\//.test(src) ? QUIET_TAKE : 'We couldn\'t hear any words in this clip. Check it has sound, or add another one on Start.'}</p>}
     {tx && tx.status === 'failed' && tx.fix && <FixActions V={V} id={tx.fix} apply={apply} />}

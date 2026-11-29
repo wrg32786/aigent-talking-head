@@ -16,6 +16,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Recording keeps your choices.** New footage no longer resets the look, the reference mode or the point. Cuts and the draft still clear.
 - **Silent takes are called out.** The recorder checks the mic level, and Cut says "We couldn't hear you in this take" when a take has no words.
 - **Keep my look off means off.** Clicking the words "Keep my look" now flips the switch (only the pill did), and the chat says the new video has a clean look.
+- **Words read as soon as footage lands.** A take is read in the background when it arrives, then our suggested clips are found, so the reel uses them by default. A Draft pressed early waits for them instead of using the whole take. Not for footage marked as already trimmed. If the read fails the draft uses the whole take and Review says so. A read never blocks New video or switching videos, and picks up after a restart.
+- **No speech dropped from a transcript.** When the words cover much less than the speech we heard, we listen again without skipping quiet parts and keep the fuller result. References and drafts from clips are read the same way, and transcripts made by 1.32.0 are read again.
 
 ## 1.32.0
 

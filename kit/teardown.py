@@ -178,10 +178,11 @@ def speech_words(path, model):
     except ImportError:
         return None
     m = WhisperModel(model, device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(path, word_timestamps=True, vad_filter=True)
+    # the same listen as Studio's transcript, which goes again without VAD when a decode drops speech (kit/studio/tx_chunks.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio"))
+    from tx_chunks import hear
     words, lines = [], []
-    for g in segs:
-        ws = [[round(w.start, 2), round(w.end, 2), w.word.strip()] for w in (g.words or [])]
+    for ws in hear(m, path, vad=None):
         words += ws
         if ws:
             lines.append({"start": ws[0][0], "end": ws[-1][1], "text": " ".join(w[2] for w in ws)})

@@ -78,7 +78,10 @@ const aguiClients = new Set();
 function aguiTick() { if (!aguiClients.size) return; const s = C.load(); for (const c of aguiClients) for (const ev of c.obs.next(s, task)) c.res.write(AG.encode(ev)); }
 let lastRev = -1;
 let HL = null;
-const pushState = force => { const s = C.load(); if (s.rev !== lastRev || force === true) { lastRev = s.rev; send('state', view(s)); } };
+// when the footage of the video changes (an upload, a link, a recording, a take picked) its words are read in the background (readOnLand)
+let landKey = null, booted = false;
+const landed = s => { const k = [s.job, s.asIs ? 1 : 0, s.clips, ...(s.footage || [])].join('|'); if (booted && k !== landKey) { landKey = k; setImmediate(readOnLand); } };
+const pushState = force => { const s = C.load(); landed(s); if (s.rev !== lastRev || force === true) { lastRev = s.rev; send('state', view(s)); } };
 const update = fn => { const s = C.load(); const r = fn(s); C.save(s); pushState(); return r === undefined ? s : r; };
 
 // ---------- setup check (kit/setup.mjs): cached, refreshed in the background, so a page load never waits on it ----------
@@ -215,7 +218,7 @@ function runTask(kind, steps, done, hooks = {}) {
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); } setImmediate(pump); });
+  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
@@ -225,7 +228,7 @@ function busyWith(s) {
   if (activeRequests) return 'Studio is still saving a change';
   if (task && task.status === 'running') return `${task.kind === 'draft' ? 'A draft' : task.kind === 'render' ? 'A render' : 'A ' + task.kind} is running`;
   if (refTask && refTask.status === 'running') return C.REF_BUSY;
-  return C.videoBusy(s);
+  return C.videoBusy({ ...s, tx: null }); // a read of the words never blocks: switchVideo stops it
 }
 // { name, keepLook } starts a new video; { open: job } opens a past one (kit/studio/core.mjs switchVideo). The current
 // video's session is saved first; nothing on disk is deleted.
@@ -233,7 +236,10 @@ function switchVideo(o = {}) {
   const busy = busyWith(C.load());
   if (busy) throw Object.assign(new Error(`${busy}. Cancel it or let it finish, then switch videos.`), { code: 409 });
   task = null; // do not show the previous video's finished draft or render
-  let r; const s = update(st => { r = C.switchVideo(st, o); }); return { s, r };
+  // a read of the words stops here and picks up from its saved parts when the video is opened again; a draft that waited for it goes
+  let r; const s = update(st => { unread(st); delete st.draftWaiting; delete st.draftNote; r = C.switchVideo(st, o); });
+  MEDIA.stopTx(); txWaiters.clear(); setImmediate(readOnLand);
+  return { s, r };
 }
 
 // ---------- the kit's commands, from the session ----------
@@ -434,13 +440,77 @@ function cutView(s) {
   return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, c && c.summary === CUT.summary(o, secs) ? ((cands.find(x => x.kind === 'full') || {}).seconds) || 0 : 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };
 }
 function txProgress(rel, st) { update(x => { x.tx = x.tx || {}; x.tx[rel] = { ...(x.tx[rel] || {}), ...st }; }); }
+// everyone who asks for a take's words while they are being read hears when the one read ends: file -> [[then, fail]]
+const txWaiters = new Map();
+const NO_WORDS = 'We could not read the words of your take, so this draft uses the whole take.';
+// forget reads that were running or waiting, so they are started again (the transcriber picks up from its saved parts)
+const unread = st => { for (const [k, x] of Object.entries(st.tx || {})) if (x && (x.status === 'running' || x.status === 'queued')) delete st.tx[k]; };
 function startTranscribe(rel, then, fail) {
   if (MEDIA.transcript(rel)) { if (then) then(); return { status: 'ready' }; }
+  if (!txWaiters.has(rel)) txWaiters.set(rel, []);
+  txWaiters.get(rel).push([then, fail]);
+  if (MEDIA.transcribing(rel)) return { status: 'running' };
   txProgress(rel, { status: 'running', done: 0, total: null, error: null, startedAt: Date.now() });
   return MEDIA.transcribe(rel, {
     onProgress: (done, total) => txProgress(rel, { status: 'running', done, total }),
-    onDone: err => { txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null, words: ((MEDIA.transcript(rel) || {}).words || []).length }); if (err) { if (fail) try { fail(err); } catch (e) { console.error(e.message); } } else if (then) try { then(); } catch (e) { console.error(e.message); } },
+    onDone: err => {
+      txProgress(rel, err ? { status: 'failed', error: err.message, fix: err.fix || null } : { status: 'ready', error: null, words: ((MEDIA.transcript(rel) || {}).words || []).length });
+      const w = txWaiters.get(rel) || []; txWaiters.delete(rel);
+      for (const [ok, bad] of w) { const fn = err ? bad : ok; if (fn) try { fn(err); } catch (e) { console.error(e.message); } }
+      // the read failed: a waiting draft goes ahead with the whole take and Review says why, it is never dropped
+      if (err && rel === cutSource(C.load())) draftIfWaiting(NO_WORDS);
+      setImmediate(readOnLand);
+    },
   });
+}
+// ---------- read the words as soon as footage lands ----------
+// Nobody has to press Find the clips: the take's words are read in the background, one take at a time and after a
+// running task or reference read, and then our suggested clips are found (the local rules, what Find the clips makes),
+// so the reel defaults to them and not to the whole take. Not for footage that is already trimmed. With several takes
+// we read the words and leave the clips to you, because clips come from one take and the draft uses every take.
+// STUDIO_AUTOREAD=0 switches it off; the tests that stand in for the reel but not for Whisper never start a real read.
+const AUTOREAD = process.env.STUDIO_AUTOREAD ? process.env.STUDIO_AUTOREAD !== '0' : !(process.env.STUDIO_REEL && !process.env.STUDIO_TX);
+// the one take we find clips for by ourselves, or null: a single take that is not trimmed, not drafted, not set to
+// draft from the whole take, and whose clips are not found yet
+function autoTake(s) {
+  if (!AUTOREAD || s.asIs || s.clips || s.drafted || s.footage.length !== 1 || (s.finish && s.finish.from === 'take')) return null;
+  const rel = cutSource(s), c = rel && s.cut && s.cut.source === rel ? s.cut : null;
+  return rel && (!c || c.pending === 'transcript') ? rel : null;
+}
+const autoCut = rel => findCuts(rel, 'rules')
+  // a second take that landed while the clips were being found: they are from one take, so they go
+  .then(() => { if (C.load().footage.length !== 1) update(x => { if (x.cut && x.cut.source === rel) x.cut = null; }); })
+  // the clips could not be found: a waiting draft goes ahead with the whole take and says so, it never hangs
+  .catch(e => { console.error(e.message); update(x => { if (x.cut && x.cut.source === rel && x.cut.pending === 'transcript') x.cut.pending = null; }); draftIfWaiting(NO_WORDS); });
+// "My clips are already trimmed" after we found clips: ours go, so the draft uses your files whole. Clips you made,
+// trimmed, kept or dropped stay, and so do clips your agent or a model picked.
+const oursUntouched = c => !!c && !c.picked && (!c.scoredBy || c.scoredBy === 'rules') && !(c.candidates || []).some(y => y.by === 'you' || y.trimmed);
+function readOnLand({ now = false } = {}) {
+  if (!AUTOREAD) return;
+  let s = C.load();
+  // already trimmed: nothing is read, so a read that was waiting its turn is forgotten too
+  if ((s.asIs || s.clips) && (oursUntouched(s.cut) || Object.values(s.tx || {}).some(x => x && x.status === 'queued')))
+    s = update(x => { if (oursUntouched(x.cut)) x.cut = null; for (const [k, v] of Object.entries(x.tx || {})) if (v && v.status === 'queued') delete x.tx[k]; });
+  // a draft that waited for words it no longer needs (the footage changed) starts now
+  if (s.draftWaiting && !wordsPending(s)) return draftIfWaiting();
+  // a video opened again with its draft keeps what it was drafted from: nothing is read or found behind your back
+  const rel = s.asIs || s.clips || s.drafted ? null : cutSource(s); if (!rel || MEDIA.transcribing()) return;
+  if (((s.tx || {})[rel] || {}).status === 'failed') return;
+  const auto = autoTake(s) === rel;
+  if (MEDIA.transcript(rel)) { if (auto && !finding.has(rel)) autoCut(rel); return; }
+  // one heavy job at a time: behind a draft, a render or a reference being read (unless a draft is waiting for the words)
+  if (!now && !s.draftWaiting && ((task && task.status === 'running') || (refTask && refTask.status === 'running'))) { if (((s.tx || {})[rel] || {}).status !== 'queued') txProgress(rel, { status: 'queued' }); return; }
+  if (auto && !(s.cut && s.cut.source === rel)) update(x => { x.cut = { source: rel, candidates: [], scoredBy: null, pending: 'transcript' }; });
+  startTranscribe(rel); // when it ends, startTranscribe comes back here and the clips are found
+}
+// true while the one take's words are still being read or its clips are not found yet: a draft made now would use the
+// whole take without saying so, so it waits (draftWaiting) and starts by itself when the clips are there
+const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {})[rel] || {}).status !== 'failed'; };
+// note: why the draft uses the whole take after all, one plain line for Review
+function draftIfWaiting(note) { if (!C.load().draftWaiting) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
+function beginDraft(s = C.load(), d = draftSteps(s)) {
+  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; });
+  return d;
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };
 // cut points on the audio: every start and end moves to the quiet next to its words (kit/studio/cut.mjs snapRanges)
@@ -454,7 +524,9 @@ async function refindCuts(s, src) {
   try { await findCuts(c.source, 'rules', { keepPicks: true }); } catch (e) { console.error(e.message); }
   return true;
 }
-async function findCuts(rel, scorer = 'auto', { keepPicks = false } = {}) {
+const finding = new Set(); // takes whose clips are being found right now
+async function findCuts(rel, ...a) { finding.add(rel); try { return await findCutsNow(rel, ...a); } finally { finding.delete(rel); } }
+async function findCutsNow(rel, scorer = 'auto', { keepPicks = false } = {}) {
   const s = C.load(), o = outputOf(s), words = wordsOf(rel); if (!words) throw Object.assign(new Error('transcribe the footage first'), { code: 400 });
   const env = await energyOf(rel), cands = CUT.candidates(words, o, { duration: durOf(rel), point: s.point, cats: piecesState(s, rel).cats }).map(c => snapOne(c, words, env, durOf(rel)));
   // finding again after the point changed (keepPicks): what you kept or dropped stays, and so do the clips you added
@@ -465,7 +537,7 @@ async function findCuts(rel, scorer = 'auto', { keepPicks = false } = {}) {
     for (const c of (s.cut.candidates || []).filter(c => c.by === 'you')) cands.push({ ...c, order: cands.length }); }
   const summary = CUT.summary(o, durOf(rel)), st = S.load(), a = CH.presence();
   const who = scorer !== 'auto' ? scorer : st.chat.backend === 'agent' && a.connected ? 'agent' : LLM.provider(KEYS.envWithKeys(), st.chat) ? 'model' : 'rules';
-  update(x => { x.cut = { source: rel, summary, candidates: cands, scoredBy: 'rules', pending: who === 'rules' ? null : who, at: Date.now() }; });
+  update(x => { x.cut = { source: rel, summary, candidates: cands, scoredBy: 'rules', pending: who === 'rules' ? null : who, at: Date.now(), ...(keepPicks && x.cut && x.cut.picked ? { picked: true } : {}) }; });
   if (who === 'agent') {
     const line = `${CTA_LINE} for "${summary}": ${cands.length} candidates from the rules are on the Cut step. Read them and the transcript with get_cuts, then send your picks with set_cuts (time ranges in seconds, a 0 to 100 score and a short reason each). ${o.goal === 'ad' ? 'It is an ad: hook in the first 1 to 2 s, tight pacing, a clear call to action at the end, no long intro.' : 'It is organic: story pacing, a strong first line, short clips that loop back to the start.'}${s.point ? ' ' + pointLine(s.point) : ''}`;
     update(x => { C.applyPatch(x, { say: line, from: 'ui', toAgent: true, attach: { kind: 'cut', source: rel } }); });
@@ -474,6 +546,7 @@ async function findCuts(rel, scorer = 'auto', { keepPicks = false } = {}) {
       .then(r => { const re = CUT.applyScores(cands, r.text); update(x => { if (!x.cut || x.cut.source !== rel) return; if (re) { x.cut.candidates = re.map(c => ({ ...c, keep: (x.cut.candidates.find(y => y.id === c.id) || c).keep })); x.cut.scoredBy = r.model || r.provider; } x.cut.pending = null; if (!re) x.cut.note = 'The model reply had no scores, so the rules scores stay.'; }); })
       .catch(e => update(x => { if (x.cut && x.cut.source === rel) { x.cut.pending = null; x.cut.note = `The model failed (${e.message}), so the rules scores stay.`; } }));
   }
+  draftIfWaiting();
   return who;
 }
 async function previewOf(s, rel) {
@@ -508,7 +581,7 @@ async function editCut(b) {
       const w = wordsOf(c.source) || []; it.ranges = CUT.cleanRanges(b.ranges, dur); delete it.cuts; it.snapped = false;
       Object.assign(it, snapOne(it, w, env, dur)); it.seconds = CUT.lengthOf(it); it.text = CUT.textIn(w, it.ranges) || it.text; it.trimmed = true;
     }
-    if (b.keep !== undefined) it.keep = !!b.keep;
+    if (b.keep !== undefined) { it.keep = !!b.keep; c.picked = true; } // picked: you chose, so these clips are yours now
     if (b.remove) list.splice(k, 1);
     if (b.move) { const ord = list.slice().sort((p, q) => p.order - q.order), i = ord.indexOf(it), j = Math.max(0, Math.min(ord.length - 1, i + (b.move > 0 ? 1 : -1))); ord.splice(i, 1); ord.splice(j, 0, it); ord.forEach((y, n) => { y.order = n; }); }
   });
@@ -1032,14 +1105,12 @@ const refBroll = (s, cut, job = s.job) => {
   return (sw.parts || []).filter(p => p.kind === 'broll').map(p => ({ frac: p.at / sw.seconds, ...(p.end != null && p.end > p.at ? { fracLen: (p.end - p.at) / sw.seconds } : {}), label: p.label, detail: p.detail, ...(p.what ? { what: p.what } : {}) })); };
 const BRL = mountBroll({ ROOT, C, update, json, readBody, serveFile: (...a) => serveFile(...a), CH, capturePage, chromeOk, refParts: refBroll,
   askAgent: (text, attach) => (S.load().chat.backend === 'agent' ? chatTurn(text, false, attach) : null),
-  transcribe: (rel, done) => { startTranscribe(rel, () => done(null)); if (MEDIA.transcribing(rel)) watchTx(rel, done); }, wordsOf, energyOf });
+  transcribe: (rel, done) => { startTranscribe(rel, () => done(null), done); }, wordsOf, energyOf });
 // the titles of a reference read from pictures by the user's agent, or by the chat backend's model on a click (kit/studio/ref-titles.mjs)
 const RTI = mountRefTitles({ ROOT, C, update, json, readBody, view: s => view(s), teardown: TEARDOWN,
   askAgent: (text, attach) => (S.load().chat.backend === 'agent' ? chatTurn(text, false, attach) : null),
   provider: () => { const st = S.load(); if (['agent', 'keywords'].includes(st.chat.backend)) return null; const p = LLM.provider(KEYS.envWithKeys(), st.chat); return p ? p.name : null; },
   complete: (system, user, o) => LLM.complete(system, user, KEYS.envWithKeys(), S.load().chat, o) });
-// startTranscribe calls back only on success; a raw upload also wants to hear a failure
-function watchTx(rel, done) { const t = setInterval(() => { const x = (C.load().tx || {})[rel]; if (x && x.status === 'failed') { clearInterval(t); done(Object.assign(new Error(x.error || 'transcription failed'), { fix: x.fix })); } else if (!MEDIA.transcribing(rel)) clearInterval(t); }, 500); }
 
 // Make a playable sample for a saved look in the background (Teardowns library). Failures are logged; the look stays saved.
 function queueLookSample(name) {
@@ -1387,7 +1458,10 @@ async function api(req, res, u) {
     const s = C.load();
     const d = draftSteps(s); // footage first, then a missing repo link, so an empty job says that before a missing tool
     const miss = needFor('draft'); if (miss) return json(res, 400, miss);
-    startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; });
+    // the words are still being read: the draft waits for our clips instead of quietly using the whole take
+    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
+    { const rel = autoTake(s), lost = !!rel && ((s.tx || {})[rel] || {}).status === 'failed'; if (lost || s.draftNote) update(x => { if (lost) x.draftNote = NO_WORDS; else delete x.draftNote; }); } // the read failed earlier: say why this draft is the whole take
+    beginDraft(s, d);
     return json(res, 202, { ...view(C.load()), from: d.from });
   }
   // ---------- pieces and the Combo (kit/studio/pieces.mjs) ----------
@@ -1799,11 +1873,13 @@ const keepRunning = (kind, e) => { console.error(`Studio kept running after ${ki
 process.on('uncaughtException', e => keepRunning('an error', e));
 process.on('unhandledRejection', e => keepRunning('a failed promise', e));
 // a task, download, transcript or generate still marked running was cut off when Studio last stopped
-if (C.settleStale(C.load())) update(st => { C.settleStale(st); });
+// (a read of the words that was cut off is forgotten, so it is read again from its saved parts; a draft that waited for it goes)
+{ const s0 = C.load(); if (s0.draftWaiting || C.settleStale(s0)) update(st => { unread(st); delete st.draftWaiting; C.settleStale(st); }); }
 // a take still marked recording or converting was cut off when Studio last stopped
 { const s0 = C.load(); if ((s0.takes || []).some(t => t.status === 'recording' || t.status === 'converting')) update(st => { for (const t of st.takes) if (t.status === 'recording' || t.status === 'converting') Object.assign(t, { status: 'failed', error: 'Studio stopped while this take was being saved' }); }); }
 server.listen(PORT, HOST, () => {
   setImmediate(pump); // a reference link still queued from the last run
+  booted = true; setImmediate(readOnLand); // a take whose words were not read yet
   const url = `http://${HOST}:${server.address().port}`;
   const e = env();
   console.log(`Studio: ${url}\nSession: ${C.statePath()}\nChat: ${e.backend === 'agent' ? 'your terminal agent (tell it: Run the Studio chat loop; setup in AGENTS.md)' : e.llm ? e.llm : e.backend}\nReference links: ${e.tools.ytdlp ? 'yt-dlp ' + e.tools.ytdlp : 'direct video links and Instagram only (pip install yt-dlp for YouTube, TikTok, X, Vimeo)'}\nStop with Ctrl+C.`);

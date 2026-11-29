@@ -43,7 +43,8 @@ const llm = http.createServer((req, res) => {
   });
 });
 await new Promise(r => llm.listen(0, '127.0.0.1', r));
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '120', STUDIO_AGENT_CLIENT: '' };
+const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '120', STUDIO_AGENT_CLIENT: '',
+  STUDIO_AUTOREAD: '0' }; // these tests press Find themselves; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const req = async (path, body, raw) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined && !raw ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? (raw ? body : JSON.stringify(body)) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})) }; };
