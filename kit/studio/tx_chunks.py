@@ -4,7 +4,7 @@
 # off. Words are [start, end, word] in seconds of the whole take. TX_MODEL picks the Whisper model (default small.en;
 # base.en or tiny.en when free memory is tight and TX_MODEL is unset).
 # Voice activity detection is on (VAD), so a long pause never becomes one 12 s word and sentence breaks are found;
-# a transcript made before VAD (no "vad" field) is redone once. clip.py reads the same words (one transcript per take).
+# a transcript made before VAD (no "vad" field) or by an older VAD_VERSION is redone once. clip.py reads the same words (one transcript per take).
 import json, os, subprocess, sys, tempfile
 
 def avail_gb():
@@ -49,19 +49,20 @@ def pick_tx_model():
 # the VAD settings every transcript in the kit uses (kit/clip.py imports the same numbers): pauses over 0.7 s are
 # skipped, with 0.3 s of padding kept around speech so no soft first or last sound is lost
 VAD = {"min_silence_duration_ms": 700, "speech_pad_ms": 300}
-VAD_VERSION = 1
+VAD_VERSION = 2  # 2: hear() listens again when speech was dropped; transcripts from version 1 are redone
 
 def thin(words, speech_s):
     """True when the words span under half of the speech VAD found: a decode that dropped speech (seen on a 49 s take
     whose first 35 s went missing, with every word bunched at the end)."""
     return speech_s > 5 and (not words or words[-1][1] - words[0][0] < 0.5 * speech_s)
 
-def hear(m, path, t0=0.0, vad=VAD, **kw):
+def hear(m, path, t0=0.0, vad=VAD, prob=False, **kw):
     """The words of each segment, [[start, end, word], ...] per segment, with VAD on. When they cover much less than
-    the speech VAD found, we listen once more without VAD and keep the fuller result, so speech is not dropped."""
+    the speech VAD found, we listen once more without VAD and keep the fuller result, so speech is not dropped.
+    prob: each word also carries how sure the model was, [start, end, word, p] (kit/clip.py)."""
     def run(**o):
         segs, info = m.transcribe(path, word_timestamps=True, condition_on_previous_text=False, **o, **kw)
-        out = [[[round(w.start + t0, 2), round(w.end + t0, 2), w.word.strip()] for w in (g.words or []) if w.word.strip()] for g in segs]
+        out = [[[round(w.start + t0, 2), round(w.end + t0, 2), w.word.strip()] + ([float(getattr(w, "probability", 0.9) or 0.9)] if prob else []) for w in (g.words or []) if w.word.strip()] for g in segs]
         return [x for x in out if x], info
     flat = lambda segs: [w for g in segs for w in g]
     segs, info = run(vad_filter=True, vad_parameters=vad)

@@ -32,6 +32,10 @@ full = [[(7.4, 7.9, 'Every'), (7.9, 8.3, 'effect')], [(36.0, 36.4, 'fan,'), (44.
 bunched = [[(35.6, 36.5, 'Every,'), (44.7, 45.0, 'below.')]]
 out = {}
 out['thin'] = [thin([[35.6, 36.5, 'a'], [44.7, 45.0, 'b']], 33.2), thin([[7.4, 7.9, 'a'], [44.8, 45.0, 'b']], 33.2), thin([], 33.2), thin([], 0.8), thin([[1.0, 1.3, 'Hi']], 2.0)]
+# the limit, on purpose: only a gross loss (words under half the speech) is heard again; a smaller hole passes
+out['limit'] = [thin([[15.0, 15.4, 'a'], [48.6, 49.0, 'b']], 40.0), thin([[30.0, 30.4, 'a'], [48.6, 49.0, 'b']], 40.0)]
+m = M(full, full, 33.2); r = hear(m, 'x.wav', prob=True); out['prob'] = r[0][0]
+out['clip'] = 'from tx_chunks import hear' in open(sys.argv[1] + '/../clip.py', encoding='utf-8').read() and 'vad_filter' not in open(sys.argv[1] + '/../clip.py', encoding='utf-8').read()
 m = M(bunched, full, 33.2); r = hear(m, 'x.wav'); out['retry'] = {'calls': m.calls, 'words': [w[2] for g in r for w in g], 'first': r[0][0][0]}
 m = M(full, full, 33.2); r = hear(m, 'x.wav', 120.0); out['ok'] = {'calls': m.calls, 'first': r[0][0][0]}
 m = M(full, bunched, 90.0); r = hear(m, 'x.wav'); out['keepFuller'] = {'calls': m.calls, 'n': sum(len(g) for g in r)}
@@ -43,5 +47,7 @@ t('words bunched at the end of the speech read as thin; full, silent and short o
 t('a thin first listen is heard again without VAD, and speech from the start comes back', () => { assert.deepEqual(out.retry.calls, [true, false]); assert.equal(out.retry.first, 7.4); assert.deepEqual(out.retry.words, ['Every', 'effect', 'fan,', 'below.']); });
 t('a good first listen is not repeated, and chunk times are offset', () => { assert.deepEqual(out.ok.calls, [true]); assert.equal(out.ok.first, 127.4); });
 t('the second listen is kept only when it hears more', () => { assert.deepEqual(out.keepFuller.calls, [true, false]); assert.equal(out.keepFuller.n, 4); });
+t('the limit is half the speech: a first 15 s lost of 49 s passes, a first 30 s does not', () => assert.deepEqual(out.limit, [false, true]));
+t('clip.py listens through the same check, with how sure each word is', () => { assert.deepEqual(out.prob, [7.4, 7.9, 'Every', 0.9]); assert.strictEqual(out.clip, true); });
 t('the reference teardown listens the same way', () => assert.match(readFileSync(join(ROOT, 'kit', 'teardown.py'), 'utf8'), /from tx_chunks import hear/));
 console.log(`\n${n} transcript coverage tests passed`);
