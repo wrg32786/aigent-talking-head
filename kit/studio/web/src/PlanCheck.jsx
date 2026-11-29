@@ -1,7 +1,8 @@
 // Review: Plan check (kit/plan-check.mjs, docs/studio.md). Does the draft do what you built? One row per selection with
 // a check or a warning, the moment it is about and a still of it after a render, and Ask the agent to fix this (sent
 // through the chat when your agent is connected, copied otherwise). Fix what we can applies the fixes the check knows
-// (up to 3 rounds); the video shows them on the next render. With no agent, the panel says the looked-at checks need one.
+// (up to 3 rounds); the video shows them on the next render. A draft the B-roll brain planned shows its own rows here
+// with no builder plan: they are checked by themselves when the draft ends. With no agent, the panel says the looked-at checks need one.
 import { useEffect, useState } from 'react';
 import { api, file, toast } from './lib.jsx';
 import { clock } from './Review.jsx';
@@ -21,7 +22,8 @@ export function PlanCheck({ V, s, drafted, apply }) {
     if (agentOn) { try { const j = await api('/api/chat', { text }); if (apply) apply(j); toast('Sent to your agent', true); return; } catch {} }
     try { await navigator.clipboard.writeText(text); toast('Copied. Paste it to your agent.', true); } catch { toast('Copy did not work. Select the note and copy it.'); }
   };
-  if (!s.videoPlan) return null; // only for a video built with Build my own
+  // for a video built with Build my own, and for any draft the B-roll brain planned (its rows need no builder plan)
+  if (!s.videoPlan && !(rep && rep.checks.some(r => /^brain-/.test(r.id)))) return null;
   const rows = rep ? [...rep.checks, ...(rep.looked || [])] : [], bad = rows.filter(r => r.ok === false), fixable = rep && rep.checks.some(r => r.ok === false && r.fix);
   const frame = f => f && s.job ? file(`jobs/${s.job}/build/${f}`) : null;
   return <section className="review glass-card" id="plan-check" aria-labelledby="plan-check-h">

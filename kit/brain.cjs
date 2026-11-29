@@ -7,6 +7,7 @@
 //   classify(beat)                 hook, claim, number, list, story, howto, contrast, emotion, question or cta
 //   guessType(words, point)        the content type, from cue words
 //   plan(input)                    { type, energy, pace, beats, overs, slots, punches, stats, guards }
+//   paceOf(type, energy, look)     the pacing numbers: how often the picture changes, how much B-roll, how loud the music
 //   punchCut(segs, wordsOf, punches, quiet)   the plan's punch-ins as picture-only cuts, the zoom set on every segment
 //   check(plan, cut, flips, ctx)   the hard rules as rows: [{ id, ok, detail }]
 // Numbers and weights live in kit/brain.json so they can be tuned without code. It uses what the kit draws with nothing
@@ -185,13 +186,35 @@ function classify(beat) {
 // ---------- the plan ----------
 // the pacing numbers for a type and an energy. The type's own rows hold at its default energy; another energy
 // stretches or tightens them, inside the outer bounds of the energy table.
-function paceOf(type, energy) {
+// look: a Copy the look reference with measured pacing ({ mode: 'copy', perMin, share, slots: [{ dur }], takeovers30,
+// punchEvery }). Its numbers replace ours: how far apart the B-roll sits, how long a shot runs, how much of the
+// runtime it covers, takeovers and punch-ins. The hard rules (face at the start, 60 percent at most) stay ours.
+function paceOf(type, energy, look = null) {
   const T = CFG.types[type], E = CFG.energy[energy], steps = ENERGIES.indexOf(energy) - ENERGIES.indexOf(T.energy);
   const ki = steps < 0 ? 1.5 ** -steps : 0.65 ** steps, ks = steps < 0 ? 0.6 ** -steps : 1.35 ** steps;
   const hasTake = T.takeovers30[1] > 0;
-  return { energy, faceOpen: E.faceOpen, ceiling: +clamp(T.ceiling * ki, 2, 8).toFixed(2), share: T.share.map(x => +Math.min(0.6, x * ks).toFixed(3)), takeovers30: steps && hasTake ? E.takeovers30 : T.takeovers30,
-    takeLen: E.takeLen, punchEvery: E.punchEvery, punchScale: E.punchScale, dur: E.dur, cap: E.cap, faceAway: E.faceAway, takeIn: E.takeIn };
+  const pace = { energy, faceOpen: E.faceOpen, ceiling: +clamp(T.ceiling * ki, 2, 8).toFixed(2), share: T.share.map(x => +Math.min(0.6, x * ks).toFixed(3)), takeovers30: steps && hasTake ? E.takeovers30 : T.takeovers30,
+    takeLen: E.takeLen, punchEvery: E.punchEvery, punchScale: E.punchScale, dur: E.dur, cap: E.cap, faceAway: E.faceAway, takeIn: E.takeIn,
+    // layout changes and sound effects per 30 s, and the music under the voice: in dB, and as the bed volume the mix takes
+    interrupts30: E.interrupts30, sfx30: E.sfx30, sfxCap: { minGap: 0.25, per10: Math.ceil(E.sfx30[1] / 3) }, musicDb: E.musicDb, bedVol: +(10 ** (-E.musicDb / 20)).toFixed(3) };
+  if (look && look.mode === 'copy') {
+    const durs = (look.slots || []).map(x => +x.dur).filter(d => d > 0);
+    if (+look.perMin > 0) pace.gap = +(60 / look.perMin).toFixed(2);
+    if (durs.length) pace.shotLen = +Math.min(E.cap, durs.reduce((a, d) => a + d, 0) / durs.length).toFixed(2);
+    if (look.share != null) pace.share = [+Math.max(0, look.share - 0.1).toFixed(3), +Math.min(0.6, +look.share + 0.1).toFixed(3)];
+    if (look.takeovers30 != null) pace.takeovers30 = [0, +look.takeovers30];
+    if (+look.punchEvery > 0) pace.punchEvery = [+look.punchEvery, +(look.punchEvery * 1.5).toFixed(2)];
+  }
+  return pace;
 }
+// the word gaps a picture-only cut may use, at their middle, and the ones a punch-in can take inside a still stretch:
+// room seconds from both ends, off the first and last second, and not under B-roll that hides the face
+const gapsOf = W => { const g = []; for (let i = 0; i + 1 < W.length; i++) if (W[i + 1].start - W[i].end >= MIN_QUIET) g.push(r3((W[i].end + W[i + 1].start) / 2)); return g; };
+const ROOM = 1.5; // a punch-in holds 1.5 s or more, so it sits that far from the changes round it
+const openGaps = (gaps, shots, a, e, room, len) => gaps.filter(t => t > a + room && t < e - room && t > 1 && t < len - 1 && !shots.some(s => COVER.has(s.layout) && t > s.start - 0.3 && t < s.end + 0.3));
+const CARRIES = new Set(['counter', 'chart', 'list', 'versus', 'mockup', 'diagram']); // cards that carry the line's meaning: never traded down for the count
+// a layout change: a panel, a split, a small picture, a cutaway or a takeover. A graphic over you is not one.
+const interrupt = s => s.layout !== 'over';
 const fxFor = (layout, type, pace) => BS.fxOf(layout === 'takeover' ? { in: pace.takeIn, out: 'cut' } : layout === 'pip' ? { in: 'pop', out: 'fade' } : layout === 'cutaway' ? (type === 'photo' ? { in: 'fade', out: 'cut', motion: 'push' } : { in: 'cut', out: 'cut' }) : { in: 'slide-up', out: 'slide-down' });
 const KIND_OF = { panel: 'panel', split: 'split', pip: 'pip', cutaway: 'full', takeover: 'full' };
 const WHY = {
@@ -210,7 +233,10 @@ function plan(input = {}) {
   const drawnFirst = input.drawnFirst != null ? !!input.drawnFirst : CFG.decisions.drawnFirst !== false;
   const g = guessType(W, input.point);
   const type = repo ? 'repo' : TYPES.includes(input.type) && input.type !== 'repo' ? input.type : g.type;
-  const energy = ENERGIES.includes(input.energy) ? input.energy : CFG.types[type].energy, pace = paceOf(type, energy);
+  // a reference Look (section 5.5 of the design): Recreate keeps its own slots, Copy the look brings its measured
+  // numbers, Borrow a few parts changes nothing here. An energy you chose by hand wins over the Look's numbers.
+  const look = input.look && ['copy', 'recreate'].includes(input.look.mode) ? input.look : null, byLook = !!(look && look.mode === 'copy' && !ENERGIES.includes(input.energy));
+  const energy = ENERGIES.includes(input.energy) ? input.energy : CFG.types[type].energy, pace = paceOf(type, energy, byLook ? look : null);
   const bounds = { hookEnd: input.bounds && input.bounds.hookEnd != null ? +input.bounds.hookEnd : Math.min(3, len), ctaStart: input.bounds && input.bounds.ctaStart != null ? +input.bounds.ctaStart : null };
   const guards = [], guard = (id, beat) => guards.push({ id, beat });
   // an edge never sits inside a word: fwd moves a time that does to that word's end, back to its start
@@ -246,7 +272,18 @@ function plan(input = {}) {
     b.span = [b.words[0], beats[j].words[1]]; b.itemsStart = first.start; b.groupEnd = beats[j].end;
   });
 
-  const shots = [], out = () => finish({ type, typeBy: repo ? 'repo' : input.type && type === input.type ? 'user' : 'guess', g, energy, energyBy: input.energy === energy ? 'user' : 'type', pace, beats, shots, guards, W, len, bounds, segs: input.segs || [], repo });
+  const shots = [], spare = [], recreate = !!(look && look.mode === 'recreate');
+  // the ceiling, by meaning first: a still stretch takes the best graphic that lost to staying on the face on a line inside it
+  const fill = (a, e, room) => { for (;;) {
+    const k = spare.map((x, i) => ({ ...x, i })).filter(({ c, b }) => c.score > 0.2 && !shots.some(s => s.beat === b.n)).map(x => ({ ...x, at: windowOf(x.c, x.b)[0] })).filter(x => x.at > a + room && x.at < e - room).sort((p, q) => q.c.score - p.c.score || p.b.n - q.b.n)[0];
+    if (!k) return false;
+    spare.splice(k.i, 1); // one try each, so the pass always ends
+    if ([shots.filter(s => s.start <= k.at).pop(), shots.find(s => s.start > k.at)].some(s => s && s.type === k.c.type)) continue;
+    if (!place(k.c, k.b)) continue;
+    const s = shots.find(x => x.beat === k.b.n); if (s.start > a + 0.5 && s.start < e - 0.5) return guard('ceiling', k.b.n), true;
+    shots.splice(shots.indexOf(s), 1); // the hard rules moved it out of the stretch
+  } };
+  const out = () => finish({ type, typeBy: repo ? 'repo' : input.type && type === input.type ? 'user' : 'guess', g, energy, energyBy: input.energy === energy ? 'user' : byLook ? 'look' : 'type', pace, beats, shots, guards, guard, W, len, bounds, segs: input.segs || [], repo, fill: repo || recreate ? null : fill, fixed: recreate, chrome });
   if (repo || !beats.length) return out(); // repo mode keeps its own B-roll (kit/repo-broll.mjs): pacing and punch-ins only
 
   // what the kit can draw for a shot type on this beat: { over: { graphic, spec }, card, full8, clip }
@@ -308,8 +345,9 @@ function plan(input = {}) {
     const f = formsOf(c.type, b); if (!f) return null;
     const card = chrome && f.card;
     if (c.layout === 'takeover') return f.clip ? { ...c, clip: f.clip } : card ? { ...c, card } : f.full8 ? { ...c, graphic: 'card', spec: {} } : null;
-    if (c.layout !== 'over' && (f.clip || card)) return f.clip ? { ...c, clip: f.clip } : { ...c, card };
-    if (f.over) return { ...c, layout: 'over', ...f.over };
+    // "up" and "down": the other form the shot can take, for the pattern interrupt pass
+    if (c.layout !== 'over' && (f.clip || card)) return f.clip ? { ...c, clip: f.clip } : { ...c, card, ...(f.over ? { down: f.over } : {}) };
+    if (f.over) return { ...c, layout: 'over', ...f.over, ...(card && c.type !== 'emoji' ? { up: card } : {}) };
     return card && c.type !== 'emoji' ? { ...c, layout: 'panel', card } : null; // an emoji is a pop over you or a full-screen burst, never a panel
   }
   function windowOf(c, b) {
@@ -323,6 +361,7 @@ function plan(input = {}) {
     else if (c.type === 'ctaCard') { a = b.start; e = len - a <= 8 ? len - 0.15 : a + hi; }
     else if (kf && ['kinetic', 'icon', 'headline'].includes(c.type)) { a = kf.start; e = Math.min(Math.max(kl.end + 0.3, a + lo), a + hi); }
     else { a = b.start; e = a + clamp(b.end - b.start, lo, hi) * j; }
+    if (pace.shotLen && c.layout !== 'over' && c.layout !== 'takeover' && c.type !== 'list') e = a + pace.shotLen * j; // Copy the look: its mean shot length
     const from = lead(back(Math.max(0, a))), to = Math.min(len, fwd(e));
     return [from, c.type === 'list' && to - from > 8 ? back(from + 8) : to]; // the word edges may not stretch a list past its 8 s card
   }
@@ -338,12 +377,14 @@ function plan(input = {}) {
     if (bounds.ctaStart != null && c.layout !== 'over') { if (a >= bounds.ctaStart - 0.05) return guard('face-cta', b.n), null; e = Math.min(e, back(bounds.ctaStart)); }
     for (const s of shots) { if (a < s.end + 0.15 && e > s.start - 0.15) { if (a >= s.start - 0.15) a = fwd(s.end + 0.15); else e = back(s.start - 0.15); } }
     if (shots.some(s => a < s.end + 0.149 && e > s.start - 0.149) || e - a < (c.layout === 'over' ? 0.6 : 0.8)) return guard('gap', b.n), null;
+    // Copy the look: B-roll sits as far apart as the look's own (60 percent of its mean gap is close enough)
+    if (pace.gap && c.layout !== 'over' && shots.some(s => s.layout !== 'over' && Math.abs(s.start - a) < pace.gap * 0.6)) return guard('look-gap', b.n), null;
     return [r3(a), r3(e)];
   }
   const whyOf = (c, b) => { const w = c.type === 'mockup' && c.card ? WHY.screen : WHY[c.type]; return typeof w === 'function' ? w(c.type === 'counter' ? b.num.shown : b.feats.quoteOf) : w || ''; };
   const place = (c, b, extra = {}) => { const win = windowOf(c, b), ok = fit(c, b, win[0], win[1]); if (!ok) return false;
     if (c.clip) usedVault.add(c.clip);
-    shots.push({ beat: b.n, start: ok[0], end: ok[1], type: c.type, layout: c.layout, score: +(+c.score || c.w).toFixed(3), anchor: ANCHORS.has(b.cls), why: whyOf(c, b), ...(c.graphic ? { graphic: c.graphic, spec: c.spec } : {}), ...(c.card ? { card: c.card } : {}), ...(c.clip ? { clip: c.clip } : {}), ...extra });
+    shots.push({ beat: b.n, start: ok[0], end: ok[1], type: c.type, layout: c.layout, score: +(+c.score || c.w).toFixed(3), anchor: ANCHORS.has(b.cls), why: whyOf(c, b), ...(c.graphic ? { graphic: c.graphic, spec: c.spec } : {}), ...(c.card ? { card: c.card } : {}), ...(c.clip ? { clip: c.clip } : {}), ...(c.up ? { up: c.up } : {}), ...(c.down ? { down: c.down } : {}), ...extra });
     shots.sort((p, q) => p.start - q.start); return true; };
   // the cell for a beat. A close runner-up class, or the content class of a hook, is blended in 70/30.
   function cell(b) {
@@ -353,6 +394,17 @@ function plan(input = {}) {
     return [...m.values()];
   }
 
+  // Recreate: the reference's slots keep their times and kinds. The brain adds and moves nothing; it only says what
+  // fills each one (the best card or Vault clip for the line under it), so a slot no longer waits for an upload.
+  if (recreate) {
+    for (const r of look.slots || []) {
+      const b = beats.find(x => +r.start < x.end) || beats[beats.length - 1], layout = r.kind === 'full' ? 'cutaway' : r.kind;
+      const c = cell(b).filter(x => x.type !== 'none').sort((p, q) => q.w - p.w).map(x => resolve({ ...x, layout }, b)).find(x => x && (x.card || x.clip));
+      shots.push({ beat: b.n, start: r3(r.start), end: r3(r.end), type: c ? c.type : 'clip', layout, score: c ? +c.w.toFixed(3) : 0, anchor: true, why: c ? whyOf(c, b) : 'The reference shows B-roll here.', ...(c && c.card ? { card: c.card } : {}), ...(c && c.clip ? { clip: c.clip } : {}) });
+      if (c && c.clip) usedVault.add(c.clip);
+    }
+    return out();
+  }
   // 3. takeovers first, so every other shot is placed round them: the hook's own, the biggest number, then the first
   // line after the hook. Never two back to back: a beat and 4 s of face between them.
   const maxTake = pace.takeovers30[1] > 0 ? Math.max(len >= 20 ? 1 : 0, Math.round(pace.takeovers30[1] * len / 30)) : 0;
@@ -371,7 +423,6 @@ function plan(input = {}) {
   }
   // 2 and 4. every other beat in time order: a number, list, how-to or contrast line always gets its best shot;
   // any other line gets one only when it beats staying on the face
-  const spare = [];
   for (const b of beats) {
     if (b.member || shots.some(s => s.beat === b.n)) continue;
     const row = cell(b), none = (row.find(x => x.type === 'none') || { w: 0 }).w, anchor = ANCHORS.has(b.cls);
@@ -407,7 +458,7 @@ function plan(input = {}) {
     const weak = shots.filter(s => s.type === top && !s.anchor && !s.takeover).sort((p, q) => p.score - q.score)[0]; if (!weak) break;
     const alt = (weak.alt || []).find(x => x.type !== top && x.layout === 'over' && weak.layout === 'over');
     guard('variety', weak.beat);
-    if (alt) Object.assign(weak, { type: alt.type, graphic: alt.graphic, spec: alt.spec, score: alt.score, why: whyOf(alt, beats[weak.beat - 1]), alt: weak.alt.filter(x => x !== alt) });
+    if (alt) Object.assign(weak, { type: alt.type, graphic: alt.graphic, spec: alt.spec, up: undefined, score: alt.score, why: whyOf(alt, beats[weak.beat - 1]), alt: weak.alt.filter(x => x !== alt) });
     else shots.splice(shots.indexOf(weak), 1);
   }
   // 5. the share of the runtime with the face covered stays under the type's band and the hard 60 percent cap
@@ -420,25 +471,39 @@ function plan(input = {}) {
 }
 
 // 6 and 7: punch-ins, the output lists and the stats
-function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards, W, len, bounds, segs, repo }) {
-  const seams = segs.slice(1).map(s => r3(s.start)), stuck = new Set();
-  const hidden = t => shots.some(s => COVER.has(s.layout) && t > s.start - 0.3 && t < s.end + 0.3);
-  // word gaps a picture-only cut may use, at their middle
-  const gaps = []; for (let i = 0; i + 1 < W.length; i++) if (W[i + 1].start - W[i].end >= MIN_QUIET) gaps.push(r3((W[i].end + W[i + 1].start) / 2));
+function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards, guard, W, len, bounds, segs, repo, fill, fixed, chrome }) {
+  const seams = segs.slice(1).map(s => r3(s.start)), stuck = new Set(), gaps = gapsOf(W), room = ROOM;
+  // pattern interrupts: each 30 s wants a few layout changes. Too few: the strongest graphic over you becomes a panel.
+  // Too many: the weakest panel that no number, list, step or contrast needs becomes a graphic over you.
+  if (!repo && !fixed) for (let w0 = 0; w0 < len; w0 += 30) {
+    const wlen = Math.min(30, len - w0), lo = Math.floor(pace.interrupts30[0] * wlen / 30), hi = Math.ceil(pace.interrupts30[1] * wlen / 30);
+    const win = () => shots.filter(s => s.start >= w0 && s.start < w0 + 30), count = () => win().filter(interrupt).length;
+    for (let k = 0; k < 20 && count() < lo; k++) {
+      const s = chrome && win().filter(x => x.layout === 'over' && x.up && x.end - x.start >= 0.8 && (bounds.ctaStart == null || x.end <= bounds.ctaStart)).sort((p, q) => q.score - p.score)[0]; if (!s) break;
+      Object.assign(s, { layout: 'panel', card: s.up, down: { graphic: s.graphic, spec: s.spec }, graphic: undefined, spec: undefined, up: undefined }); guard('interrupts', s.beat);
+    }
+    for (let k = 0; k < 20 && count() > hi; k++) {
+      const s = win().filter(x => x.layout !== 'over' && x.down && !x.anchor && !CARRIES.has(x.type) && !x.takeover).sort((p, q) => p.score - q.score)[0]; if (!s) break;
+      Object.assign(s, { layout: 'over', ...s.down, up: s.card, card: undefined, down: undefined }); guard('interrupts', s.beat);
+    }
+  }
   const punches = [], changes = () => [0, ...seams, ...shots.flatMap(s => (s.layout === 'over' ? [s.start] : [s.start, s.end])), ...punches.map(p => p.at), len].sort((a, b) => a - b);
-  const free = (t, room) => !hidden(t) && t > 1 && t < len - 1 && changes().slice(1, -1).every(c => Math.abs(c - t) >= room);
+  const free = (t, rm) => openGaps([t], shots, -Infinity, Infinity, 0, len).length > 0 && changes().slice(1, -1).every(c => Math.abs(c - t) >= rm);
   // by meaning: a claim, an emotion or a question that got no shot, spaced by the punch-in row
-  for (const b of beats) {
+  for (const b of fixed ? [] : beats) {
     if (!['claim', 'emotion', 'question'].includes(b.cls) || shots.some(s => s.beat === b.n)) continue;
     const at = gaps.find(x => Math.abs(x - b.start) < 0.3), last = punches[punches.length - 1];
     if (at != null && (!last || at - last.at >= pace.punchEvery[0]) && free(at, 1.5)) punches.push({ at, scale: pace.punchScale, beat: b.n, why: b.cls });
   }
-  // the ceiling: a stretch with no visual change longer than the ceiling gets a punch-in at the word gap nearest
-  // its middle. No word gap there: it is left alone, a word is never cut.
-  for (let n = 0; n < 200; n++) {
+  // the ceiling: a stretch with no visual change longer than the ceiling first takes a graphic that fits a line
+  // inside it, else a punch-in at the word gap nearest its middle. No word gap there: it is left alone, a word is
+  // never cut.
+  for (let n = 0; n < 200 && !fixed; n++) {
     const ch = changes(); let i = ch.findIndex((c, k) => k && c - ch[k - 1] > pace.ceiling && !stuck.has(ch[k - 1]));
     if (i < 0) break;
-    const a = ch[i - 1], e = ch[i], mid = (a + e) / 2, at = gaps.filter(x => x > a + 1.5 && x < e - 1.5 && free(x, 1.5)).sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid))[0];
+    const a = ch[i - 1], e = ch[i], mid = (a + e) / 2;
+    if (fill && fill(a, e, room)) continue;
+    const at = openGaps(gaps, shots, a, e, room, len).filter(x => free(x, room)).sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid))[0];
     if (at == null) { stuck.add(a); continue; }
     const b = beats.find(x => at >= x.start - 0.3 && at < x.end) || beats[beats.length - 1];
     punches.push({ at, scale: pace.punchScale, beat: b ? b.n : null, why: 'ceiling' });
@@ -449,7 +514,7 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
   for (const s of shots) {
     const b = beats[s.beat - 1], common = { beat: s.beat, cls: b.cls, type: s.type, layout: s.layout, ...(s.takeover ? { takeover: true } : {}), why: s.why, score: s.score };
     if (s.layout === 'over' || s.graphic === 'card') overs.push({ ...common, start: s.start, end: s.end, graphic: s.graphic, spec: s.graphic === 'card' ? { bg: overs.filter(o => o.graphic === 'card').length % 2 ? 'ivory' : 'olive' } : s.spec, alt: s.alt || [] });
-    else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip ? s.type : `${s.card.kind} card`,
+    else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip || !s.card ? s.type : `${s.card.kind} card`,
       extra: { ...common, fill: { card: s.card ? { ...s.card, seconds: +clamp(s.end - s.start, 1, 8).toFixed(2) } : null, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
   }
   const ch = changes(), cov = shots.filter(s => COVER.has(s.layout)).reduce((a, s) => a + s.end - s.start, 0);
@@ -459,7 +524,9 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
     version: 1, type, typeBy, typeScores: g.scores, energy, energyBy, pace, bounds, len: r3(len), repo,
     beats: beats.map(b => ({ n: b.n, start: b.start, end: b.end, text: b.text, words: b.words, section: b.section, cls: b.cls, cls2: b.cls2, conf: b.conf, key: b.key, concrete: b.concrete, serves: b.serves, ...(b.feats.quoteOf ? { quoteOf: b.feats.quoteOf } : {}), show: show(b) })),
     overs, slots, punches,
-    stats: { shots: shots.length, kinds: new Set(shots.map(s => s.type)).size, takeovers: shots.filter(s => s.takeover).length, share: len ? +(cov / len).toFixed(3) : 0, longestStill: r3(Math.max(0, ...ch.slice(1).map((c, i) => c - ch[i]))), punches: punches.length, faceShare: len ? +(1 - cov / len).toFixed(3) : 1 },
+    // sfx: one sound per picture change, up to what the energy allows for this length
+    stats: { shots: shots.length, kinds: new Set(shots.map(s => s.type)).size, takeovers: shots.filter(s => s.takeover).length, interrupts: shots.filter(interrupt).length, share: len ? +(cov / len).toFixed(3) : 0, longestStill: r3(Math.max(0, ...ch.slice(1).map((c, i) => c - ch[i]))), punches: punches.length,
+      sfx: Math.min(shots.length + punches.length, Math.round(pace.sfx30[1] * len / 30)), faceShare: len ? +(1 - cov / len).toFixed(3) : 1 },
     guards,
   };
 }
@@ -487,7 +554,7 @@ function punchCut(segs, wordsOf, punches, quiet = null) {
 // ---------- the hard rules, as rows ----------
 // plan: what plan() returned (or plan.json "brain" with its "broll" as slots). cut: the final cut.json, or null.
 // ctx: { words, audioBefore (seconds of audio before the brain cut the picture) }. The same rows run in the tests
-// and, later, in the plan check.
+// and in the plan check (kit/plan-check.mjs).
 function check(p, cut = null, _flips = null, ctx = {}) {
   const W = ctx.words || [], rows = [], row = (id, ok, detail = '') => rows.push({ id, ok: !!ok, detail: ok ? '' : detail });
   const slots = (p.slots || []).map(s => ({ ...(s.extra || s), start: s.start, end: s.end })), shots = [...(p.overs || []), ...slots].sort((a, b) => a.start - b.start);
@@ -504,6 +571,19 @@ function check(p, cut = null, _flips = null, ctx = {}) {
     row('brain-words', !bad.length, bad.slice(0, 3).join('; '));
   }
   row('brain-count', p.repo || len < 20 || (shots.length >= 3 && new Set(shots.map(s => s.type)).size >= 2), `${shots.length} shots of ${new Set(shots.map(s => s.type)).size} kinds; a video this long wants 3 or more shots of 2 or more kinds`);
+  { // ceiling: no stretch over the ceiling plus 1 s without a change, wherever a word gap could have taken a punch-in
+    let t = 0; const seams = cut ? (cut.segs || []).map(s => { const at = t; t += s.out - s.in; return r3(at); }).slice(1) : (p.punches || []).map(x => x.at);
+    const ch = [0, ...seams, ...shots.flatMap(s => (s.layout === 'over' ? [s.start] : [s.start, s.end])), len].sort((a, b) => a - b), gaps = gapsOf(W);
+    // B-roll that is on screen moves by itself, so the time under one shot is not a still stretch
+    const bad = ch.slice(1).map((e, i) => [ch[i], e]).filter(([a, e]) => e - a > pace.ceiling + 1 && !shots.some(s => s.layout !== 'over' && s.start <= a + 0.001 && s.end >= e - 0.001) && openGaps(gaps, shots, a, e, ROOM, len).length);
+    row('brain-ceiling', p.repo || !bad.length, bad.slice(0, 3).map(([a, e]) => `nothing changes on screen from ${a} to ${e} s (${(e - a).toFixed(1)} s, the most for this pace is ${pace.ceiling} s)`).join('; ')); }
+  { // share: the runtime with the face fully covered. Under the band is not a fault: with nothing to show, more B-roll cannot be planned.
+    const cov = shots.filter(cover).reduce((a, s) => a + s.end - s.start, 0) / (len || 1), max = Math.min(0.6, pace.share[1] + 0.1);
+    row('brain-share', cov <= max + 0.001, `B-roll covers your face for ${Math.round(cov * 100)} percent of the video, the most for this kind of video is ${Math.round(max * 100)}`); }
+  { // license: an asset found in a free library needs a license we may use, as its own API gave it
+    const lic = x => String((x.src.license && x.src.license.id) || '').toLowerCase().replace(/[-_ ]\d+(\.\d+)*$/, '');
+    const bad = ((cut && cut.inserts) || []).filter(x => x && x.src && ['research', 'search'].includes(x.src.stage) && !CFG.licenses.includes(lic(x)));
+    row('brain-license', !bad.length, bad.slice(0, 3).map(x => `the asset at ${x.at} s has ${lic(x) ? `the license ${x.src.license.id}, which we do not use` : 'no license on record'}`).join('; ')); }
   { const tk = shots.filter(s => s.takeover), max = pace.takeovers30[1] > 0 ? Math.max(1, Math.ceil(pace.takeovers30[1] * len / 30)) : 0;
     const close = tk.find((s, i) => i && s.start - tk[i - 1].end < 4);
     row('brain-takeovers', !close && tk.length <= max, close ? `two takeovers under 4 s apart at ${close.start} s` : `${tk.length} takeovers, at most ${max} fit this length`); }
@@ -525,4 +605,4 @@ function check(p, cut = null, _flips = null, ctx = {}) {
   return rows;
 }
 
-module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };
+module.exports = { TYPES, ENERGIES, CLASSES, TEXT_ONLY, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };

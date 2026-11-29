@@ -1,0 +1,34 @@
+// What an energy (calm, standard, punchy) stands for in the settings a draft reads, set just before the draft on
+// fields you have not set yourself. The numbers are kit/brain.json "energy": how tight the pauses are cut, the music
+// energy and the sound effect cap. Nothing happens unless you picked an energy on Edit or the B-roll brain is on
+// (STUDIO_BRAIN=1), and never in repo mode, which keeps its own pace.
+//   brainDefaults(s)   fills the state in place and returns it
+//   checkDraft(job)    the brain's plan check rows at the end of a draft (kit/plan-check.mjs autoRun)
+import { createRequire } from 'module';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+import { autoRun } from '../plan-check.mjs';
+
+const CFG = createRequire(import.meta.url)('../brain.json');
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+export const ENERGIES = Object.keys(CFG.energy);
+const FACTORY = { 'pace.tighten': null, 'music.energy': 'auto', 'sound.cap': 'on' };
+
+export function brainDefaults(s) {
+  const picked = ENERGIES.includes(s.pace && s.pace.energy), rc = (s.videoPlan && s.videoPlan.content) || {};
+  if ((!picked && process.env.STUDIO_BRAIN !== '1') || (rc.repoFeature && (rc.repos || []).length)) return s;
+  const E = CFG.energy[picked ? s.pace.energy : (CFG.types[s.contentType] || {}).energy || 'standard'];
+  const want = { 'pace.tighten': E.tighten, 'music.energy': E.musicEnergy, 'sound.cap': E.sfxCap }, was = s.brainSet || {}, now = {};
+  for (const [id, v] of Object.entries(want)) {
+    const [group, key] = id.split('.'), o = s[group]; if (!o) continue;
+    // yours: anything but the factory value or the value we filled last time. It is never overwritten.
+    // shortcut: a value you picked that equals ours counts as ours, so a later energy change moves it; track real touches in the state patch if that ever matters
+    if (o[key] !== FACTORY[id] && !(id in was && o[key] === was[id])) continue;
+    if (id === 'pace.tighten' && o[key] === null && (s.output || {}).goal === 'ad') continue; // an ad with no pacing chosen stays Very tight (server.mjs pacingFor)
+    o[key] = v; now[id] = v;
+  }
+  s.brainSet = now;
+  return s;
+}
+
+export const checkDraft = job => autoRun(join(ROOT, 'jobs', job, 'build'));

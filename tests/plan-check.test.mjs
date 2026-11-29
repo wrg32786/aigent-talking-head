@@ -1,7 +1,9 @@
 // The plan check (kit/plan-check.mjs, spec section 10): a drafted job against its builder plan. A filter set to Hook
 // only but laid over the whole video is caught, fixed in round 2 and shows green; transitions not picked or outside
 // their timing, key words, titles, repo shots and the call to action are checked; the moments to look at; the render's
-// own face, text and contrast checks; an agent's looked-at checks are kept beside the measured ones.
+// own face, text and contrast checks; an agent's looked-at checks are kept beside the measured ones. The B-roll
+// brain's rows: green on a good draft, shown with no builder plan, each failing on a crafted bad one, and the repo
+// rule also catching a text-only card, a takeover and a full-screen card.
 // Run: node tests/plan-check.test.mjs   (npm run check runs it)
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'fs';
@@ -9,6 +11,7 @@ import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
 import * as PC from '../kit/plan-check.mjs';
 import { blank } from '../kit/studio/wizard/plan.mjs';
 
@@ -151,6 +154,68 @@ try {
     const { build: b4 } = job('ctaonly', { plan: P(p => { p.filters = { ids: ['mono'], when: 'cta' }; }) });
     const c4 = JSON.parse(readFileSync(join(b4, 'cut.json'), 'utf8')); c4.segs = c4.segs.slice(0, 4); writeFileSync(join(b4, 'cut.json'), JSON.stringify(c4));
     const f4 = PC.run(b4).checks.find(c => c.id === 'filters'); assert.strictEqual(f4.ok, false); assert.match(f4.note, /nowhere to go/);
+  });
+  // ---- the B-roll brain's rows (kit/brain.cjs check): a draft the brain planned, with or without a builder plan ----
+  const require = createRequire(import.meta.url), B = require('../kit/brain.cjs'), BS = require('../kit/broll-slots.cjs'), SEC = require('../kit/sections.cjs');
+  const FX = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'brain', 'educational.json'), 'utf8'));
+  // the educational fixture as a drafted job: one take, one piece, build/plan.json as kit/reel.cjs writes it
+  function brainJob(name, { builder = false, change = null, cut = {}, caps = {}, type = null } = {}) {
+    const jobs = join(TMP, 'jobs'), build = join(jobs, name, 'build'), clips = join(TMP, 'clips-' + name); mkdirSync(build, { recursive: true }); mkdirSync(clips, { recursive: true });
+    const words = FX.words.map(([start, end, word]) => ({ start, end, word })), len = +(words[words.length - 1].end + 0.3).toFixed(3);
+    writeFileSync(join(clips, 'clips.json'), JSON.stringify({ clips: [{ file: 'take.mp4', words: FX.words }] }));
+    const full = B.plan({ job: name, words, len, bounds: SEC.bounds(words, len), point: FX.point, type, can: { chrome: true } }), { slots, ...brain } = full;
+    const plan = { version: 1, mode: 'brain', broll: BS.forBrain(full, words), brain }; if (change) change(plan);
+    writeFileSync(join(build, 'plan.json'), JSON.stringify(plan));
+    // the punch-ins as picture-only cuts of the one take
+    const edges = [0, ...plan.brain.punches.map(x => x.at), len], segs = edges.slice(1).map((e, i) => ({ file: join(clips, 'take.mp4'), in: edges[i], out: e, ...(i ? { recut: true } : {}) }));
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs, ...cut }));
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0.2, end: 2, text: 'hello', mode: 0 }], ...caps }) + ';\n');
+    if (builder) writeFileSync(join(build, 'video-plan.json'), JSON.stringify(builder === true ? blank() : builder));
+    return { build, plan, len };
+  }
+  const NEW = ['brain-words', 'brain-count', 'brain-ceiling', 'brain-share', 'brain-license', 'brain-takeovers', 'brain-face', 'brain-echo'];
+  const failed = build => PC.run(build).checks.filter(c => c.ok === false).map(c => c.id);
+  await t('the brain rows: all green on a good draft, shown with no builder plan, and run by themselves at the end of a draft', () => {
+    const { build } = brainJob('bgood');
+    assert.ok(!existsSync(join(build, 'video-plan.json')));
+    const auto = PC.autoRun(build); assert.deepStrictEqual(auto.checks.map(c => c.id), NEW); assert.ok(auto.checks.every(c => c.ok === true && c.measured && c.note && !/\u2014/.test(c.note + c.selection)), JSON.stringify(auto.checks.filter(c => !c.ok)));
+    assert.deepStrictEqual(JSON.parse(readFileSync(join(build, 'plan-check.json'), 'utf8')).checks.map(c => c.id), NEW, 'written to build/plan-check.json'); assert.strictEqual(auto.planSig, null);
+    assert.deepStrictEqual(PC.run(build).checks.map(c => c.id), NEW, 'Check the plan works with no builder plan');
+    // with a builder plan the brain rows sit after the plan's own
+    const both = PC.run(brainJob('bboth', { builder: true }).build).checks.map(c => c.id); assert.ok(both.includes('key-words') && NEW.every(id => both.includes(id)) && both.indexOf('key-words') < both.indexOf('brain-words'));
+    // a draft the brain did not plan: no rows, no auto run, and the check still asks for a builder plan
+    const { build: plain } = job('bplain'); rmSync(join(plain, 'video-plan.json'));
+    assert.strictEqual(PC.autoRun(plain), null); assert.ok(!existsSync(join(plain, 'plan-check.json'))); assert.throws(() => PC.run(plain), /no plan for this video/);
+    assert.ok(!PC.run(job('bold').build).checks.some(c => /^brain-/.test(c.id)), 'a builder plan with no brain: the rows it always had');
+  });
+  await t('the brain rows: each fails on a crafted bad draft', () => {
+    const one = (name, opts, id, re) => { const { build } = brainJob(name, opts), r = PC.run(build), row = r.checks.find(c => c.id === id); assert.ok(row && row.ok === false && re.test(row.note), `${id}: ${JSON.stringify(r.checks.filter(c => !c.ok))}`); return r.checks.filter(c => c.ok === false).map(c => c.id); };
+    const w20 = (FX.words[20][0] + FX.words[20][1]) / 2;
+    one('bw1', { change: p => { p.broll[0].start = w20; } }, 'brain-words', /inside a word/);
+    { const { build } = brainJob('bw2'), c = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')); c.segs[1].in += 0.4; writeFileSync(join(build, 'cut.json'), JSON.stringify(c)); assert.ok(failed(build).includes('brain-words'), 'a picture cut that drops audio'); }
+    assert.deepStrictEqual(one('bcount', { change: p => { p.broll = []; p.brain.overs = p.brain.overs.slice(0, 1); } }, 'brain-count', /1 shots/).filter(id => id !== 'brain-ceiling'), ['brain-count']);
+    one('bceil', { change: p => { p.brain.punches = []; p.brain.overs = p.brain.overs.slice(0, 1); p.broll = p.broll.slice(0, 1); } }, 'brain-ceiling', /nothing changes on screen from/);
+    one('bshare', { change: p => { Object.assign(p.broll[0], { layout: 'cutaway', start: 3, end: 3 + p.brain.len * 0.7 }); } }, 'brain-share', /70 percent/);
+    one('btake', { change: p => { const o = [...p.broll, ...p.brain.overs].find(x => x.takeover), q = p.brain.overs.find(x => !x.takeover && x.start > o.end); Object.assign(q, { layout: 'takeover', takeover: true, start: o.end + 1, end: o.end + 2 }); } }, 'brain-takeovers', /under 4 s apart/);
+    one('bface', { change: p => { Object.assign(p.broll[0], { layout: 'cutaway', start: 0.3, end: 1.4 }); } }, 'brain-face', /first 1.2 s/);
+    one('becho', { change: p => { const o = p.brain.overs.find(x => x.type === 'kinetic'); o.spec = { text: p.brain.beats[o.beat - 1].text }; } }, 'brain-echo', /repeat most of the line/);
+    const ins = lic => [{ file: 'a.mp4', at: 9, dur: 2, place: 'full', src: { stage: 'search', source: 'openverse', ...(lic ? { license: { id: lic } } : {}) } }];
+    one('blic1', { cut: { inserts: ins('cc-by-nc-4.0') } }, 'brain-license', /cc-by-nc-4.0, which we do not use/); one('blic2', { cut: { inserts: ins(null) } }, 'brain-license', /no license on record/);
+    for (const [k, lic] of ['CC-BY-4.0', 'cc0', 'pexels'].entries()) assert.ok(!failed(brainJob('blok' + k, { cut: { inserts: ins(lic) } }).build).includes('brain-license'), lic);
+    assert.ok(!failed(brainJob('blup', { cut: { inserts: [{ file: 'mine.mp4', at: 9, dur: 2, place: 'full', src: { stage: 'vault', source: 'upload' } }, { file: 'card.mp4', at: 14, dur: 2, place: 'full' }] } }).build).includes('brain-license'), 'your own files and our cards need no license');
+  });
+  await t('repo mode: a card that is only text, a takeover or a full-screen card fails the repo rule row', () => {
+    const on = P(p => { p.content.repoFeature = true; p.content.repos = ['https://github.com/demo/tool']; }), repoShot = { file: 'y.png', at: 8, dur: 2, place: 'frame', repo: true };
+    const note = (name, cut, caps = {}) => { const row = PC.run(job(name, { plan: on, cut, caps }).build).checks.find(x => x.id === 'repo-rule'); return row && row.ok === false ? row.note : row ? 'ok' : 'no row'; };
+    assert.match(note('rt1', { inserts: [repoShot, { file: 'k.mp4', at: 4, dur: 2, place: 'top', type: 'kinetic' }] }), /At 4\.0 s: a card that is only text/);
+    for (const type of ['quote', 'headline', 'list']) assert.match(note('rt-' + type, { inserts: [{ file: 'k.mp4', at: 4, dur: 2, place: 'top', type }] }), /only text/);
+    assert.match(note('rt2', { inserts: [repoShot, { file: 'k.mp4', at: 5, dur: 2, place: 'top', type: 'counter', takeover: true }] }), /a full-screen takeover/);
+    assert.match(note('rt3', { inserts: [repoShot] }, { flips: [{ start: 6, end: 8, mode: 8, bg: 'olive' }] }), /At 6\.0 s: a full-screen card/);
+    assert.match(note('rt4', {}, { flips: [{ start: 6, end: 8, mode: 8, bg: 'olive' }] }), /a full-screen card/, 'with no inserts at all');
+    assert.strictEqual(note('rt5', { inserts: [repoShot, { file: 'm.mp4', at: 4, dur: 2, place: 'top', type: 'mockup' }] }), 'ok', 'a drawn screen in the card is fine');
+    // repo mode off: none of this is the repo rule's business
+    assert.strictEqual(PC.run(job('rt6').build).checks.some(x => x.id === 'repo-rule'), false);
+    assert.ok(!PC.run(job('rt7', { cut: { inserts: [{ file: 'k.mp4', at: 4, dur: 2, place: 'full', type: 'kinetic', takeover: true }] }, caps: { flips: [{ start: 6, end: 8, mode: 8 }] } }).build).checks.some(x => x.id === 'repo-rule'), 'takeovers are fine outside repo mode');
   });
   console.log(`\nplan check: ${n} tests passed`);
 } finally { rmSync(TMP, { recursive: true, force: true }); }
