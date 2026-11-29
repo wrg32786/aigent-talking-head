@@ -4,6 +4,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **The chat starts away.** A first visit, or a visit with no saved "open" preference, starts with the chat away so the editor is the page, not an empty chat column. A #chat link, or a saved "open", still opens it. While it is away, a new message from your agent marks the chat button.
+- **"Off" is now "Just my footage."** The same words on Start, Teardowns and Picture. The saved value is still `off`.
 - **B-roll brain, second part: animated built-ins (still behind the flag).** Nine new cards drawn on your computer with nothing connected: key words (`kinetic`), a list that builds row by row, an icon that draws on, a diagram of boxes and arrows, a versus card, a drawn browser, phone, chat or search window (`mockup`), an emoji pop or burst, a headline card in your own words, and a slow move on a picture (`still`). HTML and CSS only: no script, nothing loaded from anywhere, every word escaped. An agent can make any of them with `add_broll`.
 - The brain now picks them (`STUDIO_BRAIN=1` or `--brain`): a list line gets the list card in a panel, steps on a screen a mockup, "A versus B" the versus card, a line that names something the kit has an icon for the icon card, a full-screen moment the key words card in place of a plain colour card, and in entertainment a feeling line can get an emoji burst of 1.5 s at most. A video of 20 s or more now leaves with 3 shots of 3 kinds when the words allow it. Each card runs as long as its slot. Repo mode is unchanged.
 - Bundled, with their licences: 177 Tabler icons (`kit/icons`, MIT) and 45 Fluent Emoji (`kit/emoji`, MIT), each picked by the words in `map.json` beside them. See `THIRD_PARTY.md`.
