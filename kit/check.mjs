@@ -396,6 +396,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-one-start.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { oserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Studio one start screen and steps in order (tests/studio-one-start.test.mjs: old start links land on Start, the repo on Start, a look already chosen, a date name becomes the repo or the point, a draft on its own for B-roll, a check only after a visit, Edit this reel lands on Picture)', errs: oserrs, warns: [] });
+    const rlerrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-repo-link.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+    catch (e) { rlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+    results.push({ label: 'Studio repo links and the repo starter (tests/studio-repo-link.test.mjs: a template keeps the repo links, the point and the footage, A GitHub repo brings the Repo feature starter, Me talking puts the old look back, a picked template stays, messages name real places)', errs: rlerrs, warns: [] });
     const layererrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-teardown-layers.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { layererrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

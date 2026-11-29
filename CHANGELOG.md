@@ -4,6 +4,10 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Repo links stay.** Applying a template or starter keeps the repo links you saved (and your point and footage). The link boxes always show what is saved.
+- **A GitHub repo picks its look.** Choosing **A GitHub repo** on Start switches to the **Repo feature (breakout)** starter unless you picked a look or template. **Me talking** puts the old look back, unless you changed the look since: your changes are never thrown away. A template you pick in repo mode keeps repo mode on.
+- **A refused Draft says why.** The reason stays on Review (and on B-roll) until you add what is missing or draft again. Error messages stay up 9 seconds, and name real places: the repo link is on Start, under **A GitHub repo**.
+- **Tests.** `tests/studio-repo-link.test.mjs` (in `npm run check`), `tests/studio-repo-link.e2e.mjs` (in `npm run smoke`).
 - **Words read as soon as footage lands.** A take is read in the background when it arrives, then our suggested clips are found, so the reel uses them by default. A Draft pressed early waits for them instead of using the whole take. Not for footage marked as already trimmed. If the read fails the draft uses the whole take and Review says so. A read never blocks New video or switching videos, and picks up after a restart.
 - **No speech dropped from a transcript.** When the words cover much less than the speech we heard, we listen again without skipping quiet parts and keep the fuller result. References and drafts from clips are read the same way, and transcripts made by 1.32.0 are read again.
 

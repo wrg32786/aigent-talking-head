@@ -16,13 +16,14 @@ export const isOffline = () => offline;
 export const onOffline = fn => { offSubs.add(fn); return () => offSubs.delete(fn); };
 export const setOffline = v => { v = !!v; if (v === offline) return; offline = v; offSubs.forEach(fn => fn(v)); };
 
-export async function api(path, body, method) {
+// silent: no toast on a refusal, the caller shows the error itself
+export async function api(path, body, method, silent) {
   let r;
   try { r = await fetch(path, { method: method || (body === undefined ? 'GET' : 'POST'), headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); }
   catch { setOffline(true); throw new Error(OFFLINE_MSG); }
   setOffline(false);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { toast(j.error || `request failed (${r.status})`, false, j.fix); throw new Error(j.error || r.status); }
+  if (!r.ok) { if (!silent) toast(j.error || `request failed (${r.status})`, false, j.fix); throw Object.assign(new Error(j.error || r.status), { fix: j.fix }); }
   return j;
 }
 
