@@ -962,6 +962,10 @@ if (cut.sfxMap) {
   cut.sfxHits = (cut.sfxHits || []).filter(h => !h.auto || h.card).concat(auto); // a drawn card's sounds stay with its insert (kit/studio/broll-run.mjs)
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
   console.log(`sfx map: ${auto.length} sounds on the moves (${[...new Set(auto.map(h => h.why.split(' ')[0]))].join(', ')})`);
+} else if ((cut.sfxHits || []).some(h => h.card)) {
+  // sounds turned off on this run (--lock sfx=off): the card sounds the B-roll step wrote just before go too
+  cut.sfxHits = cut.sfxHits.filter(h => !h.card);
+  fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // --export <name>: the layout pass keeps everything inside that platform's safe area (captions.js exportFrame); the
 // name stays in cut.json so a later --rebuild exports again

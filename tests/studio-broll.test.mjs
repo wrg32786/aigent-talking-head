@@ -275,6 +275,8 @@ try {
       const k = await make({ kind: 'kinetic', words: ['Stop', 'guessing'] }); assert.ok(k.status === 400 && /needs Chrome/.test(k.text), k.text);
       const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) return; // no ffmpeg: nothing to make a still with
       const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
+      // a still is drawn again every time: the picture at that path may have changed (a drawn card is reused by its key)
+      const st2 = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st2.status, 200, st2.text); assert.notStrictEqual(JSON.parse(st2.text).clip.id, JSON.parse(st.text).clip.id, 'a second still is a new clip');
     } finally { s2.kill(); }
   });
 } finally {
