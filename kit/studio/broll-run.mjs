@@ -25,12 +25,13 @@ const BS = require('../broll-slots.cjs'), R = require('../rules.cjs');
 const capF = join(build, 'captions.js'), planJ = join(build, 'plan.json');
 let caps = null; try { caps = R.readCaptions(capF); } catch {}
 let rplan = null; try { rplan = JSON.parse(readFileSync(planJ, 'utf8')); } catch {}
-const slots = (rplan && Array.isArray(rplan.broll) ? rplan.broll : []), skipped = new Set((plan.skipped || []).map(Number)), cards = [], state = {};
+const slots = (rplan && Array.isArray(rplan.broll) ? rplan.broll : []), skipped = new Set((plan.skipped || []).map(Number)), cards = [], state = {}, made = [];
 const add = [];
 for (const x of plan.inserts || []) {
   if (!x.file || !existsSync(x.file)) { console.log(`b-roll: beat ${x.beat}: no file ${x.file}, skipped`); continue; }
   const sl = x.slot != null ? slots.find(q => q.n === +x.slot) : null;
   if (sl) state[sl.n] = { state: 'filled', file: x.file, clip: x.clip };
+  if (sl && x.card && sl.events) made.push({ slot: sl, at: +x.at });
   if (x.place === 'card') {
     if (!caps) { console.log(`b-roll: beat ${x.beat}: no captions.js to draw the panel in, skipped`); continue; }
     const f = BS.flipOf({ ...(sl || { n: 100 + (+x.beat || 0), kind: 'panel', fx: BS.fxOf({ in: 'pop', out: 'fade' }) }), ...(x.border ? { border: x.border } : {}), start: +x.at, end: +(+x.at + +x.dur).toFixed(3), file: x.file, in: x.image ? 0 : +x.in || 0 });
@@ -56,6 +57,10 @@ if (rplan && slots.length) {
   const needs = slots.filter(x => x.state === 'needs');
   if (needs.length) console.log(`b-roll: ${needs.length} slot${needs.length === 1 ? '' : 's'} still need${needs.length === 1 ? 's' : ''} a clip (${needs.map(x => '#' + x.n + ' ' + BS.brief(x).what).join('; ')}); you stay on screen there`);
 }
+// sounds on what a drawn card does (kit/sfx-map.cjs cardHits), only with the sound map on; replaced on every run
+// shortcut: any made card on a brain slot is taken for the card the brain planned there; compare the card keys when a hand-made card on a brain slot gets wrong sounds
+{ const rest = (cut.sfxHits || []).filter(h => !h.card), hits = cut.sfxMap ? require('../sfx-map.cjs').cardHits(made) : [];
+  if (hits.length || rest.length !== (cut.sfxHits || []).length) cut.sfxHits = [...rest, ...hits]; }
 cut.inserts = [...keep, ...add].sort((p, q) => p.at - q.at);
 if (!cut.inserts.length) delete cut.inserts;
 writeFileSync(cutF, JSON.stringify(cut, null, 1));

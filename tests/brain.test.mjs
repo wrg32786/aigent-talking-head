@@ -9,6 +9,7 @@
 // - 200 seeded random transcripts never break the words, face, takeover or repo rules
 // - the seams: slots in the shape Studio reads, flips for the overlay, the fields carried onto an insert
 // - the animated built-ins: 3 or more kinds on every fixture, every card is one the card maker draws
+// - a drawn card builds on the words: "at" from the word times, its sound events on the slot, the video's energy
 // - the open choice drawnFirst (kit/brain.json decisions) changes the source order on a list line
 // Run: node tests/brain.test.mjs   (npm run check runs it too). UPDATE_SNAPSHOTS=1 rewrites the snapshot.
 import assert from 'assert';
@@ -246,8 +247,30 @@ await t('filler words name no icon or emoji; a list slot is no longer than its 8
   assert.ok(lists.length, 'the long list is planned as a list card'); for (const s of lists) assert.ok(s.end - s.start <= 8.001, `list slot ${(s.end - s.start).toFixed(2)} s`);
 });
 
+await t('a drawn card builds on the words: "at" from the word times, a touch early, and its events on the slot', () => {
+  const CM = require('../kit/studio/card-motion.cjs'), lead = require('../kit/brain.json').motion.lead; let timed = 0, cards = 0;
+  for (const f of Object.values(fixtures)) for (const energy of B.ENERGIES) for (const s of B.plan(inputOf(f, { energy })).slots) {
+    const c = s.extra.fill.card; if (!c) { assert.strictEqual(s.extra.events, undefined, 'a Vault clip has no card events'); continue; }
+    cards++; assert.strictEqual(c.energy, energy, 'the card moves at the energy of the video'); MAKE.html(c);
+    assert.deepStrictEqual(s.extra.events, CM.eventsOf(c), `${f.id}: the events are the card's own step times`);
+    for (const e of s.extra.events) assert.ok(e.at >= 0 && e.at <= c.seconds, 'inside the card');
+    if (!c.at) continue;
+    const parts = c.words || c.items || c.nodes || c.lines || (c.bars && c.bars.map(x => x.value)) || [c.left.label, c.right.label], steps = CM.stepsOf(c);
+    c.at.forEach((t, i) => { if (t == null) return; timed++;
+      const first = String(parts[i]).trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9']/g, ''), w = f.words.find(x => Math.abs(x.start - lead - s.start - t) < 0.002 || (t === 0 && x.start - lead <= s.start + 0.002 && x.start >= s.start - 0.002));
+      assert.ok(w && w.word.toLowerCase().replace(/[^a-z0-9']/g, '').replace(/'s$/, '') === first, `${f.id} ${c.kind}: part ${i + 1} "${parts[i]}" lands ${lead} s before its word (at ${t})`);
+      assert.strictEqual(steps[i], Math.min(t, +(c.seconds - 0.3).toFixed(3)), 'the card uses that time'); });
+  }
+  assert.ok(cards >= 9 && timed >= 12, `${cards} cards, ${timed} parts timed to a word`);
+  const words = say('Here is the thing most people miss about planning. First, block mornings. Second, write it down. Third, ship Friday. And that is the whole system for me.'), len = words[words.length - 1].end + 0.3;
+  const list = B.plan({ job: 'at', words, len, bounds: SEC.bounds(words, len), type: 'educational' }).slots.find(s => s.extra.type === 'list');
+  assert.ok(list && list.extra.fill.card.at.filter(x => x != null).length >= 2, 'a list with two or more spoken items builds on the words: ' + JSON.stringify(list && list.extra.fill.card));
+  assert.ok(list.extra.events.length >= 2 && list.extra.events.every(e => e.kind === 'step'));
+  assert.strictEqual(B.plan(inputOf(fixtures.repo)).slots.length, 0, 'repo mode: no card, so no card events');
+});
+
 await t('the open choice drawnFirst (kit/brain.json decisions): on, a list line gets the drawn list; off, a Vault match goes first', () => {
-  assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, offlineBar: true });
+  assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'bar', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, bar: 'both', offlineBar: undefined });
   const words = say('Today I am showing you my whole morning routine here. So I got up early and it was cold. First, coffee at the beach. Second, a long walk. Third, breakfast with friends. And that was the whole morning for me.'), len = words[words.length - 1].end + 0.3;
   const vault = [{ id: 'v1', name: 'beach coffee.mp4', tags: ['coffee', 'beach'], kind: 'video', rights: 'mine' }];
   const first = on => { const p = B.plan({ job: 'df', words, len, bounds: SEC.bounds(words, len), type: 'vlog', vault, drawnFirst: on }), bt = p.beats.find(b => /^First/.test(b.text)); return shotsOf(p).filter(s => s.beat === bt.n).map(s => s.type).join(); };

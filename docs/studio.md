@@ -638,12 +638,12 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | Screen | Your screen with `getDisplayMedia`, with an optional round webcam bubble, saved as a screen recording. |
 | AI generate | A provider with your own key, off until you allow it (below). |
 
-**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`. Every word is escaped, no script runs and nothing is loaded from anywhere.
+**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`, and all but `still` take `at`, `energy` and `plate` (below). Every word is escaped, no script runs and nothing is loaded from anywhere.
 
 | Kind | Spec | Draws |
 | --- | --- | --- |
 | `kinetic` | `words` (1 to 4 key words), `emphasis` (which word takes the accent), `style`: `stack`, `slam` or `type` | Big key words, one after another |
-| `list` | `items` (2 to 6), `title`, `at` (seconds per row), `numbered` | Rows build one by one |
+| `list` | `items` (2 to 6), `title`, `numbered` | Rows build one by one |
 | `icon` | `icon` (an id from `kit/icons/map.json`), `label`, `sub` | The icon draws on, the label pops |
 | `diagram` | `nodes` (2 to 4 labels), `shape`: `chain`, `cycle` or `fork`, `icons` | Boxes appear, arrows join them |
 | `versus` | `left` and `right` (`{ label, value }`), `win`: `left`, `right` or none | Two sides, a strike on the losing one |
@@ -651,6 +651,20 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | `emoji` | `emoji` (an id from `kit/emoji/map.json`), `count`: 1, 3 or `burst` | An emoji pops or bursts |
 | `headline` | `text` (9 words or fewer, your own words, never a copied headline), `kicker`, `date` | A news-style card |
 | `still` | `file` (a jpg, png or webp on this computer), `move`: `push`, `pull`, `pan-left` or `pan-right` | A slow move on a picture (ffmpeg, no Chrome needed) |
+
+**How a card moves.** Every card but your own HTML scene and `still` sits on one shared page and reads its motion from the `motion` block of `kit/brain.json` (`kit/studio/card-motion.cjs`), so no card uses the browser's default easing:
+
+| Field on any card | What it does |
+| --- | --- |
+| `at` (a list of seconds) | When each part arrives: a row, a key word, a box, a line, a bar, a side. A part with no time keeps the kind's own, and never comes before the part in front of it. The brain fills it from your word times, 0.08 s early, so a row lands as you say it. |
+| `energy`: `calm`, `standard` or `punchy` | How fast it moves. Entrances scale with it and never take more than 40 percent of the card. The spring on rows, boxes, bubbles and emoji settles with no overshoot on calm and a small one on punchy. Numbers, charts, quotes, headlines, key words, code and terminals never overshoot. |
+| `plate`: `drift`, `dots` or `flat` | The background: a slow gradient in the card's own colours with a little grain (the default), a dot grid, or one flat colour. |
+
+A card over 1.5 s is pushed in slowly (to 1.007) after it lands, so it never sits frozen. A counter's label arrives when the count has landed. The same card at the same time always gives the same frame: a render fails with "The card did not draw cleanly" when a card (your own HTML scene, say) reaches for a picture, font or page outside itself, where it used to render with a hole.
+
+The brain also notes what each card does and when (`events` on the slot in `plan.json`: `step`, `count`, `land`, `reveal`). With the sound map on, a placed card gets up to 3 quiet pack sounds on those moments. A question line gets none, and after the biggest full-screen reveal no automatic sound plays for 1.5 s. Sounds you placed always play. A card drawn once for a video is reused while its spec, size, length, colours and motion numbers stay the same.
+
+For anyone changing a card: `node kit/card-sheet.mjs --kind list --out sheet.png` writes 12 frames across a card, `--times 0.5,1,1.4` the frames at those seconds, `--job <name> --slot 2` the card planned for a slot with the words you say under each frame, and `--all --out <folder>` every kind in dark and light at the three energies. It is a developer tool and is not in Studio.
 
 The icons are a subset of Tabler Icons and the emoji are Fluent Emoji, both MIT (see `THIRD_PARTY.md`). With the brain on (`STUDIO_BRAIN=1`), it picks these by what the line says: a list line gets the list card, steps on a screen a mockup, "A versus B" the versus card, a word the kit has an icon for the icon card, and in entertainment a feeling line can get a short emoji burst.
 

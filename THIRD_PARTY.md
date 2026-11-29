@@ -128,6 +128,15 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 
 - **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): the idea of finding highlight moments in a long talk, then packing a cover, post copy and a ZIP publish kit with the finished reel. Our scoring, covers, copy and ZIP are written here; no AutoClip code is included.
 
+## Ideas from (card motion, no code copied)
+
+Techniques and starting numbers only, for how the drawn B-roll cards move (`kit/studio/card-motion.cjs`, the `motion` block of `kit/brain.json`, `kit/card-sheet.mjs`). No file, prompt, asset or example of theirs is in this kit.
+
+- **Motion numbers** (one time unit per energy, entrance lengths, stagger, read time, the hold after a landing, a spring written as keyframe stops, no overshoot on numbers and headlines): read from the open agent video skills [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) (MIT), [iart-ai/motion-design-skills](https://github.com/iart-ai/motion-design-skills) (MIT), [jhartquist/claude-remotion-kickstart](https://github.com/jhartquist/claude-remotion-kickstart) (MIT), [Hype-yolo/claude-motion-skill](https://github.com/Hype-yolo/claude-motion-skill) (MIT for its own code) and [remotion-dev/skills](https://github.com/remotion-dev/skills) (no licence stated, so ideas only). The curves are the public Material Design 3 values `kit/overlay.html` already uses.
+- **"The old leaves before the new arrives"** and looking at a contact sheet before the motion: from reading the awesome-ai-motion collection (its own text is MIT; the third-party prompts and videos it gathers are not licensed, and none is used or quoted).
+- **The same frame for the same time, a motion sheet, sound events declared with the picture change, quiet on a question and after the big reveal**: from the method text of [HeyChengC/vibe-knowledge-film](https://github.com/HeyChengC/vibe-knowledge-film) (MIT). Nothing is taken from its engine file, its analysis notes, its filled briefs or its examples.
+- **Words under the frames of a motion sheet, and a stable key per drawn card**: general techniques noted while reading hypit. Idea only, no hypit code, format, schema, name or text is used.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.

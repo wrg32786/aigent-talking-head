@@ -959,7 +959,7 @@ const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (c
 if (cut.sfxMap) {
   const capF = path.join(build, 'captions.js'), cp = fs.existsSync(capF) ? R.readCaptions(capF) : {}, fl = cp.flips || [];
   const auto = SFXMAP.autoHits(cut, fl, cp);
-  cut.sfxHits = (cut.sfxHits || []).filter(h => !h.auto).concat(auto);
+  cut.sfxHits = (cut.sfxHits || []).filter(h => !h.auto || h.card).concat(auto); // a drawn card's sounds stay with its insert (kit/studio/broll-run.mjs)
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
   console.log(`sfx map: ${auto.length} sounds on the moves (${[...new Set(auto.map(h => h.why.split(' ')[0]))].join(', ')})`);
 }
