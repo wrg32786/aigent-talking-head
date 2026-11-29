@@ -93,7 +93,7 @@ export function act(s, id, action) {
   if (action === 'only') {
     if (x.status !== 'ready' || !x.file) throw Object.assign(new Error('wait until the take is saved'), { code: 409 });
     if (x.held) { R.use(s, x.file); x = s.takes.at(-1); }
-    const others = s.takes.filter(y => y !== x && y.file).map(y => { y.kept = false; return y.file; });
+    const others = s.takes.filter(y => y !== x).map(y => { y.kept = false; return y.file; }).filter(Boolean); // a take still saving has no file yet: unkept, it stays out when it lands
     const had = C.hasEdit(s), stamp = C.draftStamp(s), was = s.footage.join('|'), adding = !s.footage.includes(x.file);
     x.kept = true;
     s.footage = [...s.footage.filter(f => !others.includes(f)), ...(adding ? [x.file] : [])];

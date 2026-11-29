@@ -12,7 +12,7 @@ import { NeedFix } from './Setup.jsx';
 import { QUIET_TAKE } from './Cut.jsx';
 
 // the loudest the mic got in a take, on the meter's 0 to 1 scale (-60 dB to 0): under this (about -45 dB) nobody spoke
-export const QUIET_LEVEL = 0.25;
+const QUIET_LEVEL = 0.25;
 
 const FRAMES = { '9:16': 9 / 16, '16:9': 16 / 9, '1:1': 1 };
 const MIMES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'];
@@ -36,7 +36,7 @@ export function cropFor(vw, vh, aspect) {
 
 export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scriptId }) {
   const video = useRef(null), canvas = useRef(null), meter = useRef(null), prompter = useRef(null);
-  const stream = useRef(null), rec = useRef(null), audio = useRef(null), sendQ = useRef(null), tick = useRef(null), peak = useRef(0);
+  const stream = useRef(null), rec = useRef(null), audio = useRef(null), sendQ = useRef(null), tick = useRef(null), peak = useRef(0), mine = useRef(new Set()); // mine: the takes filmed since the recorder opened
   const [quiet, setQuiet] = useState(null); // the id of a take the mic heard nothing in
   const [phase, setPhase] = useState(window.isSecureContext && navigator.mediaDevices ? 'off' : 'insecure');
   const [err, setErr] = useState('');
@@ -115,7 +115,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
     const out = new MediaStream([...c.captureStream(30).getVideoTracks(), ...stream.current.getAudioTracks()]);
     const mime = pickMime();
     let id;
-    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : 'Pasted script', text } : null }); id = j.id; apply(j); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
+    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : 'Pasted script', text } : null }); id = j.id; mine.current.add(id); apply(j); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
     // chunks go out one at a time, in order, with retries; nothing is dropped if a request fails
     const q = { id, seq: 0, items: [], running: false, failed: null, idle: Promise.resolve() };
     sendQ.current = q;
@@ -149,9 +149,9 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
   }
   const pause = () => { const m = rec.current && rec.current.mr; if (!m) return; if (m.state === 'recording') { m.pause(); setPhase('paused'); } else if (m.state === 'paused') { m.resume(); setPhase('recording'); } };
   const stop = () => { const m = rec.current && rec.current.mr; if (m && m.state !== 'inactive') m.stop(); };
-  const retake = async id => { await api('/api/record/take', { id, action: 'discard' }).then(apply).catch(() => {}); begin(); };
+  const retake = async id => { if (!mine.current.has(id) && !confirm(`Retake take ${id}? Its file is deleted.`)) return; await api('/api/record/take', { id, action: 'discard' }).then(apply).catch(() => {}); begin(); };
   const back = () => { if (busy) return toast('Stop the take first'); go('start', true); }; // leaving turns the camera off (the effect above)
-  const keepOnly = t => api('/api/record/take', { id: t.id, action: 'only' }).then(j => { apply(j); toast(`Take ${t.id} is your footage`, true); back(); }).catch(() => {});
+  const keepOnly = t => api('/api/record/take', { id: t.id, action: 'only' }).then(j => { apply(j); toast(t.held ? 'That take is your footage' : `Take ${t.id} is your footage`, true); back(); }).catch(() => {});
 
   // teleprompter: smooth scroll at the chosen WPM (Prompter.jsx), started by the take (after the countdown, stops
   // when you pause). [pause] holds a line 1.5 s longer. Voice follow is not used: Chrome's speech recognition sends
@@ -193,7 +193,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
     document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
   });
 
-  const takes = (s.takes || []).slice().reverse();
+  const takes = (s.takes || []).slice().reverse(), again = takes.find(t => t.kept && !t.held) || takes[0]; // Retake replaces the newest take in the footage
   const live = phase !== 'off' && phase !== 'asking' && phase !== 'insecure';
   const showPrompt = prompt && (live || rehearse !== 'off' || !!pop.el);
   return <div className="recorder glass-card" id="recorder" aria-label="Record now">
@@ -275,7 +275,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
         </>}
       </div>
     </div>
-    {quiet != null && <p className="err" role="alert" id="rec-quiet">{QUIET_TAKE}</p>}
+    {takes.some(t => t.id === quiet) && <p className="err" role="alert" id="rec-quiet">{QUIET_TAKE}</p>}
     {takes.length > 0 && <ol className="takes" id="takes" aria-label="Takes">
       {takes.map(t => <li key={t.id} className={'take' + (t.kept ? ' kept' : '')}>
         <span className="tthumb">{t.thumb ? <img src={file(t.thumb)} alt="" /> : <Icon n="film" />}</span>
@@ -286,7 +286,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
         <span className="tact">
           {t.status === 'ready' && <a className="icon-btn" href={file(t.file)} target="_blank" rel="noreferrer" aria-label={`Play take ${t.id}`} title="Play"><Icon n="play" /></a>}
           {t.status === 'ready' && s.job && !busy && <Button size="sm" variant={t === takes[0] ? 'primary' : 'secondary'} label={`Keep take ${t.id}`} onClick={() => keepOnly(t)} />}
-          {t === takes[0] && t.status === 'ready' && phase === 'ready' && <Button size="sm" variant="secondary" label="Retake" onClick={() => retake(t.id)} />}
+          {t === again && t.status === 'ready' && phase === 'ready' && <Button size="sm" variant="secondary" label="Retake" onClick={() => retake(t.id)} />}
           {(t.status === 'ready' || t.status === 'failed') && <IconBtn n="trash" label={`Discard take ${t.id}`} onClick={() => { if (confirm(`Discard take ${t.id}? Its file is deleted.`)) api('/api/record/take', { id: t.id, action: 'discard' }).then(apply).catch(() => {}); }} />}
         </span>
       </li>)}

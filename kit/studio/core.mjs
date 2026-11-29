@@ -342,7 +342,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
         const adding = want.some(f => !s.footage.includes(f)), had = hasEdit(s), sameSet = want.length === s.footage.length && want.every(f => s.footage.includes(f));
         const stamp = draftStamp(s);
         s.footage = want; s.clips = null;
-        if (adding && had) { onFootageAdded(s, { hadEdit: true, stamp }); log.push(footageResetNote(s)); }
+        if (adding && had) { onFootageAdded(s, { hadEdit: true, stamp }); log.push(footageResetNote()); }
         else if (!sameSet) onFootageListChanged(s, { added: adding, hadEdit: had, stamp });
         log.push(`footage ${want.length ? want.map(f => basename(f)).join(', ') : 'none'}`);
       }
@@ -723,8 +723,8 @@ export function clearBrollTimeline(s) {
   return s;
 }
 // start a fresh edit on this job: cuts, pieces, b-roll spots, notes (reference), draft and render
-// state go; the look stays only when Keep my look was chosen on New video (s.keepLook). Footage,
-// the job name, your words, chat, takes, transcripts and files on disk stay.
+// state go; the look stays only with keepLook. Footage, the job name, your words, chat, takes, transcripts and
+// files on disk stay. The app only calls this with keepStart now; the tests still use the full reset.
 // keepStart (new footage on the same video, 1.32.1): what you chose on Start stays too: the look as it is, the
 // reference and its mode, and the point. Only the cuts, b-roll and the draft go.
 export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false } = {}) {
@@ -762,7 +762,7 @@ export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false
   }
   return s;
 }
-export function footageResetNote(s) {
+export function footageResetNote() {
   return 'Started a fresh edit for this footage. Your look, your reference and your point are kept. Cuts, b-roll and the draft are cleared. Earlier reels stay in Outputs. Use New video if you want this as its own job.';
 }
 // stamp: the draft identity from before the footage list changed, so earlier reels keep their own key
@@ -783,7 +783,7 @@ export function addFootage(s, relp) {
   s.footage = [...(s.footage || []), path];
   s.clips = null;
   const reset = onFootageAdded(s, { hadEdit: had, stamp });
-  return { added: true, reset, note: reset ? footageResetNote(s) : null };
+  return { added: true, reset, note: reset ? footageResetNote() : null };
 }
 export function onFootageListChanged(s, { added = false, hadEdit = false, stamp } = {}) {
   if (stamp) tagJobOutputs(s, stamp);

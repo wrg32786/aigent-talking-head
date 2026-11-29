@@ -49,6 +49,13 @@ try {
     REC.act(s, 1, 'only'); assert.deepStrictEqual(s.footage, [UP, t1], 'a take that was out comes back alone');
     assert.throws(() => REC.act(s, 9, 'only'), e => e.code === 404);
   });
+  await t('Keep take 1 while take 3 is still saving: take 3 is not kept, so it stays out when it lands; a take not saved yet cannot be kept alone', () => {
+    const s = board(), t1 = s.takes[0].file; s.takes.push({ id: 3, file: null, status: 'converting', kept: true, held: false });
+    assert.throws(() => REC.act(s, 3, 'only'), e => e.code === 409);
+    REC.act(s, 1, 'only');
+    assert.deepStrictEqual(s.takes.map(x => x.kept), [true, false, false]); // finish() adds a take to the footage only when it is kept
+    assert.deepStrictEqual(s.footage, [UP, t1]);
+  });
   await t('a retake replaces the take: the old one leaves the footage and the disk, the look, reference mode and point stay', () => {
     const s = board(), pack = s.pack; REC.act(s, 2, 'only');
     REC.act(s, 2, 'discard'); // what Retake sends before it films again
@@ -69,6 +76,7 @@ try {
     const src = f => readFileSync(join(ROOT, 'kit', 'studio', 'web', 'src', f), 'utf8'), rec = src('Recorder.jsx'), cut = src('Cut.jsx');
     assert.ok(/id="rec-back"[^>]*label="Back to my video"/.test(rec)); assert.ok(/action: 'only'/.test(rec) && /label=\{`Keep take \$\{t\.id\}`\}/.test(rec));
     assert.ok(/peak\.current < QUIET_LEVEL/.test(rec) && /id="rec-quiet"/.test(rec));
+    assert.ok(/!mine\.current\.has\(id\) && !confirm\(/.test(rec), 'Retake asks before it deletes a take filmed earlier'); assert.ok(/takes\.find\(t => t\.kept && !t\.held\) \|\| takes\[0\]/.test(rec), 'Retake sits on the take in the footage');
     assert.ok(/We couldn\\'t hear you in this take\. Check your mic is on and picked, then record again\./.test(cut) && /tx\.words < QUIET_WORDS/.test(cut));
     assert.ok(/<Label htmlFor=\{id\}/.test(src('ui.jsx')), 'Headless UI links the label to the Field id, and our switches have their own');
   });
@@ -80,14 +88,18 @@ try {
     const rel = `inbox/studio/${QUIET}/silent.mp4`; mkdirSync(join(ROOT, 'inbox', 'studio', QUIET), { recursive: true });
     const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=320x240:r=12', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '4', '-pix_fmt', 'yuv420p', join(ROOT, rel)]);
     assert.strictEqual(r.status, 0, String(r.stderr));
-    writeFileSync(join(STATE, 'state.json'), JSON.stringify({ ...C.defaultState(), job: QUIET, footage: [rel] }));
+    writeFileSync(join(STATE, 'state.json'), JSON.stringify({ ...C.defaultState(), job: QUIET, footage: [rel], takes: [{ id: 1, file: rel, status: 'ready', kept: false, held: false }] }));
     const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: '' };
     srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
     const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+    const post = (p, b) => fetch(url + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    const kept = await post('/api/record/take', { id: 1, action: 'only' }); assert.strictEqual(kept.status, 200); assert.strictEqual((await (await fetch(url + '/api/record/takes')).json()).takes[0].kept, true, 'only through the API');
+    assert.strictEqual((await post('/api/record/take', { id: 1, action: 'nope' })).status, 400);
     assert.strictEqual((await fetch(url + '/api/cut/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: rel }) })).status, 202);
     let tx; for (const end = Date.now() + 180e3; Date.now() < end; await sleep(300)) { tx = (await (await fetch(url + '/api/state')).json()).cut.tx; if (tx && tx.status !== 'running') break; }
     if (tx.status === 'failed' && tx.fix === 'python') return console.log('  (no Python transcriber here: ' + tx.error + ')');
     assert.strictEqual(tx.status, 'ready', JSON.stringify(tx)); assert.strictEqual(tx.words, 0);
+    assert.strictEqual(tx.words, 0);
     srv.kill(); srv = null; // a restart has no tx in memory to lean on: the count comes from the saved transcript
     const M = await import('../kit/studio/media.mjs'); assert.deepStrictEqual(M.transcript(rel).words, []);
   });

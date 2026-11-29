@@ -427,7 +427,8 @@ function outputOf(s) { if (s.output && s.output.auto === false) return { ...CUT.
 const subJob = (job, id) => `${String(job).slice(0, 48 - id.length)}-${id}`;
 function cutView(s) {
   const src = cutSource(s), o = outputOf(s), secs = src ? durOf(src) : 0, c = s.cut && s.cut.source === src ? s.cut : null;
-  const tx = src ? (s.tx || {})[src] || (t => (t ? { status: 'ready', words: (t.words || []).length } : null))(MEDIA.transcript(src)) : null; // words: 0 is a take we could not hear (Cut says so)
+  const saved = src ? (s.tx || {})[src] : null, counted = src && (!saved || (saved.status === 'ready' && saved.words == null)) ? MEDIA.transcript(src) : null; // a ready tx saved before 1.32.1 has no word count
+  const tx = counted ? { status: 'ready', words: (counted.words || []).length } : saved || null; // words: 0 is a take we could not hear (Cut says so)
   const cands = c ? (c.candidates || []).slice().sort((a, b) => a.order - b.order).map(x => ({ ...x, job: s.job ? subJob(s.job, x.id) : null, outputs: s.job ? C.outputsOf({ job: subJob(s.job, x.id) }) : [], file: s.job && existsSync(join(ROOT, `inbox/studio/${s.job}/cuts/${x.id}.mp4`)) ? `inbox/studio/${s.job}/cuts/${x.id}.mp4` : null })) : [];
   const formats = Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, { label: f.label, sub: f.sub, aspect: f.aspect, lengths: Object.fromEntries(CUT.LENGTHS.map(l => [l, CUT.lengthLabel(k, l)])) }]));
   return { formats, footage: s.footage.filter(f => existsSync(join(ROOT, f))).map(f => ({ path: f, seconds: durOf(f) })), source: src, seconds: secs, output: o, summary: CUT.summary(o, secs, c && c.summary === CUT.summary(o, secs) ? ((cands.find(x => x.kind === 'full') || {}).seconds) || 0 : 0), candidates: cands, scoredBy: c ? c.scoredBy : null, pending: c ? c.pending || null : null, outputOf: c ? c.summary : null, tx };

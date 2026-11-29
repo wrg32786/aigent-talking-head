@@ -168,7 +168,8 @@ function ClipRow({ c, pv, n, playing, onPlay, onKeep, onRemove, muted, sel, onSe
 }
 
 // a take with no words (or almost none) is a mic problem, not an edit: say so here and in the recorder
-export const QUIET_WORDS = 3, QUIET_TAKE = 'We couldn\'t hear you in this take. Check your mic is on and picked, then record again.';
+const QUIET_WORDS = 3;
+export const QUIET_TAKE = 'We couldn\'t hear you in this take. Check your mic is on and picked, then record again.';
 export function Cut({ V, s, apply, go }) {
   const cut = V.cut || { candidates: [] }, t = V.task;
   const src = cut.source, tx = src ? (s.tx || {})[src] || cut.tx : null;
