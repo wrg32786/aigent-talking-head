@@ -72,7 +72,7 @@ Yes. `npm run teardown -- reference.mp4` breaks a reel down shot by shot into a 
 
 ### Is it an open-source alternative to CapCut, Submagic or Opus Clip?
 
-For talking-head reels, yes: captions, titles, graphics, music and platform exports in a free, local pipeline. It is a command-line tool driven by you or an agent, not a timeline editor, it does not find clips in long videos, and captions are English only. The README has a [comparison table](../README.md#how-it-compares).
+For talking-head reels, yes: captions, titles, graphics, music and platform exports in a free, local pipeline. It is a command-line tool driven by you or an agent, not a timeline editor, and captions are English only. For a long talk, Highlights in Studio finds complete moments to use as the take. The README has a [comparison table](../README.md#how-it-compares).
 
 ### How is it different from Remotion?
 

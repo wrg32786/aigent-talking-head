@@ -208,7 +208,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return autoRun;
   }
   async function makeCard(spec, extra = {}) {
-    if (!chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
+    if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
     const job = C.load().job, r = await MAKE.make(spec); // the video it is made for, read before the render
     return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: spec.title && spec.kind !== 'chart' ? String(spec.title) : MAKE.titleOf(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
@@ -251,7 +251,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const idea = peek(s).ideas[n]; if (!idea) throw bad(`no idea on spot ${n}`, 404);
     const ok = c => !o.auto || autoOk(s, c), cards = !(o.auto && repoMode(s));
     let clip = idea.clip && BR.get(idea.clip); if (!ok(clip)) clip = null; const tried = [];
-    if (!clip && idea.card && cards && chromeOk()) clip = await makeCard(idea.card);
+    if (!clip && idea.card && cards && (idea.card.kind === 'still' || chromeOk())) clip = await makeCard(idea.card);
     if (!clip && idea.query) clip = BR.search(idea.query).find(ok) || null;
     if (!clip && idea.query) { const prov = ['pexels', 'pixabay'].find(p => KEYS.isSet(p));
       if (prov) { try { const res = await BR.searchStock(prov, { query: idea.query, orientation: idea.place === 'pip' ? 'landscape' : 'portrait' }); if (res.length) clip = await BR.downloadStock(prov, res[0]); else tried.push(`${KEYS.byId(prov).name} found nothing for "${idea.query}"`); } catch (e) { tried.push(e.message); } } }

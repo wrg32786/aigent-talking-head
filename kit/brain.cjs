@@ -2,14 +2,16 @@
 // the picture does (face, punch-in, a graphic over you, a panel, a split, a cutaway or a full-screen takeover), which
 // B-roll type it is, how long it runs and what should fill it. Pure: no file reads beyond its own data, no network,
 // no clock, no random. The same words and choices give the same plan.
+//   iconFor(words), emojiFor(words)   the bundled icon or emoji a word names (kit/icons, kit/emoji), or null
 //   beatsOf(lines, words, bounds)  one thought per beat, 1.2 to 6 s, edges on word edges
 //   classify(beat)                 hook, claim, number, list, story, howto, contrast, emotion, question or cta
 //   guessType(words, point)        the content type, from cue words
 //   plan(input)                    { type, energy, pace, beats, overs, slots, punches, stats, guards }
 //   punchCut(segs, wordsOf, punches, quiet)   the plan's punch-ins as picture-only cuts, the zoom set on every segment
 //   check(plan, cut, flips, ctx)   the hard rules as rows: [{ id, ok, detail }]
-// Numbers and weights live in kit/brain.json so they can be tuned without code. This first version only uses things
-// the kit already draws: the overlay graphics, counter, chart and quote cards, colour cards (mode 8) and punch-ins.
+// Numbers and weights live in kit/brain.json so they can be tuned without code. It uses what the kit draws with nothing
+// connected: the overlay graphics, the cards of kit/studio/broll-make.mjs (counter, chart, quote, key words, list,
+// icon, diagram, versus, mockup, emoji, headline), colour cards (mode 8) and punch-ins.
 // Audio is never touched: the brain adds picture-only cuts, graphics and slots over the running voice.
 'use strict';
 const CFG = require('./brain.json');
@@ -35,10 +37,17 @@ const stem = w => { const b = bare(w); return b.length > 4 ? b.replace(/(ing|ed|
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 const STOP = new Set('the a an and or but so of to in on at for with by from is are was were be been it its this that these those i you we they he she my your our their me us them just really very like about into than then there here what when where which who how all any some more most much can will would could should do does did have has had get got going gonna not no yes one because if as up out over also only even still now im ive dont its thats youre make made makes want wants know think need needs said says tell told thing things people time look looks feel right good great actually literally every never always something someone everything nothing means mean getting doing done maybe pretty little lot stuff okay yeah well whole real same other first last next used sure kind sort work works'.split(' '));
 const content = w => { const b = bare(w); return b.length > 3 && !STOP.has(b); };
+const filler = w => { const b = bare(w); return STOP.has(b) || STOP.has(b.replace(/s$/, '')); }; // "like", "times": no icon or emoji for these
 // "kinetic(o) .45, none .15" -> [{ type, layout, w }]
 const cellOf = str => String(str).split(',').map(x => { const m = x.trim().match(/^(\w+)(?:\((\w)\))?\s+([\d.]+)$/); return { type: m[1], layout: m[2] ? LAYOUT[m[2]] : 'face', w: +m[3] }; });
 const WEIGHTS = Object.fromEntries(Object.entries(CFG.weights).map(([t, rows]) => [t, Object.fromEntries(Object.entries(rows).map(([c, s]) => [c, cellOf(s)]))]));
-const GLYPH = Object.fromEntries(Object.entries(CFG.glyphs).flatMap(([g, ws]) => ws.split(' ').map(w => [w, g])));
+// "id": "word word" -> word: id
+const byWord = m => Object.assign(Object.create(null), Object.fromEntries(Object.entries(m).flatMap(([id, ws]) => ws.split(' ').map(w => [w, id])))); // no prototype: "constructor" is a word, not an id
+const GLYPH = byWord(CFG.glyphs);
+// the first word that names a bundled drawing gives its id
+const finder = M => words => { for (const w of words || []) { const b = bare(w), id = M[b] || M[b.replace(/s$/, '')]; if (id) return id; } return null; };
+const iconFor = finder(byWord(require('./icons/map.json'))), emojiFor = finder(byWord(require('./emoji/map.json')));
+const STICKERS = new Set(['heart', 'star', 'fire', 'spark', 'check', 'bolt']); // the glyphs the sticker-pop graphic draws
 
 // ---------- content type ----------
 // cue hits per 100 words over the transcript, the point counting triple. Ties and weak scores are educational.
@@ -188,14 +197,17 @@ const KIND_OF = { panel: 'panel', split: 'split', pip: 'pip', cutaway: 'full', t
 const WHY = {
   kinetic: 'The key words of this line, on screen as you say them.', counter: n => `You say "${n}". A number on screen lands harder.`,
   chart: 'You compare numbers here. A chart shows the gap.', list: 'You count through a list. Each item shows as you say it.', icon: 'A small badge marks this point.',
-  mockup: 'You talk through a command. It shows as you say it.', versus: 'You set two things side by side.', quote: who => `You quote ${who}. Their words go on screen with the name.`,
-  label: 'You say who you are. A name tag shows it.', headline: 'The news of this line, as a strap.', ctaCard: 'Your call to action, on screen while you say it.',
+  mockup: 'You talk through a command. It shows as you say it.', screen: 'What you do on screen, drawn as you say it.', diagram: 'The parts of this line, joined up.', emoji: 'A reaction pops on the feeling.', versus: 'You set two things side by side.', quote: who => `You quote ${who}. Their words go on screen with the name.`,
+  label: 'You say who you are. A name tag shows it.', headline: 'The news of this line, as a headline.', ctaCard: 'Your call to action, on screen while you say it.',
   clip: 'A clip from your Vault fits what you say here.', photo: 'A picture from your Vault fits what you say here.',
 };
 
 function plan(input = {}) {
   const W = (input.words || []).filter(w => w && w.end > w.start), len = +input.len || (W.length ? W[W.length - 1].end : 0), job = String(input.job || '');
   const repo = !!(input.repo && input.repo.on), can = input.can || {}, chrome = can.chrome !== false;
+  // the open choice (kit/brain.json decisions): drawn built-ins come first on number, list, how-to and contrast lines.
+  // Off, those lines walk the sources like any other: a Vault match goes first.
+  const drawnFirst = input.drawnFirst != null ? !!input.drawnFirst : CFG.decisions.drawnFirst !== false;
   const g = guessType(W, input.point);
   const type = repo ? 'repo' : TYPES.includes(input.type) && input.type !== 'repo' ? input.type : g.type;
   const energy = ENERGIES.includes(input.energy) ? input.energy : CFG.types[type].energy, pace = paceOf(type, energy);
@@ -253,6 +265,8 @@ function plan(input = {}) {
       if (!phrase) return null;
       const gs = made.over, pick = t === 'headline' ? gs[0] : gs[b.n % gs.length], graphic = pick === 'split-flap' && phrase.length > 14 ? 'keyword-caption' : pick;
       f.over = { graphic, spec: graphic === 'keyword-caption' ? { text: phrase, keyword: b.key.map(k => k.word).sort((p, q) => q.length - p.length)[0] } : { text: phrase } }; f.full8 = true;
+      const kick = (b.text.match(/\b(this week|today|yesterday|breaking|just (?:announced|released|launched|dropped))\b/i) || [])[1];
+      f.card = t === 'kinetic' ? { kind: 'kinetic', words: b.key.map(k => k.word), style: ['slam', 'stack', 'type'][b.n % 3] } : { kind: 'headline', text: phrase, ...(kick ? { kicker: kick } : {}) };
     } else if (t === 'counter') {
       if (!b.num) return null;
       f.over = from(b, made.over);
@@ -261,12 +275,32 @@ function plan(input = {}) {
       const ns = b.feats.numbers.filter(n => n.label); if (ns.length >= 2 && new Set(ns.map(n => n.label)).size >= 2 && new Set(ns.map(n => n.prefix + n.suffix)).size === 1 && (ns[0].prefix || ns[0].suffix)) f.card = { kind: 'chart', bars: ns.slice(0, 5).map(n => ({ label: n.label, value: n.value })) };
     } else if (t === 'icon') {
       const gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(Boolean); if (gl && phrase) f.over = { graphic: 'icon-badge', spec: { glyph: gl, text: phrase } };
+      const named = [...b.key.map(k => k.word), ...b.text.split(' ')].find(w => !filler(w) && iconFor([w])); // the label is the word the icon draws
+      if (named) f.card = { kind: 'icon', icon: iconFor([named]), label: named.replace(/^[^\w$]+|[^\w%+]+$/g, '') };
+    } else if (t === 'emoji') {
+      const em = emojiFor([b.feats.emotion, ...b.text.split(' ').filter(w => !filler(w))].filter(Boolean)), gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(x => STICKERS.has(x));
+      if (em) f.card = { kind: 'emoji', emoji: em, count: 'burst' };
+      if (em && gl) f.over = { graphic: 'sticker-pop', spec: { glyph: gl } };
+    } else if (t === 'diagram') {
+      const it = b.feats.items.map(x => x.replace(/^(and|then|or)\s+/i, '')); if (it.length >= 2 && it.length <= 4) f.card = { kind: 'diagram', nodes: it, shape: 'chain' };
     } else if (t === 'quote') {
       const q = b.feats.quoteOf ? from(b, made.over) : null; if (q && q.spec.sub) { f.over = q; f.card = { kind: 'quote', text: q.spec.text, author: q.spec.sub }; }
     } else if (t === 'clip' || t === 'photo') {
       if (b.concrete >= 0.5) { const id = vaultFor(b, t); if (id) f.clip = id; }
     } else if (t === 'list' && b.feats.step) f.over = { graphic: 'step-counter', spec: { step: b.feats.step, of: Math.max(...beats.map(x => x.feats.step || 0)) } };
-    else f.over = from(b, made.over); // list, mockup, versus, label, ctaCard: the specs kit/plan.cjs already writes
+    else {
+      f.over = from(b, made.over); // list, mockup, versus, label, ctaCard: the specs kit/plan.cjs already writes
+      const sp = f.over ? f.over.spec : {};
+      // shortcut: list rows spread evenly over the card, like the checklist graphic with no times; pass "at" from the item words when rows must land on the word
+      if (t === 'list' && Array.isArray(sp.items) && sp.items.length >= 2) f.card = { kind: 'list', items: sp.items.slice(0, 6), numbered: !!(b.feats.opens || b.feats.ordinal) };
+      if (t === 'versus' && sp.left && sp.right) f.card = { kind: 'versus', left: { label: sp.left }, right: { label: sp.right }, win: null };
+      // a screen to draw: the steps of the line in a window. Terminal talk keeps the terminal graphic.
+      const tool = b.feats.tool, find = /\b(search|google|look up)\b/i.test(b.text);
+      if (t === 'mockup' && !f.over && (find || (tool && /^(app|tool|dashboard|browser|settings|button|menu)$/i.test(tool)))) {
+        const lines = b.text.replace(/[.!?]+$/, '').split(/[,;:]\s*|\s+(?:and then|then|and)\s+/i).map(x => x.trim().split(/\s+/).slice(0, 6).join(' ')).filter(Boolean).slice(0, 4);
+        if (lines.length >= 2) f.card = { kind: 'mockup', frame: find ? 'search' : /^app$/i.test(tool) ? 'phone' : 'browser', ...(tool ? { title: tool } : {}), lines, typed: true };
+      }
+    }
     return f.over || f.card || f.clip || f.full8 ? f : null;
   }
   // the form a candidate takes: its own layout when the kit can fill it, else the nearest one it can
@@ -276,34 +310,37 @@ function plan(input = {}) {
     if (c.layout === 'takeover') return f.clip ? { ...c, clip: f.clip } : card ? { ...c, card } : f.full8 ? { ...c, graphic: 'card', spec: {} } : null;
     if (c.layout !== 'over' && (f.clip || card)) return f.clip ? { ...c, clip: f.clip } : { ...c, card };
     if (f.over) return { ...c, layout: 'over', ...f.over };
-    return card ? { ...c, layout: 'panel', card } : null;
+    return card && c.type !== 'emoji' ? { ...c, layout: 'panel', card } : null; // an emoji is a pop over you or a full-screen burst, never a panel
   }
   function windowOf(c, b) {
     const [lo0, hi0] = CFG.durations[c.type] || [1.5, 4], j = 1 + (hash(job + ':' + b.n) - 0.5) * 0.24;
     const lo = lo0 * pace.dur, hi = Math.min(hi0 * pace.dur, pace.cap), kf = b.key[0], kl = b.key[b.key.length - 1];
     let a, e;
     // a colour card under the key words is a short beat (1.2 to 2.5 s); a filled takeover runs the energy's length
-    if (c.layout === 'takeover') { const [tl, th] = pace.takeLen; a = kf ? kf.start : b.start; e = a + (c.graphic === 'card' ? clamp((tl + th) / 2 * j, 1.2, 2.5) : Math.min((tl + th) / 2 * j, 4)); }
+    if (c.layout === 'takeover') { const [tl, th] = pace.takeLen; a = kf ? kf.start : b.start; e = a + (c.type === 'emoji' ? clamp(1.2 * j, 0.8, 1.5) : c.graphic === 'card' || c.type === 'kinetic' ? clamp((tl + th) / 2 * j, 1.2, 2.5) : Math.min((tl + th) / 2 * j, 4)); }
     else if (c.type === 'counter') { a = b.num.start - 0.2; e = Math.min(Math.max(b.num.end + 0.6, a + lo * j), a + hi); }
-    else if (c.type === 'list') { a = b.itemsStart != null ? b.itemsStart : b.start; e = Math.min(Math.max((b.groupEnd || b.end) + 0.6, a + 3), a + 10); }
+    else if (c.type === 'list') { a = b.itemsStart != null ? b.itemsStart : b.start; e = Math.min(Math.max((b.groupEnd || b.end) + 0.6, a + 3), a + 8); } // 8 s: the longest card clip (kit/studio/lane.mjs cuts the insert to the clip)
     else if (c.type === 'ctaCard') { a = b.start; e = len - a <= 8 ? len - 0.15 : a + hi; }
     else if (kf && ['kinetic', 'icon', 'headline'].includes(c.type)) { a = kf.start; e = Math.min(Math.max(kl.end + 0.3, a + lo), a + hi); }
     else { a = b.start; e = a + clamp(b.end - b.start, lo, hi) * j; }
-    return [lead(back(Math.max(0, a))), Math.min(len, fwd(e))];
+    const from = lead(back(Math.max(0, a))), to = Math.min(len, fwd(e));
+    return [from, c.type === 'list' && to - from > 8 ? back(from + 8) : to]; // the word edges may not stretch a list past its 8 s card
   }
   // the hard rules on one shot. Returns [start, end] or null with the guard that stopped it.
   function fit(c, b, a, e) {
     const cover = COVER.has(c.layout);
-    if (cover && (b.cls === 'emotion' || b.punch)) return guard('face-emotion', b.n), null;
+    // a feeling line keeps the face, but for the short emoji burst its own row asks for (entertainment)
+    if (cover && (b.cls === 'emotion' || b.punch) && !(c.type === 'emoji' && c.layout === 'takeover')) return guard('face-emotion', b.n), null;
     if (cover && a < pace.faceOpen) a = fwd(pace.faceOpen);
     if (cover && a < bounds.hookEnd) e = Math.min(e, back(bounds.hookEnd - 0.8));
     if (cover && e - a > pace.faceAway) e = back(a + pace.faceAway);
+    if (c.type === 'emoji' && c.layout === 'takeover' && e - a > 1.5) e = back(a + 1.5); // hard: the burst on a feeling line is 1.5 s at most, word edges included
     if (bounds.ctaStart != null && c.layout !== 'over') { if (a >= bounds.ctaStart - 0.05) return guard('face-cta', b.n), null; e = Math.min(e, back(bounds.ctaStart)); }
     for (const s of shots) { if (a < s.end + 0.15 && e > s.start - 0.15) { if (a >= s.start - 0.15) a = fwd(s.end + 0.15); else e = back(s.start - 0.15); } }
     if (shots.some(s => a < s.end + 0.149 && e > s.start - 0.149) || e - a < (c.layout === 'over' ? 0.6 : 0.8)) return guard('gap', b.n), null;
     return [r3(a), r3(e)];
   }
-  const whyOf = (c, b) => { const w = WHY[c.type]; return typeof w === 'function' ? w(c.type === 'counter' ? b.num.shown : b.feats.quoteOf) : w || ''; };
+  const whyOf = (c, b) => { const w = c.type === 'mockup' && c.card ? WHY.screen : WHY[c.type]; return typeof w === 'function' ? w(c.type === 'counter' ? b.num.shown : b.feats.quoteOf) : w || ''; };
   const place = (c, b, extra = {}) => { const win = windowOf(c, b), ok = fit(c, b, win[0], win[1]); if (!ok) return false;
     if (c.clip) usedVault.add(c.clip);
     shots.push({ beat: b.n, start: ok[0], end: ok[1], type: c.type, layout: c.layout, score: +(+c.score || c.w).toFixed(3), anchor: ANCHORS.has(b.cls), why: whyOf(c, b), ...(c.graphic ? { graphic: c.graphic, spec: c.spec } : {}), ...(c.card ? { card: c.card } : {}), ...(c.clip ? { clip: c.clip } : {}), ...extra });
@@ -321,7 +358,8 @@ function plan(input = {}) {
   const maxTake = pace.takeovers30[1] > 0 ? Math.max(len >= 20 ? 1 : 0, Math.round(pace.takeovers30[1] * len / 30)) : 0;
   const takeCell = b => cell(b).filter(x => x.layout === 'takeover').sort((p, q) => q.w - p.w);
   const bigNum = beats.filter(b => b.num && b.section === 'body').sort((p, q) => q.num.value - p.num.value)[0], firstBody = beats.find(b => b.section === 'body' && !b.member && !ANCHORS.has(b.cls) && b.cls !== 'emotion' && !b.punch && b.key.length);
-  const takeCands = [...beats.filter(b => b.section === 'hook').map(b => [b, takeCell(b)]), ...(bigNum ? [[bigNum, takeCell(bigNum)]] : []), ...(firstBody ? [[firstBody, [{ type: 'kinetic', layout: 'takeover', w: 0.3 }]]] : [])];
+  const feel = beats.find(b => b.cls === 'emotion' && takeCell(b).some(c => resolve(c, b))); // the first feeling line whose row asks for an emoji burst (entertainment)
+  const takeCands = [...beats.filter(b => b.section === 'hook').map(b => [b, takeCell(b)]), ...(feel ? [[feel, takeCell(feel)]] : []), ...(bigNum ? [[bigNum, takeCell(bigNum)]] : []), ...(firstBody ? [[firstBody, [{ type: 'kinetic', layout: 'takeover', w: 0.3 }]]] : [])];
   for (const [b, cs] of takeCands) {
     const taken = shots.filter(s => s.layout === 'takeover');
     if (taken.length >= maxTake) break;
@@ -338,20 +376,26 @@ function plan(input = {}) {
     if (b.member || shots.some(s => s.beat === b.n)) continue;
     const row = cell(b), none = (row.find(x => x.type === 'none') || { w: 0 }).w, anchor = ANCHORS.has(b.cls);
     const before = shots.filter(s => s.start <= b.start), prev = before[before.length - 1], next = shots.find(s => s.start > b.start), last3 = before.slice(-3).map(s => s.type);
+    const beside = []; // picks that sit next to their own kind today: the floor may still use one once the shots round it are known
     const cands = row.filter(x => x.type !== 'none' && x.layout !== 'takeover').map((x, i) => {
       const c = resolve(x, b); if (!c) return null;
       const same = (prev && prev.type === c.type) || (next && next.type === c.type), variety = same ? (anchor ? 0.5 : 0) : last3.includes(c.type) ? 0.75 : 1;
-      return { ...c, i, score: variety ? x.w * variety + (b.serves ? 0.15 : 0) : 0 };
-    }).filter(c => c && c.score > 0).sort((p, q) => q.score - p.score || p.i - q.i || hash(job + b.n + p.type) - hash(job + b.n + q.type));
+      return variety ? { ...c, i, score: x.w * variety + (b.serves ? 0.15 : 0) } : (beside.push({ ...c, score: x.w * 0.5 }), null);
+    }).filter(Boolean).sort((p, q) => (anchor && !drawnFirst ? !!q.clip - !!p.clip : 0) || q.score - p.score || p.i - q.i || hash(job + b.n + p.type) - hash(job + b.n + q.type));
     const k = cands.findIndex(c => (anchor || c.score > none) && place(c, b));
-    if (k < 0) spare.push(...cands.filter(c => c.layout === 'over').slice(0, 1).map(c => ({ c, b })));
+    if (k < 0) spare.push(...[...cands, ...beside].filter(c => c.layout === 'over').slice(0, 1).map(c => ({ c, b })));
+    // for the floor only: a line that names something the kit has an icon for can show it, whatever its row says
+    const ic = k < 0 && b.section === 'body' && b.cls !== 'emotion' && !b.punch && !cands.some(c => c.type === 'icon') ? resolve({ type: 'icon', layout: 'over', w: 0.1 }, b) : null;
+    if (ic) spare.push({ c: { ...ic, score: 0.1 }, b });
     if (k >= 0) shots.find(s => s.beat === b.n).alt = cands.filter((_, i) => i !== k).slice(0, 3).map(({ type: t, layout, graphic, spec, card, clip, score }) => ({ type: t, layout, ...(graphic ? { graphic, spec } : {}), ...(card ? { card } : {}), ...(clip ? { clip } : {}), score: +score.toFixed(3) }));
   }
-  // the floor: a video of 20 s or more leaves with 3 shots of 2 kinds when the words allow it. The best graphics
+  // the floor: a video of 20 s or more leaves with 3 shots of 3 kinds when the words allow it. The best graphics
   // that lost to staying on the face are placed, strongest first.
-  if (len >= 20) for (const { c, b } of spare.sort((p, q) => q.c.score - p.c.score || p.b.n - q.b.n)) {
+  // twice over: a shot placed late in the first pass can make room for one that sat beside its own kind
+  if (len >= 20) for (const { c, b } of [0, 1].flatMap(() => spare.sort((p, q) => q.c.score - p.c.score || p.b.n - q.b.n))) {
+    if (shots.some(s => s.beat === b.n)) continue;
     const kinds = new Set(shots.map(s => s.type));
-    if (shots.length >= 3 && kinds.size >= 2) break;
+    if (shots.length >= 3 && kinds.size >= 3) break;
     const at = windowOf(c, b)[0], near = [shots.filter(s => s.start <= at).pop(), shots.find(s => s.start > at)];
     if ((shots.length >= 3 && kinds.has(c.type)) || near.some(s => s && s.type === c.type)) continue;
     if (place(c, b)) guard('floor', b.n);
@@ -406,7 +450,7 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
     const b = beats[s.beat - 1], common = { beat: s.beat, cls: b.cls, type: s.type, layout: s.layout, ...(s.takeover ? { takeover: true } : {}), why: s.why, score: s.score };
     if (s.layout === 'over' || s.graphic === 'card') overs.push({ ...common, start: s.start, end: s.end, graphic: s.graphic, spec: s.graphic === 'card' ? { bg: overs.filter(o => o.graphic === 'card').length % 2 ? 'ivory' : 'olive' } : s.spec, alt: s.alt || [] });
     else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip ? s.type : `${s.card.kind} card`,
-      extra: { ...common, fill: { card: s.card || null, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
+      extra: { ...common, fill: { card: s.card ? { ...s.card, seconds: +clamp(s.end - s.start, 1, 8).toFixed(2) } : null, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
   }
   const ch = changes(), cov = shots.filter(s => COVER.has(s.layout)).reduce((a, s) => a + s.end - s.start, 0);
   const show = b => { const lead = beats.find(x => x.n === (b.member || b.n)), s = shots.find(x => x.beat === lead.n), p = punches.some(x => x.beat === b.n);
@@ -472,7 +516,8 @@ function check(p, cut = null, _flips = null, ctx = {}) {
     row('brain-face', !bad.length, bad.slice(0, 3).join('; ')); }
   { const bad = [];
     for (const s of shots) { const bt = (p.beats || []).find(x => x.n === s.beat); if (!bt) continue;
-      if (s.type === 'kinetic' && s.spec && s.spec.text && s.spec.text.split(/\s+/).length > Math.max(1, bt.text.split(/\s+/).length * 0.6)) bad.push(`the key words at ${s.start} s repeat most of the line`);
+      const shown = s.spec && s.spec.text ? s.spec.text.split(/\s+/) : (s.fill && s.fill.card && s.fill.card.words) || [];
+      if (s.type === 'kinetic' && shown.length > Math.max(1, bt.text.split(/\s+/).length * 0.6)) bad.push(`the key words at ${s.start} s repeat most of the line`);
       if (s.type === 'quote' && !bt.quoteOf) bad.push(`a quote at ${s.start} s has no one quoted`); }
     row('brain-echo', !bad.length, bad.slice(0, 3).join('; ')); }
   if (p.repo) { const bad = [...slots.map(s => `a B-roll slot at ${s.start} s`), ...(p.overs || []).filter(o => o.graphic === 'card' || o.takeover || TEXT_ONLY.has(o.type)).map(o => `${o.graphic === 'card' ? 'a full-screen card' : 'a plain text graphic'} at ${o.start} s`)];
@@ -480,4 +525,4 @@ function check(p, cut = null, _flips = null, ctx = {}) {
   return rows;
 }
 
-module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };
+module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };

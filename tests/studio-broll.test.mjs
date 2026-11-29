@@ -267,6 +267,16 @@ try {
     const dec = await req('/api/broll/ask', { action: 'decline', id: v.asks[0].id }); assert.strictEqual(dec.j.broll.asks.length, 0);
     const bad = await client.callTool({ name: 'add_broll', arguments: {} }); assert.ok(bad.isError);
   });
+  await t('no Chrome: a still card is still made (ffmpeg only), any other card says it needs Chrome', async () => {
+    const s2 = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, CHROME_PATH: join(STATE, 'no-chrome'), STUDIO_DIR: join(STATE, 'studio2'), STUDIO_BROLL_LIBRARY: join(STATE, 'lib2') } });
+    try {
+      let out = ''; const u2 = await new Promise((ok, bad) => { s2.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); s2.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+      const make = async spec => { const r = await fetch(u2 + '/api/broll/make', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spec }) }); return { status: r.status, text: await r.text() }; };
+      const k = await make({ kind: 'kinetic', words: ['Stop', 'guessing'] }); assert.ok(k.status === 400 && /needs Chrome/.test(k.text), k.text);
+      const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) return; // no ffmpeg: nothing to make a still with
+      const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
+    } finally { s2.kill(); }
+  });
 } finally {
   try { await client?.close(); } catch {}
   srv.kill(); mock.close();
