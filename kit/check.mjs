@@ -405,6 +405,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-one-start.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { oserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Studio one start screen and steps in order (tests/studio-one-start.test.mjs: old start links land on Start, the repo on Start, a look already chosen, a date name becomes the repo or the point, a draft on its own for B-roll, a check only after a visit, Edit this reel lands on Picture)', errs: oserrs, warns: [] });
+    const sserrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'step-sample.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+    catch (e) { sserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+    results.push({ label: 'Studio live samples (tests/step-sample.test.mjs: the cut clipped and shifted to the window, the window per step, a signature of the picture only, a cached sample with no ffmpeg call, a hung build stopped at the timeout, the assembler unchanged with the sample options unset, a real 6 s sample)', errs: sserrs, warns: [] });
     const rlerrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-repo-link.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { rlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

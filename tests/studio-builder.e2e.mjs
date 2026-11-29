@@ -154,6 +154,8 @@ try {
     await pg.click('#build-next'); await pg.waitForSelector('#build-ft');
     await pg.click('#build-ft [data-opt="hook"]');
     await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).state.finishWhen === 'hook');
+    // the line under the choices re-renders after the state save, so wait for it
+    await pg.waitForFunction(() => /first lines/.test(document.querySelector('#build-does')?.textContent || ''), null, { timeout: 15000 });
     assert.match(await pg.textContent('#build-does'), /first lines/);
     const cv = await api('/api/state'); assert.ok(cv.compose.args.join(' ').includes('--finish-when hook'), 'the hook-only filter reaches the draft');
     await shot(pg, 'builder-filter-timing.png');
