@@ -96,10 +96,10 @@ try {
     assert.strictEqual(await pg.$('#ye-next'), null, 'no second Next button on B-roll');
     assert.ok(/1 spot/.test(await pg.textContent('#your-edit [data-part="broll"]')));
   });
-  await t('Use it with no key and nothing in the library: a card made from the spot words goes on', async () => {
-    await pg.click('#idea-approve'); const s1 = await until(async () => { const b = await spot(1); return b.slot ? b : null; }, 60000);
-    assert.strictEqual(s1.slot.clip.source, 'agent'); assert.ok(s1.slot.offset >= 1.2, 'on the words, after the hook');
-    await pg.waitForSelector('#slot-why'); await pg.waitForSelector('#broll-lane .spot[data-beat="1"].filled');
+  await t('Use it with no key and nothing in the library: the spot stays empty, your own line is never made into a quote slide', async () => {
+    const r = await api('/api/broll/idea', { beat: 1, action: 'approve' }); assert.ok(/Nothing in the library/.test(r.error || ''), JSON.stringify(r).slice(0, 300));
+    const s1 = await spot(1); assert.strictEqual(s1.slot, null); assert.ok(s1.idea, 'the idea still waits');
+    assert.ok(!(await api('/api/broll/library?q=quote')).clips.some(c => c.source === 'agent'), 'no quote card was made');
   });
   await t('Add a spot: the spot splits and the placed b-roll stays on its words', async () => {
     await pg.click('#broll-lane .spot[data-beat="2"]'); await more(pg); await pg.click('#broll-add-spot'); await pg.waitForSelector('#add-spot');

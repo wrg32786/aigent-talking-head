@@ -624,7 +624,7 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 
 **Clear all B-roll** (when any spot is filled) takes every clip off the timeline. It asks first, then **Undo** puts them back. Library clips are unchanged.
 
-**Suggest b-roll again** runs the same rules on the empty spots. Click a spot to see **How it sits**, **Timing** and **Why this**, **Use it** or **Keep empty** for an idea, and **Remove** for what is there. **Use it** never needs a key: the idea's clip, its card, a library match, stock with a key, else a card made from the spot's words. With no Chrome it says so and shows the Chrome fix button.
+**Suggest b-roll again** runs the same rules on the empty spots. Click a spot to see **How it sits**, **Timing** and **Why this**, **Use it** or **Keep empty** for an idea, and **Remove** for what is there. **Use it** tries the idea's clip, its card, a library match, then stock with a key; with none of those the spot stays empty and it says what to add. With no Chrome it says so and shows the Chrome fix button.
 
 **Options for this spot:**
 

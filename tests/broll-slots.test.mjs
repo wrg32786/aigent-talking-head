@@ -170,6 +170,17 @@ try {
       for (const b of sg.j.broll.beats) { if (b.need) assert.ok(!b.idea, 'a need is not an idea'); if (b.under) assert.ok(!b.idea, 'nothing on top of a slot'); }
       assert.strictEqual(sg.j.broll.beats.filter(b => b.need).length, 3);
     });
+    await t('Studio: a slot from the brain brings its own card: Suggest offers it with the reason the brain gave', async () => {
+      const pf = join(build, 'plan.json'), was = readFileSync(pf, 'utf8'), pj = JSON.parse(was);
+      Object.assign(pj.broll[1], { type: 'counter', layout: 'panel', why: 'You say "40%". A number on screen lands harder.', fill: { card: { kind: 'counter', to: 40, suffix: '%' }, clip: null, query: null, kind: null, offline: null } });
+      writeFileSync(pf, JSON.stringify(pj));
+      try {
+        const sg = await req('/api/broll/suggest', { all: true }); assert.strictEqual(sg.status, 200, sg.text);
+        const withIdea = sg.j.broll.beats.filter(x => x.idea && x.ref && x.ref.slot); assert.strictEqual(withIdea.length, 1, 'of the plan slots only the brain one gets an idea'); const b = withIdea[0];
+        assert.strictEqual(b.ref.slot.n, 2); assert.deepStrictEqual([b.idea.card.kind, b.idea.card.to, b.idea.source, b.idea.clip], ['counter', 40, 'brain', null]); assert.ok(/40%/.test(b.idea.why) && /40%/.test(b.idea.idea), JSON.stringify(b.idea));
+        await req('/api/broll/idea', { beat: b.n, action: 'dismiss' });
+      } finally { writeFileSync(pf, was); }
+    });
     await t('Studio: Skip keeps the slot and says so; Put it back; stock and send say what is missing', async () => {
       const sk = await req('/api/broll/need', { beat: needs[2].n, action: 'skip' }); assert.strictEqual(sk.status, 200, sk.text);
       assert.strictEqual(sk.j.broll.beats.find(b => b.n === needs[2].n).need.skipped, true);
