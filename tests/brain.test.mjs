@@ -75,6 +75,7 @@ await t('content type: every fixture guesses its own type; weak or tied scores a
   for (const f of Object.values(fixtures)) { if (f.id === 'repo') continue; assert.strictEqual(B.guessType(f.words, f.point).type, f.id, f.id + ' ' + JSON.stringify(B.guessType(f.words, f.point).scores)); }
   assert.strictEqual(B.guessType(say('So that is it for now and we will see.'), '').type, 'educational');
   assert.ok(!('repo' in B.guessType(fixtures.repo.words, '').scores));
+  assert.notStrictEqual(B.guessType(say('This is a calm talk about a tool. It helps a lot! We use it every day at work.'), '').type, 'entertainment', 'one exclamation mark is no cue');
   const p = B.plan(inputOf(fixtures.story, { type: 'promo' })); assert.deepStrictEqual([p.type, p.typeBy], ['promo', 'user'], 'a chosen type beats the guess');
   assert.deepStrictEqual([B.plan(inputOf(fixtures.story)).energy, B.plan(inputOf(fixtures.story, { energy: 'punchy' })).energy], ['calm', 'punchy']);
 });
@@ -87,6 +88,13 @@ await t('the plan: a snapshot per type, and two runs are byte equal', () => {
   for (const id of Object.keys(fixtures)) assert.deepStrictEqual(now[id], want[id], `${id}: the plan changed (UPDATE_SNAPSHOTS=1 node tests/brain.test.mjs if that is meant)`);
   for (const f of Object.values(fixtures)) for (const energy of B.ENERGIES) assert.strictEqual(JSON.stringify(B.plan(inputOf(f, { energy }))), JSON.stringify(B.plan(inputOf(f, { energy }))), `${f.id} ${energy}`);
   assert.notStrictEqual(JSON.stringify(B.plan(inputOf(fixtures.educational))), JSON.stringify(B.plan(inputOf(fixtures.educational, { job: 'another' }))), 'the job seeds the jitter');
+});
+
+await t('a chart only compares numbers with one shared unit', () => {
+  const charts = text => { const words = say(text), len = words[words.length - 1].end + 0.3; let n = 0;
+    for (const type of B.TYPES) for (const energy of B.ENERGIES) n += (JSON.stringify(B.plan({ job: 'c', words, len, bounds: SEC.bounds(words, len), type, energy, can: { ...OFFLINE, chrome: true } })).match(/"kind":"chart"/g) || []).length; return n; };
+  assert.strictEqual(charts('Here is the thing most people miss about this. That is 3.5x growth in twelve months. And it keeps going from here.'), 0, 'growth 3.5x against 12 months');
+  assert.ok(charts('Here is the thing most people miss about this. We went from 20 percent retention to 60 percent conversion this year. And it keeps going from here.') > 0, 'two percentages still chart');
 });
 
 await t('accept: the defaults fixture offline gets 5 or more shots of 2 or more kinds, 3 or more punch-ins, and no word is touched', () => {

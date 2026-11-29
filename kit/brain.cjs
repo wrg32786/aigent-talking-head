@@ -258,7 +258,7 @@ function plan(input = {}) {
       f.over = from(b, made.over);
       if (Number.isInteger(b.num.value) && b.num.value >= 2 && b.num.value < 1e9) f.card = { kind: 'counter', to: b.num.value, prefix: b.num.prefix, suffix: b.num.suffix, label: b.num.label };
     } else if (t === 'chart') {
-      const ns = b.feats.numbers.filter(n => n.label); if (ns.length >= 2 && new Set(ns.map(n => n.label)).size >= 2) f.card = { kind: 'chart', bars: ns.slice(0, 5).map(n => ({ label: n.label, value: n.value })) };
+      const ns = b.feats.numbers.filter(n => n.label); if (ns.length >= 2 && new Set(ns.map(n => n.label)).size >= 2 && new Set(ns.map(n => n.prefix + n.suffix)).size === 1 && (ns[0].prefix || ns[0].suffix)) f.card = { kind: 'chart', bars: ns.slice(0, 5).map(n => ({ label: n.label, value: n.value })) };
     } else if (t === 'icon') {
       const gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(Boolean); if (gl && phrase) f.over = { graphic: 'icon-badge', spec: { glyph: gl, text: phrase } };
     } else if (t === 'quote') {

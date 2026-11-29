@@ -48,7 +48,7 @@
     "opinion": ["i think", "unpopular opinion", "hot take", "overrated|underrated", "stop (doing|saying)", "nobody talks about", "the truth is", "wrong about"],
     "news": ["just (announced|released|launched|dropped)", "this week|yesterday", "breaking", "update", "version \\d", "according to", "(january|february|march|april|june|july|august|september|october|november|december) \\d"],
     "promo": ["we built|i built|introducing", "sign up|get it|link in bio|use code", "\\$\\d", "free trial", "our (app|product|course)", "launch"],
-    "entertainment": ["you won'?t believe", "\\bpov\\b", "haha|lol", "imagine", "!"],
+    "entertainment": ["you won'?t believe", "\\bpov\\b", "haha|lol", "imagine"],
     "vlog": ["today i'?m|today we'?re", "come with me", "day in (my|the) life", "this morning|tonight", "so i (went|got)", "woke up"]
   },
   "weights": {
