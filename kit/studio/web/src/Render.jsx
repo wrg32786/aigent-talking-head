@@ -48,6 +48,7 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
   const drafted = !!run.choices, mine = running && t.kind !== 'render';
   const lineN = combo.pieces.reduce((a, x) => a + (x.kind === 'piece' && x.lines ? x.lines.length : 1), 0), fromPieces = combo.from === 'pieces';
   const notes = [...(c.notes || []), ...(c.errs || []).map(e => 'Problem: ' + e)];
+  if (s.draftNote) notes.unshift(s.draftNote); // a draft that waited for words we could not read
   if (s.reference.mode === 'recreate' && s.reference.out && s.reference.extracted) notes.unshift('Recreate: we follow the reference, and it sets the look.');
   // a draft is a plan, not a video: say so when it ends, so it never reads like a finished render
   const planReady = t && !running && t.kind === 'draft' && t.status === 'done';
