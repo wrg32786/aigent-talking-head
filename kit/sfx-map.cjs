@@ -9,9 +9,14 @@
 // The cap (capHits) is on for every reel: at least minGap seconds between two sounds and at most per10 sounds in any
 // 10 s. When two sounds compete the bigger move wins (boom > a card's swipe > whoosh > click > pop > the rest), and a sound
 // you placed beats an auto one. cut.json "sfxCap": { "minGap": 0.25, "per10": 6 } (the default) or false to turn it off.
+//
+// cardHits() marks what a drawn B-roll card does (a row lands, a number counts, the big word arrives): the card's own
+// events, at most 3 a card, quieter than a transition, none on a question line. The biggest reveal (the strongest
+// full-screen card) asks for quiet after it, and capHits leaves out every auto sound in that window.
 'use strict';
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
+const CARD = require('./brain.json').motion.sfx;
 
 const MAP = { transition: '05-whoosh-fast', card: '08-swipe-up', text: '11-pop-sticker', number: '10-pop-bubble', type: '35-ui-keyboard-typing', key: '33-ui-mouse-click' };
 const CAP = { minGap: 0.25, per10: 6 };
@@ -49,13 +54,28 @@ function autoHits(cut, flips = [], caps = null) {
   return out.sort((a, b) => a.t - b.t);
 }
 
+// placed: [{ slot (a plan slot with events, kit/brain.cjs), at (where its card starts on the reel), dur (how long it stays) }] -> pack hits,
+// each "auto" and "card" so the next run replaces them
+function cardHits(placed) {
+  const big = placed.filter(p => p.slot.takeover).sort((a, b) => (b.slot.score || 0) - (a.slot.score || 0))[0];
+  // an event at or after the card's length (dur, when the card was trimmed or moved later) has no card left to sound on
+  return placed.filter(p => p.slot.cls !== 'question').flatMap(p => { const hits = (p.slot.events || []).filter(e => !(e.at >= p.dur)).slice(0, CARD.max).map(e => { const snd = SFXPLAN.lookup(CARD.sounds[e.kind]);
+    return snd ? { id: snd.id, t: +(+p.at + e.at).toFixed(3), gain: +(snd.gain * CARD.gain).toFixed(3), auto: true, card: true, why: `card ${e.kind}` } : null; }).filter(Boolean);
+    // the quiet starts at the big card's last sound, so it never swallows the card's own sounds
+    if (p === big && hits.length) hits[hits.length - 1].quiet = CARD.quiet;
+    return hits; }).sort((a, b) => a.t - b.t);
+}
+
 // events: [{ t, kind, manual }] -> the same list with keep: true|false. Bigger moves first, then yours, then earlier.
 function capHits(events, cap) {
   if (cap === false) return events.map(e => ({ ...e, keep: true }));
   const c = { ...CAP, ...(cap && typeof cap === 'object' ? cap : {}) }, kept = [];
+  // after the biggest reveal (a hit with "quiet": seconds) no auto sound plays for that long; yours still do
+  const hush = events.filter(e => e.p && e.p.quiet).map(e => [e.t, e.t + e.p.quiet]), hushed = e => !e.manual && hush.some(([a, b]) => e.t > a + 0.001 && e.t <= b);
   const order = events.map((e, i) => ({ e, i })).sort((a, b) => (PRIO[b.e.kind] || 1) - (PRIO[a.e.kind] || 1) || (b.e.manual ? 1 : 0) - (a.e.manual ? 1 : 0) || a.e.t - b.e.t);
   const keep = new Set();
   for (const { e, i } of order) {
+    if (hushed(e)) continue;
     if (kept.some(k => Math.abs(k.t - e.t) < c.minGap)) continue;
     // any 10 s window holding e may carry at most per10 sounds
     const ts = kept.map(k => k.t).concat(e.t).sort((a, b) => a - b);
@@ -66,4 +86,4 @@ function capHits(events, cap) {
   return events.map((e, i) => ({ ...e, keep: keep.has(i) }));
 }
 
-module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits };
+module.exports = { MAP, CAP, PRIO, kindOf, autoHits, cardHits, capHits };

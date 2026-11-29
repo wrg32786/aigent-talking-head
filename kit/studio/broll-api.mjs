@@ -210,8 +210,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   async function makeCard(spec, extra = {}) {
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
-    const job = C.load().job, r = await MAKE.make(spec); // the video it is made for, read before the render
-    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: spec.title && spec.kind !== 'chart' ? String(spec.title) : MAKE.titleOf(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
+    // the same card for the same video is drawn once (its key: spec, size, length, colours, the motion numbers and the kit version),
+    // so a new plan or a restyle redraws only the cards that changed
+    // (not a still: its key holds the picture's path, not the picture, and a new picture at the same path must be drawn again)
+    const job = C.load().job, key = MAKE.keyOf(spec), had = spec.kind !== 'still' && BR.load().clips.find(c => c.source === 'agent' && c.extId === key && (c.madeFor || null) === (job || null) && existsSync(BR.pathOf(c)));
+    if (had) return had;
+    const r = await MAKE.make(spec); // the video it is made for, read before the render
+    return BR.add(r.file, { move: true, extId: key, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: spec.title && spec.kind !== 'chart' ? String(spec.title) : MAKE.titleOf(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
   }
   // ---------- fast run: N library clips cut on the beat, as one clip ----------
   // the pace the job's bed gives: seconds for a beat and half a beat (build/beat-grid.json after a render with a bed,

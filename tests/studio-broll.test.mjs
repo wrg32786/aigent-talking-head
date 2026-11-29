@@ -267,6 +267,13 @@ try {
     const dec = await req('/api/broll/ask', { action: 'decline', id: v.asks[0].id }); assert.strictEqual(dec.j.broll.asks.length, 0);
     const bad = await client.callTool({ name: 'add_broll', arguments: {} }); assert.ok(bad.isError);
   });
+  await t('a drawn card is reused: the same spec for the same video gives the same clip, a changed one a new clip', async () => {
+    if (!(await req('/api/broll')).j.card || spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return; // no Chrome or no ffmpeg: nothing to draw a card with
+    const spec = { kind: 'quote', text: 'Draw it once', seconds: 1 }, a = await req('/api/broll/make', { spec }); assert.strictEqual(a.status, 200, a.text);
+    const b = await req('/api/broll/make', { spec }); assert.strictEqual(b.j.clip.id, a.j.clip.id, 'the same card is not drawn again');
+    const c = await req('/api/broll/make', { spec: { ...spec, text: 'Draw it twice' } }); assert.notStrictEqual(c.j.clip.id, a.j.clip.id, 'a changed card is a new clip');
+    BR.remove(a.j.clip.id); BR.remove(c.j.clip.id);
+  });
   await t('no Chrome: a still card is still made (ffmpeg only), any other card says it needs Chrome', async () => {
     const s2 = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, CHROME_PATH: join(STATE, 'no-chrome'), STUDIO_DIR: join(STATE, 'studio2'), STUDIO_BROLL_LIBRARY: join(STATE, 'lib2') } });
     try {
@@ -275,6 +282,8 @@ try {
       const k = await make({ kind: 'kinetic', words: ['Stop', 'guessing'] }); assert.ok(k.status === 400 && /needs Chrome/.test(k.text), k.text);
       const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) return; // no ffmpeg: nothing to make a still with
       const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
+      // a still is drawn again every time: the picture at that path may have changed (a drawn card is reused by its key)
+      const st2 = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st2.status, 200, st2.text); assert.notStrictEqual(JSON.parse(st2.text).clip.id, JSON.parse(st.text).clip.id, 'a second still is a new clip');
     } finally { s2.kill(); }
   });
 } finally {

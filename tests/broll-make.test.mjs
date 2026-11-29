@@ -4,6 +4,7 @@
 // - the page has no script and loads nothing from anywhere: words are escaped, bundled drawings go in inline or as data
 // - the bundled icons and emoji: every id in the two maps has its file, with a licence beside it, and no script inside
 // - with Chrome and ffmpeg: every kind renders to a 1 s clip that moves (frame 2 and the last frame differ)
+// How they move (curves, springs, word-timed steps, the same frame for the same time) is tests/card-motion.test.mjs.
 // Run: node tests/broll-make.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'fs';
@@ -47,13 +48,13 @@ await t('every kind draws from a good spec in both themes: no script, nothing lo
   for (const k of NEW) for (const theme of ['dark', 'light']) { if (k === 'still' && !ffmpeg) continue;
     const h = MAKE.html({ kind: k, ...GOOD[k], theme, accent: '#5ad1ff' });
     assert.ok(h.startsWith('<!doctype html>'), k); assert.ok(!/<script|javascript:|\son\w+\s*=/i.test(h), k + ': no script');
-    assert.ok(!/https?:|\/\/[a-z]|url\(|@import|<link|<iframe/i.test(h.replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:')), k + ': no address of any kind');
+    assert.ok(!/https?:|\/\/[a-z]|url\((?!#gn\))|@import|<link|<iframe/i.test(h.replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:')), k + ': no address of any kind');
     if (k !== 'still' && k !== 'emoji') assert.ok(h.includes('#5ad1ff'), k + ': the accent is used');
     assert.ok(/animation/.test(h), k + ': it moves');
   }
   assert.ok(MAKE.html({ kind: 'mockup', frame: 'browser', title: 'app', lines: ['Open it'] }).includes('class="win"')); assert.ok(MAKE.html({ kind: 'diagram', nodes: ['a', 'b', 'c'], shape: 'fork' }).includes('class="fr"'));
   for (const frame of ['phone', 'chat']) MAKE.html({ kind: 'mockup', frame, lines: ['Hi', 'Hello'] });
-  for (const count of [1, 3]) assert.strictEqual((MAKE.html({ kind: 'emoji', emoji: 'heart', count }).match(/<img/g) || []).length, count);
+  for (const count of [1, 3]) assert.strictEqual((MAKE.html({ kind: 'emoji', emoji: 'heart', count }).match(/<svg class="mid"/g) || []).length, count);
 });
 
 await t('a bad spec is refused with what is wrong', () => {

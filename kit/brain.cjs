@@ -21,6 +21,7 @@ const { propose } = require('./plan.cjs');
 const RM = require('./reelmd.cjs'), CARDS = require('./cards.cjs');
 const { numberTokens } = require('./spoken.cjs');
 const SPL = require('./shotplan.cjs');
+const CM = require('./studio/card-motion.cjs');
 
 const TYPES = Object.keys(CFG.types), ENERGIES = ['calm', 'standard', 'punchy'];
 const CLASSES = ['hook', 'claim', 'number', 'list', 'story', 'howto', 'contrast', 'emotion', 'question', 'cta'];
@@ -419,6 +420,20 @@ function plan(input = {}) {
   return out();
 }
 
+// When each part of a card is said, in card seconds, a touch before its word (motion.lead): the words of a key
+// phrase, the rows of a list, the boxes of a diagram, the lines of a screen, the two sides, the bars. A part whose
+// word is not found is null and keeps the card's own timing. Null when no part is found.
+function atOf(card, slot, W) {
+  const parts = { kinetic: () => card.words, list: () => card.items, diagram: () => card.nodes, mockup: () => card.lines, versus: () => [card.left.label, card.right.label], chart: () => card.bars.map(x => x.value) }[card.kind];
+  if (!parts) return null;
+  let k = W.findIndex(w => w.start >= slot.start - 0.001);
+  // after a match the search moves past the whole item, so the next row never matches a word inside this one
+  const at = k < 0 ? [] : parts().map(p => { const ws = String(p).trim().split(/\s+/), want = bare(ws[0]);
+    for (let i = k; want && i < W.length && W[i].start < slot.end; i++) if (bare(W[i].word) === want) { k = i + ws.length; return r3(Math.max(0, W[i].start - CFG.motion.lead - slot.start)); }
+    return null; });
+  return at.some(x => x != null) ? at : null;
+}
+
 // 6 and 7: punch-ins, the output lists and the stats
 function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards, W, len, bounds, segs, repo }) {
   const seams = segs.slice(1).map(s => r3(s.start)), stuck = new Set();
@@ -447,10 +462,12 @@ function finish({ type, typeBy, g, energy, energyBy, pace, beats, shots, guards,
 
   const overs = [], slots = [];
   for (const s of shots) {
+    // a drawn card moves at the video's energy and builds on the words; its events are what the sound map may mark
+    const at = s.card ? atOf(s.card, s, W) : null, card = s.card ? { ...s.card, seconds: +clamp(s.end - s.start, 1, 8).toFixed(2), energy, ...(at ? { at } : {}) } : null;
     const b = beats[s.beat - 1], common = { beat: s.beat, cls: b.cls, type: s.type, layout: s.layout, ...(s.takeover ? { takeover: true } : {}), why: s.why, score: s.score };
     if (s.layout === 'over' || s.graphic === 'card') overs.push({ ...common, start: s.start, end: s.end, graphic: s.graphic, spec: s.graphic === 'card' ? { bg: overs.filter(o => o.graphic === 'card').length % 2 ? 'ivory' : 'olive' } : s.spec, alt: s.alt || [] });
     else slots.push({ start: s.start, end: s.end, kind: KIND_OF[s.layout], fx: fxFor(s.layout, s.type, pace), shows: s.card ? (s.type === 'counter' ? `${b.num.shown} ${b.num.label}`.trim() : b.key.map(k => k.word).join(' ')) : b.nouns.slice(0, 2).join(' ') || null, shot: s.clip ? s.type : `${s.card.kind} card`,
-      extra: { ...common, fill: { card: s.card ? { ...s.card, seconds: +clamp(s.end - s.start, 1, 8).toFixed(2) } : null, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
+      extra: { ...common, ...(card ? { events: CM.eventsOf(card) } : {}), fill: { card, clip: s.clip || null, query: s.clip ? b.nouns.slice(0, 2).join(' ') : null, kind: s.clip ? s.type : null, offline: null }, alt: s.alt || [] } });
   }
   const ch = changes(), cov = shots.filter(s => COVER.has(s.layout)).reduce((a, s) => a + s.end - s.start, 0);
   const show = b => { const lead = beats.find(x => x.n === (b.member || b.n)), s = shots.find(x => x.beat === lead.n), p = punches.some(x => x.beat === b.n);
@@ -525,4 +542,4 @@ function check(p, cut = null, _flips = null, ctx = {}) {
   return rows;
 }
 
-module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check };
+module.exports = { TYPES, ENERGIES, CLASSES, MIN_QUIET, iconFor, emojiFor, guessType, beatsOf, classify, featsOf, paceOf, plan, flips, punchCut, check, atOf };
