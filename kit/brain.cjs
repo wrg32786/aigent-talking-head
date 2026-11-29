@@ -41,7 +41,7 @@ const content = w => { const b = bare(w); return b.length > 3 && !STOP.has(b); }
 const cellOf = str => String(str).split(',').map(x => { const m = x.trim().match(/^(\w+)(?:\((\w)\))?\s+([\d.]+)$/); return { type: m[1], layout: m[2] ? LAYOUT[m[2]] : 'face', w: +m[3] }; });
 const WEIGHTS = Object.fromEntries(Object.entries(CFG.weights).map(([t, rows]) => [t, Object.fromEntries(Object.entries(rows).map(([c, s]) => [c, cellOf(s)]))]));
 // "id": "word word" -> word: id
-const byWord = m => Object.fromEntries(Object.entries(m).flatMap(([id, ws]) => ws.split(' ').map(w => [w, id])));
+const byWord = m => Object.assign(Object.create(null), Object.fromEntries(Object.entries(m).flatMap(([id, ws]) => ws.split(' ').map(w => [w, id])))); // no prototype: "constructor" is a word, not an id
 const GLYPH = byWord(CFG.glyphs);
 // the first word that names a bundled drawing gives its id
 const finder = M => words => { for (const w of words || []) { const b = bare(w), id = M[b] || M[b.replace(/s$/, '')]; if (id) return id; } return null; };
@@ -332,6 +332,7 @@ function plan(input = {}) {
     if (cover && a < pace.faceOpen) a = fwd(pace.faceOpen);
     if (cover && a < bounds.hookEnd) e = Math.min(e, back(bounds.hookEnd - 0.8));
     if (cover && e - a > pace.faceAway) e = back(a + pace.faceAway);
+    if (c.type === 'emoji' && c.layout === 'takeover' && e - a > 1.5) e = back(a + 1.5); // hard: the burst on a feeling line is 1.5 s at most, word edges included
     if (bounds.ctaStart != null && c.layout !== 'over') { if (a >= bounds.ctaStart - 0.05) return guard('face-cta', b.n), null; e = Math.min(e, back(bounds.ctaStart)); }
     for (const s of shots) { if (a < s.end + 0.15 && e > s.start - 0.15) { if (a >= s.start - 0.15) a = fwd(s.end + 0.15); else e = back(s.start - 0.15); } }
     if (shots.some(s => a < s.end + 0.149 && e > s.start - 0.149) || e - a < (c.layout === 'over' ? 0.6 : 0.8)) return guard('gap', b.n), null;

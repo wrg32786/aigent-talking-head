@@ -180,7 +180,7 @@ await t('punch-ins are picture-only cuts: the audio span is unchanged and every 
 });
 
 await t('200 seeded random transcripts never break the words, face, takeover or repo rules', () => {
-  const BANK = 'the a my we you coffee phone city office money laptop people think most never always because but instead first second third then when I was years ago one day step open click type install love hate honestly crazy why how follow subscribe for more revenue grew doubled 40 percent $49 3 things 80 hours 2019 Sarah said it works versus vs Chicago in app tool best worst new idea fast really and so which'.split(' ');
+  const BANK = 'the a my we you coffee phone city office money laptop people think most never always because but instead first second third then when I was years ago one day step open click type install love hate honestly crazy why how follow subscribe for more revenue grew doubled 40 percent $49 3 things 80 hours 2019 Sarah said it works versus vs Chicago in app tool best worst new idea fast really and so which constructor scared funny'.split(' ');
   const NEED = ['brain-words', 'brain-face', 'brain-takeovers', 'repo-rule'];
   for (let seed = 1; seed <= 200; seed++) {
     let a = seed * 2654435761 >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -191,6 +191,7 @@ await t('200 seeded random transcripts never break the words, face, takeover or 
     const p = B.plan(input), bad = B.check(p, null, null, { words }).filter(r => !r.ok && NEED.includes(r.id));
     assert.deepStrictEqual(bad, [], `seed ${seed}: ${JSON.stringify(bad)}`);
     if (repo) assert.deepStrictEqual([p.type, p.slots.length, p.overs.length], ['repo', 0, 0], `seed ${seed}`);
+    for (const s of p.slots) { const c = s.extra.fill.card; if (c) MAKE.html(c); if (s.extra.type === 'emoji' && s.kind === 'full') assert.ok(s.end - s.start <= 1.5 + 0.001, `seed ${seed}: an emoji burst of ${(s.end - s.start).toFixed(2)} s, 1.5 s at most`); }
     const pc = B.punchCut([{ file: 'x.mp4', in: 0, out: len }], () => words.map(w => [w.start, w.end, w.word]), p.punches, null);
     assert.deepStrictEqual(B.check({ ...p, punches: pc.punches }, { segs: pc.segs }, null, { words, audioBefore: len }).filter(r => !r.ok && NEED.includes(r.id)), [], `seed ${seed} after the cut`);
   }
@@ -227,6 +228,7 @@ await t('the animated built-ins: 3 or more kinds on every fixture, every card is
   }
   for (const k of ['kinetic', 'list', 'icon', 'mockup', 'emoji', 'headline', 'counter']) assert.ok(kinds.has(k), `the fixtures use a ${k} card (${[...kinds]})`);
   assert.deepStrictEqual([B.iconFor(['our', 'Calendars,']), B.iconFor(['nothing', 'here']), B.emojiFor(['I', 'LOVE', 'it'])], ['calendar', null, 'heart']);
+  assert.deepStrictEqual([B.iconFor(['constructor']), B.emojiFor(['constructor'])], [null, null], 'a word that is also an Object property names no drawing');
   const words = say('Here is the thing most people miss about this. Open the dashboard, click export, and share the link. It is manual vs automatic. And it keeps going from here for a while longer.'), len = words[words.length - 1].end + 0.3;
   const cards = ['educational', 'howto', 'promo'].flatMap(type => B.plan({ job: 'd', words, len, bounds: SEC.bounds(words, len), type }).slots.map(s => s.extra.fill.card).filter(Boolean));
   const dg = cards.find(c => c.kind === 'diagram'), vs = cards.find(c => c.kind === 'versus'), mk = cards.find(c => c.kind === 'mockup');
