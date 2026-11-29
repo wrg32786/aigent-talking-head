@@ -296,14 +296,13 @@ try {
     await layer('clips'); await pg.click('#cut-change'); await api('/api/pieces', { clear: true }); await api('/api/lines', { action: 'set', bites: [] });
   });
 
-  await t('new footage on a board with an edit is a new video: the point clears', async () => {
+  await t('new footage on a board with an edit keeps the point and clears the edit (1.32.1)', async () => {
     assert.strictEqual((await api('/api/state')).state.point, POINT); assert.strictEqual(await pg.inputValue('#point'), POINT);
     assert.ok((await api('/api/cut')).candidates.length, 'the board has an edit');
     const up = await upload('footage', SECOND, 'second take.mp4'); assert.ok(up.path, JSON.stringify(up).slice(0, 300));
-    const v = await api('/api/state'); assert.strictEqual(v.state.point, '', 'the point belonged to the video that was on the board');
-    assert.strictEqual((await api('/api/edit')).point, ''); assert.ok(v.state.footage.includes(take) && v.state.footage.includes(up.path), 'both takes stay');
-    await pg.waitForFunction(() => document.querySelector('#point').value === ''); await pg.waitForSelector('#point-hint');
-    await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#point'); await wait(500); assert.strictEqual(await pg.inputValue('#point'), '');
+    const v = await api('/api/state'); assert.strictEqual(v.state.point, POINT, 'the point you typed stays with the video');
+    assert.strictEqual((await api('/api/edit')).point, POINT); assert.ok(v.state.footage.includes(take) && v.state.footage.includes(up.path), 'both takes stay');
+    await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#point'); await wait(500); assert.strictEqual(await pg.inputValue('#point'), POINT);
   });
 
   assert.deepStrictEqual(errs.filter(e => !/favicon/.test(e)), []);
