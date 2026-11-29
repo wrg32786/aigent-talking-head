@@ -114,7 +114,7 @@ export function RefNotice({ s, patch, id = 'ref-notice' }) {
     <Button id={id + '-back'} size="sm" variant="secondary" label="Back to my look" onClick={back} /></div>;
 }
 
-// The reference wins by default, so this shows only when an earlier look is in use over it: the reference is Off
+// The reference wins by default, so this shows only when an earlier look is in use over it: the reference is on Just my footage
 // (Back to my look) or on Influence (the server's savedLook, kit/studio/reference.mjs savedLookOf). One line, one
 // button that sets the board from the reference alone; Undo is on the change note.
 export function SavedLookNote({ V, apply, id = 'saved-look' }) {

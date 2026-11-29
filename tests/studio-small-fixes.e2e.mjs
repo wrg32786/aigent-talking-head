@@ -59,6 +59,21 @@ try {
     await pg.waitForFunction(() => document.activeElement && document.activeElement.id === 'chat-open', null, { timeout: 3000 }).catch(() => assert.fail('the keyboard should land on the button that brings the chat back'));
     await shot(pg, 'r4-chat-closed-dark.png');
   });
+  await t('a new message while the chat is away marks the button, and opening it clears the mark', async () => {
+    assert.ok(await pg.isVisible('#chat-open') && !(await pg.isVisible('#chat')));
+    assert.ok(!(await pg.$eval('#fab-dot', e => e.classList.contains('unread'))), 'no mark before a new message');
+    const ok = await pg.evaluate(async () => {
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'make it calmer', offline: true }) });
+      return r.ok;
+    });
+    assert.ok(ok, 'an offline chat turn should land');
+    await pg.waitForSelector('#fab-dot.unread', { timeout: 8000 });
+    assert.strictEqual(await pg.getAttribute('#chat-open', 'aria-label'), 'Open chat, new message');
+    await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' });
+    await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
+    assert.ok(await pg.isVisible('#chat-open'));
+    assert.ok(!(await pg.$eval('#fab-dot', e => e.classList.contains('unread'))), 'opening the chat clears the mark');
+  });
   await t('a reload keeps the chat away; the chat button brings it back, and that is kept too', async () => {
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])');
     assert.ok(!(await pg.isVisible('#chat')) && await pg.isVisible('#chat-open'));

@@ -970,7 +970,7 @@ function useItem(st, it) {
   C.setReferenceLook(st); // Recreate or Influence: the Look is set from it now, so nobody has to pick it again
 }
 // A teardown started on the Teardowns tab ({ alone: true }) must not change the open video. When it is ready and the
-// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Off (set directly,
+// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Just my footage (set directly,
 // so the Undo stays) and the item says so in one line. With a reference in use it just waits in the list.
 function showAlone(st, x) {
   const r = st.reference; if (r.mode === 'off') return true;

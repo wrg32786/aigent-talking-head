@@ -224,7 +224,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     return { errs, log, off: [], noop: false };
   }
   // Use in this video (Look library, Picture): a saved look becomes this video's look as one change. A reference in
-  // use steps back to Off, since it would win over the saved look. Undo puts the earlier look and reference back.
+  // use steps back to Just my footage, since it would win over the saved look. Undo puts the earlier look and reference back.
   if (p.useStyleLook) {
     const n = String(p.useStyleLook), r = s.reference || {}, refOn = !!(r.extracted && r.mode !== 'off') || !!styleKey(r);
     if (!SLK.exists(n)) { errs.push(`styleLook: no saved look named "${n}"`); return { errs, log, noop: false }; }
@@ -312,7 +312,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.export !== undefined) { if (p.export && !cat.exports.includes(p.export)) errs.push(`export: ${cat.exports.join(', ')}`); else if (SZ.EXTRA.includes(p.export)) { s.sizes = SZ.sizesOf({ sizes: s.sizes, export: p.export }); log.push(`sizes 9:16, ${s.sizes.join(', ')}`); } else { s.export = p.export || null; log.push(`export ${s.export}`); } }
   // sizes: the versions a render makes beside the 9:16 reel (kit/studio/sizes.mjs)
   if (p.sizes !== undefined) { const z = SZ.norm(p.sizes); if (z.bad.length) errs.push(`sizes: 9:16 (always made), 4:5 or 1:1 (not ${z.bad.join(', ')})`); else { s.sizes = z.sizes; log.push(`sizes 9:16${z.sizes.map(x => ', ' + SZ.SIZES.find(y => y.id === x).size).join('')}`); } }
-  if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Off" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
+  if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Just my footage" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
     // Recreate or Influence sets the Look from the reference; Just my footage takes it back out (your own picks stay)
     if (was !== s.reference.mode || (s.reference.mode !== 'off' && s.reference.extracted && !s.reference.auto)) { const a = setReferenceLook(s, cat); if (a) log.push(`set the look from the reference (${a.n} change${a.n === 1 ? '' : 's'})`); else if (was !== 'off' && s.reference.mode === 'off') log.push('back to your own look'); } } }
   if (p.reference && p.reference.parts !== undefined) {
