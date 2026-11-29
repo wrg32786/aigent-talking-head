@@ -57,7 +57,7 @@ await t('every kind draws from a good spec in both themes: no script, nothing lo
 });
 
 await t('a bad spec is refused with what is wrong', () => {
-  for (const k of NEW) for (const [spec, re] of BAD[k]) assert.throws(() => MAKE.html({ kind: k, ...spec }), e => e.code === 400 && re.test(e.message), `${k} ${JSON.stringify(spec)}`);
+  for (const k of NEW) for (const [spec, re] of BAD[k]) if (k !== 'still' || ffmpeg || spec.file !== PIC) assert.throws(() => MAKE.html({ kind: k, ...spec }), e => e.code === 400 && re.test(e.message), `${k} ${JSON.stringify(spec)}`);
 });
 
 await t('words are escaped in every kind', () => {
