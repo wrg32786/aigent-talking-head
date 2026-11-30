@@ -21,9 +21,11 @@
    "shots": 6,
    "kinds": 4,
    "takeovers": 1,
+   "interrupts": 2,
    "share": 0.076,
    "longestStill": 4.82,
    "punches": 4,
+   "sfx": 7,
    "faceShare": 0.924
   }
  },
@@ -48,9 +50,11 @@
    "shots": 7,
    "kinds": 4,
    "takeovers": 2,
+   "interrupts": 4,
    "share": 0.095,
    "longestStill": 3.215,
    "punches": 2,
+   "sfx": 9,
    "faceShare": 0.905
   }
  },
@@ -75,9 +79,11 @@
    "shots": 8,
    "kinds": 6,
    "takeovers": 0,
+   "interrupts": 4,
    "share": 0,
    "longestStill": 4.695,
    "punches": 1,
+   "sfx": 6,
    "faceShare": 1
   }
  },
@@ -99,9 +105,11 @@
    "shots": 5,
    "kinds": 3,
    "takeovers": 2,
+   "interrupts": 3,
    "share": 0.199,
    "longestStill": 4.335,
    "punches": 1,
+   "sfx": 5,
    "faceShare": 0.801
   }
  },
@@ -112,21 +120,23 @@
   "shots": [
    "7.985-10.51 kinetic takeover",
    "14.25-16.08 icon panel",
+   "21.895-22.765 kinetic over keyword-caption",
    "28.175-29.895 ctaCard over cta-button"
   ],
   "punches": [
    "3.39 ceiling",
    "19.12 question",
-   "22.36 ceiling",
    "25.775 emotion"
   ],
   "stats": {
-   "shots": 3,
+   "shots": 4,
    "kinds": 3,
    "takeovers": 1,
+   "interrupts": 2,
    "share": 0.084,
    "longestStill": 4.595,
-   "punches": 4,
+   "punches": 3,
+   "sfx": 5,
    "faceShare": 0.916
   }
  },
@@ -153,9 +163,11 @@
    "shots": 7,
    "kinds": 4,
    "takeovers": 1,
+   "interrupts": 4,
    "share": 0.101,
    "longestStill": 4.02,
    "punches": 4,
+   "sfx": 5,
    "faceShare": 0.899
   }
  },
@@ -177,9 +189,11 @@
    "shots": 0,
    "kinds": 0,
    "takeovers": 0,
+   "interrupts": 0,
    "share": 0,
    "longestStill": 4.265,
    "punches": 7,
+   "sfx": 4,
    "faceShare": 1
   }
  },
@@ -201,9 +215,11 @@
    "shots": 3,
    "kinds": 2,
    "takeovers": 1,
+   "interrupts": 2,
    "share": 0.089,
    "longestStill": 5.35,
    "punches": 3,
+   "sfx": 2,
    "faceShare": 0.911
   }
  },
@@ -225,9 +241,11 @@
    "shots": 3,
    "kinds": 3,
    "takeovers": 1,
+   "interrupts": 2,
    "share": 0.092,
    "longestStill": 4.605,
    "punches": 3,
+   "sfx": 2,
    "faceShare": 0.908
   }
  }

@@ -170,6 +170,16 @@ function ClipRow({ c, pv, n, playing, onPlay, onKeep, onRemove, muted, sel, onSe
 // a take with no words (or almost none) is a mic problem, not an edit: say so here and in the recorder
 const QUIET_WORDS = 3;
 export const QUIET_TAKE = 'We couldn\'t hear you in this take. Check your mic is on and picked, then record again.';
+// Energy: how lively the edit is. The next draft sets the pause trim, the music and the sound effects to match, on
+// anything you have not set yourself (kit/studio/brain-defaults.mjs).
+const ENERGIES = [['auto', 'Auto', 'Not set: the draft keeps its usual pace.'], ['calm', 'Calm', 'Longer shots, quiet music, your pauses stay.'], ['standard', 'Standard', 'A change every few seconds, music under your voice.'], ['punchy', 'Punchy', 'Fast changes, louder music, almost no quiet.']];
+function Energy({ s, apply }) {
+  const v = (s.pace && s.pace.energy) || 'auto';
+  return <div className="pacing" id="energy" data-energy={v}><span className="lbl" id="energy-l">Energy</span>
+    <SegmentedControl label="Energy" value={v} size="md" onChange={x => api('/api/state', { pace: { energy: x === 'auto' ? null : x } }).then(apply).catch(() => {})}>
+      {ENERGIES.map(([id, label]) => <SegmentedControlItem key={id} value={id} label={label} />)}</SegmentedControl>
+    <span className="fine" id="energy-says">{ENERGIES.find(x => x[0] === v)[2]} It sets the pace, music and sounds of your next draft where you have not chosen.</span></div>;
+}
 export function Cut({ V, s, apply, go }) {
   const cut = V.cut || { candidates: [] }, t = V.task;
   const src = cut.source, tx = src ? (s.tx || {})[src] || cut.tx : null;
@@ -233,6 +243,7 @@ export function Cut({ V, s, apply, go }) {
               <SegmentedControl label="Pacing" value={cut.pacing || 'natural'} size="md" onChange={v => { stitch.stop(); api('/api/state', { pace: { tighten: v === 'natural' ? 'off' : v === 'tight' ? 0.45 : 0.25 } }).then(apply).catch(() => {}); }}>
                 {(cut.pacings || []).map(x => <SegmentedControlItem key={x.id} value={x.id} label={x.label} />)}</SegmentedControl>
               <span className="fine" id="pacing-says">{pace ? pace.says : ''} We only trim quiet between words, never a word.</span></div>
+            <Energy s={s} apply={apply} />
           </div>
           {scored && <p className="fine" id="cut-scored">{scored}</p>}
           {cut.note && <p className="fine" id="cut-note">{cut.note}</p>}

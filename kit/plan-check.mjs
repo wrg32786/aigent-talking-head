@@ -15,13 +15,17 @@
 //   repo       repo mode on means repo shots in the cut; off means none
 //   repo-rule  repo mode: the repo stays in its card, never full screen and never README or page text
 //   cta        when the plan keeps a call to action, the words have one to show it on
+//   brain-*    a draft the B-roll brain planned (build/plan.json "brain"): your words untouched, enough B-roll,
+//              something changing on screen often enough, the B-roll share, full-screen moments, your face where it
+//              matters, no text that repeats the line, licenses. They need no builder plan and no render, and run by
+//              themselves at the end of a draft (autoRun)
 //   face, text, contrast   from the render's own checks
 // --fix: each failed row that has a fix (filters, transitions, key words, repo shots left from an older plan) is
 // applied to cut.json and captions.js, then checked again, up to --rounds (3). The video changes on the next render
 // (Studio: Render again); the report says which fixes wait for it.
 // Writes build/plan-check.json { round, rounds, checks: [{ id, selection, ok, measured, time, frame, note, fix }],
 // points, fixed, needsRender, looked, at }. --video pulls a small still per checked moment into build/plan-check/.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { join, dirname, resolve } from 'path';
@@ -31,7 +35,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const RB = await import('./repo-broll.mjs');
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SEC = require('./sections.cjs'), SP = require('./spoken.cjs');
+const SEC = require('./sections.cjs'), SP = require('./spoken.cjs'), BRAIN = require('./brain.cjs');
 const r2 = x => +(+x).toFixed(2);
 export const JOB_RE = /^[a-z0-9][a-z0-9-]{0,48}$/; // as Studio names jobs (kit/studio/core.mjs)
 const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -42,6 +46,24 @@ const SECTION_WORDS = { hook: 'the hook', cta: 'the call to action', 'hook-cta':
 export function load(build) {
   const plan = readJson(join(build, 'video-plan.json')), cut = readJson(join(build, 'cut.json')), caps = readCaptions(join(build, 'captions.js'));
   return { plan, cut, caps };
+}
+// the B-roll brain's plan for this draft (kit/reel.cjs writes it into build/plan.json), its slots beside it; or null
+export const brainOf = build => { const p = readJson(join(build, 'plan.json')); return p && p.brain ? { ...p.brain, slots: p.broll || [] } : null; };
+const BRAIN_ROWS = {
+  'brain-words': ['Your words are untouched', 'Every cut the B-roll plan added is picture only, and none sits inside a word.'],
+  'brain-count': ['Enough B-roll', 'The video has B-roll of more than one kind.'],
+  'brain-ceiling': ['Something changes on screen often enough', 'No long stretch where nothing changes.'],
+  'brain-share': ['B-roll share', 'B-roll covers your face no more than this kind of video wants.'],
+  'brain-takeovers': ['Full-screen moments', 'Full-screen moments are few and well apart.'],
+  'brain-face': ['Your face shows where it matters', 'Your face shows at the start, at the end of the hook and on the call to action.'],
+  'brain-echo': ['Text on screen does not repeat the line', 'Key words are a few words, and every quote names who said it.'],
+  'brain-license': ['Every found asset has a license we can use', 'No asset without a license we can use.'],
+};
+// the brain's hard rules as plan check rows (kit/brain.cjs check). The repo rule has its own row below.
+function brainRows(build, cut, caps, words) {
+  const p = brainOf(build); if (!p) return [];
+  const up = t => t.charAt(0).toUpperCase() + t.slice(1) + '.';
+  return BRAIN.check(p, cut, (caps && caps.flips) || null, { words }).filter(r => BRAIN_ROWS[r.id]).map(r => ({ id: r.id, selection: BRAIN_ROWS[r.id][0], ok: r.ok, measured: true, time: null, note: r.ok ? BRAIN_ROWS[r.id][1] : up(r.detail), fix: null }));
 }
 // the reel's words and the hook and CTA bounds; segments are tagged in place
 // (no word times, as in an edited job whose clips moved: the tags it had stay, as reel.cjs does, and known is false
@@ -84,8 +106,10 @@ export function checkpoints(cut, caps, build) {
 // the measured checks; each row: { id, selection, ok, measured: true, time, note, fix (a fix we can apply, or null) }
 export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   const rows = [], row = (id, selection, ok, note, extra = {}) => rows.push({ id, selection, ok, measured: true, time: null, note, fix: null, ...extra });
-  if (!plan || !cut) return rows;
-  const { tt, b, known } = sections(cut, build), segs = cut.segs || [], takeOf = takeOfFor(build);
+  if (!cut) return rows;
+  const sec = sections(cut, build), brain = brainRows(build, cut, caps, sec.words);
+  if (!plan) return brain; // no builder plan: the brain's rows stand alone
+  const { tt, b, known } = sec, segs = cut.segs || [], takeOf = takeOfFor(build);
   // a fix is only offered when Studio's own setting agrees with the plan: the next render passes that setting, so a fix
   // it disagrees with would be undone (state is the session's finishWhen, transitionsWhen and keyWords, when known)
   const agrees = (k, v) => !state || state[k] === undefined || state[k] === v;
@@ -151,7 +175,9 @@ export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   // repo mode
   const c = plan.content || {}, rep = (cut.inserts || []).filter(x => x.repo);
   if (c.repoFeature) row('repo', 'Repo feature', rep.length > 0, !(c.repos || []).length ? 'Add a repo link on Start, under "A GitHub repo".' : rep.length ? `${rep.length} repo card shots.` : 'No repo shots yet: check the links, or try again online.', { time: rep.length ? r2(+rep[0].at + 0.3) : null });
-  if (c.repoFeature && (cut.inserts || []).length) { const br = RB.repoRuleBreaks(cut.inserts); row('repo-rule', 'Repo shots stay in their card', !br.length, br.length ? `At ${(+br[0].at).toFixed(1)} s: ${br[0].why}. Make the draft again so the repo stays in its card.` : 'No full screen b-roll and no README or page text.', { time: br.length ? r2(+br[0].at + 0.3) : null }); }
+  // also against the rule in repo mode: a full-screen card, a takeover, or a card that is only text
+  const loud = [...(cut.inserts || []).filter(x => x && !x.repo && (x.takeover || BRAIN.TEXT_ONLY.has(x.type))).map(x => ({ at: x.at, why: x.takeover ? 'a full-screen takeover' : 'a card that is only text' })), ...((caps && caps.flips) || []).filter(x => x.mode === 8).map(x => ({ at: x.start, why: 'a full-screen card' }))];
+  if (c.repoFeature && ((cut.inserts || []).length || loud.length)) { const br = [...RB.repoRuleBreaks(cut.inserts), ...loud]; row('repo-rule', 'Repo shots stay in their card', !br.length, br.length ? `At ${(+br[0].at).toFixed(1)} s: ${br[0].why}. Make the draft again so the repo stays in its card.` : 'No full screen b-roll and no README or page text.', { time: br.length ? r2(+br[0].at + 0.3) : null }); }
   else if (rep.length) row('repo', 'Repo feature: off', false, 'Repo shots from an earlier plan are still in the cut.', { time: r2(+rep[0].at + 0.3), fix: { kind: 'repo-off' } });
   // a call to action to show the CTA card on
   if (plan.graphics && plan.graphics.cta !== false && (known || b.ctaStart != null)) row('cta', 'Call to action', b.ctaStart != null, b.ctaStart != null ? `Starts at ${b.ctaStart.toFixed(1)} s.` : 'We did not hear a call to action (like "follow for more"), so there is nowhere to show one. Say one at the end, or turn the call to action off on Extras.', { time: b.ctaStart != null ? r2(b.ctaStart + 0.4) : null });
@@ -170,7 +196,7 @@ export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   if (tc) { const cl = (tc.clashes || [])[0]; row('text', 'Words not on words', !(tc.clashFrames > 0 || (tc.clashes || []).length), cl ? `Two pieces of text overlap${cl.t != null ? ` at ${(+cl.t).toFixed(1)} s` : ''}.` : 'No text sits on other text.', { time: cl && cl.t != null ? +cl.t : null }); }
   // legibility.py writes spans as [start, end, ratio]
   if (lg) { const sp = (lg.spans || [])[0], at = Array.isArray(sp) ? +sp[0] : sp && sp.start != null ? +sp.start : null; row('contrast', 'Easy to read', !(lg.under > 0), lg.under > 0 ? `Some words are hard to read${at != null ? ` at ${at.toFixed(1)} s` : ''}.` : 'Every caption is easy to read.', { time: at }); }
-  return rows.map(r => ({ ...r, time: r.time == null ? null : r2(r.time) }));
+  return [...rows, ...brain].map(r => ({ ...r, time: r.time == null ? null : r2(r.time) }));
 }
 
 // apply the fixes we know to cut.json and captions.js; returns the lines that say what changed
@@ -239,12 +265,13 @@ export function stills(video, points, dir) {
 // the plan a report was made for, so the page can say when the plan changed after it (check again)
 export const planSig = plan => plan ? createHash('sha1').update(JSON.stringify(plan)).digest('hex').slice(0, 16) : null;
 // the whole run: check, fix, check again (up to rounds), and the report
-export function run(build, { fix = false, rounds = 3, video = null, state = null } = {}) {
+// auto: the run at the end of a draft, with no stills (they are pulled when you check by hand)
+export function run(build, { fix = false, rounds = 3, video = null, state = null, auto = false } = {}) {
   const st = load(build); if (!st.cut) throw new Error('make a draft first: no build/cut.json');
-  if (!st.plan) throw new Error('no plan for this video: build it in Studio (Build my own) first');
+  if (!st.plan && !brainOf(build)) throw new Error('no plan for this video: build it in Studio (Build my own) first');
   const mt = n => { try { return statSync(join(build, n)).mtimeMs; } catch { return 0; } };
   const prev = readJson(join(build, 'plan-check.json'));
-  if (!video) { try { const d = dirname(build); video = readdirSync(d).filter(f => /^reel-v\d+\.mp4$/.test(f)).map(f => join(d, f)).sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs)[0] || null; } catch {} }
+  if (!video && !auto) { try { const d = dirname(build); video = readdirSync(d).filter(f => /^reel-v\d+\.mp4$/.test(f)).map(f => join(d, f)).sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs)[0] || null; } catch {} }
   st.build = build; st.state = state; st.since = Math.max(mt('captions.js') - 2000, prev && prev.fixedAt ? Date.parse(prev.fixedAt) : 0); const hist = [], fixed = [];
   let rows = check(st), round = 1; hist.push({ round, failed: rows.filter(r => r.ok === false).map(r => r.id) });
   // rounds counts checks, so at least one fix pass even with rounds 1 (check, fix, check again)
@@ -271,6 +298,12 @@ export function run(build, { fix = false, rounds = 3, video = null, state = null
   writeFileSync(join(build, 'scene-plan.json'), JSON.stringify(scenePlan(st), null, 1) + '\n');
   return rep;
 }
+// the end of a draft: a draft the brain planned is checked by itself. Null when it did not plan this one, and a
+// report with brain rows from an earlier draft goes, so the panel never shows them for this one.
+export const autoRun = build => {
+  try { if (brainOf(build)) return run(build, { auto: true }); const f = join(build, 'plan-check.json'); if (((readJson(f) || {}).checks || []).some(r => /^brain-/.test(r.id))) rmSync(f); } catch {}
+  return null;
+};
 // an agent's looked-at checks: [{ id, selection, ok, note, time }], kept beside the measured ones
 export function report(build, looked) {
   const f = join(build, 'plan-check.json'), rep = readJson(f) || { round: 0, rounds: [], checks: [], points: [], fixed: [], looked: [] };

@@ -2,16 +2,18 @@
   "version": 1,
   "note": "Numbers for the B-roll brain (kit/brain.cjs). Starting points from vendor rules of thumb, tuned on our own retests. A weights cell lists shot types with their weight and default layout: (o) over, (p) panel, (s) split, (i) pip, (c) cutaway, (t) takeover.",
   "decisions": {
-    "note": "Open choices, each read in one place. drawnFirst: kit/brain.cjs plan(); off only changes a line whose weights row offers a Vault clip (today: vlog). The others are read by later parts (free-library search, the default Look, the ship bench).",
+    "note": "Open choices, each read in one place. drawnFirst: kit/brain.cjs plan(); off only changes a line whose weights row offers a Vault clip (today: vlog). The others are read by later parts (free-library search, the default Look, the ship bench). bar: the ship bench is measured both with nothing connected and with an AI agent connected.",
     "drawnFirst": true,
     "selfSearch": true,
     "cinematicNewOnly": true,
-    "offlineBar": true
+    "bar": "both"
   },
+  "energyNote": "Per energy, beside the planner rows: interrupts30 (layout changes per 30 s), sfx30 (sound effects per 30 s), musicDb (music this many dB under the voice), and what Studio sets before a draft when you have not chosen (kit/studio/brain-defaults.mjs): tighten, musicEnergy, sfxCap.",
+  "licenses": ["pd", "pdm", "cc0", "cc-by", "nasa", "pixabay", "pexels"],
   "energy": {
-    "calm": { "faceOpen": 2.0, "ceiling": 8, "cap": 8, "faceAway": 8, "share": [0.1, 0.2], "takeLen": [3, 5], "takeovers30": [0, 1], "punchEvery": [10, 15], "punchScale": 1.06, "dur": 1.3, "takeIn": "fade" },
-    "standard": { "faceOpen": 1.2, "ceiling": 5, "cap": 6, "faceAway": 6, "share": [0.2, 0.4], "takeLen": [2, 4], "takeovers30": [1, 3], "punchEvery": [5, 8], "punchScale": 1.12, "dur": 1, "takeIn": "zoom" },
-    "punchy": { "faceOpen": 1.0, "ceiling": 3, "cap": 4, "faceAway": 4, "share": [0.4, 0.6], "takeLen": [1, 2], "takeovers30": [3, 5], "punchEvery": [2, 4], "punchScale": 1.18, "dur": 0.65, "takeIn": "flash" }
+    "calm": { "faceOpen": 2.0, "ceiling": 8, "cap": 8, "faceAway": 8, "share": [0.1, 0.2], "takeLen": [3, 5], "takeovers30": [0, 1], "punchEvery": [10, 15], "punchScale": 1.06, "dur": 1.3, "takeIn": "fade", "interrupts30": [1, 1], "sfx30": [0, 2], "musicDb": 20, "tighten": "off", "musicEnergy": "low", "sfxCap": "on" },
+    "standard": { "faceOpen": 1.2, "ceiling": 5, "cap": 6, "faceAway": 6, "share": [0.2, 0.4], "takeLen": [2, 4], "takeovers30": [1, 3], "punchEvery": [5, 8], "punchScale": 1.12, "dur": 1, "takeIn": "zoom", "interrupts30": [2, 3], "sfx30": [3, 5], "musicDb": 18, "tighten": 0.45, "musicEnergy": "auto", "sfxCap": "on" },
+    "punchy": { "faceOpen": 1.0, "ceiling": 3, "cap": 4, "faceAway": 4, "share": [0.4, 0.6], "takeLen": [1, 2], "takeovers30": [3, 5], "punchEvery": [2, 4], "punchScale": 1.18, "dur": 0.65, "takeIn": "flash", "interrupts30": [4, 6], "sfx30": [6, 10], "musicDb": 14, "tighten": 0.25, "musicEnergy": "high", "sfxCap": "off" }
   },
   "types": {
     "educational": { "energy": "standard", "share": [0.25, 0.4], "ceiling": 5, "takeovers30": [1, 2] },

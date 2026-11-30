@@ -293,6 +293,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { if (!['on', 'off'].includes(p.sound[k])) errs.push(`sound.${k}: on or off`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
   if (p.pace) {
     if (p.pace.tighten !== undefined) { const t = p.pace.tighten; if (t !== null && t !== 'off' && !(+t >= 0.1 && +t <= 2)) errs.push('pace.tighten: null (preset decides), off, or 0.1 to 2 seconds'); else { s.pace.tighten = t === null ? null : t === 'off' ? 'off' : +t; log.push(`tighten ${s.pace.tighten ?? 'preset'}`); } }
+    if (p.pace.energy !== undefined) { if (![null, 'calm', 'standard', 'punchy'].includes(p.pace.energy)) errs.push('pace.energy: calm, standard, punchy, or null (the kind of video decides)'); else { if (p.pace.energy) s.pace.energy = p.pace.energy; else delete s.pace.energy; log.push(`energy ${p.pace.energy || 'by the kind of video'}`); } }
     if (p.pace.punch !== undefined) { if (!['on', 'off'].includes(p.pace.punch)) errs.push('pace.punch: on or off'); else { s.pace.punch = p.pace.punch; log.push(`punch ${p.pace.punch}`); } }
     // how big the reference's camera moves are drawn (kit/shotplan.cjs MOTION); null: Medium
     if (p.pace.motion !== undefined) { if (![null, ...MOTIONS].includes(p.pace.motion)) errs.push('pace.motion: subtle, medium or strong'); else { if (p.pace.motion) s.pace.motion = p.pace.motion; else delete s.pace.motion; log.push(`camera moves ${p.pace.motion || MOTION_DEFAULT}`); } }
@@ -458,6 +459,7 @@ export function compose(s, { refPack = null } = {}) {
   // the B-roll brain (kit/brain.cjs), behind a flag for now and never in repo mode, which plans its own B-roll
   const rc = (s.videoPlan && s.videoPlan.content) || {};
   if (process.env.STUDIO_BRAIN === '1' && !(rc.repoFeature && (rc.repos || []).length)) args.push('--brain');
+  if (s.pace.energy) args.push('--energy', s.pace.energy); // read by the brain; without it, it only marks the draft as changed
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number') args.push('--tighten', String(s.pace.tighten));
   else if (on('tighten')) args.push('--tighten', '0.3');
@@ -759,6 +761,7 @@ export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false
     s.music = clone(d.music);
     s.sound = clone(d.sound);
     s.pace = clone(d.pace);
+    delete s.brainSet; // what the energy filled went with them (kit/studio/brain-defaults.mjs)
     s.export = d.export;
     s.sizes = [];
     delete s.brands;

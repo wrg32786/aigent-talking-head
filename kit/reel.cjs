@@ -497,6 +497,8 @@ if (!flag('rebuild')) {
   if ((preset && preset.sfxMap) || flag('sfx-map')) cut.sfxMap = true;
   if (flag('no-sfx-map')) cut.sfxMap = false;
   if (preset && preset.sfxCap !== undefined) cut.sfxCap = preset.sfxCap;
+  // the brain's energy sets the music under the voice and how many sounds fit (kit/brain.json energy); a preset's own sound cap wins
+  if (BRAINPLAN) { if (cut.bed) cut.bedVol = BRAINPLAN.pace.bedVol; if (cut.sfxCap === undefined) cut.sfxCap = BRAINPLAN.pace.sfxCap; }
   if (flag('no-sfx-cap')) cut.sfxCap = false;
   if (flag('no-beat-sync')) cut.beatSync = false;
   else if (flag('beat-sync') || bed) cut.beatSync = true;

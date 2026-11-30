@@ -156,7 +156,7 @@ await t('check: each row fails on a crafted bad plan', () => {
   const ids = (p, cut, ctx) => red(p, f, cut, ctx);
   { const p = copy(); p.overs[0].start = mid; assert.deepStrictEqual(ids(p), ['brain-words'], 'an edge inside a word'); }
   { const p = copy(); p.punches.push({ at: mid, scale: 1.12 }); assert.ok(ids(p).includes('brain-words'), 'a punch-in inside a word'); }
-  { const p = copy(); p.overs = p.overs.slice(0, 1); p.slots = []; assert.deepStrictEqual(ids(p), ['brain-count']); }
+  { const p = copy(); p.overs = p.overs.slice(0, 1); p.slots = []; assert.deepStrictEqual(ids(p), ['brain-count', 'brain-ceiling'], 'too few shots, so long still stretches too'); }
   { const p = copy(), o = p.overs.find(x => x.layout === 'over'); Object.assign(o, { layout: 'takeover', takeover: true, start: p.slots[0].end + 1, end: p.slots[0].end + 2 }); assert.ok(ids(p).includes('brain-takeovers'), 'two takeovers under 4 s apart'); }
   { const p = copy(); Object.assign(p.overs[0], { layout: 'takeover', takeover: true, start: 0.4, end: 1.6 }); assert.ok(ids(p).includes('brain-face'), 'covered in the first seconds'); }
   { const p = copy(); Object.assign(p.overs[0], { layout: 'takeover', takeover: true, start: p.bounds.hookEnd - 1.4, end: p.bounds.hookEnd - 0.2 }); assert.ok(ids(p).includes('brain-face'), 'covered at the end of the hook'); }
@@ -247,7 +247,7 @@ await t('filler words name no icon or emoji; a list slot is no longer than its 8
 });
 
 await t('the open choice drawnFirst (kit/brain.json decisions): on, a list line gets the drawn list; off, a Vault match goes first', () => {
-  assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, offlineBar: true });
+  assert.deepStrictEqual(Object.fromEntries(['drawnFirst', 'selfSearch', 'cinematicNewOnly', 'bar', 'offlineBar'].map(k => [k, require('../kit/brain.json').decisions[k]])), { drawnFirst: true, selfSearch: true, cinematicNewOnly: true, bar: 'both', offlineBar: undefined });
   const words = say('Today I am showing you my whole morning routine here. So I got up early and it was cold. First, coffee at the beach. Second, a long walk. Third, breakfast with friends. And that was the whole morning for me.'), len = words[words.length - 1].end + 0.3;
   const vault = [{ id: 'v1', name: 'beach coffee.mp4', tags: ['coffee', 'beach'], kind: 'video', rights: 'mine' }];
   const first = on => { const p = B.plan({ job: 'df', words, len, bounds: SEC.bounds(words, len), type: 'vlog', vault, drawnFirst: on }), bt = p.beats.find(b => /^First/.test(b.text)); return shotsOf(p).filter(s => s.beat === bt.n).map(s => s.type).join(); };

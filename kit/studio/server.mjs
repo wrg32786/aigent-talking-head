@@ -34,6 +34,7 @@ import { mount as mountBroll } from './broll-api.mjs';
 import * as PIECES from './pieces.mjs';
 import * as TOPICS from './topics.mjs';
 import * as PACING from './pacing.mjs';
+import * as BD from './brain-defaults.mjs';
 import { pointLine } from './point.mjs';
 import * as WIZ from './wizards.mjs';
 import * as STG from './stages.mjs';
@@ -513,7 +514,7 @@ const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {
 // note: why the draft uses the whole take after all, one plain line for Review
 function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
 function beginDraft(s = C.load(), d = draftSteps(s), auto = false) {
-  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
+  startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); BD.checkDraft(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
   return d;
 }
 const wordsOf = rel => { const t = MEDIA.transcript(rel); return t ? t.words : null; };
@@ -1460,6 +1461,7 @@ async function api(req, res, u) {
     // it is (nothing is applied again, so classic picks keep who made them), and the draft writes it beside the cut
     const b = await readBody(req).catch(() => ({}));
     if (b && b.plan === true) update(x => { if (!x.videoPlan) x.videoPlan = { ...VP.normalize(planOf(x, C.catalog())), guessed: true }; });
+    update(BD.brainDefaults); // the energy's pace, music and sound, on fields you have not set (kit/studio/brain-defaults.mjs)
     const s = C.load();
     const d = draftSteps(s); // footage first, then a missing repo link, so an empty job says that before a missing tool
     const miss = needFor('draft'); if (miss) return json(res, 400, miss);
