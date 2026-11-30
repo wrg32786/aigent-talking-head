@@ -35,6 +35,8 @@ export async function studioSearch(shot, ctx) {
     for (const r of rs) {
       // 2 query words in the title or tags, and one of them in the title: tags alone place off-topic pictures
       if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r)) continue;
+      // a find already on another shot of this video is not shown twice
+      const have = ctx.deps && ctx.deps.findByExt ? ctx.deps.findByExt(prov, String(r.extId)) : null; if (have && ctx.used && ctx.used.has(have.id)) continue;
       const v = await (ctx.verify || FL.verify)(r, ctx.deps); if (!v.ok) continue;
       // a download that fails is one find lost, not the search
       try { return { item: await (ctx.fetchAsset || FL.fetchAsset)(v.result, { by: 'studio', query: q }, ctx.deps), result: v.result, provider: prov }; }

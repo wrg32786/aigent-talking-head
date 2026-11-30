@@ -46,6 +46,13 @@ await ok('a download that fails is one find lost: the next result is tried', asy
   assert.strictEqual(r.stage, 'search'); assert.strictEqual(r.item.id, 'found-a2');
 });
 
+await ok('a find already placed on another shot of this video is skipped: the next result is taken', async () => {
+  const two = [hit, { ...hit, extId: 'a2' }], deps = { keyOf: () => null, findByExt: (p, id) => (id === 'a1' ? { id: 'found-a1' } : null) };
+  const r = await FILL.resolve(shot(), ctx({ search: async () => two, deps, used: new Set(['found-a1']) }));
+  assert.strictEqual(r.item.id, 'found-a2');
+  const free = await FILL.resolve(shot(), ctx({ search: async () => two, deps, used: new Set() })); assert.strictEqual(free.item.id, 'found-a1');
+});
+
 await ok('offline: stage 2 is skipped with no wait and the built-in is placed', async () => {
   let searched = 0; const t0 = Date.now();
   const r = await FILL.resolve(shot(), ctx({ online: false, search: async () => { searched++; return []; } }));
