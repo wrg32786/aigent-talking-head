@@ -22,14 +22,14 @@
   --btn-primary-bg: rgba(92, 249, 226, 0.14);
   --btn-primary-fg: #5cf9e2;
   --btn-primary-border: 1px solid rgba(92, 249, 226, 0.5);
-  --btn-primary-shadow: 0 0 16px rgba(92, 249, 226, 0.14);
+  --btn-primary-shadow: none;
   --btn-secondary-bg: rgba(241, 232, 220, 0.06);
   --btn-secondary-fg: #f1e8dc;
   --btn-secondary-border: 1px solid rgba(241, 232, 220, 0.16);
-  --btn-render-bg: linear-gradient(180deg, #7dffe9, #5cf9e2 55%, #3ad7c2);
+  --btn-render-bg: #f1e8dc;
   --btn-render-fg: #0b0907;
-  --btn-render-shadow: 0 0 0 1px rgba(92, 249, 226, 0.35), 0 0 28px rgba(92, 249, 226, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  --btn-render-shadow-sm: 0 0 0 1px rgba(92, 249, 226, 0.3), 0 0 12px rgba(92, 249, 226, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --btn-render-shadow: none;
+  --btn-render-shadow-sm: none;
 
   --tog-off: rgba(241, 232, 220, 0.16);
   --tog-on: #5cf9e2;
@@ -41,7 +41,7 @@
   --seg-border: 1px solid rgba(241, 232, 220, 0.10);
   --seg-on-bg: rgba(92, 249, 226, 0.16);
   --seg-on-fg: #5cf9e2;
-  --seg-on-shadow: inset 0 0 0 1px rgba(92, 249, 226, 0.35), 0 0 12px rgba(92, 249, 226, 0.12);
+  --seg-on-shadow: inset 0 0 0 1px rgba(92, 249, 226, 0.45);
 
   --sld-fill: #5cf9e2;
   --sld-rest: rgba(241, 232, 220, 0.16);
@@ -84,14 +84,14 @@
   --btn-primary-bg: rgba(11, 129, 104, 0.10);
   --btn-primary-fg: #086553;
   --btn-primary-border: 1px solid rgba(11, 129, 104, 0.45);
-  --btn-primary-shadow: 0 0 14px rgba(11, 129, 104, 0.10);
+  --btn-primary-shadow: none;
   --btn-secondary-bg: rgba(23, 19, 15, 0.04);
   --btn-secondary-fg: #17130f;
   --btn-secondary-border: 1px solid rgba(23, 19, 15, 0.16);
-  --btn-render-bg: linear-gradient(180deg, #0b8168, #0a7560 55%, #086553);
+  --btn-render-bg: #0b8168;
   --btn-render-fg: #ffffff;
-  --btn-render-shadow: 0 0 0 1px rgba(11, 129, 104, 0.35), 0 6px 22px rgba(11, 129, 104, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  --btn-render-shadow-sm: 0 0 0 1px rgba(11, 129, 104, 0.3), 0 3px 10px rgba(11, 129, 104, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --btn-render-shadow: none;
+  --btn-render-shadow-sm: none;
   --tog-off: rgba(23, 19, 15, 0.14);
   --tog-on: #0b8168;
   --tog-on-shadow: 0 0 12px rgba(11, 129, 104, 0.35);
@@ -101,7 +101,7 @@
   --seg-border: 1px solid rgba(23, 19, 15, 0.10);
   --seg-on-bg: rgba(11, 129, 104, 0.12);
   --seg-on-fg: #086553;
-  --seg-on-shadow: inset 0 0 0 1px rgba(11, 129, 104, 0.35), 0 0 10px rgba(11, 129, 104, 0.08);
+  --seg-on-shadow: inset 0 0 0 1px rgba(11, 129, 104, 0.45);
   --sld-fill: #0b8168;
   --sld-rest: rgba(23, 19, 15, 0.14);
   --sld-thumb-bg: #ffffff;
@@ -134,7 +134,7 @@
    Where the teal is small text on cream it uses the brand's accent-hi (#086553) so it clears 4.5:1. */
 @font-face { font-family: "Sofia Sans Extra Condensed"; src: url("/files/kit/fonts/SofiaSansExtraCondensed-VF.ttf") format("truetype"); font-weight: 1 1000; font-display: swap; }
 :root {
-  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
   --font-sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ease-carve: cubic-bezier(0.2, 0.7, 0.1, 1); --ease-brand-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-short: 220ms;
   --radius-pill: 999px; --radius-inner: 10px; --radius-draft: 14px; --radius-well: 28px;

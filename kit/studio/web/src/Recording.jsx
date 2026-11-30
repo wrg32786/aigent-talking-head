@@ -40,7 +40,8 @@ export function Recording({ V, s, apply, go, hidden, onLive, toNew }) {
   const [readId, setReadId] = useState(null);
   const open = v => { localStorage.setItem('studio.rec.open', v ? '1' : '0'); setRec(v); };
   return <section className="step" id="s-recording" aria-labelledby="h-recording" hidden={hidden}>
-    <header className="sh"><h2 id="h-recording">Recording</h2><p className="sub">Film yourself with this computer's camera and mic. Use any take in a video, now or later.</p></header>
+    <header className="sh"><h2 id="h-recording">Recording</h2><p className="sub">Film yourself with this computer's camera and mic. Use any take in a video, now or later.</p>
+      {toNew && <p className="sh-back"><button type="button" className="linkish" id="recording-back" onClick={toNew}>Back to Start</button></p>}</header>
     {rec ? <Recorder V={V} s={s} apply={apply} go={go} onClose={() => open(false)} onLive={onLive} visible={!hidden} scriptId={readId} />
       : <div className="sources"><button type="button" className="drop big recsrc" id="record-now" onClick={() => open(true)}>
         <Icon n="camera" className="di" /><strong>Record now</strong><span>Camera and mic on this computer</span>

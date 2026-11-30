@@ -72,6 +72,7 @@ function About({ s, apply }) {
       {card('about-talk', false, 'film', 'Me talking', 'A regular video, just you')}
       {card('about-repo', true, 'link', 'A GitHub repo', 'We show the repo in a card above you while you talk')}
     </div>
+    {on && <p className="fine" id="about-repo-need-footage">You still need your own footage above. The repo is shown with you, not instead of you.</p>}
     {on && <RepoLinks repos={c.repos || []} keep={repos => save({ repoFeature: true, repos })} />}
     <PointField s={s} apply={apply} id="point-start" compact />
   </div>;
