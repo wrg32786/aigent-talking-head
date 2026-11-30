@@ -120,7 +120,8 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
   const canRender = !running && !!s.job && !needDraft && (fin.reel || n > 0);
   const what = [fin.reel && 'the reel', fin.clips && n && `${n} clip${n > 1 ? 's' : ''}`, fin.plain && n && 'plain clips'].filter(Boolean);
   // the version number lives in the file name only: Render the first time, Render again after
-  const renderLabel = fin.reel ? ((V.outputs || []).some(o => /reel-v\d+\.mp4$/.test(o)) ? 'Render again' : 'Render') : `Render ${what.join(' and ')}`;
+  // the one decision on the default path (SPEC 9.2): the first render of the reel says what it does
+  const renderLabel = fin.reel ? ((V.outputs || []).some(o => /reel-v\d+\.mp4$/.test(o)) ? 'Render again' : 'Looks good, make my video') : `Render ${what.join(' and ')}`;
   const extra = [fin.clips && n ? `${n} clip${n > 1 ? 's' : ''}` : null, fin.plain && n ? 'plain clips' : null].filter(Boolean);
   // sizes: the 9:16 is always made; the Feed 4:5 and the square are made in the same run when ticked
   const SZ = V.sizes || { list: [], on: [], files: {} }, sizeOn = SZ.on || [];

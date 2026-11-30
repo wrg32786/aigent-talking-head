@@ -12,6 +12,7 @@
     "smoke": "node kit/smoke.mjs",
     "smoke:whisper": "node kit/smoke.mjs --whisper",
     "check": "node kit/check.mjs",
+    "brain-bench": "node kit/brain-bench.mjs",
     "menu": "node kit/menu.mjs",
     "list": "node kit/menu.mjs --list",
     "menu:render": "node kit/render-menu.mjs",

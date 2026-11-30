@@ -652,7 +652,7 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | `headline` | `text` (9 words or fewer, your own words, never a copied headline), `kicker`, `date` | A news-style card |
 | `still` | `file` (a jpg, png or webp on this computer), `move`: `push`, `pull`, `pan-left` or `pan-right` | A slow move on a picture (ffmpeg, no Chrome needed) |
 
-The icons are a subset of Tabler Icons and the emoji are Fluent Emoji, both MIT (see `THIRD_PARTY.md`). With the brain on (`STUDIO_BRAIN=1`), it picks these by what the line says: a list line gets the list card, steps on a screen a mockup, "A versus B" the versus card, a word the kit has an icon for the icon card, and in entertainment a feeling line can get a short emoji burst.
+The icons are a subset of Tabler Icons and the emoji are Fluent Emoji, both MIT (see `THIRD_PARTY.md`). With the brain on (the default since v2.0; `STUDIO_BRAIN=0` or Settings `brain.on: false` turn it off), it picks these by what the line says: a list line gets the list card, steps on a screen a mockup, "A versus B" the versus card, a word the kit has an icon for the icon card, and in entertainment a feeling line can get a short emoji burst.
 
 **Raw uploads are cut first.** A raw upload goes to `inbox/studio/<job>/raw/`, is transcribed, and is cut with the same cutter as your footage (`kit/studio/cut.mjs` lines: every edge in the quiet next to its words, never mid-word, retakes and fragments left out) into pieces of 3 to 12 s. Each piece lands in the library tagged with its words and its kind. A raw clip with no speech is split every 5 s.
 
@@ -967,3 +967,10 @@ Contrast (measured with every step, Settings and the More menu open, in both the
 **Motion and accessible pieces (1.8.0).** [Headless UI](https://github.com/tailwindlabs/headlessui) (MIT) gives the More menu, the hints, the B-roll tabs, the Already cut switch, the Log and Command folds and the Save as pack popover their keyboard and focus behavior; the look is Studio's own CSS (`kit/studio/web/src/polish.css`, no Tailwind). [Open Props](https://github.com/argyleink/open-props) (MIT) supplies the easing curves, shadows and the fade keyframes, so every step, menu and fold moves with the same timing. A few component styles (the theme icon swap, the switch proportions, the spinner, the layered hover shadow and the ring on Next) are adapted from [Uiverse.io](https://uiverse.io) snippets (MIT), each credited by author in [THIRD_PARTY.md](../THIRD_PARTY.md).
 
 Credits: Astryx and React are bundled (both MIT). Headless UI and Open Props are bundled too (both MIT). The token names and component shapes first followed [shadcn/ui](https://github.com/shadcn-ui/ui) (MIT) and the dismissal and focus behavior [vercel-labs/ui](https://github.com/vercel-labs/ui) (Apache-2.0), with no code copied from either. Checked against [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) and [Anti-Slop](https://github.com/miqdadbadjuber/Anti-Slop) (both MIT), used as guidance only. See THIRD_PARTY.md.
+
+## The default path and the brain bench
+
+A new video starts with every default on (SPEC section 9): the B-roll brain plans graphics, B-roll and punch-ins from your words, the Look is Cinematic, and the Picture step says "We picked Cinematic. Change it if you like." The one decision is on Review: **Looks good, make my video**. A session saved before v2.0 keeps what it had, "No Look" included.
+
+`npm run brain-bench` measures the v2.0 bar on the brain's plan for every fixture in `tests/fixtures/brain`, in both modes: offline with nothing connected, and with an AI agent connected (a stub agent that places a free-library find on every shot that wants footage). It writes `jobs/brain-bench/scorecard.md` and exits 1 while a measured row fails. To measure with your real agent, connect it, draft each video in Studio, let it answer "Find free footage", and run `npm run check -- jobs/<job>` for the plan check rows.
+

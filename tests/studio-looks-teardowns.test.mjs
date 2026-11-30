@@ -27,7 +27,8 @@ const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { out +=
 const api = async (p, b) => { const r = await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json(); j.status = r.status; return j; };
 const until = async (fn, ms = 30000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out: ' + out.slice(-600)); await wait(150); } };
 const up = async (q, name) => { const r = await fetch(`${url}/api/upload?${q}&name=${name}`, { method: 'POST', body: Buffer.alloc(2048, 1) }); const j = await r.json(); j.status = r.status; return j; };
-const lookOf = s => JSON.stringify({ pack: s.pack || null, picks: s.picks, music: s.music, sound: s.sound, pace: s.pace, styleLook: s.styleLook || null });
+// pace.punch only: with the brain on (v2.0) a draft sets the pacing (brain-defaults.mjs), which is not your look
+const lookOf = s => JSON.stringify({ pack: s.pack || null, picks: s.picks, music: s.music, sound: s.sound, pace: { punch: (s.pace || {}).punch }, styleLook: s.styleLook || null });
 const made = [];
 
 try {

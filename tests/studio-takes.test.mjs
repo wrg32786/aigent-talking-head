@@ -67,7 +67,7 @@ try {
   await t('New video with Keep my look off: no template, no reference, default picks, and the chat says so', () => {
     const s = board(), d = C.defaultState(); s.styleLook = 'my-look'; C.applyPatch(s, { music: { bed: 'none' } });
     C.switchVideo(s, { name: `takes-new-${P}`, keepLook: false }, { checkBusy: false });
-    assert.strictEqual(s.pack, null); assert.strictEqual(s.styleLook, null); assert.deepStrictEqual(s.picks, {});
+    assert.strictEqual(s.pack, d.pack); assert.strictEqual(s.styleLook, null); assert.deepStrictEqual(s.picks, {});
     assert.deepStrictEqual(s.reference, d.reference); assert.deepStrictEqual(s.music, d.music); assert.strictEqual(s.keepLook, false);
     const said = s.chat.at(-1).text; assert.ok(/with a clean look/.test(said) && !/kept the look/.test(said), said);
     C.switchVideo(s, { name: `takes-new2-${P}` }, { checkBusy: false }); assert.ok(/kept the look/.test(s.chat.at(-1).text));

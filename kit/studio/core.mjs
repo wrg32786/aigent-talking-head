@@ -12,6 +12,7 @@ import * as SLK from './stylelooks.mjs';
 import { cleanPoint } from './point.mjs';
 import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
+import { brainOn } from './settings.mjs';
 
 const require = createRequire(import.meta.url);
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
@@ -132,7 +133,9 @@ export const statePath = () => join(stateDir(), 'state.json');
 export function defaultState() {
   return { format: 'aigent-studio', version: 1, rev: 0, job: null, footage: [], clips: null,
     reference: { file: null, url: null, mode: 'influence', status: 'none', out: null, extracted: null, applied: false, queue: [], active: null },
-    pack: null, picks: {}, music: { bed: 'auto', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: 'on' }, pace: { tighten: null, punch: 'on' },
+    // v2.0: a new video starts on Cinematic; a saved session keeps its own pack, null too (kit/brain.json cinematicNewOnly)
+    // lookAuto: the Look is the one we picked, until you pick one (reference.mjs earlierLook does not count it as yours)
+    pack: 'cinematic', lookAuto: true, picks: {}, music: { bed: 'auto', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: 'on' }, pace: { tighten: null, punch: 'on' },
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
     finish: { from: 'auto', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', fontLock: false, boost: null };
 }
@@ -190,7 +193,7 @@ export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 //   useReferenceLook: true sets the board from the reference alone (kit/studio/reference.mjs useReferenceLook): an
 //   earlier look that was in use is set aside, your picks since the reference go. The same one Undo puts it back.
 const SETTLE_KEYS = ['pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'reference', 'switchFor', 'keyWords', 'titles', 'transitionsWhen', 'finishWhen'];
-const lookSnap = s => JSON.parse(JSON.stringify({ styleLook: s.styleLook || null, pack: s.pack || null, picks: s.picks || {}, music: s.music, sound: s.sound, pace: s.pace,
+const lookSnap = s => JSON.parse(JSON.stringify({ styleLook: s.styleLook || null, pack: s.pack || null, lookAuto: !!s.lookAuto, picks: s.picks || {}, music: s.music, sound: s.sound, pace: s.pace,
   reference: s.reference ? { mode: s.reference.mode, added: s.reference.added, prev: s.reference.prev, auto: s.reference.auto, applied: s.reference.applied, lookFor: s.reference.lookFor || null, prevLook: s.reference.prevLook || null, fontFor: s.reference.fontFor || null, prevFont: s.reference.prevFont || null, copyMode: s.reference.copyMode || null } : null, entranceLock: !!s.entranceLock, fontLock: !!s.fontLock, boost: s.boost ?? null, titles: s.titles || 'auto', keyWords: s.keyWords || 'off', transitionsWhen: s.transitionsWhen || 'every-cut', finishWhen: s.finishWhen || 'none' }));
 export const effectsReady = () => existsSync(join(ROOT, 'effects', '.venv'));
 export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
@@ -198,6 +201,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!p || typeof p !== 'object') return { errs: ['patch must be an object'], log, noop: false };
   // another look, template or reference: the template Start showed as chosen (POST /api/templates/use) is not it any more
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
+  if (p.pack !== undefined) delete s.lookAuto;
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
   const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'sizes', 'boost', 'videoPlan', 'titles'];
@@ -205,6 +209,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
     Object.assign(s, { pack: u.pack, picks: u.picks, music: u.music, sound: u.sound, pace: u.pace }); if (u.reference && s.reference) Object.assign(s.reference, u.reference);
+    if (u.lookAuto) s.lookAuto = true; else delete s.lookAuto;
     if (u.entranceLock !== undefined) s.entranceLock = u.entranceLock;
     if (u.fontLock !== undefined) s.fontLock = u.fontLock;
     if ('boost' in u) s.boost = u.boost;
@@ -218,7 +223,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.useReferenceLook) {
     if (!s.reference || !s.reference.extracted) return { errs, log, noop: true };
     const snap = lookSnap(s); useReferenceLook(s, cat);
-    if (JSON.stringify(lookSnap(s), (k, v) => (k === 'at' ? undefined : v)) === JSON.stringify(snap, (k, v) => (k === 'at' ? undefined : v))) { Object.assign(s.reference, snap.reference); return { errs, log, noop: true }; }
+    if (JSON.stringify(lookSnap(s), (k, v) => (k === 'at' || k === 'lookAuto' ? undefined : v)) === JSON.stringify(snap, (k, v) => (k === 'at' || k === 'lookAuto' ? undefined : v))) { Object.assign(s.reference, snap.reference); return { errs, log, noop: true }; }
     s.lastChange = { text: "Switched to the reference's look.", off: [], undo: snap, at: Date.now() };
     log.push(`the reference's look is in use (${s.reference.mode === 'recreate' ? 'Recreate' : 'Copy the look'})`);
     return { errs, log, off: [], noop: false };
@@ -456,9 +461,8 @@ export function compose(s, { refPack = null } = {}) {
   if (MOTIONS.includes(s.pace.motion)) args.push('--motion', s.pace.motion);
   // the point of the video (kit/studio/point.mjs): the engine leans its big caption word and a look's stickers on it
   if (s.point) args.push('--goal', s.point);
-  // the B-roll brain (kit/brain.cjs), behind a flag for now and never in repo mode, which plans its own B-roll
-  const rc = (s.videoPlan && s.videoPlan.content) || {};
-  if (process.env.STUDIO_BRAIN === '1' && !(rc.repoFeature && (rc.repos || []).length)) args.push('--brain');
+  // the B-roll brain (kit/brain.cjs): on by default (settings.mjs brainOn), never in repo mode, which plans its own B-roll
+  if (brainOn(s)) args.push('--brain');
   if (s.pace.energy) args.push('--energy', s.pace.energy); // read by the brain; without it, it only marks the draft as changed
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number') args.push('--tighten', String(s.pace.tighten));

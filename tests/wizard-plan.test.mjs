@@ -22,7 +22,8 @@ const C = await import('../kit/studio/core.mjs');
 const API = await import('../kit/studio/wizard/api.mjs');
 const cat = C.catalog();
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
-const fresh = () => C.defaultState();
+// no Look on the board: a plan and the classic clicks are compared on the picks they set, not on the Cinematic start (v2.0)
+const fresh = () => ({ ...C.defaultState(), pack: null });
 const apply = (s, p) => { const r = C.applyPatch(s, p, cat); assert.deepStrictEqual(r.errs, [], JSON.stringify(p)); return s; };
 const picksOf = s => JSON.stringify(Object.fromEntries(Object.entries(s.picks).map(([k, v]) => [k, { allow: [...v.allow].sort(), deny: [...v.deny].sort() }]).filter(([, v]) => v.allow.length || v.deny.length).sort()));
 const reel = s => { const c = C.compose(s); return { lock: c.lockString, args: c.args.join(' ') }; };
