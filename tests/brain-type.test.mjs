@@ -116,6 +116,8 @@ try {
       assert.ok(C.compose(s).args.includes('--brain') && C.compose(s).args.includes('--content-type'), 'the next draft follows it');
       const same = drafted(); same.contentType = 'story'; patch(same, { contentType: 'story' }); assert.ok(!same.draftStale);
       const none = fresh(); patch(none, { contentType: 'story' }); assert.ok(!none.draftStale, 'nothing drafted, nothing to mark');
+      const repo = drafted(); repo.videoPlan = PLAN.blank(); Object.assign(repo.videoPlan.content, { repoFeature: true, repos: [{ url: 'https://github.com/a/b' }] });
+      patch(repo, { contentType: 'story' }); assert.ok(!repo.draftStale, 'repo mode: the brain does not run, so the draft stands');
     } finally { delete process.env.STUDIO_BRAIN; }
   });
 
@@ -128,6 +130,13 @@ try {
     // picked on Start before any video: it is this video's, as the point is
     const first = { ...C.defaultState(), contentType: 'vlog' }; C.switchVideo(first, { name: 'kind-first' }, { checkBusy: false });
     assert.deepStrictEqual([first.job, first.contentType], ['kind-first', 'vlog']);
+    // and so is the kind a template's plan carries, in both copies
+    const tpl = { ...C.defaultState(), videoPlan: PLAN.blank() }; tpl.videoPlan.content.type = 'news'; C.switchVideo(tpl, { name: 'kind-tpl' }, { checkBusy: false });
+    assert.deepStrictEqual([tpl.contentType, tpl.videoPlan.content.type], ['news', 'news']);
+    // the page names the kind a current brain draft used, not its own guess from the whole take; your pick still wins
+    assert.strictEqual(typeOf(fresh(), fixtures.promo.words, 'story').id, 'story');
+    assert.strictEqual(typeOf(fresh({ contentType: 'vlog' }), fixtures.promo.words, 'story').id, 'vlog');
+    assert.notStrictEqual(typeOf(fresh(), fixtures.promo.words, 'bogus').id, 'bogus');
   });
 
   console.log(`\nBRAIN TYPE PASS (${n} tests)`);

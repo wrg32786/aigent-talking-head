@@ -8,9 +8,10 @@ export const LABELS = { educational: 'Explainer', entertainment: 'Entertainment'
 export const PICKABLE = Object.keys(LABELS).filter(t => t !== 'repo' && B.TYPES.includes(t));
 // your pick: the chip, else the one a template's plan carries (videoPlan.content.type). Null: we guess.
 export const pickedType = s => [s.contentType, s.videoPlan && s.videoPlan.content && s.videoPlan.content.type].find(t => PICKABLE.includes(t)) || null;
-// what the page shows. by: repo | you | guess
-export function typeOf(s, words = []) {
-  const guess = B.guessType(words || [], s.point || '').type, mine = pickedType(s);
+// what the page shows. by: repo | you | guess. drafted: the kind a current brain draft used (it guesses from the cut's
+// words, not the whole take), so the page names the same kind as the draft
+export function typeOf(s, words = [], drafted = null) {
+  const guess = PICKABLE.includes(drafted) ? drafted : B.guessType(words || [], s.point || '').type, mine = pickedType(s);
   const repo = !!(s.videoPlan && s.videoPlan.content && s.videoPlan.content.repoFeature);
   return { id: repo ? 'repo' : mine || guess, by: repo ? 'repo' : mine ? 'you' : 'guess', guess, list: [...PICKABLE, 'repo'].map(id => ({ id, label: LABELS[id] })) };
 }
