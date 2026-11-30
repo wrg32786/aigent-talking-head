@@ -61,4 +61,7 @@ if (!cut.inserts.length) delete cut.inserts;
 writeFileSync(cutF, JSON.stringify(cut, null, 1));
 const cr = join(job, 'credits.txt');
 if ((add.length || cards.length) && plan.credits) writeFileSync(cr, plan.credits); else rmSync(cr, { force: true });
+// credits.json: the same credits, machine readable (the plan check's brain-license row and the publish kit read it)
+const crj = join(job, 'credits.json');
+if ((add.length || cards.length) && plan.creditsJson) writeFileSync(crj, JSON.stringify(plan.creditsJson, null, 1) + '\n'); else rmSync(crj, { force: true });
 console.log(JSON.stringify({ ok: true, inserts: add.length, panels: cards.length, kept: keep.length, credits: add.length ? relative(ROOT, cr).split(sep).join('/') : null }));

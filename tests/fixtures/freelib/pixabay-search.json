@@ -1,0 +1,4 @@
+{ "note": "Hand-written in the shape of the Pixabay API answer (no key on the build machine); ids and hosts are made up but on pixabay hosts",
+  "total": 2, "totalHits": 2, "hits": [
+  { "id": 101, "pageURL": "https://pixabay.com/photos/mountain-lake-101/", "type": "photo", "tags": "mountain, lake, water", "previewURL": "https://cdn.pixabay.com/photo/a/101_150.jpg", "webformatURL": "https://pixabay.com/get/101_640.jpg", "largeImageURL": "https://pixabay.com/get/101_1280.jpg", "imageWidth": 4000, "imageHeight": 3000, "user_id": 7, "user": "someone" },
+  { "id": 102, "pageURL": "https://pixabay.com/photos/lake-102/", "type": "photo", "tags": "lake, woman, portrait", "previewURL": "https://cdn.pixabay.com/photo/a/102_150.jpg", "webformatURL": "https://pixabay.com/get/102_640.jpg", "largeImageURL": "https://pixabay.com/get/102_1280.jpg", "imageWidth": 3000, "imageHeight": 4000, "user_id": 8, "user": "other" } ] }

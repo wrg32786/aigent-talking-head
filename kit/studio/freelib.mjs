@@ -1,0 +1,221 @@
+// Free libraries for the B-roll brain (SPEC section 6.2, 6.3): search Openverse, Wikimedia Commons and NASA with no
+// key, and Pixabay or Pexels with your own key. Every result carries its license and author from the provider's own
+// API. verify() asks the provider again for that one id and reads the license from its answer; an agent's word about
+// a license is never trusted. fetchAsset() downloads only from the provider's own file hosts into the Vault.
+// What leaves the machine: the search words, to the provider chosen. Keys go only to their own host.
+import { createHash } from 'crypto';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
+import { randomBytes } from 'crypto';
+import { lookup } from 'dns/promises';
+
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+export const SRC = JSON.parse(readFileSync(join(ROOT, 'kit', 'brain-sources.json'), 'utf8'));
+export const PROVIDERS = Object.keys(SRC.providers);
+const DAY = (SRC.cacheHours || 24) * 3600e3;
+const bad = (m, code = 400) => Object.assign(new Error(m), { code });
+const cacheDir = (env = process.env) => resolve(env.STUDIO_DIR || join(ROOT, 'jobs', '.studio'), 'cache', 'freelib');
+const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
+const hostOf = u => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
+
+// is the network up? one DNS lookup, answered in 1.5 s or taken as no, kept for a minute. STUDIO_OFFLINE=1 says no.
+let NET = { at: 0, up: false };
+export async function online({ env = process.env, now = Date.now(), lookupImpl = lookup } = {}) {
+  if (env.STUDIO_OFFLINE === '1') return false;
+  if (now - NET.at < 60e3) return NET.up;
+  const up = await Promise.race([lookupImpl('api.openverse.org').then(() => true, () => false), new Promise(ok => setTimeout(() => ok(false), 1500).unref())]);
+  NET = { at: now, up }; return up;
+}
+
+// ---------- licenses ----------
+// one id from whatever the provider calls it: cc0, pdm, pd, cc-by, cc-by-sa, cc-by-nc, cc-by-nd, nasa, pixabay,
+// pexels, all-rights-reserved or unknown. Versions are dropped (CC BY 2.0 and 4.0 are both cc-by).
+export function licenseId(raw) {
+  const s = String(raw || '').toLowerCase().replace(/_/g, '-').replace(/\s+/g, ' ').trim();
+  if (!s) return 'unknown';
+  if (/all rights reserved|copyrighted|^arr$/.test(s)) return 'all-rights-reserved';
+  if (/\bnc\b|non-?commercial/.test(s)) return 'cc-by-nc';
+  if (/\bnd\b|no-?deriv/.test(s)) return 'cc-by-nd';
+  if (/\bsa\b|share-?alike/.test(s)) return 'cc-by-sa';
+  if (/^cc0|cc-zero|cc zero|publicdomain\/zero/.test(s)) return 'cc0';
+  if (/^pdm$|public domain mark|publicdomain\/mark/.test(s)) return 'pdm';
+  if (/^pd\b|public domain|^pd-/.test(s)) return 'pd';
+  if (/^(cc[- ])?by(\b|[- ]?\d)|attribution/.test(s)) return 'cc-by';
+  if (['nasa', 'pixabay', 'pexels'].includes(s)) return s;
+  return 'unknown';
+}
+export const allowed = id => SRC.allow.includes(id);
+export const licenseOf = (id, o = {}) => ({ id, name: o.name || (SRC.licenses[id] || {}).name || id, url: o.url || (SRC.licenses[id] || {}).url || null });
+
+// people: true when the title or tags name a person; null when we cannot tell (allowed, like the spec says)
+export function peopleIn(r) {
+  if (r.people === true) return true;
+  const ws = new Set([...words(r.title), ...(r.tags || []).flatMap(words)]);
+  return SRC.peopleWords.some(w => ws.has(w)) ? true : null;
+}
+// the file must be on one of the provider's own hosts (a test base url in env counts as the provider's)
+export function hostOk(provider, url, env = process.env) {
+  const p = SRC.providers[provider], h = hostOf(url); if (!p || !h) return false;
+  const base = env['STUDIO_API_BASE_' + provider.toUpperCase()]; if (base && hostOf(base) === h) return true;
+  return p.fileHosts.includes(h);
+}
+// the two-stem bar for Studio's own search: 2 or more words of the query (or their stems) in the title or tags
+const stem = w => w.replace(/(ing|ed|es|s)$/, '');
+export function matches(r, query) {
+  const hay = new Set([...words(r.title), ...(r.tags || []).flatMap(words)].map(stem));
+  return [...new Set(words(query).map(stem))].filter(w => hay.has(w)).length;
+}
+export const nasaTopic = q => words(q).some(w => SRC.providers.nasa.topics.includes(w) || SRC.providers.nasa.topics.includes(stem(w)));
+
+// ---------- the providers ----------
+const keyOf = (deps, id) => (deps.keyOf ? deps.keyOf(id) : null);
+const apiBase = (provider, env) => String(env['STUDIO_API_BASE_' + provider.toUpperCase()] || SRC.providers[provider].api).replace(/\/$/, '');
+async function getJson(url, deps, headers = {}) {
+  const r = await (deps.fetchImpl || fetch)(url, { headers: { 'User-Agent': 'aigent-talking-head (free library search)', ...headers }, signal: deps.signal });
+  if (!r.ok) throw bad(`${hostOf(url)} answered ${r.status}`, 502);
+  return r.json();
+}
+const ADAPT = {
+  openverse: {
+    url: (q, kind, n, env) => `${apiBase('openverse', env)}/v1/images/?q=${encodeURIComponent(q)}&license=${SRC.providers.openverse.licenseFilter}&page_size=${n}`,
+    list: j => j.results || [],
+    one: (id, env) => `${apiBase('openverse', env)}/v1/images/${encodeURIComponent(id)}/`,
+    norm: x => ({ extId: String(x.id), kind: 'photo', title: strip(x.title), tags: (x.tags || []).map(t => t.name || t).filter(Boolean).slice(0, 20), thumb: x.thumbnail || null, url: x.url, pageUrl: x.foreign_landing_url || null,
+      w: x.width || null, h: x.height || null, seconds: null, author: { name: strip(x.creator) || null, url: x.creator_url || null },
+      license: licenseOf(licenseId(x.license === 'by' ? 'cc-by' : x.license), { name: `${x.license === 'by' ? 'CC BY' : String(x.license || '').toUpperCase()}${x.license_version ? ' ' + x.license_version : ''}`, url: x.license_url }) }),
+  },
+  commons: {
+    url: (q, kind, n, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${n}&gsrsearch=${encodeURIComponent(`${q} filetype:${kind === 'video' ? 'video' : 'bitmap'}`)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`,
+    list: j => Object.values((j.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)),
+    one: (id, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&pageids=${encodeURIComponent(id)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`,
+    norm: x => { const ii = (x.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, v = k => (m[k] && m[k].value) || '';
+      const short = strip(v('LicenseShortName')), id = licenseId(short || v('License'));
+      return { extId: String(x.pageid), kind: /^video\//.test(ii.mime || '') || /\.(webm|ogv)$/i.test(ii.url || '') ? 'video' : 'photo', title: strip(v('ObjectName')) || String(x.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
+        tags: strip(v('Categories')).split('|').map(t => t.trim()).filter(Boolean).slice(0, 20), thumb: ii.thumburl || null, url: ii.url, pageUrl: ii.descriptionurl || null, w: ii.width || null, h: ii.height || null,
+        seconds: ii.duration ? +ii.duration : null, author: { name: strip(v('Artist')) || null, url: null }, license: licenseOf(id, { name: short || undefined, url: v('LicenseUrl') || undefined }) }; },
+  },
+  nasa: {
+    url: (q, kind, n, env) => `${apiBase('nasa', env)}/search?q=${encodeURIComponent(q)}&media_type=${kind === 'video' ? 'video' : 'image'}&page_size=${Math.max(n, 10)}`,
+    list: j => ((j.collection || {}).items || []),
+    one: (id, env) => `${apiBase('nasa', env)}/search?nasa_id=${encodeURIComponent(id)}`,
+    norm: x => { const d = (x.data || [])[0] || {}, th = (x.links || []).find(l => l.rel === 'preview') || (x.links || [])[0] || {};
+      const skip = SRC.providers.nasa.skipWords, kw = (d.keywords || []).map(String), all = new Set([...words(d.title), ...kw.flatMap(words), ...words(d.description).slice(0, 60)]);
+      return { extId: String(d.nasa_id || ''), kind: d.media_type === 'video' ? 'video' : 'photo', title: strip(d.title), tags: kw.slice(0, 20), thumb: th.href || null, url: null, manifest: x.href || null,
+        pageUrl: d.nasa_id ? `https://images.nasa.gov/details/${encodeURIComponent(d.nasa_id)}` : null, w: null, h: null, seconds: null, author: { name: strip(d.photographer || d.secondary_creator) || `NASA${d.center ? ' ' + d.center : ''}`, url: null },
+        license: licenseOf('nasa'), people: skip.some(w => all.has(w)) ? true : null }; },
+  },
+  pixabay: {
+    url: (q, kind, n, env, key) => `${apiBase('pixabay', env)}/api/${kind === 'video' ? 'videos/' : ''}?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=${Math.max(3, n)}&safesearch=true`,
+    list: j => j.hits || [],
+    one: (id, env, key, kind) => `${apiBase('pixabay', env)}/api/${kind === 'video' ? 'videos/' : ''}?key=${encodeURIComponent(key)}&id=${encodeURIComponent(id)}`,
+    norm: (x, kind) => { const vs = x.videos || {}, f = vs.large && vs.large.url ? vs.large : vs.medium && vs.medium.url ? vs.medium : vs.small || {};
+      return { extId: String(x.id), kind: kind === 'video' ? 'video' : 'photo', title: String(x.tags || ''), tags: String(x.tags || '').split(',').map(t => t.trim()).filter(Boolean), thumb: x.previewURL || (vs.tiny && vs.tiny.thumbnail) || null,
+        url: kind === 'video' ? f.url : x.largeImageURL || x.webformatURL, pageUrl: x.pageURL || null, w: kind === 'video' ? f.width : x.imageWidth, h: kind === 'video' ? f.height : x.imageHeight, seconds: x.duration || null,
+        author: { name: x.user || null, url: x.user && x.user_id ? `https://pixabay.com/users/${encodeURIComponent(x.user)}-${x.user_id}/` : null }, license: licenseOf('pixabay') }; },
+  },
+  pexels: {
+    url: (q, kind, n, env) => `${apiBase('pexels', env)}/${kind === 'video' ? 'videos/search' : 'v1/search'}?query=${encodeURIComponent(q)}&per_page=${n}`,
+    list: (j, kind) => (kind === 'video' ? j.videos : j.photos) || [],
+    one: (id, env, key, kind) => `${apiBase('pexels', env)}/${kind === 'video' ? 'videos/videos' : 'v1/photos'}/${encodeURIComponent(id)}`,
+    headers: key => ({ Authorization: key }),
+    norm: (x, kind) => { const f = kind === 'video' ? (x.video_files || []).filter(v => /mp4/.test(v.file_type || 'mp4')).sort((a, b) => Math.abs(Math.min(a.width, a.height) - 1080) - Math.abs(Math.min(b.width, b.height) - 1080))[0] || {} : null;
+      return { extId: String(x.id), kind: kind === 'video' ? 'video' : 'photo', title: strip(x.alt) || String(x.url || '').split('/').filter(Boolean).pop() || '', tags: [], thumb: kind === 'video' ? x.image : (x.src || {}).medium,
+        url: kind === 'video' ? f.link : (x.src || {}).large2x || (x.src || {}).original, pageUrl: x.url || null, w: kind === 'video' ? f.width : x.width, h: kind === 'video' ? f.height : x.height, seconds: x.duration || null,
+        author: { name: (x.user || {}).name || x.photographer || null, url: (x.user || {}).url || x.photographer_url || null }, license: licenseOf('pexels') }; },
+  },
+};
+
+// the providers you can use right now for a kind, in the spec's order: no-key first; for video Pixabay goes first
+// when you have its key because its catalogue is far better
+export function usable(kind, deps = {}) {
+  const has = id => !!keyOf(deps, id), o = SRC.order;
+  if (kind === 'video') return [...o.keyedVideoFirst.filter(has), ...o.video, ...o.keyedVideo.filter(has)];
+  return [...o.photo, ...o.keyedPhoto.filter(has)];
+}
+
+// ids handed out by search, so use_found_asset only takes a provider and an id that came from a search here
+const SEEN = new Map();
+export const seen = (provider, extId) => SEEN.get(`${provider}:${extId}`) || null;
+export const forget = () => SEEN.clear();
+
+// search one provider. Answers are cached on disk 24 h (Pixabay asks for it; a restart keeps them).
+export async function search(provider, query, { kind = 'photo', perPage = 8 } = {}, deps = {}) {
+  const env = deps.env || process.env, p = SRC.providers[provider], A = ADAPT[provider];
+  if (!p || !A) throw bad(`provider: ${PROVIDERS.join(', ')}`);
+  if (!p.media.includes(kind === 'video' ? 'video' : 'photo')) return [];
+  const q = String(query || '').trim().slice(0, 100); if (!q) throw bad('say what to search for');
+  if (provider === 'nasa' && !nasaTopic(q)) return []; // NASA only for space, earth, flight and science words
+  const key = p.key ? keyOf(deps, p.key) : null; if (p.key && !key) throw bad(`Add your ${p.name} key in Settings to search it.`);
+  const ck = createHash('sha1').update(JSON.stringify([provider, q, kind])).digest('hex'), cf = join(deps.cacheDir || cacheDir(env), ck + '.json'), now = (deps.now || Date.now)();
+  let items = null;
+  try { const c = JSON.parse(readFileSync(cf, 'utf8')); if (now - c.at < DAY) items = c.items; } catch {}
+  if (!items) {
+    const j = await getJson(A.url(q, kind, perPage, env, key), deps, A.headers ? A.headers(key) : {});
+    items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind) })).filter(x => x.extId);
+    try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {}
+  }
+  const out = items.slice(0, perPage).map(x => ({ ...x, people: peopleIn(x) }));
+  for (const x of out) SEEN.set(`${provider}:${x.extId}`, { ...x, query: q });
+  return out;
+}
+
+// ask the provider again for this one id and read its license from the answer. { ok, license, why, result }
+export async function verify(result, deps = {}) {
+  const env = deps.env || process.env, provider = result && result.provider, p = SRC.providers[provider], A = ADAPT[provider];
+  if (!p || !A || !A.one) return { ok: false, why: 'not a library Studio can check' };
+  const key = p.key ? keyOf(deps, p.key) : null; if (p.key && !key) return { ok: false, why: `no ${p.name} key` };
+  let fresh;
+  try { const j = await getJson(A.one(result.extId, env, key, result.kind === 'video' ? 'video' : 'photo'), deps, A.headers ? A.headers(key) : {});
+    const x = provider === 'openverse' || provider === 'pexels' ? j : A.list(j, result.kind === 'video' ? 'video' : 'photo')[0];
+    fresh = x ? { provider, ...A.norm(x, result.kind === 'video' ? 'video' : 'photo') } : null; }
+  catch (e) { return { ok: false, why: `could not check the license (${e.message})` }; }
+  if (!fresh || fresh.extId !== String(result.extId)) return { ok: false, why: 'the library no longer has it' };
+  if (!allowed(fresh.license.id)) return { ok: false, license: fresh.license, why: `license ${fresh.license.name || fresh.license.id} is not one Studio may use (CC0, public domain, CC BY, NASA, Pixabay or Pexels only)` };
+  if (peopleIn(fresh)) return { ok: false, license: fresh.license, why: 'it shows people (Studio prefers no people, no logos)' };
+  return { ok: true, license: fresh.license, result: { ...result, ...fresh, manifest: fresh.manifest || result.manifest } };
+}
+
+// NASA lists its files in a manifest: the original jpg, or the mp4 closest to 1080p
+async function nasaFile(r, deps) {
+  const j = await getJson(`${apiBase('nasa', deps.env || process.env)}/asset/${encodeURIComponent(r.extId)}`, deps);
+  const hs = ((j.collection || {}).items || []).map(x => x.href).filter(Boolean);
+  const pick = r.kind === 'video' ? hs.find(h => /~(orig|large)\.mp4$/i.test(h)) || hs.find(h => /\.mp4$/i.test(h)) : hs.find(h => /~large\.jpe?g$/i.test(h)) || hs.find(h => /~orig\.jpe?g$/i.test(h)) || hs.find(h => /\.jpe?g$/i.test(h));
+  return pick ? pick.replace(/^http:/, 'https:') : null;
+}
+
+// download a verified result into the Vault with full provenance. add is VAULT.add (tests pass their own).
+export async function fetchAsset(result, { by = 'studio', query = null, checkedAt = new Date().toISOString() } = {}, deps = {}) {
+  const env = deps.env || process.env, p = SRC.providers[result.provider]; if (!p) throw bad('not a library Studio can use');
+  const have = deps.findByExt ? deps.findByExt(result.provider, String(result.extId)) : null; if (have) return have;
+  let url = result.url; if (result.provider === 'nasa' && !url) url = await nasaFile(result, deps);
+  if (!url || !hostOk(result.provider, url, env)) throw bad(`that file is not on ${p.name}`);
+  const r = await (deps.fetchImpl || fetch)(url, { signal: deps.signal }); if (!r.ok || !r.body) throw bad(`${p.name} download failed (${r.status})`, 502);
+  const ext = (String(new URL(url).pathname).match(/\.(mp4|webm|ogv|jpe?g|png|webp)$/i) || [, result.kind === 'video' ? 'mp4' : 'jpg'])[1].toLowerCase().replace('ogv', 'webm');
+  const tmpDir = deps.tmpDir || join(cacheDir(env), 'dl'); mkdirSync(tmpDir, { recursive: true });
+  const tmp = join(tmpDir, `.dl-${randomBytes(4).toString('hex')}.${ext}`);
+  await pipeline(Readable.fromWeb ? Readable.fromWeb(r.body) : r.body, createWriteStream(tmp));
+  return deps.add(tmp, { move: true, name: `${result.provider}-${result.extId}.${ext}`, title: String(result.title || `${p.name} ${result.extId}`).slice(0, 60), source: result.provider,
+    license: result.license, author: result.author, sourceUrl: result.pageUrl || null, tags: result.tags || [], extId: String(result.extId), query, checkedAt, by });
+}
+
+// the agent's pick: only a provider and an id that came from search_free_library here; Studio checks the license
+// itself and downloads it. Returns { item, license, credit } or { refused, why }.
+export async function useFound({ provider, extId, query, by = 'studio' }, deps = {}) {
+  const r = seen(provider, extId); if (!r) return { refused: true, why: 'that id did not come from search_free_library; search first, then pick one of its results' };
+  const v = await verify(r, deps); if (!v.ok) return { refused: true, why: v.why };
+  try { const item = await fetchAsset(v.result, { by, query: query || r.query }, deps); return { item, license: v.license, credit: creditLine(item) }; }
+  catch (e) { return { refused: true, why: e.message }; }
+}
+
+// one credit line: "<title>" by <author> (<source page>), <license name> (<license url>). Used at 0:12.
+export function creditLine(c, at) {
+  const t = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+  const a = c.author && c.author.name ? ` by ${c.author.name}` : '', page = c.sourceUrl ? ` (${c.sourceUrl})` : '', l = c.license || {};
+  return `"${c.name}"${a}${page}, ${l.name || 'license unknown'}${l.url ? ` (${l.url})` : ''}.${at != null ? ` Used at ${t(at)}.` : ''}`;
+}
+export const needsCredit = c => !!(c && c.license && licenseId(c.license.id || c.license.name) === 'cc-by');
+export const isFreelib = c => !!(c && ['openverse', 'commons', 'nasa'].includes(c.source));

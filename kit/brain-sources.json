@@ -1,0 +1,35 @@
+{
+  "about": "Free libraries the B-roll brain may search (kit/studio/freelib.mjs). Adding a source is a data change here plus a verify function there; a source without one is never used. Licenses are read from the provider's own API, never from an agent.",
+  "allow": ["pd", "pdm", "cc0", "cc-by", "nasa", "pixabay", "pexels"],
+  "deny": ["cc-by-sa", "cc-by-nc", "cc-by-nd", "all-rights-reserved", "unknown"],
+  "order": {
+    "photo": ["openverse", "commons", "nasa"],
+    "video": ["commons", "nasa"],
+    "keyedPhoto": ["pixabay", "pexels"],
+    "keyedVideoFirst": ["pixabay"],
+    "keyedVideo": ["pexels"]
+  },
+  "budget": { "searchesPerBeat": 3, "beatsPerVideo": 8, "seconds": 90, "studioSearchMs": 8000 },
+  "cacheHours": 24,
+  "providers": {
+    "openverse": { "name": "Openverse", "key": null, "media": ["photo"], "api": "https://api.openverse.org", "pageHost": "openverse.org",
+      "fileHosts": ["api.openverse.org", "upload.wikimedia.org", "live.staticflickr.com", "farm1.staticflickr.com", "farm2.staticflickr.com", "farm3.staticflickr.com", "farm4.staticflickr.com", "farm5.staticflickr.com", "farm6.staticflickr.com", "farm7.staticflickr.com", "farm8.staticflickr.com", "farm9.staticflickr.com", "images.rawpixel.com", "collections.nlm.nih.gov", "www.nps.gov"],
+      "licenseFilter": "cc0,pdm,by" },
+    "commons": { "name": "Wikimedia Commons", "key": null, "media": ["photo", "video"], "api": "https://commons.wikimedia.org", "pageHost": "commons.wikimedia.org", "fileHosts": ["upload.wikimedia.org"] },
+    "nasa": { "name": "NASA Image and Video Library", "key": null, "media": ["photo", "video"], "api": "https://images-api.nasa.gov", "pageHost": "images.nasa.gov", "fileHosts": ["images-assets.nasa.gov", "images-api.nasa.gov"],
+      "topics": ["space", "earth", "rocket", "science", "flight", "planet", "moon", "satellite", "climate", "star", "galaxy", "launch", "orbit", "mars", "sun", "aircraft", "ocean", "storm", "hurricane"],
+      "skipWords": ["astronaut", "astronauts", "crew", "portrait", "people", "person", "man", "woman", "insignia", "logo", "patch", "emblem", "seal", "administrator", "ceremony", "press", "conference", "interview"] },
+    "pixabay": { "name": "Pixabay", "key": "pixabay", "media": ["photo", "video"], "api": "https://pixabay.com", "pageHost": "pixabay.com", "fileHosts": ["pixabay.com", "cdn.pixabay.com"] },
+    "pexels": { "name": "Pexels", "key": "pexels", "media": ["photo", "video"], "api": "https://api.pexels.com", "pageHost": "www.pexels.com", "fileHosts": ["images.pexels.com", "videos.pexels.com", "www.pexels.com", "pexels.com"] }
+  },
+  "peopleWords": ["person", "people", "man", "men", "woman", "women", "girl", "boy", "child", "children", "kid", "kids", "portrait", "face", "faces", "selfie", "crowd", "astronaut", "family", "couple", "businessman", "businesswoman", "model", "smiling"],
+  "licenses": {
+    "cc0": { "name": "CC0 1.0 (public domain dedication)", "url": "https://creativecommons.org/publicdomain/zero/1.0/" },
+    "pdm": { "name": "Public Domain Mark 1.0", "url": "https://creativecommons.org/publicdomain/mark/1.0/" },
+    "pd": { "name": "Public domain", "url": null },
+    "cc-by": { "name": "CC BY", "url": "https://creativecommons.org/licenses/by/4.0/" },
+    "nasa": { "name": "NASA media guidelines (not copyrighted in the US; no endorsement implied)", "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/" },
+    "pixabay": { "name": "Pixabay Content License (free to use, no attribution required)", "url": "https://pixabay.com/service/license-summary/" },
+    "pexels": { "name": "Pexels License (free to use, no attribution required; credit appreciated)", "url": "https://www.pexels.com/license/" }
+  }
+}

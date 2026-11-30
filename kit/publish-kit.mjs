@@ -115,8 +115,16 @@ export function remakeCopy(saved, { title, description, hashtags, text, point } 
   return copyOf({ title: title || saved.title, description: desc, hashtags: Array.isArray(hashtags) ? hashtags : auto ? undefined : saved.hashtags, point });
 }
 
+// CC BY B-roll from a free library needs its credit where you post: the block from the job's credits.json
+// (kit/studio/broll-run.mjs), found beside the reel or in its job folder. [] when there is none.
+export function creditBlock(reel) {
+  const abs = isAbsolute(reel) ? reel : resolve(ROOT, reel);
+  for (const d of [dirname(abs), dirname(dirname(abs))]) { try { const j = JSON.parse(readFileSync(join(d, 'credits.json'), 'utf8')); if (Array.isArray(j.block)) return j.block.map(String).filter(Boolean); } catch {} }
+  return [];
+}
 export function copyText(copy) {
   const lines = [`Title: ${copy.title}`, '', copy.description || '', '', (copy.hashtags || []).join(' ')];
+  if (copy.credits && copy.credits.length) lines.push('', 'Credit required when you post (paste it into the caption):', ...copy.credits);
   for (const [id, p] of Object.entries(copy.platforms || {})) {
     lines.push('', `--- ${p.name || id} ---`, p.title && p.title !== copy.title ? `Title: ${p.title}` : '', p.caption || '');
   }
@@ -203,6 +211,7 @@ export function makeKit(reel, opts = {}) {
   const cover = makeCover(files.reel, opts);
   writeFileSync(files.coverMeta, JSON.stringify({ t: cover.t, box: cover.box, zone: cover.zone, onFace: !!cover.onFace, detector: cover.detector || null, lines: cover.lines || [] }, null, 2) + '\n');
   const copy = opts.copy || copyOf({ title: opts.title, description: opts.description, hashtags: opts.hashtags, point: opts.point, text: opts.text });
+  const credit = creditBlock(files.reel); if (credit.length) copy.credits = credit;
   writeCopy(files.reel, copy);
   const z = zipKit(files.reel);
   return { ...files, ...cover, copy, zip: z.zip, packed: z.files.map(f => basename(f)) };

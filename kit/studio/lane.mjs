@@ -31,6 +31,7 @@ export function timing(slot, beat, clip) {
   const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
 }
+const FREE = new Set(['openverse', 'commons', 'nasa', 'pixabay', 'pexels']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
 export function inserts(slots, bts, clipOf, pathOf) {
   const out = [];
@@ -45,7 +46,9 @@ export function inserts(slots, bts, clipOf, pathOf) {
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.y != null ? { y: rs.y } : {}), ...(rs.w != null ? { w: rs.w } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}) });
+      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.y != null ? { y: rs.y } : {}), ...(rs.w != null ? { w: rs.w } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}),
+      // a free-library find carries its license and where it came from, for the plan check's brain-license row
+      ...(FREE.has(c.source) ? { src: { stage: sl.stage === 'research' ? 'research' : 'search', source: c.source, extId: c.extId || null, license: { ...(c.license || {}), id: (c.license && c.license.id) || (['pexels', 'pixabay', 'nasa'].includes(c.source) ? c.source : null) }, author: c.author || null, sourceUrl: c.sourceUrl || null } } : {}) });
   }
   return out;
 }
