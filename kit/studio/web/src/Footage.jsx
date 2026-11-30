@@ -8,6 +8,7 @@ import { Toggle, Hint } from './ui.jsx';
 import { StartMode } from './RecreateStart.jsx';
 import { PointField } from './Cut.jsx';
 import { RepoLinks } from './Builder/steps/Content.jsx';
+import { TypeChips } from './TypeChips.jsx';
 
 // prepare: an optional async step before the upload that returns the state to upload into (the builder names an
 // unnamed video there); null stops the upload
@@ -123,6 +124,7 @@ export function Footage({ V, s, apply, patch, go, hidden, looks, openRecording }
     {((V.highlights && V.highlights.offer) || s.footage.some(f => (secs[f] || 0) >= 180)) && <button type="button" className="rs-open glass-card" id="hl-open" onClick={() => go('highlights', true)}>
       <Icon n="spark" /><span className="rs-t"><b>Find highlights</b><span className="fine">Pick the best moments from a long talk as your take</span></span><Icon n="right" className="rs-go" /></button>}
     <About s={s} apply={apply} />
+    <TypeChips V={V} apply={apply} />
     <StartMode V={V} s={s} apply={apply} patch={patch} go={go} looks={looks} />
     <a className="build-cta glass-card" id="build-open" href="#build=pace" onClick={() => { window.__buildFocus = true; /* the builder opens from Start: its heading takes focus */ }}><strong>Fine-tune one choice at a time</strong><span className="fine">Optional. Pace first, then words, shots and sound. Your picks carry over here.</span></a>
   </section>;

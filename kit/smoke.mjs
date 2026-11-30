@@ -1102,6 +1102,7 @@ try {
       ['Studio whose look is in use, in Chrome: a saved look with the reference Off says so with one button, the button sets the board from the reference alone, a pick after it is yours with no line (tests/studio-leak.e2e.mjs)', 'studio-leak.e2e.mjs'],
       ['Studio small fixes in Chrome: Close on the chat at every width and the button that brings it back, the switch for hard-to-read words, the vision pass line on a reference (tests/studio-small-fixes.e2e.mjs)', 'studio-small-fixes.e2e.mjs'],
       ['Studio repo link in Chrome: A GitHub repo brings the Repo feature starter, the link stays when a starter is applied, the boxes show what is saved, a refused Draft says what to do on Review and B-roll (tests/studio-repo-link.e2e.mjs)', 'studio-repo-link.e2e.mjs'],
+      ['Studio kind of video in Chrome: nine chips under the point with the guess picked, a pick saved, Guess for me, repo mode locks the row, Change on the B-roll step (tests/studio-type.e2e.mjs)', 'studio-type.e2e.mjs'],
       ['Studio stopping in Chrome: the Studio stopped bar with Copy for my agent, and it goes when Studio comes back (tests/studio-offline.e2e.mjs)', 'studio-offline.e2e.mjs'],
     ];
     const jobs = Math.max(1, +process.env.SMOKE_E2E_JOBS || 2), out = new Array(E2E.length);
