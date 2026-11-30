@@ -34,10 +34,16 @@ await ok('no agent, network up: Studio\'s own search places a find that passes t
   assert.deepStrictEqual(r.tried.map(t => t.stage), ['1', '2b']);
 });
 
-await ok('the strict bar: one matching word, people, or a refused license leave the built-in', async () => {
-  for (const o of [{ search: async () => [{ ...hit, title: 'lake', tags: [] }] }, { search: async () => [{ ...hit, tags: ['lake', 'mountain', 'woman'] }] }, { verify: async () => ({ ok: false, why: 'CC BY-SA' }) }]) {
+await ok('the strict bar: one matching word, a match in the tags only, people, or a refused license leave the built-in', async () => {
+  for (const o of [{ search: async () => [{ ...hit, title: 'lake', tags: [] }] }, { search: async () => [{ ...hit, title: 'roadside shrine' }] }, { search: async () => [{ ...hit, tags: ['lake', 'mountain', 'woman'] }] }, { verify: async () => ({ ok: false, why: 'CC BY-SA' }) }]) {
     const r = await FILL.resolve(shot(), ctx(o)); assert.strictEqual(r.stage, 'builtin'); assert.strictEqual(r.item, BUILT);
   }
+});
+
+await ok('a download that fails is one find lost: the next result is tried', async () => {
+  const two = [hit, { ...hit, extId: 'a2' }];
+  const r = await FILL.resolve(shot(), ctx({ search: async () => two, fetchAsset: async x => { if (x.extId === 'a1') throw new Error('download failed'); return { id: 'found-' + x.extId, source: x.provider }; } }));
+  assert.strictEqual(r.stage, 'search'); assert.strictEqual(r.item.id, 'found-a2');
 });
 
 await ok('offline: stage 2 is skipped with no wait and the built-in is placed', async () => {

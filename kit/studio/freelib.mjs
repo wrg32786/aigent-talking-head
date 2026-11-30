@@ -3,29 +3,30 @@
 // API. verify() asks the provider again for that one id and reads the license from its answer; an agent's word about
 // a license is never trusted. fetchAsset() downloads only from the provider's own file hosts into the Vault.
 // What leaves the machine: the search words, to the provider chosen. Keys go only to their own host.
-import { createHash } from 'crypto';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { createHash, randomBytes } from 'crypto';
+import { createWriteStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
-import { randomBytes } from 'crypto';
 import { lookup } from 'dns/promises';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 export const SRC = JSON.parse(readFileSync(join(ROOT, 'kit', 'brain-sources.json'), 'utf8'));
 export const PROVIDERS = Object.keys(SRC.providers);
-const DAY = (SRC.cacheHours || 24) * 3600e3;
+const DAY = (SRC.cacheHours || 24) * 3600e3, MAX_BYTES = 200e6;
 const bad = (m, code = 400) => Object.assign(new Error(m), { code });
 const cacheDir = (env = process.env) => resolve(env.STUDIO_DIR || join(ROOT, 'jobs', '.studio'), 'cache', 'freelib');
-const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
 const words = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
 const hostOf = u => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
 
-// is the network up? one DNS lookup, answered in 1.5 s or taken as no, kept for a minute. STUDIO_OFFLINE=1 says no.
+// is the network up? one DNS lookup, answered in 1.5 s or taken as no, kept for a minute. STUDIO_OFFLINE=1 says no
+// and STUDIO_OFFLINE=0 says yes without asking (tests with a local stand-in for a library).
 let NET = { at: 0, up: false };
 export async function online({ env = process.env, now = Date.now(), lookupImpl = lookup } = {}) {
   if (env.STUDIO_OFFLINE === '1') return false;
+  if (env.STUDIO_OFFLINE === '0') return true;
   if (now - NET.at < 60e3) return NET.up;
   const up = await Promise.race([lookupImpl('api.openverse.org').then(() => true, () => false), new Promise(ok => setTimeout(() => ok(false), 1500).unref())]);
   NET = { at: now, up }; return up;
@@ -89,13 +90,15 @@ const ADAPT = {
       license: licenseOf(licenseId(x.license === 'by' ? 'cc-by' : x.license), { name: `${x.license === 'by' ? 'CC BY' : String(x.license || '').toUpperCase()}${x.license_version ? ' ' + x.license_version : ''}`, url: x.license_url }) }),
   },
   commons: {
-    url: (q, kind, n, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${n}&gsrsearch=${encodeURIComponent(`${q} filetype:${kind === 'video' ? 'video' : 'bitmap'}`)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`,
+    url: (q, kind, n, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${n}&gsrsearch=${encodeURIComponent(`${q} filetype:${kind === 'video' ? 'video' : 'bitmap'}`)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920`,
     list: j => Object.values((j.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)),
-    one: (id, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&pageids=${encodeURIComponent(id)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640`,
+    one: (id, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&pageids=${encodeURIComponent(id)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920`,
     norm: x => { const ii = (x.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, v = k => (m[k] && m[k].value) || '';
       const short = strip(v('LicenseShortName')), id = licenseId(short || v('License'));
-      return { extId: String(x.pageid), kind: /^video\//.test(ii.mime || '') || /\.(webm|ogv)$/i.test(ii.url || '') ? 'video' : 'photo', title: strip(v('ObjectName')) || String(x.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
-        tags: strip(v('Categories')).split('|').map(t => t.trim()).filter(Boolean).slice(0, 20), thumb: ii.thumburl || null, url: ii.url, pageUrl: ii.descriptionurl || null, w: ii.width || null, h: ii.height || null,
+      const vid = /^video\//.test(ii.mime || '') || /\.(webm|ogv)$/i.test(ii.url || '');
+      // a picture is fetched as Commons' own 1920 wide rendering: an original can be 50 MB or a TIFF
+      return { extId: String(x.pageid), kind: vid ? 'video' : 'photo', title: strip(v('ObjectName')) || String(x.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
+        tags: strip(v('Categories')).split('|').map(t => t.trim()).filter(Boolean).slice(0, 20), thumb: ii.thumburl || null, url: (!vid && ii.thumburl) || ii.url, pageUrl: ii.descriptionurl || null, w: ii.width || null, h: ii.height || null,
         seconds: ii.duration ? +ii.duration : null, author: { name: strip(v('Artist')) || null, url: null }, license: licenseOf(id, { name: short || undefined, url: v('LicenseUrl') || undefined }) }; },
   },
   nasa: {
@@ -194,10 +197,14 @@ export async function fetchAsset(result, { by = 'studio', query = null, checkedA
   let url = result.url; if (result.provider === 'nasa' && !url) url = await nasaFile(result, deps);
   if (!url || !hostOk(result.provider, url, env)) throw bad(`that file is not on ${p.name}`);
   const r = await (deps.fetchImpl || fetch)(url, { signal: deps.signal }); if (!r.ok || !r.body) throw bad(`${p.name} download failed (${r.status})`, 502);
-  const ext = (String(new URL(url).pathname).match(/\.(mp4|webm|ogv|jpe?g|png|webp)$/i) || [, result.kind === 'video' ? 'mp4' : 'jpg'])[1].toLowerCase().replace('ogv', 'webm');
+  // a redirect must stay on the library's hosts, and nothing huge comes down for a 3 s shot
+  if (r.url && !hostOk(result.provider, r.url, env)) throw bad(`that file is not on ${p.name}`);
+  if (+((r.headers && r.headers.get && r.headers.get('content-length')) || 0) > MAX_BYTES) throw bad(`that file is over ${MAX_BYTES / 1e6} MB`);
+  const em = String(new URL(url).pathname).match(/\.(mp4|webm|ogv|jpe?g|png|webp)$/i); if (!em && /\.[a-z0-9]{2,5}$/i.test(new URL(url).pathname)) throw bad('not a kind of file Studio can place (mp4, webm, jpg, png, webp)');
+  const ext = (em ? em[1] : result.kind === 'video' ? 'mp4' : 'jpg').toLowerCase().replace('ogv', 'webm');
   const tmpDir = deps.tmpDir || join(cacheDir(env), 'dl'); mkdirSync(tmpDir, { recursive: true });
   const tmp = join(tmpDir, `.dl-${randomBytes(4).toString('hex')}.${ext}`);
-  await pipeline(Readable.fromWeb ? Readable.fromWeb(r.body) : r.body, createWriteStream(tmp));
+  try { await pipeline(Readable.fromWeb ? Readable.fromWeb(r.body) : r.body, createWriteStream(tmp)); } catch (e) { rmSync(tmp, { force: true }); throw e; }
   return deps.add(tmp, { move: true, name: `${result.provider}-${result.extId}.${ext}`, title: String(result.title || `${p.name} ${result.extId}`).slice(0, 60), source: result.provider,
     license: result.license, author: result.author, sourceUrl: result.pageUrl || null, tags: result.tags || [], extId: String(result.extId), query, checkedAt, by });
 }
@@ -217,5 +224,3 @@ export function creditLine(c, at) {
   const a = c.author && c.author.name ? ` by ${c.author.name}` : '', page = c.sourceUrl ? ` (${c.sourceUrl})` : '', l = c.license || {};
   return `"${c.name}"${a}${page}, ${l.name || 'license unknown'}${l.url ? ` (${l.url})` : ''}.${at != null ? ` Used at ${t(at)}.` : ''}`;
 }
-export const needsCredit = c => !!(c && c.license && licenseId(c.license.id || c.license.name) === 'cc-by');
-export const isFreelib = c => !!(c && ['openverse', 'commons', 'nasa'].includes(c.source));

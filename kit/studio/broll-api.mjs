@@ -205,12 +205,14 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return Object.entries(j.slots).filter(([, x]) => x.footage && x.stage === 'builtin').map(([n, x]) => { const bt = d.beats.find(b => b.n === +n) || {};
       return { beat: +n, kind: x.footage.kind, query: x.footage.query, line: bt.text || null, cls: (bt.ref && bt.ref.slot && bt.ref.slot.cls) || null, brief: bt.ref && bt.ref.slot ? briefFor(s, bt) : null, seconds: x.dur || bt.seconds || null }; }); };
   let autoRun = Promise.resolve();
+  // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
+  let flLeft = 0, flUntil = 0;
   function autoPick(job) {
     if (!autoOn()) return autoRun;
     autoRun = autoRun.then(async () => {
       const s = C.load(); if (s.job !== job || !draftOf(job, s)) return;
       const ideas = pickIdeas(s, { auto: true }); if (ideas.length) saveIdeas(ideas, 'Studio');
-      let placed = 0;
+      let placed = 0; flLeft = FL.SRC.budget.beatsPerVideo; flUntil = Date.now() + FL.SRC.budget.seconds * 1e3;
       for (const x of ideas) { try { await approveIdea(C.load(), x.beat, 'Studio', { quiet: true, auto: true }); placed++; } catch {} }
       // one chat task for your agent when shots wait for footage (SPEC 6.2 step 2); the built-ins stand meanwhile
       const asked = Object.values(peek(C.load()).slots).filter(x => x.research === 'asked').length;
@@ -270,7 +272,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // a brain shot that wants footage walks the stages (kit/studio/brain-fill.mjs): free libraries, then its built-in
     if (!clip && idea.footage && cards) {
       const bt = beatOk(s, n), st = S.load(), r = await FILL.resolve({ ...idea.footage, beat: n, card: idea.card, brief: briefFor(s, bt) }, { items: V.load().items.filter(V.placeable).filter(ok), used: new Set(Object.values(peek(s).slots).map(x => x.clip)),
-        online: await FL.online(), agentLive: CH.presence().connected && st.chat.backend === 'agent', autoSearch: st.brain.autoSearch !== false, deps: flDeps(),
+        online: await FL.online(), agentLive: CH.presence().connected && st.chat.backend === 'agent', autoSearch: st.brain.autoSearch !== false && !(o.auto && (flLeft-- <= 0 || Date.now() > flUntil)), deps: flDeps(),
         builtin: async sh => (sh.card && (sh.card.kind === 'still' || chromeOk()) ? makeCard(sh.card) : null) });
       if (r.item) return fill(C.load(), n, r.item.id, { place: idea.place, offset: idea.offset != null ? idea.offset : undefined, dur: idea.dur != null ? idea.dur : undefined, by, quiet: o.quiet, why: r.stage === 'search' ? `Free footage for "${idea.footage.query}", license checked with ${FL.SRC.providers[r.item.source].name}.` : idea.why, footage: idea.footage, stage: r.stage, ...(r.research ? { research: r.research } : {}) });
       tried.push(...r.tried.filter(x => x.why).map(x => x.why));

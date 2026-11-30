@@ -5,7 +5,7 @@
 //      waits: the agent answers later through use_found_asset, and its pick replaces the built-in (which stays as
 //      a Swap choice, see landLate)
 //   2b Studio's own search when no agent is live (settings.brain.autoSearch, on by default), with the strict bar:
-//      2 or more query stems in the title or tags, no people, a license from the provider's API
+//      2 or more query stems in the title or tags (one in the title), no people, a license from the provider's API
 //   3  the animated built-in: always places something, so the draft is never empty
 // Stage 4 (generation) comes in PR 9. Everything outside is passed in (ctx), so tests need no network or Chrome.
 import * as VM from './vault-match.mjs';
@@ -33,10 +33,12 @@ export async function studioSearch(shot, ctx) {
   for (const prov of FL.usable(kind, ctx.deps)) {
     let rs; try { rs = await (ctx.search || FL.search)(prov, q, { kind }, ctx.deps); } catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); continue; }
     for (const r of rs) {
-      if (FL.matches(r, q) < 2 || FL.peopleIn(r)) continue;
+      // 2 query words in the title or tags, and one of them in the title: tags alone place off-topic pictures
+      if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r)) continue;
       const v = await (ctx.verify || FL.verify)(r, ctx.deps); if (!v.ok) continue;
-      const item = await (ctx.fetchAsset || FL.fetchAsset)(v.result, { by: 'studio', query: q }, ctx.deps);
-      return { item, result: v.result, provider: prov };
+      // a download that fails is one find lost, not the search
+      try { return { item: await (ctx.fetchAsset || FL.fetchAsset)(v.result, { by: 'studio', query: q }, ctx.deps), result: v.result, provider: prov }; }
+      catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); }
     }
   }
   return null;
@@ -59,7 +61,9 @@ export async function resolve(shot, ctx = {}) {
     else if (ctx.agentLive) { research = 'asked'; tried.push({ stage: '2', why: 'asked your agent; the built-in stands until it picks' }); if (ctx.askAgent) { try { ctx.askAgent(shot); } catch {} } }
     else if (ctx.autoSearch === false) tried.push({ stage: '2b', why: 'Studio search is off' });
     else {
-      try { const r = await withTimeout(studioSearch(shot, ctx), ctx.timeoutMs || FL.SRC.budget.studioSearchMs);
+      // the timeout also stops the requests, so a slow download does not land in the Vault unplaced
+      const ms = ctx.timeoutMs || FL.SRC.budget.studioSearchMs, ac = new AbortController();
+      try { const r = await withTimeout(studioSearch(shot, { ...ctx, deps: { ...ctx.deps, signal: ac.signal } }), ms).finally(() => ac.abort());
         if (r) { tried.push({ stage: '2b', hit: `${r.provider}:${r.result.extId}` }); return { item: r.item, stage: 'search', tried, research: null }; }
         tried.push({ stage: '2b', why: 'nothing over the match bar' }); }
       catch (e) { tried.push({ stage: '2b', why: e.message }); }
