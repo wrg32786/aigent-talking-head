@@ -10,6 +10,7 @@ import { loadMenu } from '../menu.mjs';
 import * as CF from './conflicts.mjs';
 import * as SLK from './stylelooks.mjs';
 import { cleanPoint } from './point.mjs';
+import { PICKABLE, pickedType } from './brain-type.mjs';
 import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
 
@@ -134,7 +135,7 @@ export function defaultState() {
     reference: { file: null, url: null, mode: 'influence', status: 'none', out: null, extracted: null, applied: false, queue: [], active: null },
     pack: null, picks: {}, music: { bed: 'auto', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: 'on' }, pace: { tighten: null, punch: 'on' },
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
-    finish: { from: 'auto', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', fontLock: false, boost: null };
+    finish: { from: 'auto', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: null };
 }
 export function load() {
   try { const s = JSON.parse(readFileSync(statePath(), 'utf8')), o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
@@ -200,7 +201,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'sizes', 'boost', 'videoPlan', 'titles'];
+  const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -326,6 +327,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // the point of the video, one optional line (kit/studio/point.mjs): it steers what we pick on the Cut step
   // the legibility shadow behind hard-to-read words: on, off, or null (we decide: on, unless the reference's captions have no outline or no shadow)
   if (p.boost !== undefined) { if (![null, 'on', 'off'].includes(p.boost)) errs.push('boost: on, off or null'); else if (p.boost !== (s.boost ?? null)) { s.boost = p.boost; log.push(p.boost === 'off' ? 'hard-to-read words are left as they are' : p.boost === 'on' ? 'hard-to-read words get a soft shadow' : 'hard-to-read words: we decide'); } }
+  // the kind of video (kit/studio/brain-type.mjs); null: we guess. A plan keeps a copy, so a template made from it does too. A draft the brain planned is out of date after it.
+  if (p.contentType !== undefined) { const v = p.contentType; if (v !== null && !PICKABLE.includes(v)) errs.push(`contentType: ${PICKABLE.join(', ')}, or null (we guess). A GitHub repo video is set by its repo link, not here`); else if (v !== (s.contentType ?? null)) { s.contentType = v; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = v; if (s.drafted && process.env.STUDIO_BRAIN === '1') s.draftStale = true; log.push(v ? `kind of video: ${v}` : 'kind of video: we guess'); } }
   if (p.point !== undefined) { const v = cleanPoint(p.point); if (v !== (s.point || '')) { s.point = v; log.push(v ? `point: ${v}` : 'no point set'); } }
   if (p.styleLook !== undefined) {
     const n = p.styleLook === null || p.styleLook === '' ? null : p.styleLook;
@@ -459,6 +462,7 @@ export function compose(s, { refPack = null } = {}) {
   // the B-roll brain (kit/brain.cjs), behind a flag for now and never in repo mode, which plans its own B-roll
   const rc = (s.videoPlan && s.videoPlan.content) || {};
   if (process.env.STUDIO_BRAIN === '1' && !(rc.repoFeature && (rc.repos || []).length)) args.push('--brain');
+  if (pickedType(s)) args.push('--content-type', pickedType(s)); // read by the brain; not set, it guesses
   if (s.pace.energy) args.push('--energy', s.pace.energy); // read by the brain; without it, it only marks the draft as changed
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number') args.push('--tighten', String(s.pace.tighten));
@@ -640,7 +644,7 @@ export function freshSession(s, { job = null, keepLook = true } = {}) {
   for (const k of KEEP_KEYS) if (s[k] !== undefined) keep[k] = s[k];
   const mine = keepLook ? ownLook(s) : null; // after a Recreate or Copy the look, your own look, not the reference's
   const look = {}; if (keepLook) for (const k of LOOK_KEYS) if (mine[k] !== undefined) look[k] = clone(mine[k]);
-  if (look.videoPlan) look.videoPlan = { ...look.videoPlan, notes: '' }; // your notes were for that video
+  if (look.videoPlan) look.videoPlan = { ...look.videoPlan, notes: '', content: { ...look.videoPlan.content, type: null } }; // your notes and the kind of video were for that video
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, d, keep, look, { job: job || null, keepLook: !!keepLook });
   clearFontPick(s); // a font pick belongs to the video it was made for: it never rides into the next one
@@ -747,6 +751,7 @@ export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false
   s.output = null;
   if (!keepStart) {
     s.point = ''; // the point belongs to the video that was on the board
+    s.contentType = null; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = null; // and so does the kind of video
     s.reference = clone(d.reference);
     clearFontPick(s); // and so does the font picked for it
     delete s.undoRef;
@@ -913,11 +918,11 @@ export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy
     if (!job || !JOB_RE.test(job)) fail('name: use letters, numbers and dashes', 400);
     if (job === s.job || taken(job)) fail(`"${job}" is already a video. Open it from the list, or pick another name.`, 409);
   }
-  const from = s.job, point = !from && open == null ? s.point : ''; // typed on Start before any video: it is this video's
+  const from = s.job, point = !from && open == null ? s.point : '', kind = !from && open == null ? s.contentType : null; // typed or picked on Start before any video: it is this video's
   if (from) saveVideo(s);
   let note, restored;
   if (open !== undefined && open !== null) { restored = openSession(s, job).restored; note = `Opened ${job}${restored ? '' : ' (its footage and reels; it had no saved session)'}`; }
-  else { freshSession(s, { job, keepLook: keepLook !== false }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
+  else { freshSession(s, { job, keepLook: keepLook !== false }); if (kind) s.contentType = kind; if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
   if (from) note += `. ${from} is saved: More, Open a past video brings it back.`;
   s.videoSeq = (s.videoSeq || 0) + 1;
   applyPatch(s, { reply: note, kind: 'action', from: 'studio' });
