@@ -23,6 +23,7 @@ import { copyText } from './Connect.jsx';
 import './broll.css';
 import './vault.css';
 import { PLACE_NEEDS } from '../../conflicts.mjs';
+import { ShotList } from './ShotRow.jsx';
 
 const TAB_ICON = { library: 'grid', run: 'film', upload: 'upload', stock: 'search', make: 'spark', record: 'camera', generate: 'film' };
 const TABS = [['library', 'Library'], ['run', 'Fast run'], ['upload', 'Upload'], ['stock', 'Stock'], ['make', 'Make a card'], ['record', 'Record my screen'], ['generate', 'Generate (paid)']];
@@ -335,6 +336,7 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
       : <div className="empty-art" id="broll-empty"><Icon n="film" />{run.refused && <p className="err" role="alert" id="broll-draft-error">{run.refused}</p>}<p>{s.footage.length || s.clips ? 'B-roll spots come from a quick draft of your video (a plan, no video yet). We make it for you when you get here.' : 'Add your footage on Start first. Then we find the B-roll spots for you.'}</p>
         {s.footage.length || s.clips ? <Button id="broll-draft" variant="secondary" size="sm" label="Make the draft" onClick={() => run.draft(apply)} /> : <Button id="broll-to-start" variant="secondary" size="sm" label="Go to Start" onClick={() => go('start', true)} />}</div>)
       : <>
+        <ShotList B={B} after={after} onElse={n => setSel(n)} onChange={() => go('start')} />
         {needs.length > 0 && <ul className="need-list" id="broll-needs" aria-label="Slots that need B-roll">{needs.map(b => <Need key={b.need.slot} b={b} V={V} after={after} sel={b.n === sel} onPick={() => setSel(b.n)} onRun={() => openRun(b.n)} openVault={openVault} />)}</ul>}
         <div className="blane spots" id="broll-lane" role="list" aria-label="Spots">
           {B.beats.map(b => <button key={b.n} type="button" role="listitem" className={'beat spot' + (b.n === sel ? ' sel' : '') + (b.slot ? ' filled' : '') + (b.idea ? ' has-idea' : '') + (b.ref ? ' ref' : '') + (b.need && !b.slot ? (b.need.skipped ? ' skipped' : ' needs') : '')} data-beat={b.n} style={{ flexGrow: Math.max(1, b.seconds) }} onClick={() => setSel(b.n)} aria-pressed={String(b.n === sel)}>
