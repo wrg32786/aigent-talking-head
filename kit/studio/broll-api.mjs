@@ -24,6 +24,8 @@ import * as CUT from './cut.mjs';
 import { spawn } from 'child_process';
 import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
+import { typeOf } from './brain-type.mjs';
+import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
@@ -74,7 +76,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // the B-roll slots the plan keeps (from the reference or the look) and how many have a clip: "6 of 19 filled"
     const planned = beats.filter(x => x.ref && x.ref.slot), slotsDone = planned.filter(x => x.slot || (x.ref.slot.by === 'recipe' && x.ref.slot.file)).length;
     return { job, draft: !!d, beats, slots: { total: planned.length, filled: slotsDone, skipped: planned.filter(x => x.need && x.need.skipped).length, from: planned.some(x => x.ref.slot.ref) ? 'reference' : 'look' }, run: runPace(job), length: d ? d.len : 0, asks: b.asks, gens: b.gens.slice(-8), sources: sources(), library: { dir: BR.libDir(), count: lib.length },
-      generate: { on: !!st.broll.generate, providers: GEN.list(st) }, places: LANE.PLACE_LABEL, auto: autoOn(), types: TYPES, card: chromeOk(),
+      generate: { on: !!st.broll.generate, providers: GEN.list(st) }, places: LANE.PLACE_LABEL, type: typeOf(s, (s.footage || []).flatMap(f => wordsOf(f) || []), d ? (brainOf(join(ROOT, 'jobs', String(job), 'build')) || {}).type : null), auto: autoOn(), types: TYPES, card: chromeOk(),
       raws: b.raws.slice(-6), cutins: b.cutins.map(x => ({ ...x, clip: clipBrief(byId[x.clip]) })).filter(x => x.clip), testimonials: lib.filter(c => c.type === 'testimonial' && c.raw).slice(0, 24).map(clipBrief),
       undo: !!(b.undo && b.undo.slots) };
   }

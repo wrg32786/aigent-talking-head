@@ -1314,6 +1314,9 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 /* ---------- 1.28.0: eight steps (Start, Cut, Picture, Text and graphics, B-roll, Music and sounds, Review, Render) ---------- */
 /* Start: one calm row of three choices under the footage */
 .start-mode { margin-top: 24px; }
+/* the kind of video (TypeChips.jsx): nine chips that wrap on a narrow page */
+.type-chips { margin-top: 16px; display: grid; gap: 8px; justify-items: start; } .type-chips .lbl { margin: 0; } .type-chips .seg { flex-wrap: wrap; max-width: 100%; }
+.type-chips .seg button { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; } .type-chips .seg button:disabled { opacity: .45; cursor: default; }
 .start-mode > .lbl { display: block; margin: 0 0 8px; }
 .start-mode > #start-ref-h { margin-top: 16px; }
 .start-mode > .saved-looks { margin-bottom: 4px; }
