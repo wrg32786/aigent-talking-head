@@ -13,6 +13,7 @@ const B = require('../kit/brain.cjs'), SEC = require('../kit/sections.cjs');
 const { typeOf, pickedType, PICKABLE, LABELS } = await import('../kit/studio/brain-type.mjs');
 const C = await import('../kit/studio/core.mjs');
 const PLAN = await import('../kit/studio/wizard/plan.mjs');
+const BD = await import('../kit/studio/brain-defaults.mjs');
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'brain');
 const fixtures = Object.fromEntries(readdirSync(FIX).filter(f => f !== 'snapshots.json').map(f => { const x = JSON.parse(readFileSync(join(FIX, f), 'utf8')); const words = x.words.map(([start, end, word]) => ({ start, end, word })); return [x.id, { ...x, words, len: +(words[words.length - 1].end + 0.3).toFixed(3) }]; }));
@@ -92,6 +93,15 @@ try {
     const t = fresh({ videoPlan: JSON.parse(JSON.stringify(s.videoPlan)) }); // the plan alone, as a template applies it
     assert.strictEqual(pickedType(t), 'news'); assert.strictEqual(typeOf(t).by, 'you');
     patch(t, { contentType: 'vlog' }); assert.strictEqual(pickedType(t), 'vlog', 'the chip wins over the plan');
+    // Guess for me on a kind the template brought: the plan's copy goes too, or the row would stay on "You picked this"
+    const g = fresh({ videoPlan: JSON.parse(JSON.stringify(s.videoPlan)) });
+    assert.deepStrictEqual(patch(g, { contentType: null }).errs, []); assert.strictEqual(pickedType(g), null); assert.strictEqual(typeOf(g).by, 'guess');
+    // a plan with no content part stays that way in the next video
+    const bare = fresh({ videoPlan: { notes: 'x' } }); C.freshSession(bare, { job: 'bare', keepLook: true }); assert.ok(bare.videoPlan && !('content' in bare.videoPlan));
+    // the settings a brain draft fills follow the kind the plan carries, as the brain's own plan does
+    process.env.STUDIO_BRAIN = '1';
+    try { const CFG = require('../kit/brain.json'), d = fresh({ videoPlan: JSON.parse(JSON.stringify(s.videoPlan)) }); d.videoPlan.content.type = 'story';
+      BD.brainDefaults(d); assert.strictEqual(d.music.energy, CFG.energy[CFG.types.story.energy].musicEnergy); } finally { delete process.env.STUDIO_BRAIN; }
     const noPlan = fresh(); assert.deepStrictEqual(patch(noPlan, { contentType: 'news' }).errs, []); assert.ok(!noPlan.videoPlan, 'no plan is made for it');
   });
 

@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { autoRun } from '../plan-check.mjs';
+import { pickedType } from './brain-type.mjs';
 
 const CFG = createRequire(import.meta.url)('../brain.json');
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -24,7 +25,7 @@ export function brainDefaults(s) {
     if (Object.keys(yours).length) s.brainSet = yours; else delete s.brainSet;
     return s;
   }
-  const E = CFG.energy[picked ? s.pace.energy : (CFG.types[s.contentType] || {}).energy || 'standard'];
+  const E = CFG.energy[picked ? s.pace.energy : (CFG.types[pickedType(s)] || {}).energy || 'standard'];
   const want = { 'pace.tighten': E.tighten, 'music.energy': E.musicEnergy, 'sound.cap': E.sfxCap }, was = s.brainSet || {}, now = {};
   for (const [id, v] of Object.entries(want)) {
     const [group, key] = id.split('.'), o = s[group]; if (!o) continue;
