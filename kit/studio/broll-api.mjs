@@ -69,12 +69,15 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     ];
   }
   // ---------- the shot list (SPEC 9.3): every brain shot, remove, put back and swap (kit/studio/shots.mjs) ----------
-  const { removedAt } = SHOTS, srcLine = SHOTS.srcLine, typeLabel = SHOTS.typeLabel, altOf = (sl, rs, byId) => SHOTS.altOf(sl, rs, byId, MAKE.titleOf);
+  const { removedAt } = SHOTS, srcLine = SHOTS.srcLine, typeLabel = SHOTS.typeLabel, cardTitle = spec => (spec.title && spec.kind !== 'chart' ? String(spec.title) : MAKE.titleOf(spec)),
+    altOf = (sl, rs, byId) => SHOTS.altOf(sl, rs, byId, cardTitle).map(a => (a.clip && byId[a.clip].thumb ? { ...a, thumb: `/api/broll/file?id=${a.clip}&thumb=1` } : a));
   function shotsOf(d, b, byId) {
     return d.beats.filter(bt => bt.ref && bt.ref.slot && bt.ref.slot.fill).map(bt => { const rs = bt.ref.slot, sl = b.slots[bt.n], c = sl && byId[sl.clip], gone = removedAt(b, rs);
       return { n: bt.n, start: +rs.start, end: +rs.end, line: bt.text, type: typeLabel(rs, c), layout: rs.layout || null, takeover: !!rs.takeover, why: (sl && sl.why) || rs.why || null,
-        src: srcLine(c), alt: altOf(sl, rs, byId), removed: !!gone, clip: c ? clipBrief(c) : null, place: sl ? sl.place : null }; });
+        src: srcLine(c), alt: altOf(sl, rs, byId), removed: !!gone, looking: !!(sl && sl.research === 'asked'), clip: c ? clipBrief(c) : null, place: sl ? sl.place : null }; });
   }
+  // kept by time with the slot as it was, so Put back restores the same shot
+  const removeShot = bt => update(st => { const j = jobState(st), rs = bt.ref.slot; if (!removedAt(j, rs)) j.removed.push({ start: +rs.start, end: +rs.end, was: j.slots[bt.n] || null }); delete j.slots[bt.n]; delete j.ideas[bt.n]; });
   function view(s, job = s.job) {
     const d = job ? draftOf(job, s) : null, b = peek(s, job), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
     const stockOn = ['pexels', 'pixabay'].some(p => KEYS.isSet(p));
@@ -84,13 +87,15 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const beats = d ? d.beats.map(bt => { const sl = b.slots[bt.n], c = sl && byId[sl.clip], br = sb.brief[bt.n]; return { ...bt, slot: sl && c ? { ...sl, place: sl.place || BS.placeOf(bt.ref?.slot), ...LANE.timing(sl, bt, c), clip: clipBrief(c) } : null, idea: b.ideas[bt.n] ? { ...b.ideas[bt.n], clip: b.ideas[bt.n].clip ? clipBrief(byId[b.ideas[bt.n].clip]) : null } : null,
       ...(br ? { brief: { ...br, slot: bt.ref.slot.n, text: BB.text(br) }, candidates: (sb.cands[bt.n] || []).map(candOut) } : {}),
       ...(needOf(bt, sl && c, b, job, stockOn, br, sb.cands[bt.n]) || {}), ...(underOf(bt, d.beats) ? { under: underOf(bt, d.beats) } : {}) }; }) : [];
-    const st = S.load();
+    const st = S.load(), bp = (d && brainOf(join(ROOT, 'jobs', String(job), 'build'))) || {};
     // the B-roll slots the plan keeps (from the reference or the look) and how many have a clip: "6 of 19 filled"
     const planned = beats.filter(x => x.ref && x.ref.slot), slotsDone = planned.filter(x => x.slot || (x.ref.slot.by === 'recipe' && x.ref.slot.file)).length;
     return { job, draft: !!d, beats, slots: { total: planned.length, filled: slotsDone, skipped: planned.filter(x => x.need && x.need.skipped).length, from: planned.some(x => x.ref.slot.ref) ? 'reference' : 'look' }, run: runPace(job), length: d ? d.len : 0, asks: b.asks, gens: b.gens.slice(-8), sources: sources(), library: { dir: BR.libDir(), count: lib.length },
-      generate: { on: !!st.broll.generate, providers: GEN.list(st) }, places: LANE.PLACE_LABEL, type: typeOf(s, (s.footage || []).flatMap(f => wordsOf(f) || []), d ? (brainOf(join(ROOT, 'jobs', String(job), 'build')) || {}).type : null), auto: autoOn(), types: TYPES, card: chromeOk(),
+      generate: { on: !!st.broll.generate, providers: GEN.list(st) }, places: LANE.PLACE_LABEL, type: typeOf(s, (s.footage || []).flatMap(f => wordsOf(f) || []), bp.type || null), energy: bp.energy || null, auto: autoOn(), types: TYPES, card: chromeOk(),
       raws: b.raws.slice(-6), cutins: b.cutins.map(x => ({ ...x, clip: clipBrief(byId[x.clip]) })).filter(x => x.clip), testimonials: lib.filter(c => c.type === 'testimonial' && c.raw).slice(0, 24).map(clipBrief),
-      undo: !!(b.undo && b.undo.slots), shots: d ? shotsOf(d, b, byId) : [] };
+      undo: !!(b.undo && b.undo.slots), shots: d ? shotsOf(d, b, byId) : [],
+      // the More fold: Studio's own free-library search, and the credits the next render would write
+      freeSearch: st.brain.autoSearch !== false, credits: (u => (u.length ? BR.credits(u, job) : ''))([...new Set(Object.values(b.slots).map(x => x.clip))].map(id => byId[id]).filter(Boolean)) };
   }
   // the brief of each plan slot (kit/broll-brief.cjs: the plan's own when an agent or you rewrote it, else the rules with
   // your words, brands and the point), and its candidates from the Vault (kit/studio/vault-match.mjs). An empty slot's
@@ -110,7 +115,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // A B-roll slot from the plan with no clip on it: what it needs, in plain words (kit/broll-slots.cjs brief), the
   // ready instruction for an agent, and whether stock can be tried (a key is set). One per slot; skipped ones say so.
   function needOf(bt, filled, b, job, stockOn, br, cands) {
-    const sl = bt.ref && bt.ref.slot; if (!sl || filled || (sl.by === 'recipe' && sl.file)) return null; // a slot the recipe gave its own file is already filled
+    const sl = bt.ref && bt.ref.slot; if (!sl || filled || (sl.by === 'recipe' && sl.file) || removedAt(b, sl)) return null; // a removed shot lives in the shot list, with Put back; // a slot the recipe gave its own file is already filled
     const slot = { ...sl, line: sl.line || bt.text }, nb = BS.brief(slot), stock = stockOn ? (LANE.nounQuery(sl.what || '') || sl.what || LANE.nounQuery(slot.line) || null) : null;
     // the one suggestion, in the spec's order: your Vault first, then free stock (only with your key, and not for a
     // screen: stock is weak there). Stock is not fetched until you press Use it. Generating is never suggested here.
@@ -129,7 +134,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     for (const c of used) BR.update(c.id, { usedIn: s.job });
     // skipped: the plan's slots you chose to leave empty (kit/studio/broll-run.mjs keeps them out of the render)
     const at = {}; for (const x of ins) if (at[x.clip] == null) at[x.clip] = x.at;
-    return { inserts: ins, credits: used.length ? BR.credits(used, s.job, { at }) : '', creditsJson: used.length ? BR.creditsJson(used, s.job, { at }) : null, skipped: Object.keys(b.skips || {}).filter(k => b.skips[k]).map(Number) };
+    return { inserts: ins, credits: used.length ? BR.credits(used, s.job, { at }) : '', creditsJson: used.length ? BR.creditsJson(used, s.job, { at }) : null, skipped: [...new Set([...Object.keys(b.skips || {}).filter(k => b.skips[k]).map(Number), ...d.beats.filter(bt => bt.ref && bt.ref.slot && removedAt(b, bt.ref.slot)).map(bt => bt.ref.slot.n)])] };
   }
   const beatOk = (s, n) => { const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the beats come from it'); const bt = d.beats.find(x => x.n === +n); if (!bt) throw bad(`no beat ${n} (the draft has ${d.beats.length})`); return bt; };
   function fill(s0, n, clipId, o = {}) {
@@ -139,7 +144,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (!clipId) { delete b.slots[n]; return; }
       // on a reference B-roll slot the clip sits the way the reference's did, unless you pick another way
       const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs);
-      if (rs) delete b.skips[rs.n];
+      if (rs) { delete b.skips[rs.n]; b.removed = SHOTS.putBack(b, rs); }
       b.slots[n] = { clip: clipId, place, offset: o.offset != null ? +o.offset : prev.clip === clipId ? prev.offset : null, dur: o.dur != null ? +o.dur : prev.clip === clipId ? prev.dur : null, in: o.in != null ? Math.max(0, +o.in) : prev.clip === clipId ? prev.in || 0 : 0, by: o.by || 'you', why: o.why ? clean(o.why) : prev.clip === clipId ? prev.why || null : null,
         ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
@@ -162,7 +167,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   function pickIdeas(s, { gap = 6, all = false, auto = false } = {}) {
     const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it'); const j = peek(s), lib = BR.load().clips.filter(c => !auto || autoOk(s, c));
     const used = new Set([...Object.values(j.slots).map(x => x.clip), ...(auto ? BR.load().clips.filter(c => !autoOk(s, c)).map(c => c.id) : [])]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
-    const out = [];
+    const out = [], planned = d.beats.some(bt => bt.ref && bt.ref.slot && bt.ref.slot.fill);
     // plan slots are matched to the Vault by their brief (a slot on a line that serves your point chooses first)
     const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
     for (const bt of d.beats) {
@@ -180,6 +185,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       // a plan slot takes the Vault's pick for its brief or nothing (no looser search goes under the bar); a fast run
       // slot has no brief, so it keeps the search by what the reference showed
       if (bt.ref && bt.ref.slot && removedAt(j, bt.ref.slot)) continue; // you removed this shot: a new draft does not put it back
+      // a draft the B-roll plan made already chose which lines stay on you: Studio adds no ideas of its own there
+      if (auto && planned && !(bt.ref && bt.ref.slot)) continue;
       const rs = bt.ref && bt.ref.slot, byBrief = rs && !rs.run, vp = byBrief ? ((va[bt.n] || [])[0] || null) : null;
       let hit = byBrief ? (vp && vp.ok && !used.has(vp.id) ? vp.item : null) : wq ? (BR.rank(wq + ' ' + what, { exclude: used }).find(c => c.matched >= 1) || null) : null;
       // a slot from the brain (kit/brain.cjs) says what fills it: the Vault clip it matched, else the card it planned
@@ -239,7 +246,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
     const job = C.load().job, r = await MAKE.make(spec); // the video it is made for, read before the render
-    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: spec.title && spec.kind !== 'chart' ? String(spec.title) : MAKE.titleOf(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
+    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
   }
   // ---------- fast run: N library clips cut on the beat, as one clip ----------
   // the pace the job's bed gives: seconds for a beat and half a beat (build/beat-grid.json after a render with a bed,
@@ -404,7 +411,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
       // checked again after the license check and download, which take seconds
-      const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && (j0.skips || {})[rs0.n]); };
+      const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && ((j0.skips || {})[rs0.n] || removedAt(j0, rs0))); };
       const yours = { refused: true, why: 'The user chose this spot themselves (their own clip, or left empty). Leave it as it is.' };
       if (mine()) return json(res, 200, yours);
       const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
@@ -450,6 +457,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
         });
         return json(res, 200, { broll: view(v), state: v, note: 'Cleared b-roll from every spot. Undo puts it back. Library clips are unchanged.' });
       }
+      // Remove on a shot the B-roll plan placed is kept (the next draft does not put it back)
+      if (b.clear) { const bt = beatOk(s, b.beat); if (bt.ref && bt.ref.slot && bt.ref.slot.fill && peek(s).slots[bt.n]) { const v = removeShot(bt); return json(res, 200, { broll: view(v), state: v }); } }
       const v = fill(s, b.beat, b.clear ? null : b.clip || (peek(s).slots[b.beat] || {}).clip, { ...b, by: b.by ? CH.prettyName(String(b.by)) : 'you' }); return json(res, 200, { broll: view(v), state: v });
     }
     if (p === '/api/broll/ideas' && M === 'POST') {
@@ -486,28 +495,29 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const v = update(st => { const j = jobState(st); j.cutins = j.cutins.filter(x => x.clip !== c.id); if (!b.remove) j.cutins.push({ clip: c.id, after: b.after ? String(b.after) : null }); });
       return json(res, 200, { broll: view(v), state: v });
     }
-    // a slot that needs B-roll: skip it (or take the skip back), try stock for it (only with a key), or send the
-    // ready instruction to your agent
     // the shot list: remove a shot (it greys out with Put back), put it back, or swap in one of its choices
     if (p === '/api/broll/shot' && M === 'POST') {
       const b = await readBody(req), bt = beatOk(s, b.n != null ? b.n : b.beat), rs = bt.ref && bt.ref.slot; if (!rs || !rs.fill) throw bad(`spot ${bt.n} is not a shot the B-roll plan placed`);
       const j0 = peek(s), sl = j0.slots[bt.n];
-      if (b.action === 'remove') { const v = update(st => { const j = jobState(st); if (!removedAt(j, rs)) j.removed.push({ start: +rs.start, end: +rs.end, clip: sl ? sl.clip : null, place: sl ? sl.place : null }); j.skips[rs.n] = true; delete j.slots[bt.n]; delete j.ideas[bt.n]; }); return json(res, 200, { broll: view(v), state: v }); }
+      if (b.action === 'remove') { const v = removeShot(bt); return json(res, 200, { broll: view(v), state: v }); }
       if (b.action === 'restore') {
-        const gone = removedAt(j0, rs); update(st => { const j = jobState(st); j.removed = j.removed.filter(x => x !== removedAt(j, rs)); delete j.skips[rs.n]; });
-        if (gone && gone.clip && BR.get(gone.clip)) { const v = fill(C.load(), bt.n, gone.clip, { place: gone.place || undefined, by: 'you', quiet: true }); return json(res, 200, { broll: view(v), state: v }); }
-        saveIdeas(pickIdeas(C.load(), { auto: true }).filter(x => x.beat === bt.n), 'Studio'); try { await approveIdea(C.load(), bt.n, 'Studio', { quiet: true, auto: true }); } catch {}
+        const w = (removedAt(j0, rs) || {}).was; update(st => { const j = jobState(st); j.removed = SHOTS.putBack(j, rs); delete j.skips[rs.n]; });
+        // the shot as it was (its clip, how it sat, who picked it); if that clip is gone from the Vault, pick again
+        if (w && BR.get(w.clip)) fill(C.load(), bt.n, w.clip, { place: w.place, offset: w.offset != null ? w.offset : undefined, dur: w.dur != null ? w.dur : undefined, in: w.in, by: w.by, why: w.why, footage: w.footage, alt: w.alt, stage: w.stage, research: w.research, quiet: true }), w.cards && update(st => { const j = jobState(st); if (j.slots[bt.n]) j.slots[bt.n].cards = w.cards; });
+        else { saveIdeas(pickIdeas(C.load(), { auto: true }).filter(x => x.beat === bt.n), 'Studio'); try { await approveIdea(C.load(), bt.n, 'Studio', { quiet: true, auto: true }); } catch {} }
         const v = C.load(); return json(res, 200, { broll: view(v), state: v });
       }
       if (b.action === 'swap') {
-        const lib = Object.fromEntries(BR.load().clips.map(c => [c.id, c])), alts = altOf(sl, rs, lib), a = alts[+b.alt || 0]; if (!a) throw bad('No other choice for this shot. Use Something else to pick from your Vault.');
+        const lib = Object.fromEntries(BR.load().clips.map(c => [c.id, c])), alts = altOf(sl, rs, lib), a = Number.isInteger(+b.alt) ? alts[+b.alt] : null; if (!a) throw bad('No other choice for this shot. Use Something else to pick from your Vault.');
         const clip = a.clip ? BR.get(a.clip) : await makeCard(a.card);
         const keep = SHOTS.keepAlt(sl, clip.id);
-        fill(C.load(), bt.n, clip.id, { place: sl ? sl.place : undefined, by: 'you', quiet: true }); update(st => { const j = jobState(st); if (j.slots[bt.n]) j.slots[bt.n].alt = keep; });
+        fill(C.load(), bt.n, clip.id, { place: sl ? sl.place : undefined, by: 'you', quiet: true }); update(st => { const j = jobState(st); if (j.slots[bt.n]) Object.assign(j.slots[bt.n], { alt: keep, cards: { ...((sl && sl.cards) || {}), ...(a.card ? { [clip.id]: JSON.stringify(a.card) } : {}) } }); });
         const v2 = C.load(); return json(res, 200, { broll: view(v2), state: v2 });
       }
       throw bad('action: remove, restore or swap');
     }
+    // a slot that needs B-roll: skip it (or take the skip back), try stock for it (only with a key), or send the
+    // ready instruction to your agent
     if (p === '/api/broll/need' && M === 'POST') {
       const b = await readBody(req), bt = beatOk(s, b.beat), rs = bt.ref && bt.ref.slot; if (!rs) throw bad(`spot ${b.beat} is not a B-roll slot from the plan`);
       if (b.action === 'skip' || b.action === 'unskip') { const v = update(st => { const j = jobState(st); if (b.action === 'skip') { j.skips[rs.n] = true; delete j.ideas[bt.n]; } else delete j.skips[rs.n]; }); return json(res, 200, { broll: view(v), state: v }); }
