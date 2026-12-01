@@ -77,6 +77,17 @@ await ok('a file host that is not the provider\'s is refused before any download
   const f = fake([]); let added = 0;
   await assert.rejects(FL.fetchAsset({ provider: 'commons', extId: '1', kind: 'photo', url: 'https://evil.example.com/a.jpg' }, {}, deps(f, { add: () => { added++; } })), /not on Wikimedia Commons/);
   assert.strictEqual(f.calls.length, 0); assert.strictEqual(added, 0);
+  // a redirect that ends off the library's hosts, and a file type Studio cannot place, are refused too
+  const away = async () => ({ ok: true, status: 200, url: 'https://evil.example.com/a.jpg', body: new Blob([new Uint8Array(4)]).stream() });
+  await assert.rejects(FL.fetchAsset({ provider: 'commons', extId: '1', kind: 'photo', url: 'https://upload.wikimedia.org/a.jpg' }, {}, deps(away, { add: () => { added++; } })), /not on Wikimedia Commons/);
+  await assert.rejects(FL.fetchAsset({ provider: 'commons', extId: '1', kind: 'photo', url: 'https://upload.wikimedia.org/a.tif' }, {}, deps(fake([[/a\.tif/, new Uint8Array(4)]]), { add: () => { added++; } })), /not a kind of file/);
+  assert.strictEqual(added, 0);
+});
+
+await ok('NASA: the large file is taken before the original, for video and photo', () => {
+  const v = ['a~orig.mp4', 'a~medium.mp4', 'a~large.mp4', 'a~thumb.jpg'];
+  assert.strictEqual(FL.nasaPick(v, 'video'), 'a~large.mp4'); assert.strictEqual(FL.nasaPick(v.slice(0, 2), 'video'), 'a~medium.mp4'); assert.strictEqual(FL.nasaPick(['a~orig.mp4'], 'video'), 'a~orig.mp4');
+  assert.ok(/~large\.jpg$/.test(FL.nasaPick(fx('nasa-asset').collection.items.map(x => x.href), 'photo'))); assert.strictEqual(FL.nasaPick([], 'video'), null);
 });
 
 await ok('a search within 24 h comes from the disk cache and makes no request; after 24 h it asks again', async () => {

@@ -6066,6 +6066,10 @@
     .xe8ttls {
       padding: 8px;
     }
+
+    .x143e5jq {
+      padding: var(--size-2);
+    }
   }
 
   @layer priority2 {
@@ -6107,6 +6111,10 @@
 
     .x1e6avla {
       border-radius: 999px;
+    }
+
+    .xxwl02y {
+      border-radius: var(--radius-2);
     }
 
     .xjb54qr {
@@ -6161,12 +6169,32 @@
       gap: 8px;
     }
 
+    .x17p16og {
+      gap: var(--size-1);
+    }
+
+    .x194ugfc {
+      gap: var(--size-2);
+    }
+
+    .xqjwytf {
+      gap: var(--size-3);
+    }
+
+    .x1osaytk {
+      grid-column: 1 / -1;
+    }
+
     .xe8uvvx {
       list-style: none;
     }
 
     .x10im51j {
       margin-block: 0;
+    }
+
+    .x1dia6x5 {
+      margin-block: var(--size-2);
     }
 
     .xrxpjvj {
@@ -6295,6 +6323,10 @@
       color: inherit;
     }
 
+    .xrvchh {
+      color: var(--muted-foreground);
+    }
+
     .x9b0yd8 {
       color: var(--primary-foreground, #fff);
     }
@@ -6399,6 +6431,10 @@
       font-size: 22px;
     }
 
+    .x6pxngf {
+      font-size: var(--font-size-0);
+    }
+
     .x1s688f {
       font-weight: 600;
     }
@@ -6409,6 +6445,10 @@
 
     .x1xlr1w8 {
       font-weight: 700;
+    }
+
+    .x1dt8me6 {
+      grid-template-columns: 56px 1fr auto;
     }
 
     .x1pfyyx7 {
@@ -6441,6 +6481,10 @@
 
     .xl1xv1r {
       object-fit: cover;
+    }
+
+    .xwq05k6 {
+      opacity: .55;
     }
 
     .x18km98s {
@@ -6527,6 +6571,10 @@
       text-align: left;
     }
 
+    .xlyipyv {
+      text-overflow: ellipsis;
+    }
+
     .xqyy0d1 {
       transform: translateX(18px);
     }
@@ -6541,6 +6589,10 @@
 
     .x11xpdln {
       transition-property: transform;
+    }
+
+    .xuxw1ft {
+      white-space: nowrap;
     }
 
     .x1x85hfe {
@@ -6609,6 +6661,14 @@
 
     .xxk0z11 {
       height: 24px;
+    }
+
+    .x1vqgdyp {
+      height: 40px;
+    }
+
+    .xy75621 {
+      height: 72px;
     }
 
     .xu96u03 {
@@ -6779,8 +6839,16 @@
       width: 24px;
     }
 
+    .x1td3qas {
+      width: 32px;
+    }
+
     .x100vrsf {
       width: 40px;
+    }
+
+    .x15yg21f {
+      width: 56px;
     }
 
     .xni59qk {

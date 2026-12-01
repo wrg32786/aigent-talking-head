@@ -9,6 +9,7 @@
 //   a key, Skip and back, a clip placed on it sits as a panel, and the render step keeps the slot's state in plan.json
 // Run: node tests/broll-slots.test.mjs   (npm run check runs it too)
 import assert from 'assert';
+import http from 'http';
 import { spawn, spawnSync, execFileSync } from 'child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -149,7 +150,16 @@ try {
   writeFileSync(join(build, 'cut.json'), JSON.stringify(CUT));
   writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS = ' + JSON.stringify({ flips: [...flips, ...slots.filter(x => x.kind === 'panel').map(BS.flipOf)] }) + ';\n');
   RC.writePlan(build, RC.planOf({ recipe: { file: 'Reel.md' }, cut: CUT, broll: slots }));
-  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '' };
+  // a local stand-in for Openverse (STUDIO_API_BASE_OPENVERSE): the recorded search, each result as its own detail
+  // answer, and one picture for every file. No request leaves this computer.
+  const OV = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'freelib', 'openverse-search.json'), 'utf8')), JPG = join(STATE, 'lake.jpg'); let libUrl = '';
+  const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+  if (hasFf) execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=1:duration=1', '-frames:v', '1', JPG]);
+  const lib = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), rs = OV.results.map(x => ({ ...x, url: `${libUrl}/file/${x.id}.jpg` })), one = rs.find(x => u.pathname === `/v1/images/${x.id}/`);
+    if (u.pathname.startsWith('/file/')) { r.writeHead(200, { 'content-type': 'image/jpeg' }); return r.end(readFileSync(JPG)); }
+    r.writeHead(one || u.pathname === '/v1/images/' ? 200 : 404, { 'content-type': 'application/json' }); r.end(JSON.stringify(one || { results: rs })); });
+  await new Promise(ok => lib.listen(0, '127.0.0.1', ok)); libUrl = `http://127.0.0.1:${lib.address().port}`;
+  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '', STUDIO_API_BASE_OPENVERSE: libUrl, STUDIO_OFFLINE: '0' };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
   let srvOut = '';
   const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });
@@ -179,6 +189,33 @@ try {
         const withIdea = sg.j.broll.beats.filter(x => x.idea && x.ref && x.ref.slot); assert.strictEqual(withIdea.length, 1, 'of the plan slots only the brain one gets an idea'); const b = withIdea[0];
         assert.strictEqual(b.ref.slot.n, 2); assert.deepStrictEqual([b.idea.card.kind, b.idea.card.to, b.idea.source, b.idea.clip], ['counter', 40, 'brain', null]); assert.ok(/40%/.test(b.idea.why) && /40%/.test(b.idea.idea), JSON.stringify(b.idea));
         await req('/api/broll/idea', { beat: b.n, action: 'dismiss' });
+      } finally { writeFileSync(pf, was); }
+    });
+    if (!hasFf) console.log('skip free-library footage on a brain slot (needs ffmpeg)'); else await t('Studio: a story line from the brain gets free-library footage: Studio searches, checks the license and places it; the agent routes take only searched ids', async () => {
+      const pf = join(build, 'plan.json'), was = readFileSync(pf, 'utf8'), pj = JSON.parse(was);
+      Object.assign(pj.broll[1], { type: 'kinetic', cls: 'story', layout: 'cutaway', why: 'It shows the place you talk about.', fill: { card: { kind: 'counter', to: 40, suffix: '%' }, clip: null, query: 'mountain lake', kind: null, offline: null } });
+      writeFileSync(pf, JSON.stringify(pj));
+      try {
+        const sg = await req('/api/broll/suggest', { all: true }); assert.strictEqual(sg.status, 200, sg.text);
+        const b = sg.j.broll.beats.find(x => x.idea && x.ref && x.ref.slot); assert.deepStrictEqual(b.idea.footage, { kind: 'photo', query: 'mountain lake' }, JSON.stringify(b.idea));
+        const ap = await req('/api/broll/idea', { beat: b.n, action: 'approve' }); assert.strictEqual(ap.status, 200, ap.text);
+        const sl = ap.j.broll.beats.find(x => x.n === b.n).slot; assert.ok(sl, 'placed');
+        assert.deepStrictEqual([sl.stage, sl.clip.source, sl.clip.kind], ['search', 'openverse', 'image'], JSON.stringify(sl)); assert.ok(/license checked with Openverse/.test(sl.why), sl.why);
+        assert.ok(['cc0', 'pdm', 'cc-by'].includes(sl.clip.license.id) && sl.clip.author && sl.clip.sourceUrl, JSON.stringify(sl.clip));
+        // the agent's three routes: nothing waits for research now, a search carries provenance, only searched ids are taken
+        const rr = (await req('/api/broll/research')).j; assert.deepStrictEqual(rr.beats, []); assert.deepStrictEqual(rr.providers.photo, ['openverse', 'commons', 'nasa']); assert.strictEqual(rr.rules.length, 2);
+        const se = await req('/api/broll/freelib/search', { provider: 'openverse', query: 'mountain lake' }); assert.strictEqual(se.status, 200, se.text);
+        assert.ok(se.j.results.length >= 2 && se.j.results.every(x => x.license && x.license.id && x.extId));
+        const no = await req('/api/broll/freelib/use', { beat: b.n, provider: 'openverse', extId: 'not-from-a-search' }); assert.ok(no.j.refused && /search first/.test(no.j.why), no.text);
+        const other = se.j.results.find(x => x.pageUrl !== sl.clip.sourceUrl && !x.people && ['cc0', 'pdm', 'cc-by'].includes(x.license.id));
+        const use = await req('/api/broll/freelib/use', { beat: b.n, provider: 'openverse', extId: other.extId, query: 'mountain lake', by: 'claude' }); assert.ok(use.j.placed, use.text);
+        assert.ok(use.j.credit.includes(other.license.name), use.j.credit); NO_DASH(use.j.credit);
+        const s2 = use.j.broll.beats.find(x => x.n === b.n).slot; assert.deepStrictEqual([s2.stage, s2.alt], ['research', [sl.clip.id]], 'the pick before it is kept in alt');
+        // a clip you put there yourself is yours: a late pick is refused and nothing changes
+        const own = await req('/api/broll/slot', { beat: b.n, clip: sl.clip.id }); assert.strictEqual(own.status, 200, own.text);
+        const late = await req('/api/broll/freelib/use', { beat: b.n, provider: 'openverse', extId: other.extId, by: 'claude' }); assert.ok(late.j.refused && /chose this spot/.test(late.j.why), late.text);
+        assert.strictEqual((await req('/api/broll')).j.beats.find(x => x.n === b.n).slot.clip.id, sl.clip.id);
+        await req('/api/broll/slot', { beat: b.n, clear: true });
       } finally { writeFileSync(pf, was); }
     });
     await t('Studio: Skip keeps the slot and says so; Put it back; stock and send say what is missing', async () => {
@@ -212,7 +249,7 @@ try {
       // taking the clip off brings the need back
       const cl = await req('/api/broll/slot', { beat: b.n, clear: true }); assert.ok(cl.j.broll.beats.find(x => x.n === b.n).need, 'the slot needs a clip again');
     });
-  } finally { srv.kill(); }
+  } finally { srv.kill(); lib.close(); }
   await t('the render step keeps a clip the recipe put on a full slot, and Studio placing its own clip there replaces it', async () => {
     const J2 = JOB + '-own', b2 = join(ROOT, 'jobs', J2, 'build'); mkdirSync(b2, { recursive: true });
     try {
