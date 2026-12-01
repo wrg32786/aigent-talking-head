@@ -9,6 +9,7 @@
 // one-line action note in the page chat ("Changed transitions to whip, from the terminal"). Never conversation text.
 // agent: the terminal agent picked in the Connect agent dialog (claude, codex, cursor, gemini, opencode, windsurf, generic).
 // Keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, LOCAL_LLM_API_KEY) are read from the environment only, never saved here.
+import { createRequire } from 'module';
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { dirname, isAbsolute, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -32,11 +33,14 @@ export const AGENT_IDS = ['claude', 'codex', 'cursor', 'gemini', 'opencode', 'wi
 export const BROLL_DEFAULTS = { library: null, generate: false, provider: null, models: {}, auto: null };
 // post: the Post step (kit/studio/post.mjs). host: r2 | cloudinary | url; r2 and cloudinary hold only what is not secret
 // (the keys live in keys.json); channels: the Buffer channel ids picked last time; youtubeCategory: the Shorts category id
+// brain: the B-roll brain. on: null follows STUDIO_BRAIN (PR 8 turns it on by default); autoSearch: Studio searches the free
+// libraries itself when no agent is connected (Will's selfSearch decision, kit/brain.json); refine: your agent may relabel lines
+export const BRAIN_DEFAULTS = { on: null, autoSearch: createRequire(import.meta.url)('../brain.json').decisions.selfSearch !== false, refine: false };
 export const POST_DEFAULTS = { host: null, r2: { account: null, bucket: null, publicBase: null, prefix: null }, cloudinary: { cloud: null, preset: null, folder: null }, channels: [], youtubeCategory: '22' };
 const postOf = j => { const p = (j && j.post) || {}; return { ...POST_DEFAULTS, ...p, r2: { ...POST_DEFAULTS.r2, ...(p.r2 || {}) }, cloudinary: { ...POST_DEFAULTS.cloudinary, ...(p.cloudinary || {}) }, channels: Array.isArray(p.channels) ? p.channels : [] }; };
-export function defaults() { return { downloads: null, renders: null, actionNotes: true, agent: null, chat: { backend: 'agent', baseUrl: null, model: null }, broll: { ...BROLL_DEFAULTS }, post: postOf({}) }; }
+export function defaults() { return { downloads: null, renders: null, actionNotes: true, agent: null, chat: { backend: 'agent', baseUrl: null, model: null }, broll: { ...BROLL_DEFAULTS }, brain: { ...BRAIN_DEFAULTS }, post: postOf({}) }; }
 export function loadFile() {
-  try { const j = JSON.parse(readFileSync(settingsPath(), 'utf8')); const d = defaults(); return { ...d, ...j, chat: { ...d.chat, ...(j.chat || {}) }, broll: { ...d.broll, ...(j.broll || {}), models: { ...((j.broll || {}).models || {}) } }, post: postOf(j) }; }
+  try { const j = JSON.parse(readFileSync(settingsPath(), 'utf8')); const d = defaults(); return { ...d, ...j, chat: { ...d.chat, ...(j.chat || {}) }, broll: { ...d.broll, ...(j.broll || {}), models: { ...((j.broll || {}).models || {}) } }, brain: { ...d.brain, ...(j.brain || {}) }, post: postOf(j) }; }
   catch { return defaults(); }
 }
 // the file plus the environment, with where each value came from
@@ -45,7 +49,8 @@ export function load(env = process.env) {
   const pick = (k, envKey, v) => { if (env[envKey]) { from[k] = 'env ' + envKey; return env[envKey]; } from[k] = v != null ? 'settings' : 'default'; return v; };
   const s = { downloads: pick('downloads', 'STUDIO_DOWNLOADS', f.downloads), renders: pick('renders', 'STUDIO_RENDERS', f.renders), actionNotes: f.actionNotes !== false, agent: AGENT_IDS.includes(f.agent) ? f.agent : null,
     chat: { backend: pick('backend', 'STUDIO_CHAT', f.chat.backend) || 'agent', baseUrl: pick('baseUrl', 'STUDIO_LOCAL_URL', f.chat.baseUrl), model: pick('model', 'STUDIO_MODEL', f.chat.model) },
-    broll: { library: pick('brollLibrary', 'STUDIO_BROLL_LIBRARY', f.broll.library), generate: f.broll.generate === true, provider: f.broll.provider || null, models: f.broll.models || {}, auto: typeof f.broll.auto === 'boolean' ? f.broll.auto : null, vaultPictures: f.broll.vaultPictures === true, vaultGb: +f.broll.vaultGb > 0 ? +f.broll.vaultGb : null }, post: postOf(f) };
+    broll: { library: pick('brollLibrary', 'STUDIO_BROLL_LIBRARY', f.broll.library), generate: f.broll.generate === true, provider: f.broll.provider || null, models: f.broll.models || {}, auto: typeof f.broll.auto === 'boolean' ? f.broll.auto : null, vaultPictures: f.broll.vaultPictures === true, vaultGb: +f.broll.vaultGb > 0 ? +f.broll.vaultGb : null },
+    brain: { on: typeof f.brain.on === 'boolean' ? f.brain.on : null, autoSearch: f.brain.autoSearch !== false, refine: f.brain.refine === true }, post: postOf(f) };
   if (!BACKENDS.includes(s.chat.backend)) s.chat.backend = 'agent';
   return { ...s, from };
 }
@@ -100,7 +105,12 @@ export function update(p) {
     if (q.channels !== undefined) { if (!Array.isArray(q.channels)) errs.push('post.channels: a list of Buffer channel ids'); else o.channels = q.channels.map(String).filter(x => /^[\w-]{1,64}$/.test(x)).slice(0, 30); }
     if (q.youtubeCategory !== undefined) { if (!/^\d{1,3}$/.test(String(q.youtubeCategory))) errs.push('post.youtubeCategory: a YouTube category id like 22'); else o.youtubeCategory = String(q.youtubeCategory); }
   }
-  for (const k of Object.keys(p)) if (!['downloads', 'renders', 'chat', 'actionNotes', 'agent', 'broll', 'post'].includes(k)) errs.push(`unknown setting "${k}" (downloads, renders, actionNotes, agent, chat, broll, post)`);
+  if (p.brain !== undefined) {
+    const b = p.brain || {}; f.brain = { ...BRAIN_DEFAULTS, ...(f.brain || {}) };
+    if (b.on !== undefined) { if (b.on !== null && typeof b.on !== 'boolean') errs.push('brain.on: true, false or null'); else f.brain.on = b.on; }
+    for (const k of ['autoSearch', 'refine']) if (b[k] !== undefined) { if (typeof b[k] !== 'boolean') errs.push(`brain.${k}: true or false`); else f.brain[k] = b[k]; }
+  }
+  for (const k of Object.keys(p)) if (!['downloads', 'renders', 'chat', 'actionNotes', 'agent', 'broll', 'brain', 'post'].includes(k)) errs.push(`unknown setting "${k}" (downloads, renders, actionNotes, agent, chat, broll, brain, post)`);
   if (errs.length) return { errs, settings: load() };
   mkdirSync(stateDir(), { recursive: true });
   const tmp = settingsPath() + '.tmp'; writeFileSync(tmp, JSON.stringify(f, null, 2) + '\n'); renameSync(tmp, settingsPath());

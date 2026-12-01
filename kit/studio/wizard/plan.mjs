@@ -50,7 +50,7 @@ export function blank() {
     presenter: [{ id: 'punch', when: 'whole' }],
     graphics: { agent: true, nameTag: true, numbers: true, stickers: true, cta: true, cards: null },
     filters: { ids: null, when: 'whole' },
-    content: { repoFeature: false, repos: [], layout: 'split', takeovers: 'auto', example: null, bands: null, takeoverSec: null, swapSec: null, frameBg: null, headline: false },
+    content: { type: null, repoFeature: false, repos: [], layout: 'split', takeovers: 'auto', example: null, bands: null, takeoverSec: null, swapSec: null, frameBg: null, headline: false },
     music: { bed: 'auto', energy: 'auto', beatSync: null, sfx: true },
     notes: '', advanced: { picks: {}, tighten: null }, touched: [],
   };

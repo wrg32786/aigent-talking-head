@@ -10,6 +10,7 @@
 // 1.29.0: a plan slot has a brief ("Show OmniRoute on screen. You name it in this line.") and, when your Vault or
 // free stock has something for it, one suggestion with its reason: Use it, Swap (the next three from your Vault) and
 // Skip, with the other ways behind More. "Open the Vault" opens the Vault panel for that spot.
+import { TypeLine } from './TypeChips.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -325,7 +326,7 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
   // the other sources stay behind "Choose something else" while the spot has an idea, a need or a clip
   const showTabs = beat && (more === beat.n || !(beat.idea || beat.need || beat.slot));
   return <section className="step" id="s-broll" data-step="broll" aria-labelledby="h-broll">
-    <header className="sh"><h2 id="h-broll">B-roll</h2><p className="sub">{SL ? <><b id="broll-count" data-filled={SL.filled} data-total={SL.total}>{SL.filled} of {SL.total} B-roll spots filled.</b> {open ? `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one; ${open} still need${open === 1 ? 's' : ''} a clip from you.` : SL.skipped ? `You skipped ${SL.skipped}.` : `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one.`}</> : open ? `${open} slot${open === 1 ? '' : 's'} need${open === 1 ? 's' : ''} a clip from you. The rest is picked from what you said.` : B.auto ? 'Picked for you from what you said, after every draft. Click a spot to swap, change or remove it.' : 'Spots on your draft. Suggest picks from what you said; click a spot to fill it.'}</p></header>
+    <header className="sh"><h2 id="h-broll">B-roll</h2><p className="sub">{SL ? <><b id="broll-count" data-filled={SL.filled} data-total={SL.total}>{SL.filled} of {SL.total} B-roll spots filled.</b> {open ? `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one; ${open} still need${open === 1 ? 's' : ''} a clip from you.` : SL.skipped ? `You skipped ${SL.skipped}.` : `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one.`}</> : open ? `${open} slot${open === 1 ? '' : 's'} need${open === 1 ? 's' : ''} a clip from you. The rest is picked from what you said.` : B.auto ? 'Picked for you from what you said, after every draft. Click a spot to swap, change or remove it.' : 'Spots on your draft. Suggest picks from what you said; click a spot to fill it.'}</p><TypeLine T={B.type} go={go} /></header>
     <div className="row broll-bar"><Button id="broll-suggest" size="sm" variant="secondary" label="Suggest b-roll again" icon={<Icon n="spark" />} isDisabled={!B.draft} isLoading={busy === 'suggest'} onClick={suggest} /></div>
     {B.asks.length > 0 && <div className="asks" id="broll-asks">{B.asks.map(a => <div key={a.id} className="ask" data-id={a.id}>
       <span><b>{a.by}</b> asks to generate{a.beat != null ? ` for spot ${a.beat}` : ''} with {a.provider}: "{a.prompt}" <Badge label={money(a.estimate)} variant="warning" /></span>
