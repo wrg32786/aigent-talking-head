@@ -19,6 +19,11 @@ await ok('a removed shot is found again by its time after the spots are numbered
   assert.strictEqual(SH.removedAt({}, { start: 1, end: 2 }), null);
 });
 
+await ok('new footage starts with no removed shots: the times they were kept by belong to the old take', async () => {
+  const C = await import('../kit/studio/core.mjs'), s = { job: 'j', broll: { j: { slots: { 1: { clip: 'a' } }, removed: [{ start: 4, end: 6, was: null }] } } };
+  C.clearBrollTimeline(s); assert.deepStrictEqual(s.broll.j.removed, []);
+});
+
 await ok('Swap choices: the clip that was on first, then the plan\'s other picks, three at most, never the clip that is on', () => {
   const byId = { a: { id: 'a', name: 'Lake photo', source: 'commons', kind: 'image', license: { name: 'CC BY 4.0' }, author: { name: 'Jane' } }, card: { id: 'card', name: 'Key words', source: 'agent' } };
   const rs = { alt: [{ type: 'list', card: { kind: 'list', items: ['a', 'b'] } }, { type: 'icon', card: { kind: 'icon', icon: 'x' } }, { type: 'counter', card: { kind: 'counter', to: 3 } }] };
@@ -111,6 +116,14 @@ else {
       const r = await req('/api/broll/slot', { beat: first.n, clear: true }); assert.strictEqual(r.status, 200, r.text);
       assert.strictEqual((await shots())[0].removed, true);
       const r2 = await req('/api/broll/slot', { beat: first.n, clip: first.clip.id }); assert.strictEqual(r2.status, 200, r2.text);
+      const a = (await shots())[0]; assert.strictEqual(a.removed, false); assert.strictEqual(a.clip.id, first.clip.id);
+    });
+    await ok('Remove after Clear all, then Undo: the removed shot stays off, and Put back brings the same clip', async () => {
+      assert.strictEqual((await req('/api/broll/clear', {})).status, 200);
+      assert.strictEqual((await req('/api/broll/shot', { n: first.n, action: 'remove' })).status, 200);
+      assert.strictEqual((await req('/api/broll/clear', { undo: true })).status, 200);
+      const sh = await shots(); assert.deepStrictEqual(sh.map(x => [x.removed, !!x.clip]), [[true, false], [false, true]]);
+      assert.strictEqual((await req('/api/broll/shot', { n: first.n, action: 'restore' })).status, 200);
       const a = (await shots())[0]; assert.strictEqual(a.removed, false); assert.strictEqual(a.clip.id, first.clip.id);
     });
     await ok('the route refuses a spot that is not a plan shot, a choice that is not there and an unknown action', async () => {

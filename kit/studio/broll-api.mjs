@@ -77,7 +77,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
         src: srcLine(c), alt: altOf(sl, rs, byId), removed: !!gone, looking: !!(sl && sl.research === 'asked'), clip: c ? clipBrief(c) : null, place: sl ? sl.place : null }; });
   }
   // kept by time with the slot as it was, so Put back restores the same shot
-  const removeShot = bt => update(st => { const j = jobState(st), rs = bt.ref.slot; if (!removedAt(j, rs)) j.removed.push({ start: +rs.start, end: +rs.end, was: j.slots[bt.n] || null }); delete j.slots[bt.n]; delete j.ideas[bt.n]; });
+  // (a shot cleared by "Clear all" is taken out of the undo too, so Undo does not put a removed shot back in the render)
+  const removeShot = bt => update(st => { const j = jobState(st), rs = bt.ref.slot, u = (j.undo && j.undo.slots) || {}; if (!removedAt(j, rs)) j.removed.push({ start: +rs.start, end: +rs.end, was: j.slots[bt.n] || u[bt.n] || null }); delete j.slots[bt.n]; delete u[bt.n]; delete j.ideas[bt.n]; });
   function view(s, job = s.job) {
     const d = job ? draftOf(job, s) : null, b = peek(s, job), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
     const stockOn = ['pexels', 'pixabay'].some(p => KEYS.isSet(p));
