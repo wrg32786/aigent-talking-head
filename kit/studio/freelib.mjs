@@ -182,11 +182,12 @@ export async function verify(result, deps = {}) {
   return { ok: true, license: fresh.license, result: { ...result, ...fresh, manifest: fresh.manifest || result.manifest } };
 }
 
-// NASA lists its files in a manifest: the original jpg, or the mp4 closest to 1080p
+// NASA lists its files in a manifest. Large before the original: an original is often over MAX_BYTES
+export const nasaPick = (hs, kind) => (kind === 'video' ? [/~large\.mp4$/i, /~medium\.mp4$/i, /~orig\.mp4$/i, /\.mp4$/i] : [/~large\.jpe?g$/i, /~orig\.jpe?g$/i, /\.jpe?g$/i]).map(re => hs.find(h => re.test(h))).find(Boolean) || null;
 async function nasaFile(r, deps) {
   const j = await getJson(`${apiBase('nasa', deps.env || process.env)}/asset/${encodeURIComponent(r.extId)}`, deps);
   const hs = ((j.collection || {}).items || []).map(x => x.href).filter(Boolean);
-  const pick = r.kind === 'video' ? hs.find(h => /~(orig|large)\.mp4$/i.test(h)) || hs.find(h => /\.mp4$/i.test(h)) : hs.find(h => /~large\.jpe?g$/i.test(h)) || hs.find(h => /~orig\.jpe?g$/i.test(h)) || hs.find(h => /\.jpe?g$/i.test(h));
+  const pick = nasaPick(hs, r.kind);
   return pick ? pick.replace(/^http:/, 'https:') : null;
 }
 

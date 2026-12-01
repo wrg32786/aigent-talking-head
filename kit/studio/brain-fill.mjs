@@ -2,8 +2,8 @@
 // the first that gives a file, recording every stage it tried in tried[]:
 //   1  your Vault, when the best match is at or over the bar (vault-match.mjs BAR 55)
 //   2  your connected agent searches free libraries (footage shots only, network up, an agent live). This never
-//      waits: the agent answers later through use_found_asset, and its pick replaces the built-in (which stays as
-//      a Swap choice, see landLate)
+//      waits: the agent answers later through use_found_asset, and its pick replaces the built-in (kept in the
+//      slot's alt[] by landLate; no Swap UI reads it yet)
 //   2b Studio's own search when no agent is live (settings.brain.autoSearch, on by default), with the strict bar:
 //      2 or more query stems in the title or tags (one in the title), no people, a license from the provider's API
 //   3  the animated built-in: always places something, so the draft is never empty
@@ -34,7 +34,7 @@ export async function studioSearch(shot, ctx) {
     let rs; try { rs = await (ctx.search || FL.search)(prov, q, { kind }, ctx.deps); } catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); continue; }
     for (const r of rs) {
       // 2 query words in the title or tags, and one of them in the title: tags alone place off-topic pictures
-      if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r)) continue;
+      if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r) || (r.url && !FL.hostOk(prov, r.url, (ctx.deps || {}).env))) continue;
       // a find already on another shot of this video is not shown twice
       const have = ctx.deps && ctx.deps.findByExt ? ctx.deps.findByExt(prov, String(r.extId)) : null; if (have && ctx.used && ctx.used.has(have.id)) continue;
       const v = await (ctx.verify || FL.verify)(r, ctx.deps); if (!v.ok) continue;

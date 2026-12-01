@@ -35,7 +35,7 @@ await ok('no agent, network up: Studio\'s own search places a find that passes t
 });
 
 await ok('the strict bar: one matching word, a match in the tags only, people, or a refused license leave the built-in', async () => {
-  for (const o of [{ search: async () => [{ ...hit, title: 'lake', tags: [] }] }, { search: async () => [{ ...hit, title: 'roadside shrine' }] }, { search: async () => [{ ...hit, tags: ['lake', 'mountain', 'woman'] }] }, { verify: async () => ({ ok: false, why: 'CC BY-SA' }) }]) {
+  for (const o of [{ search: async () => [{ ...hit, title: 'lake', tags: [] }] }, { search: async () => [{ ...hit, title: 'roadside shrine' }] }, { search: async () => [{ ...hit, tags: ['lake', 'mountain', 'woman'] }] }, { verify: async () => ({ ok: false, why: 'CC BY-SA' }) }, { search: async () => [{ ...hit, url: 'https://evil.example.com/a.jpg' }] }]) {
     const r = await FILL.resolve(shot(), ctx(o)); assert.strictEqual(r.stage, 'builtin'); assert.strictEqual(r.item, BUILT);
   }
 });

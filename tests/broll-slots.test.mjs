@@ -210,7 +210,7 @@ try {
         const other = se.j.results.find(x => x.pageUrl !== sl.clip.sourceUrl && !x.people && ['cc0', 'pdm', 'cc-by'].includes(x.license.id));
         const use = await req('/api/broll/freelib/use', { beat: b.n, provider: 'openverse', extId: other.extId, query: 'mountain lake', by: 'claude' }); assert.ok(use.j.placed, use.text);
         assert.ok(use.j.credit.includes(other.license.name), use.j.credit); NO_DASH(use.j.credit);
-        const s2 = use.j.broll.beats.find(x => x.n === b.n).slot; assert.deepStrictEqual([s2.stage, s2.alt], ['research', [sl.clip.id]], 'the pick before it stays as a Swap choice');
+        const s2 = use.j.broll.beats.find(x => x.n === b.n).slot; assert.deepStrictEqual([s2.stage, s2.alt], ['research', [sl.clip.id]], 'the pick before it is kept in alt');
         // a clip you put there yourself is yours: a late pick is refused and nothing changes
         const own = await req('/api/broll/slot', { beat: b.n, clip: sl.clip.id }); assert.strictEqual(own.status, 200, own.text);
         const late = await req('/api/broll/freelib/use', { beat: b.n, provider: 'openverse', extId: other.extId, by: 'claude' }); assert.ok(late.j.refused && /chose this spot/.test(late.j.why), late.text);

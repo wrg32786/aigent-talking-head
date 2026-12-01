@@ -84,6 +84,12 @@ await ok('a file host that is not the provider\'s is refused before any download
   assert.strictEqual(added, 0);
 });
 
+await ok('NASA: the large file is taken before the original, for video and photo', () => {
+  const v = ['a~orig.mp4', 'a~medium.mp4', 'a~large.mp4', 'a~thumb.jpg'];
+  assert.strictEqual(FL.nasaPick(v, 'video'), 'a~large.mp4'); assert.strictEqual(FL.nasaPick(v.slice(0, 2), 'video'), 'a~medium.mp4'); assert.strictEqual(FL.nasaPick(['a~orig.mp4'], 'video'), 'a~orig.mp4');
+  assert.ok(/~large\.jpg$/.test(FL.nasaPick(fx('nasa-asset').collection.items.map(x => x.href), 'photo'))); assert.strictEqual(FL.nasaPick([], 'video'), null);
+});
+
 await ok('a search within 24 h comes from the disk cache and makes no request; after 24 h it asks again', async () => {
   const f = fake([[/\/v1\/images\/\?q=/, fx('openverse-search')]]), cd = join(TMP, 'cache-fixed'); let now = 1e12;
   const d = deps(f, { cacheDir: cd, now: () => now });

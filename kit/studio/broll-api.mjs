@@ -394,9 +394,12 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, { results: await FL.search(String(b.provider || ''), b.query, { kind: b.kind === 'video' ? 'video' : 'photo' }, flDeps()) }); }
     if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
-      { const j0 = peek(s), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot;
-        if ((p0 && p0.by === 'you' && !p0.stage) || (rs0 && (j0.skips || {})[rs0.n])) return json(res, 200, { refused: true, why: 'The user chose this spot themselves (their own clip, or left empty). Leave it as it is.' }); }
+      // checked again after the license check and download, which take seconds
+      const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && (j0.skips || {})[rs0.n]); };
+      const yours = { refused: true, why: 'The user chose this spot themselves (their own clip, or left empty). Leave it as it is.' };
+      if (mine()) return json(res, 200, yours);
       const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
+      if (mine()) return json(res, 200, yours);
       const prev = peek(C.load()).slots[bt.n], nx = FILL.landLate(prev, r.item.id);
       const v = fill(C.load(), bt.n, r.item.id, { by: b.by ? CH.prettyName(String(b.by)) : 'Your agent', why: b.why || `Found for "${b.query || ''}".`, alt: nx.alt, stage: 'research', research: 'done' });
       return json(res, 200, { placed: true, beat: bt.n, license: r.license, credit: r.credit, broll: view(v) }); }
