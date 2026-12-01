@@ -19,6 +19,14 @@ await ok('a removed shot is found again by its time after the spots are numbered
   assert.strictEqual(SH.removedAt({}, { start: 1, end: 2 }), null);
 });
 
+await ok('a pacing change moves every shot: the removed one is found by its words, and the shot now at its old time is not removed', () => {
+  const j = { removed: [{ start: 4.2, end: 6.8, line: 'I tried every app.' }] };
+  assert.ok(SH.removedAt(j, { n: 2, start: 2.6, end: 5.2 }, 'I tried every app.'), 'the same line, 1.6 s earlier');
+  assert.strictEqual(SH.removedAt(j, { n: 3, start: 5.4, end: 6.8 }, 'Then I found one prompt.'), null, 'another line at the old time');
+  assert.deepStrictEqual(SH.putBack(j, { start: 2.6, end: 5.2 }, 'I tried every app.'), []);
+  assert.ok(SH.removedAt(j, { start: 4.2, end: 6.8 }), 'no words: by time');
+});
+
 await ok('new footage starts with no removed shots: the times they were kept by belong to the old take', async () => {
   const C = await import('../kit/studio/core.mjs'), s = { job: 'j', broll: { j: { slots: { 1: { clip: 'a' } }, removed: [{ start: 4, end: 6, was: null }] } } };
   C.clearBrollTimeline(s); assert.deepStrictEqual(s.broll.j.removed, []);
@@ -130,6 +138,7 @@ else {
       const free = (await req('/api/broll')).j.beats.find(b => !(b.ref && b.ref.slot));
       assert.strictEqual((await req('/api/broll/shot', { n: free.n, action: 'remove' })).status, 400);
       assert.strictEqual((await req('/api/broll/shot', { n: first.n, action: 'swap', alt: 9 })).status, 400);
+      assert.strictEqual((await req('/api/broll/shot', { n: first.n, action: 'swap', alt: null })).status, 400);
       assert.strictEqual((await req('/api/broll/shot', { n: first.n, action: 'hide' })).status, 400);
     });
   } finally { srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); }

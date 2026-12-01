@@ -1,12 +1,14 @@
 // The B-roll step's shot list (SPEC 9.3): what each placed brain shot shows in its row, and the rules that keep
 // Remove, Put back and Swap working across drafts. Pure: kit/studio/broll-api.mjs passes in what it knows.
 //
-// A removed shot is kept by its time, not its spot number, so it stays removed when a new draft numbers the spots
-// again: a later slot whose middle falls inside a removed window (with a quarter second either side) is the same shot.
-const hit = (x, rs) => { const m = (+rs.start + +rs.end) / 2; return m >= x.start - 0.25 && m <= x.end + 0.25; };
-export const removedAt = (j, rs) => ((j && j.removed) || []).find(x => hit(x, rs)) || null;
+// A removed shot is kept by its words, not its spot number or its time, so it stays removed when a new draft numbers
+// the spots again or a pacing change moves every shot. With no words on either side it is kept by time: a later slot
+// whose middle falls inside a removed window (with a quarter second either side) is the same shot.
+// shortcut: two shots with the very same words count as one, give removed entries a shot id if the plan gets stable ids
+const hit = (x, rs, line) => { if (x.line && line) return x.line === line; const m = (+rs.start + +rs.end) / 2; return m >= x.start - 0.25 && m <= x.end + 0.25; };
+export const removedAt = (j, rs, line) => ((j && j.removed) || []).find(x => hit(x, rs, line)) || null;
 // the removed list without this shot (Put back, or you placed a clip there yourself)
-export const putBack = (j, rs) => ((j && j.removed) || []).filter(x => !hit(x, rs));
+export const putBack = (j, rs, line) => ((j && j.removed) || []).filter(x => !hit(x, rs, line));
 export const KIND_LABEL = { counter: 'Counter', chart: 'Chart', quote: 'Quote', kinetic: 'Key words', list: 'List', icon: 'Icon', diagram: 'Diagram', versus: 'Versus', mockup: 'Screen', emoji: 'Emoji', headline: 'Headline', still: 'Picture', clip: 'Stock clip', photo: 'Photo' };
 const LIBS = { openverse: 'Openverse', commons: 'Wikimedia Commons', nasa: 'NASA', pexels: 'Pexels', pixabay: 'Pixabay' };
 // the badge: what the row shows ("Counter", "Stock clip", "Your clip")
