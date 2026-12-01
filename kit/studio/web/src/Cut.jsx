@@ -173,7 +173,7 @@ export const QUIET_TAKE = 'We couldn\'t hear you in this take. Check your mic is
 // Energy: how lively the edit is. The next draft sets the pause trim, the music and the sound effects to match, on
 // anything you have not set yourself (kit/studio/brain-defaults.mjs).
 const ENERGIES = [['auto', 'Auto', 'Not set: the draft keeps its usual pace.'], ['calm', 'Calm', 'Longer shots, quiet music, your pauses stay.'], ['standard', 'Standard', 'A change every few seconds, music under your voice.'], ['punchy', 'Punchy', 'Fast changes, louder music, almost no quiet.']];
-function Energy({ s, apply }) {
+export function Energy({ s, apply }) {
   const v = (s.pace && s.pace.energy) || 'auto';
   return <div className="pacing" id="energy" data-energy={v}><span className="lbl" id="energy-l">Energy</span>
     <SegmentedControl label="Energy" value={v} size="md" onChange={x => api('/api/state', { pace: { energy: x === 'auto' ? null : x } }).then(apply).catch(() => {})}>

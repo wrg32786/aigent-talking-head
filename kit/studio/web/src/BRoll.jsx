@@ -14,6 +14,7 @@ import { TypeLine } from './TypeChips.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
+import { Switch } from '@astryxdesign/core/Switch';
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { api, toast, cap1, Icon, IconBtn } from './lib.jsx';
@@ -24,6 +25,7 @@ import { copyText } from './Connect.jsx';
 import './broll.css';
 import './vault.css';
 import { PLACE_NEEDS } from '../../conflicts.mjs';
+import { ShotList } from './ShotRow.jsx';
 
 const TAB_ICON = { library: 'grid', run: 'film', upload: 'upload', stock: 'search', make: 'spark', record: 'camera', generate: 'film' };
 const TABS = [['library', 'Library'], ['run', 'Fast run'], ['upload', 'Upload'], ['stock', 'Stock'], ['make', 'Make a card'], ['record', 'Record my screen'], ['generate', 'Generate (paid)']];
@@ -322,10 +324,15 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
   // the plan's B-roll slots (from the reference or the look) and how many have a clip: said first, so empty slots are not a surprise
   const SL = B.slots && B.slots.total ? B.slots : null;
   const openRun = n => { setSel(n); setMore(n); setTab('run'); };
+  // the shot list (the B-roll plan placed everything): what is on, the lines with no shot, and the source tabs for one spot
+  const shots = B.shots || [], added = shots.filter(x => !x.removed && x.clip).length, free = shots.length ? B.beats.filter(b => b.text && !b.slot && !b.under && !(b.ref && b.ref.slot)) : [];
+  const pickSpot = n => { setSel(n); setMore(n); setTimeout(() => { const el = document.getElementById('beat-panel'); if (el) el.scrollIntoView({ block: 'nearest' }); }, 60); };
+  const setting = body => api('/api/settings', body).then(apply).catch(() => {});
+  const brainMore = B.sources.some(x => x.id === 'freelib'), genKey = (B.generate.providers || []).some(x => x.set), pixabay = (B.sources.find(x => x.id === 'pixabay') || {}).on;
   // the other sources stay behind "Choose something else" while the spot has an idea, a need or a clip
   const showTabs = beat && (more === beat.n || !(beat.idea || beat.need || beat.slot));
   return <section className="step" id="s-broll" data-step="broll" aria-labelledby="h-broll">
-    <header className="sh"><h2 id="h-broll">B-roll</h2><p className="sub">{SL ? <><b id="broll-count" data-filled={SL.filled} data-total={SL.total}>{SL.filled} of {SL.total} B-roll spots filled.</b> {open ? `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one; ${open} still need${open === 1 ? 's' : ''} a clip from you.` : SL.skipped ? `You skipped ${SL.skipped}.` : `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one.`}</> : open ? `${open} slot${open === 1 ? '' : 's'} need${open === 1 ? 's' : ''} a clip from you. The rest is picked from what you said.` : B.auto ? 'Picked for you from what you said, after every draft. Click a spot to swap, change or remove it.' : 'Spots on your draft. Suggest picks from what you said; click a spot to fill it.'}</p><TypeLine T={B.type} go={go} /></header>
+    <header className="sh"><h2 id="h-broll">B-roll</h2><p className="sub">{shots.length ? <span id="broll-shots-head"><b>We added {added} shot{added === 1 ? '' : 's'} to your video.</b> Remove or swap any you do not like.</span> : SL ? <><b id="broll-count" data-filled={SL.filled} data-total={SL.total}>{SL.filled} of {SL.total} B-roll spots filled.</b> {open ? `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one; ${open} still need${open === 1 ? 's' : ''} a clip from you.` : SL.skipped ? `You skipped ${SL.skipped}.` : `Your ${SL.from === 'look' ? 'look' : 'reference'} has B-roll at each one.`}</> : open ? `${open} slot${open === 1 ? '' : 's'} need${open === 1 ? 's' : ''} a clip from you. The rest is picked from what you said.` : B.auto ? 'Picked for you from what you said, after every draft. Click a spot to swap, change or remove it.' : 'Spots on your draft. Suggest picks from what you said; click a spot to fill it.'}</p>{!shots.length && <TypeLine T={B.type} go={go} />}</header>
     <div className="row broll-bar"><Button id="broll-suggest" size="sm" variant="secondary" label="Suggest b-roll again" icon={<Icon n="spark" />} isDisabled={!B.draft} isLoading={busy === 'suggest'} onClick={suggest} /></div>
     {B.asks.length > 0 && <div className="asks" id="broll-asks">{B.asks.map(a => <div key={a.id} className="ask" data-id={a.id}>
       <span><b>{a.by}</b> asks to generate{a.beat != null ? ` for spot ${a.beat}` : ''} with {a.provider}: "{a.prompt}" <Badge label={money(a.estimate)} variant="warning" /></span>
@@ -336,6 +343,7 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
       : <div className="empty-art" id="broll-empty"><Icon n="film" />{run.refused && <p className="err" role="alert" id="broll-draft-error">{run.refused}</p>}<p>{s.footage.length || s.clips ? 'B-roll spots come from a quick draft of your video (a plan, no video yet). We make it for you when you get here.' : 'Add your footage on Start first. Then we find the B-roll spots for you.'}</p>
         {s.footage.length || s.clips ? <Button id="broll-draft" variant="secondary" size="sm" label="Make the draft" onClick={() => run.draft(apply)} /> : <Button id="broll-to-start" variant="secondary" size="sm" label="Go to Start" onClick={() => go('start', true)} />}</div>)
       : <>
+        <ShotList B={B} V={V} apply={apply} after={after} onElse={pickSpot} />
         {needs.length > 0 && <ul className="need-list" id="broll-needs" aria-label="Slots that need B-roll">{needs.map(b => <Need key={b.need.slot} b={b} V={V} after={after} sel={b.n === sel} onPick={() => setSel(b.n)} onRun={() => openRun(b.n)} openVault={openVault} />)}</ul>}
         <div className="blane spots" id="broll-lane" role="list" aria-label="Spots">
           {B.beats.map(b => <button key={b.n} type="button" role="listitem" className={'beat spot' + (b.n === sel ? ' sel' : '') + (b.slot ? ' filled' : '') + (b.idea ? ' has-idea' : '') + (b.ref ? ' ref' : '') + (b.need && !b.slot ? (b.need.skipped ? ' skipped' : ' needs') : '')} data-beat={b.n} style={{ flexGrow: Math.max(1, b.seconds) }} onClick={() => setSel(b.n)} aria-pressed={String(b.n === sel)}>
@@ -391,6 +399,8 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
             </TabPanels>
           </TabGroup>}
         </div>}
+        {free.length > 0 && <details className="fold glass-card" id="broll-free"><summary>{free.length} line{free.length === 1 ? ' stays' : 's stay'} on you</summary>
+          <ul className="free-lines">{free.map(b => <li key={b.n} data-beat={b.n}><span className="fine">{clock(b.start)}</span><span className="fl-t">"{b.text}"</span><Button size="sm" variant="ghost" label="Add a shot" aria-label={`Add a shot at ${clock(b.start)}`} onClick={() => pickSpot(b.n)} /></li>)}</ul></details>}
         <Testimonials B={B} V={V} after={after} />
         <details className="fold glass-card" id="broll-more-fold"><summary>More</summary>
           <div className="row broll-bar"><Button id="broll-add-spot" size="sm" variant="secondary" label="Add a spot" icon={<Icon n="plus" />} isDisabled={!B.draft} onClick={() => setAddAt(addAt == null ? (beat ? +((beat.start + beat.end) / 2).toFixed(1) : 1) : null)} />
@@ -398,6 +408,12 @@ export function BRoll({ V, apply, go, openKeys, openVault, run }) {
             <span className="grow" /><Button id="open-keys" size="sm" variant="ghost" label="Stock and generate keys" icon={<Icon n="plug" />} onClick={openKeys} /></div>
           {addAt != null && <form className="row add-spot" id="add-spot" onSubmit={addSpot}><label className="inl"><span className="fine">New spot at</span><input id="add-spot-at" type="number" min={0.5} max={Math.max(1, L - 0.5)} step={0.1} value={addAt} onChange={e => setAddAt(e.target.value)} /><span className="fine">s</span></label>
             <Button id="add-spot-go" type="submit" size="sm" variant="secondary" label="Add" /><Button size="sm" variant="ghost" label="Cancel" onClick={() => setAddAt(null)} /></form>}
+          {brainMore && <div className="col" id="broll-brain-more">
+            <Switch id="broll-free-search" size="sm" label="Search free libraries" description="Studio looks in Openverse, Wikimedia Commons and NASA for pictures and clips that fit your shots. Only the search words leave this computer, and each license is checked with the library." value={!!B.freeSearch} onChange={on => setting({ brain: { autoSearch: on } })} />
+            <Switch id="broll-generate" size="sm" label="Generate B-roll" description="Off by default. It uses your own provider key and costs money, and every generate asks you first." value={!!B.generate.on} onChange={on => { if (on && !genKey) return openKeys(); setting({ broll: { generate: on } }); }} />
+            {!pixabay && <p className="fine" id="broll-pixabay-hint">A free Pixabay key gets you more real footage. <button type="button" className="linkish" onClick={openKeys}>Add a key</button></p>}
+            {B.credits && <details id="broll-credits"><summary>Credits for this video</summary><pre className="credits-prev">{B.credits}</pre></details>}
+          </div>}
           <p className="fine" id="broll-note">{filled} of {B.beats.length} spots have b-roll{waiting ? `, ${waiting} waiting for you` : ''}{open ? `, ${open} need a clip` : ''}. Render puts them in and writes credits.txt next to the reel. Library: {B.library.count} clips in {B.library.dir}.</p>
         </details>
       </>}
