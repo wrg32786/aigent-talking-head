@@ -40,10 +40,17 @@ export function rank(q, { exclude = new Set() } = {}) {
   }
   return out.sort((a, b) => b.n - a.n).map(x => ({ ...x.c, matched: x.n, of: qs.length }));
 }
-// credits.txt for a render: every clip used, with its source, author and license
-export function credits(clips, job) {
+// credits.txt for a render: every clip used, with its source, author and license. at: { clipId: seconds into the
+// reel } adds "Used at 0:12". Free-library finds get one line each in the spec's form, and CC BY ones a block of
+// their own, "Credit required when you post", for the caption.
+const FREE = new Set(['openverse', 'commons', 'nasa']);
+const mmss = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+const ccBy = c => !!(c.license && (c.license.id === 'cc-by' || /^cc by(?![- ]?(sa|nc|nd))/i.test(String(c.license.name || ''))));
+export const freeLine = (c, at) => `"${c.name}"${c.author && c.author.name ? ` by ${c.author.name}` : ''}${c.sourceUrl ? ` (${c.sourceUrl})` : ''}, ${(c.license && c.license.name) || 'license unknown'}${c.license && c.license.url ? ` (${c.license.url})` : ''}.${at != null ? ` Used at ${mmss(at)}.` : ''}`;
+export function credits(clips, job, { at = {} } = {}) {
   const L = [`B-roll in ${job}`, ''];
   for (const c of clips) {
+    if (FREE.has(c.source)) { L.push(freeLine(c, at[c.id])); continue; }
     L.push(`${c.name} (${c.source})`);
     if (c.author && c.author.name) L.push(`  by ${c.author.name}${c.author.url ? ' ' + c.author.url : ''}`);
     if (c.sourceUrl) L.push(`  ${c.sourceUrl}`);
@@ -52,7 +59,17 @@ export function credits(clips, job) {
   }
   if (clips.some(c => c.source === 'pexels')) L.push('', 'Videos provided by Pexels: https://www.pexels.com');
   if (clips.some(c => c.source === 'pixabay')) L.push('', 'Videos from Pixabay: https://pixabay.com');
+  const by = clips.filter(c => FREE.has(c.source) && ccBy(c));
+  if (by.length) L.push('', CREDIT_HEAD, ...by.map(c => freeLine(c)));
+  if (clips.some(c => FREE.has(c.source))) L.push('', 'Pictures with people, logos or brands may need more rights; that part stays yours to check.');
   return L.join('\n') + '\n';
+}
+export const CREDIT_HEAD = 'Credit required when you post';
+// the same facts, machine readable, for the plan check (brain-license) and the publish kit
+export function creditsJson(clips, job, { at = {} } = {}) {
+  return { job, items: clips.map(c => ({ id: c.id, name: c.name, source: c.source, extId: c.extId || null, license: c.license || null, author: c.author || null, sourceUrl: c.sourceUrl || null,
+    ...(c.query ? { query: c.query } : {}), ...(c.checkedAt ? { checkedAt: c.checkedAt } : {}), ...(c.by ? { by: c.by } : {}), ...(at[c.id] != null ? { at: +(+at[c.id]).toFixed(2) } : {}), creditRequired: FREE.has(c.source) && ccBy(c) })),
+    block: clips.filter(c => FREE.has(c.source) && ccBy(c)).map(c => freeLine(c)) };
 }
 
 // ---------- stock: Pexels and Pixabay with your own key ----------
