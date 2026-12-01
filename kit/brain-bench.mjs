@@ -9,9 +9,10 @@
 //   npm run brain-bench -- --mode offline        one mode (offline | agent)
 //   npm run brain-bench -- --out <folder> --json
 //
-// With a real agent: connect it to Studio (Connect agent), turn the brain on, draft each retest video in Studio, let
-// the agent answer "Find free footage", then run the plan check on the job (npm run check -- jobs/<job>). The rendered
-// six-scenario bench on the retest footage is the human-rated half of section 11 and is run by hand.
+// With a real agent (docs/studio.md, "The default path and the brain bench"): connect it to Studio, start a new video
+// with every default, draft it and let the agent answer "Find free footage". Then read build/plan-check.json (the
+// brain rows), build/plan.json (brain.stats) and credits.json of that job. The rated half of section 11 (six rendered
+// retest videos, rated by a person) is run by hand.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -54,10 +55,14 @@ export function measure(f, mode = 'offline') {
     row('kinds', kinds >= 3, kinds, '3 or more');
     // the ceiling plus 1 s wherever a word gap exists: the brain's own brain-ceiling row measures exactly that
     row('still', !red.includes('brain-ceiling'), st.longestStill, `ceiling ${p.pace.ceiling} s plus 1 where a word gap exists`);
-    // inside the energy's band: one every punchEvery seconds at the slowest (kit/brain.json energy rows)
+    // inside the energy's band: one every punchEvery seconds at the slowest (kit/brain.json energy rows), unless the
+    // picture is already too busy to take one: no word gap on your face 1.5 s or more from every other change
     // shortcut: counted from the plan; on a real take kit/brain.cjs punchCut can drop one with no quiet to cut in
-    const lo = Math.floor(30 / p.pace.punchEvery[1]);
-    row('punches', per30(st.punches) >= lo || p.len < 20, per30(st.punches), `${lo} or more per 30 s`);
+    const lo = Math.floor(30 / p.pace.punchEvery[1]), ch = [0, p.len, ...p.overs.map(o => o.start), ...p.slots.flatMap(s => [s.start, s.end]), ...p.punches.map(x => x.at)];
+    const room = f.words.slice(1).map((w, i) => [f.words[i].end, w.start]).filter(([a, e]) => e - a >= B.MIN_QUIET).map(([a, e]) => (a + e) / 2)
+      .filter(t => t > 1 && t < p.len - 1 && ch.every(c => Math.abs(c - t) >= 1.5) && !p.slots.some(s => s.kind === 'full' && t > s.start - 0.3 && t < s.end + 0.3)).length;
+    const few = per30(st.punches) < lo && p.len >= 20;
+    row('punches', !few || !room, per30(st.punches) + (few && !room ? ' (no room for more)' : ''), `${lo} or more per 30 s, or no still stretch left to take one`);
   }
   row('plan check', !red.length, red.join(', ') || 'all green', 'every brain row green');
   row('licenses', !red.includes('brain-license') && found.every(x => CFG.licenses.includes(x.src.license.id)), found.length, 'every find on the allow list');
@@ -67,11 +72,13 @@ export function measure(f, mode = 'offline') {
 export function bench({ modes = Object.keys(MODES), list = fixtures() } = {}) {
   const runs = []; for (const mode of modes) for (const f of list) runs.push(measure(f, mode));
   const by = m => runs.filter(r => r.mode === m);
-  return { runs, modes: Object.fromEntries(modes.map(m => [m, { pass: by(m).every(r => r.pass), failed: by(m).filter(r => !r.pass).map(r => r.id) }])), pass: runs.every(r => r.pass) };
+  // kit/brain.json "bar": both modes must hold ("both"), or only the one it names; the other is still reported
+  const gate = MODES[CFG.decisions.bar] ? [CFG.decisions.bar] : modes;
+  return { runs, modes: Object.fromEntries(modes.map(m => [m, { pass: by(m).every(r => r.pass), failed: by(m).filter(r => !r.pass).map(r => r.id) }])), pass: gate.every(m => by(m).every(r => r.pass)) };
 }
 
 export function scorecard(b) {
-  const L = ['# B-roll brain bench', '', `The bar is measured in both modes (kit/brain.json "bar": "${CFG.decisions.bar}"). ${b.pass ? 'Every measured row holds.' : 'Some rows fail, listed below.'}`, ''];
+  const L = ['# B-roll brain bench', '', `The bar is measured in both modes, and ${MODES[CFG.decisions.bar] ? 'the ' + CFG.decisions.bar + ' mode has to meet it' : 'both have to meet it'} (kit/brain.json "bar": "${CFG.decisions.bar}"). ${b.pass ? 'Every measured row holds.' : 'Some rows fail, listed below.'}`, ''];
   for (const [m, s] of Object.entries(b.modes)) L.push(`- ${m === 'offline' ? 'Offline, nothing connected' : 'With an AI agent connected (stub agent)'}: ${s.pass ? 'pass' : 'FAIL on ' + s.failed.join(', ')}`);
   for (const m of Object.keys(b.modes)) {
     L.push('', `## ${m}`, '', '| Video | Type | Shots per 30 s | Kinds | Longest still (s) | Punch-ins per 30 s | Plan check | Finds | Pass |', '|---|---|---|---|---|---|---|---|---|');

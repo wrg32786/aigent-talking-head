@@ -62,7 +62,7 @@
 //            Its words (kit/goalwords.cjs) are the big word of a caption or title when you say one, and with
 //            --style-look they get a sticker after your ordinals and numbers. Kept in plan.json and cut.json as goal.
 //          --brain  the B-roll brain (kit/brain.cjs): graphics, B-roll slots and punch-ins planned from your words on a
-//            plain draft (no --recipe, no --style-look). Studio passes it when started with STUDIO_BRAIN=1. --content-type <id> names the
+//            plain draft (no --recipe, no --style-look). Studio passes it by default (kit/studio/settings.mjs brainOn). --content-type <id> names the
 //            kind of video (else it is guessed) and --energy calm|standard|punchy the pace. Writes build/plan.json.
 //          --clip <file>  the video to use (same as passing the path; reads well with --recipe)
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
@@ -444,7 +444,7 @@ if (!flag('rebuild')) {
   }
   // --brain: the B-roll brain (kit/brain.cjs) plans graphics, B-roll slots and punch-ins from
   // your words. Only on a plain draft: a recipe or a style look keeps its own plan. Punch-ins are picture-only cuts.
-  if (flag('brain') && !recipe && !LOOK && segs.length) { // the flag only: Studio turns STUDIO_BRAIN=1 into it (core.mjs compose), and leaves it out in repo mode
+  if (flag('brain') && !recipe && !LOOK && segs.length) { // the flag only: Studio passes it by default (core.mjs compose), and leaves it out in repo mode
     const BRAIN = require('./brain.cjs'), words = S.timeline(segs, build), len = RC.lengthOf(segs);
     for (const [k, list] of [['content-type', BRAIN.TYPES.filter(x => x !== 'repo')], ['energy', BRAIN.ENERGIES]]) if (opt(k) && !list.includes(opt(k))) die(`--${k} must be one of ${list.join(', ')}`);
     let t0 = 0; const spans = segs.map(sg => ({ start: t0, end: (t0 += sg.out - sg.in) }));

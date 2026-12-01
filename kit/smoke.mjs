@@ -1104,6 +1104,7 @@ try {
       ['Studio repo link in Chrome: A GitHub repo brings the Repo feature starter, the link stays when a starter is applied, the boxes show what is saved, a refused Draft says what to do on Review and B-roll (tests/studio-repo-link.e2e.mjs)', 'studio-repo-link.e2e.mjs'],
       ['Studio kind of video in Chrome: nine chips under the point with the guess picked, a pick saved, Guess for me, repo mode locks the row, Change on the B-roll step (tests/studio-type.e2e.mjs)', 'studio-type.e2e.mjs'],
       ['Studio B-roll shot list in Chrome: We added N shots, Swap and Remove on every row, Remove by keyboard and Put back, Swap in two clicks, Something else, Change in place, the lines that stay on you, the More switches and the credits, no Use it and no terminal text (tests/studio-shots.e2e.mjs)', 'studio-shots.e2e.mjs'],
+      ['The default path with the real engine: an untouched new video drafts on Cinematic with the B-roll plan, 5 or more shots per 30 s of 3 kinds, every brain row green, no word cut (tests/default-path.e2e.mjs)', 'default-path.e2e.mjs'],
       ['Studio stopping in Chrome: the Studio stopped bar with Copy for my agent, and it goes when Studio comes back (tests/studio-offline.e2e.mjs)', 'studio-offline.e2e.mjs'],
     ];
     const jobs = Math.max(1, +process.env.SMOKE_E2E_JOBS || 2), out = new Array(E2E.length);

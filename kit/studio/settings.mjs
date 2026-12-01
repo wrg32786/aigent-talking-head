@@ -33,7 +33,7 @@ export const AGENT_IDS = ['claude', 'codex', 'cursor', 'gemini', 'opencode', 'wi
 export const BROLL_DEFAULTS = { library: null, generate: false, provider: null, models: {}, auto: null };
 // post: the Post step (kit/studio/post.mjs). host: r2 | cloudinary | url; r2 and cloudinary hold only what is not secret
 // (the keys live in keys.json); channels: the Buffer channel ids picked last time; youtubeCategory: the Shorts category id
-// brain: the B-roll brain. on: null follows STUDIO_BRAIN (PR 8 turns it on by default); autoSearch: Studio searches the free
+// brain: the B-roll brain. on: null means on (brainOn below), false turns it off; autoSearch: Studio searches the free
 // libraries itself when no agent is connected (Will's selfSearch decision, kit/brain.json); refine: your agent may relabel lines
 export const BRAIN_DEFAULTS = { on: null, autoSearch: createRequire(import.meta.url)('../brain.json').decisions.selfSearch !== false, refine: false };
 // is the B-roll brain on for this video? STUDIO_BRAIN=1 or 0 wins, then Settings brain.on, else on (v2.0 default).

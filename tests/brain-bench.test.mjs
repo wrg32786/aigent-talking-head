@@ -6,6 +6,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { execFileSync } from 'child_process';
+import { createRequire } from 'module';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BB = await import('../kit/brain-bench.mjs');
@@ -35,6 +36,21 @@ await ok('the agent never makes a measured row worse than offline', () => {
   const b = BB.bench();
   for (const f of BB.fixtures()) { const o = b.runs.find(r => r.id === f.id && r.mode === 'offline'), a = b.runs.find(r => r.id === f.id && r.mode === 'agent');
     for (const row of o.rows) if (row.ok) assert.ok(a.rows.find(x => x.id === row.id).ok, `${f.id} ${row.id}`); }
+});
+
+await ok('the bar (kit/brain.json): both modes gate the bench, or only the one it names', () => {
+  const CFG = createRequire(import.meta.url)('../kit/brain.json'), was = CFG.decisions.bar; assert.strictEqual(was, 'both');
+  const list = BB.fixtures().slice(0, 1), b = BB.bench({ list });
+  assert.strictEqual(b.pass, b.modes.offline.pass && b.modes.agent.pass);
+  try { CFG.decisions.bar = 'offline'; assert.strictEqual(BB.bench({ list }).pass, b.modes.offline.pass); assert.strictEqual(BB.bench({ list, modes: ['agent'] }).pass, true, 'a mode that does not gate is only reported'); }
+  finally { CFG.decisions.bar = was; }
+});
+await ok('the punch-in row: under the rate only where the picture has no room for one', () => {
+  for (const r of BB.bench().runs) { const x = r.rows.find(y => y.id === 'punches'); if (x && /no room/.test(String(x.value))) assert.ok(r.rows.find(y => y.id === 'shots').value >= 5, `${r.id}: only a busy picture has no room`); }
+});
+await ok('every type that is not vlog meets the measured bar in both modes', () => {
+  // vlog offline is one shot short: its mix is your own clips and there are none. Listed in the scorecard, not hidden.
+  assert.deepStrictEqual(BB.bench().runs.filter(r => !r.pass).map(r => `${r.id} ${r.mode} ${r.rows.filter(x => !x.ok).map(x => x.id)}`), ['vlog offline shots', 'vlog agent shots']);
 });
 
 await ok('the command writes a scorecard with both modes, and exits 1 while a row fails', () => {

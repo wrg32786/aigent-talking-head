@@ -107,6 +107,7 @@ try {
 
   ok('a new kind marks a draft the brain planned as out of date; the same kind does not', () => {
     const drafted = () => fresh({ footage: ['inbox/studio/kind-test/take.mp4'], drafted: { key: 'take:x', at: 1 } });
+    process.env.STUDIO_BRAIN = '0'; // on by default since v2.0
     const off = drafted(); patch(off, { contentType: 'story' });
     assert.ok(!off.draftStale, 'brain off: the kind changes nothing in the draft');
     process.env.STUDIO_BRAIN = '1';

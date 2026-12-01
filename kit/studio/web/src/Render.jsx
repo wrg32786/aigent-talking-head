@@ -16,7 +16,7 @@ import { StepSample } from './StepSample.jsx';
 export function useRun(V, s, log, setLog) {
   const t = V.task, running = !!(t && t.status === 'running');
   const [choices, setChoices] = useState(null), [receipt, setReceipt] = useState(null), [dirty, setDirty] = useState(false), [now, setNow] = useState(Date.now());
-  const last = useRef(''), loadedFor = useRef(null);
+  const last = useRef(''), loadedFor = useRef(null), make = useRef(false); // make: Review asked for the render (the one decision)
   const loadChoices = async () => { const j = await api('/api/choices').catch(() => ({})); setChoices(j.choices || null); setReceipt(j.receipt || null); setDirty(false); };
   const clear = () => { setChoices(null); setReceipt(null); setLog(''); };
   // Draft, from Review, B-roll or by itself: a refusal stays on screen (refused, no toast) until a task starts, the
@@ -32,7 +32,7 @@ export function useRun(V, s, log, setLog) {
   useEffect(() => { if (vidSeen.current === vid) return; vidSeen.current = vid; loadedFor.current = s.job || null; setChoices(null); setReceipt(null); setDirty(false); if (s.job) loadChoices(); }, [vid]);
   useEffect(() => { if (!running) return; const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, [running]);
   useEffect(() => { if (t && (!running || !log)) setLog(t.lines.join('\n')); }, [t && t.id, t && t.status, t && t.lines && t.lines.length]);
-  return { choices, setChoices, receipt, setReceipt, dirty, setDirty, loadChoices, clear, draft, refused, now, running };
+  return { choices, setChoices, receipt, setReceipt, dirty, setDirty, loadChoices, clear, draft, refused, now, running, make };
 }
 
 // where the edit stands, read the same way by Review and Render
@@ -66,12 +66,14 @@ export function ReviewStep({ CAT, V, s, apply, patch, go, hidden, run }) {
   const match = guided ? matchChips(V.match || (V.edit && V.edit.match) || s.match) : [];
   const good = isDrafted && !stale;
   return <section className="step" id="s-review" data-step="review" aria-labelledby="h-review" hidden={hidden}>
-    <header className="sh"><h2 id="h-review">Review</h2><p className="sub">Draft first, check what we picked, then render once.</p></header>
+    <header className="sh"><h2 id="h-review">Review</h2><p className="sub">{good ? 'We drafted your video. Check what we picked, then make it.' : 'Draft first, check what we picked, then render once.'}</p></header>
     <NeedFix V={V} ids={['ffmpeg', 'python', 'npm']} what="Drafting" apply={apply} />
     <TitleCheckLine s={s} go={go} id="draft-title-check" />
     <div className="runbar glass-card" id="draft-bar">
       <Button id="draft" size="lg" variant={good ? 'secondary' : 'primary'} label={isDrafted || stale ? 'Draft again' : 'Draft'} isDisabled={running || !s.job || (!s.footage.length && !s.clips) || !fin.reel || needTools}
         onClick={() => run.draft(apply)} />
+      {/* the one decision on the default path: the draft made itself, this makes the video */}
+      {good && fin.reel && !running && <Button id="make" size="lg" variant="primary" label="Looks good, make my video" onClick={() => { run.make.current = true; go('render', true); }} />}
       {mine && <Button id="cancel" variant="ghost" label="Cancel" onClick={() => api('/api/task/cancel', {}).then(apply)} />}
       {run.refused && !running ? <span id="draft-error" className="err" role="alert">{run.refused}</span> : <span id="elapsed" className="fine" role="status">{!s.job ? 'Name the reel at the top to start.' : status}</span>}
       {n > 0 && <div className="draft-from"><span className="lbl" id="fin-from-l">Draft from</span><div className="seg" role="radiogroup" aria-labelledby="fin-from-l" aria-describedby="fin-from-note" id="fin-from">
@@ -120,8 +122,9 @@ export function Render({ CAT, V, s, apply, patch, hidden, go, run, openOutputs, 
   const canRender = !running && !!s.job && !needDraft && (fin.reel || n > 0);
   const what = [fin.reel && 'the reel', fin.clips && n && `${n} clip${n > 1 ? 's' : ''}`, fin.plain && n && 'plain clips'].filter(Boolean);
   // the version number lives in the file name only: Render the first time, Render again after
-  // the one decision on the default path (SPEC 9.2): the first render of the reel says what it does
-  const renderLabel = fin.reel ? ((V.outputs || []).some(o => /reel-v\d+\.mp4$/.test(o)) ? 'Render again' : 'Looks good, make my video') : `Render ${what.join(' and ')}`;
+  const renderLabel = fin.reel ? ((V.outputs || []).some(o => /reel-v\d+\.mp4$/.test(o)) ? 'Render again' : 'Render') : `Render ${what.join(' and ')}`;
+  // "Looks good, make my video" on Review lands here and starts the render; a memory warning waits for your click
+  useEffect(() => { if (hidden || !run.make.current) return; run.make.current = false; if (canRender && !shown) doRender(); }, [hidden]);
   const extra = [fin.clips && n ? `${n} clip${n > 1 ? 's' : ''}` : null, fin.plain && n ? 'plain clips' : null].filter(Boolean);
   // sizes: the 9:16 is always made; the Feed 4:5 and the square are made in the same run when ticked
   const SZ = V.sizes || { list: [], on: [], files: {} }, sizeOn = SZ.on || [];

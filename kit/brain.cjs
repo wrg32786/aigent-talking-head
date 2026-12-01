@@ -327,6 +327,7 @@ function plan(input = {}) {
     } else if (t === 'list' && b.feats.step) f.over = { graphic: 'step-counter', spec: { step: b.feats.step, of: Math.max(...beats.map(x => x.feats.step || 0)) } };
     else {
       f.over = from(b, made.over); // list, mockup, versus, label, ctaCard: the specs kit/plan.cjs already writes
+      if (t === 'label' && !f.over && b.feats.place) f.over = { graphic: 'lower-third', spec: { text: b.feats.place } }; // a place you name, as a location label
       const sp = f.over ? f.over.spec : {};
       // shortcut: list rows spread evenly over the card, like the checklist graphic with no times; pass "at" from the item words when rows must land on the word
       if (t === 'list' && Array.isArray(sp.items) && sp.items.length >= 2) f.card = { kind: 'list', items: sp.items.slice(0, 6), numbered: !!(b.feats.opens || b.feats.ordinal) };
@@ -381,7 +382,7 @@ function plan(input = {}) {
     if (pace.gap && c.layout !== 'over' && shots.some(s => s.layout !== 'over' && Math.abs(s.start - a) < pace.gap * 0.6)) return guard('look-gap', b.n), null;
     return [r3(a), r3(e)];
   }
-  const whyOf = (c, b) => { const w = c.type === 'mockup' && c.card ? WHY.screen : WHY[c.type]; return typeof w === 'function' ? w(c.type === 'counter' ? b.num.shown : b.feats.quoteOf) : w || ''; };
+  const whyOf = (c, b) => { const w = c.type === 'mockup' && c.card ? WHY.screen : c.type === 'label' && c.spec && c.spec.text === b.feats.place ? 'You name a place. A label marks it.' : WHY[c.type]; return typeof w === 'function' ? w(c.type === 'counter' ? b.num.shown : b.feats.quoteOf) : w || ''; };
   const place = (c, b, extra = {}) => { const win = windowOf(c, b), ok = fit(c, b, win[0], win[1]); if (!ok) return false;
     if (c.clip) usedVault.add(c.clip);
     shots.push({ beat: b.n, start: ok[0], end: ok[1], type: c.type, layout: c.layout, score: +(+c.score || c.w).toFixed(3), anchor: ANCHORS.has(b.cls), why: whyOf(c, b), ...(c.graphic ? { graphic: c.graphic, spec: c.spec } : {}), ...(c.card ? { card: c.card } : {}), ...(c.clip ? { clip: c.clip } : {}), ...(c.up ? { up: c.up } : {}), ...(c.down ? { down: c.down } : {}), ...extra });
@@ -424,20 +425,24 @@ function plan(input = {}) {
     }).filter(Boolean).sort((p, q) => (anchor && !drawnFirst ? !!q.clip - !!p.clip : 0) || q.score - p.score || p.i - q.i || hash(job + b.n + p.type) - hash(job + b.n + q.type));
     const k = cands.findIndex(c => (anchor || c.score > none) && place(c, b));
     if (k < 0) spare.push(...[...cands, ...beside].filter(c => c.layout === 'over').slice(0, 1).map(c => ({ c, b })));
-    // for the floor only: a line that names something the kit has an icon for can show it, whatever its row says
-    const ic = k < 0 && b.section === 'body' && b.cls !== 'emotion' && !b.punch && !cands.some(c => c.type === 'icon') ? resolve({ type: 'icon', layout: 'over', w: 0.1 }, b) : null;
-    if (ic) spare.push({ c: { ...ic, score: 0.1 }, b });
+    // for the floor only, whatever the row says: a place you name gets a label, a thing the kit has an icon for shows it,
+    // and a line with nothing else can show its key words
+    if (k < 0 && b.section === 'body' && b.cls !== 'emotion' && !b.punch) for (const [t, w] of [['label', 0.12], ['icon', 0.1], ['kinetic', 0.08]]) {
+      if (cands.some(c => c.type === t) || (t === 'label' && !b.feats.place)) continue;
+      const x = resolve({ type: t, layout: 'over', w }, b); if (x) spare.push({ c: { ...x, score: w }, b });
+    }
     if (k >= 0) shots.find(s => s.beat === b.n).alt = cands.filter((_, i) => i !== k).slice(0, 3).map(({ type: t, layout, graphic, spec, card, clip, score }) => ({ type: t, layout, ...(graphic ? { graphic, spec } : {}), ...(card ? { card } : {}), ...(clip ? { clip } : {}), score: +score.toFixed(3) }));
   }
   // the floor: a video of 20 s or more leaves with 3 shots of 3 kinds when the words allow it. The best graphics
   // that lost to staying on the face are placed, strongest first.
   // twice over: a shot placed late in the first pass can make room for one that sat beside its own kind
+  const need = Math.max(3, Math.ceil((CFG.types[type].shots30 || 0) * len / 30)); // the type's own floor of shots per 30 s
   if (len >= 20) for (const { c, b } of [0, 1].flatMap(() => spare.sort((p, q) => q.c.score - p.c.score || p.b.n - q.b.n))) {
     if (shots.some(s => s.beat === b.n)) continue;
     const kinds = new Set(shots.map(s => s.type));
-    if (shots.length >= 3 && kinds.size >= 3) break;
+    if (shots.length >= need && kinds.size >= 3) break;
     const at = windowOf(c, b)[0], near = [shots.filter(s => s.start <= at).pop(), shots.find(s => s.start > at)];
-    if ((shots.length >= 3 && kinds.has(c.type)) || near.some(s => s && s.type === c.type)) continue;
+    if ((shots.length >= need && kinds.has(c.type)) || near.some(s => s && s.type === c.type)) continue;
     if (place(c, b)) guard('floor', b.n);
   }
   // variety: with 5 or more shots no type is over 40 percent. The weakest repeat swaps to its best other pick, or goes.

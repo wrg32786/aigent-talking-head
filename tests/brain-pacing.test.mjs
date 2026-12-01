@@ -48,7 +48,8 @@ await t('every type in the three energies: ceiling, share, takeovers and punch-i
 });
 
 await t('the ceiling takes a graphic that fits a line before a punch-in, and a faster energy changes the picture more often', () => {
-  const f = fixtures.opinion, p = B.plan(inputOf(f)), g = p.guards.filter(x => x.id === 'ceiling');
+  // the first 14 s: under 20 s no floor of shots runs first, so the ceiling is what places the graphic
+  const words = fixtures.opinion.words.filter(w => w.end < 14), f = { ...fixtures.opinion, words, len: +(words[words.length - 1].end + 0.3).toFixed(3) }, p = B.plan(inputOf(f)), g = p.guards.filter(x => x.id === 'ceiling');
   assert.ok(g.length, 'a still stretch got a graphic: ' + JSON.stringify(p.guards));
   for (const x of g) { const s = shotsOf(p).find(y => y.beat === x.beat); assert.ok(s && s.layout === 'over' && s.score > 0.2, JSON.stringify(s)); }
   for (const id of ['educational', 'opinion', 'repo']) { const [calm, , punchy] = B.ENERGIES.map(energy => B.plan(inputOf(fixtures[id], { energy })));

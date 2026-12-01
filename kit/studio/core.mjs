@@ -134,7 +134,7 @@ export const statePath = () => join(stateDir(), 'state.json');
 export function defaultState() {
   return { format: 'aigent-studio', version: 1, rev: 0, job: null, footage: [], clips: null,
     reference: { file: null, url: null, mode: 'influence', status: 'none', out: null, extracted: null, applied: false, queue: [], active: null },
-    // v2.0: a new video starts on Cinematic; a saved session keeps its own pack, null too (kit/brain.json cinematicNewOnly)
+    // v2.0: a new video starts on Cinematic; a saved session keeps its own pack, null too (load() reads cinematicNewOnly)
     // lookAuto: the Look is the one we picked, until you pick one (reference.mjs earlierLook does not count it as yours)
     pack: 'cinematic', lookAuto: true, picks: {}, music: { bed: 'auto', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: 'on' }, pace: { tighten: null, punch: 'on' },
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
@@ -143,6 +143,9 @@ export function defaultState() {
 export function load() {
   try { const s = JSON.parse(readFileSync(statePath(), 'utf8')), o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
     if (SZ.EXTRA.includes(o.export)) { o.sizes = SZ.sizesOf(o); o.export = null; } // before 1.28.0 a 4:5 or 1:1 was the export: it is a size now, so its tick can be taken off
+    if (!s.lookAuto) delete o.lookAuto; // only a video that started on our Cinematic says so
+    // kit/brain.json cinematicNewOnly: off, a saved video that never chose a Look gets our Cinematic too
+    if (require('../brain.json').decisions.cinematicNewOnly === false && !o.pack && !o.styleLook && !o.lookPicked && o.reference.status === 'none') { o.pack = defaultState().pack; o.lookAuto = true; }
     dropRefEntrances(o); // an older session's entrance picks that are only the reference's (kit/studio/reference.mjs)
     return o; }
   catch { return defaultState(); }
@@ -246,7 +249,9 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.videoPlan !== undefined) {
     if (p.videoPlan === null) { if (s.videoPlan) { s.videoPlan = null; s.titles = 'auto'; log.push('no builder plan'); } }
     else { const v = VP.validate(p.videoPlan, cat); if (!v.ok) return { errs: v.errs, log, noop: false };
-      const { videoPlan, ...rest } = p; const next = VP.adoptBreakout(s.videoPlan, videoPlan); p = { ...VP.toState(next, cat), ...rest }; s.videoPlan = next; log.push('builder plan set'); }
+      const { videoPlan, ...rest } = p; const next = VP.adoptBreakout(s.videoPlan, videoPlan); p = { ...VP.toState(next, cat), ...rest }; s.videoPlan = next; log.push('builder plan set');
+      // a plan that names no template keeps the Cinematic we started the video on; any other plan makes the Look its own
+      if (s.lookAuto && !next.template && rest.pack === undefined) delete p.pack; else delete s.lookAuto; }
   }
   const touches = !nested && SETTLE_KEYS.some(k => p[k] !== undefined), before = touches ? lookSnap(s) : null;
   let switched = '';
@@ -468,8 +473,10 @@ export function compose(s, { refPack = null } = {}) {
   if (brainOn(s)) args.push('--brain');
   if (pickedType(s)) args.push('--content-type', pickedType(s)); // read by the brain; not set, it guesses
   if (s.pace.energy) args.push('--energy', s.pace.energy); // read by the brain; without it, it only marks the draft as changed
+  // an ad with no pacing of your own stays Very tight (server.mjs pacingFor): a trim the energy filled is not your choice
+  const adOurs = (s.output || {}).goal === 'ad' && s.brainSet && s.brainSet['pace.tighten'] === s.pace.tighten;
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
-  else if (typeof s.pace.tighten === 'number') args.push('--tighten', String(s.pace.tighten));
+  else if (typeof s.pace.tighten === 'number' && !adOurs) args.push('--tighten', String(s.pace.tighten));
   else if (on('tighten')) args.push('--tighten', '0.3');
   if (s.sound.sfx === 'off') { args.push('--no-sfx'); locks.sfx = false; }
   if (s.sound.cap === 'off' || off('sfx-cap')) args.push('--no-sfx-cap');
@@ -648,9 +655,13 @@ export function freshSession(s, { job = null, keepLook = true } = {}) {
   for (const k of KEEP_KEYS) if (s[k] !== undefined) keep[k] = s[k];
   const mine = keepLook ? ownLook(s) : null; // after a Recreate or Copy the look, your own look, not the reference's
   const look = {}; if (keepLook) for (const k of LOOK_KEYS) if (mine[k] !== undefined) look[k] = clone(mine[k]);
+  // Keep my look keeps a Look you chose, No Look too. Our Cinematic, or a video that never chose one, starts on ours again.
+  const ours = (s.lookAuto && s.pack === d.pack) || (!s.pack && !s.styleLook && !s.lookPicked && !(mine && (mine.pack || mine.styleLook)));
+  if (ours) delete look.pack;
   if (look.videoPlan) look.videoPlan = { ...look.videoPlan, notes: '', ...(look.videoPlan.content ? { content: { ...look.videoPlan.content, type: null } } : {}) }; // your notes and the kind of video were for that video
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, d, keep, look, { job: job || null, keepLook: !!keepLook });
+  if (keepLook && !ours) delete s.lookAuto;
   clearFontPick(s); // a font pick belongs to the video it was made for: it never rides into the next one
   // Clip-specific pause exceptions are edit decisions, not a reusable pace setting.
   if (s.pace.keepPauses) delete s.pace.keepPauses;
@@ -825,6 +836,7 @@ export function openSession(s, job) {
     for (const k of Object.keys(s)) delete s[k];
     const d = defaultState();
     Object.assign(s, d, saved, keep, { job, task: null, reference: { ...d.reference, ...(saved.reference || {}) } });
+    if (!saved.lookAuto) delete s.lookAuto;
     delete s.savedAt;
     return { restored: true };
   }
