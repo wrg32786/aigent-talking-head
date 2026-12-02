@@ -145,7 +145,7 @@ export function load() {
     if (SZ.EXTRA.includes(o.export)) { o.sizes = SZ.sizesOf(o); o.export = null; } // before 1.28.0 a 4:5 or 1:1 was the export: it is a size now, so its tick can be taken off
     if (!s.lookAuto) delete o.lookAuto; // only a video that started on our Cinematic says so
     // kit/brain.json cinematicNewOnly: off, a saved video that never chose a Look gets our Cinematic too
-    if (require('../brain.json').decisions.cinematicNewOnly === false && !o.pack && !o.styleLook && !o.lookPicked && o.reference.status === 'none') { o.pack = defaultState().pack; o.lookAuto = true; }
+    if (require('../brain.json').decisions.cinematicNewOnly === false && !o.pack && !o.styleLook && !o.lookPicked && !o.noLook && o.reference.status === 'none') { o.pack = defaultState().pack; o.lookAuto = true; }
     dropRefEntrances(o); // an older session's entrance picks that are only the reference's (kit/studio/reference.mjs)
     return o; }
   catch { return defaultState(); }
@@ -251,7 +251,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     else { const v = VP.validate(p.videoPlan, cat); if (!v.ok) return { errs: v.errs, log, noop: false };
       const { videoPlan, ...rest } = p; const next = VP.adoptBreakout(s.videoPlan, videoPlan); p = { ...VP.toState(next, cat), ...rest }; s.videoPlan = next; log.push('builder plan set');
       // a plan that names no template keeps the Cinematic we started the video on; any other plan makes the Look its own
-      if (s.lookAuto && !next.template && rest.pack === undefined) delete p.pack; else delete s.lookAuto; }
+      // (not a repo video: repo mode is as it was before v2.0, with the plan's own look)
+      if (s.lookAuto && !next.template && rest.pack === undefined && !(next.content && next.content.repoFeature)) delete p.pack; else delete s.lookAuto; }
   }
   const touches = !nested && SETTLE_KEYS.some(k => p[k] !== undefined), before = touches ? lookSnap(s) : null;
   let switched = '';
@@ -656,12 +657,16 @@ export function freshSession(s, { job = null, keepLook = true } = {}) {
   const mine = keepLook ? ownLook(s) : null; // after a Recreate or Copy the look, your own look, not the reference's
   const look = {}; if (keepLook) for (const k of LOOK_KEYS) if (mine[k] !== undefined) look[k] = clone(mine[k]);
   // Keep my look keeps a Look you chose, No Look too. Our Cinematic, or a video that never chose one, starts on ours again.
-  const ours = (s.lookAuto && s.pack === d.pack) || (!s.pack && !s.styleLook && !s.lookPicked && !(mine && (mine.pack || mine.styleLook)));
+  // noLook: the No Look you chose rides along (lookPicked does not, it is per video); picks of your own are a look too
+  const picked = Object.entries(look.picks || {}).some(([k, v]) => k !== 'font' && v && ((v.allow || []).length || (v.deny || []).length));
+  const ours = (s.lookAuto && s.pack === d.pack) || (!s.pack && !s.styleLook && !s.lookPicked && !s.noLook && !picked && !(mine && (mine.pack || mine.styleLook)));
   if (ours) delete look.pack;
+  // what the energy filled (brain-defaults.mjs brainSet) is not your look: it goes back to Auto, so the next video's energy sets it
+  for (const [id, v] of Object.entries(s.brainSet || {})) { const [g, k] = id.split('.'); if (look[g] && look[g][k] === v) look[g][k] = clone(d[g][k]); }
   if (look.videoPlan) look.videoPlan = { ...look.videoPlan, notes: '', ...(look.videoPlan.content ? { content: { ...look.videoPlan.content, type: null } } : {}) }; // your notes and the kind of video were for that video
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, d, keep, look, { job: job || null, keepLook: !!keepLook });
-  if (keepLook && !ours) delete s.lookAuto;
+  if (keepLook && !ours) { delete s.lookAuto; if (!s.pack && !s.styleLook) s.noLook = true; }
   clearFontPick(s); // a font pick belongs to the video it was made for: it never rides into the next one
   // Clip-specific pause exceptions are edit decisions, not a reusable pace setting.
   if (s.pace.keepPauses) delete s.pace.keepPauses;

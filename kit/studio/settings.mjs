@@ -37,9 +37,13 @@ export const BROLL_DEFAULTS = { library: null, generate: false, provider: null, 
 // libraries itself when no agent is connected (Will's selfSearch decision, kit/brain.json); refine: your agent may relabel lines
 export const BRAIN_DEFAULTS = { on: null, autoSearch: createRequire(import.meta.url)('../brain.json').decisions.selfSearch !== false, refine: false };
 // is the B-roll brain on for this video? STUDIO_BRAIN=1 or 0 wins, then Settings brain.on, else on (v2.0 default).
-// Never in repo mode, which plans its own B-roll. s: the Studio state (videoPlan says repo mode).
+// Never in repo mode, which plans its own B-roll, and never on a draft that copies a style (Recreate, Copy the look, a
+// saved look: the engine plans none there, so the brain's pacing must not go over the reference's own).
+// s: the Studio state (videoPlan says repo mode).
 export function brainOn(s, env = process.env) {
   const rc = (s && s.videoPlan && s.videoPlan.content) || {}; if (rc.repoFeature && (rc.repos || []).length) return false;
+  const r = (s && s.reference) || {}; // the same rule as core.mjs compose "copied" (reference.mjs copiesStyle)
+  if ((['recreate', 'look'].includes(r.mode) && (r.extracted || r.out)) || (s && s.styleLook && !(r.mode && r.mode !== 'off' && r.extracted))) return false;
   if (env.STUDIO_BRAIN === '1') return true; if (env.STUDIO_BRAIN === '0') return false;
   const on = loadFile().brain.on; return on !== false;
 }

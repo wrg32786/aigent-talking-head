@@ -61,6 +61,26 @@ await ok('an ad stays Very tight: the trim the energy filled is not sent as your
   s.output = { goal: 'ad' }; assert.ok(!C.compose(s).args.some(a => /tighten/.test(a)), 'the ad rule decides');
   C.applyPatch(s, { pace: { tighten: 0.8 } }); assert.strictEqual(C.compose(s).args[C.compose(s).args.indexOf('--tighten') + 1], '0.8');
 });
+await ok('a draft that copies a style (Recreate, Copy the look, a saved look) has no brain, so its pacing is the reference\'s', async () => {
+  const { brainDefaults } = await import('../kit/studio/brain-defaults.mjs');
+  for (const mode of ['recreate', 'look']) { const s = C.defaultState(); s.reference = { ...s.reference, mode, status: 'ready', out: 'teardown/x', extracted: {} };
+    assert.strictEqual(S.brainOn(s, {}), false, mode); brainDefaults(s); assert.strictEqual(s.pace.tighten, null, mode); assert.ok(!C.compose(s).args.some(a => /^--(brain|tighten)$/.test(a)), mode); }
+  const b = C.defaultState(); b.reference = { ...b.reference, mode: 'influence', status: 'ready', out: 'teardown/x', extracted: {} }; assert.ok(S.brainOn(b, {}), 'Borrow keeps the brain');
+  assert.strictEqual(S.brainOn({ ...C.defaultState(), styleLook: 'mine' }, {}), false, 'a saved look');
+});
+await ok('New video with Keep my look: No Look you chose holds video after video, your picks get no Look added, and what the energy filled is not carried as yours', async () => {
+  const { brainDefaults } = await import('../kit/studio/brain-defaults.mjs');
+  const none = C.defaultState(); C.applyPatch(none, { pack: null }); C.freshSession(none, { job: 'two' }); C.freshSession(none, { job: 'three' }); assert.strictEqual(none.pack, null); assert.ok(!none.lookAuto);
+  const { lookAuto, ...old } = C.defaultState(); old.pack = null; old.picks = { transition: { allow: ['glitch'], deny: [] } }; C.freshSession(old, { job: 'two' }); assert.strictEqual(old.pack, null, 'a look of picks from before v2.0 stays as it was');
+  const s = brainDefaults(C.defaultState()); assert.strictEqual(s.pace.tighten, 0.45); C.freshSession(s, { job: 'two' }); assert.strictEqual(s.pace.tighten, null);
+  C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); assert.strictEqual(s.pace.tighten, 0.25, 'the new energy sets the trim');
+  const mine = C.defaultState(); C.applyPatch(mine, { pace: { tighten: 0.8 } }); brainDefaults(mine); C.freshSession(mine, { job: 'two' }); assert.strictEqual(mine.pace.tighten, 0.8, 'your own pacing is kept');
+});
+await ok('a repo video set by a plan with no template is as before v2.0: no Cinematic added', async () => {
+  const VP = await import('../kit/studio/wizard/plan.mjs'), plan = VP.defaults('steady'), s = C.defaultState();
+  assert.deepStrictEqual(C.applyPatch(s, { videoPlan: { ...plan, content: { ...plan.content, repoFeature: true, repos: ['https://github.com/a/b'] } } }, C.catalog()).errs, []);
+  assert.ok(!s.pack && !s.lookAuto); assert.ok(!C.compose(s).args.includes('--pack'));
+});
 await ok('repo mode never has the brain', () => {
   const s = { ...C.defaultState(), videoPlan: { content: { repoFeature: true, repos: ['https://github.com/a/b'] } } };
   assert.strictEqual(S.brainOn(s, { STUDIO_BRAIN: '1' }), false);
