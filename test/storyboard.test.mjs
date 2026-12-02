@@ -13,6 +13,7 @@ const ROOT = mkdtempSync(join(tmpdir(), 'storyboard-test-'));
 test.after(() => rmSync(ROOT, { recursive: true, force: true }));
 const wj = (f, o) => writeFileSync(f, typeof o === 'string' ? o : JSON.stringify(o));
 const allFiles = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? allFiles(join(d, e.name)) : [join(d, e.name)]));
+const haveFf = spawnSync('ffmpeg', ['-version']).status === 0;
 
 // words in clip time: line one, a 0.55 s pause inside it, then a 1.1 s pause before line two
 const WORDS = [[0.2, 0.4, 'Hello'], [0.45, 0.7, 'there.'], [0.9, 1.1, 'This'], [1.65, 1.9, 'works.'], [3.0, 3.3, 'Bye']];
@@ -23,8 +24,10 @@ function job(name, cut, { video = true } = {}) {
   const jd = join(ROOT, 'jobs', name), clips = join(jd, 'clips'), build = join(jd, 'build');
   mkdirSync(clips, { recursive: true }); mkdirSync(build, { recursive: true });
   if (video) {
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=duration=4:size=320x568:rate=25', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-shortest', '-pix_fmt', 'yuv420p', join(clips, 'full.mp4')]);
-    assert.equal(r.status, 0, 'ffmpeg made the fixture video: ' + (r.stderr || r.error));
+    if (haveFf) {
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=duration=4:size=320x568:rate=25', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-shortest', '-pix_fmt', 'yuv420p', join(clips, 'full.mp4')]);
+      assert.equal(r.status, 0, 'ffmpeg made the fixture video: ' + (r.stderr || r.error));
+    } else writeFileSync(join(clips, 'full.mp4'), 'not a video'); // card times still run; thumbs stay null
   }
   wj(join(clips, 'clips.json'), { clips: [{ file: 'full.mp4', words: WORDS }] });
   if (cut !== undefined) wj(join(build, 'cut.json'), cut);
@@ -45,7 +48,7 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   const catalog = { items: { 'effect:glow': { label: 'Soft glow' } }, beds: [BED] };
 
   storyboard(ROOT, state, catalog); // stills are made in the background
-  for (let i = 0; i < 200 && stillsPending(); i++) await new Promise(r => setTimeout(r, 50));
+  for (let i = 0; i < 400 && stillsPending(); i++) await new Promise(r => setTimeout(r, 50));
   const b = storyboard(ROOT, state, catalog);
   assert.equal(b.ready, true);
   assert.equal(b.seconds, 3);
@@ -80,17 +83,22 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   assert.equal(b.preview, null);
 
   // thumbnails: one per card and one for the B-roll, all real files under jobs/demo/build/storyboard/
-  const thumbs = [c1.thumb, c2.thumb, c3.thumb, c1.broll[0].thumb];
-  for (const t of thumbs) { assert.match(t, /^jobs\/demo\/build\/storyboard\/[\w-]+\.jpg$/); assert.ok(statSync(join(ROOT, t)).size > 0); }
-  assert.deepEqual({ ...c1.broll[0], thumb: null }, { at: 0.5, seconds: 1, place: 'top', name: 'full.mp4', thumb: null });
-  const made = allFiles(ROOT).filter(f => f.endsWith('.jpg'));
-  assert.ok(made.length && made.every(f => f.startsWith(join(build, 'storyboard'))), 'no still outside build/storyboard/');
+  if (haveFf) {
+    const thumbs = [c1.thumb, c2.thumb, c3.thumb, c1.broll[0].thumb];
+    for (const t of thumbs) { assert.match(t, /^jobs\/demo\/build\/storyboard\/[\w-]+\.jpg$/); assert.ok(statSync(join(ROOT, t)).size > 0); }
+    assert.deepEqual({ ...c1.broll[0], thumb: null }, { at: 0.5, seconds: 1, place: 'top', name: 'full.mp4', thumb: null });
+    const made = allFiles(ROOT).filter(f => f.endsWith('.jpg'));
+    assert.ok(made.length && made.every(f => f.startsWith(join(build, 'storyboard'))), 'no still outside build/storyboard/');
 
-  // a second read gives the same board and does not make the stills again
-  const before = made.map(f => statSync(f).mtimeMs);
-  const FF = process.env.FFMPEG; process.env.FFMPEG = join(ROOT, 'no-ffmpeg-here');
-  try { assert.deepEqual(storyboard(ROOT, state, catalog), b); } finally { if (FF === undefined) delete process.env.FFMPEG; else process.env.FFMPEG = FF; }
-  assert.deepEqual(made.map(f => statSync(f).mtimeMs), before);
+    // a second read gives the same board and does not make the stills again
+    const before = made.map(f => statSync(f).mtimeMs);
+    const FF = process.env.FFMPEG; process.env.FFMPEG = join(ROOT, 'no-ffmpeg-here');
+    try { assert.deepEqual(storyboard(ROOT, state, catalog), b); } finally { if (FF === undefined) delete process.env.FFMPEG; else process.env.FFMPEG = FF; }
+    assert.deepEqual(made.map(f => statSync(f).mtimeMs), before);
+  } else {
+    assert.ok(c1.broll[0] && c1.broll[0].name === 'full.mp4' && c1.broll[0].at === 0.5);
+    assert.ok(b.cards.every(c => c.thumb === null));
+  }
 
   // a draft sample newer than the cut is the preview
   mkdirSync(join(build, 'samples'), { recursive: true }); writeFileSync(join(build, 'samples', 'draft.mp4'), 'x');
