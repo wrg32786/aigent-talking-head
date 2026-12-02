@@ -145,7 +145,7 @@ function Looks({ CAT, V, s, apply, patch, reloadCat, go, setTab, looks: saved })
     <LookChips summary={picked.summary} id="look-card-chips" />
   </div> : s.undoRef ? <p className="fine ref-undo" id="ref-undo" key="undo">Reference cleared. <button type="button" className="linkish" id="ref-undo-btn" onClick={undo}>Undo</button></p> : null;
   return <section className="step" id="s-look" data-step="picture" aria-labelledby="h-look">
-    <header className="sh look-h"><div><h2 id="h-look">Picture</h2><p className="sub">Pick one Look, then change the color, motion, transitions or layout below if you want to.</p></div></header>
+    <header className="sh look-h"><div><h2 id="h-look">Picture</h2><p className="sub" id="look-sub">{s.pack === 'cinematic' && s.lookAuto ? 'We picked Cinematic. Change it if you like.' : 'Pick one Look, then change the color, motion, transitions or layout below if you want to.'}</p></div></header>
     {!ex && <RefNotice s={s} patch={patch} />}
     {byRef || picked ? [card, row] : [row, card]}
   </section>;

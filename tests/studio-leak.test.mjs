@@ -193,7 +193,7 @@ try {
       assert.ok(s.picks.finish.allow.includes('chroma') && s.picks.transition.allow.includes('glitch'), mode + ': and your picks');
     }
     const off = C.freshSession(useRef(oldBoard(), A, 'recreate'), { job: 'clean', keepLook: false });
-    assert.ok(!off.pack && !Object.keys(off.picks).filter(k => k !== 'font').length, 'without Keep my look the board is clean');
+    assert.ok(off.pack === C.defaultState().pack && off.lookAuto && !Object.keys(off.picks).filter(k => k !== 'font').length, 'without Keep my look the board is clean');
   });
   console.log(`\n${n} studio leak tests passed`);
 } finally { rmSync(TMP, { recursive: true, force: true }); }

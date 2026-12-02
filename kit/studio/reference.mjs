@@ -7,6 +7,7 @@ import { dirname, join, basename } from 'path';
 import { createRequire } from 'module';
 import { catalog, applyPatch, ROOT } from './core.mjs';
 import { layersView } from './teardown-layers.mjs';
+import { dropFilled } from './brain-defaults.mjs';
 
 const require = createRequire(import.meta.url);
 const L = require('../locks.cjs');
@@ -271,7 +272,9 @@ const plainPace = x => !x || (x.tighten == null && (x.punch || 'on') === 'on');
 // takes every look setting but the font off the board (the font has its own rule above). Returns what was there.
 export function clearLookPicks(s) {
   const d = LOOK_DEFAULT(), font = s.picks && s.picks.font, picks = Object.fromEntries(Object.entries(s.picks || {}).filter(([k, v]) => k !== 'font' && slotOn(v)));
-  const had = cloneOf({ pack: s.pack || null, picks, music: s.music || d.music, sound: s.sound || d.sound, pace: s.pace || d.pace, ...(s.boost ? { boost: s.boost } : {}) });
+  const had = cloneOf({ pack: s.pack || null, picks, music: s.music || d.music, sound: s.sound || d.sound, pace: s.pace || d.pace, ...(s.boost ? { boost: s.boost } : {}), ...(s.lookAuto ? { lookAuto: true } : {}) });
+  // what the energy filled is not a look you had (brain-defaults.mjs); what you changed after it ('yours') stays marked
+  dropFilled(had, s.brainSet); for (const [id, v] of Object.entries(s.brainSet || {})) if (v !== 'yours') delete s.brainSet[id];
   delete s.boost; // the hard-to-read words switch is part of the look too
   s.pack = null; s.picks = font ? { font } : {}; s.entranceLock = false;
   s.music = { ...(s.music || {}), ...d.music }; // a music file you added stays in the list, it is just not the bed
@@ -279,7 +282,7 @@ export function clearLookPicks(s) {
   s.pace = { ...d.pace, ...(s.pace && s.pace.keepPauses ? { keepPauses: s.pace.keepPauses } : {}) };
   return had;
 }
-const hadLook = h => !!h && (!!h.pack || Object.keys(h.picks || {}).length > 0 || !plainMusic(h.music) || !plainSound(h.sound) || !plainPace(h.pace) || !!h.boost || !!(h.pace && h.pace.motion));
+const hadLook = h => !!h && ((!!h.pack && !h.lookAuto) || Object.keys(h.picks || {}).length > 0 || !plainMusic(h.music) || !plainSound(h.sound) || !plainPace(h.pace) || !!h.boost || !!(h.pace && h.pace.motion));
 // B-roll ideas we made ourselves belong to the draft and the reference they were made for: a new draft or another
 // reference drops the ones still waiting (their search words came from the older cut or the older reference). Ideas
 // your agent or you added stay, and so does every clip already placed. Returns how many went.
@@ -292,7 +295,7 @@ export function dropAutoIdeas(s, { onlyRef = false } = {}) {
 function restoreLook(s, h) {
   if (!h) return;
   s.picks = s.picks || {};
-  if (!s.pack && h.pack) s.pack = h.pack;
+  if (!s.pack && h.pack) { s.pack = h.pack; if (h.lookAuto) s.lookAuto = true; } // our Cinematic start comes back as ours
   for (const [k, v] of Object.entries(h.picks || {})) if (!slotOn(s.picks[k])) s.picks[k] = cloneOf(v);
   s.entranceLock = slotOn(s.picks.entrance); // entrances that come back are your own picks: a lock
   if (plainMusic(s.music) && !plainMusic(h.music)) s.music = { ...s.music, bed: h.music.bed, energy: h.music.energy || 'auto' };
@@ -356,7 +359,8 @@ export function ownParts(s, cat = catalog()) {
 // over it) and every pick the reference did not set
 function earlierLook(s, cat) {
   const r = s.reference, off = r.mode === 'off', added = new Set(off ? [] : r.added || []), by = [];
-  if (s.pack) by.push({ ref: `pack:${s.pack}`, kind: 'pack', id: s.pack, deny: false, label: `Look ${s.pack}` });
+  // the Cinematic Look we start a new video on (v2.0) is ours, not an earlier look of yours
+  if (s.pack && !(s.pack === 'cinematic' && s.lookAuto)) by.push({ ref: `pack:${s.pack}`, kind: 'pack', id: s.pack, deny: false, label: `Look ${s.pack}` });
   if (off && s.styleLook) by.push({ ref: `styleLook:${s.styleLook}`, kind: 'styleLook', id: s.styleLook, deny: false, label: `saved look ${s.styleLook}` });
   for (const [kind, v] of Object.entries(s.picks || {})) for (const deny of [false, true]) for (const id of (deny ? v.deny : v.allow) || []) {
     const ref = `${kind}:${id}`; if ((!deny && added.has(ref)) || !cat.items[ref]) continue;

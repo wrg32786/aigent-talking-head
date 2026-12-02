@@ -9,6 +9,7 @@
    "13.955-21.7 list panel",
    "23.9-25.56 counter over stat-callout",
    "28.56-30.26 kinetic over keyword-caption",
+   "30.95-32.705 emoji over sticker-pop",
    "33.36-39.79 ctaCard over cta-card"
   ],
   "punches": [
@@ -18,8 +19,8 @@
    "36.61 ceiling"
   ],
   "stats": {
-   "shots": 6,
-   "kinds": 4,
+   "shots": 7,
+   "kinds": 5,
    "takeovers": 1,
    "interrupts": 2,
    "share": 0.076,
@@ -125,7 +126,7 @@
   ],
   "punches": [
    "3.39 ceiling",
-   "19.12 question",
+   "19.12 ceiling",
    "25.775 emotion"
   ],
   "stats": {
@@ -204,7 +205,8 @@
   "shots": [
    "6.655-9.36 kinetic takeover",
    "14.375-16.4 icon panel",
-   "17.475-18.59 kinetic over split-flap"
+   "17.475-18.095 kinetic over split-flap",
+   "18.245-22.783 label over lower-third"
   ],
   "punches": [
    "4.455 ceiling",
@@ -212,12 +214,12 @@
    "27.355 claim"
   ],
   "stats": {
-   "shots": 3,
-   "kinds": 2,
+   "shots": 4,
+   "kinds": 3,
    "takeovers": 1,
    "interrupts": 2,
    "share": 0.089,
-   "longestStill": 5.35,
+   "longestStill": 5.015,
    "punches": 3,
    "sfx": 2,
    "faceShare": 0.911
@@ -230,21 +232,21 @@
   "shots": [
    "4.605-7.13 kinetic takeover",
    "17.02-19.193 counter panel",
+   "22.835-24.895 icon panel",
    "25.235-27.165 ctaCard over cta-button"
   ],
   "punches": [
    "10.375 ceiling",
-   "14.875 ceiling",
-   "23.51 emotion"
+   "14.875 ceiling"
   ],
   "stats": {
-   "shots": 3,
-   "kinds": 3,
+   "shots": 4,
+   "kinds": 4,
    "takeovers": 1,
-   "interrupts": 2,
+   "interrupts": 3,
    "share": 0.092,
    "longestStill": 4.605,
-   "punches": 3,
+   "punches": 2,
    "sfx": 2,
    "faceShare": 0.908
   }

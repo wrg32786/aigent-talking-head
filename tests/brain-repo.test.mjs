@@ -36,9 +36,10 @@ try {
     assert.ok(repoRuleBreaks(BS.forBrain(p, f.words).filter(s => s.kind === 'full').map(s => BS.insertOf({ ...s, file: '/x/a.mp4' }))).length >= 1, 'a full-screen insert is a break in repo mode');
     assert.ok(!B.check(p, null, null, { words: f.words }).some(r => r.id === 'repo-rule'), 'no row outside repo mode');
   });
-  t('Studio passes --brain only with STUDIO_BRAIN=1, and never in repo mode', () => {
+  t('Studio passes --brain by default (v2.0), not with STUDIO_BRAIN=0, and never in repo mode', () => {
     const s = C.defaultState(), has = st => C.compose(st).args.includes('--brain');
-    delete process.env.STUDIO_BRAIN; assert.ok(!has(s), 'off by default');
+    delete process.env.STUDIO_BRAIN; assert.ok(has(s), 'on by default');
+    process.env.STUDIO_BRAIN = '0'; assert.ok(!has(s), 'STUDIO_BRAIN=0 turns it off');
     process.env.STUDIO_BRAIN = '1'; assert.ok(has(s));
     assert.ok(!has({ ...s, videoPlan: { content: { repoFeature: true, repos: ['https://github.com/a/b'] } } }), 'repo mode plans its own B-roll');
     assert.ok(has({ ...s, videoPlan: { content: { repoFeature: true, repos: [] } } }), 'repo mode with no repo is not repo mode');

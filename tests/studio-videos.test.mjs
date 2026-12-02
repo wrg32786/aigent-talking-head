@@ -119,7 +119,7 @@ try {
     r = await req('/api/videos/new', { name: B }); assert.strictEqual(r.status, 409); assert.ok(/still downloading/.test(r.j.error));
     const s = C.load(); s.imports = []; C.save(s);
     r = await req('/api/videos/new', { name: MCPJ, keepLook: false }); assert.strictEqual(r.status, 200, JSON.stringify(r.j));
-    assert.strictEqual(r.j.state.job, MCPJ); assert.strictEqual(r.j.state.pack, null); assert.deepStrictEqual(r.j.state.footage, []); assert.deepStrictEqual(r.j.outputs, []);
+    assert.strictEqual(r.j.state.job, MCPJ); assert.strictEqual(r.j.state.pack, C.defaultState().pack, 'a clean look is the new-video default (Cinematic since v2.0)'); assert.deepStrictEqual(r.j.state.footage, []); assert.deepStrictEqual(r.j.outputs, []);
     assert.strictEqual(r.j.video.job, MCPJ);
     r = await req('/api/videos/open', { job: A }); assert.strictEqual(r.status, 200); assert.strictEqual(r.j.state.job, A); assert.strictEqual(r.j.outputs.length, 1); assert.ok(r.j.state.pack);
     r = await req('/api/videos/open', { job: '../etc' }); assert.strictEqual(r.status, 404);

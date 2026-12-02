@@ -150,6 +150,14 @@ try {
     if (shots) { await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(400); await pg.screenshot({ path: join(shots, 'redesign-finish-rendered-dark.png') }); }
   });
 
+  await t('the one decision on Review: Looks good, make my video opens Render and starts the render', async () => {
+    await toStep(pg, 'review'); await pg.waitForSelector('#s-review:not([hidden]) #make');
+    assert.strictEqual(await pg.textContent('#make'), 'Looks good, make my video'); assert.match(await pg.textContent('#s-review .sub'), /^We drafted your video\./);
+    await pg.focus('#make'); const m0 = await taskId(); await pg.keyboard.press('Enter'); await onStep(pg, 'render');
+    const v = await waitTask(m0); assert.strictEqual(v.task.kind, 'render'); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800));
+    assert.ok(existsSync(join(ROOT, 'jobs', JOB, 'reel-v2.mp4')), 'the video is made');
+  });
+
   await t('pieces changed since the draft: Your edit, Review and Render say so, and Render waits for a new draft', async () => {
     await api('/api/cut/edit', { id: 'c3', keep: true });
     await pg.waitForSelector('#ye-stale'); await pg.waitForFunction(() => document.querySelector('#render').getAttribute('aria-disabled') === 'true');

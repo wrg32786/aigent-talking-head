@@ -48,7 +48,8 @@ await t('every type in the three energies: ceiling, share, takeovers and punch-i
 });
 
 await t('the ceiling takes a graphic that fits a line before a punch-in, and a faster energy changes the picture more often', () => {
-  const f = fixtures.opinion, p = B.plan(inputOf(f)), g = p.guards.filter(x => x.id === 'ceiling');
+  // the first 14 s: under 20 s no floor of shots runs first, so the ceiling is what places the graphic
+  const words = fixtures.opinion.words.filter(w => w.end < 14), f = { ...fixtures.opinion, words, len: +(words[words.length - 1].end + 0.3).toFixed(3) }, p = B.plan(inputOf(f)), g = p.guards.filter(x => x.id === 'ceiling');
   assert.ok(g.length, 'a still stretch got a graphic: ' + JSON.stringify(p.guards));
   for (const x of g) { const s = shotsOf(p).find(y => y.beat === x.beat); assert.ok(s && s.layout === 'over' && s.score > 0.2, JSON.stringify(s)); }
   for (const id of ['educational', 'opinion', 'repo']) { const [calm, , punchy] = B.ENERGIES.map(energy => B.plan(inputOf(fixtures[id], { energy })));
@@ -88,8 +89,8 @@ await t('a reference Look: Copy brings its numbers, a chosen energy wins, Borrow
   assert.strictEqual(JSON.stringify(B.plan(inputOf(f, { can: chrome, look: { mode: 'recreate', slots: [{ start: 0.2, end: 12, kind: 'full' }] } }))), JSON.stringify(base));
 });
 
-await t('brainDefaults: only what you have not set, it follows a new energy, and it is off unless asked for', () => {
-  const was = process.env.STUDIO_BRAIN; delete process.env.STUDIO_BRAIN;
+await t('brainDefaults: only what you have not set, it follows a new energy, and nothing with the brain turned off', () => {
+  const was = process.env.STUDIO_BRAIN; process.env.STUDIO_BRAIN = '0'; // on by default since v2.0: off here to test Auto
   try {
     const fresh = () => C.defaultState(), set = s => [s.pace.tighten, s.music.energy, s.sound.cap];
     { const s = fresh(); assert.deepStrictEqual(brainDefaults(s), fresh(), 'no energy picked and the brain off: nothing changes'); }
