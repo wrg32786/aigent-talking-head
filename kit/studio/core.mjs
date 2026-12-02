@@ -14,6 +14,7 @@ import { PICKABLE, pickedType } from './brain-type.mjs';
 import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
 import { brainOn } from './settings.mjs';
+import { dropFilled } from './brain-defaults.mjs';
 
 const require = createRequire(import.meta.url);
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
@@ -205,7 +206,6 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!p || typeof p !== 'object') return { errs: ['patch must be an object'], log, noop: false };
   // another look, template or reference: the template Start showed as chosen (POST /api/templates/use) is not it any more
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
-  if (p.pack !== undefined) delete s.lookAuto;
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
   const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
@@ -266,7 +266,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.job !== undefined) { if (p.job && !JOB_RE.test(p.job)) errs.push('job: lowercase letters, numbers and dashes'); else { s.job = p.job || null; log.push(`job ${s.job}`); } }
   if (p.pack !== undefined) {
     if (p.pack && !cat.packs.some(x => x.name === p.pack)) errs.push(`pack: no pack named "${p.pack}" (${cat.packs.map(x => x.name).join(', ')})`);
-    else { s.pack = p.pack || null; log.push(s.pack ? `pack ${s.pack}` : 'no pack'); }
+    else { s.pack = p.pack || null; delete s.lookAuto; log.push(s.pack ? `pack ${s.pack}` : 'no pack'); }
   }
   if (p.clearPicks) { s.picks = {}; s.fontLock = false; s.entranceLock = false; s.titles = 'auto'; log.push('cleared every pick'); }
   for (const [ref, how] of Object.entries(p.picks || {})) {
@@ -662,7 +662,7 @@ export function freshSession(s, { job = null, keepLook = true } = {}) {
   const ours = (s.lookAuto && s.pack === d.pack) || (!s.pack && !s.styleLook && !s.lookPicked && !s.noLook && !picked && !(mine && (mine.pack || mine.styleLook)));
   if (ours) delete look.pack;
   // what the energy filled (brain-defaults.mjs brainSet) is not your look: it goes back to Auto, so the next video's energy sets it
-  for (const [id, v] of Object.entries(s.brainSet || {})) { const [g, k] = id.split('.'); if (look[g] && look[g][k] === v) look[g][k] = clone(d[g][k]); }
+  dropFilled(look, s.brainSet);
   if (look.videoPlan) look.videoPlan = { ...look.videoPlan, notes: '', ...(look.videoPlan.content ? { content: { ...look.videoPlan.content, type: null } } : {}) }; // your notes and the kind of video were for that video
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, d, keep, look, { job: job || null, keepLook: !!keepLook });

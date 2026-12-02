@@ -16,6 +16,12 @@ const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 export const ENERGIES = Object.keys(CFG.energy);
 const FACTORY = { 'pace.tighten': null, 'music.energy': 'auto', 'sound.cap': 'on' };
 
+// what the energy filled (brainSet) is not your look: in look, those values go back to the factory ones
+export function dropFilled(look, set) {
+  for (const [id, v] of Object.entries(set || {})) { const [g, k] = id.split('.'); if (look[g] && look[g][k] === v) look[g][k] = FACTORY[id]; }
+  return look;
+}
+
 export function brainDefaults(s) {
   const picked = ENERGIES.includes(s.pace && s.pace.energy), rc = (s.videoPlan && s.videoPlan.content) || {};
   if (rc.repoFeature && (rc.repos || []).length) return s;

@@ -64,7 +64,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       { id: 'agent', name: 'Made in Studio', on: chromeOk(), note: chromeOk() ? 'charts, counters, quotes, code, terminal, HTML scenes' : 'needs Chrome' },
       { id: 'screen', name: 'Screen recording', on: true, note: 'in this browser' }, { id: 'capture', name: 'Web capture', on: chromeOk(), note: 'public pages' },
       // only with the brain on: without it Studio never searches them, and the page should not say it does
-      ...(S.brainOn() ? [{ id: 'freelib', name: 'Free libraries', on: st.brain.autoSearch !== false, note: 'Openverse, Wikimedia Commons, NASA; licenses checked with each library' }] : []),
+      ...(S.brainOn(C.load()) ? [{ id: 'freelib', name: 'Free libraries', on: st.brain.autoSearch !== false, note: 'Openverse, Wikimedia Commons, NASA; licenses checked with each library' }] : []),
       { id: 'generate', name: 'Generate', on: !!(st.broll.generate && gen.length), note: !st.broll.generate ? 'off (Settings)' : gen.length ? gen.map(id => KEYS.byId(id).name).join(', ') : 'add a provider key' },
     ];
   }

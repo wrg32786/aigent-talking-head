@@ -20,7 +20,7 @@ export function Settings({ V, apply, open, setOpen, theme, setTheme, glass, setG
   useEffect(() => {
     if (!open) return;
     const backend = st.chat.backend === 'auto' ? (e.keys.anthropic ? 'anthropic' : e.keys.openai ? 'openai' : 'keywords') : st.chat.backend;
-    setF({ backend, baseUrl: st.chat.baseUrl || '', model: st.chat.model || '', actionNotes: st.actionNotes !== false, downloads: st.downloads || '', renders: st.renders || '' });
+    setF({ backend, baseUrl: st.chat.baseUrl || '', model: st.chat.model || '', actionNotes: st.actionNotes !== false, brain: !st.brain || st.brain.on !== false, downloads: st.downloads || '', renders: st.renders || '' });
     setModels(st.chat.model ? [st.chat.model] : []); setLocalMsg('');
     setMsg(Object.entries(st.from || {}).filter(([, v]) => v.startsWith('env')).map(([k, v]) => `${k} comes from ${v}`).join('; '));
   }, [open]);
@@ -33,7 +33,7 @@ export function Settings({ V, apply, open, setOpen, theme, setTheme, glass, setG
     } catch (err) { setLocalMsg(err.message); }
   };
   const save = async () => {
-    const body = { downloads: f.downloads.trim() || null, renders: f.renders.trim() || null, actionNotes: f.actionNotes,
+    const body = { downloads: f.downloads.trim() || null, renders: f.renders.trim() || null, actionNotes: f.actionNotes, brain: { on: f.brain ? null : false },
       chat: { backend: f.backend, ...(f.backend === 'local' ? { baseUrl: f.baseUrl.trim() || null, model: f.model || null } : {}) } };
     const r = await fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json();
     if (!r.ok) { setMsg(j.error); return; }
@@ -60,6 +60,9 @@ export function Settings({ V, apply, open, setOpen, theme, setTheme, glass, setG
           </div>}
           {f.backend === 'agent' && <div className="row"><Button id="settings-connect" variant="secondary" size="sm" label="Connect agent" onClick={openConnect} /><span className="fine">{e.agent && e.agent.connected ? `${e.agent.name} connected` : 'No agent connected yet'}</span></div>}
           <Switch id="action-notes" label="Note your agent's edits here" description="One line each, never the whole conversation" value={f.actionNotes} onChange={v => set('actionNotes', v)} />
+        </fieldset>
+        <fieldset><legend>B-roll</legend>
+          <Switch id="brain-on" label="Plan my shots for me" description="Graphics, B-roll and punch-ins from your words on every draft. Off leaves them to you." value={f.brain} onChange={v => set('brain', v)} />
         </fieldset>
         <fieldset><legend>API keys and providers</legend>
           <div className="row"><Button id="settings-keys" variant="secondary" size="sm" label="API keys and providers" onClick={openKeys} /><span className="fine" id="keys-summary">{(() => { const k = V.broll ? V.broll.sources.filter(x => x.on && !['upload', 'library', 'screen'].includes(x.id)).map(x => x.name) : []; return k.length ? `On: ${k.join(', ')}` : 'Pexels, Pixabay, Higgsfield, OpenAI, Anthropic, Google, Replicate, fal'; })()}</span></div>

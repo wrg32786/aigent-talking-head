@@ -7,6 +7,7 @@ import { dirname, join, basename } from 'path';
 import { createRequire } from 'module';
 import { catalog, applyPatch, ROOT } from './core.mjs';
 import { layersView } from './teardown-layers.mjs';
+import { dropFilled } from './brain-defaults.mjs';
 
 const require = createRequire(import.meta.url);
 const L = require('../locks.cjs');
@@ -272,6 +273,8 @@ const plainPace = x => !x || (x.tighten == null && (x.punch || 'on') === 'on');
 export function clearLookPicks(s) {
   const d = LOOK_DEFAULT(), font = s.picks && s.picks.font, picks = Object.fromEntries(Object.entries(s.picks || {}).filter(([k, v]) => k !== 'font' && slotOn(v)));
   const had = cloneOf({ pack: s.pack || null, picks, music: s.music || d.music, sound: s.sound || d.sound, pace: s.pace || d.pace, ...(s.boost ? { boost: s.boost } : {}), ...(s.lookAuto ? { lookAuto: true } : {}) });
+  // what the energy filled is not a look you had (brain-defaults.mjs); what you changed after it ('yours') stays marked
+  dropFilled(had, s.brainSet); for (const [id, v] of Object.entries(s.brainSet || {})) if (v !== 'yours') delete s.brainSet[id];
   delete s.boost; // the hard-to-read words switch is part of the look too
   s.pack = null; s.picks = font ? { font } : {}; s.entranceLock = false;
   s.music = { ...(s.music || {}), ...d.music }; // a music file you added stays in the list, it is just not the bed

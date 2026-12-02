@@ -76,6 +76,18 @@ await ok('New video with Keep my look: No Look you chose holds video after video
   C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); assert.strictEqual(s.pace.tighten, 0.25, 'the new energy sets the trim');
   const mine = C.defaultState(); C.applyPatch(mine, { pace: { tighten: 0.8 } }); brainDefaults(mine); C.freshSession(mine, { job: 'two' }); assert.strictEqual(mine.pace.tighten, 0.8, 'your own pacing is kept');
 });
+await ok('what the energy filled is not a look you had: after a reference and back, a new energy still sets the trim', async () => {
+  const { brainDefaults } = await import('../kit/studio/brain-defaults.mjs'), R = await import('../kit/studio/reference.mjs');
+  const s = brainDefaults(C.defaultState()); assert.strictEqual(s.pace.tighten, 0.45);
+  s.reference = { ...s.reference, mode: 'recreate', status: 'ready', out: 'teardown/x', extracted: {} }; R.syncRefLook(s); assert.ok(s.reference.lookFor, 'the reference look is in use');
+  assert.ok(!(s.reference.prevLook && s.reference.prevLook.pace.tighten), 'the filled trim is not set aside as yours'); brainDefaults(s);
+  s.reference.mode = 'off'; R.syncRefLook(s); assert.strictEqual(s.pace.tighten, null);
+  C.applyPatch(s, { pace: { energy: 'punchy' } }); brainDefaults(s); assert.strictEqual(s.pace.tighten, 0.25);
+  const mine = C.defaultState(); C.applyPatch(mine, { pace: { tighten: 0.8 } }); brainDefaults(mine); assert.strictEqual(R.clearLookPicks(mine).pace.tighten, 0.8, 'your own pacing is set aside');
+});
+await ok('a Look name we refuse leaves our Cinematic ours', () => {
+  const s = C.defaultState(); assert.ok(C.applyPatch(s, { pack: 'nope' }).errs.length); assert.strictEqual(s.pack, 'cinematic'); assert.strictEqual(s.lookAuto, true);
+});
 await ok('a repo video set by a plan with no template is as before v2.0: no Cinematic added', async () => {
   const VP = await import('../kit/studio/wizard/plan.mjs'), plan = VP.defaults('steady'), s = C.defaultState();
   assert.deepStrictEqual(C.applyPatch(s, { videoPlan: { ...plan, content: { ...plan.content, repoFeature: true, repos: ['https://github.com/a/b'] } } }, C.catalog()).errs, []);
