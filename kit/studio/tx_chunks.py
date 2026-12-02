@@ -5,7 +5,7 @@
 # base.en or tiny.en when free memory is tight and TX_MODEL is unset).
 # Voice activity detection is on (VAD), so a long pause never becomes one 12 s word and sentence breaks are found;
 # a transcript made before VAD (no "vad" field) or by an older VAD_VERSION is redone once. clip.py reads the same words (one transcript per take).
-import json, os, subprocess, sys, tempfile
+import atexit, json, os, shutil, subprocess, sys, tempfile
 
 def avail_gb():
     """Memory the OS can hand out now, in GB, or None. Kept local so this file does not import OpenCV."""
@@ -166,7 +166,7 @@ def main():
     # tx_chunks.py --pieces <video>: the speech pieces (pieces()) as JSON [[start, end, onset], ...] in seconds, for lining up
     # names that Whisper could not read (kit/spoken-fx.cjs get_spoken_words align)
     if a[:1] == ["--pieces"] and len(a) > 1:
-        tmp = tempfile.mkdtemp(prefix="studio-pieces-"); wav = os.path.join(tmp, "p.wav")
+        tmp = tempfile.mkdtemp(prefix="studio-pieces-"); atexit.register(shutil.rmtree, tmp, True); wav = os.path.join(tmp, "p.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a[1], "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
         import numpy as np
         ps, au = pieces(wav); hop = 800
@@ -183,12 +183,12 @@ def main():
     if a[:1] == ["--align"] and len(a) > 2:
         import difflib
         spans = json.load(open(a[2], encoding="utf-8"))
-        tmp = tempfile.mkdtemp(prefix="studio-align-"); wav = os.path.join(tmp, "a.wav")
+        tmp = tempfile.mkdtemp(prefix="studio-align-"); atexit.register(shutil.rmtree, tmp, True); wav = os.path.join(tmp, "a.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a[1], "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
         import numpy as np, wave
         with wave.open(wav) as f: au = np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768
         from faster_whisper import WhisperModel
-        m = WhisperModel(os.environ.get("TX_MODEL") or "small.en", device="cpu", compute_type="int8")
+        m = WhisperModel(os.environ.get("TX_MODEL") or pick_tx_model(), device="cpu", compute_type="int8")
         norm = lambda w: "".join(ch for ch in w.lower() if ch.isalnum())
         out = []
         for sp in spans:
@@ -247,7 +247,7 @@ def main():
         sp = sum(e - s for s, e in pieces(wav)[0])
         if sparse(ws, sp):
             print(f"note: only {len(ws)} words in {sp:.0f} s of speech, so we read it again in short pieces.", file=sys.stderr, flush=True)
-            hints = os.environ.get("TX_PROMPT") or hint_words()
+            hints = os.environ.get("TX_PROMPT") or (hint_words() if os.environ.get("STUDIO_TX_SIGNOFF", "").lower() in ("1", "on", "true", "yes") else None)  # effect names only in chat-first Studio
             again = [w for g in dense(m, wav, t0, hints) for w in g]
             if len(again) > len(ws): ws = again; st["dense"] = True
 

@@ -21,7 +21,7 @@ require("fs").writeFileSync(cfg, JSON.stringify({ mcpServers: { "aigent-talking-
 PROMPT="$(sed "s/{{PORT}}/$PORT/g" "$ROOT/skills/aigent-studio/chat-agent-prompt.md")"
 cd "$ROOT" && unset PYTHONPATH
 MODEL_ARGS=(); [ -n "${CLAUDE_MODEL:-}" ] && MODEL_ARGS=(--model "$CLAUDE_MODEL")
-"${CLAUDE:-claude}" -p "$PROMPT" "${MODEL_ARGS[@]}" --strict-mcp-config --mcp-config "$CFG" \
+"${CLAUDE:-claude}" -p "$PROMPT" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} --strict-mcp-config --mcp-config "$CFG" \
   --allowedTools "mcp__aigent-talking-head" "Read" \
   --disallowedTools "Bash" "Write" "Edit" "MultiEdit" "NotebookEdit" "WebFetch" "WebSearch" "Task" "Glob" "Grep" \
   "mcp__aigent-talking-head__buffer_post_reel" "mcp__aigent-talking-head__buffer_channels" "mcp__aigent-talking-head__studio_start" \

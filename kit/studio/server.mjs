@@ -1243,10 +1243,11 @@ async function api(req, res, u) {
       const sp = C.load(); if (!sp.job) return json(res, 400, { error: 'name the job first' });
       if (!['.png', '.jpg', '.jpeg', '.webp', ...VIDEO].includes(ext)) return json(res, 400, { error: 'plate: a short video (mp4, mov, webm) or a photo (png, jpg) of the empty room' });
       const dirP = join(ROOT, 'jobs', sp.job); mkdirSync(dirP, { recursive: true });
-      for (const f of readdirSync(dirP)) if (/^plate-user\./.test(f)) rmSync(join(dirP, f), { force: true });
       const dest = join(dirP, 'plate-user' + ext), t0 = dest + '.part';
       await new Promise((ok, bad) => { const w = createWriteStream(t0); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); });
       renameSync(t0, dest);
+      // the old plate goes only once the new one is in (a failed upload keeps it)
+      for (const f of readdirSync(dirP)) if (/^plate-user\./.test(f) && f !== basename(dest)) rmSync(join(dirP, f), { force: true });
       return json(res, 200, { ok: true, path: `jobs/${sp.job}/plate-user${ext}`, ...view(C.load()) });
     }
     if (!['footage', 'reference', 'music'].includes(kind)) return json(res, 400, { error: 'kind: footage, reference, music, plate or brand' });
@@ -1592,6 +1593,7 @@ async function api(req, res, u) {
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
     if (!fin.reel) {
       const miss = needFor('render'); if (miss) return json(res, 400, miss);
+      txGateErr(s0, { render: true }); // clips are cut from the words too: same transcript sign-off as the reel
       const x = exportSteps(s0, combo, fin);
       runTask('render', () => x.steps, () => ({ cuts: x.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })), plain: x.plain || [], copiedTo: copyRenders(x.plan.flatMap(y => C.outputsOf({ job: y.job }).slice(0, 1))) }));
       return json(res, 202, { ...view(C.load()), exports: fin, plan: x.plan });
