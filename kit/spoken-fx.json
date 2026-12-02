@@ -1,0 +1,358 @@
+{
+ "note": "Spoken effects (v3 style): each is placed where its name is said (kit/spoken-fx.cjs, kit/spoken_fx.py). The MCP tools list_spoken_effects / set_spoken_effects use this list; tx_chunks.py uses the names as hint words for its dense pass.",
+ "effects": [
+  {
+   "id": "cursor-grab",
+   "name": "Cursor grab",
+   "aliases": [
+    "cursor grab",
+    "cursor grabbed",
+    "curs grab"
+   ],
+   "does": "A selection box with handles snaps round you, your size label above, and a cursor drags the corner so you grow.",
+   "uses": [
+    "cut-out",
+    "live"
+   ],
+   "seconds": [
+    0.8,
+    1.6
+   ]
+  },
+  {
+   "id": "clone-line",
+   "name": "Clone line",
+   "aliases": [
+    "clone line",
+    "clone lines",
+    "cloneline"
+   ],
+   "does": "Smaller copies of you slide out behind your shoulders, two each side.",
+   "uses": [
+    "cut-out",
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.8,
+    1.4
+   ]
+  },
+  {
+   "id": "color-flip",
+   "name": "Color flip",
+   "aliases": [
+    "color flip",
+    "colour flip"
+   ],
+   "does": "COLOR / FLIP in big serif letters flips in letter by letter above your head.",
+   "uses": [
+    "live"
+   ],
+   "seconds": [
+    0.9,
+    1.6
+   ]
+  },
+  {
+   "id": "halo-ring",
+   "name": "Halo ring",
+   "aliases": [
+    "halo ring",
+    "halo"
+   ],
+   "does": "The words HALO RING circle your head, behind you at the back and in front at the front.",
+   "uses": [
+    "cut-out",
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.8,
+    1.4
+   ]
+  },
+  {
+   "id": "code-body",
+   "name": "Code body",
+   "aliases": [
+    "code body",
+    "code by"
+   ],
+   "does": "You become code: a wall of characters in your shape over a green code field.",
+   "uses": [
+    "cut-out",
+    "live"
+   ],
+   "seconds": [
+    0.7,
+    1.2
+   ]
+  },
+  {
+   "id": "post-grid",
+   "name": "Post grid",
+   "aliases": [
+    "post grid",
+    "post-grid",
+    "postgrid"
+   ],
+   "does": "A grid of post tiles fills in behind you while a post count ticks up.",
+   "uses": [
+    "cut-out",
+    "live"
+   ],
+   "seconds": [
+    0.7,
+    1.2
+   ]
+  },
+  {
+   "id": "letter-window",
+   "name": "Letter window",
+   "aliases": [
+    "letter window"
+   ],
+   "does": "A cream page with the word window., your video inside the letters, then a dive through the i back to you.",
+   "uses": [
+    "live"
+   ],
+   "seconds": [
+    0.8,
+    1.3
+   ],
+   "fullscreen": true
+  },
+  {
+   "id": "comment-rain",
+   "name": "Comment rain",
+   "aliases": [
+    "comment rain",
+    "comment, rain"
+   ],
+   "does": "The letters of the comment word rain down onto a comment bar, then post as a comment.",
+   "uses": [],
+   "seconds": [
+    0.9,
+    1.5
+   ],
+   "text": "BUILD"
+  },
+  {
+   "id": "room-drop",
+   "name": "Room drop",
+   "aliases": [
+    "room drop"
+   ],
+   "does": "The room drops out from behind you to a flat colour, then comes back.",
+   "uses": [
+    "cut-out",
+    "plate",
+    "live"
+   ],
+   "seconds": [
+    0.6,
+    1.2
+   ]
+  },
+  {
+   "id": "layer-split",
+   "name": "Layer split",
+   "aliases": [
+    "layer split"
+   ],
+   "does": "The frame explodes into a glass box of five layers (room, you, panel, words, sound) and folds back.",
+   "uses": [
+    "cut-out",
+    "plate",
+    "live"
+   ],
+   "seconds": [
+    1.1,
+    1.5
+   ],
+   "fullscreen": true
+  },
+  {
+   "id": "pencil-words",
+   "name": "Pencil words",
+   "aliases": [
+    "pencil words"
+   ],
+   "does": "A cream page: pencil written small, words drawn big in pink and underlined, you in front.",
+   "uses": [
+    "cut-out",
+    "live"
+   ],
+   "seconds": [
+    0.9,
+    1.4
+   ]
+  },
+  {
+   "id": "blade-cut",
+   "name": "Blade cut",
+   "aliases": [
+    "blade cut"
+   ],
+   "does": "A white slash crosses your face and the top half slides along it, then heals.",
+   "uses": [
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.6,
+    1.0
+   ]
+  },
+  {
+   "id": "focus-pull",
+   "name": "Focus pull",
+   "aliases": [
+    "focus pull"
+   ],
+   "does": "The room falls out of focus while you stay sharp.",
+   "uses": [
+    "cut-out",
+    "live"
+   ],
+   "seconds": [
+    0.8,
+    1.2
+   ]
+  },
+  {
+   "id": "dollar-portrait",
+   "name": "Dollar portrait",
+   "aliases": [
+    "dollar portrait"
+   ],
+   "does": "A banknote fills the screen, your face engraved in the oval and a number counting up.",
+   "uses": [
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.9,
+    1.3
+   ],
+   "fullscreen": true,
+   "text": "1,298"
+  },
+  {
+   "id": "voice-bubble",
+   "name": "Voice bubble",
+   "aliases": [
+    "voice bubble"
+   ],
+   "does": "A voice message bubble with a moving waveform at the top.",
+   "uses": [],
+   "seconds": [
+    0.7,
+    1.0
+   ]
+  },
+  {
+   "id": "comic-hit",
+   "name": "Comic hit",
+   "aliases": [
+    "comic hit"
+   ],
+   "does": "You turn black-and-white comic art on speed lines with a huge HIT!",
+   "uses": [
+    "cut-out",
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.7,
+    1.0
+   ],
+   "fullscreen": true
+  },
+  {
+   "id": "vertigo-zoom",
+   "name": "Vertigo zoom",
+   "aliases": [
+    "vertigo zoom"
+   ],
+   "does": "A dolly zoom: the room pushes in behind you while you hold your size.",
+   "uses": [
+    "cut-out",
+    "plate",
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.9,
+    1.3
+   ]
+  },
+  {
+   "id": "front-page",
+   "name": "Front page",
+   "aliases": [
+    "front page"
+   ],
+   "does": "You are the photo on a newspaper front page, The Daily Build.",
+   "uses": [
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.9,
+    1.3
+   ],
+   "fullscreen": true
+  },
+  {
+   "id": "paper-rip",
+   "name": "Paper rip",
+   "aliases": [
+    "paper rip"
+   ],
+   "does": "The front page tears down the middle and the halves pull apart onto you.",
+   "uses": [
+    "face",
+    "live"
+   ],
+   "seconds": [
+    0.7,
+    1.0
+   ]
+  },
+  {
+   "id": "dust-away",
+   "name": "Dust away",
+   "aliases": [
+    "dust away",
+    "dust, away",
+    "away"
+   ],
+   "does": "You crumble into dust from the body up and drift off, leaving the chair.",
+   "uses": [
+    "cut-out",
+    "plate",
+    "live"
+   ],
+   "seconds": [
+    1.0,
+    1.6
+   ]
+  }
+ ],
+ "extras": [
+  {
+   "id": "panel",
+   "does": "IN THIS VIDEO n / 20: the list of the effects placed, the current one lit as it plays. Fields: title, items (defaults to the names placed, in order), cta (button text)."
+  },
+  {
+   "id": "intro-title",
+   "does": "Two pills at the top: text and line2; a word of line2 can be marked with accent."
+  },
+  {
+   "id": "cta",
+   "does": "Comment cards at the top and word-by-word caption pills; give the words with their times (from get_spoken_words) and the keyword to colour."
+  }
+ ]
+}

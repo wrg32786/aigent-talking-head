@@ -208,7 +208,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
+  const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -378,6 +378,10 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     }
   }
   if (p.asIs !== undefined) { const v = !!p.asIs; if (v !== !!s.asIs) { s.asIs = v; log.push(v ? 'footage used as it is (already cut)' : 'footage cut into lines'); } }
+  // keepEnds: the draft leaves the two ends of the take as filmed (kit/reel.cjs --keep-ends): no trimmed intro or tail
+  // noBroll: the person said no B-roll for this video: Studio does not pick or offer any after a draft
+  if (p.noBroll !== undefined) { const v = !!p.noBroll; if (v !== !!s.noBroll) { s.noBroll = v; log.push(v ? 'no B-roll in this video: Studio will not pick or offer any' : 'B-roll back on for this video'); } }
+  if (p.keepEnds !== undefined) { const v = !!p.keepEnds; if (v !== !!s.keepEnds) { s.keepEnds = v; log.push(v ? 'the draft keeps the start and the end of the take as filmed' : 'the draft may trim the start and the end'); } }
   if (p.glossary !== undefined) {
     const G = require('../glossary.cjs'), e = typeof p.glossary === 'string' ? [] : G.validate(p.glossary);
     if (e.length) errs.push(...e);
@@ -490,6 +494,7 @@ export function compose(s, { refPack = null } = {}) {
   else if (s.music.energy) args.push('--music-energy', s.music.energy);
   if (Array.isArray(s.pace.keepPauses) && s.pace.keepPauses.length) args.push('--keep-pauses', s.pace.keepPauses.join(','));
   if (s.asIs) args.push('--as-is');
+  if (s.keepEnds) args.push('--keep-ends');
   // your words and brand logos (kit/glossary.cjs, kit/brands.cjs), short enough for any command line
   if (Array.isArray(s.glossary) && s.glossary.length) args.push('--glossary', s.glossary.map(e => `${e.heard.join(' | ')} = ${e.say}${e.after && e.after.length ? ' after ' + e.after.join(', ') : ''}`).join('; '));
   if (Array.isArray(s.brands) && s.brands.length) args.push('--brands', JSON.stringify(s.brands.map(b => ({ word: b.word, logo: KIT_BRANDS.includes(b.logo) ? join(ROOT, b.logo) : join(brandsDir(), b.logo) }))));
@@ -778,7 +783,7 @@ export function resetEdit(s, { keepLook = s.keepLook === true, keepStart = false
   }
   delete s.lastChange; // its Undo belongs to the old video
   s.finish = clone(d.finish);
-  delete s.asIs;
+  delete s.asIs; delete s.keepEnds; delete s.noBroll;
   if (s.pace && s.pace.keepPauses) delete s.pace.keepPauses;
   if (!keepLook) {
     s.pack = d.pack;

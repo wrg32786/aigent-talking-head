@@ -51,6 +51,10 @@ import { mount as mountPlan, planOf } from './wizard/api.mjs';
 import * as VP from './wizard/plan.mjs';
 import * as PREVIEWS from './previews.mjs';
 import * as LIVE from './preview.mjs';
+import { storyboard as storyboardOf } from './storyboard.mjs';
+import * as SBR from './sb-ready.mjs';
+import * as RN from './render-notes.mjs';
+import * as TXR from './tx-review.mjs';
 
 const require = createRequire(import.meta.url);
 const SNAP = require('../snapshots.cjs');
@@ -187,7 +191,8 @@ let task = null, refTask = null, seq = 0, activeRequests = 0;
 function runTask(kind, steps, done, hooks = {}) {
   const lane = hooks.lane === 'reference', cur = lane ? refTask : task;
   if (cur && cur.status === 'running') throw Object.assign(new Error(`busy: ${cur.kind} is running`), { code: 409 });
-  const me = { id: ++seq, kind, status: 'running', startedAt: Date.now(), lines: [], proc: null };
+  const me = { id: ++seq, kind, status: 'running', startedAt: Date.now(), lines: [], proc: null, notes: Array.isArray(hooks.notes) ? hooks.notes : [] };
+  for (const n of me.notes) me.lines.push('NOTE: ' + n);
   if (lane) refTask = me; else task = me;
   // an engine note that names a command (for someone at a terminal) stays out of the page's "What ran": we never show
   // users commands. Hooks still see every line.
@@ -296,10 +301,63 @@ function draftSteps(s) {
   if (repoOn(s)) d.steps = [...d.steps, repoStep(s)];
   return d;
 }
+// the transcript sign-off (kit/studio/tx-review.mjs, STUDIO_TX_SIGNOFF=1): no draft, caption or effect is made from
+// words the person has not approved. The agent reads get_transcript, fixes it with correct_transcript, shows the
+// person; the person says ok in the chat (approve_transcript) or presses Approve transcript on the page.
+function txGateErr(s, { render = false } = {}) {
+  if (!TXR.gateOn() || s.clips) return;
+  const bad = [];
+  for (const f of s.footage || []) { const t = MEDIA.transcript(f);
+    if (!t) bad.push(`${basename(f)} is not transcribed yet`);
+    else if (!t.review || t.review.status !== 'approved') bad.push(`the transcript of ${basename(f)} is not signed off`);
+    else if (render && s.drafted && t.review.approvedAt && t.review.approvedAt > s.drafted.at) bad.push(`the transcript of ${basename(f)} was signed off after the draft, so draft again first`); }
+  if (bad.length) throw Object.assign(new Error(`Waiting for the transcript sign-off: ${bad.join('; ')}. Nothing (draft, captions, effects, render) uses the words until the person approves them: read get_transcript, fix wrong words with correct_transcript, show the person the corrected text and what changed, then approve_transcript when they say ok (or they press Approve transcript on the page).`), { code: 409, signoff: true });
+}
+// the storyboard stop (kit/studio/sb-ready.mjs, same switch as the transcript sign-off): render refuses until the person has checked
+// "looks good" under every card, after the last change to it. The agent has no way to check a box.
+function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
+function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
+function sbGateErr(s) {
+  if (!SBR.gateOn() || s.clips || !s.job) return;
+  const sum = sbSummary(s), msg = SBR.gateMessage(sum);
+  if (msg) throw Object.assign(new Error(msg), { code: 409, storyboard: sum });
+}
+const piecesJobs = new Map();
+// the speech pieces of a take, [[start, end, onset]] (kit/studio/tx_chunks.py --pieces), cached beside its transcript
+function takePieces(rel) {
+  const f = MEDIA.txFile(rel).replace(/\.tx\.json$/, '.pieces.json');
+  try { return Promise.resolve(JSON.parse(readFileSync(f, 'utf8'))); } catch {}
+  if (piecesJobs.has(f)) return piecesJobs.get(f);
+  const py = process.env.PYTHON || SETUP.python(); if (!py) return Promise.resolve(null);
+  const job = new Promise(ok => { const p = spawn(py, [join(ROOT, 'kit', 'studio', 'tx_chunks.py'), '--pieces', resolve(ROOT, rel)], { cwd: ROOT, env: process.env }); let out = '';
+    p.stdout.on('data', d => { out += d; }); p.on('error', () => ok(null));
+    p.on('close', c => { try { const ps = JSON.parse(out.trim().split('\n').pop()); if (c === 0 && Array.isArray(ps)) { writeFileSync(f, JSON.stringify(ps)); return ok(ps); } } catch {} ok(null); }); }).finally(() => piecesJobs.delete(f));
+  piecesJobs.set(f, job); return job;
+}
+// word times from the speech for corrected words (kit/studio/tx_chunks.py --align): each change gets heard: [[s, e] | null]
+// per word of its text; nothing changes when Python or the model is missing or it takes too long (the words are spread)
+function alignHeard(rel, changes) {
+  const spans = changes.filter(c => c && typeof c.text === 'string' && c.text.trim() && +c.end > +c.start && +c.end - +c.start <= 12);
+  const py = process.env.PYTHON || SETUP.python(); if (!spans.length || !py || process.env.STUDIO_TX) return Promise.resolve();
+  const f = join(STATE_TMP(), `align-${Date.now()}.json`); writeFileSync(f, JSON.stringify(spans.map(c => ({ start: +c.start, end: +c.end, text: c.text }))));
+  return new Promise(ok => { const p = spawn(py, [join(ROOT, 'kit', 'studio', 'tx_chunks.py'), '--align', resolve(ROOT, rel), f], { cwd: ROOT, env: process.env }); let out = '';
+    const kill = setTimeout(() => { try { p.kill(); } catch {} }, 180000);
+    p.stdout.on('data', d => { out += d; }); p.on('error', () => { clearTimeout(kill); ok(); });
+    p.on('close', () => { clearTimeout(kill); try { const r = JSON.parse(out.trim().split('\n').pop()); spans.forEach((c, i) => { if (Array.isArray(r[i])) c.heard = r[i]; }); } catch {} try { rmSync(f, { force: true }); } catch {} ok(); }); });
+}
+const STATE_TMP = () => { const d = join(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio'), 'tmp'); mkdirSync(d, { recursive: true }); return d; };
+function txSource(s, path) { const f = path && (s.footage || []).includes(path) ? path : (s.footage || [])[0]; return f || null; }
+async function txView(s, path) {
+  const rel = txSource(s, path); if (!rel) return { source: null, status: 'none', gate: TXR.gateOn(), words: null };
+  const t = MEDIA.whisperTranscript(rel); if (!t) return { source: rel, status: MEDIA.transcribing(rel) ? 'transcribing' : 'none', gate: TXR.gateOn(), words: null };
+  const pieces = await Promise.race([takePieces(rel), new Promise(ok => setTimeout(() => ok(null), 25000))]);
+  return { ...TXR.view(t, MEDIA.txFile(rel), { pieces, seconds: durOf(rel) || t.duration, source: rel }), piecesReady: !!pieces };
+}
 function draftSteps0(s) {
   if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
   if (!s.footage.length && !s.clips) throw Object.assign(new Error('add footage first'), { code: 400 });
   neededErr(s);
+  txGateErr(s);
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
@@ -352,8 +410,12 @@ function writePlanFile(s) {
 }
 function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
+  txGateErr(s, { render: true });
+  sbGateErr(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
   const args = ['--rebuild', '--name', s.job, '--json'];
+  // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
+  try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
@@ -384,6 +446,8 @@ function renderSteps(s) {
     fx = C.fxPlan(ch, comp.effects, when);
     if (fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p]]); }
   }
+  // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
+  try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   return { steps, reel, fx, effects: comp.effects };
 }
 const choicesPath = s => join(ROOT, 'jobs', s.job || '-', 'choices.json');
@@ -1173,7 +1237,19 @@ async function api(req, res, u) {
       const s = update(st => { st.brands = (st.brands || []).filter(x => x.word.toLowerCase() !== word.toLowerCase()).concat({ word, logo: name }); });
       return json(res, 200, { ok: true, path: name, ...view(s) });
     }
-    if (!['footage', 'reference', 'music'].includes(kind)) return json(res, 400, { error: 'kind: footage, reference, music or brand' });
+    if (kind === 'plate') {
+      // the empty room (a short clip or a photo, nobody in it, same camera spot): the clean background for the effects that need the room without the person
+      // (Dust away, Room drop, Vertigo zoom, Layer split). Saved as jobs/<job>/plate-user.<ext>; the spoken effects read it (kit/spoken_fx/plate.py).
+      const sp = C.load(); if (!sp.job) return json(res, 400, { error: 'name the job first' });
+      if (!['.png', '.jpg', '.jpeg', '.webp', ...VIDEO].includes(ext)) return json(res, 400, { error: 'plate: a short video (mp4, mov, webm) or a photo (png, jpg) of the empty room' });
+      const dirP = join(ROOT, 'jobs', sp.job); mkdirSync(dirP, { recursive: true });
+      for (const f of readdirSync(dirP)) if (/^plate-user\./.test(f)) rmSync(join(dirP, f), { force: true });
+      const dest = join(dirP, 'plate-user' + ext), t0 = dest + '.part';
+      await new Promise((ok, bad) => { const w = createWriteStream(t0); req.pipe(w); w.on('finish', ok); w.on('error', bad); req.on('error', bad); });
+      renameSync(t0, dest);
+      return json(res, 200, { ok: true, path: `jobs/${sp.job}/plate-user${ext}`, ...view(C.load()) });
+    }
+    if (!['footage', 'reference', 'music'].includes(kind)) return json(res, 400, { error: 'kind: footage, reference, music, plate or brand' });
     if (!(kind === 'music' ? AUDIO : VIDEO).includes(ext)) return json(res, 400, { error: `${kind}: ${(kind === 'music' ? AUDIO : VIDEO).join(', ')} files` });
     if (!C.load().job && kind !== 'reference') return json(res, 400, { error: 'name the job first' });
     // The file streams to a holding name first: a video named by date can take its real name while a big clip is
@@ -1530,8 +1606,14 @@ async function api(req, res, u) {
     if (b.memory === 'front') r.reel[1].push('--no-mask');
     if (b.memory === 'light') r.reel[1].push('--mask', 'mediapipe');
     if (b.memory === 'anyway') r.reel[2] = { ...(r.reel[2] || {}), MASK_FORCE: '1' };
-    runTask('render', () => [...r.steps, ...xs.steps], () => { const st = C.load(), outputs = C.outputsOf(st); saveSettings(st); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects }; });
-    return json(res, 202, { ...view(C.load()), exports: fin, plan: xs.plan, fx: r.fx, effectsUnplaced: r.fx && r.fx.unplaced.length ? `Not placed, there was no room in the part of the video you chose: ${r.fx.unplaced.map(x => x.replace(/-/g, ' ')).join(', ')}.` : null, effectsSkipped: r.effects.length && !r.fx ? 'Effects are not set up on this computer, so this reel renders without them.' : null, ...(r.effects.length && !r.fx ? { fix: ['effects'] } : {}) });
+    // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
+    const notes = (() => { try {
+      const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')), cat = JSON.parse(readFileSync(join(ROOT, 'kit', 'spoken-fx.json'), 'utf8')).effects;
+      const cut = (sp.effects || []).map(e => cat.find(c => c.id === e.id)).filter(c => c && (c.uses || []).includes('cut-out')).map(c => c.name);
+      return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, cutoutFx: cut, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } catch { return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } })();
+    if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
+    runTask('render', () => [...r.steps, ...xs.steps], () => { const st = C.load(), outputs = C.outputsOf(st); saveSettings(st); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects }; }, { notes });
+    return json(res, 202, { ...view(C.load()), exports: fin, plan: xs.plan, notes, fx: r.fx, effectsUnplaced: r.fx && r.fx.unplaced.length ? `Not placed, there was no room in the part of the video you chose: ${r.fx.unplaced.map(x => x.replace(/-/g, ' ')).join(', ')}.` : null, effectsSkipped: r.effects.length && !r.fx ? 'Effects are not set up on this computer, so this reel renders without them.' : null, ...(r.effects.length && !r.fx ? { fix: ['effects'] } : {}) });
   }
   // Edit this reel: the build behind a finished reel back into build/ (kit/snapshots.cjs); the build it replaces is saved
   if (p === '/api/reopen' && M === 'POST') {
@@ -1543,6 +1625,11 @@ async function api(req, res, u) {
     update(st => { st.drafted = { key: draftKey(st), from: 'reopen', reel: r.reel, at: Date.now() }; delete st.draftStale; if (S.load().actionNotes !== false) C.applyPatch(st, { reply: `${r.reel} is back in the editor. Change the picks, then Render makes the next version.${r.backup ? ' The draft it replaced is saved as ' + r.backup + '.' : ''}`, from: 'Studio', kind: 'action' }); });
     return json(res, 200, { reopened: r, ...view(C.load()) });
   }
+  if (p === '/api/task/log' && M === 'GET') { // every line of the last task (the page shows the last few), and why it failed in one line
+    if (!task) return json(res, 200, { lines: [], notes: [], storyboard: (() => { const x = sbSummary(C.load()); return x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null; })() });
+    const L = task.lines || [], steps = L.filter(l => /^\$ node /.test(l)), bad = L.filter(l => !/^\s+at /.test(l) && /(error|failed|no such file|killed|out of memory|memoryerror|cannot|could not|could find no|traceback|exception)/i.test(l) && !/^\s*(status|signal|output|pid|stdout|stderr):/.test(l));
+    const why = task.status === 'failed' ? (bad.find(l => !/^Error: Command failed/.test(l) && !/^node:/.test(l)) || bad[0] || L[L.length - 1] || null) : null;
+    return json(res, 200, { id: task.id, kind: task.kind, status: task.status, step: steps[steps.length - 1] || null, why, errors: bad.slice(0, 12), notes: task.notes || [], storyboard: (() => { const x = sbSummary(C.load()); return x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null; })(), lines: L.slice(-120) }); } // every line of the last task (the page shows the last few)
   if (p === '/api/task/cancel' && M === 'POST') { if (task && task.status === 'running') { task.cancel = true; task.proc && task.proc.kill('SIGTERM'); } return json(res, 200, view(C.load())); }
   if (p === '/api/choices' && M === 'GET') { const s = C.load(); if (!C.draftIsCurrent(s)) return json(res, 200, { choices: null, receipt: null, stale: true }); const ch = readChoices(s); return json(res, 200, { choices: ch, receipt: receiptOf(s, ch) }); }
   if (p === '/api/choices' && M === 'POST') {
@@ -1757,6 +1844,56 @@ async function api(req, res, u) {
     if (errs.length) return json(res, 400, { error: errs.join('; ') });
     return json(res, 200, { ...view(st), applied: log });
   }
+  // chat-first Studio (/chat): the drafted video as storyboard cards (kit/studio/storyboard.mjs), read-only
+  if (p === '/api/transcript' && M === 'GET') { try { return json(res, 200, await txView(C.load(), u.searchParams.get('path'))); } catch (e) { return json(res, e.code || 500, { error: e.message }); } }
+  if (p.startsWith('/api/transcript/') && M === 'POST') {
+    const b = await readBody(req).catch(() => ({})), s = C.load(), rel = txSource(s, b.path), act = p.slice('/api/transcript/'.length);
+    try {
+      if (!rel) throw Object.assign(new Error('add footage first'), { code: 400 });
+      const t = MEDIA.whisperTranscript(rel); if (!t) throw Object.assign(new Error('the take is not transcribed yet'), { code: 409 });
+      if (s.task && s.task.status === 'running' && act !== 'approve') throw Object.assign(new Error(`wait for the ${s.task.kind} to finish`), { code: 409 });
+      const tf = MEDIA.txFile(rel), who = b.by ? CH.prettyName(String(b.by)) : 'the agent', secs = durOf(rel) || t.duration;
+      let note;
+      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); const r = TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `${who} corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
+      else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `${who} rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
+      else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what Whisper heard. It needs your sign-off again.`; }
+      else if (act === 'approve') {
+        let by = 'page', message = null;
+        if (b.by && b.by !== 'page') { // the agent approves for the person: only on a message the person sent after the last change
+          const r0 = TXR.current(t, tf), m = (s.chat || []).find(x => x.id === +b.message);
+          if (!m || m.role !== 'user') throw Object.assign(new Error('approve_transcript needs message: the id of the person\'s chat message that says the transcript is ok'), { code: 400 });
+          if (r0 && r0.editedAt && Date.parse(m.at) < r0.editedAt) throw Object.assign(new Error(`message ${m.id} is from before the last change to the transcript: show the person the corrected text and wait for their ok`), { code: 409 });
+          by = `${who}, on your message #${m.id}`; message = m.id; }
+        TXR.approve(t, tf, { by, message }); note = `Transcript signed off (${by === 'page' ? 'you pressed Approve' : 'you said ok in the chat'}). Draft, captions and effects can use it now.`; }
+      else throw Object.assign(new Error('POST /api/transcript/correct | replace | approve | reset'), { code: 404 });
+      LINES.delete(rel);
+      // the chat line is for the person: an agent's change or their own Approve. A check with quiet: true (or no by) posts nothing
+      const say = b.quiet !== true && (b.by || act === 'approve');
+      update(x => { if (say) C.applyPatch(x, { reply: note, from: 'assistant', kind: 'action' }); x.txRev = (x.txRev || 0) + 1; });
+      return json(res, 200, await txView(C.load(), rel));
+    } catch (e) { return json(res, e.code || 500, { error: e.message }); }
+  }
+  if (p === '/api/storyboard' && M === 'GET') {
+    const s = C.load(), b = storyboardOf(ROOT, s, C.catalog());
+    if (!b || !b.ready) return json(res, 200, b);
+    const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
+    // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
+    return json(res, 200, { ...b, cards: b.cards.map(c => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+  }
+  if ((p === '/api/storyboard/ready' || p === '/api/storyboard/note') && M === 'POST') {
+    // the person's page only: these two are the checkbox and the text box under a card. No MCP tool calls the first one.
+    const b = await readBody(req).catch(() => ({})), s = C.load();
+    try {
+      const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
+      const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
+      if (p.endsWith('/ready')) { SBR.setReady(ROOT, s.job, card, b.ready !== false); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
+      const text = String(b.text || '').trim(); SBR.addNote(ROOT, s.job, card, text);
+      const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
+      // it goes to the agent in the chat like anything the person types, tagged with the card; the agent answers there
+      const turn = await chatTurn(`[Card ${card.n}, ${m(card.start)} to ${m(card.end)}, "${String(card.said || '').slice(0, 80)}"] ${text}`, false);
+      return json(res, 200, { ok: true, ...turn });
+    } catch (e) { return json(res, e.code || 500, { error: e.message }); }
+  }
   if (p === '/api/chat' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').trim();
     if (!text) return json(res, 400, { error: 'say something' });
@@ -1841,6 +1978,7 @@ const server = http.createServer(async (req, res) => {
       try { return await api(req, res, u); } finally { if (changing) activeRequests--; }
     }
     if (u.pathname === '/' || u.pathname === '/index.html') return serveFile(req, res, join(STUDIO, 'public', 'index.html'));
+    if (u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'));
     if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)));
     if (u.pathname.startsWith('/files/')) {
       const relp = decodeURIComponent(u.pathname.slice(7));

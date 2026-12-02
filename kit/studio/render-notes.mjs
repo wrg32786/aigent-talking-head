@@ -1,0 +1,28 @@
+// Plain-English notes about the quality of a render that the PERSON must be told before it starts (chat-first Studio):
+// when this machine is too short on memory (or lacks the model) for the full person cutout, anything that goes behind or
+// around them is rough. Studio posts the note in the chat itself and keeps it in the task (get_task_log notes), so the
+// agent cannot render quietly with a worse mask.
+import { existsSync, readdirSync } from 'fs';
+import { join } from 'path';
+import { homedir } from 'os';
+
+// does this machine have the full cutout model (BiRefNet ONNX in rembg's cache)?
+export function fullMaskInstalled(env = process.env) {
+  const dirs = [env.U2NET_HOME, join(homedir(), '.u2net')].filter(Boolean);
+  return dirs.some(d => { try { return readdirSync(d).some(f => /birefnet.*\.onnx$/i.test(f)); } catch { return false; } });
+}
+
+// mem: kit/memcheck.cjs check() ({ needGB, freeGB, ok }); choice: the memory option the render was asked with
+// (front | light | anyway | undefined); cutoutFx: names of planned effects that cut the person out (Halo ring, ...)
+export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, installed = true }) {
+  const out = [], need = mem && mem.needGB, free = mem && mem.freeGB, short = mem && need != null && free != null && free < need;
+  const why = short ? `this machine is low on memory (the full cutout needs about ${need} GB free and ${free} GB is free)` : (!installed ? 'the full cutout model is not installed on this machine' : null);
+  if (hasMaskTitles && choice === 'front') out.push(`Heads up before this render: ${why || 'you picked no cutout'}, so titles go in front of you instead of behind you.`);
+  else if (hasMaskTitles && choice === 'light') out.push(`Heads up before this render: ${why || 'you picked the lighter cutout'}, so anything behind you uses the lighter cutout and the edges around you (hair, hands) will be rough.`);
+  else if (hasMaskTitles && choice === 'anyway') out.push(`Heads up before this render: ${why || 'the full cutout is heavy'}, and it is running the full cutout anyway, so it may stop partway for low memory.`);
+  if (cutoutFx.length) {
+    const names = cutoutFx.slice(0, 6).join(', ') + (cutoutFx.length > 6 ? ' and more' : '');
+    out.push(`The effects that go behind or around you (${names}) are cut out with Studio's light cutout, so their edges around you will be rough${why ? `: ${why}` : ''}${short || !installed ? '' : `. The full cutout needs about ${need != null ? need : 8.8} GB free`}${installed ? '' : (short ? ', and its model is not installed here' : '')}.`);
+  }
+  return out;
+}

@@ -1,0 +1,266 @@
+// Spoken effects: the 20 named effects of kit/spoken-fx.json, each placed at the moment the person says its name.
+// The plan is jobs/<job>/spoken-fx.json, seconds on the OUTPUT clock of the reel (get_storyboard cards, reel-vN.mp4):
+//   { effects: [{ id, start, end }], panel: { title, items?, cta? } | null,
+//     intro: { start, end, text, line2?, accent? } | null,
+//     cta: { start, end, words: [[t, "word"]], keyword?, handle?, card? } | null }
+// The renderer is kit/spoken_fx/run.py (the effects Python, as kit/fx.cjs); this file checks and saves the plan, finds
+// where the names are said (suggest), and runs the renderer:
+//   node kit/spoken-fx.cjs --name <job> [--v N]   -> jobs/<job>/reel-fx-vN.mp4 from the newest reel-vN.mp4 (or --v N)
+// When the effects pass (kit/fx.cjs) already made reel-fx-vN.mp4 for that reel, the spoken effects go on top of it.
+'use strict';
+const fs = require('fs'), path = require('path');
+const SP = require('./spoken.cjs');
+
+const KIT = __dirname, ROOT = path.dirname(KIT);
+const PY = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); // as kit/fx.cjs
+const CAT = JSON.parse(fs.readFileSync(path.join(KIT, 'spoken-fx.json'), 'utf8'));
+const BY = Object.fromEntries(CAT.effects.map(e => [e.id, e]));
+const EMPTY = () => ({ effects: [], panel: null, intro: null, cta: null });
+const fileOf = jobDir => path.join(jobDir, 'spoken-fx.json');
+const r2 = x => +(+x).toFixed(2);
+const sec = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+
+// what list_spoken_effects returns
+const catalog = () => ({ effects: CAT.effects.map(e => ({ id: e.id, name: e.name, aliases: e.aliases, does: e.does, seconds: e.seconds, fullscreen: !!e.fullscreen })), extras: CAT.extras });
+
+// -> { errs: [plain lines], plan: the clean shape }
+function validate(x) {
+  const errs = [], out = EMPTY();
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!obj(x)) return { errs: ['spoken effects must be an object: { effects, panel, intro, cta }'], plan: out };
+  for (const k of Object.keys(x)) if (!(k in out)) errs.push(`unknown key "${k}" (use effects, panel, intro and cta)`);
+  // start and end of row e into o; false (with a line) when they are not a stretch of time
+  const span = (e, o, at) => {
+    if (!sec(e.start) || !sec(e.end)) { errs.push(`${at}: start and end must be seconds (numbers, 0 or more)`); return false; }
+    o.start = r2(e.start); o.end = r2(e.end);
+    if (o.end <= o.start) { errs.push(`${at}: end (${o.end}) must be after start (${o.start})`); return false; }
+    return true;
+  };
+  // the optional text fields of an extra
+  const texts = (e, o, at, keys, need = []) => { for (const k of keys) { if (e[k] == null) { if (need.includes(k)) errs.push(`${at}: ${k} must be text`); continue; }
+    if (typeof e[k] !== 'string' || !e[k].trim()) errs.push(`${at}: ${k} must be text`); else o[k] = e[k].replace(/\s+/g, ' ').trim(); } };
+  const known = (e, at, keys) => { for (const k of Object.keys(e)) if (!keys.includes(k)) errs.push(`${at}: unknown key "${k}" (use ${keys.join(', ')})`); };
+
+  if (x.effects !== undefined && !Array.isArray(x.effects)) errs.push('effects must be a list of { id, start, end }');
+  else for (const [i, e] of (x.effects || []).entries()) {
+    const at = `effects[${i}]`, o = {};
+    if (!obj(e)) { errs.push(`${at} must be { id, start, end }`); continue; }
+    known(e, at, ['id', 'start', 'end']);
+    if (!BY[e.id]) { errs.push(`${at}: unknown effect "${e.id}" (list_spoken_effects has the ids)`); continue; }
+    o.id = e.id;
+    if (span(e, o, `${at} (${e.id})`)) out.effects.push(o);
+  }
+  out.effects.sort((a, b) => a.start - b.start);
+  out.effects.forEach((e, i) => { const p = out.effects[i - 1]; if (p && e.start < p.end) errs.push(`effects: ${e.id} at ${e.start}s starts before ${p.id} ends (${p.end}s); two effects cannot overlap`); });
+
+  if (x.panel != null) { const e = x.panel, o = {};
+    if (!obj(e)) errs.push('panel must be { title, items, cta } or null');
+    else { known(e, 'panel', ['title', 'items', 'cta']); texts(e, o, 'panel', ['title', 'cta']);
+      if (e.items != null) { if (!Array.isArray(e.items) || e.items.some(s => typeof s !== 'string' || !s.trim())) errs.push('panel: items must be a list of names'); else o.items = e.items.map(s => s.trim()); }
+      out.panel = o; } }
+  if (x.intro != null) { const e = x.intro, o = {};
+    if (!obj(e)) errs.push('intro must be { start, end, text, line2, accent } or null');
+    else { known(e, 'intro', ['start', 'end', 'text', 'line2', 'accent']); const ok = span(e, o, 'intro'); texts(e, o, 'intro', ['text', 'line2', 'accent'], ['text']); if (ok) out.intro = o; } }
+  if (x.cta != null) { const e = x.cta, o = {};
+    if (!obj(e)) errs.push('cta must be { start, end, words, keyword, handle, card } or null');
+    else { known(e, 'cta', ['start', 'end', 'words', 'keyword', 'handle', 'card']); const ok = span(e, o, 'cta');
+      if (!Array.isArray(e.words) || !e.words.length || e.words.some(w => !Array.isArray(w) || w.length !== 2 || !sec(w[0]) || typeof w[1] !== 'string' || !w[1].trim())) errs.push('cta: words must be a list of [seconds, "word"] (times from get_spoken_words)');
+      else o.words = e.words.map(w => [r2(w[0]), w[1].trim()]);
+      texts(e, o, 'cta', ['keyword', 'handle', 'card']); if (ok) out.cta = o; } }
+  return { errs, plan: out };
+}
+
+// the saved plan, or null with no file. A file that does not pass throws, so a render never silently skips it.
+function read(jobDir) {
+  const f = fileOf(jobDir);
+  if (!fs.existsSync(f)) return null;
+  let x; try { x = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error('spoken-fx.json is not JSON: ' + e.message); }
+  const v = validate(x);
+  if (v.errs.length) throw new Error('spoken-fx.json problems:\n- ' + v.errs.join('\n- '));
+  return v.plan;
+}
+function write(jobDir, x) {
+  const v = validate(x);
+  if (v.errs.length) throw new Error('spoken effects refused:\n- ' + v.errs.join('\n- '));
+  fs.writeFileSync(fileOf(jobDir), JSON.stringify(v.plan, null, 1) + '\n');
+  return v.plan;
+}
+// new on top of saved: a new effect takes the place of the saved one with its id and of any it overlaps;
+// panel, intro and cta change only when given (null clears)
+function merge(old, add) {
+  const a = validate(old || {}).plan, b = validate(add || {}).plan;
+  const out = { ...a, effects: [...a.effects.filter(o => !b.effects.some(n => n.id === o.id || (o.start < n.end && n.start < o.end))), ...b.effects].sort((p, q) => p.start - q.start) };
+  for (const k of ['panel', 'intro', 'cta']) if (add && add[k] !== undefined) out[k] = b[k];
+  return out;
+}
+
+const cutSegs = jobDir => { try { return JSON.parse(fs.readFileSync(path.join(jobDir, 'build', 'cut.json'), 'utf8')).segs || []; } catch { throw new Error('make a draft first: there is no cut to read the words from'); } };
+
+// the speech pieces of one source file, [[start, end, onset]] in its own seconds (tx_chunks.py --pieces), kept per
+// file and mtime under build/spoken-fx/
+function filePieces(file, work) {
+  const key = require('crypto').createHash('sha1').update(file + '|' + fs.statSync(file).mtimeMs).digest('hex').slice(0, 16);
+  const cf = path.join(work, `pieces-${key}.json`);
+  try { return JSON.parse(fs.readFileSync(cf, 'utf8')); } catch {}
+  const py = process.env.PYTHON || [path.join(ROOT, '.venv', 'Scripts', 'python.exe'), path.join(ROOT, '.venv', 'bin', 'python')].find(f => fs.existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
+  const out = require('child_process').execFileSync(py, [path.join(KIT, 'studio', 'tx_chunks.py'), '--pieces', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const ps = JSON.parse(out.trim().split('\n').pop());
+  fs.mkdirSync(work, { recursive: true }); fs.writeFileSync(cf, JSON.stringify(ps));
+  return ps;
+}
+// the job's speech pieces on the output clock, mapped as SP.timeline maps words: [{ start, end, onset }]
+// provider(file, work) -> [[start, end, onset]] is filePieces unless a test passes its own
+function pieces(jobDir, provider = filePieces) {
+  const build = path.join(jobDir, 'build'), work = path.join(build, 'spoken-fx'), seen = {}, out = [];
+  let off = 0;
+  for (const s of cutSegs(jobDir)) {
+    const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
+    for (const [ps, pe, on] of seen[f] || (seen[f] = provider(f, work))) if (on >= a && on < b)
+      out.push({ start: +(Math.max(ps, a) - a + off).toFixed(3), end: +(Math.min(pe, b) - a + off).toFixed(3), onset: +(on - a + off).toFixed(3) });
+    off += (b - a) + (s.pad || 0);
+  }
+  return out;
+}
+
+// the job's words on the output clock, as the storyboard reads them: { words: [{start, end, word}], seconds }
+function words(jobDir) {
+  const build = path.join(jobDir, 'build'), segs = cutSegs(jobDir);
+  return { words: SP.timeline(segs, build).filter(w => w.end >= w.start).sort((x, y) => x.start - y.start), seconds: r2(segs.reduce((t, s) => t + (+s.out - (+s.in || 0)) + (s.pad || 0), 0)) };
+}
+
+// Where each effect's name (or an alias) is said in words [{start, end, word}]. The name's letters are compared with
+// one to n+1 words run together, so "roomdrop", "room drop" and "rum drop" all find Room drop (SP.matchKind: the same
+// letters, the same sound, or one or two letters apart on a long name). One place per effect, the surest first.
+// -> { suggestions: [{ id, name, start, end, confidence, heard, how }], notFound: [{ id, name }] }
+//    start is 0.1 s before the name, end the next name's start, at most seconds[max] later (and never past total)
+function suggest(wordList, total) {
+  const ws = (wordList || []).map(w => ({ ...w, k: SP.tokens(w.word).join('') })).filter(w => w.k);
+  const cands = [];
+  for (const e of CAT.effects) {
+    const nameK = SP.tokens(e.name).join('');
+    for (const p of new Set([e.name, ...(e.aliases || [])].map(a => SP.tokens(a).join(' ')))) {
+      const toks = p.split(' '), want = toks.join('');
+      for (let i = 0; i < ws.length; i++) for (let n = 1, got = ''; n <= toks.length + 1 && i + n <= ws.length; n++) {
+        got += ws[i + n - 1].k;
+        if (got.length > want.length + 2) break;
+        const kind = SP.matchKind(want, got); if (!kind) continue;
+        // the name as written is sure; an alias is a known mishearing; one short word of the name ("away") or a near sound is a guess
+        const confidence = kind !== 'exact' ? 0.7 : want === nameK ? 1 : want.length * 2 > nameK.length ? 0.9 : 0.6;
+        cands.push({ e, i, n, confidence, heard: ws.slice(i, i + n).map(w => w.word).join(' '), how: kind === 'exact' ? (want === nameK ? 'name' : 'alias') : 'sounds like' });
+      }
+    }
+  }
+  cands.sort((a, b) => b.confidence - a.confidence || a.n - b.n || a.i - b.i);
+  const used = new Set(), done = new Set(), picked = [];
+  for (const c of cands) {
+    const span = Array.from({ length: c.n }, (_, j) => c.i + j);
+    if (done.has(c.e.id) || span.some(j => used.has(j))) continue;
+    done.add(c.e.id); span.forEach(j => used.add(j)); picked.push(c);
+  }
+  picked.sort((a, b) => a.i - b.i);
+  const starts = picked.map(c => r2(Math.max(0, ws[c.i].start - 0.1)));
+  const suggestions = picked.map((c, j) => ({ id: c.e.id, name: c.e.name, start: starts[j],
+    end: r2(Math.min(starts[j] + c.e.seconds[1], j + 1 < picked.length ? starts[j + 1] : Infinity, total > starts[j] ? total : Infinity)),
+    confidence: c.confidence, heard: c.heard, how: c.how })).filter(s => s.end > s.start);
+  return { suggestions, notFound: CAT.effects.filter(e => !suggestions.some(s => s.id === e.id)).map(e => ({ id: e.id, name: e.name })) };
+}
+
+// The ordered names lined up on the speech pieces (one piece per spoken name in a rapid list), for the names the
+// transcript missed. A name the matcher heard (confidence 0.7 or more) is an anchor on the piece it was heard in;
+// every other name takes its own piece, in order, between the anchors (dynamic programming, never two names on one
+// piece). A piece is a worse place for a name when its words are ordinary speech (3+ words that are no name word) or
+// it is longer than a name (best 0.4-1.3 s, over 1.6 s much worse, or longer than this effect's longest time).
+// shortcut: with no transcript words at all, an intro or CTA piece as short as a name cannot be told from a name
+// (only length is left), so names next to such a line can land one piece off; the words are what settles it.
+// order: effect ids in the order they are said (default: the catalog order).
+// -> { suggestions: [{ id, name, start, end, confidence, source: 'heard' | 'aligned', heard?, how? }], notFound,
+//      alsoSpoken: [{ start, end, text, words: [[start, "word"]] }] the stretches of pieces no name took (intro, CTA) }
+function align(wordList, total, pcs, order) {
+  const base = suggest(wordList, total);
+  const ids = order && order.length ? order : CAT.effects.map(e => e.id);
+  const bad = ids.find(id => !BY[id]); if (bad !== undefined) throw new Error(`order: unknown effect "${bad}" (list_spoken_effects has the ids)`);
+  if (new Set(ids).size !== ids.length) throw new Error('order: an effect is listed twice');
+  const P = (pcs || []).slice().sort((a, b) => a.onset - b.onset), N = ids.length;
+  if (!P.length) return { suggestions: base.suggestions.map(s => ({ ...s, source: 'heard' })), notFound: base.notFound, alsoSpoken: [] };
+
+  const nameWords = new Set(CAT.effects.flatMap(e => [e.name, ...(e.aliases || [])].flatMap(a => SP.tokens(a))));
+  const wordsIn = (a, b) => (wordList || []).filter(w => { const m = (w.start + w.end) / 2; return m >= a && m < b; });
+  const speech = P.map(p => wordsIn(p.start, p.end).filter(w => SP.tokens(w.word).some(t => !nameWords.has(t))).length >= 3);
+  // anchors: the piece whose sound starts nearest the heard name
+  const heardBy = Object.fromEntries(base.suggestions.filter(s => s.confidence >= 0.7).map(s => [s.id, s]));
+  const anchor = ids.map(id => { const s = heardBy[id]; if (!s) return -1;
+    const gap = j => Math.abs(P[j].onset - (s.start + 0.1));
+    let best = -1; P.forEach((p, j) => { if (gap(j) < 0.6 && (best < 0 || gap(j) < gap(best))) best = j; });
+    return best; });
+  const anchored = new Set(anchor.filter(j => j >= 0));
+  const cost = (i, j) => { if (anchor[i] === j) return 0;
+    const d = P[j].end - P[j].start;
+    return (anchor[i] >= 0 ? 5 : 0) + (anchored.has(j) ? 5 : 0) + (speech[j] ? 3 : 0) + (d > 1.6 ? 2 : d > 1.3 || d < 0.4 ? 0.5 : 0) + (d > BY[ids[i]].seconds[1] + 0.01 ? 0.5 : 0); };
+  // f[i][j]: the cheapest way to deal with the first i names and the first j pieces; a name with no piece costs 10
+  const f = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: P.length + 1 }, () => i * 10));
+  for (let i = 1; i <= N; i++) for (let j = 1; j <= P.length; j++) f[i][j] = Math.min(f[i][j - 1], f[i - 1][j] + 10, f[i - 1][j - 1] + cost(i - 1, j - 1));
+  const at = []; // [name index, piece index], in time order
+  for (let i = N, j = P.length; i > 0 && j > 0;) {
+    if (f[i][j] === f[i - 1][j - 1] + cost(i - 1, j - 1)) { at.unshift([i - 1, j - 1]); i--; j--; }
+    else if (f[i][j] === f[i][j - 1]) j--; else i--;
+  }
+  const taken = new Set(at.map(x => x[1]));
+  const starts = at.map(([, j]) => r2(Math.max(0, P[j].onset - 0.1)));
+  const suggestions = at.map(([i, j], k) => {
+    const e = BY[ids[i]], start = starts[k], h = anchor[i] === j ? heardBy[e.id] : null;
+    // the next piece is no name (a CTA, the outro): stop where it starts; otherwise just before the next name
+    const end = j + 1 < P.length && !taken.has(j + 1) ? P[j + 1].start : k + 1 < at.length ? starts[k + 1] - 0.1 : P[j].end;
+    return { id: e.id, name: e.name, start, end: r2(Math.min(end, start + 2.5, total > start ? total : Infinity)),
+      confidence: h ? h.confidence : speech[j] ? 0.3 : 0.5, source: h ? 'heard' : 'aligned', ...(h ? { heard: h.heard, how: h.how } : {}) };
+  }).filter(s => s.end > s.start);
+  const alsoSpoken = [];
+  P.forEach((p, j) => { if (taken.has(j)) return;
+    const ws = wordsIn(p.start, p.end).map(w => [w.start, w.word]), last = alsoSpoken[alsoSpoken.length - 1];
+    if (last && j && !taken.has(j - 1)) { last.end = r2(p.end); last.words.push(...ws); }
+    else alsoSpoken.push({ start: r2(p.onset), end: r2(p.end), text: '', words: ws }); });
+  for (const a of alsoSpoken) a.text = a.words.map(w => w[1]).join(' ');
+  return { suggestions, notFound: ids.filter(id => !suggestions.some(s => s.id === id)).map(id => ({ id, name: BY[id].name })), alsoSpoken };
+}
+
+// what get_spoken_words returns for a job: the words, and the names placed (align) or only heard (align: false).
+// When the pauses cannot be read (no Python, a missing source file) the heard names still come back, with a note.
+function spokenWords(jobDir, { order, align: on = true, provider } = {}) {
+  const w = words(jobDir);
+  let pcs = [], note;
+  if (on !== false) try { pcs = pieces(jobDir, provider); } catch (e) { note = 'the pauses could not be read, so only the names that were heard are placed: ' + String(e.message).split('\n')[0]; }
+  return { seconds: w.seconds, words: w.words.map(x => [x.start, x.end, x.word]), ...align(w.words, w.seconds, pcs, order), ...(note ? { note } : {}) };
+}
+
+module.exports = { EMPTY, fileOf, catalog, validate, read, write, merge, words, suggest, pieces, align, spokenWords };
+
+if (require.main === module) {
+  const { execFileSync } = require('child_process');
+  const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined; };
+  const die = m => { console.error(m); process.exit(1); };
+  const name = opt('name'); if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) die('Pass --name <job> (lowercase letters, numbers and dashes)');
+  const job = path.join(ROOT, 'jobs', name);
+  let plan; try { plan = read(job); } catch (e) { die(e.message); }
+  if (!plan || !plan.effects.length) die(`No spoken effects are set for ${name} (jobs/${name}/spoken-fx.json). Place them with set_spoken_effects first.`);
+  const vs = fs.existsSync(job) ? fs.readdirSync(job).map(f => +(f.match(/^reel-v(\d+)\.mp4$/) || [0, 0])[1]).filter(Boolean) : [];
+  const v = opt('v') ? +opt('v') : Math.max(0, ...vs);
+  if (!v || !vs.includes(v)) die(opt('v') ? `There is no jobs/${name}/reel-v${opt('v')}.mp4.` : `Render the reel first: there is no jobs/${name}/reel-vN.mp4 yet.`);
+  const run = path.join(KIT, 'spoken_fx', 'run.py');
+  if (!fs.existsSync(PY)) die('Effects are not set up yet. Run: npm run effects:setup');
+  if (!fs.existsSync(run)) die('The spoken effects renderer (kit/spoken_fx/run.py) is not in this copy of the kit.');
+  const work = path.join(job, 'build', 'spoken-fx'), out = path.join(job, `reel-fx-v${v}.mp4`), mark = path.join(work, 'made.json'), tmp = path.join(work, `out-v${v}.mp4`);
+  fs.mkdirSync(work, { recursive: true });
+  // a reel-fx-vN.mp4 this file did not make is the effects pass (kit/fx.cjs) of this render: the spoken effects go on
+  // top of it. One this file made (made.json holds its time) is made again from the plain reel, never doubled.
+  let src = path.join(job, `reel-v${v}.mp4`);
+  if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(src).mtimeMs) {
+    let mine = {}; try { mine = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
+    if (mine[v] !== fs.statSync(out).mtimeMs) src = out;
+  }
+  try { execFileSync(PY, [run, '--in', src, '--plan', fileOf(job), '--out', tmp, '--work', work], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); }
+  catch (e) { die(`The spoken effects render failed (${e.status == null ? e.message : 'exit ' + e.status}). The reel without them is jobs/${name}/reel-v${v}.mp4.`); }
+  if (!fs.existsSync(tmp) || !fs.statSync(tmp).size) die('The spoken effects render wrote no video.');
+  fs.renameSync(tmp, out); // only a finished file gets the name the outputs list shows
+  let mine = {}; try { mine = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
+  fs.writeFileSync(mark, JSON.stringify({ ...mine, [v]: fs.statSync(out).mtimeMs }));
+  console.log(`Reel with spoken effects: jobs/${name}/reel-fx-v${v}.mp4 (${plan.effects.length} effect${plan.effects.length === 1 ? '' : 's'}${src === out ? ', on top of the effects pass' : ''})`);
+}

@@ -4,6 +4,7 @@
 //   proxy()       a 540p H.264 copy for big or browser-unfriendly files, so playback starts at once
 //   transcribe()  Whisper word times a chunk at a time (kit/studio/tx_chunks.py), with progress, resumable
 // STUDIO_TX swaps the transcriber for a stand-in (the tests); it gets the same <video> <out.json> arguments.
+import * as TXR from './tx-review.mjs';
 import { spawn, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
@@ -76,9 +77,12 @@ export function peaks(rel, n = 1200) {
 export const txFile = rel => cacheFile(rel, '.tx.json');
 // once the audio envelope is cached, a transcript that runs early or late as a whole is moved onto the sound
 // (kit/cutpoints.cjs offsetOf), once; "aligned" says by how much
-export function transcript(rel) {
+// the transcript Studio uses: Whisper's read with the agent's corrections laid over it once there is a review for
+// this read (kit/studio/tx-review.mjs); review: { status: pending | approved, edited }. whisperTranscript: the read alone
+export function transcript(rel) { const t = whisperTranscript(rel); return t ? TXR.overlay(t, txFile(rel)) : t; }
+export function whisperTranscript(rel) {
   const t = readJson(txFile(rel)); if (!(t && t.total && t.done && t.done.length >= t.total)) return null;
-  if (t.vad === 1) return null; // read by v1.32.0, which could drop speech: it is read again (kit/studio/tx_chunks.py VAD_VERSION)
+  if (t.vad != null && t.vad < 3) return null; // read by VAD_VERSION 1 or 2 (kit/studio/tx_chunks.py): could drop speech or come back sparse, so it is read again (no vad field: a stand-in reader, kept as before)
   if (t.aligned == null && Array.isArray(t.words)) {
     const env = CP.fromJSON(readJson(cacheFile(rel, '.cut.json')));
     if (env) { const o = CP.offsetOf(t.words, env); if (o.shift) t.words = CP.align(t.words, env); t.aligned = { shift: o.shift, n: o.n }; try { writeFileSync(txFile(rel), JSON.stringify(t)); } catch {} }
