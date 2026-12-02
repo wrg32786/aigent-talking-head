@@ -133,5 +133,5 @@ test('server: render is 409 until every card is checked, get_task_log names the 
     const lg2 = (await req('/api/task/log')).j; assert.ok(lg2.notes.some(x => /low on memory/.test(x)), 'recorded in get_task_log');
     const st2 = (await req('/api/state')).j; const chat2 = (st2.state || st2).chat || [];
     assert.ok(chat2.some(m => m.role === 'assistant' && /low on memory/.test(m.text) && /rough/.test(m.text)), 'and said to the person in the chat');
-  } finally { srv.kill(); rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }
+  } finally { try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }
 });
