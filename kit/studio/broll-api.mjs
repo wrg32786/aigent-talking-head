@@ -226,9 +226,9 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
   let flLeft = 0, flUntil = 0;
   function autoPick(job) {
-    if (!autoOn()) return autoRun;
+    if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {
-      const s = C.load(); if (s.job !== job || !draftOf(job, s)) return;
+      const s = C.load(); if (s.job !== job || s.noBroll || !draftOf(job, s)) return;
       const ideas = pickIdeas(s, { auto: true }); if (ideas.length) saveIdeas(ideas, 'Studio');
       let placed = 0; flLeft = FL.SRC.budget.beatsPerVideo; flUntil = Date.now() + FL.SRC.budget.seconds * 1e3;
       for (const x of ideas) { try { await approveIdea(C.load(), x.beat, 'Studio', { quiet: true, auto: true }); placed++; } catch {} }

@@ -49,6 +49,8 @@
 //          --recut  with --recipe (Studio's Recreate): re-cut your edit to the recipe's shots on word boundaries. Each shot
 //            is also reframed to the reference's face size and eye line (kit/reframe.cjs) and graded to its colour with a
 //            skin-protected 3D LUT (kit/grade-match.cjs). --no-reframe / --no-grade-match turn those off.
+//          --no-vignette     no vignette in the grade (keeps the take's brightness)
+//          --no-open-glitch  no glitch hit on the first frames (the reel opens on its own intro)
 //          --keep-ends  leave the two ends of every piece as cut: by default the last piece ends with its closing sentence
 //            (a word or two said after it is left out) and a piece starts on the first frame the speaker looks at the
 //            lens, inside the quiet before its first word (kit/piece-edges.cjs). No word is cut either way.
@@ -114,6 +116,7 @@ const P = require('./preset.cjs');
 const K = require('./packs.cjs');
 const L = require('./locks.cjs');
 const CH = require('./choices.cjs');
+const CE = require('./card-edits.cjs');
 const RM = require('./reelmd.cjs');
 const S = require('./spoken.cjs');
 const CARDS = require('./cards.cjs');
@@ -878,6 +881,8 @@ if (!flag('rebuild')) {
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     lg.forEach(l => console.log(l));
   }
+  // card edits, last so the person's own titles and caption gaps win over the picker and the locks (kit/card-edits.cjs)
+  try { CE.applyToBuild(build).forEach(l => console.log(l)); } catch (e) { die(e.message); }
   // 4. theme
   const th = path.join(KIT, 'themes', opt('theme', (preset && preset.theme) || 'aigent') + '.js');
   if (!fs.existsSync(th)) die('No theme ' + th);
@@ -913,6 +918,25 @@ if (!flag('rebuild')) {
   if (flag('draft')) { console.log(`\nDraft ready. Edit ${build}/captions.js (and cut.json), then: npm run reel -- --rebuild --name ${name}`); process.exit(0); }
 }
 
+// card edits saved after the draft reach the render too (taking one back needs a new draft); choices.json says what is there now
+if (flag('rebuild')) { try { const l = CE.applyToBuild(build); l.forEach(x => console.log(x)); if (l.length) fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); } catch (e) { die(e.message); } }
+// --no-open-glitch: no glitch hit or overlay glitch on the very first frames (a reel that opens on its own intro title,
+// such as one with spoken effects): the hit at 0.02 s flashes RGB lines over frame 0. Seams later in the reel keep theirs.
+if (flag('no-open-glitch')) { try {
+  const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), early = h => (Array.isArray(h) ? h[0] : h) < 0.15;
+  let n = 0; for (const k of ['hits', 'dropHits', 'heldHits']) if (Array.isArray(c[k]) && c[k].some(early)) { n += c[k].filter(early).length; c[k] = c[k].filter(h => !early(h)); }
+  if (c.segs && c.segs[0] && c.segs[0].fadeIn) { c.segs[0].fadeIn = 0; n++; console.log('opening fade from black off: the reel starts on picture'); }   // the first frames otherwise rise from black
+  if (n) fs.writeFileSync(cf, JSON.stringify(c, null, 1));
+  const capF = path.join(build, 'captions.js');
+  if (fs.existsSync(capF)) { const caps = R.readCaptions(capF); if (Array.isArray(caps.glitchAt) && caps.glitchAt.some(early)) { n += caps.glitchAt.filter(early).length; caps.glitchAt = caps.glitchAt.filter(h => !early(h)); fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } }
+  if (n) console.log(`opening glitch off: ${n} hit${n === 1 ? '' : 's'} on the first frames removed`);
+} catch (e) { die('--no-open-glitch: ' + e.message); } }
+// --no-vignette: the picture keeps the take's own brightness (the house vignette darkens the average by about 15 levels). Used for
+// spoken-effects reels, where the effects are laid over a clean picture and compared with it.
+if (flag('no-vignette')) { try {
+  const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8'));
+  if (c.vignette !== false) { c.vignette = false; fs.writeFileSync(cf, JSON.stringify(c, null, 1)); console.log('vignette off: the picture keeps the take\'s brightness'); }
+} catch (e) { die('--no-vignette: ' + e.message); } }
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); } catch (e) { die('--lock: ' + e.message); } }
 // 5. beat-sync (optional), then render + assemble

@@ -70,7 +70,8 @@ const XFX = require('./xfx.cjs');
 const A = 'aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
 const V = 'fps=24,format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps=24';
-const G = "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u,vignette=PI/6";
+// cut.json "vignette": false leaves the corners alone (the house vignette takes about 15 levels off the picture's average brightness)
+const G = "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
 const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
 const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
 const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
@@ -202,6 +203,9 @@ const headFile = panelsOn && C.headMask && fs.existsSync(C.headMask) ? C.headMas
 if (panelsOn && !headFile && !process.env.MASK_WARNED) console.warn(`note: no head mask${C.headMask ? ' (' + C.headMask + ' not found)' : ''}; screen cards go in front of the presenter (kit/headmask.py)`);
 let pic = G0;
 if (headFile) { f.push(`[${G0}]split[g0][gh]`); pic = 'g0'; }
+// a title layer named in cut.json but never written (render.mjs found no titles behind you after the draft, for
+// example once every title was taken off a card, and removed ovlt/): there is nothing to draw behind the person
+{ const td = path.dirname(path.resolve(C.titles || '.')); if (C.titles && !(fs.existsSync(td) && fs.readdirSync(td).some(f => f.endsWith('.png')))) { console.warn(`note: no title layer frames (${C.titles}); nothing goes behind the presenter`); delete C.titles; } }
 if (C.titles) {
   const t = inp('-framerate', '24', '-i', C.titles);
   const spec = require('./rules.cjs').maskSpec(C);
