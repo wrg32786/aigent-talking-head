@@ -32,7 +32,7 @@ const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data',
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 const tile = r => `.tile:has([data-focus="p:${r}"])`, pick = r => `[data-focus="p:${r}"]`;
 // the page keeps a live connection, so wait for the page, not for a quiet network
-const open = async (pg, path) => { await pg.goto('about:blank'); await pg.goto(url + path, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
+const open = async (pg, path) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + path.replace(/^\//, ''), { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#s-menu:not([hidden])'); };
 // the Layers block from the tabs down: the note and the first rows of the Captions group
 // (on Music and sounds, the sound panel: its layer tiles are in a closed fold)

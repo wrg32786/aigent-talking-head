@@ -126,7 +126,7 @@ cat > studio.sh <<LAUNCH
 # Starts AIgent Studio and opens it in your browser. Made by install/install.sh; safe to delete and remake.
 cd "$DIR" || exit 1
 export PYTHON="$DIR/.venv/bin/python"
-exec node kit/studio/server.mjs "\$@"
+exec node kit/studio/server.mjs --signoff "\$@"
 LAUNCH
 chmod +x studio.sh; ok "$DIR/studio.sh"
 if [ "$SHORTCUT" = 1 ]; then

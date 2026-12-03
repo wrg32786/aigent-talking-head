@@ -6,7 +6,7 @@ Studio is a local web page over the kit. Drop in your footage, say if a video yo
 npm run studio
 ```
 
-That starts Studio on http://127.0.0.1:4757 and opens your browser. `--port <n>` picks another port, `--no-open` skips the browser. Never used a terminal? Run the one-line installer in [Setup](#setup-without-a-terminal) and double-click the "Talking Head Studio" icon it puts on your desktop.
+That starts Studio on http://127.0.0.1:4757 and opens your browser on its chat page, where you make the video by talking to your agent: see [chat-first.md](chat-first.md) (and [motion.md](motion.md) for animations). This guide covers the step-by-step page, which is still there at http://127.0.0.1:4757/classic with no link to it, and what both pages share. `--port <n>` picks another port, `--no-open` skips the browser. Never used a terminal? Run the one-line installer in [Setup](#setup-without-a-terminal) and double-click the "Talking Head Studio" icon it puts on your desktop.
 
 ![Studio on a laptop in dark: the step dots (six in this older picture, eight now) with Cut open, Your edit across the top, the Pieces sorted by what each line does, Ask my agent next to Look, and the chat with Claude Code](studio/desktop.png)
 

@@ -46,7 +46,7 @@ const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), 
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
 const shot = async (pg, name, sel) => { if (!shots) return; await pg.evaluate(() => scrollTo(0, 0)); if (sel) await pg.$eval(sel, e => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400); await pg.screenshot({ path: join(shots, name) }); };
 const text = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').trim();
 const SAYS = "Your saved look is in use, not the reference's";

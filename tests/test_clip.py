@@ -196,6 +196,41 @@ class ClipTests(unittest.TestCase):
             self.assertTrue((self.dir / c["file"]).exists(), c["file"])
 
 
+
+class VerticalCropx(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="clip-cropx-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_given_cropx_is_kept(self):
+        w = words_for([(0.0, "Hello there friend today.")])
+        make_video(self.dir / "a.mp4", 2.0, tones_for(w))
+        (self.dir / "words.json").write_text(json.dumps({"a.mp4": w}))
+        r = subprocess.run([sys.executable, str(CLIP), "a.mp4", "--words", "words.json", "--out", "clips",
+                            "--encoder", "x264", "--min", "0.5", "--vertical", "--cropx", "0.25"],
+                           cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        cj = json.loads((self.dir / "clips" / "clips.json").read_text(encoding="utf-8"))
+        self.assertAlmostEqual(cj["cropx"], 0.25)
+        self.assertEqual(cj["cropxSource"], "given")
+        self.assertIn("cropx 0.250", r.stdout)
+
+    def test_auto_cropx_on_a_clip_with_no_face_is_the_centre(self):
+        w = words_for([(0.0, "Hello there friend today.")])
+        make_video(self.dir / "a.mp4", 2.0, tones_for(w))
+        (self.dir / "words.json").write_text(json.dumps({"a.mp4": w}))
+        r = subprocess.run([sys.executable, str(CLIP), "a.mp4", "--words", "words.json", "--out", "clips",
+                            "--encoder", "x264", "--min", "0.5", "--vertical"],
+                           cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        cj = json.loads((self.dir / "clips" / "clips.json").read_text(encoding="utf-8"))
+        self.assertAlmostEqual(cj["cropx"], 0.5)
+        self.assertEqual(cj["cropxSource"], "face")
+        self.assertIn("centre (no face found)", r.stdout)
+
+
 if __name__ == "__main__":
     if not HAVE_FFMPEG:
         print("skipped: ffmpeg and ffprobe are needed")

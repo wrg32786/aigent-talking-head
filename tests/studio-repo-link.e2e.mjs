@@ -32,7 +32,7 @@ const errs = [];
 try {
   const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(url + '/#step=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#about-repo');
+  await pg.goto(url + '/classic#step=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#about-repo');
 
   await t('"A GitHub repo" switches to the Repo feature starter and shows the link boxes', async () => {
     await pg.click('#about-repo'); await pg.waitForSelector('#build-repo-0');
@@ -49,26 +49,26 @@ try {
   });
 
   await t('Draft with no repo link says what to do, on Review, and the line stays', async () => {
-    await pg.goto(url + '/#step=review'); await pg.waitForSelector('#draft:not([disabled])');
+    await pg.goto(url + '/classic#step=review'); await pg.waitForSelector('#draft:not([disabled])');
     await pg.click('#draft'); await pg.waitForSelector('#draft-error');
     const said = await pg.textContent('#draft-error');
     assert.match(said, /Add a repo link on Start, under "A GitHub repo"/); assert.ok(!/Content step/.test(said));
     assert.ok(!(await pg.isVisible('#toast')), 'one line, no second copy in a toast');
     await pg.waitForTimeout(5000); // longer than a plain toast
     assert.ok(await pg.isVisible('#draft-error'), 'still on screen');
-    await pg.goto(url + '/#step=broll'); await pg.waitForSelector('#broll-draft-error');
+    await pg.goto(url + '/classic#step=broll'); await pg.waitForSelector('#broll-draft-error');
     assert.match(await pg.textContent('#broll-draft-error'), /Add a repo link on Start/);
   });
 
   await t('the link is saved on leaving the box, and the starter applied after keeps it', async () => {
-    await pg.goto(url + '/#step=start'); await pg.waitForSelector('#build-repo-0');
+    await pg.goto(url + '/classic#step=start'); await pg.waitForSelector('#build-repo-0');
     await pg.fill('#build-repo-0', REPO); await pg.press('#build-repo-0', 'Tab');
     await pg.waitForFunction(() => !document.getElementById('build-repo-need'));
     for (let i = 0; i < 40 && !(await repos()).length; i++) await pg.waitForTimeout(100);
     assert.deepStrictEqual(await repos(), [REPO]);
-    await pg.goto(url + '/#step=review'); await pg.waitForSelector('#draft');
+    await pg.goto(url + '/classic#step=review'); await pg.waitForSelector('#draft');
     assert.ok(!(await pg.$('#draft-error')), 'the refusal line goes once the link is in');
-    await pg.goto(url + '/#step=start'); await pg.waitForSelector('#build-repo-0');
+    await pg.goto(url + '/classic#step=start'); await pg.waitForSelector('#build-repo-0');
     await api('/api/templates/use', { name: 'repo-feature-breakout' });
     assert.deepStrictEqual(await repos(), [REPO]);
     assert.strictEqual(await pg.inputValue('#build-repo-0'), REPO);

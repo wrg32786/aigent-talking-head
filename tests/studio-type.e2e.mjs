@@ -34,7 +34,7 @@ try {
   pg.on('pageerror', e => errs.push(e.message));
   const checked = () => pg.$$eval('#type-chips [role="radio"][aria-checked="true"]', els => els.map(e => e.id));
   const kind = (id, by) => pg.waitForFunction(([id, by]) => { const el = document.getElementById('type-chips'); return el && el.dataset.type === id && el.dataset.by === by; }, [id, by]);
-  await pg.goto(url + '/#step=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#type-chips');
+  await pg.goto(url + '/classic#step=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#type-chips');
 
   await t('nine chips under the point, the guess picked, the repo chip off', async () => {
     await kind('howto', 'guess');
@@ -81,16 +81,16 @@ try {
   });
 
   await t('the B-roll step names the kind, and Change lands on the chips', async () => {
-    await pg.goto(url + '/#step=broll'); await pg.waitForSelector('#broll-type');
+    await pg.goto(url + '/classic#step=broll'); await pg.waitForSelector('#broll-type');
     assert.match(await pg.textContent('#broll-type'), /Kind of video: Opinion\./);
     await pg.click('#broll-type-change');
     await pg.waitForFunction(() => /step=start/.test(location.hash) && document.activeElement && document.activeElement.id === 'type-opinion');
     await api('/api/state', { contentType: null });
-    await pg.goto(url + '/#step=broll'); await pg.waitForFunction(() => /How-to \(our guess\)/.test((document.getElementById('broll-type') || {}).textContent || ''));
+    await pg.goto(url + '/classic#step=broll'); await pg.waitForFunction(() => /How-to \(our guess\)/.test((document.getElementById('broll-type') || {}).textContent || ''));
   });
 
   await t('the row fits a phone', async () => {
-    await pg.setViewportSize({ width: 390, height: 844 }); await pg.goto(url + '/#step=start'); await pg.waitForSelector('#type-chips');
+    await pg.setViewportSize({ width: 390, height: 844 }); await pg.goto(url + '/classic#step=start'); await pg.waitForSelector('#type-chips');
     assert.ok(await pg.evaluate(() => document.getElementById('type-chips').getBoundingClientRect().right <= window.innerWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1));
   });
 

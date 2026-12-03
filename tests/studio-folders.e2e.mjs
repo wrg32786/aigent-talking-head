@@ -43,7 +43,7 @@ try {
   await fetch(a.url + '/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat: { backend: 'keywords' } }) });
   const errs = [], ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } }), pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(a.url); await pg.click('#open-settings'); await pg.waitForSelector('#set-renders-browse');
+  await pg.goto(a.url + '/classic'); await pg.click('#open-settings'); await pg.waitForSelector('#set-renders-browse');
 
   await t('Browse with no folder dialog here opens the folder list: places, folders only, no hidden ones', async () => {
     await pg.click('#set-renders-browse'); await pg.waitForSelector('#folder-browser[open] #fb-path');
@@ -89,20 +89,20 @@ try {
   });
   await t('the folder list fits a 375 px phone', async () => {
     const p2 = await (await browser.newContext({ viewport: { width: 375, height: 760 } })).newPage();
-    await p2.goto(a.url); await p2.waitForSelector('#open-settings'); await p2.evaluate(() => document.querySelector('#open-settings').click()); await p2.waitForSelector('#set-renders-browse'); await p2.click('#set-renders-browse'); await p2.waitForSelector('#folder-browser[open] .fb-places button'); await p2.click('.fb-places button[data-place="home"]'); await p2.waitForSelector(`#fb-list button[data-name="${VID}"]`);
+    await p2.goto(a.url + '/classic'); await p2.waitForSelector('#open-settings'); await p2.evaluate(() => document.querySelector('#open-settings').click()); await p2.waitForSelector('#set-renders-browse'); await p2.click('#set-renders-browse'); await p2.waitForSelector('#folder-browser[open] .fb-places button'); await p2.click('.fb-places button[data-place="home"]'); await p2.waitForSelector(`#fb-list button[data-name="${VID}"]`);
     const o = await p2.evaluate(() => { const d = document.querySelector('#folder-browser').getBoundingClientRect(); return { l: d.left, r: d.right, w: innerWidth, vw: visualViewport.width, dw: document.documentElement.clientWidth, sw: document.querySelector('#folder-browser').scrollWidth, cw: document.querySelector('#folder-browser').clientWidth }; });
     assert.ok(o.l >= 0 && o.r <= o.vw + 1 && o.sw <= o.cw + 1, JSON.stringify(o));
     if (shots) await p2.screenshot({ path: join(shots, 'folder-browser-phone.png') });
     await p2.context().close();
   });
   await t('Connect agent shows the one-line install with a copy button', async () => {
-    await pg.goto(a.url); await pg.click('#connect-open'); await pg.waitForSelector('#install-line');
+    await pg.goto(a.url + '/classic'); await pg.click('#connect-open'); await pg.waitForSelector('#install-line');
     assert.ok(/docs\/install\.md/.test(await pg.textContent('#install-line')));
     if (shots) await pg.locator('#connect-install').screenshot({ path: join(shots, 'connect-install.png') });
   });
   const b = await start({ STUDIO_FOLDER_DIALOG: fake }); servers.push(b.srv);
   await t('Browse with a folder dialog fills in the full path it returns, no list', async () => {
-    const p3 = await ctx.newPage(); await p3.goto(b.url); await p3.click('#open-settings'); await p3.click('#set-downloads-browse');
+    const p3 = await ctx.newPage(); await p3.goto(b.url + '/classic'); await p3.click('#open-settings'); await p3.click('#set-downloads-browse');
     await until(async () => (await p3.inputValue('#set-downloads')) === PICKED);
     assert.strictEqual(await p3.$('#folder-browser'), null);
     await p3.close();

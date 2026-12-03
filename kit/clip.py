@@ -1,6 +1,6 @@
 # clip.py: turn raw talking-head footage into clean, transcribed clips that drop into cut.json.
 #
-#   python3 kit/clip.py raw.mp4 [--out clips] [--model small.en] [--vertical] [--cropx 0.5] [--min 3.0]
+#   python3 kit/clip.py raw.mp4 [--out clips] [--model small.en] [--vertical] [--cropx 0..1] [--min 3.0]
 #   (default small.en: fast on a CPU, ~460 MB once. --model large-v3 is the most accurate and slow, a ~3 GB download once)
 #   python3 kit/clip.py take1.mov take2.mov take3.mov --out clips --vertical [--hook take3.mov]   (several takes)
 #   python3 kit/clip.py a.mp4 b.mp4 --whole      (clips that are already cut: one clip per file, in the order given)
@@ -34,8 +34,8 @@
 #      Several files that are already cut (each starts and ends on speech and runs under a minute) are used whole.
 #   5. Writes clips.json and clips.md (id, take, source in/out, duration, text, status) as soon as the lines are known,
 #      with "pending": true until the clips exist, so picking can start while they encode. Then exports
-#      clips/clip-NNN.mp4 (H.264 CRF 16, voice normalised to -16 LUFS; with --vertical, center-cropped to 1080x1920 at
-#      --cropx), several at once and on a hardware encoder when one works, printing "progress clips N/M" lines. Last,
+#      clips/clip-NNN.mp4 (H.264 CRF 16, voice normalised to -16 LUFS; with --vertical, cropped to 1080x1920, the crop
+#      centred on the presenter's face when --cropx is omitted, or at --cropx 0..1), several at once and on a hardware encoder when one works, printing "progress clips N/M" lines. Last,
 #      clips-sheet.png (first and last frame of every clip, 20 clips a page: clips-sheet-2.png and on for more).
 #
 # Then pick clips into cut.json: {"file":"../clips/clip-004.mp4","in":0,"out":<duration>} and assemble.
@@ -55,7 +55,7 @@ ap.add_argument("--model", default=os.environ.get("TX_MODEL", "small.en"))
 ap.add_argument("--words", default=None, help="reuse word times (tx.py words.json) instead of running Whisper")
 ap.add_argument("--hook", default=None, help="take to use for the first sentence when it has one")
 ap.add_argument("--vertical", action="store_true")
-ap.add_argument("--cropx", type=float, default=0.5)
+ap.add_argument("--cropx", type=float, default=None, help="0..1 horizontal crop when --vertical (0=left, 1=right). Omitted: centre on the presenter's face")
 ap.add_argument("--min", type=float, default=3.0)
 ap.add_argument("--lead", type=float, default=None, help="seconds of quiet before the first sound (default 0.11, at least 0.07)")
 ap.add_argument("--hold", type=float, default=None, help="seconds kept after the last sound (default 0.18, at least 0.13)")
@@ -65,6 +65,7 @@ ap.add_argument("--order", choices=["auto", "files", "script"], default="auto")
 ap.add_argument("--encoder", default=os.environ.get("CLIP_ENCODER", "auto"))
 ap.add_argument("--jobs", type=int, default=0)
 a = ap.parse_args()
+CROPX = {}
 os.makedirs(a.out, exist_ok=True)
 MULTI = len(a.src) > 1
 
@@ -120,7 +121,7 @@ def words_of(src):
     if model is None:
         from faster_whisper import WhisperModel
         notice_download(a.model)
-        model = WhisperModel(a.model, device="cpu", compute_type="int8")
+        model = WhisperModel(a.model, device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
     # hear() listens again without VAD when the first listen dropped speech
     return [{"s": w[0], "e": w[1], "w": w[2], "p": w[3]} for g in hear(model, src, prob=True, language="en", initial_prompt=os.environ.get("TX_PROMPT") or None) for w in g]
 
@@ -362,6 +363,11 @@ for k, g in enumerate(groups):
 
 def write_list(pending):
     meta = {"src": a.src[0] if not MULTI else a.src, "takes": [os.path.basename(t["src"]) for t in takes], "order": MODE}
+    if a.vertical and CROPX:
+        # one crop x per source, used for every clip from that take
+        xs = sorted(set(round(v, 4) for v in CROPX.values()))
+        meta["cropx"] = xs[0] if len(xs) == 1 else {os.path.basename(k): round(v, 4) for k, v in CROPX.items()}
+        meta["cropxSource"] = "given" if a.cropx is not None else "face"
     if pending:
         meta["pending"] = True
     json.dump({**meta, "clips": out}, open(os.path.join(a.out, "clips.json"), "w", encoding="utf-8"), indent=1)
@@ -392,12 +398,38 @@ def pick_encoder(want):
     return "x264"
 ENCODER = pick_encoder(a.encoder)
 vf = "fps=24,format=yuv420p"
+# with --vertical, one crop x per source: a given --cropx, or the face-centred default (kit/framing.py)
+CROPX = {}
 if a.vertical:
-    vf = f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*{a.cropx}:(ih-1920)*0.5,setsar=1," + vf
+    _framing = None
+    try:
+        import framing as _framing
+    except Exception as e:
+        print(f"note: face crop skipped ({e}); using the centre", flush=True)
+    for src in {j[1] for j in jobs}:
+        if a.cropx is not None:
+            CROPX[src] = max(0.0, min(1.0, float(a.cropx)))
+            why = "as given"
+        elif _framing is None:
+            CROPX[src] = 0.5
+            why = "centre (no face found)"
+        else:
+            try:
+                cx = _framing.measure_cover_cropx(src)
+            except Exception as e:
+                cx = None
+                print(f"note: face crop skipped on {os.path.basename(src)} ({e}); using the centre", flush=True)
+            CROPX[src] = 0.5 if cx is None else cx
+            why = "centre (no face found)" if cx is None else "face-centred"
+        print(f"vertical crop: cropx {CROPX[src]:.3f} on {os.path.basename(src)} ({why})", flush=True)
+def vf_for(src):
+    if not a.vertical:
+        return vf
+    return f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*{CROPX[src]}:(ih-1920)*0.5,setsar=1," + vf
 def encode(job):
     cid, src, s, d = job
     def go(enc):
-        return run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", vf,
+        return run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", vf_for(src),
                     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", *ENC[enc],
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", os.path.join(a.out, cid + ".mp4")])
     p = go(ENCODER)
@@ -405,13 +437,25 @@ def encode(job):
         p = go("x264")
     return cid, p
 from concurrent.futures import ThreadPoolExecutor
+def _avail_gb():
+    try:
+        for ln in open("/proc/meminfo", encoding="utf-8"):
+            if ln.startswith("MemAvailable:"):
+                return int(ln.split()[1]) / 1048576
+    except Exception:
+        return None
+    return None
 workers = a.jobs if a.jobs > 0 else max(1, min(4, (os.cpu_count() or 2) // 2))
+# each 1080 x 1920 x264 encode holds about 0.7 GB; on a tight machine run fewer at once (4 at a time was OOM-killed)
+_free = _avail_gb() if a.jobs <= 0 else None
+if _free is not None:
+    workers = max(1, min(workers, int(_free / 1.3)))
 print(f"encoding {len(jobs)} clips, {workers} at a time ({ENCODER})", flush=True)
 done = 0
 with ThreadPoolExecutor(max_workers=workers) as ex:
     for cid, p in ex.map(encode, jobs):
         if p.returncode:
-            sys.exit(f"{cid}: " + (p.stderr or "ffmpeg failed"))
+            sys.exit(f"{cid}: " + (p.stderr or ("ffmpeg was stopped (out of memory?)" if p.returncode < 0 else f"ffmpeg failed ({p.returncode})")))
         done += 1
         print(f"progress clips {done}/{len(jobs)}", flush=True)
 write_list(False)

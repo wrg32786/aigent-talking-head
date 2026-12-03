@@ -48,7 +48,7 @@ const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { metho
 // Studio keeps a live connection, so the page never goes network idle: wait for the stepper, and for the step a link names
 const STEP_OF = { reference: 'picture', post: 'render' };
 const ready = async (pg, hash = '') => { await pg.waitForSelector('#stepper'); const st = (hash.match(/step=([a-z]+)/) || [])[1]; if (st) await pg.waitForSelector(`#stepper [aria-current="step"][data-step="${STEP_OF[st] || st}"]`); };
-const open = async (pg, hash) => { await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
+const open = async (pg, hash) => { await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
 const reload = async pg => { await pg.reload({ waitUntil: 'domcontentloaded' }); await ready(pg); };
 const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`, { method: 'POST', body: readFileSync(f) })).json();
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };

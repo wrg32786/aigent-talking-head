@@ -47,7 +47,7 @@ try {
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
 
   await t('a take waiting in Recording starts a new video with Use in a new video', async () => {
-    await pg.goto(url + '/#tab=recording', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas');
+    await pg.goto(url + '/classic#tab=recording', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas');
     const item = `.rec-item[data-file$="take-${TAKE_N}.mp4"]`; await pg.waitForSelector(item, { timeout: 20000 });
     await clean(pg, 'Recording'); await shot(pg, 'first-run-recording.png');
     await pg.click(`${item} .rec-new`);
@@ -56,7 +56,7 @@ try {
   });
 
   await t('Build my own, then Next through every step with the choices as they come', async () => {
-    await pg.goto('about:blank'); await pg.goto(url + '/#build=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#build-open');
+    await pg.goto('about:blank'); await pg.goto(url + '/classic#build=start', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#build-open');
     await pg.click('#build-open'); await pg.waitForSelector('main[data-build="pace"]');
     await shot(pg, 'first-run-pacing.png');
     const seen = [];
@@ -98,7 +98,7 @@ try {
     mkdirSync(d, { recursive: true });
     const plan = (await api('/api/video-plan')).plan; writeFileSync(join(d, 'template.json'), JSON.stringify({ format: 'aigent-template', version: 1, name: 'first-look', label: 'First look', createdAt: new Date().toISOString(), from: { kind: 'teardown-url', url: 'https://example.com/v' }, plan: { ...plan, notes: '' }, summary: {}, preview: null }));
     assert.ok(await T.setThumb('first-look', join(ROOT, (await api('/api/state')).state.footage[0])), 'a still from the video');
-    await pg.goto('about:blank'); await pg.goto(url + '/#tab=teardowns', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#template-library li[data-template="first-look"]');
+    await pg.goto('about:blank'); await pg.goto(url + '/classic#tab=teardowns', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#template-library li[data-template="first-look"]');
     const src = await pg.getAttribute('#template-library li[data-template="first-look"] img', 'src'); assert.strictEqual(src, '/api/templates/preview/first-look');
     assert.ok(await pg.evaluate(async u => (await fetch(u)).headers.get('content-type'), src) === 'image/jpeg');
     await pg.click('#tpl-menu-first-look'); await pg.click('#tpl-del-first-look');
@@ -110,7 +110,7 @@ try {
     assert.ok(!existsSync(d), 'the folder and its picture are gone');
     // the library fails once: Try again loads it
     let fails = 1; await pg.route('**/api/templates', r => { if (fails-- > 0) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down for a moment"}' }); return r.continue(); });
-    await pg.goto('about:blank'); await pg.goto(url + '/#tab=teardowns', { waitUntil: 'domcontentloaded' });
+    await pg.goto('about:blank'); await pg.goto(url + '/classic#tab=teardowns', { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('#tlib-retry-manage'); await pg.click('#tlib-retry-manage'); await pg.waitForSelector('#tlib-start-h-manage');
     await pg.unroute('**/api/templates');
   });

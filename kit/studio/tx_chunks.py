@@ -188,7 +188,7 @@ def main():
         import numpy as np, wave
         with wave.open(wav) as f: au = np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768
         from faster_whisper import WhisperModel
-        m = WhisperModel(os.environ.get("TX_MODEL") or pick_tx_model(), device="cpu", compute_type="int8")
+        m = WhisperModel(os.environ.get("TX_MODEL") or pick_tx_model(), device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
         norm = lambda w: "".join(ch for ch in w.lower() if ch.isalnum())
         out = []
         for sp in spans:
@@ -237,7 +237,7 @@ def main():
     if not todo:
         return
     from faster_whisper import WhisperModel
-    m = WhisperModel(model_name, device="cpu", compute_type="int8")
+    m = WhisperModel(model_name, device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
     tmp = tempfile.mkdtemp(prefix="studio-tx-")
     for k in todo:
         t0 = k * chunk

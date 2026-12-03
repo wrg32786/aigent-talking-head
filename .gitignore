@@ -70,3 +70,7 @@ scenes/local/
 
 # your saved style looks (npm run look; Copy the look)
 looks/local/
+
+# motion: MotionForge runtime (npm run motion:mf-setup) and stray page files
+kit/motion/mf-runtime/
+kit/motion/.motion-page-*.html

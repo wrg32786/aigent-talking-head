@@ -89,6 +89,7 @@
         { "name": "no-reframe", "type": "boolean", "default": false, "description": "with recut or style-look: do not crop each shot to the reference's face size and eye line (kit/reframe.cjs); the punch by shot size is used. With the reframe on, a take already as close as the target keeps zoom 1 and the top of the head always stays in frame" },
         { "name": "no-grade-match", "type": "boolean", "default": false, "description": "with recut or style-look: do not match your take's colour to the reference with a skin-protected 3D LUT (kit/grade-match.cjs); the finish still applies" },
         { "name": "motion", "type": "string", "default": "medium", "description": "subtle, medium or strong: how big the camera moves from a recipe or a style look are drawn (kit/shotplan.cjs MOTION). A push the teardown measured (the shot key move-size) is scaled so it shows on a talking head: at medium a push is 8 to 16 percent. The recipe Style line motion sets it too. With rebuild the moves on the job are sized again" },
+        { "name": "motion-track", "type": "string", "description": "Name of a motion track (kit/motion) to put in as the split-screen top panel, rendered to the words said. Without it the choice made by use_motion_in_video (jobs/<name>/motion.json) is used, on a draft and on rebuild; a choice of off takes an existing panel out." },
         { "name": "style-look", "type": "string", "default": null, "description": "Copy the look: a saved style look name (npm run look -- list) or a look.json path. Your own words and timing with the look's framing, grade, captions, titles, stickers, sounds, transitions and music (docs/reel-md.md, Copy the look). Not with recipe. Writes build/plan.json (mode look) and build/match.json" },
         { "name": "goal", "type": "string", "default": null, "description": "the point of this video in one line (\"Show beginners they can build an app with AI in a weekend\"). Its content words (kit/goalwords.cjs: stopwords out, stemmed) are the big word of a caption or title when you say one, and with style-look they get a sticker after your ordinals and numbers and before any other keyword. Stored as goal in build/plan.json and build/cut.json" },
         { "name": "capture-sources", "type": "boolean", "default": false, "description": "capture the recipe's confirmed screen-card sources first (public pages)" },
@@ -113,6 +114,7 @@
         { "name": "caption-outline", "type": "enum", "values": ["none", "thin", "thick"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
         { "name": "caption-shadow", "type": "enum", "values": ["none", "soft"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
         { "name": "caption-case", "type": "enum", "values": ["upper", "lower", "as-said"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
+        { "name": "caption-size", "type": "enum", "values": ["small", "medium", "large"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
         { "name": "caption-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "auto for top captions, front otherwise", "description": "captions under the person where they overlap the head; auto puts top captions behind" },
         { "name": "panel-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "auto", "description": "screen cards behind the head where it reaches into them; auto means behind" },
         { "name": "caption-entrance", "type": "enum", "values": ["pop", "unfurl", "cascade", "orbit", "warp", "crystallize", "compute", "levitate", "undulate", "typewriter"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "pop", "description": "how kinetic hero words enter, letter by letter (rewritten from the MIT SwiftUI thinking-text catalog)" },
@@ -406,6 +408,40 @@
       "env": ["LOOKS_DIR"]
     },
     {
+      "name": "motion",
+      "script": "kit/motion/render.mjs",
+      "summary": "Render a motion track (the animated split-screen panel, kit/motion) to video with headless Chrome and ffmpeg, a contact sheet of moments, a side by side with the reference, or frames to look at. Tracks live in STUDIO_DIR/motion/<name>/ (MOTION_DIR moves them). docs/motion.md.",
+      "positional": [],
+      "flags": [
+        { "name": "track", "type": "string", "default": null, "description": "the track name" },
+        { "name": "words", "type": "path", "default": null, "description": "a take's words ([[start, end, word], ...]) to re-time the track's word cues to" },
+        { "name": "out", "type": "path", "default": null, "description": "the file to write (default panel.mp4, compare.mp4 or sheet.jpg in the track folder)" },
+        { "name": "from", "type": "number", "default": "0", "description": "start second" },
+        { "name": "to", "type": "number", "default": null, "description": "end second" },
+        { "name": "fps", "type": "number", "default": null, "description": "frames a second (the track's own by default; 5 for --dump)" },
+        { "name": "duration", "type": "number", "default": null, "description": "the take's length, when it differs from the track's" },
+        { "name": "stills", "type": "string", "default": null, "description": "a contact sheet at these seconds, comma separated" },
+        { "name": "dump", "type": "path", "default": null, "description": "write frames to this folder" },
+        { "name": "compare", "type": "path", "default": null, "description": "the reference video: a side by side with the panel" },
+        { "name": "panel", "type": "path", "default": null, "description": "with --compare: the panel video (default the track's panel.mp4)" }
+      ],
+      "env": ["STUDIO_DIR", "MOTION_DIR", "CHROME_PATH"],
+      "outputs": ["the video or sheet, and a JSON line with the file, frames and inserts"],
+      "success": "exit 0",
+      "failures": ["no such track", "Chrome or ffmpeg missing"]
+    },
+    {
+      "name": "motion:forge",
+      "script": "kit/motion/motionforge.mjs",
+      "summary": "The optional MotionForge runtime (MIT) for motion tracks' build_mf_scene. Run with setup (npm run motion:mf-setup) to install MotionForge, React and esbuild into kit/motion/mf-runtime/ (gitignored, about 230 MB).",
+      "positional": [],
+      "flags": [],
+      "outputs": ["with setup: {\"installed\": true, \"dir\": \"kit/motion/mf-runtime\"} on stdout"],
+      "success": "exit 0",
+      "failures": ["npm install failed"]
+    },
+    { "name": "motion:mf-setup", "alias": "motion:forge", "args": ["setup"], "summary": "Install the optional MotionForge runtime for build_mf_scene into kit/motion/mf-runtime/." },
+    {
       "name": "choices",
       "script": "kit/choices.cjs",
       "summary": "See every pick in a drafted job per beat with its reason (locked, pack, recipe, you, kit default), edit jobs/<job>/choices.json and apply it, or pin locks on the job; then npm run reel -- --rebuild.",
@@ -439,6 +475,12 @@
           "type": "boolean",
           "default": false,
           "description": "do not open the browser"
+        },
+        {
+          "name": "signoff",
+          "type": "boolean",
+          "default": false,
+          "description": "turn on the transcript sign-off and the storyboard stop (STUDIO_TX_SIGNOFF=1) unless STUDIO_TX_SIGNOFF is set; npm run studio and studio:agent do this"
         }
       ],
       "outputs": [

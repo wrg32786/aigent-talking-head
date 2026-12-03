@@ -117,7 +117,7 @@ $bat = Join-Path $Dir 'studio.bat'
 rem Starts AIgent Studio and opens it in your browser. Made by install\install.ps1; safe to delete and remake.
 cd /d "$Dir"
 set "PYTHON=$vpy"
-node kit\studio\server.mjs %*
+node kit\studio\server.mjs --signoff %*
 if errorlevel 1 pause
 "@ | Set-Content -Path $bat -Encoding ASCII
 Ok $bat

@@ -64,7 +64,7 @@ const asCurrentDraft = async (job, version = 1) => {
   }
 };
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
-const open = async (page, hash) => { await page.goto('about:blank'); await page.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#areas'); };
+const open = async (page, hash) => { await page.goto('about:blank'); await page.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#areas'); };
 const c3 = c => c.segs.filter(s => /clip-003/.test(s.file));
 // a screenshot of one panel, scrolled below the sticky header
 const shot = async (page, sel, name) => {

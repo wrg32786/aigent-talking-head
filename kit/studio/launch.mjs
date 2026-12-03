@@ -22,7 +22,7 @@ export async function start({ port = +(process.env.STUDIO_PORT || 4757), open = 
   mkdirSync(stateDir(), { recursive: true });
   const logPath = join(stateDir(), 'server.log'), fd = openSync(logPath, 'a');
   const py = process.env.PYTHON || [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, '.venv', 'Scripts', 'python.exe')].find(existsSync);
-  const p = spawn(process.execPath, [join(STUDIO, 'server.mjs'), '--port', String(port), '--no-open'], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...(py ? { PYTHON: py } : {}) } });
+  const p = spawn(process.execPath, [join(STUDIO, 'server.mjs'), '--port', String(port), '--no-open', '--signoff'], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...(py ? { PYTHON: py } : {}) } });
   p.unref(); closeSync(fd);
   writeFileSync(join(stateDir(), 'server.pid'), String(p.pid));
   for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 250)); if (await up(url)) { if (open) openBrowser(url); return { url, started: true, running: true, pid: p.pid, log: logPath }; } }

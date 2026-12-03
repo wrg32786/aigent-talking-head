@@ -639,6 +639,10 @@ try {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
   });
+  step('vertical crop centred on the presenter (tests/test_framing.py): a face right of centre moves the 9:16 crop right, a centred or vertical take stays at 0.5', () => {
+    const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
+    run(py, [join(dirname(KIT), 'tests', 'test_framing.py')], work);
+  });
   step('flash count on painted frames and finished clips', () => run(node, [join(dirname(KIT), 'tests', 'flash-count.test.cjs')], work));
   for (const file of ['test_matte_crop.py', 'test_matte_room.py']) {
     step(file, () => {
@@ -998,7 +1002,7 @@ try {
     await cl.connect(new StdioClientTransport({ command: node, args: [join(KIT, 'mcp.mjs')], cwd: dirname(KIT), stderr: 'ignore', env: { ...process.env, STUDIO_DIR: studioDir } }));
     try {
       const names = (await cl.listTools()).tools.map(t => t.name).join(',');
-      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_scripts,get_script,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
+      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
       const lp = await cl.callTool({ name: 'list_packs', arguments: {} });
       if (lp.isError || !lp.structuredContent || !lp.structuredContent.packs.some(p => p.name === 'magazine')) fail('MCP list_packs: ' + JSON.stringify(lp).slice(0, 300));
       const gp = await cl.callTool({ name: 'get_pack', arguments: { pack: 'cinematic' } });
@@ -1048,7 +1052,7 @@ try {
       try {
         const pg = await b.newPage({ viewport: { width: 1280, height: 860 } }); const errs = [];
         pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-        await pg.goto(url + '/#menu=transitions', { waitUntil: 'networkidle' });
+        await pg.goto(url + '/classic#menu=transitions', { waitUntil: 'networkidle' });
         await pg.waitForSelector('.tile .pick');
         const before = (await api('/api/state')).state.rev;
         await pg.click('.tile .pick[aria-label="Pick cut, transition"]');

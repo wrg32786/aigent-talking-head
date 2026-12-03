@@ -1514,3 +1514,9 @@ button.rp-made { cursor: pointer; } button.rp-made:hover { background: color-mix
 @media (pointer: fine) {
   .top button, .top a, .stepnav button, .areas-list button, .hint-btn { min-width: 24px; min-height: 24px; }
 }
+
+/* the recorder alone (/record), inside the chat page's recorder panel (RecordOnly.jsx) */
+.rec-only { padding: 12px; max-width: 1180px; margin: 0 auto; }
+.rec-only .recorder { margin: 0; }
+/* its notes sit at the bottom, off the teleprompter text at the top of the camera picture */
+.rec-only ~ .toast { top: auto; bottom: 12px; }

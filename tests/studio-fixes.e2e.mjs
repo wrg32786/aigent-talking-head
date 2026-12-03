@@ -33,7 +33,7 @@ const errsOf = pg => { const e = []; pg.on('pageerror', x => e.push(x.message));
 const noCmd = async (pg, sel, what) => { const txt = await pg.evaluate(s => [...document.querySelectorAll(s)].map(e => e.innerText).join('\n'), sel); const m = txt.match(CMD); assert.ok(!m, `${what} shows a command: ...${m && txt.slice(Math.max(0, m.index - 60), m.index + 40)}...`); };
 // Studio keeps a live connection, so wait for the page, not for a quiet network; about:blank first, so a link that only
 // changes the hash still loads the page
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
 const shot = async (pg, name) => { if (shots) { await pg.waitForTimeout(800); await pg.screenshot({ path: join(shots, `noterm-${name}.png`) }); } };
 
 try {

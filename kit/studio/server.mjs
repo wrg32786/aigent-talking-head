@@ -1,7 +1,7 @@
 // Studio: a local web page over the kit. Drop in footage and a reference, click effects from a visual menu, set the
 // music and pace, chat the vibe, read what was picked and why, render and download. Everything runs on this computer;
 // the page only talks to this server, and this server only runs the kit's own commands (reel, teardown, choices, fx).
-//   npm run studio                    -> http://127.0.0.1:4757 opens in your browser
+//   npm run studio                    -> http://127.0.0.1:4757 opens in your browser (the chat page, with the sign-offs on)
 //   npm run studio -- --port 5000 --no-open
 // The session lives in jobs/.studio/state.json (STUDIO_DIR to move it). The MCP tools studio_get_state and
 // studio_set_selections read and write the same file, and the page updates live when they do.
@@ -55,6 +55,7 @@ import { storyboard as storyboardOf } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
+import * as TB from './td-bank.mjs';
 
 const require = createRequire(import.meta.url);
 const SNAP = require('../snapshots.cjs');
@@ -66,6 +67,10 @@ const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : undefined; };
 const VALUED = new Set(['port']);
+// --signoff (npm run studio, npm run studio:agent and studio_start pass it): Studio is the chat page, so the transcript sign-off and the
+// storyboard stop (STUDIO_TX_SIGNOFF=1) are on. STUDIO_TX_SIGNOFF=0 in the environment still turns them off. Started
+// without it (the tests, an old launcher) Studio works as before.
+if ((flag('signoff') || process.env.npm_lifecycle_event === 'studio') && !String(process.env.STUDIO_TX_SIGNOFF || '').trim()) process.env.STUDIO_TX_SIGNOFF = '1';
 const PORT = +(opt('port') || process.env.STUDIO_PORT || 4757);
 const HOST = '127.0.0.1';
 
@@ -230,11 +235,11 @@ function runTask(kind, steps, done, hooks = {}) {
 
 // ---------- switching videos ----------
 // what would be cut off by switching now: a task, a download, a take being saved, a transcript, a generation
-function busyWith(s, t = task) {
+function busyWith(s, t = task, { refOk = false } = {}) {
   if (activeRequests) return 'Studio is still saving a change';
   if (t && t.status === 'running') return `${t.kind === 'draft' ? 'A draft' : t.kind === 'render' ? 'A render' : 'A ' + t.kind} is running`;
-  if (refTask && refTask.status === 'running') return C.REF_BUSY;
-  return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
+  if (!refOk && refTask && refTask.status === 'running') return C.REF_BUSY;
+  return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }, { refOk }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
 }
 // { name, keepLook } starts a new video; { open: job } opens a past one (kit/studio/core.mjs switchVideo). The current
 // video's session is saved first; nothing on disk is deleted.
@@ -242,7 +247,7 @@ function busyWith(s, t = task) {
 // asked for it, so it is dropped (stopped, its result and status never land on the next video).
 const autoTask = () => (task && task.status === 'running' && task.auto ? task : null);
 function switchVideo(o = {}) {
-  const auto = autoTask(), busy = busyWith(C.load(), auto ? null : task);
+  const auto = autoTask(), busy = busyWith(C.load(), auto ? null : task, { refOk: !C.load().job && o.open == null }); // the first video carries a reference along
   if (busy) throw Object.assign(new Error(`${busy}. Cancel it or let it finish, then switch videos.`), { code: 409 });
   if (auto) { auto.gone = auto.cancel = true; if (auto.proc) auto.proc.kill('SIGTERM'); }
   task = null; // do not show the previous video's finished draft or render
@@ -982,6 +987,49 @@ function refWords(s) {
   }
   const file = s.reference && s.reference.file; return file && existsSync(join(ROOT, file)) ? wordsOf(file) : null;
 }
+// the teardown bank (kit/studio/td-bank.mjs): every ready reference is kept with its words and labelled frame sheets.
+// Words come from the teardown's speech; with none, the reference is transcribed here and the bank row is filled after.
+function wordsAtOut(out) {
+  if (out) for (const f of ['speech.json', 'fallback.json', join('videomd', 'breakdown.json')]) {
+    try { const j = JSON.parse(readFileSync(join(ROOT, out, f), 'utf8')), sp = j.words ? j : j.speech; if (sp && Array.isArray(sp.words) && sp.words.length) return sp.words; } catch {}
+  }
+  return null;
+}
+async function bankRecord(it) {
+  try {
+    const base = { root: ROOT, url: it.url, site: it.site, title: it.title, author: it.author || null, slug: it.bank || undefined, out: it.out, file: it.file, extracted: it.extracted, seconds: it.seconds };
+    // a teardown read that is noise (the fallback reader on a busy machine can return junk) counts as no words
+    const sane = ws => ws && ws.length && ws.filter(x => /^[\p{L}\p{N}'’.,!?%$&-]+$/u.test(String(x[2]))).length / ws.length >= 0.8 && ws.length >= Math.min(8, (+it.seconds || 10) * 0.3) ? ws : null;
+    const tdw = sane(wordsAtOut(it.out));
+    const row = await TB.recordAsync({ ...base, words: tdw, wordsFrom: 'teardown' });
+    update(x => { x.bankAt = Date.now(); const q = (x.reference.queue || []).find(y => y.id === it.id); if (q) q.bank = row.slug; });
+    // the teardown's speech read can drop stretches; Studio also reads the audio with the reader takes use and keeps the fuller read
+    bankListen(row.slug, { ...base, slug: row.slug }, tdw);
+    return row;
+  } catch (e) { console.error('teardown bank:', e.message); return null; }
+}
+// Whisper is not steady on fast talk over music: the same reel can come back whole or with stretches missing. So the
+// bank reads it a few times with Studio's reader (kit/studio/tx_chunks.py, fresh each time), keeps every read for the
+// agent to cross-check (reads.json) and uses the one with the most clean words, the teardown's read included.
+const bankJobs = new Map();
+function bankListen(slug, base, tdw, { tries = 3 } = {}) {
+  const rf = base.file ? relOf(base.file) : null; if (!rf || !existsSync(join(ROOT, rf))) return { status: 'no video' };
+  if (bankJobs.has(slug)) return { status: 'running' };
+  const py = (process.env.PYTHON || [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, '.venv', 'Scripts', 'python.exe')].find(existsSync) || 'python3');
+  const reads = tdw && tdw.length ? [{ from: 'teardown', words: tdw }] : [];
+  bankJobs.set(slug, true);
+  const one = i => new Promise(ok => {
+    const out = join(STATE_TMP(), `bank-${slug}-${Date.now()}-${i}.json`);
+    const p = spawn(py, [join(STUDIO, 'tx_chunks.py'), resolve(ROOT, rf), out, '--chunk', '120'], { cwd: ROOT, env: process.env, stdio: 'ignore' });
+    p.on('error', () => ok(null)); p.on('close', () => { let w = null; try { w = JSON.parse(readFileSync(out, 'utf8')).words; } catch {} try { rmSync(out, { force: true }); } catch {} ok(w); });
+  });
+  (async () => {
+    for (let i = 0; i < tries; i++) { const w = await one(i); if (w && w.length) reads.push({ from: 'studio', words: w }); }
+    const best = reads.reduce((a, r) => (TB.better(a && a.words, r.words) === r.words ? r : a), null);
+    try { TB.saveReads(slug, reads); if (best) await TB.recordAsync({ ...base, slug, words: best.words, wordsFrom: best.from }); update(x => { x.bankAt = Date.now(); }); } catch (e) { console.error('bank:', e.message); }
+  })().finally(() => bankJobs.delete(slug));
+  return { status: 'running' };
+}
 function pullScript(s) {
   const words = refWords(s); if (!words) return null;
   const q = (s.reference.queue || []).find(x => x.id === s.reference.active), from = (q && q.url) || s.reference.url || s.reference.file || 'the reference';
@@ -1085,6 +1133,7 @@ function pump() {
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
         // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
         if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
+      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {});
       return { extracted: ex };
     }, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
@@ -1419,6 +1468,21 @@ async function api(req, res, u) {
       const j = Math.max(0, Math.min(st.footage.length - 1, b.to != null ? +b.to : k + (b.dir > 0 ? 1 : -1))); const [f] = st.footage.splice(k, 1); st.footage.splice(j, 0, f);
     });
     return json(res, 200, view(s));
+  }
+  if (p === '/api/teardowns/bank' && M === 'GET') return json(res, 200, { dir: TB.bankDir(), teardowns: TB.index() });
+  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9_-]+)\/file\/([A-Za-z0-9._-]+\.(?:jpg|png))$/); if (m && M === 'GET') { const f = join(TB.bankDir(), m[1], m[2]); return existsSync(f) ? serveFile(req, res, f) : json(res, 404, { error: 'not found' }); } }
+  if (p.startsWith('/api/teardowns/bank/') && M === 'GET') {
+    try { const t = TB.get(decodeURIComponent(p.slice('/api/teardowns/bank/'.length))); return json(res, 200, { teardown: { ...t, words: undefined, lines: TB.lines(t.words) } }); }
+    catch (e) { return json(res, e.code || 500, { error: e.message }); }
+  }
+  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9_-]+)\/listen$/); if (m && M === 'POST') {
+    try { const t = TB.get(m[1]); const base = { root: ROOT, url: t.url, site: t.site, title: t.title, out: t.teardown, file: t.video, seconds: t.seconds };
+      const r = bankListen(t.slug, base, t.words); return json(res, 202, { slug: t.slug, status: (r && r.status) || 'running', wordsFrom: t.wordsFrom || null }); }
+    catch (e) { return json(res, e.code || 500, { error: e.message }); } } }
+  if (p === '/api/teardowns/bank/save' && M === 'POST') {
+    const b = await readBody(req);
+    try { const row = TB.save(String(b.slug || ''), b); update(x => { x.bankAt = Date.now(); }); return json(res, 200, { teardown: row }); }
+    catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
   if (p === '/api/reference/script' && M === 'POST') {
     const s = C.load(); if (!s.job) return json(res, 400, { error: 'name the job first' });
@@ -1896,6 +1960,15 @@ async function api(req, res, u) {
       return json(res, 200, { ok: true, ...turn });
     } catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
+  // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
+  // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
+  if (p === '/api/prompter' && M === 'POST') {
+    const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
+    if (!text) return json(res, 400, { error: 'text: the script to read' });
+    if (text.length > 20000) return json(res, 400, { error: 'text: at most 20000 characters' });
+    const st = update(x => { x.prompter = { text, title: String(b.title || '').slice(0, 120) || null, from: b.from === 'agent' ? 'agent' : 'page', at: Date.now() }; });
+    return json(res, 200, { ok: true, prompter: st.prompter, ...view(st) });
+  }
   if (p === '/api/chat' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').trim();
     if (!text) return json(res, 400, { error: 'say something' });
@@ -1979,8 +2052,10 @@ const server = http.createServer(async (req, res) => {
       if (changing) activeRequests++;
       try { return await api(req, res, u); } finally { if (changing) activeRequests--; }
     }
-    if (u.pathname === '/' || u.pathname === '/index.html') return serveFile(req, res, join(STUDIO, 'public', 'index.html'));
-    if (u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'));
+    // Studio is the chat page (chat.html). The step-by-step page is still there at /classic (no link to it), and /record
+    // is its recorder and teleprompter alone, which the chat page shows in a panel. /chat stays for old links.
+    if (u.pathname === '/' || u.pathname === '/chat' || u.pathname === '/chat.html') return serveFile(req, res, join(STUDIO, 'public', 'chat.html'));
+    if (u.pathname === '/classic' || u.pathname === '/index.html' || u.pathname === '/record') return serveFile(req, res, join(STUDIO, 'public', 'index.html'));
     if (/^\/(favicon\.svg|assets\/[\w.-]+\.(js|css))$/.test(u.pathname)) return serveFile(req, res, join(STUDIO, 'public', u.pathname.slice(1)));
     if (u.pathname.startsWith('/files/')) {
       const relp = decodeURIComponent(u.pathname.slice(7));

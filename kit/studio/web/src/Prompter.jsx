@@ -12,7 +12,9 @@ export const WPM_MIN = 60, WPM_MAX = 260, WPM_STEP = 10;
 export const pace = w => (w < 130 ? 'Slow' : w <= 175 ? 'Normal' : 'Fast');
 export const clampWpm = w => Math.max(WPM_MIN, Math.min(WPM_MAX, Math.round(w)));
 // studio.rp.pip = 0 in localStorage forces the plain popup (the browser test uses it)
-export const canPip = () => typeof window !== 'undefined' && 'documentPictureInPicture' in window && localStorage.getItem('studio.rp.pip') !== '0';
+// Document Picture-in-Picture only opens from a top-level page: inside the chat page's recorder panel (an iframe) it is
+// the plain popup
+export const canPip = () => typeof window !== 'undefined' && 'documentPictureInPicture' in window && window.top === window && localStorage.getItem('studio.rp.pip') !== '0';
 
 export function SpeedBar({ wpm, setWpm, id = 'rp-speed' }) {
   const p = pace(wpm), pct = (wpm - WPM_MIN) / (WPM_MAX - WPM_MIN) * 100;
