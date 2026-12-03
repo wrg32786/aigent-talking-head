@@ -175,6 +175,8 @@ try {
     assert.ok((await api('/api/video-plan')).plan.presenter.some(x => x.id === 'frame-breakout'), 'Frame breakout is on by default in repo mode');
     await pg.waitForSelector('#build-repo-breakout');
     await pg.click('#build-repo-take [data-opt="off"]'); await pg.waitForFunction(async () => (await (await fetch('/api/video-plan')).json()).plan.content.takeovers === 'off');
+    // the line under the choices can still show Automatic until the page redraws
+    await pg.waitForFunction(() => /The repo card on every line in the middle/.test(document.querySelector('#build-does')?.textContent || ''), null, { timeout: 15000 });
     assert.match(await pg.textContent('#build-does'), /The repo card on every line in the middle/);
     await pg.fill('#build-repo-example', 'not a link'); await pg.press('#build-repo-example', 'Enter'); await pg.waitForSelector('#build-repo-example-err');
     await pg.fill('#build-repo-example', 'https://www.youtube.com/watch?v=abc'); await pg.press('#build-repo-example', 'Enter');
