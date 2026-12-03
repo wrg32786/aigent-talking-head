@@ -17,6 +17,8 @@ t('the chat-agent prompt tells the agent how to write replies', () => {
   assert.ok(/Do not restate or summarise their question/i.test(text), 'do not restate the question');
   assert.ok(/Do not recap/i.test(text), 'do not recap');
   assert.ok(/Do not open with filler/i.test(text), 'do not open with filler');
+  assert.ok(/Never cut a needed caveat, an error, or a failed render reason/.test(text), 'never cut a needed caveat or error');
+  assert.ok(/transcript review, storyboard walkthrough, teardown summary, script and cues/.test(text), 'required long replies stay in full');
 });
 
 t('CHAT-FIRST.md has the reply style rules and before/after examples', () => {
@@ -28,8 +30,11 @@ t('CHAT-FIRST.md has the reply style rules and before/after examples', () => {
   assert.ok(/Restate or summarise their question/.test(text), 'do not restate the question');
   assert.ok(/Recap what you just said/.test(text), 'do not recap');
   assert.ok(/why is my caption early/.test(text) && /The caption at 0:09 is about 0\.25 s early/.test(text), 'caption example');
-  assert.ok(/Render is done: reel-v2\.mp4/.test(text), 'render example');
-  assert.ok(/the bill counter is off/.test(text) && /The bill counter is a few dollars short/.test(text), 'bill counter example');
+  assert.ok(/Your reel is ready: reel-v2\.mp4/.test(text) && /Files panel/.test(text), 'render example');
+  assert.ok(/the bill counter is off/.test(text) && /Want me to set it to that number/.test(text), 'bill counter example');
+  assert.ok(/Never cut a needed caveat, an error, or a failed render reason/.test(text), 'never cut a needed caveat or error');
+  assert.ok(/transcript review, storyboard walkthrough, teardown summary, script and cues/.test(text), 'required long replies stay in full');
+  assert.ok(/### Other rules/.test(text), 'existing rules are not part of the examples');
 });
 
 t('the Studio skill points at the reply style', () => {
@@ -50,6 +55,7 @@ t('studio_reply reminds the agent on every turn', () => {
   assert.ok(/Lead with the result or the answer/.test(desc), 'lead with the result');
   assert.ok(/Do not restate the question, recap, or open with filler/.test(desc), 'do not restate, recap or open with filler');
   assert.ok(/ask one question if you are blocked/.test(desc), 'one question when blocked');
+  assert.ok(/Keep the details they need to act/.test(desc), 'keep the details they need to act');
 });
 
 t('the fallback LLM prompt does not restate or recap', () => {
@@ -60,6 +66,7 @@ t('the fallback LLM prompt does not restate or recap', () => {
   const fn = text.slice(start, text.indexOf('export function parseReply', start));
   assert.ok(/one or two plain sentences to the user, no em dashes/.test(fn), 'still caps reply length');
   assert.ok(/lead with the result, do not restate the question or recap/.test(fn), 'no restate or recap');
+  assert.ok(/never leave out an error or needed warning/.test(fn), 'never leave out an error or warning');
 });
 
 console.log(n + ' tests ok');
