@@ -4,7 +4,7 @@ OpenCV and ffmpeg. Run: python3 tests/test_fast_mask.py (tests/fast-cutout.test.
 
 A 2 s clip: a dark box sliding on grey, then a hard cut at 1 s to a white room with the box somewhere else. The stub
 "BiRefNet" returns the dark pixels. Checks: fast keys every 7th frame, at most one extra pass per gap, every frame's
-mask matches the truth (no ghost of the first shot after the cut), and a named model still runs its old rule."""
+mask matches the truth (no ghost of the first shot after the cut), and best runs the model on every frame."""
 import json
 import os
 import runpy

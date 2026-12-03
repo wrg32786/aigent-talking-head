@@ -9,7 +9,8 @@
 #   fast      DEFAULT. birefnet-lite on a keyframe every 7th frame (MASK_KEY_EVERY or --key-every changes it), with the
 #             frames between filled by the optical-flow warp below, then the usual temporal smoothing. At most one
 #             extra BiRefNet pass per gap, on its worst frame, when a big move (a hand) throws the flow off. On an 8-core CPU
-#             it is roughly 8x quicker per second of video than "best". If the lite weights are missing and downloads
+#             it measured about 6x quicker per second of video than "best" on a gesture-heavy clip (MASK_FAST_EXTRA=0,
+#             keyframes only, about 7x). If the lite weights are missing and downloads
 #             are off, it uses the cached portrait weights on the same keyframes instead.
 #   best      birefnet-portrait on every frame (key-every 1): the finest hair edge, and the slowest. For a final render
 #             when you can wait.
@@ -261,18 +262,25 @@ def small_gray(rgb):
 
 GX, GY = np.meshgrid(np.arange(FW, dtype=np.float32), np.arange(FH, dtype=np.float32))
 
-def warp_from(key, g):
-    """Warp a keyframe's raw matte onto the frame with grey g. Returns (matte, mean error over the person)."""
+def person_area(key):
+    """Where the keyframe's person is, dilated, at the flow size (kept on the key)."""
+    if "p" not in key:
+        p = cv2.resize(key["a"], (FW, FH), interpolation=cv2.INTER_AREA) > 0.3
+        key["p"] = cv2.dilate(p.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))).astype(bool)
+    return key["p"]
+
+def warp_from(key, g, area=None):
+    """Warp a keyframe's raw matte onto the frame with grey g. Returns (matte, mean error over the person). area is
+    where to judge the error (both bracketing keys' people, so an empty key is judged where the other key's person is);
+    by default the key's own person, and the whole frame when nobody is in it."""
     kg, ka = key["g"], key["a"]
     fl = cv2.calcOpticalFlowFarneback(g, kg, None, 0.5, 4, 21, 3, 5, 1.1, 0)  # for each pixel here, where it is in the key
     mx, my = GX + fl[..., 0], GY + fl[..., 1]
     wg = cv2.remap(kg, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     mxF = cv2.resize(mx * (OW / FW), (OW, OH)); myF = cv2.resize(my * (OH / FH), (OW, OH))
     wa = cv2.remap(ka, mxF, myF, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    person = cv2.resize(ka, (FW, FH), interpolation=cv2.INTER_AREA) > 0.3
-    person = cv2.dilate(person.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))).astype(bool)
+    person = person_area(key) if area is None else area
     diff = np.abs(wg.astype(np.int16) - g.astype(np.int16))
-    # a keyframe with no one in it is judged on the whole frame, so someone walking in after it is not trusted to the flow
     err = float(diff[person].mean()) if person.any() else float(diff.mean())
     return wa, err
 
@@ -335,7 +343,9 @@ def bracket(keys, k):
     return [q for q in (lo, hi) if q is not None]
 
 def parts_for(keys, k, g):
-    return [(*warp_from(q, g), abs(k - q["k"])) for q in bracket(keys, k)]
+    qs = bracket(keys, k)
+    area = np.logical_or.reduce([person_area(q) for q in qs])
+    return [(*warp_from(q, g, area), abs(k - q["k"])) for q in qs]
 
 def blend(parts, limit):
     """The warped keyframe mattes, weighted by nearness; a warp over the error limit is left out. If all are over it

@@ -355,7 +355,7 @@ const chromeFile = g => {
     // what rises over the top edge spills. A close take's shoulders run off its own frame, and past the box sides that
     // showed as a hard vertical cut.
     if (g.box) {
-      const c = g.card, e = Math.round((g.handle || 22) / 2) + 2, top = c.y, hgt = (FR ? FR.y0 + FR.h : 1920) - top, rx = c.x + c.w - e;
+      const c = g.card, e = Math.round((g.handle || 22) / 2) + 3, /* rx even: overlay rounds an odd x down in yuv */ top = c.y, hgt = (FR ? FR.y0 + FR.h : 1920) - top, rx = c.x + c.w - e;
       f.push(`[chs${k}]crop=1080:${hgt}:0:${top},split[csl${k}][csr${k}]`, `[csl${k}]crop=${c.x + e}:${hgt}:0:0[cl${k}]`, `[csr${k}]crop=${1080 - rx}:${hgt}:${rx}:0[cr${k}]`,
         `[${vcur}][cl${k}]overlay=0:${top}:format=auto:eof_action=pass:${on}[bl${k}]`, `[bl${k}][cr${k}]overlay=${rx}:${top}:format=auto:eof_action=pass:${on}[br${k}]`);
       vcur = `br${k}`;
