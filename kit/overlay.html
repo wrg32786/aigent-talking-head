@@ -104,7 +104,7 @@ const jobLayer=(()=>{const v=String((CAP.titleLayer!=null?CAP.titleLayer:((windo
  TITLES.forEach((c,i)=>{c.layer=behind.has(i)?'behind':'front'})}
 // captionPosition (top | middle | bottom) moves the caption band for every caption style; captionColor sets the word
 // colour for one-word, classic, pill and the hormozi highlight. Both come from a Reel.md's Style section or cut.json.
-const CPOS=['top','middle','bottom'].includes(CAP.captionPosition)?CAP.captionPosition:null,POSY={top:300,middle:1000,bottom:1320}[CPOS],CCOL=CAP.captionColor||null;
+const CPOS=['top','middle','bottom'].includes(CAP.captionPosition)?CAP.captionPosition:null,POSY=+CAP.captionAt?Math.round(+CAP.captionAt*1920):{top:300,middle:1000,bottom:1320}[CPOS],CCOL=CAP.captionColor||null;
 // captionLayer front | behind | auto: behind draws the captions on the title layer, under the person (the mask cuts
 // out the head and hair where they overlap, the rest stays visible). auto (the default when captions sit at the top,
 // where they meet the head) = behind; otherwise front.
@@ -186,7 +186,13 @@ function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\
 // current spoken word, large and punchy. Word timing comes from the flip's "words" [[start,end,word],...].
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function wordsOf(c){const o=c[4];if(o.words&&o.words.length)return o.words;const ws=c[2].split(/\s+/).filter(Boolean),d=(Math.min(c[1],c[0]+3)-c[0])/Math.max(1,ws.length);return ws.map((w,i)=>[c[0]+i*d,c[0]+(i+1)*d,w])}
-function pill(c,t,yo){const dt=t-c[0],txt=c[2],o=c[4];let fs=fit([txt],S,Math.round(CSZ*.86),900);ctx.save();ctx.font=fnt(S,fs);ctx.letterSpacing='0px';const w=ctx.measureText(txt).width,ph=fs*1.55,pw=w+fs*1.1,s=.86+.14*backOut(cl(dt/.16)),y=yo||o.y||PY;
+// captionPlate light (a reference's captions, kit/scene_look.py): heavy white words with a hard dark edge on a small
+// see-through grey plate; in a split shot they sit at captionSplitAt, on the seam
+const GXSANS='800 SZpx "ATH Gfx Sans", "Helvetica Neue", Arial, sans-serif';
+function plateCap(c,t,yo){const dt=t-c[0],txt=c[2],fs=fit([txt],GXSANS,Math.round(CSZ*.95),940),sp=yo&&+CAP.captionSplitAt&&!CAP.exportFrame?Math.round(+CAP.captionSplitAt*1920):0,y=sp||yo||c[4].y||PY;ctx.save();ctx.font=fnt(GXSANS,fs);ctx.letterSpacing=(-.005*fs).toFixed(1)+'px';
+ const w=ctx.measureText(txt).width,ph=fs*1.2,pw=w+fs*.34,s=.94+.06*backOut(cl(dt/.12));ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(s,s);ctx.fillStyle='rgba(74,74,74,.72)';rrect(ctx,-pw/2,-ph/2,pw,ph,fs*.18);ctx.fill();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=fs*.04;ctx.shadowOffsetX=fs*.035;ctx.shadowOffsetY=fs*.05;ctx.fillStyle=CCOL||'#ffffff';ctx.fillText(txt,0,fs*.04);ctx.restore()}
+function pill(c,t,yo){if(CAP.captionPlate==='light')return plateCap(c,t,yo);const dt=t-c[0],txt=c[2],o=c[4];let fs=fit([txt],S,Math.round(CSZ*.86),900);ctx.save();ctx.font=fnt(S,fs);ctx.letterSpacing='0px';const w=ctx.measureText(txt).width,ph=fs*1.55,pw=w+fs*1.1,s=.86+.14*backOut(cl(dt/.16)),y=yo||o.y||PY;
  ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(s,s);ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle=TH.colors.pill||'rgba(12,12,14,.82)';rrect(ctx,-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.shadowColor='transparent';
  ctx.textAlign='left';ctx.textBaseline='middle';let x=-w/2;const ws=wordsOf(c);ws.forEach(([a,,wd],k)=>{const sp=k<ws.length-1?wd+' ':wd;ctx.fillStyle=t>=a?(CCOL||IV):'rgba(255,255,255,.55)';ctx.fillText(sp,x,fs*.04);x+=ctx.measureText(sp).width});ctx.restore()}
 // the spoken word's pop, as extra scale: about a quarter of a space each side at most (a third at the top of its overshoot), so the words beside it stay apart
@@ -714,7 +720,7 @@ function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>capti
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
 // without one the kit draws a neutral glyph or placeholder window.
 const GX=window.GFX||{},GXA=GX.assets||{},GXF=GX.fonts||{},GIMG={},IMGP=[];
-for(const [fam,u,st] of [['ATH Gfx Serif',GXF.serif,'italic'],['ATH Gfx Label',GXF.label,'normal'],['ATH Gfx Mono',GXF.mono,'normal'],['ATH Gfx Slam',GXF.slam,'normal'],['ATH Gfx Code',GXF.code,'normal']])if(u){const ff=new FontFace(fam,`url("${u}")`,{style:st,...(fam==='ATH Gfx Code'?{weight:'100 800'}:{})});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',fam)))}
+for(const [fam,u,st] of [['ATH Gfx Serif',GXF.serif,'italic'],['ATH Gfx Label',GXF.label,'normal'],['ATH Gfx Mono',GXF.mono,'normal'],['ATH Gfx Slam',GXF.slam,'normal'],['ATH Gfx Code',GXF.code,'normal'],['ATH Gfx Sans',CAP.captionPlate==='light'&&GXF.sans,'normal']])if(u){const ff=new FontFace(fam,`url("${u}")`,{style:st,...(fam==='ATH Gfx Code'?{weight:'100 800'}:fam==='ATH Gfx Sans'?{weight:'100 900'}:{})});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',fam)))}
 const gimg=u=>{if(!u)return null;if(GIMG[u])return GIMG[u];const i=new Image();IMGP.push(new Promise(r=>{i.onload=r;i.onerror=r}));i.src=(window.DATAURLS&&window.DATAURLS[u])||u;GIMG[u]=i;return i};
 for(const c of flips)if(c[3]===5&&c[4].logo)gimg(c[4].logo); // keyword logos load before the first frame
 for(const a of Object.values(GXA)){gimg(a.icon);gimg(a.src);(a.frames||[]).forEach(gimg)}

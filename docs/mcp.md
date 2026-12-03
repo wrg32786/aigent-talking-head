@@ -58,6 +58,12 @@
 | `get_broll_research` | reads | the B-roll shots that want real footage from a free library (`beat`, `line`, `brief`, `query`, `kind`, `seconds`, `avoid`), the libraries usable now, the license rules in two lines and the content type. The built-in cards stay until you place something better |
 | `search_free_library` | searches | one free library (`openverse`, `commons`, `nasa`; `pixabay` or `pexels` with the user's key) for `query` and `kind`; every result has its license and author from the library's own API. Only the search words leave the computer |
 | `use_found_asset` | places | a `search_free_library` result on a `beat` (`provider`, `extId`, `query`, `why`). Studio checks the license with the library again, refuses BY-SA, NC, ND, unknown and people, downloads from the library's own host and writes the credit. Returns `{ placed, license, credit }` or `{ refused, why }` |
+| `web_search` | searches the web | `query`, `kind` (web, images or videos). No key |
+| `fetch_image` | downloads, adds to the Vault | one picture by its `url`; `clean: true` clears a plain background |
+| `capture_page` | visits one page, adds to the Vault | a picture of a public page; `full_page`, or `selector` for one element |
+| `fetch_screenshots` | visits a few pages, adds to the Vault | the real screenshots of a site, app or repo (`name`, `url` or `github`): demo pages, README pictures, home and repo page |
+| `fetch_clip` | downloads, adds to the Vault | free stock footage or a photo for `query`, its license checked with the library |
+| `compare_scene` | measures | moments of a reference next to a motion track or a video: the picture pair and what differs (place, size, text) |
 | `fill_slot` | changes a slot | put a clip on a beat, change its place, offset, length or in point, or clear it. `clear` and `all` together take b-roll off every spot (library clips stay). `generate` only asks: the user sees the estimate and approves on the page |
 | `clear_broll` | changes the timeline | take b-roll off every spot, like **Clear all B-roll**; `undo: true` puts the last clear back. Library clips are never deleted |
 | `pick_broll` | proposes, may place | the rules Studio runs after every draft: about one idea every 6 to 10 s (`gap`, or `all`), numbers as counter cards, quotes as quote cards, else library or stock; `fill: true` places what is free (never a generate). `auto` turns "picks itself after each draft" on or off |

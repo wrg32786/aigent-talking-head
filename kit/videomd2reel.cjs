@@ -18,7 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const SC = require('./scenes.cjs');
 const SPL = require('./shotplan.cjs');
-const { r2, norm, sameWord } = require('./teardown/util.cjs');
+const RM = require('./reelmd.cjs');
+const { r2, norm, sameWord, lev } = require('./teardown/util.cjs');
 const { oneWordStream, captionStyle, placeOf, captionLook, phrasesOnScreen } = require('./teardown/captions.cjs');
 const { ENTRANCE_MAP, pickTitles, textDoubt } = require('./teardown/titles.cjs');
 const PH = require('./teardown/phrases.cjs');
@@ -82,6 +83,9 @@ function titleLookFrom(tl) {
   return { lockup: two ? 'two-line' : 'one-line', key, partner, pairing, glow: g >= 0.3 ? 'strong' : g >= 0.12 ? 'soft' : null, dim: d >= 0.12 ? Math.min(0.6, +d.toFixed(2)) : 0, n: { titles: +lk.titles || 0, twoLine: +lk.two_line || 0 } };
 }
 
+const captionLine = c => ({ ...(c.plate === 'none' ? {} : { style: 'pill', plate: c.plate, words: Math.min(5, c.words) }), at: c.y, splitAt: c.splitY || null, y: c.y, position: RM.bandOf(c.y),
+  why: `measured on the picture: ${c.words} word${c.words === 1 ? '' : 's'} at most, ${Math.round(c.y * 100)}% down${c.splitY ? ` (${Math.round(c.splitY * 100)}% in split shots)` : ''}, ${c.plate === 'none' ? 'no plate' : `on a ${c.plate === 'light' ? 'see-through grey' : 'dark'} plate`}` });
+
 function convert(b, extras = {}, opts = {}) {
   const src0 = b.source || {};
   const src = { ...src0, file: src0.file || src0.filename || (src0.path ? path.basename(src0.path) : undefined) };
@@ -96,18 +100,21 @@ function convert(b, extras = {}, opts = {}) {
   for (const g of graphics) if (g.type === 'app-label' && g.text) { const why = textDoubt({ ...g, conf: g.conf }, []); if (why) { g.lowConfidence = true; g.why = why; } }
   // a title that is a graphic's own word (FIRST on a sticker, the label under an icon) belongs to that graphic
   const inBox = (bb, box) => bb && box && bb[0] + bb[2] / 2 >= box[0] && bb[0] + bb[2] / 2 <= box[0] + box[2] && bb[1] + bb[3] / 2 >= box[1] && bb[1] + bb[3] / 2 <= box[1] + box[3];
+  const isCaption = t => !!seen && (seen.reads || []).some(x => { const a = norm(x), c = norm(t.text); return a && c && lev(a, c) <= 0.25 * Math.max(a.length, c.length); });
   const owned = t => graphics.find(g => t.start < g.end + 0.3 && g.start < t.end + 0.3 && (inBox(t.bbox, g.bbox) || [g.cue, g.text].filter(Boolean).some(x => { const a = norm(x), c = norm(t.text); return a && c && (sameWord(a, c) || (c.length >= 4 && a.includes(c))); })));
-  const cs = captionStyle(b);
+  // running captions measured on the picture (kit/scene_look.py, extras.screen) go over the guess from the text cues: short
+  // phrases that follow the speech are captions, not designed titles
+  const seen = (extras.screen || {}).captions, cs = seen ? { ...captionStyle(b), phrases: null, was: null, ...captionLine(seen) } : captionStyle(b);
   // Phrase titles (1.29.0, report 4 item 16): when the text on screen is designed phrases, or the user's agent read the
   // titles off the sheets (opts.agentTitles, titles.agent.json beside the teardown), the titles are one per phrase with
   // its lines, key word, build, effect and exit, not one per big word; and with no running captions in the reference
   // the draft draws none (Style "running-captions: off").
-  const phOn = cs.phrases || phrasesOnScreen(b);
+  const phOn = seen ? null : cs.phrases || phrasesOnScreen(b);
   const ocrPh = phOn || opts.agentTitles ? PH.phraseTitles(b) : [];
   const phrases = opts.agentTitles ? PH.withAgent(ocrPh, opts.agentTitles, b.shots, opts.agentUnread) : phOn && ocrPh.length >= 2 ? ocrPh : null;
   // no running captions: what looked like one-word captions was the phrases being built, or there are no caption cues at all
   if (phrases && phOn && (cs.was === 'one-word' || !((b.packaging || {}).text_cues || []).some(c => c.kind === 'subtitle' && (c.line_h ?? (c.bbox ? c.bbox[3] : 1)) >= 0.025))) cs.running = false;
-  let titles = phrases ? phrases.slice(0, PH.MAX_TITLES).map(t => ({ ...t, seenAs: t.build ? `built by ${t.build}` : 'a phrase', layer: 'front' })) : picked.filter(t => !owned(t)).slice(0, 7);
+  let titles = phrases ? phrases.slice(0, PH.MAX_TITLES).map(t => ({ ...t, seenAs: t.build ? `built by ${t.build}` : 'a phrase', layer: 'front' })) : picked.filter(t => !owned(t) && !isCaption(t)).slice(0, 7);
   titles.forEach((t, i) => { t.n = i + 1; });
   const dropped = phrases ? [] : [...(picked.dropped || []), ...picked.filter(t => owned(t)).map(t => ({ t: t.start, text: t.text, why: `part of the ${owned(t).type} at ${owned(t).start}s` }))];
   // a sticker or app label that is a piece of a phrase title read apart ("WASTHE", a glow read as a sticker) is that title

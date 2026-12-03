@@ -2,6 +2,7 @@
 // gitignored with the rest of the state) with an index, so a later reel can start from a breakdown that is already done.
 //   <slug>/meta.json      the link, site, author, title, length, shots, when, where the raw teardown is
 //   <slug>/Reel.md, teardown.md, contact.jpg   copies of the measured teardown (kit/teardown.mjs)
+//   <slug>/screen.json   every shot's text lines, boxes, colours and speaker framing, and the caption style (kit/scene_look.py)
 //   <slug>/words.json     the reference's spoken words with times ([[start, end, word]]), when it has speech
 //   <slug>/frames-NN.jpg  labelled frame sheets (2 a second, each tile stamped with its time) the agent reads to see the reel
 //   <slug>/breakdown.md   the agent's full breakdown (shots, cuts, framing, captions, effects, B-roll, sound, pacing, hook)
@@ -67,7 +68,7 @@ export function record({ root, url, site, title, author, out, file, words, words
   const slug = okSlug(given) ? given : slugOf(url, title || file);
   const d = join(bankDir(), slug); mkdirSync(d, { recursive: true });
   const src = resolve(root, out || '.');
-  for (const f of ['Reel.md', 'teardown.md', 'contact.jpg']) { try { if (out && existsSync(join(src, f))) copyFileSync(join(src, f), join(d, f)); } catch {} }
+  for (const f of ['Reel.md', 'teardown.md', 'contact.jpg', 'screen.json']) { try { if (out && existsSync(join(src, f))) copyFileSync(join(src, f), join(d, f)); } catch {} }
   if (Array.isArray(words) && words.length) atomic(join(d, 'words.json'), JSON.stringify(words));
   const video = file ? resolve(root, file) : null;
   const frames = Array.isArray(madeFrames) ? madeFrames : video && existsSync(video) ? frameSheets(video, d) : [];
@@ -131,6 +132,25 @@ export function get(slug) {
     frames: (meta.frames || []).map(f => join(d, f)), contact: existsSync(join(d, 'contact.jpg')) ? join(d, 'contact.jpg') : null,
     reads: (readJson(join(d, 'reads.json'), []) || []).map((r, i) => ({ n: i + 1, from: r.from, words: (r.words || []).length, text: (r.words || []).map(w => w[2]).join(' ') })),
     breakdown: txt('breakdown.md'), script: txt('script.txt'), cues: txt('cues.md'), teardownReport: txt('teardown.md') };
+}
+
+// screen.json (kit/scene_look.py) in as few words as it takes: what each shot shows and where
+export function onScreen(screen) {
+  if (!screen) return {};
+  return { captions: screen.captions || null, onScreen: (screen.shots || []).map(s => ({ shot: s.n, start: s.start, end: s.end, at: s.at, text: (s.lines || []).map(l => [l.text, ...l.box]), boxes: (s.boxes || []).slice(0, 4), colours: s.colours, ...(s.speaker ? { speaker: s.speaker } : {}) })) };
+}
+
+// the product and brand names said in it (capitalised words inside a sentence, side by side ones joined): each one's
+// real logo is worth fetching. A starting point: names only on screen are for the agent to spot.
+export function logosToFetch(words) {
+  const out = []; let run = [], start = true;
+  const end = () => { const n = run.join(' '); if (n && !out.some(x => x.toLowerCase() === n.toLowerCase())) out.push(n); run = []; };
+  for (const [, , w] of words || []) {
+    const t = String(w).trim(), c = t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').replace(/['’]s$/, '');
+    if (/^\p{Lu}/u.test(c) && (!start || run.length || /\p{Lu}/u.test(c.slice(1))) && !/^(I|I['’]\w+|AI|OK|TV|US|USA|UK|CEO|(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)$/.test(c)) run.push(c); else end();
+    start = /[.!?]["')]?$/.test(t); if (/[.,!?;:]["')]?$/.test(t)) end();
+  }
+  end(); return out.slice(0, 20);
 }
 
 // the reference's words as plain sentences, one per line, with the time each starts (a starting point for the script)

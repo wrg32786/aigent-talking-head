@@ -27,7 +27,12 @@ GRAPHICS.scene = 39;
 const CAPTION_POSITIONS = ['top', 'middle', 'bottom'];
 const SRC = require('./sources.cjs');
 // the one-word caption's look: Reel.md key -> captions.js key and its values
-const CAPTION_LOOK = { 'caption-outline': ['captionOutline', ['none', 'thin', 'thick']], 'caption-shadow': ['captionShadow', ['none', 'soft']], 'caption-case': ['captionCase', ['upper', 'lower', 'as-said']], 'caption-size': ['captionSize', ['small', 'medium', 'large']], 'caption-layer': ['captionLayer', ['front', 'behind', 'auto']], 'panel-layer': ['panelLayer', ['front', 'behind', 'auto']], 'caption-entrance': ['captionEntrance', ['pop', 'unfurl', 'cascade', 'orbit', 'warp', 'crystallize', 'compute', 'levitate', 'undulate', 'typewriter']] };
+// caption-at, caption-split-at: the captions' middle line, as a share of the frame's height (split-at: in split-screen shots)
+const AT = Object.assign(Array.from({ length: 81 }, (_, i) => (0.1 + i / 100).toFixed(2)), { join: () => '0.10 to 0.90, two decimals' });
+// the band a measured height falls in. A caption-position that names another band was changed by hand: it wins over caption-at
+const bandOf = y => { const v = +(+y).toFixed(2); return v < 0.36 ? 'top' : v > 0.6 ? 'bottom' : 'middle'; };
+const moved = (pos, at) => !!pos && at != null && bandOf(at) !== pos;
+const CAPTION_LOOK = { 'caption-outline': ['captionOutline', ['none', 'thin', 'thick']], 'caption-shadow': ['captionShadow', ['none', 'soft']], 'caption-case': ['captionCase', ['upper', 'lower', 'as-said']], 'caption-size': ['captionSize', ['small', 'medium', 'large']], 'caption-plate': ['captionPlate', ['dark', 'light']], 'caption-words': ['captionWords', ['1', '2', '3', '4', '5']], 'caption-at': ['captionAt', AT], 'caption-split-at': ['captionSplitAt', AT], 'caption-layer': ['captionLayer', ['front', 'behind', 'auto']], 'panel-layer': ['panelLayer', ['front', 'behind', 'auto']], 'caption-entrance': ['captionEntrance', ['pop', 'unfurl', 'cascade', 'orbit', 'warp', 'crystallize', 'compute', 'levitate', 'undulate', 'typewriter']] };
 // The look of the titles (Reel.md Style; a teardown reads them from the reference, kit/titlelook.py):
 //   title-lockup two-line | one-line      two-line draws the rest of the phrase small with the key word, in every caption style
 //   title-key-case, title-partner-case    upper | lower | as-said
@@ -263,6 +268,7 @@ function toPreset(r) {
   if (!none(s['caption-position'])) out.captionPosition = String(s['caption-position']).toLowerCase();
   if (!none(s['caption-color'])) out.captionColor = String(s['caption-color']).toLowerCase();
   for (const [k, [key, vals]] of Object.entries(CAPTION_LOOK)) if (s[k] && vals.includes(String(s[k]).toLowerCase())) out[key] = String(s[k]).toLowerCase(); // none is a value here
+  if (moved(out.captionPosition, out.captionAt)) { delete out.captionAt; delete out.captionSplitAt; }
   { const tl = titleLookOf(s); if (Object.keys(tl).length) out.titleLook = tl; else delete out.titleLook; }
   if (onOff(s.titles) !== undefined) out.titles = onOff(s.titles);
   if (onOff(s['running-captions']) === false) out.runningCaptions = false; else delete out.runningCaptions;   // the reference has phrase titles and no running captions: the draft draws none
@@ -438,7 +444,7 @@ function exportJob(cut, caps, opts = {}) {
   if (cut.bedVol != null) L.push(`- bed-volume: ${cut.bedVol}`);
   L.push(`- beat-sync: ${cut.beatSync === false ? 'off' : cut.bed ? 'on' : 'off'}`, '');
   L.push('## Style', `- look: ${opts.look || pre.look || 'kinetic'}`, `- captions: ${(caps && caps.captionStyle) || pre.captionStyle || 'kinetic'}`, `- titles: ${flips.length ? 'on' : 'off'}`, ...(caps && caps.runningCaptions === false ? ['- running-captions: off'] : []),
-    ...(caps && caps.captionPosition ? [`- caption-position: ${caps.captionPosition}`] : []), ...(caps && caps.captionColor ? [`- caption-color: ${caps.captionColor}`] : []),
+    ...(caps && caps.captionPosition && !moved(caps.captionPosition, caps.captionAt) ? [`- caption-position: ${caps.captionPosition}`] : []), ...(caps && caps.captionColor ? [`- caption-color: ${caps.captionColor}`] : []),
     ...Object.entries(CAPTION_LOOK).filter(([, [key]]) => caps && caps[key]).map(([k, [key]]) => `- ${k}: ${caps[key]}`),
     ...titleLookLines(caps),
     `- title-layer: ${(caps && caps.titleLayer) || cut.titleLayer || 'front'}`, `- finish: ${fin}`, `- transition: ${jobTrans}`, `- punch: ${cut.punch === false ? 'off' : 'on'}`, `- effects: ${(pre.effectsFavourites || []).join(', ') || 'none'}`, '');
@@ -546,7 +552,7 @@ function titleLookLines(caps) {
   return L;
 }
 
-module.exports = { titleLookOf, titleLookLines, TITLE_KEYS, parse, load, validate, compile, toPreset, shotSettings, titleFlips, graphicFlips, cardFlips, PLACES, CARDS_BLOCK, GRAPHICS, CAPTION_POSITIONS, CAPTION_LOOK, exportJob, toPackage, summary, parseYaml, dumpYaml, parseLine, ENTRANCES, LAYERS, GLYPHS };
+module.exports = { titleLookOf, titleLookLines, TITLE_KEYS, parse, load, validate, compile, toPreset, shotSettings, titleFlips, graphicFlips, cardFlips, PLACES, CARDS_BLOCK, GRAPHICS, CAPTION_POSITIONS, CAPTION_LOOK, bandOf, moved, exportJob, toPackage, summary, parseYaml, dumpYaml, parseLine, ENTRANCES, LAYERS, GLYPHS };
 
 if (require.main === module) {
   const argv = process.argv.slice(2), cmd = argv[0];

@@ -335,8 +335,9 @@ const chromeFile = g => {
   };
   if (g && place === 'top') {
     const seam = g.seam, y = seam - g.dy, sh = `color=c=black:s=1080x${SPL.SHADOW_H}:r=24:d=${(d + 0.1).toFixed(3)},format=rgba,${SPL.shadowGeq()},setpts=PTS+${a0}/TB[shd${k}]`;
-    f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, `[vs${k}b]crop=1080:${g.panel.h}:0:${y}[spk${k}]`, `[vs${k}a][spk${k}]overlay=0:${seam}:${on}[vt${k}]`, `[vt${k}][ins${k}]overlay=0:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, sh, `[vp${k}][shd${k}]overlay=0:${seam}:format=auto:eof_action=pass:${on}[vq${k}]`);
-    vcur = band(`vq${k}`, false);
+    const wide = g.s !== 1 ? SPL.speakerFilters(g, `vs${k}b`, `spw${k}`, win).concat(`[spw${k}]setpts=PTS-STARTPTS+${a0}/TB[spk${k}]`) : [`[vs${k}b]crop=1080:${g.panel.h}:0:${y}[spk${k}]`];
+    f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, ...wide, `[vs${k}a][spk${k}]overlay=0:${seam}:eof_action=pass:${on}[vt${k}]`, `[vt${k}][ins${k}]overlay=0:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, sh, `[vp${k}][shd${k}]overlay=0:${seam}:format=auto:eof_action=pass:${on}[vq${k}]`);
+    vcur = band(`vq${k}`, g.s !== 1);
   } else if (g && place === 'frame') {
     const ch = inp('-loop', '1', '-framerate', '24', '-t', (d + 0.1).toFixed(3), '-i', chromeFile(g));
     f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, `[vs${k}b]${win},scale=${g.sw}:${g.sh}[spk${k}]`, `[vs${k}a][spk${k}]overlay=${g.dx}:${g.dy}:eof_action=pass:${on}[vt${k}]`,

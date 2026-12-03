@@ -14,12 +14,13 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { basename, dirname, join } from 'path';
 import GW from './goalwords.cjs';
+import PG from './phrase-group.cjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
 const STYLE = String(opt('style', 'kinetic')), PILLISH = STYLE !== 'classic';
 if (!['kinetic', 'oneword', 'classic', 'pill', 'hormozi', 'karaoke', 'one-word'].includes(STYLE)) { console.error('--style must be kinetic, oneword, classic, pill, hormozi, karaoke or one-word'); process.exit(1); }
-const OUT = opt('out', 'captions.draft.js'), MAXW = +opt('words', STYLE === 'pill' ? 5 : 4), MINW = STYLE === 'kinetic' ? 2 : PILLISH ? 3 : 1, MAXC = +opt('chars', 22), SHIFT = +opt('shift', 0), GAP = +opt('gap', 0.35);
+const OUT = opt('out', 'captions.draft.js'), MAXW = +opt('words', STYLE === 'pill' ? 5 : 4), MINW = opt('words', null) ? 1 : STYLE === 'kinetic' ? 2 : PILLISH ? 3 : 1, MAXC = +opt('chars', 22), SHIFT = +opt('shift', 0), GAP = +opt('gap', 0.35);
 if (existsSync(OUT) && OUT !== 'captions.draft.js' && !opt('force', false)) { console.error(`${OUT} exists; pass --force to overwrite`); process.exit(1); }
 if (!existsSync('cut.json')) { console.error('No cut.json here. Run from your build/ folder.'); process.exit(1); }
 const C = JSON.parse(readFileSync('cut.json', 'utf8'));
@@ -76,9 +77,14 @@ const total = +(t + (C.tail ?? 0.3)).toFixed(2);
 // group into short phrases: break on sentence/clause punctuation, a pause, a seam, or the word/char limit
 const phrases = []; let cur = [];
 const flush = () => { if (cur.length) phrases.push(cur); cur = []; };
+// --reads <json>: the reference's own captions in order; where you say the same words they break where its captions do
+const READS = typeof opt('reads', null) === 'string' ? JSON.parse(readFileSync(opt('reads'), 'utf8')) : [], cutAt = new Set(), keep = new Set();
+for (const p of READS.length ? PG.follow(words.map(w => w.w), READS) : []) if (p.n) { cutAt.add(p.i).add(p.i + p.n); for (let k = 1; k < p.n; k++) keep.add(p.i + k); }
 words.forEach((w, i) => {
   const prev = cur[cur.length - 1];
-  if (prev && (w.seg !== prev.seg || w.s - prev.e > GAP || cur.length >= MAXW || (cur.map(x => x.w).join(' ') + ' ' + w.w).length > MAXC)) flush();
+  if (cutAt.has(i)) flush();
+  else if (keep.has(i) && prev && w.seg === prev.seg) { cur.push(w); return; }
+  if (prev && cur.length && (w.seg !== prev.seg || w.s - prev.e > GAP || cur.length >= MAXW || (cur.map(x => x.w).join(' ') + ' ' + w.w).length > MAXC)) flush();
   cur.push(w);
   if (/[.?!,;:]$/.test(w.w)) flush();
 });

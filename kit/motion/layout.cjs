@@ -5,16 +5,24 @@
 // it fills the safe area's width or height, whichever comes first (capped by maxScale/minScale).
 //   box   { x0, y0, x1, y1 }  the settled content, in panel pixels
 //   L     { fit: 'fill' | 'center' | 'none', safeTop, safeBottom, headerH, fillW, minScale, maxScale, scale, dx, dy, center }
+//   box: [x, y, w, h] puts the content on exactly that place: shares of the whole 9:16 frame, as a teardown measures them
+//   (kit/scene_look.py), also in a half-height panel. main: a selector, when only that element is what was measured.
 //   returns { s, dx, dy, ox, oy }  apply as transform-origin ox oy; transform translate(dx, dy) scale(s)
 (function (root) {
-  var DEFAULTS = { fit: 'fill', safeTop: 0.15, safeBottom: 0.905, headerH: 0.035, fillW: 0.94, minScale: 0.7, maxScale: 1.5, scale: 1, dx: 0, dy: 0, center: null, at: null };
+  var DEFAULTS = { fit: 'fill', safeTop: 0.15, safeBottom: 0.905, headerH: 0.035, fillW: 0.94, minScale: 0.7, maxScale: 1.5, scale: 1, dx: 0, dy: 0, center: null, at: null, box: null, main: null };
   function num(v, d) { v = +v; return isFinite(v) && v === v ? v : d; }
   function solve(box, L, W, H, header) {
     L = Object.assign({}, DEFAULTS, L || {}); // at: null falls back in the page runtime
     var id = { s: 1, dx: 0, dy: 0, ox: W / 2, oy: H / 2 };
-    if (!box || L.fit === 'none' || L.fit === false) return id;
+    if (!box || (!L.box && (L.fit === 'none' || L.fit === false))) return id;
     var w = box.x1 - box.x0, h = box.y1 - box.y0;
     if (!(w > 1 && h > 1)) return id;
+    if (L.box) {
+      var F = W * 16 / 9, b = L.box, mx = (box.x0 + box.x1) / 2, my = (box.y0 + box.y1) / 2;
+      // width leads (a card's height changes while its text comes in); a box much flatter than the content limits it
+      var k = Math.min(b[2] * W / w, 1.12 * b[3] * F / h) * num(L.scale, 1);
+      return { s: +k.toFixed(4), dx: +((b[0] + b[2] / 2) * W - mx).toFixed(2), dy: +((b[1] + b[3] / 2) * F - my).toFixed(2), ox: +mx.toFixed(2), oy: +my.toFixed(2) };
+    }
     var top = (num(L.safeTop, DEFAULTS.safeTop) + (header ? num(L.headerH, DEFAULTS.headerH) : 0)) * H, bottom = num(L.safeBottom, DEFAULTS.safeBottom) * H;
     var safeH = Math.max(1, bottom - top), cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
     var s = 1;
@@ -40,6 +48,8 @@
     Object.keys(L).forEach(function (k) {
       if (!(k in DEFAULTS)) errs.push('layout.' + k + ' is not a layout option (' + Object.keys(DEFAULTS).join(', ') + ')');
       else if (k === 'at') { if (L[k] != null && !(Array.isArray(L[k]) && L[k].every(function (v) { return +v >= 0 && +v <= 1; }))) errs.push('layout.at is a list of fractions of the scene (0 to 1) to measure at'); }
+      else if (k === 'box') { if (L[k] != null && !(Array.isArray(L[k]) && L[k].length === 4 && L[k].every(function (v) { return isFinite(+v); }) && L[k][2] > 0 && L[k][3] > 0)) errs.push('layout.box is [x, y, width, height], shares of the frame'); }
+      else if (k === 'main') { if (L[k] != null && typeof L[k] !== 'string') errs.push('layout.main is a selector'); }
       else if (k === 'fit') { if (ok.fit.indexOf(L[k]) < 0 && L[k] !== false) errs.push('layout.fit is fill, center or none'); }
       else if (L[k] != null && !isFinite(+L[k])) errs.push('layout.' + k + ' is a number');
     });

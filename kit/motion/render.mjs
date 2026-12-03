@@ -133,14 +133,20 @@ export async function boxes(trackOrName, { words } = {}) {
   try { return { w: res.w, h: res.h, scenes: await page.evaluate(() => window.__FIT) }; } finally { await cleanup(); }
 }
 
+// full-size pngs at moments: dir/s000.png, s001.png, ... (compare_scene measures them)
+export async function frames(trackOrName, times, out, { words } = {}) {
+  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const res = E.resolve(track, words), dir = E.trackDir(track.name); mkdirSync(out, { recursive: true });
+  const { page, errs, cleanup } = await openPage(res, { assetsDir: join(dir, 'assets'), framesDir: join(dir, 'frames') });
+  const files = times.map((_, i) => join(out, `s${String(i).padStart(3, '0')}.png`));
+  try { for (let i = 0; i < times.length; i++) { await page.evaluate(t => window.seek(t), +times[i]); await page.screenshot({ path: files[i] }); } } finally { await cleanup(); }
+  return { files, res, errs };
+}
 // stills at moments, tiled into one sheet with each moment stamped (for the agent to look at: Read the jpg)
 export async function stills(trackOrName, times, { words, out, cols = 4, width = 480 } = {}) {
   const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
-  const res = E.resolve(track, words), dir = E.trackDir(track.name); mkdirSync(dir, { recursive: true });
-  out = out || join(dir, 'preview.jpg');
-  const tmp = join(dir, `.stills-${process.pid}`); mkdirSync(tmp, { recursive: true });
-  const { page, errs, cleanup } = await openPage(res, { assetsDir: join(dir, 'assets'), framesDir: join(dir, 'frames') });
-  try { for (let i = 0; i < times.length; i++) { await page.evaluate(t => window.seek(t), +times[i]); await page.screenshot({ path: join(tmp, `s${String(i).padStart(3, '0')}.png`) }); } } finally { await cleanup(); }
+  const dir = E.trackDir(track.name); out = out || join(dir, 'preview.jpg');
+  const tmp = join(dir, `.stills-${process.pid}`), { res, errs } = await frames(track, times, tmp, { words });
   const font = join(KIT, 'fonts', 'JetBrainsMono-VF.ttf');
   const rows = Math.ceil(times.length / cols), h = Math.round(width * res.h / res.w);
   const inputs = times.flatMap((_, i) => ['-i', join(tmp, `s${String(i).padStart(3, '0')}.png`)]);

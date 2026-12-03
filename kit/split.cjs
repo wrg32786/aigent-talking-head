@@ -8,6 +8,9 @@
 // Your face is found per moment by kit/facezone.py (build/facezone.json); "faceY" (0..1) is the fallback.
 // A 4:5 or 1:1 version of the reel (kit/export-frame.cjs) passes its frame, { y0, h } on the 1080x1920 canvas: the
 // split then halves that frame and the framed cards are fitted into it.
+// With "speaker" ({ h, eye, cx }: face height, eye line and centre as shares of the frame; a recreation takes them from the
+// reference's split shots, kit/ref-screen.cjs) your picture is scaled until your face has that size and place. It always fills
+// the panel from top to bottom; past its sides the room is drawn on, soft (kit/assemble.cjs).
 // Insert keys: "overlap" (px the head reaches into the split panel, default 72), "frameColor" (border and glow,
 // default #3d8bff), "frameBg" ([top, bottom] backdrop colours, default cream to lavender), "fit" on a "top" insert:
 // "cover" (the clip fills the panel, its sides cropped) or "whole" (the whole clip sharp, flush on the seam, over a
@@ -37,6 +40,9 @@ function frameFromBands(bands, H = 1920, W = 1080) {
     scale: 0.9, breakout: br, border: 4, capY,
   };
 }
+const MIN_SCALE = 0.5; // half size still fills half the frame
+// one face-zone row (eyebrows to chin with a margin, kit/facezone.py) to YuNet's face height and eye line, the ruler of "speaker"
+const ZONE_H = 1.165, ZONE_EYE = 0.294;
 const median = a => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 
 // the face over an insert's span: median crown (top of the head) and face centre x, from facezone.json
@@ -45,7 +51,7 @@ function faceOver(fz, at, dur) {
   const i0 = Math.max(0, Math.floor(at * fz.fps)), i1 = Math.min(fz.zones.length - 1, Math.ceil((at + dur) * fz.fps));
   const zs = fz.zones.slice(i0, i1 + 1).filter(Boolean);
   if (!zs.length) return null;
-  return { crown: median(zs.map(z => +z[4])), cx: median(zs.map(z => (+z[0] + +z[2]) / 2)), top: median(zs.map(z => +z[1])), bottom: median(zs.map(z => +z[3])) };
+  return { crown: median(zs.map(z => +z[4])), cx: median(zs.map(z => (+z[0] + +z[2]) / 2)), top: median(zs.map(z => +z[1])), bottom: median(zs.map(z => +z[3])), h: median(zs.map(z => (z[3] - z[1]) / ZONE_H)), eye: median(zs.map(z => +z[1] + ZONE_EYE * (z[3] - z[1]))) };
 }
 
 // geometry for one insert: where the b-roll goes, how your picture is scaled (s) and moved (dx, dy), the head band
@@ -62,6 +68,14 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
     const over = mask ? clamp(ins.overlap != null ? +ins.overlap : 72, 0, 200) : -110, half = even(fh / 2), seam = fy + half;
     // the old split (face centred in the bottom half) when there is no face track and no faceY
     const dy = Math.round(clamp(face || ins.faceY != null ? seam - over - crown : half - ((ins.faceY != null ? +ins.faceY : 0.4) * fh - fh / 4), 0, half));
+    const want = ins.speaker && +ins.speaker.h > 0 ? ins.speaker : null;
+    if (want && face && face.h > 0) {
+      const s0 = clamp(+want.h * fh / face.h, MIN_SCALE, 1.25), s = Math.abs(s0 - 1) > 0.1 ? s0 : 1, /* a face within a tenth of the size: no soft sides for that */ sw = even(W * s), sh = even(H * s);
+      // your picture has to reach from the seam to the bottom; from side to side it may stop short
+      const y = Math.round(clamp(fy + want.eye * fh - face.eye * s, (fy + fh) * (1 - s), seam - fy * s));
+      const cx = (+want.cx ? clamp(+want.cx, 0.3, 0.7) : 0.5) * W, x = Math.round(clamp(cx - face.cx * s, Math.min(0, W - sw), Math.max(0, W - sw)) / 2) * 2;
+      return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s, sw, sh, dx: x, dy: y, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
+    }
     return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
   }
   const fit = r => (frame ? { ...r, y: Math.round(fy + r.y * k), h: even(r.h * k) } : r);
@@ -100,6 +114,31 @@ function mapZone(z, g) {
   return [m(z[0], g.dx), m(z[1], g.dy), m(z[2], g.dx), m(z[3], g.dy), m(z[4], g.dy)];
 }
 
+// a full-screen insert covers you, so there is no face to keep captions off while it is up (less its fade or slide)
+function coverZones(zones, fps, inserts) {
+  const out = zones.slice();
+  for (const s of inserts || []) {
+    if (s.skip || (s.place && s.place !== 'full') || !(+s.dur > 0)) continue;
+    const soft = k => (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
+    for (let i = Math.ceil((+s.at + soft('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - soft('out')) * fps); i++) out[i] = null;
+  }
+  return out;
+}
+
+// your scaled picture [src] as the split's lower panel [out], 1080 x g.panel.h from the seam on. Where it stops short of a
+// side, its own outer edge is stretched out and blurred behind it, and the picture fades into that over a few pixels.
+function speakerFilters(g, src, out, win) {
+  const h = g.panel.h, y = g.seam - g.dy, L = Math.max(0, g.dx), R = Math.max(0, W - g.dx - g.sw), head = `[${src}]${win},scale=${g.sw}:${g.sh}`;
+  if (!L && !R) return [`${head},crop=${W}:${h}:${-g.dx}:${y}[${out}]`];
+  const inset = even(g.sw * 0.015), w = g.sw - 2 * inset, strip = even(g.sw * 0.07), fade = 60, p = `${out}x`;
+  return [`${head},crop=${w}:${h}:${inset}:${y},split=3[${p}l][${p}r][${p}m]`, `[${p}m]split[${p}m1][${p}m2]`,
+    `[${p}l]crop=${strip}:${h}:0:0,hflip,scale=${L + inset}:${h}[${p}l2]`, `[${p}r]crop=${strip}:${h}:${w - strip}:0,hflip,scale=${R + inset}:${h}[${p}r2]`,
+    `[${p}l2][${p}m1][${p}r2]hstack=3,gblur=sigma=26[${p}b]`,
+    // the fade is one still mask: geq on every frame would be slow
+    `color=c=black:s=${w}x${h}:r=24:d=0.04,format=gray,geq=lum='255*clip(min(${L ? 'X' : fade}\,${R ? 'W-1-X' : fade})/${fade}\,0\,1)',loop=-1:1:0,setpts=N/24/TB[${p}k]`,
+    `[${p}m2]setpts=PTS-STARTPTS[${p}m3]`, `[${p}m3][${p}k]alphamerge=shortest=1[${p}f]`, `[${p}b]setpts=PTS-STARTPTS[${p}b2]`, `[${p}b2][${p}f]overlay=${L + inset}:0:format=auto:shortest=1[${out}]`];
+}
+
 // the static chrome for the framed layout as an ffmpeg geq: the backdrop everywhere outside the two cards, a thin
 // border and a soft glow around each; the cards are holes (alpha 0) that the b-roll and your picture show through
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -123,4 +162,4 @@ function lightBg(ins) {
 // a soft shadow under the split panel's lower edge (1080x36 RGBA), drawn under your head
 const shadowGeq = () => `geq=r=0:g=0:b=0:a='110*pow(1-Y/H,2)'`;
 
-module.exports = { PLACES, SPLIT, FRAME, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, chromeGeq, shadowGeq, lightBg };
+module.exports = { speakerFilters, PLACES, SPLIT, FRAME, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };
