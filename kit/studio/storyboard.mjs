@@ -90,9 +90,7 @@ export function storyboard(root, s, catalog) {
   let capFlips = []; try { capFlips = arr((R.readCaptions(join(build, 'captions.js')) || {}).flips); } catch {}
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
-  let wi = 0;
   const cards = lines.map((L, i) => {
-    const w0 = wi; wi += L.words.length;
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
     const src = srcAt(cut.segs, build, (L.start + L.end) / 2);
     const br = inserts.filter(x => overlaps(+x.at, +x.at + (+x.dur || 0), a, b)).map(x => ({ at: r2(x.at), seconds: r2(x.dur), place: x.place || 'full', name: basename(x.file), thumb: thumb(root, s.job, `br${i + 1}`, resolve(build, x.file), (+x.in || 0) + 0.5) }));

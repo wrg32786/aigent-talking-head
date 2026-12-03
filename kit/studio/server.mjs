@@ -55,13 +55,12 @@ import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as BRLIB from './broll.mjs';
-import { createRequire as _cr } from 'module';
-const PINS = _cr(import.meta.url)('../card-pins.cjs');
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
 import * as TB from './td-bank.mjs';
 
 const require = createRequire(import.meta.url);
+const PINS = require('../card-pins.cjs');
 const SNAP = require('../snapshots.cjs');
 const K = require('../packs.cjs');
 const MC = require('../memcheck.cjs');
