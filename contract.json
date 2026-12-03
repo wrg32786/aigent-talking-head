@@ -423,7 +423,8 @@
         { "name": "stills", "type": "string", "default": null, "description": "a contact sheet at these seconds, comma separated" },
         { "name": "dump", "type": "path", "default": null, "description": "write frames to this folder" },
         { "name": "compare", "type": "path", "default": null, "description": "the reference video: a side by side with the panel" },
-        { "name": "panel", "type": "path", "default": null, "description": "with --compare: the panel video (default the track's panel.mp4)" }
+        { "name": "panel", "type": "path", "default": null, "description": "with --compare: the panel video (default the track's panel.mp4)" },
+        { "name": "overrides", "type": "path", "default": null, "description": "a JSON file of the person's own scene tweaks ({ \"<scene id>\": { \"<param>\": value } }), used on top of the saved track without changing it" }
       ],
       "env": ["STUDIO_DIR", "MOTION_DIR", "CHROME_PATH"],
       "outputs": ["the video or sheet, and a JSON line with the file, frames and inserts"],
