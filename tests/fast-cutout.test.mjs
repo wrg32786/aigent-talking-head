@@ -47,10 +47,17 @@ t('head over box: square box, full-frame person band, head above the box edge, i
   const g = SPL.layout({ place: 'frame', frameStyle: 'box' }, { crown: 300, cx: 540 });
   assert.ok(g.box); assert.strictEqual(g.card.r, 0, 'a square box');
   assert.deepStrictEqual(g.card, { ...SPL.BOX.card });
-  assert.deepStrictEqual(g.band, { y0: 0, y1: 1920 }, 'the person is drawn over the whole frame, so hands spill too');
+  assert.deepStrictEqual(g.band, { y0: g.panel.y + g.panel.h, y1: 1920 }, 'the person is drawn from under the b-roll card down, so hands spill too');
+  assert.ok(g.dx < g.card.x && g.dx + g.sw > g.card.x + g.card.w, 'your picture is wider than the box, so a hand can spill past its sides');
   assert.ok(g.dy + 300 * g.s < g.card.y, 'the head rises above the box');
   assert.ok(g.dx <= g.card.x && g.dx + g.sw >= g.card.x + g.card.w && g.dy <= g.card.y && g.dy + g.sh >= 1920, 'your picture fills the box');
   assert.ok(SPL.BOX.capY > g.panel.y + g.panel.h && SPL.BOX.capY < g.dy + 300 * g.s, 'captions sit between the card and the head');
+  for (const frame of [{ y0: 285, h: 1350 }, { y0: 420, h: 1080 }]) {
+    const f = SPL.layout({ place: 'frame', frameStyle: 'box' }, { crown: frame.y0 + 200, cx: 540 }, { frame });
+    const head = f.dy + (frame.y0 + 200) * f.s;
+    assert.ok(f.capY < head - 40, `${frame.h}: captions at ${f.capY} stay above the head at ${head}`);
+    assert.ok(head < f.card.y && f.card.y + f.card.h <= frame.y0 + frame.h, `${frame.h}: the head breaks out, the box stays in the frame`);
+  }
   const off = SPL.layout({ place: 'frame', frameStyle: 'box' }, { crown: 300, cx: 540 }, { mask: false });
   assert.strictEqual(off.band, null); assert.ok(off.dy + 300 * off.s > off.card.y, 'no mask: the head stays inside the box');
   const plain = SPL.layout({ place: 'frame' }, { crown: 300, cx: 540 });
@@ -66,7 +73,8 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
     const ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'pipe' }), enc = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'];
     ff(['-f', 'lavfi', '-i', 'color=c=0xc04040:s=1080x1920:r=24:d=3', '-f', 'lavfi', '-i', 'sine=f=300:d=3', '-shortest', ...enc, join(b, 'base.mp4')]);
     // the person: a column from 400 to 680, from row 200 down
-    ff(['-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=24:d=3,drawbox=x=400:y=200:w=280:h=1720:c=white:t=fill,format=gray', '-c:v', 'ffv1', join(b, 'mask.mkv')]);
+    // and a hand at the far left of the picture, rows 1000 to 1150
+    ff(['-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=24:d=3,drawbox=x=400:y=200:w=280:h=1720:c=white:t=fill,drawbox=x=0:y=1000:w=60:h=150:c=white:t=fill,format=gray', '-c:v', 'ffv1', join(b, 'mask.mkv')]);
     ff(['-f', 'lavfi', '-i', 'color=c=0x30a050:s=1280x1000:r=24:d=3', ...enc, join(b, 'card.mp4')]);
     writeFileSync(join(b, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array(24).fill([380, 420, 700, 800, 200]) }));
     writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'base.mp4', in: 0, out: 3 }], tail: 0, mask: 'mask.mkv',
@@ -83,6 +91,9 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
     assert.ok(near(px(mid, c.y - 1), person), 'and covers the outline: ' + px(mid, c.y - 1));
     assert.ok(near(px(c.x + 200, c.y - 1), blue, 60), 'the outline: ' + px(c.x + 200, c.y - 1));
     const h = px(c.x - 1, c.y + Math.round(c.h / 2) - 1); assert.ok(h.every(v => v > 200), 'a white handle on the side: ' + h);
+    const hy = Math.round(g.dy + 1075 * g.s), hx = Math.round((g.dx + c.x) / 2) - 1;
+    assert.ok(near(px(hx, hy), person), 'the hand spills past the side of the box: ' + px(hx, hy));
+    const side = px(hx, c.y + 60); assert.ok(side.every(v => v > 200), 'beside the box, away from the hand, is the backdrop: ' + side);
     const bg = px(c.x + 60, c.y - 60); assert.ok(bg.every(v => v > 200), 'outside the box, beside the head, is the backdrop: ' + bg);
     const card = px(540, g.panel.y + 300); assert.ok(card[1] > card[0] + 40 && card[1] > card[2] + 40, 'the b-roll card up top: ' + card);
   } finally { rmSync(b, { recursive: true, force: true }); }
@@ -102,4 +113,11 @@ if (hasFf && lite && !process.env.CI) t('a fast mask runs BiRefNet on the keyfra
     assert.ok(m.birefnet_frames < m.masked_frames / 2, `BiRefNet ran on ${m.birefnet_frames} of ${m.masked_frames} frames`);
   } finally { rmSync(b, { recursive: true, force: true }); }
 }); else console.log('skip a real fast mask (needs ffmpeg, effects/.venv and the birefnet-lite weights; off in CI)');
+// the keyframe logic itself (kit/mask.py flush) with BiRefNet stubbed: a hard cut, the one-pass cap, no ghost
+// (tests/test_fast_mask.py; needs a Python with numpy and OpenCV: the effects venv, or PYTHON)
+const pyCv = [PY, process.env.PYTHON].filter(Boolean).find(p => spawnSync(p, ['-c', 'import numpy, cv2'], { stdio: 'ignore' }).status === 0);
+if (hasFf && pyCv) t('fast keyframes with a stubbed BiRefNet: keys every 7th frame, one extra pass per gap at most, no ghost after a cut', () => {
+  const r = spawnSync(pyCv, [join(ROOT, 'tests', 'test_fast_mask.py')], { cwd: ROOT, encoding: 'utf8', timeout: 300e3 });
+  assert.strictEqual(r.status, 0, String(r.stderr).split('\n').slice(-15).join('\n'));
+}); else console.log('skip the stubbed keyframe test (needs ffmpeg and a Python with numpy and OpenCV)');
 console.log(`\n${n} fast cutout tests passed`);

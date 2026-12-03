@@ -70,7 +70,7 @@ PROFILES = {"fast": ("birefnet-lite", 7), "best": ("birefnet-portrait", 1)}
 # fast caps the extra BiRefNet passes: at most this many per gap between keyframes, only on a frame whose flow warp is
 # off by more than FAST_EXTRA_ERR (mean grey error over the person). Talking hands move a lot in 7 frames, and the plain
 # rule (a pass on every frame over --max-err) ran BiRefNet on 35 of 49 frames of a 2 s clip, which is barely faster.
-FAST_MAX_EXTRA, FAST_EXTRA_ERR = 1, 12.0
+FAST_MAX_EXTRA, FAST_EXTRA_ERR = int(os.environ.get("MASK_FAST_EXTRA") or 1), 12.0  # MASK_FAST_EXTRA=0: keyframes only
 MODELS = {"fast": "fast", "best": "best", "birefnet": "birefnet-portrait", "birefnet-portrait": "birefnet-portrait", "birefnet-general": "birefnet-general",
           "birefnet-lite": "birefnet-lite", "birefnet-general-lite": "birefnet-lite", "mediapipe": "mediapipe"}
 OW, OH = 1080, 1920
@@ -271,7 +271,9 @@ def warp_from(key, g):
     wa = cv2.remap(ka, mxF, myF, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     person = cv2.resize(ka, (FW, FH), interpolation=cv2.INTER_AREA) > 0.3
     person = cv2.dilate(person.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))).astype(bool)
-    err = float(np.abs(wg.astype(np.int16) - g.astype(np.int16))[person].mean()) if person.any() else 0.0
+    diff = np.abs(wg.astype(np.int16) - g.astype(np.int16))
+    # a keyframe with no one in it is judged on the whole frame, so someone walking in after it is not trusted to the flow
+    err = float(diff[person].mean()) if person.any() else float(diff.mean())
     return wa, err
 
 dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", a.src, "-vf", f"scale={OW}:{OH}:flags=bicubic", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
@@ -336,8 +338,9 @@ def parts_for(keys, k, g):
     return [(*warp_from(q, g), abs(k - q["k"])) for q in bracket(keys, k)]
 
 def blend(parts, limit):
-    """The warped keyframe mattes, weighted by nearness; a warp over the error limit is left out unless all are."""
-    use = [p for p in parts if p[1] <= limit] or parts
+    """The warped keyframe mattes, weighted by nearness; a warp over the error limit is left out. If all are over it
+    (a hard cut inside a capped gap), only the best one is used, so the other shot's matte never ghosts in."""
+    use = [p for p in parts if p[1] <= limit] or [min(parts, key=lambda p: p[1])]
     wsum = sum(1.0 / (d + 1e-3) for _, _, d in use)
     return sum(wa * (1.0 / (d + 1e-3)) for wa, _, d in use) / wsum
 

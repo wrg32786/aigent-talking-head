@@ -1102,6 +1102,9 @@ function splitZones(fz) {
   return zones;
 }
 if (splitIns().length && !cut.mask && !flag('no-mask') && fxReady()) { cut.mask = 'mask.mkv'; fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
+// the head-over-box look (kit/split.cjs frameStyle box) shows the cutout's edge on the backdrop all round, so it takes the
+// edge-cleaned person layer (kit/mask.py --person: no halo of the room around the hair)
+if (splitIns().some(x => x.place === 'frame' && x.frameStyle === 'box') && cut.mask && !cut.person && !flag('no-mask') && fxReady()) { cut.person = 'person.mkv'; fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
 // face keep-out (Will, 2026-11-19): find the face in every moment of the picture (kit/facezone.py, YuNet, cached) and hand
 // the zone to the layout pass, so no caption, title or kinetic word lands on the eyes, nose, mouth or chin. --no-face-safe
 // keeps the zone for the check (facecheck.json) but does not move anything.

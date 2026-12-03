@@ -107,8 +107,8 @@ Words and titles stay out of the way of effects: where an effect's catalog entry
 
 **The person mask** (`kit/mask.py`) is what puts titles, captions and panels behind the head. Two quality settings cover most renders:
 
-- **fast** (the default): birefnet-lite on every 7th frame, the frames between filled by optical flow from the two nearest keyframes, then the usual cleanup and temporal smoothing. Measured on this kind of 8-core CPU on a 2 s talking-head clip: FASTSPS s of compute per second of video.
-- **best** (`--mask best`): birefnet-portrait on every frame, the cleanest hair. BESTSPS s per second of video on the same clip and CPU, about FASTX times slower. Use it for a final render when you can wait, or on a GPU.
+- **fast** (the default): birefnet-lite on every 7th frame, the frames between filled by optical flow from the two nearest keyframes, then the usual cleanup and temporal smoothing. Measured on an 8-core CPU with no GPU, on a 2 s talking-head clip with a lot of hand movement: 63 s of compute per second of video (11 of 49 frames through BiRefNet). `MASK_FAST_EXTRA=0` turns the extra pass off: 51 s per second, with hands a little softer on fast moves.
+- **best** (`--mask best`): birefnet-portrait on every frame, the cleanest hair. 366 s per second of video on the same clip and CPU (14.9 s a frame), about 6x slower. Against it, fast kept a mask overlap (IoU) of 0.997 or better on every frame. Use it for a final render when you can wait, or on a GPU.
 
 BiRefNet comes in three tiers (all MIT, ZhengPeng7/BiRefNet; the ONNX files are hosted by rembg):
 
@@ -123,7 +123,7 @@ birefnet-portrait is trained on people and gave the cleanest hair edge on real f
 
 To keep a render quick:
 - only frames inside a behind-the-head window are masked;
-- BiRefNet runs on every 7th frame (fast; every third with a named model like birefnet-portrait, every frame with best) and on the first and last frame of each window; the frames between are the two nearest mattes moved onto them with optical flow (a frame that moved too much gets its own BiRefNet pass). On a clip where the speaker leans in and out, this matched BiRefNet on every frame to an IoU of 0.989 at a third of the time;
+- BiRefNet runs on every 7th frame (fast; every third with a named model like birefnet-portrait, every frame with best) and on the first and last frame of each window; the frames between are the two nearest mattes moved onto them with optical flow. With a named model, a frame that moved too much gets its own BiRefNet pass; at every third frame, on a clip where the speaker leans in and out, this matched BiRefNet on every frame to an IoU of 0.989 at a third of the time. Fast allows only one extra pass per gap, on its worst frame, so a fast hand can smear a little between keyframes;
 - every matte is cached in `build/maskcache/<model>/` by a hash of the frame, so a rebuild with new captions, titles or windows reuses it (a 2 s title window: 284 s the first time, 19 s after);
 - `base.mp4` is made once per picture and reused by the face zone and the mask.
 

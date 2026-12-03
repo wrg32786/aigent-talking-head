@@ -25,8 +25,9 @@ const W = 1080, H = 1920;
 const PLACES = ['full', 'top', 'pip', 'frame'];
 const SPLIT = ['top', 'frame'];
 const FRAME = { top: { x: 54, y: 72, w: 972, h: 760, r: 40 }, card: { x: 96, y: 1110, w: 888, h: 740, r: 40 }, scale: 0.9, breakout: 60, border: 4, capY: 912 };
-// the head-over-box geometry: the box is as wide as your picture at scale (0.8 x 1080 = 864) and runs off the bottom
-const BOX = { top: { x: 94, y: 236, w: 892, h: 736, r: 28 }, card: { x: 108, y: 1336, w: 864, h: 584, r: 0 }, scale: 0.8, breakout: 190, border: 4, capY: 1030, handle: 22 };
+// the head-over-box geometry: the box is a little narrower than your picture at scale (0.8 x 1080 = 864), so a hand or a
+// shoulder can spill past its sides too, and it runs off the bottom
+const BOX = { top: { x: 94, y: 236, w: 892, h: 736, r: 28 }, card: { x: 150, y: 1336, w: 780, h: 584, r: 0 }, scale: 0.8, breakout: 190, border: 4, capY: 1030, handle: 22 };
 const DEF_COLOR = '#3d8bff', DEF_BG = ['#f4ede3', '#e7e2f3'];
 // repo-mode breakout (plan.content.bands, kit/repo-broll.mjs REPO_STYLE): about 45% repo card, 10% caption band, 45% you
 const REPO_BANDS = { repo: 0.45, captions: 0.10, you: 0.45 };
@@ -92,11 +93,13 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
   const F = { ...base, top: fit(base.top), card: fit(base.card), capY: Math.round(fy + base.capY * k) }, s = F.scale, sw = even(W * s), sh = even(H * s), c = F.card;
   const cx = face && face.cx != null ? face.cx : W / 2;
   const dx = Math.round(clamp(W / 2 - cx * s, c.x + c.w - sw, c.x));
-  const want = mask ? c.y - F.breakout : c.y + 36;
+  // the box's breakout is scaled with a 4:5 or 1:1 frame, like its caption line, so the head stays under the captions
+  const want = mask ? c.y - (box ? F.breakout * k : F.breakout) : c.y + 36;
   // your picture has to cover the card: all of it on the reel, only the window's rows on a 4:5 or 1:1 version
   const dy = Math.round(clamp(want - crown * s, c.y + c.h - (fy + fh) * s, c.y - fy * s));
   // the box: the person is drawn over the whole frame, so whatever sticks out of the box (head, hair, a hand) is on top
-  const band = !mask ? null : box ? { y0: fy, y1: fy + fh } : { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 };
+  // (from under the b-roll card down: a lamp or chair back the mask keeps by mistake never draws over the card)
+  const band = !mask ? null : box ? { y0: F.top.y + F.top.h, y1: fy + fh } : { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 };
   return { place, panel: { ...F.top }, card: { ...c }, s, sw, sh, dx, dy, band, capY: F.capY, ...(box ? { box: true, handle: F.handle, border: F.border } : {}),
     color: /^#[0-9a-f]{6}$/i.test(ins.frameColor || '') ? ins.frameColor : DEF_COLOR,
     bg: Array.isArray(ins.frameBg) && ins.frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? ins.frameBg.slice(0, 2) : DEF_BG,
@@ -167,7 +170,7 @@ function chromeGeq(g) {
 }
 // the head-over-box chrome: the backdrop with a soft shadow round the b-roll card, holes for the card and the box, the
 // box's outline (g.border px, centred on its edge) and eight square handles (white with an outline) on its corners and
-// the middle of each side. Handles below the frame are simply off screen.
+// the middle of each side. The bottom handles sit on the frame's lower edge, so only their top halves show.
 function boxChromeGeq(g) {
   const A = rgb(g.color), T = rgb(g.bg[0]), Bt = rgb(g.bg[1] || g.bg[0]), half = (g.border || 4) / 2, hs = (g.handle || 22) / 2, c = g.card;
   const sd = r => { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, hw = r.w / 2 - r.r, hh = r.h / 2 - r.r;
@@ -178,8 +181,11 @@ function boxChromeGeq(g) {
   // 0: panel distance, 1: box distance, 2: handle distance, 3: backdrop with the card shadow, 4: handle cover,
   // 5: white inside a handle, 6: outline cover, 7: the holes
   const pre = `st(0,${sd(g.panel)});st(1,${sd({ ...c, r: 0 })});st(2,${dh});st(4,clip(0.5-ld(2),0,1));st(5,clip(-${(half + 0.5).toFixed(1)}-ld(2),0,1));st(6,clip(${half + 0.5}-abs(ld(1)),0,1));st(7,clip(0.5-min(ld(0),ld(1)),0,1))`;
-  const ch = k => `${pre};st(3,(${T[k]}+(${Bt[k] - T[k]})*Y/H)*(1-0.2*exp(-max(ld(0),0)/24)));ld(4)*(ld(5)*255+(1-ld(5))*${A[k]})+(1-ld(4))*(ld(6)*${A[k]}+(1-ld(6))*ld(3))`;
-  return `geq=r='${ch(0)}':g='${ch(1)}':b='${ch(2)}':a='${pre};255*max(max(ld(4),ld(6)),1-ld(7))'`;
+  // straight alpha, layered handle over outline over backdrop: alpha = 8, colour = (premultiplied sum) / alpha, so a
+  // half-covered outline pixel over a hole stays the outline's colour instead of picking up a pale backdrop fringe
+  const al = `st(8,ld(4)+(1-ld(4))*(ld(6)+(1-ld(6))*(1-ld(7))))`;
+  const ch = k => `${pre};${al};st(3,(${T[k]}+(${Bt[k] - T[k]})*Y/H)*(1-0.2*exp(-max(ld(0),0)/24)));(ld(4)*(ld(5)*255+(1-ld(5))*${A[k]})+(1-ld(4))*(ld(6)*${A[k]}+(1-ld(6))*(1-ld(7))*ld(3)))/max(ld(8),0.001)`;
+  return `geq=r='${ch(0)}':g='${ch(1)}':b='${ch(2)}':a='${pre};${al};255*ld(8)'`;
 }
 // is the framed backdrop light (captions then draw in dark ink, kit/overlay.html)?
 function lightBg(ins) {

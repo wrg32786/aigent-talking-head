@@ -717,7 +717,7 @@
       "summary": "One-time venv for the effects pass and the person mask (several hundred MB).",
       "positional": [],
       "flags": [
-        { "name": "birefnet", "type": "boolean", "default": false, "description": "also download the default BiRefNet weights (birefnet-portrait, about 928 MB)" }
+        { "name": "birefnet", "type": "boolean", "default": false, "description": "also download the BiRefNet weights: birefnet-lite (about 214 MB, the fast default) and birefnet-portrait (about 928 MB, best)" }
       ],
       "outputs": ["effects/.venv"],
       "success": "prints READY",
