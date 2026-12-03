@@ -92,9 +92,10 @@ else {
 // 2b. Flash counts cover the whole reel. Freeze and black have planned exceptions.
 { const pj = PIC.judge(PIC.measure(file, dur), PIC.exempt(C, CAP), { fxPass: /^reel-fx-/.test(basename(file)) });
   pj.fails.forEach(m => ok(false, m)); pj.oks.forEach(m => ok(true, m)); pj.notes.forEach(m => notes.push(m)); }
-{ const r = FC.check(file);
+{ const r = FC.check(file, { inserts: C.inserts || [] });
   if (r.ok) ok(true, FC.report(r));
-  else r.spikes.forEach(s => ok(false, `${s.width}-frame flash at ${s.t.toFixed(2)} s (a talking-head gap or a 1-3 frame brightness spike)`)); }
+  else (r.fails || r.spikes).forEach(s => ok(false, `${s.width}-frame flash at ${s.t.toFixed(2)} s (a talking-head gap or a 1-3 frame brightness spike)`));
+  (r.notes || []).forEach(s => notes.push(`${s.width}-frame brightness dip at ${s.t.toFixed(2)} s (not at an overlay edge)`)); }
 
 // 3. check points -> stills + contact sheet
 const pts = [];

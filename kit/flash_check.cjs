@@ -39,8 +39,12 @@ function spikesOf(series, o = {}) {
   const n = series.length;
   for (let i = 1; i < n; i++) {
     const prev = series[i - 1].y, cur = series[i].y, jump = cur - prev;
-    // a talking-head hole is a dip; a hard cut or a bright new scene is not
-    if (jump > -dY) continue;
+    // a talking-head hole is usually a dip (bright card -> speaker -> card).
+    // A lit speaker between two dark cards is a jump up into the mid-grey
+    // speaker range (about 70-140) that then recovers.
+    const dip = jump <= -dY;
+    const speakerUp = jump >= dY && prev < 70 && cur >= 70 && cur <= 140;
+    if (!dip && !speakerUp) continue;
     // already inside a spike we recorded
     if (out.length && series[i].t <= out[out.length - 1].end + 1e-6) continue;
     let found = null;
@@ -65,26 +69,48 @@ function spikesOf(series, o = {}) {
   return out;
 }
 
+function nearEdge(t, edges, slop) {
+  return (edges || []).some(e => Math.abs(t - e) <= slop);
+}
+
 function check(file, o = {}) {
   const series = o.series || measure(file);
   const spikes = spikesOf(series, o);
+  const slop = o.edgeSlop != null ? o.edgeSlop : 0.2;
+  let edges = o.edges || null;
+  if (!edges && o.inserts) {
+    edges = [];
+    for (const s of o.inserts) {
+      const a = +s.at, z = a + (+s.dur || 0);
+      if (Number.isFinite(a)) edges.push(a);
+      if (Number.isFinite(z)) edges.push(z);
+    }
+  }
+  const fails = [], notes = [];
+  for (const s of spikes) (edges && !nearEdge(s.t, edges, slop) ? notes : fails).push(s);
   return {
     file, frames: series.length,
     duration: series.length ? series[series.length - 1].t : 0,
-    spikes,
-    ok: spikes.length === 0
+    spikes, fails, notes,
+    ok: fails.length === 0
   };
 }
 
+function lineFor(s) {
+  const span = s.width === 1 ? `${s.t.toFixed(3)}s` : `${s.t.toFixed(3)}-${s.end.toFixed(3)}s`;
+  return `  ${span}  ${s.width} frame${s.width === 1 ? '' : 's'}  Y ${s.from.toFixed(1)} -> ${s.y.toFixed(1)} (dY ${s.dY >= 0 ? '+' : ''}${s.dY.toFixed(1)})`;
+}
+
 function report(result) {
+  const fails = result.fails || result.spikes || [], notes = result.notes || [];
   const lines = [];
-  if (result.ok) lines.push(`flash_check: ok, ${result.frames} frames, no 1-3 frame brightness spikes`);
-  else {
-    lines.push(`flash_check: ${result.spikes.length} spike${result.spikes.length === 1 ? '' : 's'} (a 1-3 frame dip that recovers)`);
-    for (const s of result.spikes) {
-      const span = s.width === 1 ? `${s.t.toFixed(3)}s` : `${s.t.toFixed(3)}-${s.end.toFixed(3)}s`;
-      lines.push(`  ${span}  ${s.width} frame${s.width === 1 ? '' : 's'}  Y ${s.from.toFixed(1)} -> ${s.y.toFixed(1)} (dY ${s.dY >= 0 ? '+' : ''}${s.dY.toFixed(1)})`);
-    }
+  if (result.ok && !notes.length) lines.push(`flash_check: ok, ${result.frames} frames, no 1-3 frame brightness spikes`);
+  else if (result.ok) lines.push(`flash_check: ok, ${notes.length} note${notes.length === 1 ? '' : 's'} away from overlay edges`);
+  else lines.push(`flash_check: ${fails.length} spike${fails.length === 1 ? '' : 's'} (a 1-3 frame dip that recovers)`);
+  for (const s of fails) lines.push(lineFor(s));
+  if (notes.length) {
+    lines.push(`notes (${notes.length}, not at an overlay edge):`);
+    for (const s of notes) lines.push(lineFor(s));
   }
   return lines.join('\n');
 }

@@ -15,23 +15,30 @@ function test(name, fn) {
   catch (e) { process.exitCode = 1; console.error('FAIL ' + name + ': ' + (e.stack || e)); }
 }
 
-test('off-grid times that butt in the plan overlap by a frame on the 24 fps grid', () => {
+test('off-grid times that butt in the plan meet on the same 24 fps frame', () => {
   const out = IG.snapInserts([
     { file: 'a.mp4', at: 1.62, dur: 0.9, in: 1.62, place: 'full' },
     { file: 'a.mp4', at: 2.52, dur: 0.72, in: 2.52, place: 'full' }
   ]);
   const end0 = +out[0].at + +out[0].dur, start1 = +out[1].at;
-  assert.ok(end0 > start1 + 1e-9, `expected overlap, end0=${end0} start1=${start1}`);
-  assert.equal(IG.frameOf(end0) - IG.frameOf(start1), 1);
+  assert.equal(IG.frameOf(end0), IG.frameOf(start1));
+  assert.equal(+out[0].in, 1.62); // source in-points stay as written
 });
 
-test('a 2-frame hole between a full clip and a split is closed', () => {
+test('the enable window covers each insert\'s frames and not the first frame of the next', () => {
+  const a = IG.enableWindow(1.625, 0.875), b = IG.enableWindow(2.5, 0.75);
+  const inOn = (on, t) => { const m = /between\(t,(-?[0-9.]+),(-?[0-9.]+)\)/.exec(on); return t >= +m[1] && t <= +m[2]; };
+  assert.ok(inOn(a, 1.625) && inOn(a, 2.5 - 1 / 24));
+  assert.ok(!inOn(a, 2.5) && inOn(b, 2.5));
+});
+
+test('a 2-frame hole between a full clip and a split is closed with no overlap', () => {
   const out = IG.snapInserts([
     { file: 'a.mp4', at: 10.21, dur: 1.59, place: 'full' },
     { file: 'b.mp4', at: 11.8, dur: 1.914, place: 'top' }
   ]);
   const end0 = +out[0].at + +out[0].dur;
-  assert.ok(end0 > +out[1].at + 1e-9);
+  assert.equal(IG.frameOf(end0), IG.frameOf(+out[1].at));
 });
 
 test('keepGap leaves a planned hole', () => {
@@ -76,6 +83,18 @@ test('flash_check flags a 1-frame dip that recovers and ignores a hard cut', () 
   const two = Array.from({ length: 24 }, (_, i) => ({ t: i / 24, y: (i === 10 || i === 11) ? 95 : 210 }));
   assert.equal(FC.spikesOf(two).length, 1);
   assert.equal(FC.spikesOf(two)[0].width, 2);
+
+  const speaker = Array.from({ length: 24 }, (_, i) => ({ t: i / 24, y: i === 10 ? 100 : 40 }));
+  assert.equal(FC.spikesOf(speaker).length, 1, 'a lit speaker between dark cards');
+
+  const pale = Array.from({ length: 24 }, (_, i) => ({ t: i / 24, y: (i >= 10 && i <= 12) ? 160 : 96 }));
+  assert.equal(FC.spikesOf(pale).length, 0, 'a pale split panel is not a talking-head flash');
+
+  const mid = FC.check('painted', { series: dip, inserts: [{ at: 10 / 24, dur: 0.5 }] });
+  assert.equal(mid.ok, false);
+  const far = FC.check('painted', { series: dip, inserts: [{ at: 0, dur: 0.2 }] });
+  assert.equal(far.ok, true);
+  assert.equal(far.notes.length, 1);
 });
 
 test('two adjacent full-screen clips assemble with no talking-head gap frames', () => {

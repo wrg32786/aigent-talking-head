@@ -55,7 +55,7 @@ export const TOOLS = [
       try {
         const f = t ? (await frames(t, at, tmp)).files : null, panel = t && t.h / t.w < 1.6 ? r2(t.h / (t.w * 16 / 9)) : null, scenes = [];
         for (const [i, time] of a.times.entries()) scenes.push(await py('scene_look.py', ['compare', ref, f ? f[i] : ours, '--at', time, '--our-at', at[i], '--out', join(dir, `${a.track || 'video'}-${String(time).replace('.', '_')}.jpg`), ...(panel ? ['--panel', panel] : [])], 120000));
-        const flashes = (!t && ours && existsSync(ours)) ? FC.check(ours) : null;
+        let flashes = null; if (!t && ours && existsSync(ours)) { try { flashes = FC.check(ours); } catch (e) { flashes = { ok: false, error: String(e.message || e), spikes: [] }; } }
         const flashNote = flashes && flashes.spikes && flashes.spikes.length
           ? ` Flashes at ${flashes.spikes.map(s => s.t.toFixed(2) + 's').join(', ')} (1-3 frame talking-head gaps; kit/flash_check.cjs).`
           : '';

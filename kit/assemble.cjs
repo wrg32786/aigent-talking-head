@@ -241,7 +241,7 @@ if (panelsOn) {
   }
 }
 // b-roll inserts: "inserts": [{"file": "../broll/typing.mov", "at": 12.3, "dur": 1.5, "in": 0, "bw": true}] in cut.json.
-// Adjacent covering inserts (full, top, frame) are snapped to 24 fps and overlap by a frame so the talking head
+// Adjacent covering inserts (full, top, frame) are snapped to 24 fps and meet on the same frame so the talking head
 // cannot flash through a 1-3 frame hole (kit/insert-gaps.cjs). keepGap: true leaves a planned gap.
 // The insert's picture replaces yours for its span while the voice runs on (its own audio is dropped). It covers the
 // picture and any titles, and the captions draw on top of it. "in" is where to start in the clip; "bw" makes it black
@@ -304,7 +304,7 @@ const chromeFile = g => {
     f.push(`[${n}:v]${still ? '' : `trim=${i0}:${(i0 + d).toFixed(3)},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
-  const on = `enable='between(t,${a0},${(a0 + d).toFixed(3)})'`, win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
+  const on = IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
   // "fx" (a reference B-roll slot's treatment, kit/broll-slots.cjs): motion push | pull | drift with zoom, shake, a
   // glitch on the way in, colour bw | muted | vivid | warm | cool, and in / out: fade, flash, zoom, glitch, slide-*
   // or cut. All of it is drawn on the insert's own picture, on its own clock (0 at its first frame).

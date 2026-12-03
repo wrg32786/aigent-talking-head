@@ -25,15 +25,14 @@ function quantize(s, fps = FPS) {
   if (!(d > 0) || !Number.isFinite(a0)) return s;
   let a = frameOf(a0, fps), b = frameOf(a0 + d, fps);
   if (b <= a) b = a + 1;
-  const out = { ...s, at: timeOf(a, fps), dur: timeOf(b - a, fps) };
-  if (s.in != null && Number.isFinite(+s.in)) out.in = timeOf(frameOf(+s.in, fps), fps);
-  return out;
+  return { ...s, at: timeOf(a, fps), dur: timeOf(b - a, fps) };
 }
 
 // After fps=24 and setpts=PTS-STARTPTS, hold the last frame so the overlay is
 // exactly `duration` seconds (same idea as the talking-head tpad in assemble.cjs).
+// A 1 s pad is longer than the 5-frame hole we close; stop=-1 can OOM a long insert graph.
 function padFilter(duration) {
-  return `tpad=stop_mode=clone:stop_duration=0.25,trim=duration=${(+duration).toFixed(4)}`;
+  return `tpad=stop_mode=clone:stop_duration=1,trim=duration=${(+duration).toFixed(4)}`;
 }
 
 function snapInserts(inserts, o = {}) {
@@ -45,13 +44,21 @@ function snapInserts(inserts, o = {}) {
     if (B.keepGap === true || B.gap === true) continue;
     const endA = frameOf(+A.at + +A.dur, fps), startB = frameOf(+B.at, fps);
     const hole = startB - endA;
-    // hole > 0 is a gap, hole === 0 is a perfect butt; both get a 1-frame overlap
-    if (hole > maxGap) continue;
-    if (hole < 0) continue; // already overlaps
+    // hole > 0 is a gap; hole === 0 already butts; hole < 0 already overlaps
+    if (hole <= 0 || hole > maxGap) continue;
     const startA = frameOf(+A.at, fps);
-    A.dur = timeOf(startB + 1 - startA, fps);
+    A.dur = timeOf(startB - startA, fps);
   }
   return list;
 }
 
-module.exports = { snapInserts, quantize, padFilter, covers, frameOf, timeOf, FPS, MAX_GAP_FRAMES };
+// Inclusive between() on a frame timestamp would leave an insert on for one extra
+// frame. Shift both ends back by half a frame so each insert covers exactly its
+// own frames and a neighbour that starts where this one ends takes over cleanly.
+function enableWindow(at, dur, fps = FPS) {
+  const half = 0.5 / fps;
+  return `enable='between(t,${(+at - half).toFixed(5)},${(+at + +dur - half).toFixed(5)})'`;
+}
+
+module.exports = { snapInserts, quantize, padFilter, enableWindow, covers, frameOf, timeOf, FPS, MAX_GAP_FRAMES };
+
