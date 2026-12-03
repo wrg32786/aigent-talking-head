@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, existsSync, statSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { spawnSync } from 'child_process';
 import { createRequire } from 'module';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'motion-'));
 const require = createRequire(import.meta.url);
@@ -104,7 +105,9 @@ test('MotionForge sources are limited; a missing Blender says how to fix it', as
 });
 
 let chromeOk = false; try { (await import('../kit/chrome.mjs')).findChrome(); chromeOk = true; } catch {}
-test('a tiny track renders the same frame twice and a contact sheet', { skip: !chromeOk && 'no Chrome' }, async () => {
+const ffOk = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+// the check job has no ffmpeg: stills() and render() need it to build the contact sheet and the panel
+test('a tiny track renders the same frame twice and a contact sheet', { skip: (!chromeOk && 'no Chrome') || (!ffOk && 'no ffmpeg') }, async () => {
   const { stills, render } = await import('../kit/motion/render.mjs');
   const tr = E.create({ name: 'tiny', duration: 1, w: 320, h: 240, fps: 12, words: W });
   E.upsertScene('tiny', { id: 'a', start: 0, end: 'end', html: '<div class="b" style="position:absolute;left:40px;top:40px;width:100px;height:100px;background:#e33"></div>', anim: [{ sel: '.b', at: 0.2, fx: 'pop' }] });

@@ -142,7 +142,7 @@ export async function stills(trackOrName, times, { words, out, cols = 4, width =
   const r = times.length === 1 ? spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', fc.replace(/;\[v0\]xstack.*$/, '').replace('[v0]', '[o]'), '-map', '[o]', '-q:v', '3', out])
     : spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', fc, '-map', '[o]', '-q:v', '3', out]);
   rmSync(tmp, { recursive: true, force: true });
-  if (r.status !== 0) throw new Error('sheet: ' + String(r.stderr).slice(-300));
+  if (r.status !== 0) throw new Error('sheet: ' + (r.stderr && String(r.stderr).trim().slice(-300) || (r.error && r.error.message) || 'ffmpeg failed'));
   return { file: out, times, rows, warnings: [...res.warnings, ...errs] };
 }
 
