@@ -133,6 +133,81 @@ def pose_spans(video, spans, cropx=0.5, det=None):
     return out
 
 
+def cropx_to_center(src_w, src_h, face_cx, tw=1080, th=1920):
+    """The ffmpeg cover-crop x (0 left .. 1 right) that puts face_cx, in source pixels, at the centre of a
+    tw x th (9:16) frame. A source that already fills the width, or a missing face, stays 0.5."""
+    if not (src_w > 0 and src_h > 0 and face_cx is not None):
+        return 0.5
+    scale = max(tw / src_w, th / src_h)
+    extra = src_w * scale - tw
+    if extra <= 1:
+        return 0.5
+    return float(min(1.0, max(0.0, (face_cx * scale - tw / 2) / extra)))
+
+
+def _video_info(video):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                        '-of', 'csv=p=0', video], capture_output=True, text=True)
+    if r.returncode or not r.stdout.strip():
+        raise RuntimeError(f'ffprobe could not read {video}')
+    w, h = [int(float(x)) for x in r.stdout.strip().split(',')[:2]]
+    d = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video],
+                       capture_output=True, text=True)
+    if d.returncode or not d.stdout.strip():
+        raise RuntimeError(f'ffprobe could not read {video}')
+    return w, h, float(d.stdout.strip())
+
+
+def source_face_cx(video, t, det=None, size=None):
+    """The presenter's face-box centre x, in source pixels, at t seconds. None with no face."""
+    w, h = size if size else _video_info(video)[:2]
+    # detect on a shorter side of 480 so YuNet stays quick; scale the centre back to source pixels
+    k = 480 / min(w, h)
+    dw, dh = (even_size(w * k), even_size(h * k)) if k < 1 else (w, h)
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, t):.3f}', '-i', video, '-frames:v', '1',
+                        '-vf', f'scale={dw}:{dh}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
+    need = dw * dh * 3
+    if r.returncode and not r.stdout:
+        raise RuntimeError(f'ffmpeg could not read {video}')
+    if len(r.stdout) < need:
+        return None
+    img = np.frombuffer(r.stdout[:need], np.uint8).reshape(dh, dw, 3)
+    det = det or detector()
+    try:
+        det.setInputSize((dw, dh))
+    except Exception:
+        pass
+    _, faces = det.detect(img)
+    if faces is None or len(faces) == 0:
+        return None
+    f = max(faces, key=lambda r: r[2] * r[3] * float(r[14]))
+    return float((f[0] + f[2] / 2) * (w / dw))
+
+
+def even_size(n):
+    n = int(round(n))
+    return n if n % 2 == 0 else n + 1
+
+
+def measure_cover_cropx(video, samples=8, t0=None, t1=None):
+    """Median cropx that centres the presenter after the 9:16 cover crop. None if no face was found."""
+    w, h, dur = _video_info(video)
+    a = 0.0 if t0 is None else max(0.0, float(t0))
+    b = dur if t1 is None else min(dur, float(t1))
+    if b <= a:
+        return None
+    ts = sample_times(a, b, samples)
+    det = detector()
+    xs = []
+    for t in ts:
+        cx = source_face_cx(video, t, det, size=(w, h))
+        if cx is not None:
+            xs.append(cropx_to_center(w, h, cx))
+    if not xs:
+        return None
+    return round(float(np.median(xs)), 4)
+
+
 def parse_spans(s):
     out = []
     for part in str(s or '').split(','):

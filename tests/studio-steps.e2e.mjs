@@ -41,7 +41,7 @@ const start = () => new Promise((ok, bad) => { const srv = spawn(process.execPat
   let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok({ srv, url: m[1] }); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + '\n' + out))); });
 let { srv, url } = await start();
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
 const cur = pg => pg.$eval('#stepper [aria-current="step"]', b => b.dataset.step);
 const h2 = pg => pg.$eval('main .step:not([hidden]) h2', h => h.textContent.trim());
 

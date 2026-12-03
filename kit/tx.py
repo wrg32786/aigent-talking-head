@@ -11,7 +11,7 @@ for _s in (sys.stdout, sys.stderr):   # the words are printed: utf-8, whatever t
         pass
 from faster_whisper import WhisperModel
 files = sys.argv[1:] or sorted(glob.glob("seg*.mp4") + glob.glob("clip-*.mp4"))
-m = WhisperModel(os.environ.get("TX_MODEL", "small.en"), device="cpu", compute_type="int8")
+m = WhisperModel(os.environ.get("TX_MODEL", "small.en"), device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
 out = {}
 for f in files:
     segs, _ = m.transcribe(f, language="en", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=os.environ.get("TX_PROMPT") or None)

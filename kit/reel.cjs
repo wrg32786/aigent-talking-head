@@ -70,7 +70,7 @@
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
-//          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  the one-word look
+//          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  --caption-size small|medium|large  the one-word look
 //          --caption-layer front|behind|auto  captions under the person where they overlap the head (auto = behind at the top)
 //          --panel-layer front|behind|auto  screen cards behind the head where it reaches into them (auto = behind)
 //          --tighten <s> / --no-tighten  no dead air: cut every pause inside a line longer than <s> seconds to a jump,
@@ -136,7 +136,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -341,7 +341,7 @@ if (!flag('rebuild')) {
     const cjOld = path.join(clipsDir, 'clips.json'), pendingOld = fs.existsSync(cjOld) && (() => { try { return !!JSON.parse(fs.readFileSync(cjOld, 'utf8')).pending; } catch { return true; } })();
     if (fs.existsSync(cjOld) && !pendingOld && !flag('force')) console.log('clips/ already exists, reusing it (pass --force to re-clip)');
     else if (reusePrecut(srcs, clipsDir)) console.log(`clips: ${srcs.length} file${srcs.length === 1 ? '' : 's'} already cut by clip.py (clips.json beside them), used as they are, in the order given`);
-    else sh(PY, [path.join(KIT, 'clip.py'), ...srcs.map(f => path.resolve(f)), '--out', clipsDir, '--vertical', '--cropx', opt('cropx', '0.5'), ...(opt('model') ? ['--model', opt('model')] : []), ...(opt('hook') ? ['--hook', opt('hook')] : []), ...(opt('words') ? ['--words', path.resolve(opt('words'))] : []), ...(flag('as-is') ? ['--whole'] : []), ...(opt('order') ? ['--order', opt('order')] : [])], job);
+    else sh(PY, [path.join(KIT, 'clip.py'), ...srcs.map(f => path.resolve(f)), '--out', clipsDir, '--vertical', ...(opt('cropx') != null && opt('cropx') !== '' ? ['--cropx', opt('cropx')] : []), ...(opt('model') ? ['--model', opt('model')] : []), ...(opt('hook') ? ['--hook', opt('hook')] : []), ...(opt('words') ? ['--words', path.resolve(opt('words'))] : []), ...(flag('as-is') ? ['--whole'] : []), ...(opt('order') ? ['--order', opt('order')] : [])], job);
   }
   const cjPath = path.join(clipsDir, 'clips.json'), cjAll = JSON.parse(fs.readFileSync(cjPath, 'utf8'));
   if (cjAll.pending) die(`${cjPath} is from a clip.py run that did not finish. Run it again (or pass --force).`);
@@ -559,7 +559,7 @@ if (!flag('rebuild')) {
   // 3. captions from the clips' word times
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES ? ['--titles'] : look === 'oneword' ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);
@@ -670,6 +670,25 @@ if (!flag('rebuild')) {
         if (ins.length) { cut.inserts = [...(cut.inserts || []).filter(x => x.slot == null), ...ins.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }))].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
         const need = BROLL.filter(x => x.state === 'needs');
         console.log(`b-roll: ${BROLL.length} slot${BROLL.length === 1 ? '' : 's'} ${LOOK ? 'from the look, on your lines' : BRAINPLAN ? 'from what you say' : RECUT ? "at the reference's moments on your edit" : 'from the recipe'} (${BROLL.map(x => `${x.kind} ${x.start}-${x.end}s`).join(', ')})${need.length ? `; ${need.length} need${need.length === 1 ? 's' : ''} a clip: ${need.map(x => `#${x.n} ${BS.brief(x).what}`).join('; ')}` : ''}`);
+      }
+    }
+    // motion track (kit/motion, the MCP tool use_motion_in_video or --motion <track>): the animated split-screen panel,
+    // re-timed to the words you said (its word cues) and rendered now, shown as "top" inserts; full-frame gaps stay you
+    {
+      // --motion is also the camera-move strength (subtle|medium|strong|off): those words are never a track name
+      let mt = /^(subtle|medium|strong|off|none|on)$/i.test(String(opt('motion') || '')) ? null : opt('motion'), mdir = null;
+      try { const m = JSON.parse(fs.readFileSync(path.join(build, '..', 'motion.json'), 'utf8')); if (!mt && m.track) { mt = m.track; mdir = m.motionDir || null; } } catch {}
+      if (mt && mt !== 'none') {
+        const said = S.timeline(segs, build).map(w => [w.start, w.end, w.word]), len = segs.reduce((a, x) => a + x.out - x.in + (x.pad || 0), 0);
+        const wf = path.join(build, 'motion-words.json'), out = path.join(build, 'motion-panel.mp4');
+        fs.writeFileSync(wf, JSON.stringify(said));
+        const r = require('child_process').spawnSync(process.execPath, [path.join(KIT, 'motion', 'render.mjs'), '--track', mt, '--words', wf, '--duration', String(+len.toFixed(3)), '--out', out], { env: { ...process.env, ...(mdir ? { MOTION_DIR: mdir } : {}) }, encoding: 'utf8', maxBuffer: 1 << 26 });
+        if (r.status !== 0) console.warn('motion: ' + String(r.stderr || '').trim().split('\n').pop() + '; the reel has no motion panel');
+        else {
+          const res = JSON.parse(String(r.stdout).trim().split('\n').pop()), ins = res.inserts.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }));
+          cut.inserts = [...(cut.inserts || []).filter(x => !x.motion), ...ins].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
+          console.log(`motion: ${mt} as the top panel (${ins.length} span${ins.length === 1 ? '' : 's'}, ${res.frames} frames, re-timed to your words)${res.warnings.length ? '; ' + res.warnings.join('; ') : ''}`);
+        }
       }
     }
     // scenes (kit/scenes.cjs): what the menu had no item for, made from the reference (its scenes.json, else the

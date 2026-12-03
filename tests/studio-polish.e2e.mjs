@@ -28,12 +28,12 @@ const { STEPS } = await import('../kit/studio/web/src/steps.js');
 // every step, and Post (the second view of Render): [link, step, view]
 const PAGES = [...STEPS.map(st => [st, st, 'main']), ['post', 'render', 'post']];
 // a link that only changes the hash does not reload the page, so wait for the step to show
-const to = async (pg, hash, step, view) => { await pg.goto(url + '/#step=' + hash); await pg.waitForFunction(([st, v]) => { const m = document.querySelector('main'); return m && m.dataset.step === st && (!v || m.dataset.view === v); }, [step, view || null]); };
+const to = async (pg, hash, step, view) => { await pg.goto(url + '/classic#step=' + hash); await pg.waitForFunction(([st, v]) => { const m = document.querySelector('main'); return m && m.dataset.step === st && (!v || m.dataset.view === v); }, [step, view || null]); };
 try {
   await fetch(url + '/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat: { backend: 'keywords' } }) });
   const errs = [], ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } }), pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(url, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open'); // Studio keeps a live connection, so the network is never idle
+  await pg.goto(url + '/classic', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open'); // Studio keeps a live connection, so the network is never idle
 
   await t('the top bar fits at 1600, 1280, 1024, 820 and 375 px on every step; Settings and More stay on screen', async () => {
     for (const w of [1600, 1280, 1024, 820, 375]) {
@@ -57,7 +57,7 @@ try {
   await t('More menu: only what is nowhere else on the page, short labels; keyboard opens it, arrows move, Enter runs Setup check', async () => {
     // a hash change moves focus to the step heading on the next frame (App go(step, true)); let that land first, or it
     // can take focus off the More button between focus() and Enter on a slow runner
-    await pg.goto(url + '/#step=start');
+    await pg.goto(url + '/classic#step=start');
     await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'start' && document.activeElement && document.activeElement.id === 'h-footage');
     await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await pg.focus('#more-open'); assert.strictEqual(await pg.evaluate(() => document.activeElement.id), 'more-open');
@@ -98,10 +98,10 @@ try {
   await t('the step rises in, and not with reduced motion', async () => {
     const anim = () => pg.$eval('main', e => getComputedStyle(e).animationName);
     assert.strictEqual(await anim(), 'step-in-1');
-    await pg.goto(url + '/#step=cut'); await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'cut');
+    await pg.goto(url + '/classic#step=cut'); await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'cut');
     assert.strictEqual(await anim(), 'step-in-2'); // a new name per step is what replays it
     assert.strictEqual(await pg.$eval('#s-cut', e => getComputedStyle(e).animationName), 'none'); // the section itself never replays it
-    await pg.goto(url + '/#step=start'); await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'start');
+    await pg.goto(url + '/classic#step=start'); await pg.waitForFunction(() => document.querySelector('main').dataset.step === 'start');
     await pg.emulateMedia({ reducedMotion: 'reduce' }); assert.strictEqual(await anim(), 'none');
     await pg.emulateMedia({ reducedMotion: null });
   });

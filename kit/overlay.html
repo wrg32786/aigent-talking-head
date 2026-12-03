@@ -639,9 +639,11 @@ window.__oneword=()=>flips.filter(c=>c[3]===0&&(c[4].style||CSTYLE)==='oneword')
 // captionOutline none|thin|thick (default thick; none also drops the dark stroke on kinetic partner words), captionShadow none|soft (default soft), captionCase upper|lower|as-said
 // (default upper): the one-word caption's look, from a Reel.md's Style (a teardown measures them) or captions.js.
 const COUT=CAP.captionOutline||'thick',CSHD=CAP.captionShadow||'soft',CCASE=CAP.captionCase||'upper';
+// captionSize small|medium|large (default large, the size it always had): small is the plain subtitle-sized word some reels use
+const CSCALE={small:.4,medium:.65,large:1}[CAP.captionSize]||1;
 function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”]+|[\s.,;:!?"“”]+$/g,'');if(!txt)return;txt=CCASE==='lower'?txt.toLowerCase():CCASE==='upper'?txt.toUpperCase():txt;
  // "captionFace": "secondary" sets the one-word captions in the pairing's partner face (a sans under an italic serif title)
- const CF=CAP.captionFace==='secondary'?S:G,fs=fit([txt],CF,Math.round(CSZ*(CF===S?2:2.4)),1000),dt=t-a,pop=.86+.14*backOut(cl(dt/.12));
+ const CF=CAP.captionFace==='secondary'?S:G,fs=fit([txt],CF,Math.round(CSZ*(CF===S?2:2.4)*CSCALE),1000),dt=t-a,pop=.86+.14*backOut(cl(dt/.12));
  // behind the head at the top (headTop, measured by reel.cjs): the word's middle sits a little above the highest the head goes,
  // so the hair hides at most the bottom of the letters (and the tails), as in the reels that do this
  if(CAPBEH&&CPOS==='top'&&CAP.headTop>0)y=Math.max(170,Math.min(y,CAP.headTop-.12*fs));

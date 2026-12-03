@@ -43,7 +43,7 @@ const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${k
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };
 const cleanJobs = () => { rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); rmSync(join(ROOT, 'inbox', 'studio', JOB), { recursive: true, force: true }); };
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const theme = async (pg, th) => { await pg.evaluate(x => localStorage.setItem('studio.theme', x), th); await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#main .step:not([hidden])'); };
 const shot = async (pg, sel, name) => {
   if (!shots) return; await pg.waitForTimeout(350);
@@ -146,7 +146,7 @@ try {
   });
 
   await t('the Wizards are gone: an old #wizards link opens the builder, and run_wizard goals set the plan (pace and a note)', async () => {
-    await pg.goto('about:blank'); await pg.goto(url + '/#wizards', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#start-about'); assert.match(await pg.evaluate(() => location.hash), /step=start/);
+    await pg.goto('about:blank'); await pg.goto(url + '/classic#wizards', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#start-about'); assert.match(await pg.evaluate(() => location.hash), /step=start/);
     assert.strictEqual(await pg.$('#wizards'), null, 'no Wizards dialog');
     const r = await api('/api/wizard', { wizard: 'reel', goal: 'sell' }); assert.ok(!r.error, r.error);
     const out = (await api('/api/cut')).output; assert.strictEqual(out.goal, 'ad'); assert.strictEqual(out.adCuts, true);

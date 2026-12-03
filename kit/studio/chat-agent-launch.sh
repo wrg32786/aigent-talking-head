@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Starts the chat agent for chat-first Studio (/chat) with Claude Code, locked down to the Studio MCP tools
+# Starts the chat agent for Studio (its chat page, at / and /chat) with Claude Code, locked down to the Studio MCP tools
 # plus Read: no shell, no file writes, no web, and no raw kit draft/render (it uses studio_run, so the
 # transcript sign-off and the storyboard stop apply). It never publishes: the Buffer tools are blocked.
 #
-# Start Studio first, with the sign-off gates on:
-#   STUDIO_TX_SIGNOFF=1 STUDIO_DIR=/path/to/session node kit/studio/server.mjs --port 4757
+# Start Studio first (the sign-off gates are on with --signoff, as npm run studio starts it):
+#   STUDIO_DIR=/path/to/session node kit/studio/server.mjs --port 4757 --signoff   (npm run studio does the same)
 # Then, from anywhere:
 #   STUDIO_PORT=4757 STUDIO_DIR=/path/to/session kit/studio/chat-agent-launch.sh
 # Optional: CLAUDE_MODEL (passed to --model), PYTHON (the Python the kit uses), CLAUDE (the claude binary).

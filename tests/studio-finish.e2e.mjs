@@ -51,7 +51,7 @@ const waitTask = async (prevId, ms = 3 * 60e3) => until(async () => {
 }, ms);
 const log = job => { try { return readFileSync(join(ROOT, 'jobs', job, 'fake-reel.log'), 'utf8'); } catch { return ''; } };
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#areas'); };
 const onStep = (pg, st) => pg.waitForFunction(x => document.querySelector('main').dataset.step === x, st);
 const toStep = async (pg, st) => { await pg.click(`#stepper button[data-step="${st}"]`); await onStep(pg, st); };
 const openMake = async pg => { if (!(await pg.isVisible('#exp-reel'))) await pg.click('#make-fold > button'); await pg.waitForSelector('#exp-reel', { state: 'visible' }); };

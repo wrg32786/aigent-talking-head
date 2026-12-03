@@ -50,7 +50,7 @@ try {
   const errs = [];
   const pg = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
-  await pg.goto(url + '/#step=picture', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#ref-card');
+  await pg.goto(url + '/classic#step=picture', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#ref-card');
 
   await t('the reference card says what Recreate brings and what was made for the menu', async () => {
     const chips = await pg.$$eval('#ref-card #ref-plan .rp-chip', x => x.map(e => e.textContent.trim()));

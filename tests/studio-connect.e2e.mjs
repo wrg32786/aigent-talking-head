@@ -51,7 +51,7 @@ const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { metho
 // Studio keeps a live connection, so the page never goes network idle: wait for the stepper, and for the step a link names
 const STEP_OF = { reference: 'picture', post: 'render' };
 const ready = async (pg, hash = '') => { if (/tab=/.test(hash)) return pg.waitForSelector(`main[data-area="${hash.match(/tab=([a-z]+)/)[1]}"]`); await pg.waitForSelector('#stepper'); const st = (hash.match(/step=([a-z]+)/) || [])[1]; if (st) await pg.waitForSelector(`#stepper [aria-current="step"][data-step="${STEP_OF[st] || st}"]`); };
-const open = async (pg, hash) => { await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
+const open = async (pg, hash) => { await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
 const reload = async pg => { await pg.reload({ waitUntil: 'domcontentloaded' }); await ready(pg, new URL(pg.url()).hash); };
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }));
 const errsOf = pg => { const e = []; pg.on('pageerror', x => e.push(x.message)); pg.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) e.push(m.text()); }); return e; };

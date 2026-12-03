@@ -26,7 +26,7 @@ const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { metho
 const STEP_OF = { reference: 'picture', post: 'render' };
 let newJob = null, held0 = null;
 const ready = async (pg, hash = '') => { if (/tab=/.test(hash)) return pg.waitForSelector(`main[data-area="${hash.match(/tab=([a-z]+)/)[1]}"]`); await pg.waitForSelector('#stepper'); const st = (hash.match(/step=([a-z]+)/) || [])[1]; if (st) await pg.waitForSelector(`#stepper [aria-current="step"][data-step="${STEP_OF[st] || st}"]`); };
-const open = async (pg, hash) => { await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
+const open = async (pg, hash) => { await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', ...(process.env.FAKE_VIDEO ? ['--use-file-for-fake-video-capture=' + process.env.FAKE_VIDEO] : [])] }));

@@ -177,7 +177,7 @@ def speech_words(path, model):
         from faster_whisper import WhisperModel
     except ImportError:
         return None
-    m = WhisperModel(model, device="cpu", compute_type="int8")
+    m = WhisperModel(model, device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
     # the same listen as Studio's transcript, which goes again without VAD when a decode drops speech (kit/studio/tx_chunks.py)
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio"))
     from tx_chunks import hear

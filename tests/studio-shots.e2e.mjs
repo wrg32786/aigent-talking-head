@@ -41,7 +41,7 @@ try {
   await api('/api/broll/suggest', { all: true, fill: true }); // what Studio does by itself after a draft
   const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } }), errs = [];
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(url + '/#step=broll', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#broll-shots [data-shot]');
+  await pg.goto(url + '/classic#step=broll', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#broll-shots [data-shot]');
   const rows = () => pg.$$eval('#broll-shots [data-shot]', els => els.map(e => ({ n: +e.dataset.shot, text: e.textContent, btns: [...e.querySelectorAll('button')].map(b => b.getAttribute('aria-label') || b.textContent) })));
   const first = (await shotsNow())[0];
 

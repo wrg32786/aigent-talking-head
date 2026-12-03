@@ -53,7 +53,10 @@
     "studio:connect": "node kit/studio/connect.mjs",
     "setup:all": "node kit/setup.mjs",
     "release:notes": "node kit/release-notes.mjs",
-    "look": "node kit/stylelook.cjs"
+    "look": "node kit/stylelook.cjs",
+    "motion": "node kit/motion/render.mjs",
+    "motion:forge": "node kit/motion/motionforge.mjs",
+    "motion:mf-setup": "node kit/motion/motionforge.mjs setup"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

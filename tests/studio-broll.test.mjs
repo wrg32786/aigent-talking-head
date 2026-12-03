@@ -146,7 +146,7 @@ try {
     const top = SPL.layout({ place: 'top' }, face);
     assert.strictEqual(top.dy, 960 - 72 - 400, 'the top of the head 72 px into the panel'); assert.deepStrictEqual([top.band.y0 < 888, top.band.y1], [true, 960 + 40]);
     assert.ok(top.capY < 888 - 30, 'captions sit above the head on the panel');
-    const flat = SPL.layout({ place: 'top' }, face, { mask: false }); assert.strictEqual(flat.dy, 960 + 28 - 400, 'no mask: the head stays under the seam'); assert.strictEqual(flat.band, null);
+    const flat = SPL.layout({ place: 'top' }, face, { mask: false }); assert.strictEqual(flat.dy, 960 + 110 - 400, 'no mask: the head stays under the seam'); assert.strictEqual(flat.band, null);
     assert.strictEqual(SPL.layout({ place: 'top', overlap: 30 }, face).dy, 960 - 30 - 400);
     const old = SPL.layout({ place: 'top' }, null); assert.strictEqual(old.dy, 960 - (0.4 * 1920 - 480), 'no face track: the old split');
     const fr = SPL.layout({ place: 'frame' }, face);

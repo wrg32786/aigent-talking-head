@@ -1,29 +1,26 @@
-# Chat-first Studio (`/chat`)
+# Studio's chat page
 
-A prototype. One page where you make the video by talking to your agent. There are no steps to click through.
+Studio is one page where you make the video by talking to your agent. There are no steps to click through. It opens at `http://127.0.0.1:4757/` (`/chat` opens the same page).
 
-- **Left:** the chat. You type, drop files, or press Record.
-- **Right:** the **Storyboard**, plus Effects, Looks and templates, Music and Files.
+- **Left:** the chat. You type, drop files, or press **Record**.
+- **Right:** the **Storyboard**, plus the Transcript, Effects, Looks and templates, Music, Teardowns and Files.
 
-Your agent does the editing with the same Studio tools as the normal Studio page. The page shows you the result.
+Your agent does the editing with the Studio tools. The page shows you the result.
 
 ## Start it
 
-You need two things running: the Studio server, and an agent that listens to the chat.
+You need two things running: the Studio server, and an agent that listens to the chat. The easy way is the one-line install in [install.md](install.md): your agent sets everything up and starts both.
 
 **1. The server.** From the kit folder:
 
 ```
-STUDIO_TX_SIGNOFF=1 STUDIO_DIR=/path/to/a/session/folder node kit/studio/server.mjs --port 4757
+npm run studio
 ```
 
-`STUDIO_TX_SIGNOFF=1` turns on the two sign-off stops below (the transcript and the storyboard). Without it Studio works as before.
-
-Then open `http://127.0.0.1:4757/chat`.
+or in the background, returning at once: `npm run studio:agent` (your agent's `studio_start` tool does the same). Both open `http://127.0.0.1:4757/` with the two sign-off stops below on (the transcript and the storyboard). They pass `--signoff` to the server, which is the same as `STUDIO_TX_SIGNOFF=1`. `STUDIO_TX_SIGNOFF=0` turns the stops off. Started by hand without `--signoff` (`node kit/studio/server.mjs`), Studio works as it did before the chat page, without the stops.
 
 - `--port` picks the port (`STUDIO_PORT` works too; the default is 4757).
-- `STUDIO_DIR` is where this session is kept. Leave it out to use `jobs/.studio/`. Set it to a different folder when you want a session apart from your normal Studio one.
-- `npm run studio:agent -- --port 4757` does the same in the background and returns.
+- `STUDIO_DIR` is where this session is kept. Leave it out to use `jobs/.studio/`. Set it to a different folder when you want a session apart from your normal one.
 
 **2. The agent.** Connect your agent to the kit's MCP server once (`npm run studio:connect -- claude`, or `codex`, `cursor`; see [mcp.md](mcp.md)). Then ask it to listen to Studio. It loops:
 
@@ -42,11 +39,25 @@ STUDIO_PORT=4757 STUDIO_DIR=/path/to/a/session/folder kit/studio/chat-agent-laun
 
 Its instructions are in `skills/aigent-studio/chat-agent-prompt.md`. Set `CLAUDE_MODEL` to pick the model.
 
+## Record with the teleprompter
+
+Press **Record** under the chat. The recorder opens over the right side, with the chat still on the left. It is the same recorder and teleprompter as the step-by-step page:
+
+- **Turn on camera**, pick the camera, mic and frame (9:16, 16:9 or 1:1), framing guides and a 3, 2, 1 countdown.
+- **Teleprompter**: the script scrolls over the camera picture at your speed. Set the **Speed** (words a minute) and **Text size**, turn on **Mirror text** for a beam-splitter prompter, press **Rehearse** to run through it without recording, and **Pop out the teleprompter** into its own window to put it next to your lens. Up and down change the speed while it scrolls, left and right move a line, Space records or stops, P pauses.
+- Press the red button to record and again to stop. The take is saved into this video, and the chat says "I recorded take N here." so the agent picks it up.
+
+**Where the script comes from.** Every script box the agent writes in the chat (the "Script to film" box after a teardown, for example) has **Read it in the teleprompter** next to **Copy**. Click it and the recorder opens with that script loaded. The Teardowns tab has the same button on every saved script. The agent can also load a script itself with `load_teleprompter`. Or paste your own into the recorder's script box. The script you read is kept with the take.
+
+## Starting from someone else's video
+
+Paste any reel or short in the chat and say what you want from it: recreate it shot for shot with you in it, remix it with your own topic, or pull ideas from it. The agent breaks it down (the hook, the pacing, the captions, the animations), saves it in the **Teardowns** tab and writes you a script to read off the teleprompter. Its animated panels are rebuilt as a motion track timed to your words: see [motion.md](motion.md).
+
 ## The conversation
 
 The agent asks one thing at a time. Skip anything you like.
 
-1. **The take.** Drop your recording into the chat, or press Record. The agent reads it and tells you what it heard.
+1. **The take.** Drop your recording into the chat, or press Record and read your script off the teleprompter. The agent reads it and tells you what it heard.
 2. **A repo link.** Paste a GitHub link and the README pictures become B-roll.
 3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too.
 4. **A template.** Name one, or say "like last time".
@@ -99,3 +110,7 @@ Effects like Dust away need a picture of your room with nobody in it. Film 3 to 
 ## Low memory
 
 If your computer does not have the memory for the best person cutout, Studio says so in the chat before the render starts, and the agent tells you which effects it affects. It is also in `get_task_log` `notes`.
+
+## The step-by-step page
+
+The older Studio page, with its Recording, New video and Teardowns tabs and the eight steps, is still there at `http://127.0.0.1:4757/classic`. Nothing links to it from the chat page. It is a fallback, described in [studio.md](studio.md). With the sign-off stops on, a draft from it waits for the transcript sign-off like a draft from the chat, so approve the transcript in the chat's Transcript tab first, or start Studio without `--signoff`.

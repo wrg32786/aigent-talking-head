@@ -351,7 +351,7 @@ function StudioOffline({ onBack, prompt }) {
   </div>;
 }
 
-function Toast({ V }) {
+export function Toast({ V }) {
   const [t, setT] = useState(null);
   useEffect(() => { let timer; const off = onToast(x => { setT(x); clearTimeout(timer); timer = setTimeout(() => setT(null), x.fix ? 15000 : x.ok === false ? 9000 : 4200); }); return () => { off(); clearTimeout(timer); }; }, []);
   const fixes = t && t.fix && V ? t.fix.filter(id => V.env.fixes && V.env.fixes[id]) : [];

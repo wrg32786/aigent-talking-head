@@ -30,7 +30,7 @@ const errs = [];
 try {
   const pg = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(url + '/#step=footage', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open');
+  await pg.goto(url + '/classic#step=footage', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open');
 
   await t('Studio stops: the bar with Copy for my agent', async () => {
     await stop(srv);
@@ -42,7 +42,7 @@ try {
 
   await t('Studio starts again: the bar goes by itself', async () => {
     const back = start(port); srv = back.srv; await back.url;
-    await pg.goto(url + '/#step=footage', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open');
+    await pg.goto(url + '/classic#step=footage', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#more-open');
     await stop(srv); await pg.waitForSelector('#studio-offline', { timeout: 15000 });
     const again = start(port); srv = again.srv; await again.url;
     await pg.waitForSelector('#studio-offline', { state: 'detached', timeout: 15000 });

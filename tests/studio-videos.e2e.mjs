@@ -46,7 +46,7 @@ try {
   await api('/api/state', { footage: [TAKE] });
   const errs = [], ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } }), pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
-  const ready = async hash => { await pg.goto(url + '/' + (hash || '#step=style'), { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#new-video-open', { timeout: 30e3 }); await pg.waitForFunction(j => document.querySelector('#job').value === j, OLD, { timeout: 30e3 }); };
+  const ready = async hash => { await pg.goto(url + '/classic' + (hash || '#step=style'), { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#new-video-open', { timeout: 30e3 }); await pg.waitForFunction(j => document.querySelector('#job').value === j, OLD, { timeout: 30e3 }); };
   const openDialog = async () => { await pg.click('#new-video-open'); await pg.waitForSelector('dialog#new-video[open] #nv-name', { timeout: 15e3 }); await pg.waitForFunction(() => document.activeElement && document.activeElement.id === 'nv-name', null, { timeout: 15e3 }); };
 
   await t('the + by the job name opens New video: a cleaned name, Keep my look on, Start fresh; Escape closes it', async () => {

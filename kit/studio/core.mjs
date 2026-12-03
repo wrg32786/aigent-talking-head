@@ -406,7 +406,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, 2000), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
-  if (p.reply) line({ role: 'assistant', text: String(p.reply).slice(0, 4000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
+  if (p.reply) line({ role: 'assistant', text: String(p.reply).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
   let off = [];
   if (touches) {
     const st = CF.settle(s, p, cat, { before, effectsReady: effectsReady() });
@@ -640,7 +640,8 @@ export function outputsOf(s) {
 // keepLook, the look too (pack, picks, music, sound, pace, export, brand logos, the saved style look). Keys, settings and the agent
 // connection live in other files and are never touched here.
 export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'titles', 'keyWords', 'transitionsWhen', 'finishWhen', 'videoPlan'];
-const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary'];
+// prompter: the latest script sent to the recorder's teleprompter (POST /api/prompter); a new video keeps it
+const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter'];
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i;
 export const videosDir = () => join(stateDir(), 'videos');
 const videoPath = job => join(videosDir(), job + '.json');
@@ -945,10 +946,11 @@ export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy
     if (job === s.job || taken(job)) fail(`"${job}" is already a video. Open it from the list, or pick another name.`, 409);
   }
   const from = s.job, point = !from && open == null ? s.point : '', kind = !from && open == null ? pickedType(s) : null; // typed or picked on Start before any video: it is this video's
+  const talk = !from && open == null && Array.isArray(s.chat) && s.chat.length ? s.chat : null; // the chat before any video (a teardown, its script) is this video's too
   if (from) saveVideo(s);
   let note, restored;
   if (open !== undefined && open !== null) { restored = openSession(s, job).restored; note = `Opened ${job}${restored ? '' : ' (its footage and reels; it had no saved session)'}`; }
-  else { freshSession(s, { job, keepLook: keepLook !== false }); if (kind) applyPatch(s, { contentType: kind }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
+  else { freshSession(s, { job, keepLook: keepLook !== false }); if (talk) s.chat = talk; if (kind) applyPatch(s, { contentType: kind }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
   if (from) note += `. ${from} is saved: More, Open a past video brings it back.`;
   s.videoSeq = (s.videoSeq || 0) + 1;
   applyPatch(s, { reply: note, kind: 'action', from: 'studio' });

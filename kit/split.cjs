@@ -2,7 +2,7 @@
 // slightly behind my head, plus a framed box smaller than the presenter".
 //   "top"   Split: the b-roll fills the top half and you fill the bottom half, moved so the top of your head reaches a
 //           little into the panel's lower edge; with the person mask (kit/mask.py) your head draws over the panel, so
-//           the panel sits behind it. Without the mask your head stays just under the seam (nothing is cut off).
+//           the panel sits behind it. Without the mask your head stays a little under the seam (110 px: the face track finds the crown under a cap or big hair, so less cut it off).
 //   "frame" Framed: two rounded cards on a soft backdrop. The b-roll in a wide card up top, you smaller in a card below,
 //           with your head breaking out over its top edge (the person mask again). A thin accent border and a soft glow.
 // Your face is found per moment by kit/facezone.py (build/facezone.json); "faceY" (0..1) is the fallback.
@@ -59,7 +59,7 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
   if (place === 'top') {
     // the head band runs past the seam by the shadow's height, so the shadow falls on the room behind you and never
     // draws a line across your head (report 4 item 18)
-    const over = mask ? clamp(ins.overlap != null ? +ins.overlap : 72, 0, 200) : -28, half = even(fh / 2), seam = fy + half;
+    const over = mask ? clamp(ins.overlap != null ? +ins.overlap : 72, 0, 200) : -110, half = even(fh / 2), seam = fy + half;
     // the old split (face centred in the bottom half) when there is no face track and no faceY
     const dy = Math.round(clamp(face || ins.faceY != null ? seam - over - crown : half - ((ins.faceY != null ? +ins.faceY : 0.4) * fh - fh / 4), 0, half));
     return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };

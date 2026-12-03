@@ -56,7 +56,7 @@ const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data',
 const post = (p, b) => fetch(url + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 await post('/api/settings', { chat: { backend: 'keywords' } }); await post('/api/state', { job: JOB });
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
-const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
+const open = async (pg, hash) => { await pg.goto('about:blank'); await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#stepper'); };
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox'] }));
 const snap = async (pg, name, sel) => { if (!shots) return; await pg.waitForTimeout(500); if (sel) await pg.locator(sel).screenshot({ path: join(shots, name) }); else await pg.screenshot({ path: join(shots, name) }); };
 try {

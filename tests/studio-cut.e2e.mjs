@@ -55,7 +55,7 @@ const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { metho
 const STEP_OF = { reference: 'picture', post: 'render' };
 const ready = async (pg, hash = '') => { await pg.waitForSelector('#areas'); const st = (hash.match(/step=([a-z]+)/) || [])[1]; if (st === 'reference') return pg.waitForSelector('main[data-area="teardowns"]'); if (st) await pg.waitForSelector(`#stepper [aria-current="step"][data-step="${STEP_OF[st] || st}"]`); };
 const openFold = async (pg, sel) => { if (await pg.getAttribute(sel + ' > button', 'aria-expanded') !== 'true') await pg.click(sel + ' > button'); };
-const open = async (pg, hash) => { await pg.goto(url + '/' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
+const open = async (pg, hash) => { await pg.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await ready(pg, hash); };
 const upload = async (kind, f, name) => (await fetch(`${url}/api/upload?kind=${kind}&name=${encodeURIComponent(name)}`, { method: 'POST', body: readFileSync(f) })).json();
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out'); await wait(150); } };
 const waitTask = async (ms = 5 * 60e3) => { await wait(400); return until(async () => { const v = await api('/api/state'); return v.task && v.task.status !== 'running' ? v : null; }, ms); };

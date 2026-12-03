@@ -34,7 +34,9 @@ export function cropFor(vw, vh, aspect) {
   return { sx: (vw - cw) / 2, sy: (vh - ch) / 2, sw: cw, sh: ch, w: even(cw * k), h: even(ch * k) };
 }
 
-export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scriptId }) {
+// load: a script sent from the chat page ({ text, title, at }, RecordOnly.jsx); a new at loads it into the teleprompter
+// onTake: called with the take id once a take is saved; embedded: the recorder is the whole page (no Back to my video)
+export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scriptId, load, onTake, embedded }) {
   const video = useRef(null), canvas = useRef(null), meter = useRef(null), prompter = useRef(null);
   const stream = useRef(null), rec = useRef(null), audio = useRef(null), sendQ = useRef(null), tick = useRef(null), peak = useRef(0), mine = useRef(new Set()); // mine: the takes filmed since the recorder opened
   const [quiet, setQuiet] = useState(null); // the id of a take the mic heard nothing in
@@ -51,6 +53,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
   const [script, setScript] = useState(localStorage.getItem('studio.script') || '');
   const [src, setSrc] = useState(scriptId || localStorage.getItem('studio.rec.src') || 'paste');
   const [picked, setPicked] = useState(null);
+  const [pasteTitle, setPasteTitle] = useState(localStorage.getItem('studio.rec.pasteTitle') || '');
   const [wpm, setWpm] = useState(+(localStorage.getItem('studio.rec.wpm') || 150));
   const [fontPx, setFontPx] = useState(+(localStorage.getItem('studio.rec.font') || 22));
   const [flipText, setFlipText] = useState(localStorage.getItem('studio.rec.flip') === '1');
@@ -115,7 +118,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
     const out = new MediaStream([...c.captureStream(30).getVideoTracks(), ...stream.current.getAudioTracks()]);
     const mime = pickMime();
     let id;
-    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : 'Pasted script', text } : null }); id = j.id; mine.current.add(id); apply(j); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
+    try { const j = await api('/api/record/start', { mime, script: prompt && text.trim() ? { id: picked ? picked.id : null, title: picked ? picked.title : pasteTitle || 'Pasted script', text } : null }); id = j.id; mine.current.add(id); apply(j); } catch { drawing = false; clearInterval(timer); setPhase('ready'); return; }
     // chunks go out one at a time, in order, with retries; nothing is dropped if a request fails
     const q = { id, seq: 0, items: [], running: false, failed: null, idle: Promise.resolve() };
     sendQ.current = q;
@@ -142,7 +145,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
       if (peak.current < QUIET_LEVEL && (audio.current || !out.getAudioTracks().length)) setQuiet(id); // no mic, a muted mic, or the wrong one picked
       while (q.items.length || q.running) { await sleep(100); if (!q.running && q.items.length) pump(); }
       if (q.failed) { toast('The take could not be saved: ' + q.failed); api('/api/record/abort', { id }).then(apply).catch(() => {}); setPhase('ready'); return; }
-      try { apply(await api('/api/record/finish', { id, seconds: Math.round(elapsed * 10) / 10 })); } catch {}
+      try { apply(await api('/api/record/finish', { id, seconds: Math.round(elapsed * 10) / 10 })); if (onTake) onTake(id); } catch {}
       setPhase(stream.current ? 'ready' : 'off');
     };
     setSecs(0); setQuiet(null); peak.current = 0; mr.start(1000); setPhase('recording');
@@ -158,6 +161,17 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
   // the audio to a server, and Studio keeps everything on this computer.
   const scripts = (V && V.scripts) || [];
   useEffect(() => { if (scriptId) { setSrc(scriptId); setPrompt(true); remember('src', scriptId); remember('prompt', true); } }, [scriptId]);
+  // a script from the chat (Read it in the teleprompter, or the agent's load_teleprompter): it becomes the pasted script
+  // and the teleprompter turns on. Not while a take runs: the words under your eyes do not change mid-take.
+  const loadedAt = useRef(localStorage.getItem('studio.rec.loadedAt') || '');
+  useEffect(() => {
+    if (!load || !load.at || String(load.at) === loadedAt.current || busy) return;
+    loadedAt.current = String(load.at); localStorage.setItem('studio.rec.loadedAt', loadedAt.current);
+    const t = String(load.text || ''); setSrc('paste'); remember('src', 'paste'); setScript(t); localStorage.setItem('studio.script', t);
+    setPasteTitle(load.title || ''); localStorage.setItem('studio.rec.pasteTitle', load.title || '');
+    setPrompt(true); remember('prompt', true);
+    toast(load.title ? `Loaded "${load.title}" into the teleprompter` : 'Script loaded into the teleprompter', true);
+  }, [load && load.at, busy]);
   useEffect(() => {
     if (src === 'paste') { setPicked(null); return; }
     api('/api/scripts/get?id=' + encodeURIComponent(src)).then(j => { setPicked(j.script); if (j.script.wpm && !localStorage.getItem('studio.rec.wpm')) setWpm(j.script.wpm); }).catch(() => { setSrc('paste'); });
@@ -201,7 +215,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
       {phase === 'recording' && <span className="rec-live" role="status"><i aria-hidden="true" />Recording {clock(secs)}</span>}
       {phase === 'paused' && <span className="rec-live paused" role="status">Paused {clock(secs)}</span>}
       {phase === 'saving' && <span className="rec-live saving" role="status">Saving the take</span>}
-      {s.job && <Button id="rec-back" size="sm" variant="secondary" label="Back to my video" onClick={back} />}
+      {s.job && !embedded && <Button id="rec-back" size="sm" variant="secondary" label="Back to my video" onClick={back} />}
       <IconBtn n="x" label="Close the recorder" onClick={() => { if (busy) return toast('Stop the take first'); stopCamera(); onClose(); }} />
     </div>
     <div className="rec-body">
@@ -264,7 +278,7 @@ export function Recorder({ V, s, apply, go, onClose, onLive, visible = true, scr
             <option value="paste">Paste a script here</option>
             {scripts.map(x => <option key={x.id} value={x.id}>{x.title} ({x.words} words)</option>)}
           </select>
-          {src === 'paste' && <textarea id="rec-script" rows={4} aria-label="Script to read" placeholder="Paste what you will say" value={script} onChange={e => { setScript(e.target.value); localStorage.setItem('studio.script', e.target.value); }} />}
+          {src === 'paste' && <textarea id="rec-script" rows={4} aria-label="Script to read" placeholder="Paste what you will say" value={script} onChange={e => { setScript(e.target.value); localStorage.setItem('studio.script', e.target.value); if (pasteTitle) { setPasteTitle(''); localStorage.setItem('studio.rec.pasteTitle', ''); } }} />}
           <label className="lbl" htmlFor="rec-wpm">Speed <b>{wpm} WPM, {pace(wpm).toLowerCase()}</b>{total ? `, about ${Math.round(total)} s` : ''}</label>
           <input id="rec-wpm" type="range" min={60} max={260} step={5} value={wpm} onChange={e => setSpeed(+e.target.value)} />
           <label className="lbl" htmlFor="rec-font">Text size <b>{fontPx}</b></label>

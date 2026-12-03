@@ -2,7 +2,7 @@
 
 The user pasted one line asking you to install, set up and connect Talking Head Studio (aigent-talking-head) in this agent, then open Studio. You are a terminal agent that can run commands. Do every step you can yourself, in order. Tell the user only what you cannot do, in plain words, one line each. Do not render, post or upload anything.
 
-Studio is a local web page (http://127.0.0.1:4757) that turns talking-head footage into finished reels. You, the agent, are connected to it over MCP and answer its chat.
+Studio is a local web page (http://127.0.0.1:4757) that turns talking-head footage into finished reels. The page is a chat: the user talks, records or drops files there, and you, the agent, connected over MCP, answer it and do the editing.
 
 ## 1. Find out where you are
 
@@ -54,7 +54,7 @@ New MCP servers load when a session starts. If `setup_status` and `studio_start`
 
 ## 5. Start Studio
 
-Call the `studio_start` tool. Without the tool yet, run `npm run studio:agent` in the kit folder: it starts Studio in the background, opens the page in the user's browser and prints the URL as JSON.
+Call the `studio_start` tool. Without the tool yet, run `npm run studio:agent` in the kit folder: it starts Studio in the background, opens the page in the user's browser and prints the URL as JSON. The page is http://127.0.0.1:4757/ (the chat; `/chat` opens the same page). Both start Studio with the transcript sign-off and storyboard stop on (`--signoff`, the same as `STUDIO_TX_SIGNOFF=1`); there is nothing to set. If an older Studio from this kit is already running, stop it first (`npm run studio:agent -- --stop`) so the new one starts with these settings.
 
 ## 6. Verify
 
@@ -68,7 +68,7 @@ Two or three short lines:
 
 - Studio is installed, connected to you and open at the URL from step 5.
 - Anything only they can do, one line each, from `forUser` and the steps above. For example: "Installing ffmpeg needs your password: run sudo apt-get install -y ffmpeg", "Restart me once so I can see Studio", "Allow camera access when the browser asks" (only when they record in Studio).
-- How to start: drop a video on the Footage step, or tell you what reel to make.
+- How to start: drop a take into the chat, press **Record** in the chat to film with the teleprompter, or paste a reel they like.
 
 Then run the Studio chat loop from `skills/aigent-studio/SKILL.md`: `studio_wait_for_message`, act, `studio_reply`, repeat. The page shows that you are connected and listening.
 
