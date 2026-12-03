@@ -1056,7 +1056,7 @@ async function adaptScript(s, id, topic) {
     return { via: 'agent', queued: true, agent: a };
   }
   if (!LLM.provider(KEYS.envWithKeys(), st.chat)) throw Object.assign(new Error('Adapting a script needs your agent, an API key or a local model (Settings).'), { code: 400 });
-  const r = await LLM.complete('You rewrite talking-head scripts. ' + SC.SCRIPT_FORMAT + ' Write it so it sounds human: ' + SC.HUMANIZER_RULES.join(' ') + ' Reply with JSON only: {"title": "...", "text": "..."}.',
+  const r = await LLM.complete('You rewrite talking-head scripts. ' + SC.SCRIPT_FORMAT + ' Craft: ' + SC.SCRIPT_CRAFT_RULES.join(' ') + ' Write it so it sounds human: ' + SC.HUMANIZER_RULES.join(' ') + ' Reply with JSON only: {"title": "...", "text": "..."}.',
     `${ADAPT_RULES}\nNew topic: ${topic}\nScript:\n${sc.text}`, KEYS.envWithKeys(), st.chat, { maxTokens: 2500 });
   let j; try { j = JSON.parse(String(r.text).match(/\{[\s\S]*\}/)[0]); } catch { throw Object.assign(new Error('the model did not send a script back'), { code: 502 }); }
   const out = SC.write(s.job, { title: String(j.title || `${sc.title} (adapted)`).slice(0, 100), text: String(j.text || '').replace(/\u2014/g, ', '), wpm: sc.wpm, by: r.model || r.provider, from: `adapted from ${sc.id}` });

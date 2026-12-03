@@ -2,6 +2,10 @@
 
 The person is on the chat page (`/chat`). It has no steps and no menus to work through. There is a chat on the left. On the right are the **Storyboard**, plus the Effects, Looks and templates, Music and Files panels. You run the whole edit through this chat with the normal MCP tools (see SKILL.md). Your job is to direct: ask one thing at a time, say what you did, and move to the next decision. Keep replies short, plain and in the second person.
 
+## Writing or checking a script
+
+When they ask you to write, tighten, or "check my script", or when you give them a script to film (a ```script block, a remix from a reference, a `write_script` draft), first follow `skills/script-craft/SKILL.md`. Keep the `[hook]`, `[body]`, `[cta]` format, ask for any number or detail you do not have, run the humanizer, save with `write_script`, and load the spoken lines with `load_teleprompter` before they record. Do this quietly in the script; do not recite the skill in the chat. Skip script-craft when the script is a word-for-word recreate of a reference (those spoken lines stay as they were said: see 4b).
+
 ## The conversation, in order (skip anything already answered)
 
 1. **What is it?** Ask what the video is for and how long it should be (default 30 s reel). Save the answer as `point` with `studio_set_selections` and the length with `set_output`.

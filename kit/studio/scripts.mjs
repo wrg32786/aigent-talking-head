@@ -77,4 +77,14 @@ export const HUMANIZER_RULES = [
   'No sales filler or hype; say the fact. No emoji, no hashtags, no bold labels.',
   'Vary sentence length the way speech does. Cut any sentence that adds nothing new.',
 ];
-export const SCRIPT_FORMAT = 'Script format: plain lines to read aloud. Optional section lines [hook], [body], [cta] each alone on a line, and [pause] where the speaker should breathe. Hook in the first 3 seconds. About 150 words a minute, so 30 seconds is about 75 words.';
+export const SCRIPT_FORMAT = 'Script format: plain lines to read aloud. Optional section lines [hook], [body], [cta] each alone on a line, and [pause] where the speaker should breathe. Hook in the first 1 to 2 seconds. About 150 words a minute, so 30 seconds is about 75 words.';
+
+// Short form of skills/script-craft for Studio's API and local model chat. Agents run the full skill.
+// Skip these on a word-for-word recreate of a reference.
+export const SCRIPT_CRAFT_RULES = [
+  'The first line must earn the second. Something real (a result, a problem, a concrete claim) should already be happening in the first 1 to 2 seconds.',
+  'Write to one person, about one point. Cut warm-up, "hey guys", and any line you could drop without losing the point.',
+  'Use only numbers, dates, tools and results the user actually gave you. If you need a specific, ask. Never invent one.',
+  'Each sentence should make the next one feel necessary. Answer a likely doubt in the line where it comes up.',
+  'Skip this craft pass when the script is a word-for-word recreate of a reference. Keep those spoken lines as they were said.',
+];

@@ -40,7 +40,7 @@
 | `studio_settings` | reads or writes `jobs/.studio/settings.json` | download folder, renders folder, chat backend, action notes |
 | `list_scripts` | reads `jobs/.studio/scripts/<job>/` | the user's scripts: title, words, seconds at its WPM, sections, who wrote it |
 | `get_script` | reads one script | full text with `[hook]`, `[body]`, `[cta]` and `[pause]` marks |
-| `write_script` | writes one script | creates or replaces a script; the page shows it at once. Run a humanizer skill on the draft first (`skills/humanizer`) |
+| `write_script` | writes one script | creates or replaces a script; the page shows it at once. Follow `skills/script-craft` (skip a word-for-word recreate), then run a humanizer skill on the draft (`skills/humanizer`) |
 | `set_output` | changes the Cut step's choice | what to make from the take: format (short, long, square), length (short, medium, long), kind (full, clips, both), split, clips, goal (organic, ad), adCuts, cta, and under More aspect, seconds, clipSeconds, max; returns the one-line summary |
 | `get_cuts` | reads the Cut step | the take, its length, the choice and summary, the transcript as numbered sentences with times, and the candidates with ranges, score, reason and keep; `find: true` runs the rules first |
 | `find_highlights` | finds moments in a long talk | transcribes locally if needed, then up to `n` complete moments (default 10, `min` to `max` seconds) with a score, reason and start time; poll `get_highlights` while it transcribes |
