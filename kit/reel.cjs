@@ -960,7 +960,11 @@ function motionInto(cut, segs, build, job) {
   const wf = path.join(build, 'motion-words.json'), out = path.join(build, 'motion-panel.mp4');
   fs.writeFileSync(wf, JSON.stringify(said));
   const r = require('child_process').spawnSync(process.execPath, [path.join(KIT, 'motion', 'render.mjs'), '--track', mt, '--words', wf, '--duration', String(+len.toFixed(3)), '--out', out], { env: { ...process.env, ...(mdir ? { MOTION_DIR: mdir } : {}) }, encoding: 'utf8', maxBuffer: 1 << 26 });
-  if (r.status !== 0) { console.warn('motion: ' + String(r.stderr || '').trim().split('\n').pop() + '; the reel has no motion panel'); return; }
+  if (r.status !== 0) {
+    console.warn('motion: ' + String(r.stderr || '').trim().split('\n').pop() + '; the reel has no motion panel');
+    if (had) { cut.inserts = cut.inserts.filter(x => !x.motion); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); } // an old panel timed to other words must not stay
+    return;
+  }
   const res = JSON.parse(String(r.stdout).trim().split('\n').pop()), ins = res.inserts.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }));
   cut.inserts = [...(cut.inserts || []).filter(x => !x.motion), ...ins].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
   console.log(`motion: ${mt} as the top panel (${ins.length} span${ins.length === 1 ? '' : 's'}, ${res.frames} frames, re-timed to your words)${res.warnings.length ? '; ' + res.warnings.join('; ') : ''}`);

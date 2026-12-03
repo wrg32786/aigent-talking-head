@@ -74,7 +74,7 @@ export function record({ root, url, site, title, author, out, file, words, words
   const old = readJson(join(d, 'meta.json'), {});
   const now = new Date().toISOString();
   const ex = extracted || {};
-  const meta = { ...old, slug, url: url || null, site: site || null, title: title || old.title || null, author: author || old.author || null,
+  const meta = { ...old, slug, url: url || null, site: site || null, title: (given ? old.title || title : title || old.title) || null, author: author || old.author || null,
     seconds: seconds || ex.duration || old.seconds || null, shots: ex.shots || (ex.cuts ? ex.cuts.length + 1 : null) || old.shots || null,
     wordsFrom: Array.isArray(words) && words.length ? (wordsFrom || 'teardown') : (old.wordsFrom || null),
     teardown: out || null, video: file || null, frames, at: old.at || now, updated: now };

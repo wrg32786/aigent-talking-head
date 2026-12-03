@@ -147,7 +147,7 @@ function drawTx(){const t=tx;if(!t)return'<p class="dim">Loading…</p>';
  h+=`<details><summary class="dim">What Whisper heard (${t.whisper.words} words${t.whisper.model?', '+esc(t.whisper.model):''})</summary><p class="dim">${esc(t.whisper.text||'(nothing)')}</p></details>`;
  return h}
 document.addEventListener('keydown',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const b=document.querySelector(`button[data-sendnote="${n}"]`);if(b)b.click()}});
-document.addEventListener('change',async e=>{const r=e.target.dataset&&e.target.dataset.ready;if(!r)return;e.target.disabled=true;try{await post('/api/storyboard/ready',{n:+r,ready:e.target.checked})}catch(x){note(x.message)}loadBoard()});
+document.addEventListener('change',async e=>{const r=e.target.dataset&&e.target.dataset.ready;if(!r)return;e.target.disabled=true;try{await post('/api/storyboard/ready',{n:+r,ready:e.target.checked})}catch(x){note(x.message);e.target.checked=!e.target.checked}e.target.disabled=false;loadBoard()});
 document.addEventListener('click',async e=>{const sn=e.target.dataset&&e.target.dataset.sendnote;if(sn){const i=document.querySelector(`input[data-note="${sn}"]`),t=(i.value||'').trim();if(!t)return;e.target.disabled=true;try{const r=await post('/api/storyboard/note',{n:+sn,text:t});i.value='';onState&&r&&r.state&&onState(r)}catch(x){note(x.message)}e.target.disabled=false;loadBoard()}});
 document.addEventListener('click',async e=>{if(e.target.id==='txok'){e.target.disabled=true;try{tx=await post('/api/transcript/approve',{by:'page'});draw()}catch(x){note(x.message);e.target.disabled=false}}
  const tb=e.target.closest('[data-tab]');if(tb){const b=document.querySelector(`#tabs button[data-t=${tb.dataset.tab}]`);if(b)b.click()}});
@@ -198,7 +198,7 @@ async function draw(){const p=$('#pane'),q=$('#q'),had=q&&document.activeElement
  if(want!==tab)return;
  // a save that changed nothing on this pane leaves it alone; while a card note has text or a clip plays, wait and look again
  if(h===drawnPane.h&&drawnPane.tab===want)return;
- if(want==='board'&&paneBusy(p)){clearTimeout(drawLater);drawLater=setTimeout(draw,1500);return}
+ if(want==='board'&&drawnPane.tab==='board'&&paneBusy(p)){clearTimeout(drawLater);drawLater=setTimeout(draw,1500);return}
  drawnPane={tab:want,h};p.innerHTML=h;
  if(had){const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
 connect();draw();
