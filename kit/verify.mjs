@@ -13,6 +13,7 @@
 //   ffprobe: 1080x1920, the frame rate, H.264 + AAC at 48 kHz, duration = the cut's length.
 //   Loudness: integrated LUFS and true peak (target -14 LUFS, peak <= -1 dBTP).
 //   Picture: more than three luminance or red flashes in any second fails, including across effects (WCAG 2.3.1).
+//   One to three frame brightness spikes (a talking-head hole between overlays) fail (kit/flash_check.cjs).
 //   Freeze and black outside planned holds and dips fail. Flicker, clipping, blur and cut count are notes. When the measurements and stills disagree
 //   about motion, a freeze or black, the numbers win.
 //   Joins (kit/joins.cjs): every cut as a pair of frames; a cut that hardly changes the picture or a colour jump the plan
@@ -31,6 +32,7 @@ import { createRequire } from 'module';
 const R = createRequire(import.meta.url)('./rules.cjs');
 const X = createRequire(import.meta.url)('./exports.cjs');
 const PIC = createRequire(import.meta.url)('./picturecheck.cjs');
+const FC = createRequire(import.meta.url)('./flash_check.cjs');
 const JOINS = createRequire(import.meta.url)('./joins.cjs');
 import { titleCheck } from './titlecheck.mjs';
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
@@ -90,6 +92,9 @@ else {
 // 2b. Flash counts cover the whole reel. Freeze and black have planned exceptions.
 { const pj = PIC.judge(PIC.measure(file, dur), PIC.exempt(C, CAP), { fxPass: /^reel-fx-/.test(basename(file)) });
   pj.fails.forEach(m => ok(false, m)); pj.oks.forEach(m => ok(true, m)); pj.notes.forEach(m => notes.push(m)); }
+{ const r = FC.check(file);
+  if (r.ok) ok(true, FC.report(r));
+  else r.spikes.forEach(s => ok(false, `${s.width}-frame flash at ${s.t.toFixed(2)} s (a talking-head gap or a 1-3 frame brightness spike)`)); }
 
 // 3. check points -> stills + contact sheet
 const pts = [];
