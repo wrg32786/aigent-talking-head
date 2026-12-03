@@ -11,6 +11,12 @@
 // With "speaker" ({ h, eye, cx }: face height, eye line and centre as shares of the frame; a recreation takes them from the
 // reference's split shots, kit/ref-screen.cjs) your picture is scaled until your face has that size and place. It always fills
 // the panel from top to bottom; past its sides the room is drawn on, soft (kit/assemble.cjs).
+// "frameStyle": "box" on a "frame" insert is the head-over-box look (the reference reel, 2026-12-03): the b-roll in a
+//           rounded card up top, and your own picture, room and all, in a square box with a thin outline and eight small
+//           square handles, like a selected layer in an editor. The cut-out person (kit/mask.py) is laid over the whole
+//           box, so your head, hair and hands spill past its edges. Nothing is drawn on the person: no outline, glow or
+//           shadow, only the cutout's own 1 to 2 px feather (kit/mask_refine.py tighten). Without the mask you stay
+//           inside the box.
 // Insert keys: "overlap" (px the head reaches into the split panel, default 72), "frameColor" (border and glow,
 // default #3d8bff), "frameBg" ([top, bottom] backdrop colours, default cream to lavender), "fit" on a "top" insert:
 // "cover" (the clip fills the panel, its sides cropped) or "whole" (the whole clip sharp, flush on the seam, over a
@@ -19,6 +25,8 @@ const W = 1080, H = 1920;
 const PLACES = ['full', 'top', 'pip', 'frame'];
 const SPLIT = ['top', 'frame'];
 const FRAME = { top: { x: 54, y: 72, w: 972, h: 760, r: 40 }, card: { x: 96, y: 1110, w: 888, h: 740, r: 40 }, scale: 0.9, breakout: 60, border: 4, capY: 912 };
+// the head-over-box geometry: the box is as wide as your picture at scale (0.8 x 1080 = 864) and runs off the bottom
+const BOX = { top: { x: 94, y: 236, w: 892, h: 736, r: 28 }, card: { x: 108, y: 1336, w: 864, h: 584, r: 0 }, scale: 0.8, breakout: 190, border: 4, capY: 1030, handle: 22 };
 const DEF_COLOR = '#3d8bff', DEF_BG = ['#f4ede3', '#e7e2f3'];
 // repo-mode breakout (plan.content.bands, kit/repo-broll.mjs REPO_STYLE): about 45% repo card, 10% caption band, 45% you
 const REPO_BANDS = { repo: 0.45, captions: 0.10, you: 0.45 };
@@ -79,14 +87,17 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
     return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
   }
   const fit = r => (frame ? { ...r, y: Math.round(fy + r.y * k), h: even(r.h * k) } : r);
-  const base = ins && ins.bands ? frameFromBands(ins.bands, H, W) : FRAME;
+  const box = !!(ins && ins.frameStyle === 'box' && !ins.bands);
+  const base = ins && ins.bands ? frameFromBands(ins.bands, H, W) : box ? BOX : FRAME;
   const F = { ...base, top: fit(base.top), card: fit(base.card), capY: Math.round(fy + base.capY * k) }, s = F.scale, sw = even(W * s), sh = even(H * s), c = F.card;
   const cx = face && face.cx != null ? face.cx : W / 2;
   const dx = Math.round(clamp(W / 2 - cx * s, c.x + c.w - sw, c.x));
   const want = mask ? c.y - F.breakout : c.y + 36;
   // your picture has to cover the card: all of it on the reel, only the window's rows on a 4:5 or 1:1 version
   const dy = Math.round(clamp(want - crown * s, c.y + c.h - (fy + fh) * s, c.y - fy * s));
-  return { place, panel: { ...F.top }, card: { ...c }, s, sw, sh, dx, dy, band: mask ? { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 } : null, capY: F.capY,
+  // the box: the person is drawn over the whole frame, so whatever sticks out of the box (head, hair, a hand) is on top
+  const band = !mask ? null : box ? { y0: fy, y1: fy + fh } : { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 };
+  return { place, panel: { ...F.top }, card: { ...c }, s, sw, sh, dx, dy, band, capY: F.capY, ...(box ? { box: true, handle: F.handle, border: F.border } : {}),
     color: /^#[0-9a-f]{6}$/i.test(ins.frameColor || '') ? ins.frameColor : DEF_COLOR,
     bg: Array.isArray(ins.frameBg) && ins.frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? ins.frameBg.slice(0, 2) : DEF_BG,
     shadow: !!(ins && ins.bands), mask };
@@ -143,6 +154,7 @@ function speakerFilters(g, src, out, win) {
 // border and a soft glow around each; the cards are holes (alpha 0) that the b-roll and your picture show through
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function chromeGeq(g) {
+  if (g.box) return boxChromeGeq(g);
   const B = FRAME.border, A = rgb(g.color), T = rgb(g.bg[0]), Bt = rgb(g.bg[1] || g.bg[0]);
   const sd = r => { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, hw = r.w / 2 - r.r, hh = r.h / 2 - r.r;
     return `(hypot(max(abs(X-${cx})-${hw},0),max(abs(Y-${cy})-${hh},0))+min(max(abs(X-${cx})-${hw},abs(Y-${cy})-${hh}),0)-${r.r})`; };
@@ -153,6 +165,22 @@ function chromeGeq(g) {
   const ch = k => `${pre};st(3,${T[k]}+(${Bt[k] - T[k]})*Y/H);ld(1)*${A[k]}+(1-ld(1))*(ld(3)*(1-ld(2))+${A[k]}*ld(2))`;
   return `geq=r='${ch(0)}':g='${ch(1)}':b='${ch(2)}':a='255*clip(${d}+${B}+0.5,0,1)'`;
 }
+// the head-over-box chrome: the backdrop with a soft shadow round the b-roll card, holes for the card and the box, the
+// box's outline (g.border px, centred on its edge) and eight square handles (white with an outline) on its corners and
+// the middle of each side. Handles below the frame are simply off screen.
+function boxChromeGeq(g) {
+  const A = rgb(g.color), T = rgb(g.bg[0]), Bt = rgb(g.bg[1] || g.bg[0]), half = (g.border || 4) / 2, hs = (g.handle || 22) / 2, c = g.card;
+  const sd = r => { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, hw = r.w / 2 - r.r, hh = r.h / 2 - r.r;
+    return `(hypot(max(abs(X-${cx})-${hw},0),max(abs(Y-${cy})-${hh},0))+min(max(abs(X-${cx})-${hw},abs(Y-${cy})-${hh}),0)-${r.r})`; };
+  const xs = [c.x, c.x + c.w / 2, c.x + c.w], ys = [c.y, c.y + c.h / 2, c.y + c.h];
+  const pts = xs.flatMap(x => ys.map(y => [x, y])).filter(([x, y]) => !(x === xs[1] && y === ys[1]));
+  const dh = pts.map(([x, y]) => `max(abs(X-${x}),abs(Y-${y}))`).reduce((a, b) => `min(${a},${b})`) + `-${hs}`;
+  // 0: panel distance, 1: box distance, 2: handle distance, 3: backdrop with the card shadow, 4: handle cover,
+  // 5: white inside a handle, 6: outline cover, 7: the holes
+  const pre = `st(0,${sd(g.panel)});st(1,${sd({ ...c, r: 0 })});st(2,${dh});st(4,clip(0.5-ld(2),0,1));st(5,clip(-${(half + 0.5).toFixed(1)}-ld(2),0,1));st(6,clip(${half + 0.5}-abs(ld(1)),0,1));st(7,clip(0.5-min(ld(0),ld(1)),0,1))`;
+  const ch = k => `${pre};st(3,(${T[k]}+(${Bt[k] - T[k]})*Y/H)*(1-0.2*exp(-max(ld(0),0)/24)));ld(4)*(ld(5)*255+(1-ld(5))*${A[k]})+(1-ld(4))*(ld(6)*${A[k]}+(1-ld(6))*ld(3))`;
+  return `geq=r='${ch(0)}':g='${ch(1)}':b='${ch(2)}':a='${pre};255*max(max(ld(4),ld(6)),1-ld(7))'`;
+}
 // is the framed backdrop light (captions then draw in dark ink, kit/overlay.html)?
 function lightBg(ins) {
   if (!ins || ins.place !== 'frame') return false;
@@ -162,4 +190,4 @@ function lightBg(ins) {
 // a soft shadow under the split panel's lower edge (1080x36 RGBA), drawn under your head
 const shadowGeq = () => `geq=r=0:g=0:b=0:a='110*pow(1-Y/H,2)'`;
 
-module.exports = { speakerFilters, PLACES, SPLIT, FRAME, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };
+module.exports = { speakerFilters, PLACES, SPLIT, FRAME, BOX, boxChromeGeq, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };

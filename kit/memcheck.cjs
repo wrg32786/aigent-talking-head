@@ -14,7 +14,9 @@ const PEAK_GB = {
   cpu: { 'birefnet-general-lite': 7.1, 'birefnet-general': 8.0, 'birefnet-portrait': 8.0 },
   dml: { 'birefnet-general-lite': 25.0, 'birefnet-general': 25.0, 'birefnet-portrait': 25.0 },
 };
-const DEFAULT_MODEL = 'birefnet-portrait';
+const DEFAULT_MODEL = 'fast';
+// the quality settings (kit/mask.py PROFILES) load these weights
+const PROFILE_MODEL = { fast: 'birefnet-lite', best: 'birefnet-portrait' };
 const TIGHT_GB = 2.5;
 function availableProviders() {
   if (process.env.MASK_PROVIDER === 'dml') return ['dml'];
@@ -24,8 +26,8 @@ function availableProviders() {
 function needGB(model, provider) {
   if (model === 'mediapipe') return 0.5;
   const peaks = provider === 'dml' ? PEAK_GB.dml : PEAK_GB.cpu;
-  const name = model === 'birefnet-lite' ? 'birefnet-general-lite' : model;
-  return +((peaks[name] ?? peaks[DEFAULT_MODEL]) + 0.8).toFixed(1);
+  const m = PROFILE_MODEL[model] || model, name = m === 'birefnet-lite' ? 'birefnet-general-lite' : m;
+  return +((peaks[name] ?? peaks['birefnet-portrait']) + 0.8).toFixed(1);
 }
 // os.freemem() is the memory the OS can hand out now (MemAvailable on Linux, available physical memory on Windows)
 const freeGB = () => +(Number(process.env.MEMCHECK_FREE_GB) || os.freemem() / 1073741824).toFixed(1);

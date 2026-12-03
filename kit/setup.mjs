@@ -113,9 +113,9 @@ export function checks() {
   add('instaloader', 'instaloader', 'feature', 'Instagram reference links (anonymous)', !!ig, ig ? 'installed' : 'missing', py ? `${py} -m pip install instaloader` : 'npm run setup:all');
   const fx = existsSync(FX_PY) && okRun(FX_PY, ['-c', 'import mediapipe, cv2, PIL, numpy']);
   add('effects', 'Effects pass (MediaPipe, OpenCV, rembg)', 'feature', 'film effects and the person mask', !!fx, fx ? 'effects/.venv' : 'not set up', 'npm run effects:setup');
-  // the default person mask's weights (birefnet-portrait, about 928 MB), so the first render does not stop to download them
-  const maskW = fx && okRun(FX_PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-portrait") else 1)'], { cwd: ROOT, timeout: 60e3 });
-  add('mask', 'Person mask weights (birefnet-portrait)', 'feature', 'titles and captions behind your head', !!maskW, maskW ? 'cached' : 'about 928 MB, not downloaded yet', 'npm run effects:setup -- --birefnet');
+  // the default (fast) person mask's weights (birefnet-lite, about 214 MB), so the first render does not stop to download them
+  const maskW = fx && okRun(FX_PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-lite") else 1)'], { cwd: ROOT, timeout: 60e3 });
+  add('mask', 'Person mask weights (birefnet-lite, fast)', 'feature', 'titles and captions behind your head', !!maskW, maskW ? 'cached' : 'about 214 MB, not downloaded yet', 'npm run effects:setup -- --birefnet');
   // rea-video (Apache-2.0): the full reference breakdown. Without it the built-in analyzer reads references, much rougher
   // (session report 2, F: 11 shots of 21, 0 titles of 7). Optional; needs Git, and the first breakdown downloads ~216 MB.
   const rea = reaState(py);
@@ -191,7 +191,7 @@ export function install({ yes = false, skip = [], log = console.log } = {}) {
     sh(py, ['-c', `from faster_whisper import WhisperModel; WhisperModel(${JSON.stringify(MODEL)}, device="cpu", compute_type="int8")`], log); return { result: 'installed' };
   }, log)));
   res.push(skipIf('effects', () => step('Effects pass', () => { if (has('effects')) return { result: 'ready' }; sh(process.execPath, [join(ROOT, 'effects', 'setup.mjs')], log); return { result: 'installed' }; }, log)));
-  res.push(skip.includes('effects') && skip.includes('mask') ? { name: 'mask', result: 'skipped', detail: 'skipped with the effects pass' } : skipIf('mask', () => step('Person mask weights (birefnet-portrait)', () => {
+  res.push(skip.includes('effects') && skip.includes('mask') ? { name: 'mask', result: 'skipped', detail: 'skipped with the effects pass' } : skipIf('mask', () => step('Person mask weights (birefnet-lite, fast)', () => {
     if (has('mask')) return { result: 'ready' };
     if (!existsSync(FX_PY)) return { result: 'failed', detail: 'needs the effects pass first' };
     sh(FX_PY, [join(KIT, 'mask.py'), '--download'], log); return { result: 'installed' };

@@ -2,11 +2,19 @@
 # Runs with the effects venv (npm run effects:setup). reel.cjs runs it when cut.json has "titles" + "mask".
 #
 #   effects/.venv/bin/python kit/mask.py base.mp4 mask.mkv [--windows 0.4-2.1,5.0-7.2] [--clear 0.0,0.0,0.2,0.3]
-#       [--model birefnet|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--person person.mkv]
+#       [--model fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--person person.mkv]
 #       [--key-every 3] [--cache maskcache] [--download] [--no-download]
 #
+# Quality settings (what --model, MASK_MODEL and cut.json "maskModel" usually say):
+#   fast      DEFAULT. birefnet-lite on a keyframe every 7th frame (MASK_KEY_EVERY or --key-every changes it), with the
+#             frames between filled by the optical-flow warp below, then the usual temporal smoothing. At most one
+#             extra BiRefNet pass per gap, on its worst frame, when a big move (a hand) throws the flow off. On an 8-core CPU
+#             it is roughly 8x quicker per second of video than "best". If the lite weights are missing and downloads
+#             are off, it uses the cached portrait weights on the same keyframes instead.
+#   best      birefnet-portrait on every frame (key-every 1): the finest hair edge, and the slowest. For a final render
+#             when you can wait.
 # Backends (all BiRefNet weights are MIT, ZhengPeng7/BiRefNet; rembg hosts the ONNX exports and is MIT):
-#   birefnet-portrait  DEFAULT for anything behind the head ("birefnet" means this here). Swin-L at 1024x1024, trained on
+#   birefnet-portrait  Best edge ("birefnet" means this here; keyframed every 3rd frame by default). Swin-L at 1024x1024, trained on
 #             people: the best hair edge in a side-by-side on real footage. ~928 MB of weights, downloaded once into
 #             rembg's cache. About 12 s per BiRefNet frame on an 8-core CPU, about 2 s on a DirectX 12 / CUDA GPU.
 #   birefnet-general   Same tier and speed as portrait, trained on everything; use it when the subject holds a product.
@@ -56,8 +64,14 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import mask_refine as R  # noqa: E402
 
-DEFAULT_MODEL = "birefnet-portrait"
-MODELS = {"birefnet": "birefnet-portrait", "birefnet-portrait": "birefnet-portrait", "birefnet-general": "birefnet-general",
+DEFAULT_MODEL = "fast"
+# quality settings: (model, keyframe step). An explicit --key-every or MASK_KEY_EVERY still wins.
+PROFILES = {"fast": ("birefnet-lite", 7), "best": ("birefnet-portrait", 1)}
+# fast caps the extra BiRefNet passes: at most this many per gap between keyframes, only on a frame whose flow warp is
+# off by more than FAST_EXTRA_ERR (mean grey error over the person). Talking hands move a lot in 7 frames, and the plain
+# rule (a pass on every frame over --max-err) ran BiRefNet on 35 of 49 frames of a 2 s clip, which is barely faster.
+FAST_MAX_EXTRA, FAST_EXTRA_ERR = 1, 12.0
+MODELS = {"fast": "fast", "best": "best", "birefnet": "birefnet-portrait", "birefnet-portrait": "birefnet-portrait", "birefnet-general": "birefnet-general",
           "birefnet-lite": "birefnet-lite", "birefnet-general-lite": "birefnet-lite", "mediapipe": "mediapipe"}
 OW, OH = 1080, 1920
 SW, SH = 360, 640  # MediaPipe analysis size (a full-size MediaPipe pass adds time, not quality)
@@ -69,9 +83,10 @@ ap.add_argument("out", nargs="?")
 ap.add_argument("--windows", default=None)
 ap.add_argument("--clear", action="append", default=[])
 ap.add_argument("--fps", type=float, default=24)
-ap.add_argument("--model", default=None, help="birefnet-portrait (default), birefnet-general, birefnet-lite or mediapipe (fast preview)")
+ap.add_argument("--model", default=None, help="fast (default: lite keyframes + flow), best (portrait, every frame), birefnet-portrait, birefnet-general, birefnet-lite or mediapipe (preview)")
 ap.add_argument("--person", default=None, help="write a BGRA person layer (edge-decontaminated) to this path")
-ap.add_argument("--key-every", type=int, default=int(os.environ.get("MASK_KEY_EVERY", 3)), help="BiRefNet on every Nth frame, flow between (1 = every frame)")
+ap.add_argument("--key-every", type=int, default=int(os.environ["MASK_KEY_EVERY"]) if os.environ.get("MASK_KEY_EVERY") else None,
+                help="BiRefNet on every Nth frame, flow between (1 = every frame; default 7 for fast, 1 for best, 3 for a named model)")
 ap.add_argument("--max-err", type=float, default=6.0, help="mean warp error (0..255 grey) over the person above which an in-between frame gets its own BiRefNet pass")
 ap.add_argument("--cache", default=os.environ.get("MASK_CACHE", "maskcache"), help="matte cache folder ('' turns it off)")
 ap.add_argument("--download", action="store_true", help="download the default BiRefNet weights (or --model's) into rembg's cache and exit")
@@ -104,13 +119,26 @@ def have_rembg():
     except ImportError:
         return False
 
+def resolve_profile(requested, allow_download):
+    """(model name or None, keyframe step) for a quality setting (fast or best); (None, None) for anything else.
+    fast without its lite weights (and no download) takes the cached portrait weights on the same keyframes."""
+    key = MODELS.get((requested or "").lower()) or (DEFAULT_MODEL if not requested else None)
+    if key not in PROFILES:
+        return None, None
+    model, step = PROFILES[key]
+    if key == "fast" and have_rembg() and not R.cached_weights(model) and not allow_download and R.cached_weights("birefnet-portrait"):
+        model = "birefnet-portrait"
+    return model, step
+
 def resolve_model(requested, allow_download):
     """(model, note). A BiRefNet model is used when rembg is importable and its weights are cached or may be fetched;
     otherwise the MediaPipe preview, with a note saying so."""
     key = (requested or "").lower()
     if requested and key not in MODELS:
-        raise SystemExit(f"unknown --model {requested!r}; use birefnet-portrait, birefnet-general, birefnet-lite or mediapipe")
+        raise SystemExit(f"unknown --model {requested!r}; use fast, best, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe")
     want = MODELS.get(key) or DEFAULT_MODEL
+    if want in PROFILES:
+        want = resolve_profile(requested, allow_download)[0]
     if want == "mediapipe":
         return "mediapipe", None
     if not have_rembg():
@@ -143,6 +171,7 @@ def resolve_model(requested, allow_download):
 
 if a.download:
     m = MODELS.get((a.model or "").lower()) or DEFAULT_MODEL
+    m = PROFILES[m][0] if m in PROFILES else m
     if m == "mediapipe":
         sys.exit(0)
     print(f"downloading {R.MATTE_MODELS[m]} (~{R.MATTE_MB[R.MATTE_MODELS[m]]} MB) from {R.MATTE_URLS[R.MATTE_MODELS[m]]}", flush=True)
@@ -151,17 +180,19 @@ if a.download:
     sys.exit(0)
 
 if not a.src or not a.out:
-    raise SystemExit("usage: mask.py src.mp4 mask.mkv [--model birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--windows ...] [--person person.mkv]")
+    raise SystemExit("usage: mask.py src.mp4 mask.mkv [--model fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe] [--windows ...] [--person person.mkv]")
 
 cut = cut_json()
 _, cut_model, cut_person = cut_mask(cut)
 requested = a.model or os.environ.get("MASK_MODEL") or cut_model
 allow_dl = not a.no_download and os.environ.get("MASK_NODL") not in ("1", "true")
 model, note = resolve_model(requested, allow_dl)
+profile = MODELS.get((requested or "").lower()) or DEFAULT_MODEL  # resolve_model already refused an unknown name
+profile = profile if profile in PROFILES and model != "mediapipe" else None
 if note:
     print("WARNING: " + note, flush=True)
 person_path = a.person or cut_person
-print(f"mask backend: {model}" + (" + person layer" if person_path else ""), flush=True)
+print(f"mask backend: {model}" + (f" ({profile})" if profile else "") + (" + person layer" if person_path else ""), flush=True)
 
 W = windows()
 clear = [list(map(float, c.split(","))) for c in a.clear]
@@ -196,7 +227,9 @@ if model != "mediapipe":
 cache_dir = os.path.join(a.cache, R.MATTE_MODELS.get(model, model)) if (a.cache and model != "mediapipe") else None
 if cache_dir:
     os.makedirs(cache_dir, exist_ok=True)
-KEY = max(1, a.key_every) if model != "mediapipe" else 1
+# keyframe step: --key-every / MASK_KEY_EVERY, else the quality setting's (fast 7, best 1), else every 3rd frame
+KEY = max(1, a.key_every if a.key_every is not None else (PROFILES[profile][1] if profile else 3)) if model != "mediapipe" else 1
+MAX_EXTRA, EXTRA_ERR = (FAST_MAX_EXTRA, FAST_EXTRA_ERR) if profile == "fast" else (None, a.max_err)
 perf = {"infer": 0, "extra_passes": 0, "infer_s": 0.0, "cache": 0, "flow": 0, "flow_fallback": 0}
 next_box = None
 
@@ -293,27 +326,51 @@ def finish_room(wi, end_frame):
 def win_of(t):
     return next((i for i, (x, y) in enumerate(W) if x <= t <= y), None)
 
+def bracket(keys, k):
+    """The nearest keyframe at or before frame k and the nearest at or after it."""
+    lo = max((q for q in keys if q["k"] <= k), key=lambda q: q["k"], default=None)
+    hi = min((q for q in keys if q["k"] >= k), key=lambda q: q["k"], default=None)
+    return [q for q in (lo, hi) if q is not None]
+
+def parts_for(keys, k, g):
+    return [(*warp_from(q, g), abs(k - q["k"])) for q in bracket(keys, k)]
+
+def blend(parts, limit):
+    """The warped keyframe mattes, weighted by nearness; a warp over the error limit is left out unless all are."""
+    use = [p for p in parts if p[1] <= limit] or parts
+    wsum = sum(1.0 / (d + 1e-3) for _, _, d in use)
+    return sum(wa * (1.0 / (d + 1e-3)) for wa, _, d in use) / wsum
+
 def flush(pending, key0, key1, wi):
-    """Frames between two keyframes: flow-warp both keys onto each and blend by distance (or BiRefNet it if the warp
-    error says the flow cannot be trusted)."""
+    """Frames between two keyframes: flow-warp the nearest keys onto each and blend by distance.
+    Unlimited (MAX_EXTRA None, a named model): a frame whose warp error says the flow cannot be trusted gets its own
+    BiRefNet pass. Capped (the fast setting): the worst frame of the gap over EXTRA_ERR gets one pass and becomes a key
+    for its neighbours, and the rest are warped even when the flow is rough, so the cost per second stays bounded."""
+    keys = [q for q in (key0, key1) if q is not None]
+    if not keys:
+        for (k, rgb, buf, g) in pending:
+            emit(birefnet(rgb, buf), rgb, wi)
+        return
+    raw_of = {}
+    parts = {k: parts_for(keys, k, g) for (k, _, _, g) in pending}
+    for _ in range(MAX_EXTRA or 0):
+        bad = [(min(p[1] for p in parts[k]), k, rgb, buf, g) for (k, rgb, buf, g) in pending if k not in raw_of]
+        bad = [b for b in bad if b[0] > EXTRA_ERR]
+        if not bad:
+            break
+        _, k, rgb, buf, g = max(bad, key=lambda b: b[0])
+        key = {"k": k, "g": g, "a": birefnet(rgb, buf)}
+        perf["flow_fallback"] += 1
+        raw_of[k] = key["a"]; keys.append(key)
+        parts = {kk: parts_for(keys, kk, gg) for (kk, _, _, gg) in pending if kk not in raw_of}
     for (k, rgb, buf, g) in pending:
-        if key0 is None and key1 is None:
-            raw = birefnet(rgb, buf)
+        if k in raw_of:
+            emit(raw_of[k], rgb, wi); continue
+        ps = parts[k]
+        if MAX_EXTRA is None and min(p[1] for p in ps) > a.max_err:
+            raw = birefnet(rgb, buf); perf["flow_fallback"] += 1
         else:
-            parts = []
-            for key in (key0, key1):
-                if key is None:
-                    continue
-                wa, err = warp_from(key, g)
-                parts.append((wa, err, abs(k - key["k"])))
-            if min(p[1] for p in parts) > a.max_err:
-                raw = birefnet(rgb, buf); perf["flow_fallback"] += 1
-            else:
-                wsum = sum(1.0 / (d + 1e-3) for _, e, d in parts if e <= a.max_err * 1.5) or 1.0
-                raw = sum(wa * (1.0 / (d + 1e-3)) for wa, e, d in parts if e <= a.max_err * 1.5) / wsum
-                if not isinstance(raw, np.ndarray):
-                    raw = parts[0][0]
-                perf["flow"] += 1
+            raw = blend(ps, a.max_err * 1.5); perf["flow"] += 1
         emit(raw, rgb, wi)
 
 k = -1
@@ -373,7 +430,7 @@ for s in stats:
 spf = round(perf["infer_s"] / perf["infer"], 3) if perf["infer"] else None
 wall = round(time.time() - t0, 1)
 masked = sum(s["frames"] for s in stats)
-meta = {"src": a.src, "frames": written, "size": [OW, OH], "model": model,
+meta = {"src": a.src, "frames": written, "size": [OW, OH], "model": model, "quality": profile,
         "session": R.MATTE_MODELS.get(model, "selfie_segmenter"), "key_every": KEY,
         "s_per_frame": spf, "masked_frames": masked, "birefnet_frames": perf["infer"], "cached_frames": perf["cache"],
         "extra_passes": perf["extra_passes"], "flow_frames": perf["flow"], "flow_fallback": perf["flow_fallback"], "wall_s": wall,

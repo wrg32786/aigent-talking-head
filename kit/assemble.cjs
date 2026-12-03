@@ -14,7 +14,7 @@
 //   "overlay": "ovl/%04d.png",           optional; leave out for a clean cut
 //   "titles": "ovlt/%04d.png",           optional kinetic-title layer (render.mjs writes it); drawn under the person when
 //   "mask": "mask.mkv",                  a person mask is given (kit/mask.py), else in front of the picture
-//   "maskModel": "birefnet",             birefnet (rembg birefnet-general-lite, quality) or mediapipe (fast)
+//   "maskModel": "fast",                 fast (default: birefnet-lite keyframes + flow), best (birefnet-portrait every frame), or a model name
 //   "person": "person.mkv",              optional BGRA person layer from mask.py --person (edge-decontaminated)
 //   "panels": "ovlp/%04d.png",           optional screen cards behind the head (render.mjs writes it), with
 //   "headMask": "maskhead.mkv",          the crown mask (kit/headmask.py) drawn over them
@@ -260,6 +260,8 @@ if (panelsOn) {
 // over its top edge, on a soft backdrop. "top" now moves you so the top of your head reaches a little into the panel
 // and draws it over the panel with the person mask (the panel sits behind your head); without the mask, the head
 // stays just under the seam. Both follow your face per moment (build/facezone.json), "faceY" when there is none.
+// "frameStyle": "box" on a framed insert is the head-over-box look: your picture in a square box with a blue outline and
+// eight handles, and the whole cut-out person over it, so the head and hands spill past the box (kit/split.cjs).
 let FZ = null; try { FZ = JSON.parse(fs.readFileSync('facezone.json', 'utf8')); } catch {}
 const bands = [];
 if (splitIns.length && splitMask) {
