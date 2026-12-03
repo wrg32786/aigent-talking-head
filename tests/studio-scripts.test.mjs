@@ -59,7 +59,7 @@ try {
     client = new Client({ name: 'scripts-test', version: '1.0.0' });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(ROOT, 'kit', 'mcp.mjs')], cwd: ROOT, env, stderr: 'ignore' }));
     const tools = (await client.listTools()).tools, w = tools.find(x => x.name === 'write_script');
-    assert.ok(/humanizer/.test(w.description) && tools.some(x => x.name === 'list_scripts') && tools.some(x => x.name === 'get_script'));
+    assert.ok(/humanizer/.test(w.description) && /script-craft/.test(w.description) && tools.some(x => x.name === 'list_scripts') && tools.some(x => x.name === 'get_script'));
     const made = (await client.callTool({ name: 'write_script', arguments: { title: 'Agent draft', text: '[hook]\nShort reels win \u2014 mostly.\n[cta]\nSave this.', from: 'topic: short reels' } })).structuredContent.script;
     assert.ok(!made.text.includes('\u2014') && made.from === 'topic: short reels');
     await client.callTool({ name: 'write_script', arguments: { id: made.id, text: 'Tighter now.' } });
@@ -78,6 +78,7 @@ try {
     const c = await req('/api/chat', { text: 'write a 30 second script on filming in the morning' });
     assert.ok(/Saved as the script "Morning light"/.test(c.j.reply), c.j.reply);
     assert.ok(/staged contrasts/.test(lastSystem) && /\[pause\]/.test(lastSystem), 'humanizer rules and format in the prompt');
+    assert.ok(/Never invent/.test(lastSystem) && /first 1 to 2 seconds/.test(lastSystem), 'script-craft rules in the prompt');
     const sc = c.j.scripts.find(x => x.title === 'Morning light'); assert.ok(sc && sc.by === 'fake');
     assert.ok(!(await req('/api/scripts/get?id=' + sc.id)).j.script.text.includes('\u2014'));
   });

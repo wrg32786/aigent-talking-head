@@ -1,5 +1,5 @@
 import { refContext } from './core.mjs';
-import { HUMANIZER_RULES, SCRIPT_FORMAT } from './scripts.mjs';
+import { HUMANIZER_RULES, SCRIPT_CRAFT_RULES, SCRIPT_FORMAT } from './scripts.mjs';
 // Fallback chat backends for Studio, when no terminal agent answers the page chat (the default backend, see
 // kit/studio/channel.mjs). Pick one in Studio's settings or with STUDIO_CHAT:
 //   anthropic  ANTHROPIC_API_KEY, model STUDIO_MODEL (default claude-sonnet-4-5), ANTHROPIC_BASE_URL for a compatible server
@@ -46,7 +46,7 @@ export function systemPrompt(state, cat, scripts = []) {
     ref.active ? 'Reference teardown (what the reel the user linked or uploaded does; "the reference" means this one; its suggestions are menu refs you may use in picks): ' + JSON.stringify(ref.active) : 'No reference has been broken down yet.',
     ref.active && ['recreate', 'look'].includes(ref.mode) ? 'The look of this video comes from the reference (' + (ref.mode === 'recreate' ? 'Recreate' : 'Copy the look') + '). The picks in the current session are the reference\'s or ones the user made after it. Change a pick only when the user asks for it now; never bring back a style from an earlier video.' : '',
     ref.others.length ? 'Other references in the queue: ' + JSON.stringify(ref.others) : '',
-    'Scripts: when the user asks you to write or rewrite a script (what they will say on camera), also return "script": {"id": "<an existing id to replace it, or leave out for a new one>", "title": "...", "text": "..."}. ' + SCRIPT_FORMAT + ' When asked for one from the reference, follow its hook, shot count, pacing and beat times. Write it so it sounds human: ' + HUMANIZER_RULES.join(' '),
+    'Scripts: when the user asks you to write or rewrite a script (what they will say on camera), also return "script": {"id": "<an existing id to replace it, or leave out for a new one>", "title": "...", "text": "..."}. ' + SCRIPT_FORMAT + ' When asked for one from the reference, follow its hook, shot count, pacing and beat times, and write their topic in that shape unless they asked for a word-for-word recreate (then keep the spoken lines as said, and skip the craft rules and the humanizer). Craft: ' + SCRIPT_CRAFT_RULES.join(' ') + ' Write it so it sounds human: ' + HUMANIZER_RULES.join(' '),
     scripts.length ? 'Saved scripts: ' + JSON.stringify(scripts.slice(0, 12).map(x => ({ id: x.id, title: x.title, words: x.words, seconds: x.seconds }))) : '',
   ].filter(Boolean).join('\n');
 }

@@ -167,7 +167,13 @@ if (target) {
   results.push({ label: 'contract.json matches the CLIs', errs: checkContract(), warns: [] });
   {
     const errs = [];
-    for (const f of ['skills/aigent-talking-head/SKILL.md', 'contract.json', 'CONTRIBUTING.md']) if (existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), 'utf8').includes('\u2014')) errs.push(`${f} has an em dash`);
+    for (const f of ['contract.json', 'CONTRIBUTING.md']) if (existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), 'utf8').includes('\u2014')) errs.push(`${f} has an em dash`);
+    const skillsDir = join(ROOT, 'skills');
+    for (const name of existsSync(skillsDir) ? readdirSync(skillsDir) : []) {
+      if (name === 'humanizer') continue; // vendored unchanged (MIT); it may keep its own punctuation
+      const f = join('skills', name, 'SKILL.md');
+      if (existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), 'utf8').includes('\u2014')) errs.push(`${f} has an em dash`);
+    }
     results.push({ label: 'SKILL.md and contract.json copy', errs, warns: [] });
   }
   // releases: the package.json version has a CHANGELOG section and plain-words notes in docs/releases (kit/release-notes.mjs)
@@ -319,6 +325,7 @@ if (target) {
     results.push({ label: 'Studio step map tests (tests/studio-steps.test.mjs: the 8 steps, old step names land, one step per layer, menu links, match chips)', errs: sterrs, warns: [] });
     for (const [f, what] of [
       ['wizard-steps.test.mjs', 'Studio builder step map (tests/wizard-steps.test.mjs: one decision per screen, every option owned by one step or All options, featured options real, plain copy)'],
+      ['script-craft.test.mjs', 'Script craft skill (tests/script-craft.test.mjs: the skill ships, has no em dash, skips word-for-word recreates, does not invent numbers, and the Studio agent docs load it)'],
       ['studio-recordings.test.mjs', 'Studio recordings (tests/studio-recordings.test.mjs: takes from every video and the holding folder, Use in a video moves a held take and copies another video\'s, no clashing take numbers, plain refusals)'],
       ['studio-takes.test.mjs', 'Studio takes (tests/studio-takes.test.mjs: Keep take keeps only that take, a retake replaces it, new footage keeps the look, reference and point, Keep my look off, a silent take says so)'],
       ['demos-visible.test.mjs', 'Menu previews (tests/demos-visible.test.mjs: every effect, graphic, finish and title layer has a small moving preview that visibly changes the picture, every sound has a waveform)'],

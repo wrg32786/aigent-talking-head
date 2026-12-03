@@ -1051,15 +1051,17 @@ const ADAPT_RULES = 'Keep the same structure: the [hook], [body] and [cta] secti
 async function adaptScript(s, id, topic) {
   const sc = SC.get(s.job, id), st = S.load(), a = CH.presence();
   if (st.chat.backend === 'agent') {
-    const line = `Adapt the script "${sc.title}" (id ${sc.id}) to my topic: ${topic}. ${ADAPT_RULES} Run the humanizer skill (skills/humanizer) on the draft, then save it with write_script as a new script titled "${sc.title.slice(0, 60)} (adapted)" with from "adapted from ${sc.id}". Keep the original as it is.`;
+    const line = `Adapt the script "${sc.title}" (id ${sc.id}) to my topic: ${topic}. ${ADAPT_RULES} Follow skills/script-craft/SKILL.md, then run the humanizer skill (skills/humanizer) on the draft, then save it with write_script as a new script titled "${sc.title.slice(0, 60)} (adapted)" with from "adapted from ${sc.id}". Keep the original as it is.`;
     update(x => { C.applyPatch(x, { say: line, from: 'ui', toAgent: true, attach: { kind: 'adapt', script: sc.id, topic } }); });
     return { via: 'agent', queued: true, agent: a };
   }
   if (!LLM.provider(KEYS.envWithKeys(), st.chat)) throw Object.assign(new Error('Adapting a script needs your agent, an API key or a local model (Settings).'), { code: 400 });
-  const r = await LLM.complete('You rewrite talking-head scripts. ' + SC.SCRIPT_FORMAT + ' Write it so it sounds human: ' + SC.HUMANIZER_RULES.join(' ') + ' Reply with JSON only: {"title": "...", "text": "..."}.',
+  const r = await LLM.complete('You rewrite talking-head scripts. ' + SC.SCRIPT_FORMAT + ' Craft: ' + SC.SCRIPT_CRAFT_RULES.join(' ') + ' You cannot ask questions here. If a detail is missing, write the line without it. Do not carry over the original\'s numbers or results. Write it so it sounds human: ' + SC.HUMANIZER_RULES.join(' ') + ' Reply with JSON only: {"title": "...", "text": "..."}.',
     `${ADAPT_RULES}\nNew topic: ${topic}\nScript:\n${sc.text}`, KEYS.envWithKeys(), st.chat, { maxTokens: 2500 });
   let j; try { j = JSON.parse(String(r.text).match(/\{[\s\S]*\}/)[0]); } catch { throw Object.assign(new Error('the model did not send a script back'), { code: 502 }); }
-  const out = SC.write(s.job, { title: String(j.title || `${sc.title} (adapted)`).slice(0, 100), text: String(j.text || '').replace(/\u2014/g, ', '), wpm: sc.wpm, by: r.model || r.provider, from: `adapted from ${sc.id}` });
+  const text = String(j.text || '').replace(/\u2014/g, ', ');
+  if (!text.trim()) throw Object.assign(new Error('the model did not send a script back'), { code: 502 });
+  const out = SC.write(s.job, { title: String(j.title || `${sc.title} (adapted)`).slice(0, 100), text, wpm: sc.wpm, by: r.model || r.provider, from: `adapted from ${sc.id}` });
   update(x => { x.scriptsAt = Date.now(); });
   return { via: r.provider, script: out };
 }
