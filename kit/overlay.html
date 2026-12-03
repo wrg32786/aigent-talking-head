@@ -180,6 +180,7 @@ function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\
  else{const sc=overshoot(cl(dt/.32),.19);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(Math.max(.01,sc),Math.max(.01,sc));shadow(ctx,fs0)}))}
  ctx.restore()}
 // Caption styles for mode 0 (captions.js "captionStyle", or "style" per flip): classic (the original rise-in glyphs),
+// Pill, plate and hormozi/karaoke cut in and out on the frame (a 50-80 ms fade left a ghost frame at each hard cut).
 // pill (3-5 words in a dark rounded pill in the lower third), hormozi, karaoke, and one-word (one big word at a time).
 // hormozi/karaoke follow the look of the presets in muneebkhan08/Capite (MIT): white heavy caps with a thick dark
 // outline, the spoken word highlighted (hormozi) or a left-to-right colour wipe (karaoke). one-word shows only the
@@ -190,16 +191,16 @@ function wordsOf(c){const o=c[4];if(o.words&&o.words.length)return o.words;const
 // see-through grey plate; in a split shot they sit at captionSplitAt, on the seam
 const GXSANS='800 SZpx "ATH Gfx Sans", "Helvetica Neue", Arial, sans-serif';
 function plateCap(c,t,yo){const dt=t-c[0],txt=c[2],fs=fit([txt],GXSANS,Math.round(CSZ*.95),940),sp=yo&&+CAP.captionSplitAt&&!CAP.exportFrame?Math.round(+CAP.captionSplitAt*1920):0,y=sp||yo||c[4].y||PY;ctx.save();ctx.font=fnt(GXSANS,fs);ctx.letterSpacing=(-.005*fs).toFixed(1)+'px';
- const w=ctx.measureText(txt).width,ph=fs*1.2,pw=w+fs*.34,s=.94+.06*backOut(cl(dt/.12));ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(s,s);ctx.fillStyle='rgba(74,74,74,.72)';rrect(ctx,-pw/2,-ph/2,pw,ph,fs*.18);ctx.fill();
+ const w=ctx.measureText(txt).width,ph=fs*1.2,pw=w+fs*.34,s=.94+.06*backOut(cl(dt/.12));ctx.globalAlpha*=dt<0?0:1;ctx.translate(540,y);ctx.scale(s,s);ctx.fillStyle='rgba(74,74,74,.72)';rrect(ctx,-pw/2,-ph/2,pw,ph,fs*.18);ctx.fill();
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=fs*.04;ctx.shadowOffsetX=fs*.035;ctx.shadowOffsetY=fs*.05;ctx.fillStyle=CCOL||'#ffffff';ctx.fillText(txt,0,fs*.04);ctx.restore()}
 function pill(c,t,yo){if(CAP.captionPlate==='light')return plateCap(c,t,yo);const dt=t-c[0],txt=c[2],o=c[4];let fs=fit([txt],S,Math.round(CSZ*.86),900);ctx.save();ctx.font=fnt(S,fs);ctx.letterSpacing='0px';const w=ctx.measureText(txt).width,ph=fs*1.55,pw=w+fs*1.1,s=.86+.14*backOut(cl(dt/.16)),y=yo||o.y||PY;
- ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(s,s);ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle=TH.colors.pill||'rgba(12,12,14,.82)';rrect(ctx,-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.shadowColor='transparent';
+ ctx.globalAlpha*=dt<0?0:1;ctx.translate(540,y);ctx.scale(s,s);ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle=TH.colors.pill||'rgba(12,12,14,.82)';rrect(ctx,-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.shadowColor='transparent';
  ctx.textAlign='left';ctx.textBaseline='middle';let x=-w/2;const ws=wordsOf(c);ws.forEach(([a,,wd],k)=>{const sp=k<ws.length-1?wd+' ':wd;ctx.fillStyle=t>=a?(CCOL||IV):'rgba(255,255,255,.55)';ctx.fillText(sp,x,fs*.04);x+=ctx.measureText(sp).width});ctx.restore()}
 // the spoken word's pop, as extra scale: about a quarter of a space each side at most (a third at the top of its overshoot), so the words beside it stay apart
 const capPop=(sp,ww)=>Math.min(.12,.5*sp/Math.max(1,ww));
 function boldCap(c,t,karaoke,yo){const dt=t-c[0],o=c[4],ws=wordsOf(c).map(([a,b,w])=>[a,b,String(w).toUpperCase()]),txt=ws.map(w=>w[2]).join(' ');const fs=fit([txt],G,Math.round(CSZ*1.25),960),y=yo||o.y||PY,HL=o.highlight||CCOL||CY,y0_=0;
  ctx.save();ctx.font=fnt(G,fs);ctx.letterSpacing='0px';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.miterLimit=2;const sp=ctx.measureText(' ').width,tot=ctx.measureText(txt).width;let x=540-tot/2;
- ctx.globalAlpha*=cl(dt/.06);const pop=.9+.1*backOut(cl(dt/.14));ctx.translate(540,y);ctx.scale(pop,pop);ctx.translate(-540,-y);
+ ctx.globalAlpha*=dt<0?0:1;const pop=.9+.1*backOut(cl(dt/.14));ctx.translate(540,y);ctx.scale(pop,pop);ctx.translate(-540,-y);
  ws.forEach(([a,b,w])=>{const ww=ctx.measureText(w).width,on=t>=a&&t<b+.02;ctx.save();
   if(!karaoke&&on){const q=backOut(cl((t-a)/.12)),sc=1+capPop(sp,ww)*q;ctx.translate(x+ww/2,y);ctx.scale(sc,sc);ctx.translate(-(x+ww/2),-y)}
   ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=fs*.06;ctx.shadowOffsetY=fs*.05;ctx.lineWidth=Math.max(6,fs*.11);ctx.strokeStyle=o.outline||'#000';ctx.strokeText(w,x,y);ctx.shadowColor='transparent';
@@ -1583,7 +1584,7 @@ window.__titleFrames=(fps=24,dur=1e9)=>{if(!OWSEQ)return null;let band=null;for(
 window.__textCheck=(dur,fps=24)=>{const clashes=[];let n=0,busy=0;for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){for(const c of (only||flips)){if(t<c[0]||t>=c[1])continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);const dt=t-c[0],m=c[3],out=c[1]>90?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){for(const c of (only||flips)){if(t<c[0]||t>=c[1])continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}

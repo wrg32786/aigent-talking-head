@@ -647,6 +647,7 @@ try {
     run(py, [join(dirname(KIT), 'tests', 'test_framing.py')], work);
   });
   step('flash count on painted frames and finished clips', () => run(node, [join(dirname(KIT), 'tests', 'flash-count.test.cjs')], work));
+  step('adjacent full-screen inserts leave no talking-head gap', () => run(node, [join(dirname(KIT), 'tests', 'insert-gaps.test.cjs')], work));
   for (const file of ['test_matte_crop.py', 'test_matte_room.py']) {
     step(file, () => {
       const py = process.env.PYTHON || (existsSync(fxPy) ? fxPy : process.platform === 'win32' ? 'py' : 'python3');

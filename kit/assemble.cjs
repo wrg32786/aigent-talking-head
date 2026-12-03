@@ -67,6 +67,9 @@ const SFXPLAN = require('./sfx-plan.cjs');
 const SFXMAP = require('./sfx-map.cjs');
 const B = require('./beats.cjs');
 const XFX = require('./xfx.cjs');
+const IG = require('./insert-gaps.cjs');
+// snap covering inserts onto the 24 fps grid and close 1-5 frame holes
+if (C.inserts && C.inserts.length) C.inserts = IG.snapInserts(C.inserts);
 const A = 'aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
 const V = 'fps=24,format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps=24';
@@ -238,6 +241,8 @@ if (panelsOn) {
   }
 }
 // b-roll inserts: "inserts": [{"file": "../broll/typing.mov", "at": 12.3, "dur": 1.5, "in": 0, "bw": true}] in cut.json.
+// Adjacent covering inserts (full, top, frame) are snapped to 24 fps and meet on the same frame so the talking head
+// cannot flash through a 1-3 frame hole (kit/insert-gaps.cjs). keepGap: true leaves a planned gap.
 // The insert's picture replaces yours for its span while the voice runs on (its own audio is dropped). It covers the
 // picture and any titles, and the captions draw on top of it. "in" is where to start in the clip; "bw" makes it black
 // and white. Captions in the oneword look move up into the insert's open space ("y", default 640) and can take a
@@ -277,7 +282,8 @@ const chromeFile = g => {
   const n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp('-i', s.file);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
     : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
-  const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${i0}:${(i0 + d).toFixed(3)},${V}`;
+  const exact = IG.padFilter(d);
+  const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${i0}:${(i0 + d).toFixed(3)},${V},${exact}`;
   let src = `${head},${fit}`;
   // a wide clip in the split panel is shown whole (kit/split.cjs fitOf): sharp and flush on the seam, over a blurred,
   // slightly darker copy of itself that fills the rest of the panel. A still gets its slow push in from the seam.
@@ -295,10 +301,10 @@ const chromeFile = g => {
   } else if (place !== 'top' && FRUN.fitFor({ ...s, place }, s.fit || place !== 'frame' ? null : FRUN.sizeOf(s.file), W, H) === 'whole') {
     // a still keeps its slow push in: it is made a little small and grows to fill its room, never cropped
     const [w2, h2] = still ? [Math.round(W * 1.1 / 2) * 2, Math.round(H * 1.1 / 2) * 2] : [W, H];
-    f.push(`[${n}:v]${still ? '' : `trim=${i0}:${(i0 + d).toFixed(3)},`}${V},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
+    f.push(`[${n}:v]${still ? '' : `trim=${i0}:${(i0 + d).toFixed(3)},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
-  const on = `enable='between(t,${a0},${(a0 + d).toFixed(3)})'`, win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
+  const on = IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
   // "fx" (a reference B-roll slot's treatment, kit/broll-slots.cjs): motion push | pull | drift with zoom, shake, a
   // glitch on the way in, colour bw | muted | vivid | warm | cool, and in / out: fade, flash, zoom, glitch, slide-*
   // or cut. All of it is drawn on the insert's own picture, on its own clock (0 at its first frame).

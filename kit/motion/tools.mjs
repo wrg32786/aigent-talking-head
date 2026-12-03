@@ -10,7 +10,7 @@ import { findBlender, render3d, KINDS3D } from './blender.mjs';
 import { mfStatus, renderMf } from './motionforge.mjs';
 import { fetchLogo, art, py, slugOf } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url);
-const E = require('./engine.cjs'), LIB = require('./library.cjs'), PINS = require('../card-pins.cjs');
+const E = require('./engine.cjs'), LIB = require('./library.cjs'), PINS = require('../card-pins.cjs'), FC = require('../flash_check.cjs');
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, '..', '..');
 const r2 = x => +(+x).toFixed(2);
 // the open video's folder, or null: the person's locks live there (kit/card-pins.cjs)
@@ -44,7 +44,7 @@ function newestVideo() {
 }
 
 export const TOOLS = [
-  { name: 'compare_scene', description: 'Put a moment of the reference next to ours and measure what differs. Run it on EVERY scene of a recreation before you show it to the person, fix what todo says, and run it again until todo is empty or only holds things you can explain. Ours is a motion track (track), a video file (video), or by default the open video\'s newest render or sample. times: seconds in the reference (up to 12; a settled moment, about three quarters into each shot); our_times when the same moment is elsewhere in ours. For each it gives picture (Read it: the reference, ours, and one over the other), todo (what to change, in plain words), main (the main element\'s box in both as shares of the frame, how far to move it in % and by how much to scale it: put the reference\'s box in layout.box or a template\'s box), text (lines matched with their size, missing and extra lines; exact strings as read, so check odd characters in the picture) and the colours. Look in the picture too for what is not measured: rings and glows behind things, shadows, window bars, logos.',
+  { name: 'compare_scene', description: 'Put a moment of the reference next to ours and measure what differs. Run it on EVERY scene of a recreation before you show it to the person, fix what todo says, and run it again until todo is empty or only holds things you can explain. Ours is a motion track (track), a video file (video), or by default the open video\'s newest render or sample. times: seconds in the reference (up to 12; a settled moment, about three quarters into each shot); our_times when the same moment is elsewhere in ours. For each it gives picture (Read it: the reference, ours, and one over the other), todo (what to change, in plain words), main (the main element\'s box in both as shares of the frame, how far to move it in % and by how much to scale it: put the reference\'s box in layout.box or a template\'s box), text (lines matched with their size, missing and extra lines; exact strings as read, so check odd characters in the picture) and the colours. Look in the picture too for what is not measured: rings and glows behind things, shadows, window bars, logos. When ours is a video, flashes lists 1-3 frame brightness spikes (kit/flash_check.cjs): a talking-head hole between overlays.',
     inputSchema: { type: 'object', properties: { teardown: { type: 'string', description: 'teardown bank slug (default the one the track was made from)' }, reference: { type: 'string', description: 'or a video file' }, times: { type: 'array', items: { type: 'number' }, minItems: 1, maxItems: 12 }, our_times: { type: 'array', items: { type: 'number' }, maxItems: 12 }, track: { type: 'string' }, video: { type: 'string' } }, required: ['times'], additionalProperties: false },
     direct: async a => {
       const t = a.track ? need(a.track) : null, ref = a.reference ? resolve(ROOT, a.reference) : E.referenceOf({ from: a.teardown || (t && t.from) }), ours = a.video ? resolve(ROOT, a.video) : t ? null : newestVideo();
@@ -55,7 +55,11 @@ export const TOOLS = [
       try {
         const f = t ? (await frames(t, at, tmp)).files : null, panel = t && t.h / t.w < 1.6 ? r2(t.h / (t.w * 16 / 9)) : null, scenes = [];
         for (const [i, time] of a.times.entries()) scenes.push(await py('scene_look.py', ['compare', ref, f ? f[i] : ours, '--at', time, '--our-at', at[i], '--out', join(dir, `${a.track || 'video'}-${String(time).replace('.', '_')}.jpg`), ...(panel ? ['--panel', panel] : [])], 120000));
-        return { reference: ref, ours: t ? `track ${t.name}` : ours, scenes, open: scenes.filter(s => s.todo.length).length, next: 'Read each picture, fix what todo says, then compare again' };
+        let flashes = null; if (!t && ours && existsSync(ours)) { try { flashes = FC.check(ours); } catch (e) { flashes = { ok: false, error: String(e.message || e), spikes: [] }; } }
+        const flashNote = flashes && flashes.spikes && flashes.spikes.length
+          ? ` Flashes at ${flashes.spikes.map(s => s.t.toFixed(2) + 's').join(', ')} (1-3 frame talking-head gaps; kit/flash_check.cjs).`
+          : '';
+        return { reference: ref, ours: t ? `track ${t.name}` : ours, scenes, flashes: flashes && { ok: flashes.ok, spikes: (flashes.spikes || []).map(s => ({ t: +s.t.toFixed(3), width: s.width })) }, open: scenes.filter(s => s.todo.length).length, next: 'Read each picture, fix what todo says, then compare again' + flashNote };
       } finally { rmSync(tmp, { recursive: true, force: true }); }
     } },
   { name: 'motion_library', description: 'The animation step: what Studio can animate. templates (ready-made motion-design scenes with their params and the times you can set: hook titles, numbered cards with a meter, AI-text highlights, ads labelled, chat prompt to tagged results, leak scans with stamps, photo to map pin, paid app to free clone, recap grid with comment-word tiles, kinetic words, stamps, a logo reveal and a mascot hopping across cards), kept (scenes you saved with build_scene keep: true), fx (ready-made moves for your own scenes), sounds, and the 3D (Blender) and MotionForge engines with whether each is installed. Read this before building a track. A reference with designed graphics in a split panel or over the speaker is recreated as a motion track: motion_new_track, then build_scene per shot, preview_scene, render_motion.',
