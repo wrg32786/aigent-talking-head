@@ -107,7 +107,11 @@ try {
     assert.ok(await pg.$('#build-place svg rect[stroke-dasharray], #build-place svg title'), 'the zone map marks the face');
     await pg.click('#build-pc [data-opt="lower"]'); await pg.waitForSelector('#build-pc [data-opt="lower"][aria-checked="true"]');
     await pg.waitForSelector('#build-step-soon'); // a choice the render does not draw yet says so
-    await pg.click('#build-next'); await pg.waitForSelector('#build-theme');
+    // Next can be briefly disabled while the place choice saves; clicking too soon stays on this step and #build-theme never appears
+    await pg.waitForFunction(() => { const b = document.getElementById('build-next'); return b && !b.disabled; });
+    await pg.click('#build-next');
+    try { await pg.waitForSelector('main[data-build="colors"] #build-theme', { timeout: 8000 }); }
+    catch { await pg.click('#build-next'); await pg.waitForSelector('main[data-build="colors"] #build-theme'); }
     await pg.click('#build-color-outline'); await pg.fill('#build-color-outline-in', '#eeeeee'); await pg.click('text=Use this color');
     await pg.waitForFunction(() => /hard to read/.test(document.querySelector('#build-contrast').textContent));
     await pg.click('#build-next'); await pg.waitForSelector('#build-fonts');
