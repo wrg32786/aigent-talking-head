@@ -27,7 +27,9 @@ GRAPHICS.scene = 39;
 const CAPTION_POSITIONS = ['top', 'middle', 'bottom'];
 const SRC = require('./sources.cjs');
 // the one-word caption's look: Reel.md key -> captions.js key and its values
-const CAPTION_LOOK = { 'caption-outline': ['captionOutline', ['none', 'thin', 'thick']], 'caption-shadow': ['captionShadow', ['none', 'soft']], 'caption-case': ['captionCase', ['upper', 'lower', 'as-said']], 'caption-size': ['captionSize', ['small', 'medium', 'large']], 'caption-layer': ['captionLayer', ['front', 'behind', 'auto']], 'panel-layer': ['panelLayer', ['front', 'behind', 'auto']], 'caption-entrance': ['captionEntrance', ['pop', 'unfurl', 'cascade', 'orbit', 'warp', 'crystallize', 'compute', 'levitate', 'undulate', 'typewriter']] };
+// caption-at, caption-split-at: the captions' middle line, as a share of the frame's height (split-at: in split-screen shots)
+const AT = Object.assign(Array.from({ length: 81 }, (_, i) => (0.1 + i / 100).toFixed(2)), { join: () => '0.10 to 0.90, two decimals' });
+const CAPTION_LOOK = { 'caption-outline': ['captionOutline', ['none', 'thin', 'thick']], 'caption-shadow': ['captionShadow', ['none', 'soft']], 'caption-case': ['captionCase', ['upper', 'lower', 'as-said']], 'caption-size': ['captionSize', ['small', 'medium', 'large']], 'caption-plate': ['captionPlate', ['dark', 'light']], 'caption-words': ['captionWords', ['1', '2', '3', '4', '5']], 'caption-at': ['captionAt', AT], 'caption-split-at': ['captionSplitAt', AT], 'caption-layer': ['captionLayer', ['front', 'behind', 'auto']], 'panel-layer': ['panelLayer', ['front', 'behind', 'auto']], 'caption-entrance': ['captionEntrance', ['pop', 'unfurl', 'cascade', 'orbit', 'warp', 'crystallize', 'compute', 'levitate', 'undulate', 'typewriter']] };
 // The look of the titles (Reel.md Style; a teardown reads them from the reference, kit/titlelook.py):
 //   title-lockup two-line | one-line      two-line draws the rest of the phrase small with the key word, in every caption style
 //   title-key-case, title-partner-case    upper | lower | as-said

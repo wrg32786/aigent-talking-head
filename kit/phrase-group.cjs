@@ -50,4 +50,20 @@ function toSrt(CAP, total = Infinity, said = null) {
   return cues.map((c, i) => { const nx = cues[i + 1], cap = Math.min(nx ? nx.start - 0.04 : Infinity, total), end = Math.max(c.start + 0.2, Math.min(Math.max(c.end, c.start + 1), c.start + 7, cap));
     return `${i + 1}\n${stamp(c.start)} --> ${stamp(end)}\n${twoLines(c.words.map(txt))}\n`; }).join('\n');
 }
-module.exports = { group, toSrt, twoLines, stamp };
+// A reference's captions in order ("firstisRTK", "cleans up": as read off the screen, kit/scene_look.py) followed on the
+// words of a take that says the same: how many words each phrase has, from word i on; 0 where the two part ways.
+const { lev } = require('./teardown/util.cjs');
+function follow(words, reads) {
+  const sq = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), R = reads.map(sq), out = []; let r = 0;
+  for (let i = 0; i < words.length;) {
+    let best = null;
+    // a caption the reader missed, or words said between two of them: look a few captions ahead
+    for (let k = r; k < Math.min(R.length, r + 5) && !best; k++) for (let n = 1, t = ''; n <= 6 && i + n <= words.length; n++) {
+      t += sq(words[i + n - 1]); const off = R[k] ? lev(t, R[k]) / Math.max(t.length, R[k].length) : 1;
+      if (off <= 0.25 && (!best || off < best.off)) best = { n, off, k };
+    }
+    if (best) { out.push({ i, n: best.n }); i += best.n; r = best.k + 1; } else out.push({ i: i++, n: 0 });
+  }
+  return out;
+}
+module.exports = { follow, group, toSrt, twoLines, stamp };

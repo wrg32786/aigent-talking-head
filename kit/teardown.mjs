@@ -186,6 +186,16 @@ const got = !ex.status ? loadExtras(join(out, 'extras.json')) : null;
 if (got) extras = got;
 else console.warn('note: extras failed (no layer hints, vignette or contact sheet)');
 
+// what is on screen in every shot (kit/scene_look.py): exact text lines and where the boxes sit, how split shots frame the
+// speaker, and the running captions. screen.json; a remake copies from it, and compare_scene measures the same way
+{ const sf = join(out, 'screen.json'), shotsF = join(out, '.shots.json');
+  if (!(flag('reuse') && existsSync(sf))) {
+    writeFileSync(shotsF, JSON.stringify((b.shots || []).map(s => ({ start: +s.start, end: +s.end }))));
+    if (spawnSync(PY, [join(KIT, 'scene_look.py'), 'shots', video, '--shots', shotsF, '--out', sf, ...(flag('no-ocr') ? ['--no-ocr'] : [])], { stdio: 'inherit' }).status) console.warn('note: the text and boxes of each shot were not read (the rest of the breakdown is kept)');
+    rmSync(shotsF, { force: true });
+  }
+  try { extras.screen = JSON.parse(readFileSync(sf, 'utf8')); } catch {} }
+
 stage('recipe');
 // titles your agent read off the sheets (titles.agent.json, kept across re-runs) win over the OCR read
 const agentTitles = require('./teardown/phrases.cjs').readAgentTitles(out);

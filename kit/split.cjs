@@ -100,6 +100,17 @@ function mapZone(z, g) {
   return [m(z[0], g.dx), m(z[1], g.dy), m(z[2], g.dx), m(z[3], g.dy), m(z[4], g.dy)];
 }
 
+// a full-screen insert covers you, so there is no face to keep captions off while it is up (less its fade or slide)
+function coverZones(zones, fps, inserts) {
+  const out = zones.slice();
+  for (const s of inserts || []) {
+    if (s.skip || (s.place && s.place !== 'full') || !(+s.dur > 0)) continue;
+    const soft = k => (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
+    for (let i = Math.ceil((+s.at + soft('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - soft('out')) * fps); i++) out[i] = null;
+  }
+  return out;
+}
+
 // the static chrome for the framed layout as an ffmpeg geq: the backdrop everywhere outside the two cards, a thin
 // border and a soft glow around each; the cards are holes (alpha 0) that the b-roll and your picture show through
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -123,4 +134,4 @@ function lightBg(ins) {
 // a soft shadow under the split panel's lower edge (1080x36 RGBA), drawn under your head
 const shadowGeq = () => `geq=r=0:g=0:b=0:a='110*pow(1-Y/H,2)'`;
 
-module.exports = { PLACES, SPLIT, FRAME, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, chromeGeq, shadowGeq, lightBg };
+module.exports = { PLACES, SPLIT, FRAME, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };

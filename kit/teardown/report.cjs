@@ -54,7 +54,9 @@ function report(c) {
   if (graphics.length) {
     R.push('## Graphics', '', '| # | Time | Type | Text | Detail |', '|---|---|---|---|---|');
     graphics.forEach((g, i) => R.push(`| ${i + 1} | ${g.start}-${g.end}s | ${g.type} | ${g.text ? g.text + (g.guess ? ' (guessed from its place in the list)' : '') : ''} | ${g.type === 'ordinal-sticker' ? `burst ${g.color || '?'}, ${g.layer}${g.head ? `, ${g.head} head widths wide` : g.size ? `, radius ${g.size} px` : ''}` : g.type === 'app-label' ? `tile ${g.tile || '?'}` : `border ${g.border || 'none found'}, ${g.uiText} UI text cues inside`} |`));
-    R.push('', 'Icons and screenshots are not copied. The remake draws a generic glyph or placeholder window until you add your own `icon`, or a `source` for a card.', '');
+    R.push('', 'Screenshots are not copied. The remake draws a generic glyph or placeholder window until you add an `icon`, or a `source` for a card.', '');
+    const brands = [...new Set(graphics.filter(g => /^(app-label|logo-bug)$/.test(g.type) && g.text).map(g => g.text))];
+    if (brands.length) R.push('## Logos to fetch', '', 'Get each real logo with `fetch_logo` and set its png as the `icon`.', '', ...brands.map(b => `- ${b}`), '');
     const cards = graphics.filter(g => g.type === 'screen-card');
     if (cards.length) {
       R.push('## Screen cards: what was shown', '', 'Propose a public page for each card (the repo or site of the tool named, or the address read in it), confirm the list with the user, then add `source <url>` and run `npm run capture -- --recipe <Reel.md>`. Only public pages are captured.', '',

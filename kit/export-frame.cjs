@@ -41,8 +41,8 @@ function repoint(o, src, dir, copied) {
 
 // the face zones while a split or framed b-roll moves your picture (kit/split.cjs), on the frame's canvas
 function splitZones(fz, cut, { mask, frame }) {
-  const ins = (cut.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place) && +s.dur > 0); if (!ins.length) return fz.zones;
-  const zones = fz.zones.slice();
+  const ins = (cut.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place) && +s.dur > 0);
+  const zones = SPL.coverZones(fz.zones, fz.fps, cut.inserts);
   for (const s of ins) {
     const g = SPL.layout(s, SPL.faceOver(fz, +s.at, +s.dur), { mask, frame });
     for (let i = Math.max(0, Math.floor(+s.at * fz.fps)); i < Math.min(zones.length, Math.ceil((+s.at + +s.dur) * fz.fps)); i++) zones[i] = SPL.mapZone(zones[i], g);
