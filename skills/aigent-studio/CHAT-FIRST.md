@@ -4,7 +4,7 @@ The person is on the chat page (`/chat`). It has no steps and no menus to work t
 
 ## Writing or checking a script
 
-When they ask you to write, tighten, or "check my script", or when you give them a script to film (a ```script block, a remix from a reference, a `write_script` draft), first follow `skills/script-craft/SKILL.md`. Keep the `[hook]`, `[body]`, `[cta]` format, ask for any number or detail you do not have, run the humanizer, save with `write_script`, and load the spoken lines with `load_teleprompter` before they record. Do this quietly in the script; do not recite the skill in the chat. Skip script-craft when the script is a word-for-word recreate of a reference (those spoken lines stay as they were said: see 4b).
+When they ask you to write, tighten, or "check my script", or when you give them a script to film (a ```script block, a remix from a reference, a `write_script` draft), first follow `skills/script-craft/SKILL.md`. Keep the `[hook]`, `[body]`, `[cta]` format, ask for any number or detail you do not have, run the humanizer, save with `write_script`, and load the spoken lines with `load_teleprompter` before they record. For "check my script", suggest line changes and wait for their ok before you save or load anything. Do this quietly in the script; do not recite the skill in the chat. Skip script-craft and the humanizer when the script is a word-for-word recreate of a reference (those spoken lines stay as they were said: see 4b).
 
 ## The conversation, in order (skip anything already answered)
 

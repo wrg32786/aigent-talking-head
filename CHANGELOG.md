@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Script craft.** A new skill, `skills/script-craft`, for writing and checking a talking-head script: a hook that works in the first 1 to 2 seconds, only details you actually gave the agent, then the humanizer. Ask the agent to "check my script". It is skipped on a word-for-word recreate. See `docs/chat-first.md`.
 - **Real logos and matching mascots.** When you recreate a reel, the agent now fetches each product's own logo online (`fetch_logo`: its site, GitHub, then an image search) and rebuilds the reel's mascot on its own pixel grid (`match_mascot`), instead of drawing stand-ins. New motion scenes `logo-reveal` and `mascot-hop`, and `mascots` on any scene (hop, bounce, idle). `get_teardown_bank` lists the names said in the reel (`logosToFetch`). A stand-in is drawn only when no real logo is found, and the agent says so.
 - **Split shots in a recreation frame you like the reference.** Your picture is scaled to the reference speaker's own face size and place, instead of a tight face under the panel. Past the sides of a tight take the room is drawn on, soft, so film a little wider.
 - **Recreations copy the reference's captions.** The same words at a time, the same height (also in split shots) and its see-through plate. New Style lines `caption-plate`, `caption-words`, `caption-at` and `caption-split-at`. Short captions are no longer taken for titles.

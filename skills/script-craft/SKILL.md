@@ -11,7 +11,7 @@ Do the work in the lines themselves. Do not lecture the person with a list of ru
 
 ## When to leave the script alone
 
-A shot-for-shot recreate must stay the reference's spoken lines, in order, as they were said. Do not rewrite those. This skill is for an original script, a remix on the person's own topic, "write me a script", "tighten this", or "check my script".
+A word-for-word recreate must stay the reference's spoken lines, in order, as they were said. Do not rewrite those. This skill is for an original script, a remix on the person's own topic, "write me a script", "tighten this", or "check my script".
 
 ## How Studio stores a script
 

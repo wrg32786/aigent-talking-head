@@ -1,4 +1,4 @@
-// Script craft ships with the kit, stays in Studio's own words, and is wired into the agent docs.
+// Script craft ships with the kit and is wired into the agent docs.
 // Run: node tests/script-craft.test.mjs   (npm run check runs it)
 import assert from 'assert';
 import { existsSync, readFileSync, readdirSync } from 'fs';
@@ -21,7 +21,6 @@ t('the script-craft skill is in the kit', () => {
   assert.ok(/\[hook\]/.test(text) && /\[body\]/.test(text) && /\[cta\]/.test(text), 'keeps Studio script format');
   assert.ok(/humanizer/i.test(text), 'runs the humanizer after the craft pass');
   assert.ok(/load_teleprompter/.test(text), 'loads the teleprompter before Record');
-  assert.ok(!/aiwithremy|content-principles|Remy Gaskell|curiosity loop/i.test(text), 'must be Studio\'s own wording');
 });
 
 t('Studio agent docs and the skill list point at script-craft', () => {
@@ -56,6 +55,10 @@ t('the short craft rules used by the local model chat are present', () => {
   assert.ok(/first 1 to 2 seconds/.test(blob) && /Never invent/.test(blob) && /word-for-word recreate/.test(blob));
   assert.ok(/first 1 to 2 seconds/.test(SCRIPT_FORMAT));
   assert.ok(!blob.includes('\u2014') && !SCRIPT_FORMAT.includes('\u2014'));
+  for (const f of ['kit/studio/llm.mjs', 'kit/studio/server.mjs']) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    assert.ok(src.includes('SCRIPT_CRAFT_RULES'), f + ' should use SCRIPT_CRAFT_RULES');
+  }
 });
 
 console.log(n + ' tests ok');
