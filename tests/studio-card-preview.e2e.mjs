@@ -1,0 +1,137 @@
+// Card playback and protected hand tweaks on the Storyboard, in a real Chrome against a throwaway Studio:
+//  - hovering a card plays just that line of the draft (looping, silent); a click plays it with sound until clicked again
+//  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
+//  - a draft older than the edits says so on the card
+//  - a note sent from a playing card carries the card, its times and the moment being watched
+//  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
+// Needs ffmpeg and Chrome. Run: node tests/studio-card-preview.e2e.mjs [--shots <dir>]
+import assert from 'assert';
+import { spawn, execFileSync } from 'child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, utimesSync } from 'fs';
+import { tmpdir } from 'os';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { chromium } from 'playwright-core';
+import { findChrome } from '../kit/chrome.mjs';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), require = createRequire(import.meta.url);
+const STATE = mkdtempSync(join(tmpdir(), 'card-preview-e2e-')), JOB = 'card-preview-e2e-' + process.pid, JD = join(ROOT, 'jobs', JOB), BUILD = join(JD, 'build');
+const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+if (shots) mkdirSync(shots, { recursive: true });
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+mkdirSync(join(JD, 'clips'), { recursive: true }); mkdirSync(BUILD, { recursive: true });
+// the take and the draft picture are the same moving test picture: its timecode shows which moment the card is playing
+const mk = f => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=270x480:rate=25:duration=9', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=9', '-shortest', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-g', '5', f]);
+mk(join(JD, 'clips', 'full.mp4')); mk(join(JD, 'reel-v1.mp4'));
+const words = [[0.2, 0.5, 'Every'], [0.55, 0.9, 'effect'], [1.0, 1.3, 'in'], [1.35, 1.7, 'this.'], [3.0, 3.3, 'Spotlight'], [3.35, 3.7, 'and'], [3.75, 4.2, 'backdrop.'], [6.0, 6.3, 'Go'], [6.35, 6.9, 'make'], [6.95, 7.5, 'videos.']];
+writeFileSync(join(JD, 'clips', 'clips.json'), JSON.stringify({ clips: [{ file: 'full.mp4', words }] }));
+writeFileSync(join(BUILD, 'cut.json'), JSON.stringify({ segs: [{ file: '../clips/full.mp4', in: 0, out: 8 }], titles: 'ovlt/%04d.png' }));
+const flips = () => [{ start: 0.2, end: 1.7, text: 'Every effect in this', mode: 0 }, { start: 3, end: 4.2, text: 'Spotlight and backdrop', mode: 7, entrance: 'slam' }, { start: 6, end: 7.5, text: 'Go make videos', mode: 0 }];
+const writeCaps = () => writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: flips() }) + ';\n');
+writeCaps();
+writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'Spotlight and backdrop', start: 3, end: 4.2, entrance: 'slam' }] }));
+const later = new Date(Date.now() + 60000); utimesSync(join(JD, 'reel-v1.mp4'), later, later);   // the draft picture is newer than every edit
+
+const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX_SIGNOFF: '1' };
+const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
+let browser;
+try {
+  const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('studio exited ' + c + '\n' + out))); setTimeout(() => bad(new Error('no start\n' + out)), 20000); });
+  await fetch(url + '/api/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: JOB }) });
+  const api = async p => (await fetch(url + p)).json();
+  browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const pg = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.goto(url + '/chat', { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('.thumbbox', { timeout: 20000 });
+  const shot = async (name, sel) => { if (!shots) return; await pg.waitForTimeout(300); if (sel) await pg.locator(sel).first().screenshot({ path: join(shots, name) }); else await pg.screenshot({ path: join(shots, name) }); };
+  const card2 = '.card[data-cardn="2"]';
+  const cur = () => pg.evaluate(() => { const v = document.querySelector('.card[data-cardn="2"] video.cardvid'); return v ? { t: v.currentTime, paused: v.paused, muted: v.muted } : null; });
+  const b0 = await api('/api/storyboard');
+
+  await t('the board has a card per line and says which draft the clips come from', async () => {
+    assert.strictEqual(b0.cards.length, 3, JSON.stringify(b0.cards.map(c => [c.start, c.end])));
+    assert.strictEqual(b0.preview.current, true);
+    assert.strictEqual(await pg.locator('.stale').count(), 0, 'a current draft says nothing about age');
+  });
+  const c2 = b0.cards[1];
+  await t('hover plays only that card\'s time range, looping and silent', async () => {
+    await pg.hover(`${card2} .thumbbox`);
+    await pg.waitForFunction(() => { const v = document.querySelector('.card[data-cardn="2"] video.cardvid'); return v && !v.paused && v.currentTime > 0; }, null, { timeout: 8000 });
+    const seen = [];
+    for (let i = 0; i < 14; i++) { const c = await cur(); seen.push(c.t); assert.ok(c.muted, 'hover is silent'); await pg.waitForTimeout(350); }
+    assert.ok(seen.every(x => x >= c2.start - 0.25 && x <= c2.end + 0.1), `every moment is inside ${c2.start}-${c2.end}: ${seen.map(x => x.toFixed(2))}`);
+    assert.ok(seen.some((x, i) => i && x < seen[i - 1] - 0.3), `it looped back to the start of the card: ${seen.map(x => x.toFixed(2))}`);
+    await shot('card-preview-hover.png', '#pane');
+  });
+  await t('a board redraw does not replace a playing clip (the #148 guard)', async () => {
+    await pg.evaluate(() => { window.__v = document.querySelector('.card[data-cardn="2"] video.cardvid'); });
+    await pg.evaluate(() => { loadBoard(); draw(); });
+    await pg.waitForTimeout(1500);
+    assert.ok(await pg.evaluate(() => window.__v === document.querySelector('.card[data-cardn="2"] video.cardvid') && !window.__v.paused), 'same playing element');
+  });
+  await t('click plays it with sound until clicked again; moving away stops a hover but not a click', async () => {
+    await pg.click(`${card2} .thumbbox`);
+    assert.strictEqual((await cur()).muted, false);
+    await pg.mouse.move(5, 5); await pg.waitForTimeout(500);
+    assert.strictEqual((await cur()).paused, false, 'pinned: keeps playing');
+    await pg.click(`${card2} .thumbbox`);
+    await pg.waitForTimeout(300);
+    assert.strictEqual((await cur()).paused, true, 'second click stops it');
+  });
+  await t('a note from a playing card sends the card, its times and the moment being watched', async () => {
+    await pg.hover(`${card2} .thumbbox`); await pg.waitForTimeout(900);
+    await pg.fill(`${card2} input[data-note]`, 'make this caption bigger');
+    await pg.click(`${card2} button[data-sendnote]`);
+    await pg.waitForFunction(() => !document.querySelector('.card[data-cardn="2"] input[data-note]').value, null, { timeout: 8000 });
+    const st = await api('/api/state'), chat = (st.state || st).chat || [], m = chat.find(x => x.role === 'user' && /make this caption bigger/.test(x.text));
+    assert.ok(m, JSON.stringify(chat.map(x => x.text)));
+    const at = m.text.match(/^\[Card 2, 0:0?(\d)\.(\d) to 0:0?(\d)\.(\d), "[^"]*"\] \(watching at 0:0(\d\.\d) of the draft\) make this caption bigger$/);
+    assert.ok(at, m.text);
+    const w = +at[5]; assert.ok(w >= c2.start - 0.3 && w <= c2.end, `the moment is inside the card: ${m.text}`);
+  });
+  await t('a draft older than the edits says so on the card', async () => {
+    const past = new Date(Date.now() - 3600000); utimesSync(join(JD, 'reel-v1.mp4'), past, past);
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.stale', { timeout: 8000 });
+    const txt = await pg.locator('.stale').first().innerText();
+    assert.match(txt, /older draft \(.* changed since\)/);
+    assert.strictEqual(await pg.locator('.stale').count(), 3, 'on every card');
+    await shot('card-preview-older-draft.png', '#pane');
+    utimesSync(join(JD, 'reel-v1.mp4'), later, later);
+  });
+  await t('locking a card shows on the card and in the state the agent reads', async () => {
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('input[data-lock="3"]');
+    await pg.check('input[data-lock="3"]');
+    await pg.waitForSelector('.card.locked[data-cardn="3"] .tag.lock', { timeout: 8000 });
+    assert.ok(await pg.locator('.card.locked[data-cardn="3"] .lockmsg').innerText().then(x => /agent can't change this card until you unlock/.test(x)));
+    const b = await api('/api/storyboard'); assert.strictEqual(b.cards[2].pin.locked, true); assert.strictEqual(b.cards[0].pin.locked, false);
+    await shot('card-locked.png', '#pane');
+  });
+  await t('a hand tweak is saved as yours, kept while you edit, and a fresh draft puts it back', async () => {
+    await pg.evaluate(() => loadBoard()); await pg.waitForSelector('.card[data-cardn="2"] details.cardedit');
+    await pg.click(`${card2} details.cardedit summary`);
+    await pg.fill(`${card2} input[data-pin][data-k="title"]`, 'Spotlight, backdrop');
+    await pg.evaluate(() => { loadBoard(); draw(); }); await pg.waitForTimeout(1500);
+    assert.strictEqual(await pg.inputValue(`${card2} input[data-pin][data-k="title"]`), 'Spotlight, backdrop', 'typing is not wiped by a redraw');
+    await shot('card-hand-edit.png', card2);
+    await pg.click(`${card2} button[data-pinsave]`);
+    await pg.waitForSelector('.card[data-cardn="2"] .tag.mine', { timeout: 8000 });
+    assert.match(await pg.locator(`${card2} .tag.mine`).first().innerText(), /your title: Spotlight, backdrop/);
+    const saved = JSON.parse(readFileSync(join(JD, 'card-pins.json'), 'utf8')); assert.strictEqual(saved.overrides.titles[0].text, 'Spotlight, backdrop');
+    // a fresh draft: the picker starts over, the agent's own card edit tries to replace it, the person's version is still there
+    writeCaps();
+    const CE = require('../kit/card-edits.cjs'), CP = require('../kit/card-pins.cjs');
+    CE.write(JD, { titles: { add: [{ start: 3, end: 4.2, text: 'Agent wording' }], remove: [] } });
+    CE.applyToBuild(BUILD); CP.applyToBuild(BUILD);
+    const caps = JSON.parse(readFileSync(join(BUILD, 'captions.js'), 'utf8').replace(/^window\.CAPTIONS=|;\s*$/g, ''));
+    assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.text), ['Spotlight, backdrop']);
+    await pg.evaluate(() => loadBoard()); await pg.waitForTimeout(900);
+    await shot('card-hand-tweak-kept.png', '#pane');
+    await pg.click(`${card2} details.cardedit summary`).catch(() => {});
+    await pg.click(`${card2} button[data-pinclear]`);
+    await pg.waitForFunction(() => !document.querySelector('.card[data-cardn="2"] .tag.mine'), null, { timeout: 8000 });
+  });
+  assert.deepStrictEqual(errs, [], 'no page errors: ' + errs.join('; '));
+  console.log(`${n} passed`);
+} finally { try { if (browser) await browser.close(); } catch {} try { srv.kill('SIGKILL'); } catch {} rmSync(STATE, { recursive: true, force: true }); rmSync(JD, { recursive: true, force: true }); }

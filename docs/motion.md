@@ -25,6 +25,10 @@ It takes time on a normal computer: the panel renders at about 5 frames a second
 
 Pictures that belong to someone else (their screenshots, their photos) are never copied into a scene. The agent draws a stand-in or uses yours, and says so.
 
+## Your own changes to a scene
+
+On the Storyboard, the Motion box lists the scenes of the track the video uses, with their plain settings (the big line, the words, a size). Change one and Save: it is kept as yours (`card-pins.json`), and every render of the panel (`motion.json` pick, draft, rebuild) draws the scene with your value on top, while the saved track is left as it was. The person can also **Lock motion**: the agent's `build_scene`, `remove_scene`, `build_mf_scene` and `use_motion_in_video` then refuse on that track until it is unlocked. From the command line: `node kit/motion/render.mjs --track <name> --overrides file.json` with `{ "<scene id>": { "<param>": value } }`. Scenes written as raw html have no settings to change.
+
 ## For agents
 
 The tools: `motion_library`, `motion_new_track` (with `from_teardown`: the teardown bank slug), `motion_get_track`, `build_scene`, `remove_scene`, `preview_scene`, `render_motion` (with `compare: true` for a side by side with the reference), `motion_status`, `build_3d`, `build_mf_scene`, `use_motion_in_video`. The steps are in `skills/aigent-studio/CHAT-FIRST.md` (4c). The track format is at the top of `kit/motion/engine.cjs`.

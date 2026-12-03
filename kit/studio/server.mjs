@@ -53,6 +53,9 @@ import * as PREVIEWS from './previews.mjs';
 import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
+import * as BRLIB from './broll.mjs';
+import { createRequire as _cr } from 'module';
+const PINS = _cr(import.meta.url)('../card-pins.cjs');
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
 import * as TB from './td-bank.mjs';
@@ -320,6 +323,11 @@ function txGateErr(s, { render = false } = {}) {
 }
 // the storyboard stop (kit/studio/sb-ready.mjs, same switch as the transcript sign-off): render refuses until the person has checked
 // "looks good" under every card, after the last change to it. The agent has no way to check a box.
+// the person's locks and hand tweaks (kit/card-pins.cjs) as the page and get_storyboard show them
+function pinView(job, b) {
+  const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
+  return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
+}
 function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
@@ -1944,7 +1952,35 @@ async function api(req, res, u) {
     if (!b || !b.ready) return json(res, 200, b);
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
-    return json(res, 200, { ...b, cards: b.cards.map(c => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+  }
+  if (p === '/api/storyboard/pin' && M === 'POST') {
+    // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.
+    try {
+      if (req.headers['x-studio-page'] !== '1') throw Object.assign(new Error('Only the person can lock, unlock or edit by hand, on the storyboard page. The agent cannot.'), { code: 403 });
+      const b = await readBody(req).catch(() => ({})), s = C.load(), board = boardNow(s);
+      if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
+      const jd = join(ROOT, 'jobs', s.job), card = b.n != null ? board.cards.find(c => c.n === +b.n) : null;
+      if (b.n != null && !card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
+      let note;
+      if (b.action === 'lock' || b.action === 'unlock') {
+        const on = b.action === 'lock';
+        if (b.kind === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); PINS.setLock(jd, 'motion', board.motion.track, on); note = on ? 'Motion track locked: the agent can\'t change it until you unlock it.' : 'Motion track unlocked.'; }
+        else { if (!card) throw Object.assign(new Error('which card? (n)'), { code: 400 }); PINS.setLock(jd, 'card', { start: card.start, end: card.end }, on); note = on ? `Card ${card.n} locked: the agent can't change it until you unlock it.` : `Card ${card.n} unlocked.`; }
+      } else if (b.action === 'set' || b.action === 'clear') {
+        const set = b.action === 'set', k = String(b.kind || '');
+        if (k === 'title' || k === 'caption') { const e = { start: +b.start, end: +b.end, text: b.text }; if (set) PINS.setOverride(jd, k, e); else PINS.clearOverride(jd, k, e); }
+        else if (k === 'broll') {
+          if (set) { const c = BRLIB.get(String(b.clip || '')), f = c && BRLIB.pathOf(c); if (!c || !f) throw Object.assign(new Error('that clip is not in the B-roll library'), { code: 404 }); PINS.setOverride(jd, 'broll', { at: +b.at, clip: c.id, file: f, name: c.name || c.title || c.id }); }
+          else PINS.clearOverride(jd, 'broll', { at: +b.at });
+        }
+        else if (k === 'motion') { if (!board.motion) throw Object.assign(new Error('this video has no motion track'), { code: 409 }); const e = { track: board.motion.track, scene: b.scene, params: b.params }; if (set) PINS.setOverride(jd, 'motion', e); else PINS.clearOverride(jd, 'motion', e); }
+        else throw Object.assign(new Error('kind: title, caption, broll or motion'), { code: 400 });
+        note = set ? 'Saved as your change: every new draft puts it back, and the agent won\'t undo it.' : 'Your change is taken back: the next draft goes back to what the agent picked.';
+      } else throw Object.assign(new Error('action: lock, unlock, set or clear'), { code: 400 });
+      const nb = boardNow(C.load());
+      return json(res, 200, { ok: true, note, ...pinView(s.job, nb.ready ? nb : board) });
+    } catch (e) { return json(res, e.code && e.code < 600 ? e.code : 400, { error: e.message }); }
   }
   if ((p === '/api/storyboard/ready' || p === '/api/storyboard/note') && M === 'POST') {
     // the person's page only: these two are the checkbox and the text box under a card. No MCP tool calls the first one.
@@ -1956,7 +1992,9 @@ async function api(req, res, u) {
       const text = String(b.text || '').trim(); SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
       // it goes to the agent in the chat like anything the person types, tagged with the card; the agent answers there
-      const turn = await chatTurn(`[Card ${card.n}, ${m(card.start)} to ${m(card.end)}, "${String(card.said || '').slice(0, 80)}"] ${text}`, false);
+      // a note sent while a card's clip was playing carries the exact moment the person was watching (inside the card)
+      const at = Number.isFinite(+b.at) && b.at !== null && b.at !== '' ? Math.min(card.end, Math.max(card.start, +b.at)) : null;
+      const turn = await chatTurn(`[Card ${card.n}, ${m(card.start)} to ${m(card.end)}, "${String(card.said || '').slice(0, 80)}"]${at !== null ? ` (watching at ${m(at)} of the draft)` : ''} ${text}`, false);
       return json(res, 200, { ok: true, ...turn });
     } catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }

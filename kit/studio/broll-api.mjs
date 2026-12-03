@@ -32,6 +32,7 @@ import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
+const PINS = createRequire(import.meta.url)('../card-pins.cjs');
 
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
 const clean = t => String(t == null ? '' : t).replace(/\u2014/g, ', ').slice(0, 300);
@@ -137,6 +138,10 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const at = {}; for (const x of ins) if (at[x.clip] == null) at[x.clip] = x.at;
     return { inserts: ins, credits: used.length ? BR.credits(used, s.job, { at }) : '', creditsJson: used.length ? BR.creditsJson(used, s.job, { at }) : null, skipped: [...new Set([...Object.keys(b.skips || {}).filter(k => b.skips[k]).map(Number), ...d.beats.filter(bt => bt.ref && bt.ref.slot && removedAt(b, bt.ref.slot, bt.text)).map(bt => bt.ref.slot.n)])] };
   }
+  // the person's locked cards (kit/card-pins.cjs): a call that is not from the page (the agent's fill_slot, clear_broll) is refused on them
+  const fromPage = req => req.headers['x-studio-page'] === '1';
+  const lockGuard = (req, s, bt) => { if (fromPage(req) || !s.job) return; const r = bt && bt.ref && bt.ref.slot ? { a: +bt.ref.slot.start, b: +bt.ref.slot.end } : { a: +bt.start, b: +bt.end }; try { PINS.guardRange(join(ROOT, 'jobs', s.job), r.a, r.b, 'B-roll'); } catch (e) { throw bad(e.message, 423); } };
+  const lockGuardAll = (req, s) => { if (fromPage(req) || !s.job) return; const d = draftOf(s.job, s); for (const bt of (d && d.beats) || []) if (peek(s).slots[bt.n]) lockGuard(req, s, bt); };
   const beatOk = (s, n) => { const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the beats come from it'); const bt = d.beats.find(x => x.n === +n); if (!bt) throw bad(`no beat ${n} (the draft has ${d.beats.length})`); return bt; };
   function fill(s0, n, clipId, o = {}) {
     const bt = beatOk(s0, n);
@@ -437,6 +442,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     if (p === '/api/broll/clear' && M === 'POST') {
       const b = await readBody(req).catch(() => ({}));
+      if (!b.undo) lockGuardAll(req, s);
       const v = update(st => {
         const j = jobState(st);
         if (b.undo) {
@@ -451,6 +457,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     if (p === '/api/broll/slot' && M === 'POST') {
       const b = await readBody(req);
+      if (b.clear && (b.all || b.beat == null)) lockGuardAll(req, s); else if (b.beat != null) lockGuard(req, s, beatOk(s, b.beat));
       if (b.clear && (b.all || b.beat == null)) {
         const v = update(st => {
           const j = jobState(st);
