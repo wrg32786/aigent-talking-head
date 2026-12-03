@@ -315,8 +315,9 @@ TOOLS.push(
       if (!existsSync(dir)) throw new Error('make a draft first: there is no job folder for ' + job + ' yet');
       if (s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish, then set the spoken effects');
       const v = SpokenFx.validate(plan); if (v.errs.length) throw new Error(v.errs.join('; '));
-      { const saved = SpokenFx.read(dir) || {}, spans = x => [...(Array.isArray(x.effects) ? x.effects : []), x.intro, x.cta].filter(r => r && Number.isFinite(+r.start) && Number.isFinite(+r.end));
-        for (const r of [...spans(v.plan || plan), ...(replace === true ? spans(saved) : [])]) CardPins.guardRange(dir, +r.start, +r.end, 'effects, intro and call to action'); }
+      { const saved = SpokenFx.read(dir) || {}, next = replace === true ? v.plan : SpokenFx.merge(saved, plan), spans = x => [...(Array.isArray(x.effects) ? x.effects : []), x.intro, x.cta].filter(r => r && Number.isFinite(+r.start) && Number.isFinite(+r.end)), key = r => JSON.stringify(r), has = (list, r) => list.some(q => key(q) === key(r)), a = spans(saved), b = spans(next);
+        // anything added, changed or removed on a locked card's time is refused (a saved effect or intro that the call would drop counts)
+        for (const r of [...b.filter(r => !has(a, r)), ...a.filter(r => !has(b, r))]) CardPins.guardRange(dir, +r.start, +r.end, 'effects, intro and call to action'); }
       return { ok: true, job, ...SpokenFx.write(dir, replace === true ? v.plan : SpokenFx.merge(SpokenFx.read(dir), plan)), next: 'draft, then render: the render makes reel-fx-vN.mp4 with the effects' }; } },
   { name: 'list_templates', description: 'The Template Library (docs/studio.md, the Teardowns tab and Use a template on New video): saved templates (Built by you, from a teardown, copies), saved looks with no template yet, and the six starter templates (readOnly). Each: name, label, kind (template, look or pack), source, createdAt, pace. To start a video from one, use_template with its name, or ask the user to pick it on New video.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },

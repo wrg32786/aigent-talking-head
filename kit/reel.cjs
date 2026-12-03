@@ -118,7 +118,7 @@ const K = require('./packs.cjs');
 const L = require('./locks.cjs');
 const CH = require('./choices.cjs');
 const CE = require('./card-edits.cjs');
-const CP = require('./card-pins.cjs');
+const PINS = require('./card-pins.cjs');
 const RM = require('./reelmd.cjs');
 const S = require('./spoken.cjs');
 const CARDS = require('./cards.cjs');
@@ -889,7 +889,7 @@ if (!flag('rebuild')) {
   // card edits, last so the person's own titles and caption gaps win over the picker and the locks (kit/card-edits.cjs)
   try { CE.applyToBuild(build).forEach(l => console.log(l)); } catch (e) { die(e.message); }
   // the person's own hand changes (kit/card-pins.cjs) come after those: they are the very last word
-  try { CP.applyToBuild(build).forEach(l => console.log(l)); } catch (e) { die(e.message); }
+  try { PINS.applyToBuild(build).forEach(l => console.log(l)); } catch (e) { die(e.message); }
   // 4. theme
   const th = path.join(KIT, 'themes', opt('theme', (preset && preset.theme) || 'aigent') + '.js');
   if (!fs.existsSync(th)) die('No theme ' + th);
@@ -926,7 +926,7 @@ if (!flag('rebuild')) {
 }
 
 // card edits saved after the draft reach the render too (taking one back needs a new draft); choices.json says what is there now
-if (flag('rebuild')) { try { const l = CE.applyToBuild(build).concat(CP.applyToBuild(build)); l.forEach(x => console.log(x)); if (l.length) fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); } catch (e) { die(e.message); } }
+if (flag('rebuild')) { try { const l = CE.applyToBuild(build).concat(PINS.applyToBuild(build)); l.forEach(x => console.log(x)); if (l.length) fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); } catch (e) { die(e.message); } }
 // --no-open-glitch: no glitch hit or overlay glitch on the very first frames (a reel that opens on its own intro title,
 // such as one with spoken effects): the hit at 0.02 s flashes RGB lines over frame 0. Seams later in the reel keep theirs.
 if (flag('no-open-glitch')) { try {
@@ -945,7 +945,7 @@ if (flag('no-vignette')) { try {
   if (c.vignette !== false) { c.vignette = false; fs.writeFileSync(cf, JSON.stringify(c, null, 1)); console.log('vignette off: the picture keeps the take\'s brightness'); }
 } catch (e) { die('--no-vignette: ' + e.message); } }
 // --lock on --rebuild: pin choices on the edited job before it renders
-if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); } catch (e) { die('--lock: ' + e.message); } }
+if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
@@ -963,7 +963,7 @@ function motionInto(cut, segs, build, job) {
   const wf = path.join(build, 'motion-words.json'), out = path.join(build, 'motion-panel.mp4');
   fs.writeFileSync(wf, JSON.stringify(said));
   // the person's own scene tweaks (kit/card-pins.cjs): the track is rendered with those params on top
-  const mo = CP.motionOverrides(job, mt), of = path.join(build, 'motion-overrides.json');
+  const mo = PINS.motionOverrides(job, mt), of = path.join(build, 'motion-overrides.json');
   if (mo) { fs.writeFileSync(of, JSON.stringify(mo)); console.log('motion: your changes on ' + Object.keys(mo).join(', ')); } else fs.rmSync(of, { force: true });
   const r = require('child_process').spawnSync(process.execPath, [path.join(KIT, 'motion', 'render.mjs'), '--track', mt, '--words', wf, '--duration', String(+len.toFixed(3)), '--out', out, ...(mo ? ['--overrides', of] : [])], { env: { ...process.env, ...(mdir ? { MOTION_DIR: mdir } : {}) }, encoding: 'utf8', maxBuffer: 1 << 26 });
   if (r.status !== 0) {

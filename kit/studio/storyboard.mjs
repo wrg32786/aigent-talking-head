@@ -130,7 +130,7 @@ export function storyboard(root, s, catalog) {
   // the newest picture of the draft: a sample made after this cut, else the newest render
   // "current": the picture is newer than the cut and every file a change lands in (captions, the agent's card edits, the
   // person's hand tweaks and locks, spoken effects, the motion pick). Otherwise it shows an older draft than the edits.
-  let cutM = 0, edited = ''; for (const [f, name] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'card-pins.json'), 'your hand changes'], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } } catch {} }
+  let cutM = 0, edited = ''; for (const [f, name, at] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'card-pins.json'), 'your hand changes', (rd(join(jd, 'card-pins.json')) || {}).editedAt], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = at !== undefined ? +at || 0 : statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } } catch {} }
   const vids = [];
   for (const d of [join(build, 'samples'), jd]) { try { for (const f of readdirSync(d)) if (/\.mp4$/.test(f) && f !== 'base.mp4') { const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, sample: d.endsWith('samples') }); } } catch {} }
   vids.sort((x, y) => y.m - x.m);

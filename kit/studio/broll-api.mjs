@@ -141,6 +141,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // the person's locked cards (kit/card-pins.cjs): a call that is not from the page (the agent's fill_slot, clear_broll) is refused on them
   const fromPage = req => req.headers['x-studio-page'] === '1';
   const lockGuard = (req, s, bt) => { if (fromPage(req) || !s.job) return; const r = bt && bt.ref && bt.ref.slot ? { a: +bt.ref.slot.start, b: +bt.ref.slot.end } : { a: +bt.start, b: +bt.end }; try { PINS.guardRange(join(ROOT, 'jobs', s.job), r.a, r.b, 'B-roll'); } catch (e) { throw bad(e.message, 423); } };
+  const lockBeat = (req, s, b) => { if (b && b.beat != null) lockGuard(req, s, beatOk(s, b.beat)); };
   const lockGuardAll = (req, s) => { if (fromPage(req) || !s.job) return; const d = draftOf(s.job, s); for (const bt of (d && d.beats) || []) if (peek(s).slots[bt.n]) lockGuard(req, s, bt); };
   const beatOk = (s, n) => { const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the beats come from it'); const bt = d.beats.find(x => x.n === +n); if (!bt) throw bad(`no beat ${n} (the draft has ${d.beats.length})`); return bt; };
   function fill(s0, n, clipId, o = {}) {
@@ -416,7 +417,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick
     if (p === '/api/broll/research' && M === 'GET') return json(res, 200, FILL.research(researchShots(s), { type: (s.videoPlan && s.videoPlan.content && s.videoPlan.content.type) || s.contentType || null, deps: flDeps() }));
     if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, { results: await FL.search(String(b.provider || ''), b.query, { kind: b.kind === 'video' ? 'video' : 'photo' }, flDeps()) }); }
-    if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat);
+    if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat); lockGuard(req, s, bt);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
       // checked again after the license check and download, which take seconds
       const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && ((j0.skips || {})[rs0.n] || removedAt(j0, rs0, bt.text))); };
@@ -428,13 +429,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const v = fill(C.load(), bt.n, r.item.id, { by: b.by ? CH.prettyName(String(b.by)) : 'Your agent', why: b.why || `Found for "${b.query || ''}".`, alt: nx.alt, stage: 'research', research: 'done' });
       return json(res, 200, { placed: true, beat: bt.n, license: r.license, credit: r.credit, broll: view(v) }); }
     if (p === '/api/broll/stock' && M === 'GET') return json(res, 200, { provider: q('provider'), results: await BR.searchStock(q('provider'), { query: q('q'), orientation: q('orientation'), min: q('min') != null && q('min') !== '' ? +q('min') : null, max: q('max') != null && q('max') !== '' ? +q('max') : null, page: +(q('page') || 1) }) });
-    if (p === '/api/broll/stock/add' && M === 'POST') { const b = await readBody(req); const c = await BR.downloadStock(b.provider, b.item); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
-    if (p === '/api/broll/make' && M === 'POST') { const b = await readBody(req); const c = await makeCard(b.spec || {}); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
-    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); const c = await captureClip(String(b.url || '')); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
+    if (p === '/api/broll/stock/add' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await BR.downloadStock(b.provider, b.item); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
+    if (p === '/api/broll/make' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await makeCard(b.spec || {}); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
+    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || '')); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     // Fast run: clips (library ids, in order) and urls (public pages, captured first) become one clip cut on the beat,
     // placed on the spot as one insert
     if (p === '/api/broll/run' && M === 'POST') {
-      const b = await readBody(req), ids = [].concat(b.clips || []).map(String);
+      const b = await readBody(req); lockBeat(req, s, b); const ids = [].concat(b.clips || []).map(String);
       for (const u of [].concat(b.urls || []).slice(0, FRUN.MAX_ITEMS)) ids.push((await captureClip(String(u))).id);
       const r = makeRun(s.job, ids, { beat: b.step === 'beat' ? 'beat' : 'half', place: b.place });
       const v = b.beat != null ? fill(C.load(), b.beat, r.clip.id, { place: r.place, dur: r.seconds, in: 0, by: b.by, why: `${ids.length} clips, one every ${r.clip.run.step} s${r.pace.bpm ? `, on the ${r.clip.run.beat === 'beat' ? 'beats' : 'half beats'} of your music (${r.pace.bpm} BPM)` : ''}` }) : C.load();
@@ -442,7 +443,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     if (p === '/api/broll/clear' && M === 'POST') {
       const b = await readBody(req).catch(() => ({}));
-      if (!b.undo) lockGuardAll(req, s);
+      if (!b.undo) lockGuardAll(req, s); else if (!fromPage(req) && s.job && PINS.read(join(ROOT, 'jobs', s.job)).locks.cards.length) throw bad('Locked by the user: a card is locked, so you can\'t put cleared B-roll back (it could land on a locked card). Ask the user.', 423);
       const v = update(st => {
         const j = jobState(st);
         if (b.undo) {
@@ -507,7 +508,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     // the shot list: remove a shot (it greys out with Put back), put it back, or swap in one of its choices
     if (p === '/api/broll/shot' && M === 'POST') {
-      const b = await readBody(req), bt = beatOk(s, b.n != null ? b.n : b.beat), rs = bt.ref && bt.ref.slot; if (!rs || !rs.fill) throw bad(`spot ${bt.n} is not a shot the B-roll plan placed`);
+      const b = await readBody(req), bt = beatOk(s, b.n != null ? b.n : b.beat), rs = bt.ref && bt.ref.slot; lockGuard(req, s, bt); if (!rs || !rs.fill) throw bad(`spot ${bt.n} is not a shot the B-roll plan placed`);
       const j0 = peek(s), sl = j0.slots[bt.n];
       if (b.action === 'remove') { const v = removeShot(bt); return json(res, 200, { broll: view(v), state: v }); }
       if (b.action === 'restore') {

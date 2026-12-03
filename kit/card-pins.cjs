@@ -19,7 +19,7 @@ const CE = require('./card-edits.cjs');
 const r2 = x => +(+x).toFixed(2);
 const hits = (a, b) => a.start < b.end && b.start < a.end;
 const fileOf = jobDir => path.join(jobDir, 'card-pins.json');
-const EMPTY = () => ({ locks: { cards: [], motion: [] }, overrides: { titles: [], captions: [], broll: [], motion: {} } });
+const EMPTY = () => ({ editedAt: 0, locks: { cards: [], motion: [] }, overrides: { titles: [], captions: [], broll: [], motion: {} } });
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const okTrack = s => /^[a-z0-9][a-z0-9-]{0,60}$/.test(String(s || ''));
 const okScene = s => /^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$/.test(String(s || ''));
@@ -54,14 +54,15 @@ function clean(x) {
       if (Object.keys(keep).length) (o.overrides.motion[t] = o.overrides.motion[t] || {})[id] = keep;
     }
   }
-  o.cut = typeof x.cut === 'string' ? x.cut : null;
+  o.cut = typeof x.cut === 'string' ? x.cut : null; o.editedAt = Number.isFinite(+x.editedAt) ? +x.editedAt : 0;
   return o;
 }
 function read(jobDir) { try { return clean(JSON.parse(fs.readFileSync(fileOf(jobDir), 'utf8'))); } catch { return { ...EMPTY(), cut: null }; } }
-function save(jobDir, d) {
-  const cut = CE.cutSig(jobDir), f = fileOf(jobDir), t = f + '.tmp';
+// fresh: a hand change was just made, so the cut they belong to is the one now. A lock alone keeps the cut the saved changes were made on.
+function save(jobDir, d, fresh) {
+  const now = CE.cutSig(jobDir), cut = fresh ? now : (d.cut || now), f = fileOf(jobDir), t = f + '.tmp', editedAt = fresh ? Date.now() : (d.editedAt || 0);
   fs.mkdirSync(jobDir, { recursive: true });
-  fs.writeFileSync(t, JSON.stringify({ version: 1, ...(cut ? { cut } : {}), locks: d.locks, overrides: d.overrides }, null, 1) + '\n');
+  fs.writeFileSync(t, JSON.stringify({ version: 1, ...(cut ? { cut } : {}), editedAt, locks: d.locks, overrides: d.overrides }, null, 1) + '\n');
   fs.renameSync(t, f);
   return read(jobDir);
 }
@@ -74,7 +75,7 @@ function setLock(jobDir, kind, target, on) {
   const d = read(jobDir);
   if (kind === 'card') {
     const r = range(target, 'card'), same = c => c.start === r.start && c.end === r.end;
-    d.locks.cards = d.locks.cards.filter(c => !same(c)); if (on) d.locks.cards.push(r);
+    d.locks.cards = d.locks.cards.filter(c => (on ? !same(c) : !hits(c, r))); if (on) d.locks.cards.push(r);
     d.locks.cards.sort((a, b) => a.start - b.start);
   } else if (kind === 'motion') {
     const t = String(target || ''); if (!okTrack(t)) throw new Error('motion lock: the track name (lower case letters, digits, dashes)');
@@ -84,6 +85,8 @@ function setLock(jobDir, kind, target, on) {
 }
 function setOverride(jobDir, kind, e) {
   const d = read(jobDir);
+  // changes made on an earlier cut would look current once saved on this one: they go first
+  if (kind !== 'motion' && stale(jobDir)) { d.overrides.titles = []; d.overrides.captions = []; d.overrides.broll = []; }
   if (kind === 'title' || kind === 'caption') {
     const k = kind + 's', r = { ...range(e, kind), text: words(e.text, kind) };
     d.overrides[k] = [...d.overrides[k].filter(o => !(kind === 'title' ? hits(o, r) : o.start === r.start && o.end === r.end)), r].sort((a, b) => a.start - b.start);
@@ -96,7 +99,7 @@ function setOverride(jobDir, kind, e) {
     let n = 0; for (const [k, v] of Object.entries(e.params)) if (/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k) && (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))) { sc[k] = v; n++; }
     if (!n) throw new Error('motion: params must be simple values (text, numbers, true/false)');
   } else throw new Error('override kind: title, caption, broll or motion');
-  return save(jobDir, d);
+  return save(jobDir, d, true);
 }
 function clearOverride(jobDir, kind, e) {
   const d = read(jobDir);
@@ -104,7 +107,7 @@ function clearOverride(jobDir, kind, e) {
   else if (kind === 'broll') d.overrides.broll = d.overrides.broll.filter(o => o.at !== r2(e.at));
   else if (kind === 'motion') { const t = d.overrides.motion[e.track]; if (t) { delete t[e.scene]; if (!Object.keys(t).length) delete d.overrides.motion[e.track]; } }
   else throw new Error('override kind: title, caption, broll or motion');
-  return save(jobDir, d);
+  return save(jobDir, d, true);
 }
 
 // ---- what the agent's tools ask first ----
@@ -146,7 +149,9 @@ function apply(caps, d) {
   for (const a of d.overrides.captions) {
     // the caption that sits most inside the range
     let best = null, bo = 0;
-    for (const f of flips) if ((f.mode === 0 || f.mode === 1) && hits(f, a)) { const o = Math.min(f.end, a.end) - Math.max(f.start, a.start); if (o > bo) { bo = o; best = f; } }
+    for (const f of flips) if ((f.mode === 0 || f.mode === 1) && hits(f, a)) { const o = Math.min(f.end, a.end) - Math.max(f.start, a.start); if (o > bo && o >= (f.end - f.start) / 2) { bo = o; best = f; } }
+    // the caption is gone (the agent hid captions there, or the draft split it differently): the person's line goes back
+    if (!best && !flips.some(f => (f.mode === 0 || f.mode === 1) && hits(f, a))) { flips.push({ start: a.start, end: a.end, text: a.text, mode: 0, pinned: true }); log.push(`your change: caption at ${a.start}s says "${a.text}"`); continue; }
     if (!best || best.text === a.text) continue;
     const ws = a.text.split(' ');
     // word times belong to the old words; the new line keeps its time on screen and spreads evenly
@@ -166,6 +171,7 @@ function applyBroll(cut, d) {
     if (!ins || !fs.existsSync(o.file)) { log.push(`your B-roll swap at ${o.at}s skipped: ${ins ? 'the clip file is gone' : 'no B-roll starts there now'}`); continue; }
     if (ins.file === o.file) continue;
     ins.file = o.file; ins.in = 0; ins.pinned = true;
+    for (const k of ['image', 'run', 'runAt', 'step', 'max', 'cuts']) delete ins[k]; // what the old clip needed (a still's loop, a fast run's cuts) does not belong to the new one
     log.push(`your change: B-roll at ${o.at}s is "${o.name}"`);
   }
   return log;

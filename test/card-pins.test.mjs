@@ -123,3 +123,37 @@ test('view: locked and changed state per card, for the page and get_storyboard',
   assert.equal(v.cards[1].overrides.titles[0].text, 'Mine'); assert.equal(v.cards[2].overrides.broll[0].name, 'y');
   assert.equal(v.changes, 2);
 });
+
+test('review fixes: unlock after a re-cut, stale tweaks dropped on a new save, lone lock keeps the cut, caption and b-roll details', () => {
+  const j = job('h');
+  P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Old cut' });
+  writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
+  assert.equal(P.stale(j.jd), true);
+  P.setLock(j.jd, 'card', { start: 0, end: 3 }, true);              // a lock alone does not make old tweaks look current
+  assert.equal(P.stale(j.jd), true);
+  P.setLock(j.jd, 'card', { start: 0.5, end: 2 }, false);           // different range, still hits: every overlapping lock goes
+  assert.deepEqual(P.read(j.jd).locks.cards, []);
+  P.setOverride(j.jd, 'title', { start: 2.5, end: 3.5, text: 'New cut' });   // saved on this cut: the old-cut tweak is dropped
+  assert.deepEqual(P.read(j.jd).overrides.titles.map(x => x.text), ['New cut']); assert.equal(P.stale(j.jd), false);
+  assert.ok(P.read(j.jd).editedAt > 0);
+  // a caption tweak needs half the caption inside its range; one whose caption is gone goes back as its own line
+  const caps = { flips: [{ start: 0, end: 2, text: 'one', mode: 0 }, { start: 2, end: 4, text: 'two', mode: 0 }] };
+  P.apply(caps, { overrides: { titles: [], captions: [{ start: 1.9, end: 2.05, text: 'wrong place' }] } });
+  assert.deepEqual(caps.flips.map(f => f.text), ['one', 'two']);
+  const gone = { flips: [{ start: 5, end: 6, text: 'later', mode: 0 }] };
+  P.apply(gone, { overrides: { titles: [], captions: [{ start: 1, end: 2, text: 'kept' }] } });
+  assert.deepEqual(gone.flips.map(f => f.text), ['kept', 'later']);
+  // a swap clears what the old clip needed
+  const cut = { inserts: [{ file: 'a.png', at: 1, image: true, run: { x: 1 }, cuts: [1] }] }, f = join(ROOT, 'v.mp4'); writeFileSync(f, 'x');
+  P.applyBroll(cut, { overrides: { broll: [{ at: 1, file: f, name: 'v' }] } });
+  assert.deepEqual(Object.keys(cut.inserts[0]).sort(), ['at', 'file', 'in', 'pinned']);
+});
+
+test('reel.cjs and the tools that use the pins still load, and the reel applies the pins on draft, rebuild and after locks', async () => {
+  const { spawnSync } = await import('node:child_process');
+  for (const f of ['kit/reel.cjs', 'kit/mcp.mjs', 'kit/motion/tools.mjs', 'kit/studio/server.mjs']) assert.equal(spawnSync(process.execPath, ['--check', join(import.meta.dirname, '..', f)]).status, 0, f + ' parses');
+  const r = readFileSync(join(import.meta.dirname, '..', 'kit/reel.cjs'), 'utf8');
+  assert.equal((r.match(/PINS\.applyToBuild\(build\)/g) || []).length, 3);
+  assert.match(r, /'--overrides', of/);
+});
