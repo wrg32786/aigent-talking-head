@@ -2,7 +2,7 @@
 // when this machine is too short on memory (or lacks the model) for the full person cutout, anything that goes behind or
 // around them is rough. Studio posts the note in the chat itself and keeps it in the task (get_task_log notes), so the
 // agent cannot render quietly with a worse mask.
-import { existsSync, readdirSync } from 'fs';
+import { readdirSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 

@@ -6,7 +6,7 @@
 //   topics: the themes this footage keeps coming back to ("starting with ChatGPT"), to filter by subject
 //   choose: Let AI choose. The best hook, then the strongest story, tip, proof and list pieces up to the length you
 //     picked, in the take's order, then the call to action, each with one reason
-import { sentenceScore, signals, trimFillers } from './cut.mjs';
+import { CTA, sentenceScore, signals, trimFillers } from './cut.mjs';
 import { themesOf } from './topics.mjs';
 import { pointScorer, FITS } from './point.mjs';
 
@@ -27,7 +27,6 @@ const HARD_PROOF = /\b\d|\b(doubled|tripled|percent|said|told me|says)\b/i;
 const LIST = /\b(first|second|third|fourth|number (one|two|three)|rules?|steps?|ways|things|reasons|tips|mistakes)\b|^(one|two|three|next|finally|last)\b/i;
 const TIP = /\b(how to|you can|you should|try (this|it)|use|open|type|set (it )?up|make sure|don'?t|do this|start with|write|keep|read it|film)\b/i;
 const STORY = /\b(i was|when i|my (first|friend|client)|i remember|years? ago|last (year|month|week)|i (quit|started|tried|lost|made|spent|built|did)|she|he)\b/i;
-const CTA = /\b(follow|subscribe|link in (my )?bio|comment|dm me|sign up|join|download|check out|try it|book a call|grab|get yours|click)\b/i;
 
 const STOP = new Set('the a an and or but so of to in on at for with by from is are was were be been it its this that these those i you we they he she my your our their me us them just really very like about into than then there here what when where which who how all any some more most much can will would could should do does did have has had get got going gonna not no yes one two three because if as up out over also only even still now make made want know think need said says tell told start take give keep thing things people time work look feel right good best great actually literally every never always something someone everything nothing follow using went come came doing done let maybe pretty little lot stuff okay yeah well whole same other first last next used sure kind sort tried every single most'.split(' '));
 export const contentWords = t => String(t || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).map(w => w.replace(/'s$|'/g, '')).filter(w => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w) && !/(ing|ly|ed)$/.test(w));

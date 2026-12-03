@@ -5,7 +5,7 @@
 //   agent reads -> status seen      (studio_wait_for_message long-polls; studio_get_pending checks without waiting)
 //   agent reply -> status answered  (studio_reply with replyTo)
 // Presence lives in agent.json next to the session: who is connected, when it was last seen, whether it is waiting.
-import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
 

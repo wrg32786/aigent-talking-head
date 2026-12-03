@@ -108,7 +108,6 @@ export function transcribe(rel, { onProgress = () => {}, onDone = () => {}, chun
 }
 // stop every read and say nothing more about it (the video was switched); saved parts stay, so a later read picks up
 export function stopTx() { for (const p of txJobs.values()) { p.stopped = true; try { p.kill(); } catch {} } txJobs.clear(); }
-export function stopAll() { for (const p of [...running.values(), ...txJobs.values()]) try { p.kill(); } catch {} }
 
 // the envelope for cut points (kit/cutpoints.cjs): whole band and s/f/th band levels every 5 ms, cached per file
 export function energy(rel) {

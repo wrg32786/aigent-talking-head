@@ -17,17 +17,11 @@ export const SAY = 'Run the Studio chat loop';
 // the one line a user pastes into any agent to install, set up and connect Studio from scratch (docs/install.md);
 // the README Quick start shows the same line
 export const INSTALL_LINE = 'Read https://github.com/wrg32786/aigent-talking-head/blob/main/docs/install.md and follow it to install, set up and connect Talking Head Studio in this agent, then open Studio.';
-export const HOOK_EVENTS = ['UserPromptSubmit', 'PostToolUse', 'Stop'];
 export const IDS = ['claude', 'codex', 'cursor', 'gemini', 'opencode', 'windsurf', 'generic'];
 
 // a path for a shell line: quoted only when it needs it (double quotes work in sh, zsh, PowerShell and cmd)
 export const q = p => (/^[\w@%+=:,./\\-]+$/.test(p) ? p : JSON.stringify(p));
 const json = o => JSON.stringify(o, null, 2);
-
-export function hookConfig(node = NODE, hook = HOOK) {
-  const h = { type: 'command', command: `"${node}" "${hook}"`, timeout: 5 };
-  return { hooks: Object.fromEntries(HOOK_EVENTS.map(ev => [ev, [ev === 'PostToolUse' ? { matcher: '*', hooks: [h] } : { hooks: [h] }]])) };
-}
 
 // every agent: { id, name, verified, docs: [urls], steps: [{ title, code, lang, note }], say, check }
 export function setups({ py = python(), node = NODE, mcp = MCP, url } = {}) {

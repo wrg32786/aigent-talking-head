@@ -16,7 +16,7 @@
 // Stubbed and documented, not wired: Runway (api.dev.runwayml.com, X-Runway-Version), Veo (its preview ended
 // 2026-10-22; use Google above), Kling (use it through Higgsfield) and Sora (closed).
 // STUDIO_API_BASE_<ID> points an adapter at a mock server (tests).
-import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs';
+import { createWriteStream, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';

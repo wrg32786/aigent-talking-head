@@ -23,7 +23,7 @@ function empty(source = null) {
     sentences: null, candidates: [], scoredBy: null, pending: null, usedAsTake: false, originalFootage: null };
 }
 
-export function view(s, { okFootage, durOf } = {}) {
+export function view(s, { durOf } = {}) {
   const h = s.highlights || empty();
   const source = h.source || (s.footage || [])[0] || null;
   const duration = source && durOf ? durOf(source) : h.duration;
@@ -47,7 +47,7 @@ export function mount({ ROOT, C: Core, update, json, readBody, view: pageView, s
 
   async function handle(p, M, u, req, res) {
     const s = Core.load();
-    if (p === '/api/highlights' && M === 'GET') return json(res, 200, view(s, { okFootage, durOf }));
+    if (p === '/api/highlights' && M === 'GET') return json(res, 200, view(s, { durOf }));
 
     if (p === '/api/highlights/find' && M === 'POST') {
       const b = await readBody(req), rel = srcOf(s, b.path);
@@ -124,6 +124,6 @@ export function mount({ ROOT, C: Core, update, json, readBody, view: pageView, s
   }
 
   const route = async (p, M, u, req, res) => (p === '/api/highlights' || p.startsWith('/api/highlights/')) ? (await handle(p, M, u, req, res)) !== false : false;
-  return { route, view: s => view(s, { okFootage, durOf }) };
+  return { route, view: s => view(s, { durOf }) };
 }
 

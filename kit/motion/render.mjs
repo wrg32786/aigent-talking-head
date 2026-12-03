@@ -59,6 +59,7 @@ export function mixAudio(res, out, { from = 0, to = res.duration, music = res.mu
   return out;
 }
 
+const trackOf = (t) => (typeof t === 'string' ? E.load(t) : t);
 // a copy of the track with the person's own scene params on top ({ sceneId: { param: value } }); the saved track is not touched
 export function withOverrides(track, over) {
   const t = JSON.parse(JSON.stringify(track));
@@ -67,7 +68,7 @@ export function withOverrides(track, over) {
 }
 
 export async function render(trackOrName, { words, out, from = 0, to = null, fps = null, audio = true, onProgress, duration = null } = {}) {
-  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const track = trackOf(trackOrName);
   if (!track) throw new Error('no such track');
   const res = E.resolve(track, words, { duration });
   const dir = E.trackDir(track.name); mkdirSync(dir, { recursive: true });
@@ -110,7 +111,7 @@ export async function render(trackOrName, { words, out, from = 0, to = null, fps
 
 // every frame at a rate (default 5 per second) as 540-wide pngs in a folder: f0001.png ... (for measuring, see anim-build/meas)
 export async function dumpFrames(trackOrName, outDir, { words, fps = 5, width = 540 } = {}) {
-  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const track = trackOf(trackOrName);
   const res = E.resolve(track, words), dir = E.trackDir(track.name); mkdirSync(outDir, { recursive: true });
   const { page, cleanup } = await openPage(res, { assetsDir: join(dir, 'assets'), framesDir: join(dir, 'frames') });
   const n = Math.ceil(res.duration * fps);
@@ -127,7 +128,7 @@ export async function dumpFrames(trackOrName, outDir, { words, fps = 5, width = 
 
 // where each scene's settled content sits, and the layout rule's move for it (no frames drawn)
 export async function boxes(trackOrName, { words } = {}) {
-  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const track = trackOf(trackOrName);
   const res = E.resolve(track, words), dir = E.trackDir(track.name);
   const { page, cleanup } = await openPage(res, { assetsDir: join(dir, 'assets'), framesDir: join(dir, 'frames') });
   try { return { w: res.w, h: res.h, scenes: await page.evaluate(() => window.__FIT) }; } finally { await cleanup(); }
@@ -135,7 +136,7 @@ export async function boxes(trackOrName, { words } = {}) {
 
 // full-size pngs at moments: dir/s000.png, s001.png, ... (compare_scene measures them)
 export async function frames(trackOrName, times, out, { words } = {}) {
-  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const track = trackOf(trackOrName);
   const res = E.resolve(track, words), dir = E.trackDir(track.name); mkdirSync(out, { recursive: true });
   const { page, errs, cleanup } = await openPage(res, { assetsDir: join(dir, 'assets'), framesDir: join(dir, 'frames') });
   const files = times.map((_, i) => join(out, `s${String(i).padStart(3, '0')}.png`));
@@ -144,7 +145,7 @@ export async function frames(trackOrName, times, out, { words } = {}) {
 }
 // stills at moments, tiled into one sheet with each moment stamped (for the agent to look at: Read the jpg)
 export async function stills(trackOrName, times, { words, out, cols = 4, width = 480 } = {}) {
-  const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
+  const track = trackOf(trackOrName);
   const dir = E.trackDir(track.name); out = out || join(dir, 'preview.jpg');
   const tmp = join(dir, `.stills-${process.pid}`), { res, errs } = await frames(track, times, tmp, { words });
   const font = join(KIT, 'fonts', 'JetBrainsMono-VF.ttf');

@@ -7,6 +7,7 @@ import { spawn } from 'child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { python } from './agents.mjs';
 
 const STUDIO = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(dirname(STUDIO));
 const stateDir = () => resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio'));
@@ -21,7 +22,7 @@ export async function start({ port = +(process.env.STUDIO_PORT || 4757), open = 
   if (await up(url)) { if (open) openBrowser(url); return { url, started: false, running: true }; }
   mkdirSync(stateDir(), { recursive: true });
   const logPath = join(stateDir(), 'server.log'), fd = openSync(logPath, 'a');
-  const py = process.env.PYTHON || [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, '.venv', 'Scripts', 'python.exe')].find(existsSync);
+  const py = python();
   const p = spawn(process.execPath, [join(STUDIO, 'server.mjs'), '--port', String(port), '--no-open', '--signoff'], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...(py ? { PYTHON: py } : {}) } });
   p.unref(); closeSync(fd);
   writeFileSync(join(stateDir(), 'server.pid'), String(p.pid));

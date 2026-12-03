@@ -6,7 +6,7 @@
 // MotionForge, React and esbuild are not Studio dependencies: npm run motion:mf-setup installs them into
 // kit/motion/mf-runtime/ (gitignored) the first time; until then mfStatus() says how.
 import { spawnSync, execFileSync } from 'child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync, readdirSync } from 'fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';

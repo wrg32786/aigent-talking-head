@@ -14,7 +14,6 @@ const L = require('../locks.cjs');
 const K = require('../packs.cjs');
 const R = require('../rules.cjs');
 const SCN = require('../scenes.cjs');
-const all = kind => kind === 'transition' ? L.transitionNames() : kind === 'entrance' ? R.ENTRANCES.slice() : kind === 'graphic' ? L.graphics().map(g => g.id) : kind === 'finish' ? Object.values(catalog().items).filter(i => i.kind === 'finish').map(i => i.id) : [];
 
 // ---------- reference: influence ----------
 // What a teardown Reel.md says about the reference, as Studio suggestions. Influence mode turns them into a local
