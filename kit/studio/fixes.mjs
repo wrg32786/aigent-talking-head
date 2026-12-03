@@ -49,5 +49,3 @@ export function missingLine(ids, what) {
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   return `${list} ${names.length > 1 ? 'are' : 'is'} missing, so ${what}.`;
 }
-// a user-facing error with its fix ids attached (the page shows buttons from them)
-export const fixError = (message, fix, code = 400) => Object.assign(new Error(message), { fix: [].concat(fix), code });

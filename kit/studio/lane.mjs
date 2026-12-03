@@ -105,7 +105,6 @@ export function remap(map, from, to) {
 // a number said becomes a counter card, a quote becomes a quote card, anything else a search on its strongest nouns.
 // role: proof (a number or a result), tip (a how-to, a tool or a screen), story or other; Suggest uses it to prefer your
 // testimonials and product clips on proof spots and screen recordings on tips.
-const NUMW = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, thousand: 1000 };
 const GROW = { doubled: [2, 'x'], tripled: [3, 'x'], quadrupled: [4, 'x'] };
 const VERBS = new Set('make made makes want wants know think need needs said says tell told start started build built show shows take took give gave keep kept thing things people time work works look looks feel right good best great actually literally every never always something someone everything nothing follow follows trying try tried using went come came getting doing done let lets maybe pretty little lot lots stuff okay yeah well whole entire real same other first last next used able sure kind sort'.split(' '));
 const PROOF = /\b(\d|doubled|tripled|quadrupled|grew|growth|revenue|sales|clients?|customers?|results?|leads|views|followers|percent|months? later|proof|testimonial|review)\b/i;

@@ -5,7 +5,7 @@
 //
 // Test key calls each provider's own documented endpoint. For the tests, STUDIO_API_BASE_<ID> (for example
 // STUDIO_API_BASE_PEXELS=http://127.0.0.1:9999) points a provider at a mock server.
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -112,4 +112,3 @@ export function vlmEnv(env = process.env) {
   const o = get('openai', env); if (o) return { REA_VLM_BASE_URL: (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''), REA_VLM_API_KEY: o, REA_VLM_MODEL: env.STUDIO_VLM_MODEL || 'gpt-4o-mini' };
   return null;
 }
-export const fileExists = () => existsSync(keysPath());

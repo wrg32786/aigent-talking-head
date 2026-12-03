@@ -670,7 +670,7 @@ async function editCut(b) {
 }
 // the agent's picks (MCP set_cuts): replace the candidates, scored by the agent
 async function setCuts(b) {
-  const s = C.load(), c = s.cut, rel = cutSource(s, b.source); if (!rel) throw Object.assign(new Error('add footage first'), { code: 400 });
+  const s = C.load(), rel = cutSource(s, b.source); if (!rel) throw Object.assign(new Error('add footage first'), { code: 400 });
   const env = b.snap === false ? null : await energyOf(rel);
   if (!Array.isArray(b.candidates) || !b.candidates.length) throw Object.assign(new Error('candidates: [{ kind, ranges: [[start, end]], score, reason }]'), { code: 400 });
   const dur = durOf(rel), words = wordsOf(rel) || [], n = {};
@@ -1711,7 +1711,6 @@ async function api(req, res, u) {
   if (p === '/api/choices' && M === 'POST') {
     const b = await readBody(req), s = C.load(), cur = readChoices(s);
     if (!C.draftIsCurrent(s) || !cur) return json(res, 409, { error: 'Draft this footage first.' });
-    if (!cur) return json(res, 400, { error: 'make a draft first' });
     for (const k of ['beats', 'titles', 'graphics']) if (Array.isArray(b[k])) cur[k] = b[k];
     writeFileSync(choicesPath(s), JSON.stringify(cur, null, 2) + '\n');
     const r = await new Promise(ok => { const pr = spawn(process.execPath, [join(KIT, 'choices.cjs'), s.job, '--apply', '--json'], { cwd: ROOT }); let o = '', e = ''; pr.stdout.on('data', d => o += d); pr.stderr.on('data', d => e += d); pr.on('close', code => ok({ code, o, e })); });
@@ -1930,7 +1929,7 @@ async function api(req, res, u) {
       if (s.task && s.task.status === 'running' && act !== 'approve') throw Object.assign(new Error(`wait for the ${s.task.kind} to finish`), { code: 409 });
       const tf = MEDIA.txFile(rel), who = b.by ? CH.prettyName(String(b.by)) : 'the agent', secs = durOf(rel) || t.duration;
       let note;
-      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); const r = TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `${who} corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
+      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `${who} corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
       else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `${who} rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
       else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what Whisper heard. It needs your sign-off again.`; }
       else if (act === 'approve') {

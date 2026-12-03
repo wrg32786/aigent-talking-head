@@ -1,7 +1,7 @@
 // A motion render in the background (the MCP tool render_motion starts it; motion_status reads status.json):
 //   node kit/motion/job.mjs <track> [--words <words.json>] [--out <file.mp4>] [--compare]
 // Writes <track dir>/status.json: { state: running | done | failed, frame, frames, file, compare, sheet, error }.
-import { writeFileSync, readFileSync, existsSync } from 'fs';
+import { writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
 import { render, compare, stills } from './render.mjs';
