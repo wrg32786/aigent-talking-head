@@ -147,33 +147,26 @@ const TOOLS = [
       Studio.save(s); return { ok: true, changed: r.log, ...(r.off && r.off.length ? { turnedOff: r.off, note: s.lastChange.text + ' Tell the user, or send undoChange: true to put it back.' } : {}), ...(r.noop ? { noChange: true, note: 'Nothing changed: those settings were already set. Do not tell the user it changed.' } : {}), actionNote: note, compose: Studio.compose(s) }; } },
   { name: 'studio_run', description: 'Start a draft or the one render in the running Studio (npm run studio) so the user sees the progress in the page (the Review and Render steps). A draft is made from the user\'s pieces (the cuts kept and the bites made on the Cut step, in order, already cut) when there are any, otherwise from the whole take; from: pieces or take picks one (it is saved as the Render choice). A render makes the reel from the draft and, in the same run, the exports: exports.clips renders each piece as its own reel, exports.plain saves each piece as a plain clip, exports.reel false skips the reel (no draft needed then). sizes picks the sizes of the reel for this and later renders: "9:16" is always made, "4:5" adds the Instagram Feed version (1080x1350; the Feed refuses 9:16) and "1:1" the square one, each with the frame following the face and the captions laid out again. Then poll studio_get_state (task) and, after a draft, call explain with the job to talk the picks through. get_edit says what the next draft and render will use. Needs Studio open; otherwise use draft and render.',
     inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['draft', 'render'] }, from: { type: 'string', enum: ['auto', 'pieces', 'take'], description: 'draft only: your pieces, the whole take, or auto (pieces when any are kept)' }, exports: { type: 'object', properties: { reel: { type: 'boolean' }, clips: { type: 'boolean' }, plain: { type: 'boolean' } }, additionalProperties: false, description: 'render only: what this render makes (default: the choices on Render)' }, sizes: { type: 'array', items: { type: 'string', enum: ['9:16', '4:5', '1:1', 'reels', 'feed45', 'square'] }, description: 'render only: the sizes to make; 9:16 is always made' }, memory: { type: 'string', enum: ['front', 'light', 'anyway'], description: 'render only: when Studio refuses the render for memory (the person mask needs more than is free): front puts titles in front of you and skips the mask, light uses the lighter mediapipe mask, anyway tries the full mask. Ask the person which, front is usually right.' }, port: { type: 'number', description: 'Studio port, default 4757' } }, required: ['action'], additionalProperties: false },
-    direct: async a => { const port = a.port || +(process.env.STUDIO_PORT || 4757);
-      const post = async (path, body) => { let r; try { r = await fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); } catch { throw new Error(`Studio is not running on port ${port}. Ask the user to run npm run studio (or use the draft and render tools).`); }
-        const j = await r.json(); if (!r.ok) throw new Error(j.error || `Studio said ${r.status}`); return j; };
-      if (a.action === 'draft' && a.from) await post('/api/state', { finish: { from: a.from }, from: 'assistant' });
-      if (a.action === 'render' && a.sizes) await post('/api/state', { sizes: a.sizes });
-      const j = await post('/api/' + a.action, { ...(a.action === 'render' && a.exports ? { exports: a.exports } : {}), ...(a.action === 'render' && a.memory ? { memory: a.memory } : {}) });
+    direct: async a => {
+      if (a.action === 'draft' && a.from) await studioPost(a, '/api/state', { finish: { from: a.from }, from: 'assistant' });
+      if (a.action === 'render' && a.sizes) await studioPost(a, '/api/state', { sizes: a.sizes });
+      const j = await studioPost(a, '/api/' + a.action, { ...(a.action === 'render' && a.exports ? { exports: a.exports } : {}), ...(a.action === 'render' && a.memory ? { memory: a.memory } : {}) });
       return { ok: true, task: j.task, compose: j.compose, ...(j.from ? { from: j.from } : {}), ...(j.exports ? { exports: j.exports } : {}), ...(a.action === 'render' && j.sizes ? { sizes: ['9:16', ...j.sizes.list.filter(z => z.on && !z.always).map(z => z.size)] } : {}), ...(j.plan ? { clips: j.plan } : {}) }; } },
   { name: 'get_edit', description: 'Your edit, as the Studio page shows it on every step: what the user is making (reel, clips, plain clips; format, aspect, goal), point (the user\'s one line on what the video is for, or empty), from what (the pieces kept on the Cut step in order with their seconds, or the whole take), the look (pack, reference, how many changes), b-roll spots, sound, whether the current pieces are drafted, and the next action. sizes is what the next render makes: 9:16 always (reel-vN.mp4, for Reels and Stories), plus 4:5 (reel-vN-feed-4x5.mp4, for the Instagram Feed) and 1:1 (reel-vN-square-1x1.mp4) when picked. Also referenceMode (influence, recreate, look or off; look is Copy the look), styleLook (the saved style look picked for drafts with no reference, or null), styleLooks (every saved style look: name, from, created and a summary of its framing, grade, captions, pace, music and sounds) and match (after a Recreate or Copy the look draft, an estimate of how close the plan is, 0 to 100 overall and per part; null when there is none). Read it before studio_run.',
     inputSchema: { type: 'object', properties: { port: { type: 'number', description: 'Studio port, default 4757' } }, additionalProperties: false },
-    direct: async a => { const port = a.port || +(process.env.STUDIO_PORT || 4757); let r; try { r = await fetch(`http://127.0.0.1:${port}/api/edit`); } catch { throw new Error(`Studio is not running on port ${port}. Start it with studio_start (or npm run studio:agent).`); }
-      const j = await r.json(); if (!r.ok) throw new Error(j.error || `Studio said ${r.status}`); return { ...j, combo: { ...j.combo, pieces: (j.combo.pieces || []).map(x => ({ kind: x.kind, id: x.id, label: x.label, seconds: x.seconds })) } }; } },
+    direct: async a => { const j = await studioGet(a, '/api/edit'); return { ...j, combo: { ...j.combo, pieces: (j.combo.pieces || []).map(x => ({ kind: x.kind, id: x.id, label: x.label, seconds: x.seconds })) } }; } },
 ];
 // ---------- Studio as a chat channel for this agent ----------
 let clientName = null;
 const agentName = () => clientName || 'agent';
 const seen = (extra = {}) => { try { Channel.touch({ name: clientName, ...extra }); } catch {} };
 const studioPort = a => a.port || +(process.env.STUDIO_PORT || 4757);
-async function studioPost(a, path, body) {
-  let r; try { r = await fetch(`http://127.0.0.1:${studioPort(a)}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+async function studioGet(a, path, init) {
+  let r; try { r = await fetch(`http://127.0.0.1:${studioPort(a)}${path}`, init); }
   catch { throw new Error(`Studio is not running on port ${studioPort(a)}. Start it with studio_start (or npm run studio:agent).`); }
   const j = await r.json(); if (!r.ok) throw new Error(j.error || `Studio said ${r.status}`); return j;
 }
-async function studioGet(a, path) {
-  let r; try { r = await fetch(`http://127.0.0.1:${studioPort(a)}${path}`); }
-  catch { throw new Error(`Studio is not running on port ${studioPort(a)}. Start it with studio_start (or npm run studio:agent).`); }
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || `Studio said ${r.status}`); return j;
-}
+const studioPost = (a, path, body) => studioGet(a, path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
 // the Vault tools: a link goes through the running Studio (so the page shows it at once), else it is captured here
 const vaultPictures = async () => (await import('./studio/settings.mjs')).loadFile().broll.vaultPictures === true;
 async function vaultLink(a) {

@@ -22,6 +22,7 @@ import * as REC from './record.mjs';
 import * as RECS from './recordings.mjs';
 import * as SC from './scripts.mjs';
 import * as AGT from './agents.mjs';
+import { openBrowser } from './launch.mjs';
 import * as CL from './cloud.mjs';
 import * as SETUP from '../setup.mjs';
 import * as FX from './fixes.mjs';
@@ -165,7 +166,7 @@ function env() {
 // already applied, e.g. a POST answer that lands after the SSE state for a download that failed right away
 const BOOT = Date.now().toString(36); let viewSeq = 0;
 // natural, tight or very: an ad with no pacing chosen is Very tight, as its draft is
-function pacingFor(cut, comp) { const ad = cut.output && cut.output.goal === 'ad' && !comp.args.includes('--tighten') && !comp.args.includes('--no-tighten'); return PACING.pacingOf(ad ? [...comp.args, '--tighten', '0.25'] : comp.args).id; }
+function pacingFor(cut, comp) { const ad = cut.output && cut.output.goal === 'ad' && !comp.args.includes('--tighten') && !comp.args.includes('--no-tighten'); return PACING.pacingOf(ad ? [...comp.args, '--tighten', '0.25'] : comp.args); }
 let PUB = null, PLAN = null;
 function view(s) {
 
@@ -173,7 +174,7 @@ function view(s) {
   let scripts = []; try { scripts = SC.list(s.job); } catch {}
   let cut = null; try { cut = cutView(s); } catch (e) { cut = { error: e.message, candidates: [] }; }
   // the Pacing choice on the Cut step (kit/studio/pacing.mjs), read from the flags the next draft gets
-  if (cut && !cut.error) { cut.pacing = pacingFor(cut, comp); cut.pacings = PACING.PACING.map(({ id, label, says }) => ({ id, label, says })); cut.point = s.point || ''; }
+  if (cut && !cut.error) { cut.pacing = pacingFor(cut, comp).id; cut.pacings = PACING.PACING.map(({ id, label, says }) => ({ id, label, says })); cut.point = s.point || ''; }
   let broll = null; try { broll = BRL.view(s); } catch (e) { broll = { error: e.message, beats: [] }; }
   let reopenable = []; try { reopenable = s.job ? SNAP.list(join(ROOT, 'jobs', s.job)).filter(x => x.snapshot).map(x => `jobs/${s.job}/${x.reel}`) : []; } catch {}
   let combo = { pieces: [], seconds: 0, key: '' }; try { combo = comboOf(s); } catch {}
@@ -633,7 +634,7 @@ async function findCutsNow(rel, scorer = 'auto', { keepPicks = false } = {}) {
 }
 async function previewOf(s, rel) {
   let comp = { args: [] }; try { comp = C.compose(s, { refPack: refPackName(s) }); } catch {}
-  const o = outputOf(s), pace = PACING.pacingOf(o.goal === 'ad' && !comp.args.includes('--tighten') && !comp.args.includes('--no-tighten') ? [...comp.args, '--tighten', '0.25'] : comp.args);
+  const pace = pacingFor({ output: outputOf(s) }, comp);
   const words = wordsOf(rel) || [], dur = durOf(rel), env = words.length ? await energyOf(rel) : null, clips = {};
   const put = (id, ranges) => { const R = CUT.renderRanges({ ranges }); if (R.length) clips[id] = PACING.playSpans(R, words, env, pace.maxPause, dur); };
   const c = s.cut && s.cut.source === rel ? s.cut : null;
@@ -990,9 +991,7 @@ function outputsLib(s, all) {
 }
 // a reference's words: from its teardown when it has speech, otherwise transcribed here
 function refWords(s) {
-  const out = s.reference && s.reference.out; if (out) for (const f of ['speech.json', 'fallback.json', join('videomd', 'breakdown.json')]) {
-    try { const j = JSON.parse(readFileSync(join(ROOT, out, f), 'utf8')), sp = j.words ? j : j.speech; if (sp && Array.isArray(sp.words) && sp.words.length) return sp.words; } catch {}
-  }
+  const words = wordsAtOut(s.reference && s.reference.out); if (words) return words;
   const file = s.reference && s.reference.file; return file && existsSync(join(ROOT, file)) ? wordsOf(file) : null;
 }
 // the teardown bank (kit/studio/td-bank.mjs): every ready reference is kept with its words and labelled frame sheets.
@@ -1023,7 +1022,7 @@ const bankJobs = new Map();
 function bankListen(slug, base, tdw, { tries = 3 } = {}) {
   const rf = base.file ? relOf(base.file) : null; if (!rf || !existsSync(join(ROOT, rf))) return { status: 'no video' };
   if (bankJobs.has(slug)) return { status: 'running' };
-  const py = (process.env.PYTHON || [join(ROOT, '.venv', 'bin', 'python'), join(ROOT, '.venv', 'Scripts', 'python.exe')].find(existsSync) || 'python3');
+  const py = AGT.python() || 'python3';
   const reads = tdw && tdw.length ? [{ from: 'teardown', words: tdw }] : [];
   bankJobs.set(slug, true);
   const one = i => new Promise(ok => {
@@ -1069,11 +1068,10 @@ async function adaptScript(s, id, topic) {
 // Teardowns stand alone: with no video named yet they use their own holding folder, as takes use _recordings. The
 // name is never a video (it fails JOB_RE).
 const TD_HOLD = '_teardowns', tdJob = s => s.job || TD_HOLD;
-function teardownSteps(s, url) {
+function teardownSteps(s) {
   const out = join('teardown', `studio-${tdJob(s)}`);
-  const args = url ? ['--url', url] : [s.reference.file];
-  if (!url && !s.reference.file) throw Object.assign(new Error('add a reference video or a link first'), { code: 400 });
-  args.push('--out', out, '--name', `studio-${tdJob(s)}`);
+  if (!s.reference.file) throw Object.assign(new Error('add a reference video or a link first'), { code: 400 });
+  const args = [s.reference.file, '--out', out, '--name', `studio-${tdJob(s)}`];
   if (process.env.STUDIO_TEARDOWN_ARGS) args.push(...process.env.STUDIO_TEARDOWN_ARGS.split(' '));
   const v = vlmOf(); if (v) args.push(...v.args);
   return { steps: [['kit/teardown.mjs', args, v && v.env]], out };
@@ -1213,7 +1211,7 @@ HL = mountHighlights({ ROOT, C, update, json, readBody, view, startTranscribe, o
 PUB = mountPublish({ ROOT, C, json, readBody, view });
 PLAN = mountPlan({ C, json, readBody, view, pushState });
 // sizes: make the 4:5 or 1:1 of a finished reel (kit/studio/sizes.mjs)
-const SIZER = SIZES.mount({ ROOT, C, json, readBody, runTask: (...a) => runTask(...a), needFor: k => needFor(k) });
+const SIZER = SIZES.mount({ ROOT, C, json, readBody, runTask, needFor });
 // the reference's b-roll parts, on its own clock as a fraction of its length, become spots (kit/studio/lane.mjs spots)
 // A Recreate draft re-cut to the reference's shots gives its cutaways on the draft's own clock: build/plan.json
 // shots first, else cut.json refShots (kit/recreate.cjs shotsOf).
@@ -1231,11 +1229,11 @@ const refBroll = (s, cut, job = s.job) => {
   if (rs.length) return rs.map(x => ({ at: +x.start + 0.05, seconds: +(+x.end - +x.start).toFixed(2), label: 'B-roll', detail: x.broll ? `it shows ${x.broll}` : 'the reference cuts away here', ...(x.broll ? { what: x.broll } : {}) }));
   const sw = swapOf(s); if (!sw || !sw.seconds) return [];
   return (sw.parts || []).filter(p => p.kind === 'broll').map(p => ({ frac: p.at / sw.seconds, ...(p.end != null && p.end > p.at ? { fracLen: (p.end - p.at) / sw.seconds } : {}), label: p.label, detail: p.detail, ...(p.what ? { what: p.what } : {}) })); };
-const BRL = mountBroll({ ROOT, C, update, json, readBody, serveFile: (...a) => serveFile(...a), CH, capturePage, chromeOk, refParts: refBroll,
+const BRL = mountBroll({ ROOT, C, update, json, readBody, serveFile, CH, capturePage, chromeOk, refParts: refBroll,
   askAgent: (text, attach) => (S.load().chat.backend === 'agent' ? chatTurn(text, false, attach) : null),
   transcribe: (rel, done) => { startTranscribe(rel, () => done(null), done); }, wordsOf, energyOf });
 // the titles of a reference read from pictures by the user's agent, or by the chat backend's model on a click (kit/studio/ref-titles.mjs)
-const RTI = mountRefTitles({ ROOT, C, update, json, readBody, view: s => view(s), teardown: TEARDOWN,
+const RTI = mountRefTitles({ ROOT, C, update, json, readBody, view, teardown: TEARDOWN,
   askAgent: (text, attach) => (S.load().chat.backend === 'agent' ? chatTurn(text, false, attach) : null),
   provider: () => { const st = S.load(); if (['agent', 'keywords'].includes(st.chat.backend)) return null; const p = LLM.provider(KEYS.envWithKeys(), st.chat); return p ? p.name : null; },
   complete: (system, user, o) => LLM.complete(system, user, KEYS.envWithKeys(), S.load().chat, o) });
@@ -1422,7 +1420,7 @@ async function api(req, res, u) {
     const s = C.load(), v = cutView(s), t = v.source && MEDIA.transcript(v.source);
     v.point = s.point || '';
     // the Pacing choice, as the state view gives it (get_cuts returns it as pacing)
-    if (!v.error) { let comp = { args: [] }; try { comp = C.compose(s, { refPack: refPackName(s) }); } catch {} v.pacing = pacingFor(v, comp); }
+    if (!v.error) { let comp = { args: [] }; try { comp = C.compose(s, { refPack: refPackName(s) }); } catch {} v.pacing = pacingFor(v, comp).id; }
     return json(res, 200, { ...v, lengthSeconds: Object.fromEntries(Object.entries(CUT.FORMATS).map(([k, f]) => [k, f.lengths])), sentences: t ? CUT.sentences(t.words).map(x => ({ i: x.i, start: x.start, end: x.end, text: x.text })) : null });
   }
   // the stitched previews of the Cut step: for every clip, the stretches of the take it plays, in order, with the
@@ -1530,10 +1528,10 @@ async function api(req, res, u) {
   if (p === '/api/reference' && M === 'POST') {
     const b = await readBody(req), s = C.load();
     if (b.url || b.urls) { const added = addLinks([].concat(b.urls || [], b.url || [])); return json(res, 202, { added, ...view(C.load()) }); }
-    const t = teardownSteps(s, null);
+    const t = teardownSteps(s);
     const run = STG.newRun(), stages = () => STG.view(run, { skip: ['download'] });
     STG.feed(run, 'stage cuts', Date.now());
-    update(st => { st.reference.status = 'running'; st.reference.url = b.url || null; st.reference.out = t.out; st.reference.stages = stages(); C.syncRefFont(st); /* as a link does when it is added: what you pick while the file is read is yours */ });
+    update(st => { st.reference.status = 'running'; st.reference.url = null; st.reference.out = t.out; st.reference.stages = stages(); C.syncRefFont(st); /* as a link does when it is added: what you pick while the file is read is yours */ });
     runTask('teardown', () => t.steps, () => {
       const recipe = join(ROOT, t.out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
@@ -1702,10 +1700,11 @@ async function api(req, res, u) {
     return json(res, 200, { reopened: r, ...view(C.load()) });
   }
   if (p === '/api/task/log' && M === 'GET') { // every line of the last task (the page shows the last few), and why it failed in one line
-    if (!task) return json(res, 200, { lines: [], notes: [], storyboard: (() => { const x = sbSummary(C.load()); return x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null; })() });
+    const x = sbSummary(C.load()), storyboard = x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null;
+    if (!task) return json(res, 200, { lines: [], notes: [], storyboard });
     const L = task.lines || [], steps = L.filter(l => /^\$ node /.test(l)), bad = L.filter(l => !/^\s+at /.test(l) && /(error|failed|no such file|killed|out of memory|memoryerror|cannot|could not|could find no|traceback|exception)/i.test(l) && !/^\s*(status|signal|output|pid|stdout|stderr):/.test(l));
     const why = task.status === 'failed' ? (bad.find(l => !/^Error: Command failed/.test(l) && !/^node:/.test(l)) || bad[0] || L[L.length - 1] || null) : null;
-    return json(res, 200, { id: task.id, kind: task.kind, status: task.status, step: steps[steps.length - 1] || null, why, errors: bad.slice(0, 12), notes: task.notes || [], storyboard: (() => { const x = sbSummary(C.load()); return x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null; })(), lines: L.slice(-120) }); } // every line of the last task (the page shows the last few)
+    return json(res, 200, { id: task.id, kind: task.kind, status: task.status, step: steps[steps.length - 1] || null, why, errors: bad.slice(0, 12), notes: task.notes || [], storyboard, lines: L.slice(-120) }); }
   if (p === '/api/task/cancel' && M === 'POST') { if (task && task.status === 'running') { task.cancel = true; task.proc && task.proc.kill('SIGTERM'); } return json(res, 200, view(C.load())); }
   if (p === '/api/choices' && M === 'GET') { const s = C.load(); if (!C.draftIsCurrent(s)) return json(res, 200, { choices: null, receipt: null, stale: true }); const ch = readChoices(s); return json(res, 200, { choices: ch, receipt: receiptOf(s, ch) }); }
   if (p === '/api/choices' && M === 'POST') {
@@ -1836,7 +1835,7 @@ async function api(req, res, u) {
       const build = s.job ? join(ROOT, 'jobs', s.job, 'build') : null, cutF = build && join(build, 'cut.json');
       if (cutF && existsSync(cutF) && s.drafted) { const PC = await import('../plan-check.mjs'), cut = JSON.parse(readFileSync(cutF, 'utf8')), x = PC.sections(cut, build); if (x.words.length) heard = x.b.ctaStart != null; }
       if (heard == null) {
-        const SEC = createRequire(import.meta.url)('../sections.cjs'); let t0 = 0; const words = [];
+        const SEC = require('../sections.cjs'); let t0 = 0; const words = [];
         for (const f of s.footage || []) { const tx = MEDIA.transcript(f); if (!tx || !Array.isArray(tx.words) || !tx.words.length) { words.length = 0; break; } for (const [a, b, w] of tx.words) words.push({ start: t0 + a, end: t0 + b, word: w }); t0 = words[words.length - 1].end + 0.6; }
         if (words.length) heard = SEC.bounds(words, words[words.length - 1].end).ctaStart != null;
       }
@@ -2112,18 +2111,13 @@ let lastAgent = '';
 const agentTick = () => { const a = CH.presence(), k = `${a.name}|${a.connected}|${a.listening}`; if (k !== lastAgent) { lastAgent = k; pushState(true); } };
 watchFile(CH.presencePath(), { interval: 700 }, agentTick);
 setInterval(agentTick, 5000).unref();
-function openBrowser(url) {
-  if (flag('no-open') || process.env.CI) return;
-  const cmd = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
-  try { spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch {}
-}
 // double-clicking the launcher twice: if Studio already runs on this port, open it instead of failing
 server.on('error', async e => {
   if (e.code !== 'EADDRINUSE') throw e;
   const url = `http://${HOST}:${PORT}`;
   try {
     const r = await fetch(url + '/api/state', { signal: AbortSignal.timeout(3000) });
-    if (r.ok && (await r.json()).state) { console.log(`Studio is already running: ${url}`); openBrowser(url); process.exit(0); }
+    if (r.ok && (await r.json()).state) { console.log(`Studio is already running: ${url}`); if (!flag('no-open')) openBrowser(url); process.exit(0); }
   } catch {}
   console.error(`Port ${PORT} is in use by another program. Start Studio on another port: npm run studio -- --port 4758`);
   process.exit(1);
@@ -2144,7 +2138,7 @@ server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${server.address().port}`;
   const e = env();
   console.log(`Studio: ${url}\nSession: ${C.statePath()}\nChat: ${e.backend === 'agent' ? 'your terminal agent (tell it: Run the Studio chat loop; setup in AGENTS.md)' : e.llm ? e.llm : e.backend}\nReference links: ${e.tools.ytdlp ? 'yt-dlp ' + e.tools.ytdlp : 'direct video links and Instagram only (pip install yt-dlp for YouTube, TikTok, X, Vimeo)'}\nStop with Ctrl+C.`);
-  openBrowser(url);
+  if (!flag('no-open')) openBrowser(url);
   // the setup check runs a few quick commands; do it once after start so the page can show what is missing
   setTimeout(() => { setupStatus(true); pushState(true); }, 200).unref();
 });

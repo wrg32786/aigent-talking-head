@@ -130,7 +130,7 @@ export function sentences(words, { gap = 0.9 } = {}) {
 
 const FILLER = new RegExp(`^(${SOUNDS}|like|basically|literally|actually)$`, 'i');
 const HOOK = /^(what|why|how|stop|here'?s|this|you|your|the (one|secret|truth|biggest|real)|if you|most people|nobody|everyone|i (tried|spent|made|lost|quit|built))\b/i;
-const CTA = /\b(follow|subscribe|link in (my )?bio|comment|dm me|sign up|join|download|check out|try it|book a call|grab|get yours|click)\b/i;
+export const CTA = /\b(follow|subscribe|link in (my )?bio|comment|dm me|sign up|join|download|check out|try it|book a call|grab|get yours|click)\b/i;
 const WEAK_START = /^(and|but|so|because|or|then|also|which)\b/i;
 const STOP = new Set('the a an and or but so to of in on at for with is are was were be been it this that i you we they he she my your our their me us them do does did have has had not no yes just like um uh'.split(' '));
 const content = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w)));
