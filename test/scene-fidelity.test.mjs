@@ -25,7 +25,7 @@ test('a split shot frames you as the reference frames its speaker: face size, ey
   const wide = SPL.layout({ place: 'top', speaker }, { crown: 560, cx: 500, top: 600, bottom: 980, h: 330, eye: 690 }, { mask: false });
   assert.equal(wide.s, 1, 'a take framed like it is left at its size'); near((690 + wide.dy) / 1920, speaker.eye, 0.01, 'and moved to its eye line');
   const plain = SPL.layout({ place: 'top' }, face, { mask: false });
-  assert.ok(plain.s < 0.8 && plain.s >= 0.62, 'without a reference: wider than your own close take, head and shoulders');
+  assert.equal(plain.s, 1, 'without a reference: your own size');
   assert.equal(SPL.layout({ place: 'top' }, { crown: 400, cx: 540 }, {}).s, 1, 'no face measured: as it was');
   assert.deepEqual(SPL.mapZone([100, 200, 300, 400, 100], g), [100, 200, 300, 400, 100].map((v, i) => Math.round(v * g.s + (i % 2 || i === 4 ? g.dy : g.dx))).map((v, i) => i === 4 ? Math.round(100 * g.s + g.dy) : v), 'the face keep-out zone moves along');
 });
@@ -69,6 +69,7 @@ test('a teardown with measured captions says so in the recipe, and does not take
   assert.match(was.md, /running-captions: off/, 'read from the cues alone they look like titles'); assert.doesNotMatch(r.md, /running-captions: off/);
   for (const l of ['captions: pill', 'caption-plate: light', 'caption-words: 3', 'caption-at: 0.65', 'caption-split-at: 0.49']) assert.ok(r.md.includes('- ' + l), l + ' in the recipe');
   assert.equal(r.titles.length, 0); const pre = RM.toPreset(RM.parse(r.md)); assert.equal(pre.captionPlate, 'light'); assert.equal(pre.captionAt, '0.65'); assert.deepEqual(RM.validate(RM.parse(r.md)).errs.filter(e => /caption/.test(e)), []);
+  const top = RM.toPreset(RM.parse(r.md.replace('caption-position: bottom', 'caption-position: top'))); assert.deepEqual([top.captionPosition, top.captionAt, top.captionSplitAt], ['top', undefined, undefined], 'a position changed by hand wins');
 });
 
 test('scene content lands on the box measured in the reference, in a half panel too', () => {
@@ -85,6 +86,9 @@ test('terminal, screens and rings: exact lines at the asked size, real pictures 
   const [a, b, c] = E.resolve(E.load('fid')).scenes;
   assert.ok(a.html.includes(line)); assert.match(a.css, /font:500 22\.00px/); assert.match(a.css, /white-space:pre/); assert.match(a.css, /left:86px;top:288px;width:918px;height:960px/); assert.match(a.html, /class="ring0" data-fixed/); assert.ok(a.anim.some(x => x.sel === '.q2' && x.add === 'gone'));
   assert.equal((b.html.match(/src="asset:shot\.png"/g) || []).length, 2); assert.ok(!/class="ph"/.test(b.html)); assert.match(c.html, /class="ph"/);
+  const other = join(mkdtempSync(join(E.motionDir(), 'p-')), 'shot.png'); writeFileSync(other, 'y');
+  const { images, photo } = E.upsertScene('fid', { id: 'd', start: 4, end: 5, template: 'screens', params: { images: [other, pic], photo: 'data:image/png;base64,eA==' } }).track.scenes.find(s => s.id === 'd').params;
+  assert.match(images[0], /^asset:\w{8}-shot\.png$/, 'another picture with the same name'); assert.equal(images[1], 'asset:shot.png'); assert.equal(photo, 'data:image/png;base64,eA=='); E.removeScene('fid', 'd');
   const fit = E.resolve({ name: 'x', duration: 2, h: 960, scenes: [{ id: 'q', start: 0, end: 2, template: 'terminal', params: { lines: ['x'.repeat(90)] } }] }).scenes[0].css.match(/font:500 ([\d.]+)px\/[\d.]+px 'JetBrains/)[1];
   assert.ok(90 * fit * 0.6 <= 0.85 * 1080, 'a long line gets smaller, it never wraps');
   assert.ok(E.checkScene({ id: 'z', start: 0, end: 1, template: 'stamp', rings: [{ x: 0.5 }] }).some(e => /rings/.test(e)));
@@ -110,8 +114,17 @@ print(json.dumps([S.caption_style(rows,{i:(0.28*f+53,f) for i,f in enumerate(far
   assert.deepEqual([light.words, light.plate], [2, 'light']); near(light.y, 0.654, 0.002); near(light.splitY, 0.494, 0.002); assert.equal(none.plate, 'none'); assert.equal(few, null);
 });
 
+test('an older teardown is read in the background: pending at once, and a failure is kept', async () => {
+  const d = join(dir, 'teardowns', 'late'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'v.mp4'), ''); writeFileSync(join(d, 'meta.json'), JSON.stringify({ video: join(d, 'v.mp4') })); writeFileSync(join(d, 'Reel.md'), '#01 0.0-1.0 | story x\n');
+  assert.match(RS.ofBankNow('late', process.execPath).why, /^pending/); // node cannot run the python file
+  for (let i = 0; i < 100 && /^pending/.test(RS.ofBankNow('late', process.execPath).why); i++) await new Promise(ok => setTimeout(ok, 50));
+  assert.match(RS.ofBankNow('late', process.execPath).why, /^failed/);
+  writeFileSync(join(d, 'screen.json'), '{"shots":[]}'); assert.deepEqual(RS.ofBankNow('late', process.execPath), { screen: { shots: [] } });
+});
+
 test('a banked teardown gives its on-screen text and boxes in a short form', () => {
   const o = TB.onScreen({ captions: { words: 3 }, shots: [{ n: 1, start: 0, end: 1, at: 0.7, lines: [{ text: 'cargo test', box: [0.1, 0.2, 0.3, 0.01] }], boxes: [[0, 0, 1, 1]], colours: ['#111111'] }] });
   assert.deepEqual(o.onScreen[0].text, [['cargo test', 0.1, 0.2, 0.3, 0.01]]); assert.deepEqual(TB.onScreen(null), {});
   const d = join(dir, 'teardowns', 'old'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'meta.json'), '{}'); assert.equal(RS.ofBank('old', PY), null, 'no video kept: nothing to read, nothing breaks');
+  assert.deepEqual(RS.ofBankNow('old', PY), { screen: null, why: undefined });
 });

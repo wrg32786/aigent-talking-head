@@ -2,11 +2,13 @@
 // node --test test/web-media.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'http';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'web-media-')); process.env.STUDIO_OFFLINE = '1';
 const W = await import('../kit/web-media.mjs'), FL = await import('../kit/studio/freelib.mjs');
+const { openPublic } = await import('../kit/capture.mjs'), { safeLookup } = await import('../kit/repo-broll.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 const dir = () => mkdtempSync(join(process.env.STUDIO_DIR, 'd-'));
 // a png of that size, as far as its first bytes go
 const png = (w, h) => { const b = Buffer.alloc(64); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
@@ -36,12 +38,33 @@ test('a picture: kept with its source and license, in the Vault, and only when i
   const side = JSON.parse(readFileSync(join(d, 'my-app.json'), 'utf8')); assert.equal(side.source, 'https://x.test/My%20App.png?v=2'); assert.match(side.license, /belongs to its owner/);
   await assert.rejects(W.fetchImage({ url: 'https://x.test/a.png', dir: d }, io), /not a png/); await assert.rejects(W.fetchImage({ url: 'https://x.test/t.png', dir: d }, io), /too small/);
   const s = await W.fetchImage({ url: 'https://x.test/l.svg', name: 'Mark', dir: d }, io); assert.doesNotMatch(readFileSync(s.file, 'utf8'), /script/); assert.equal(s.clip, null);
+  const two = await W.fetchImage({ url: 'https://x.test/My%20App.png?v=2', dir: d }, io); assert.equal(two.file, join(d, 'my-app-2.png'), 'the first one is kept');
 });
 
 test('a page as a picture, and never one on this computer', async () => {
   const io = world({}, { 'https://acme.test/x': [] }), r = await W.capturePage({ url: 'acme.test/x', full_page: true, dir: dir() }, io);
   assert.ok(existsSync(r.file)); assert.equal(io.opts.full, true); assert.equal(r.title, 'Title of https://acme.test/x');
   for (const url of ['http://localhost:4747/', 'http://127.0.0.1/', 'http://192.168.1.1/', 'http://169.254.169.254/latest', 'file:///etc/passwd']) await assert.rejects(W.snap(url, join(dir(), 'x.jpg')), /only public pages/, url);
+});
+
+test('a page cannot reach this computer through a redirect, in a frame or itself', { skip: !findChrome() && 'no Chrome' }, async () => {
+  const hits = [], site = createServer((q, r) => {
+    hits.push(q.headers.host + q.url);
+    if (q.url === '/go') return r.writeHead(302, { location: `http://127.0.0.1:${site.address().port}/secret` }).end();
+    r.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/' ? '<p>public</p><iframe src="/go"></iframe>' : 'secret');
+  });
+  await new Promise(ok => site.listen(0, '127.0.0.1', ok));
+  // a public address that is really the made-up site; every other host is looked up as usual
+  const pub = '93.184.216.34', at = `http://${pub}:${site.address().port}`, real = safeLookup(), lookup = (h, o, cb) => (h === pub ? cb(null, '127.0.0.1', 4) : real(h, o, cb));
+  try {
+    const { browser, ctx, page } = await openPublic(at + '/', { lookup });
+    try {
+      assert.equal(await page.textContent('p'), 'public'); assert.ok(hits.some(h => h.endsWith('/go')), 'the frame was asked for');
+      await assert.rejects(ctx.request.get(at + '/go')); await assert.rejects(page.goto(`http://localhost:${site.address().port}/secret`));
+    } finally { await browser.close(); }
+    await assert.rejects(openPublic(at + '/go', { lookup }));
+    assert.deepEqual(hits.filter(h => /secret/.test(h)), []);
+  } finally { site.closeAllConnections(); site.close(); }
 });
 
 test('a project\'s screenshots: its showcase pages, README pictures, home and repo page, with where each came from', async () => {
@@ -53,6 +76,7 @@ test('a project\'s screenshots: its showcase pages, README pictures, home and re
   assert.deepEqual(readdirSync(join(d, 'acme-tool')).sort(), ['01.jpg', '02.png', '03.jpg', '04.jpg', 'sources.json'], 'no leftovers'); assert.equal(r.items[0].title, 'shop'); assert.equal(io.kept.length, 4);
   assert.ok(r.tried.some(t => /broken/.test(t.url)), 'a page that failed is listed, the rest is kept');
   const one = await W.fetchScreenshots({ name: 'Acme Tool', github: 'acme/tool', count: 1, dir: d }, world(pages, links)); assert.equal(one.images.length, 1);
+  assert.equal((await W.fetchScreenshots({ name: 'Acme Tool', github: 'acme/tool', dir: d }, world({}))).found, false); assert.ok(existsSync(one.images[0]), 'a fetch that fails keeps the last set');
   const no = await W.fetchScreenshots({ name: 'Nobody', dir: dir() }, world({})); assert.equal(no.found, false); assert.match(no.message, /give its url or github/);
 });
 

@@ -327,7 +327,7 @@ const REFSCREEN = (() => {
 const REFCAP = REFSCREEN && REFSCREEN.captions;
 if (REFCAP && REFCAP.plate !== 'none' && !opt('style') && !lookFlag && !(preset && preset.captionStyle)) STYLE = 'pill';
 // the reference's caption look, used where neither you nor the recipe say otherwise, on the caption style it belongs to
-const CAPDEF = REFCAP && STYLE === 'pill' ? { ...(REFCAP.plate !== 'none' ? { captionPlate: REFCAP.plate } : {}), captionWords: String(Math.min(5, REFCAP.words)), ...(opt('caption-position') ? {} : { captionAt: REFCAP.y.toFixed(2), ...(REFCAP.splitY ? { captionSplitAt: REFCAP.splitY.toFixed(2) } : {}) }) } : {};
+const CAPDEF = REFCAP && STYLE === 'pill' ? { ...(REFCAP.plate !== 'none' ? { captionPlate: REFCAP.plate } : {}), captionWords: String(Math.min(5, REFCAP.words)), ...(opt('caption-position') || RM.moved(preset && preset.captionPosition, REFCAP.y) ? {} : { captionAt: REFCAP.y.toFixed(2), ...(REFCAP.splitY ? { captionSplitAt: REFCAP.splitY.toFixed(2) } : {}) }) } : {};
 const CAPWORDS = opt('caption-words') || (preset && preset.captionWords) || CAPDEF.captionWords;
 
 // files that clip.py already cut (a clips.json beside them lists them): copy them into the job's clips/ as they are,
@@ -662,8 +662,8 @@ if (!flag('rebuild')) {
     const pos = opt('caption-position') || (preset && preset.captionPosition), col = opt('caption-color') || (preset && preset.captionColor);
     if (pos && !RM.CAPTION_POSITIONS.includes(String(pos))) die('--caption-position must be ' + RM.CAPTION_POSITIONS.join(', '));
     if (col && !/^#[0-9a-f]{6}$/i.test(String(col))) die('--caption-color must be a #rrggbb colour');
-    const look = {};
-    for (const [k, [key, vals]] of Object.entries(RM.CAPTION_LOOK)) { const v = opt(k) || (preset && preset[key]) || CAPDEF[key]; if (v == null) continue; if (!vals.includes(String(v))) die(`--${k} must be ${vals.join(', ')}`); look[key] = String(v); }
+    const look = {}, placed = opt('caption-position') ? ['captionAt', 'captionSplitAt'] : []; // asked for now: over the recipe's measured height
+    for (const [k, [key, vals]] of Object.entries(RM.CAPTION_LOOK)) { const v = opt(k) || (!placed.includes(key) && preset && preset[key]) || CAPDEF[key]; if (v == null) continue; if (!vals.includes(String(v))) die(`--${k} must be ${vals.join(', ')}`); look[key] = String(v); }
     // --capture-sources: capture the recipe's confirmed screen-card sources (public pages) first (kit/capture.mjs)
     if (recipe && flag('capture-sources')) { try { sh(process.execPath, [path.join(KIT, 'capture.mjs'), '--recipe', recipe.file], ROOT); } catch { console.warn('note: some sources were not captured (listed above); their cards use the placeholder'); } }
     const gfx = recipe && !LOOK ? RM.graphicFlips(recipe) : [];
@@ -756,6 +756,7 @@ if (!flag('rebuild')) {
       if (TLOOK) { const { lockup: lkp, ...rest } = TLOOK; if (opt('title-effect')) delete rest.titleEffect; if (opt('title-exit')) delete rest.titleExit; Object.assign(caps, rest); if (lkp) caps.lockup = { ...(caps.lockup || {}), ...lkp }; }
       if (pos) caps.captionPosition = String(pos);
       if (col) caps.captionColor = String(col).toLowerCase();
+      for (const k of placed) delete caps[k];
       Object.assign(caps, look);
       // captions behind the person need the title layer and the person mask
       if (R.captionLayer(caps) === 'behind' && !cut.titles) { Object.assign(cut, flag('no-mask') ? { titles: 'ovlt/%04d.png' } : { titles: 'ovlt/%04d.png', mask: 'mask.mkv', ...(opt('mask') ? { maskModel: opt('mask') } : {}) }); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }

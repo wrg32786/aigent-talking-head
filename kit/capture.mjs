@@ -5,16 +5,20 @@
 //   npm run capture -- --recipe <Reel.md> [--list]     the screen-card sources in a recipe (--list only prints them)
 //
 // Only public pages: http(s) only, no localhost or private network addresses (checked by DNS before loading, and
-// every request the page makes is checked too), a fresh browser profile with no cookies, no login. Agents propose
+// every connection the page makes is checked too), a fresh browser profile with no cookies, no login. Agents propose
 // the URL list to the user and capture only after they confirm it (skills/talking-head-teardown).
 import { chromium } from 'playwright-core';
 import { mkdirSync, rmSync, writeFileSync, existsSync, readdirSync } from 'fs';
 import { execFileSync } from 'child_process';
+import { lookup as dnsLookup } from 'dns';
 import { lookup } from 'dns/promises';
-import { isIP } from 'net';
+import { createServer, request } from 'http';
+import { connect, isIP } from 'net';
+import { pipeline } from 'stream';
 import { join } from 'path';
 import { createRequire } from 'module';
 import { findChrome } from './chrome.mjs';
+import { safeLookup } from './repo-broll.mjs';
 
 const require = createRequire(import.meta.url);
 const S = require('./sources.cjs');
@@ -54,14 +58,27 @@ function recipeSources(file) {
     .map(g => ({ n: g.n, start: g.start, source: g.source || g['source~'], confirmed: !!g.source, subject: g.subject || g['subject~'] }));
 }
 
-// a public page in a fresh browser: no cookies, no sign in, and every host it asks for is checked like its own address
-// (names and DNS answers). { browser, ctx, page, final }; close the browser when done
-export async function openPublic(u, { w = 780, h = Math.round(w * 0.66), scale = 2, dark = true } = {}) {
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+// Chrome's way out: a proxy that connects only to the address safeLookup checked, so a redirect, a frame or a changed DNS
+// answer never reaches this computer or its network (Playwright's route sees only the first address of a redirect)
+function publicProxy(lookup) {
+  const to = (url, client, go) => { client.on('error', () => {}); try { const u = new URL(url); lookup(u.hostname.replace(/^\[|\]$/g, ''), {}, (err, ip) => (err ? client.destroy() : go(u, ip))); } catch { client.destroy(); } };
+  const proxy = createServer((q, r) => to(q.url, r, (u, ip) => {
+    const up = request({ host: ip, port: u.port || 80, method: q.method, path: u.pathname + u.search, headers: { ...q.headers, connection: 'close' }, agent: false }, a => { try { r.writeHead(a.statusCode, a.headers); } catch { return r.destroy(); } pipeline(a, r, () => {}); });
+    up.on('error', () => r.destroy()); r.on('close', () => up.destroy()); q.pipe(up);
+  }));
+  proxy.on('connect', (q, sock) => to('http://' + q.url, sock, (u, ip) => { const up = connect(u.port || 80, ip, () => sock.write('HTTP/1.1 200 OK\r\n\r\n')); pipeline(sock, up, sock, () => {}); }));
+  return new Promise((ok, bad) => proxy.on('error', bad).listen(0, '127.0.0.1', () => ok(proxy)));
+}
+
+// a public page in a fresh browser: no cookies, no sign in, and every connection it makes goes through publicProxy.
+// { browser, ctx, page, final }; close the browser when done. lookup: tests only (IPv4 first: not every network has IPv6)
+export async function openPublic(u, { w = 780, h = Math.round(w * 0.66), scale = 2, dark = true, lookup = safeLookup((host, o, cb) => dnsLookup(host, { ...o, verbatim: false }, cb)) } = {}) {
+  const proxy = await publicProxy(lookup);
+  // <-loopback>: local addresses go through the proxy too, where they are refused
+  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], proxy: { server: `http://127.0.0.1:${proxy.address().port}`, bypass: '<-loopback>' } }).catch(e => { proxy.close(); throw e; });
+  browser.on('disconnected', () => proxy.close());
   try {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block' }), hosts = new Map();
-    const ok = q => { let o; try { o = new URL(q); } catch { return false; } if (!hosts.has(o.host)) hosts.set(o.host, publicUrl(o.origin).then(why => !why)); return hosts.get(o.host); };
-    await ctx.route('**/*', async r => { const q = r.request().url(); try { await (/^(data|blob):/.test(q) || await ok(q) ? r.continue() : r.abort()); } catch {} }); // the page may close while a host is looked up
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     try { await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
     const final = page.url(), why = await publicUrl(final); if (why) throw new Error(`${u} went to ${final}: ${why}`);

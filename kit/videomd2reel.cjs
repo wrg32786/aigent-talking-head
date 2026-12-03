@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const SC = require('./scenes.cjs');
 const SPL = require('./shotplan.cjs');
+const RM = require('./reelmd.cjs');
 const { r2, norm, sameWord, lev } = require('./teardown/util.cjs');
 const { oneWordStream, captionStyle, placeOf, captionLook, phrasesOnScreen } = require('./teardown/captions.cjs');
 const { ENTRANCE_MAP, pickTitles, textDoubt } = require('./teardown/titles.cjs');
@@ -82,7 +83,7 @@ function titleLookFrom(tl) {
   return { lockup: two ? 'two-line' : 'one-line', key, partner, pairing, glow: g >= 0.3 ? 'strong' : g >= 0.12 ? 'soft' : null, dim: d >= 0.12 ? Math.min(0.6, +d.toFixed(2)) : 0, n: { titles: +lk.titles || 0, twoLine: +lk.two_line || 0 } };
 }
 
-const captionLine = c => ({ ...(c.plate === 'none' ? {} : { style: 'pill', plate: c.plate, words: Math.min(5, c.words) }), at: c.y, splitAt: c.splitY || null, y: c.y, position: c.y < 0.36 ? 'top' : c.y > 0.6 ? 'bottom' : 'middle',
+const captionLine = c => ({ ...(c.plate === 'none' ? {} : { style: 'pill', plate: c.plate, words: Math.min(5, c.words) }), at: c.y, splitAt: c.splitY || null, y: c.y, position: RM.bandOf(c.y),
   why: `measured on the picture: ${c.words} word${c.words === 1 ? '' : 's'} at most, ${Math.round(c.y * 100)}% down${c.splitY ? ` (${Math.round(c.splitY * 100)}% in split shots)` : ''}, ${c.plate === 'none' ? 'no plate' : `on a ${c.plate === 'light' ? 'see-through grey' : 'dark'} plate`}` });
 
 function convert(b, extras = {}, opts = {}) {

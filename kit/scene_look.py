@@ -219,6 +219,7 @@ def shots(video, spans):
     cap = caption_style(out, plates)
     if cap:
         cap["reads"] = caption_reads(video, out, cap)
+        cap.update({k: min(0.9, max(0.1, cap[k])) for k in ("y", "splitY") if k in cap})  # what caption-at takes
     return {"ocr": ocr_engine() is not None, "shots": out, **({"captions": cap} if cap else {})}
 
 

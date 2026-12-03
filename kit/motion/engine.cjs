@@ -26,7 +26,7 @@
 //         "flip" | "pulse" | "wipe", sel, at, dur, sfx }   ready-made moves; stamp and pop add a hit or pop sound
 //   ease: linear, in, out, inout, back, expo, spring, elastic
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const LIB = require('./library.cjs');
 const LAYOUT = require('./layout.cjs');
 
@@ -280,12 +280,14 @@ function create({ name, duration, words = [], from = null, w = 1080, h = 960, fp
 function takePictures(name, sc) {
   const real = p => { try { return fs.realpathSync(p); } catch { return null; } };
   const put = v => {
-    if (!v || typeof v !== 'string' || v.startsWith('asset:')) return v;
+    if (!v || typeof v !== 'string' || /^(asset:|data:image\/)/i.test(v)) return v;
     const f = real(path.resolve(ROOT, v));
     const home = [ROOT, path.join(ROOT, 'jobs'), motionDir()].map(real).some(r => r && f && f.startsWith(r + path.sep));
     if (!home || !MIME[path.extname(f).toLowerCase()]) throw Object.assign(new Error(`no picture ${v} (a png, svg, jpg or webp in this install, or asset:<file>)`), { code: 400 });
-    const to = path.basename(f).replace(/[^A-Za-z0-9._-]+/g, '-'), dir = path.join(trackDir(name), 'assets');
-    fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(f, path.join(dir, to)); return 'asset:' + to;
+    const dir = path.join(trackDir(name), 'assets'), pic = fs.readFileSync(f); let to = path.basename(f).replace(/[^A-Za-z0-9._-]+/g, '-');
+    // another picture already has this name (every set of screenshots starts at 01.jpg)
+    if (fs.existsSync(path.join(dir, to)) && !fs.readFileSync(path.join(dir, to)).equals(pic)) to = crypto.createHash('sha1').update(pic).digest('hex').slice(0, 8) + '-' + to;
+    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, to), pic); return 'asset:' + to;
   };
   const p = sc.params;
   if (p) { for (const k of ['logo', 'mascot', 'photo', 'map']) if (p[k]) p[k] = put(p[k]); if (Array.isArray(p.images)) p.images = p.images.map(put); if (sc.template === 'mascot-hop') for (const c of p.cards || []) if (c && c.logo) c.logo = put(c.logo); }

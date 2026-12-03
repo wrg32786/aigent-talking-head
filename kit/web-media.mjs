@@ -5,7 +5,8 @@
 // Downloads go through safeGet (kit/repo-broll.mjs) and pages through openPublic (kit/capture.mjs): public hosts only, no
 // cookies, no sign in. Free footage has its license checked with the library itself (kit/studio/freelib.mjs).
 // io (tests) replaces the network and the tools: { get(url, kind), snap(url, out, o), clean(src, out), vault(file, meta) }.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 import { extname, join } from 'path';
 import { safeGet, readmeAssets, usable, sizeOf, magicOk, animatedWebp } from './repo-broll.mjs';
 import { art, findRepo, siteOfRepo, readGithub, slugOf } from './logo-fetch.mjs';
@@ -70,21 +71,25 @@ function kind(body, type) {
   return EXT[t];
 }
 
+// a name no earlier picture in the folder has, so fetching never replaces one a video may use
+const free = (dir, slug) => { const had = readdirSync(dir).map(f => f.replace(/\.\w+$/, '')); let s = slug; for (let n = 2; had.includes(s); n++) s = `${slug}-${n}`; return s; };
+
 export async function fetchImage({ url, name, clean, dir }, io = {}) {
   io = { ...IO, ...io };
   const got = await io.get(url, 'image'), ext = kind(got.body, got.type || ''), size = ext === '.svg' ? null : sizeOf(got.body);
   if (size && Math.max(size.w, size.h) < 64) throw new Error(`too small (${size.w} x ${size.h})`);
   let base = ''; try { base = decodeURIComponent(new URL(url).pathname.split('/').pop()); } catch {}
-  const slug = slugOf(name || base.replace(/\.\w+$/, '')) || 'image', body = ext === '.svg' ? got.body.toString('utf8').replace(/<script\b[\s\S]*?<\/script>/gi, '') : got.body;
-  mkdirSync(dir, { recursive: true }); let file = join(dir, slug + ext); writeFileSync(file, body);
+  mkdirSync(dir, { recursive: true });
+  const slug = free(dir, slugOf(name || base.replace(/\.\w+$/, '')) || 'image'), body = ext === '.svg' ? got.body.toString('utf8').replace(/<script\b[\s\S]*?<\/script>/gi, '') : got.body;
+  let file = join(dir, slug + ext); writeFileSync(file, body);
   if (clean && ext !== '.svg') { const out = join(dir, slug + '-clear.png'); await io.clean(file, out); file = out; }
   return note(join(dir, slug + '.json'), { file, source: url, ...(size || {}), license: WEB_LICENSE.name, clip: await register(io, file, { title: name || slug, sourceUrl: url }) });
 }
 
 export async function capturePage({ url, full_page, selector, name, dir }, io = {}) {
   io = { ...IO, ...io };
-  const u = /^https?:\/\//i.test(url) ? url : 'https://' + url, slug = slugOf(name || u.replace(/^https?:\/\/(www\.)?/i, '')) || 'page', file = join(dir, slug + '.jpg');
   mkdirSync(dir, { recursive: true });
+  const u = /^https?:\/\//i.test(url) ? url : 'https://' + url, slug = free(dir, slugOf(name || u.replace(/^https?:\/\/(www\.)?/i, '')) || 'page'), file = join(dir, slug + '.jpg');
   const r = await io.snap(u, file, { full: !!full_page, selector });
   return note(join(dir, slug + '.json'), { file, source: r.final || u, title: r.title, license: WEB_LICENSE.name, clip: await register(io, file, { title: r.title || slug, sourceUrl: r.final || u }) });
 }
@@ -99,8 +104,8 @@ export async function fetchScreenshots({ name, url, github, hint, count = 9, dir
   if (!gh && !home) { guess = true; repo = await findRepo(name, hint, j); if (repo) gh = { owner: repo.owner.login, repo: repo.name }; }
   if (gh && gh.repo && !home) { repo = repo || await j(`https://api.github.com/repos/${gh.owner}/${gh.repo}`); home = siteOfRepo(repo); }
   if (!home && !gh) return { found: false, name, message: `Couldn't find ${name} online: give its url or github`, tried };
-  const to = join(dir, slug); rmSync(to, { recursive: true, force: true }); mkdirSync(to, { recursive: true });
-  const page = async (u, what, o) => { const f = join(to, `.${what}-${got.length}-${tried.length}-${slugOf(u)}.jpg`.slice(0, 120) + '.jpg'); try { const r = await io.snap(u, f, o); return { f, what, source: r.final || u, title: r.title, links: r.links || [] }; } catch (e) { tried.push({ url: u, why: String(e.message).split('\n')[0].slice(0, 140) }); return null; } };
+  const to = join(dir, slug), tmp = mkdtempSync(join(tmpdir(), 'screens-')); // the last set stays until the new one is here
+  const page = async (u, what, o) => { const f = join(tmp, `.${what}-${got.length}-${tried.length}-${slugOf(u)}.jpg`.slice(0, 120) + '.jpg'); try { const r = await io.snap(u, f, o); return { f, what, source: r.final || u, title: r.title, links: r.links || [] }; } catch (e) { tried.push({ url: u, why: String(e.message).split('\n')[0].slice(0, 140) }); return null; } };
 
   const front = home ? await page(home, 'site') : null;
   if (front) {
@@ -115,19 +120,20 @@ export async function fetchScreenshots({ name, url, github, hint, count = 9, dir
     for (const a of list) {
       if (got.length >= count) break;
       const u = a.url.replace(/(github\.com\/[^/]+\/[^/]+)\/blob\//, '$1/raw/');
-      try { const r = await io.get(u, 'image'), ext = kind(r.body, r.type || ''), s = sizeOf(r.body); if (ext === '.svg' || !s || s.w < 480 || s.h < 240) throw new Error('not a screenshot'); const f = join(to, `.readme-${got.length}${ext}`); writeFileSync(f, r.body); got.push({ f, what: a.alt === 'social preview' ? 'social preview' : 'readme', source: u, title: a.alt || a.heading }); }
+      try { const r = await io.get(u, 'image'), ext = kind(r.body, r.type || ''), s = sizeOf(r.body); if (ext === '.svg' || !s || s.w < 480 || s.h < 240) throw new Error('not a screenshot'); const f = join(tmp, `.readme-${got.length}${ext}`); writeFileSync(f, r.body); got.push({ f, what: a.alt === 'social preview' ? 'social preview' : 'readme', source: u, title: a.alt || a.heading }); }
       catch (e) { tried.push({ url: u, why: e.message }); }
     }
   }
   if (front && got.length < count) got.push(front); else if (front) rmSync(front.f, { force: true });
   if (gh && gh.repo && got.length < count) { const r = await page(`https://github.com/${gh.owner}/${gh.repo}`, 'repo page', { w: 1280, h: 800 }); if (r) got.push(r); }
+  if (!got.length) { rmSync(tmp, { recursive: true, force: true }); return { found: false, name, message: `No real screenshots of ${name} found online, using drawn cards`, tried }; }
+  rmSync(to, { recursive: true, force: true }); mkdirSync(to, { recursive: true });
   const items = [];
   for (const [i, g] of got.entries()) {
-    const file = join(to, `${String(i + 1).padStart(2, '0')}${extname(g.f)}`); copyFileSync(g.f, file); rmSync(g.f, { force: true });
+    const file = join(to, `${String(i + 1).padStart(2, '0')}${extname(g.f)}`); copyFileSync(g.f, file);
     items.push({ file, what: g.what, source: g.source, title: g.title || null, clip: await register(io, file, { title: `${name}: ${g.title || g.what}`.slice(0, 80), sourceUrl: g.source, brand: [name] }) });
   }
-  for (const f of readdirSync(to)) if (f.startsWith('.')) rmSync(join(to, f), { force: true });
-  if (!items.length) return { found: false, name, message: `No real screenshots of ${name} found online, using drawn cards`, tried };
+  rmSync(tmp, { recursive: true, force: true });
   return note(join(to, 'sources.json'), { found: true, name, sure: !guess, page: home, github: gh ? [gh.owner, gh.repo].filter(Boolean).join('/') : null, license: WEB_LICENSE.name, images: items.map(i => i.file), items, tried });
 }
 

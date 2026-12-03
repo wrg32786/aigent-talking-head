@@ -11,6 +11,7 @@ import { createRequire } from 'module';
 process.env.STUDIO_DIR = mkdtempSync(join(tmpdir(), 'logos-'));
 process.env.MOTION_DIR = join(process.env.STUDIO_DIR, 'motion');
 const L = await import('../kit/logo-fetch.mjs');
+const { findChrome } = await import('../kit/chrome.mjs');
 const E = createRequire(import.meta.url)('../kit/motion/engine.cjs');
 const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit');
 const noPy = spawnSync(L.PY, ['-c', 'import cv2, PIL'], { env: { ...process.env, PYTHONPATH: '' } }).status !== 0 && 'no python with cv2 and Pillow';
@@ -58,6 +59,14 @@ test('sources in order: the site, then GitHub, then an image search; svg and big
   const bing = 'https://www.bing.com/images/search?q=Acme%20%20logo&qft=+filterui:photo-transparent';
   r = await L.fetchLogo({ name: 'Acme', github: 'acme', dir: dir() }, world({ [bing]: ['text/html', '<a m="{&quot;murl&quot;:&quot;https://x.test/acme-logo.png&quot;}">'], 'https://x.test/acme-logo.png': pic() }));
   assert.equal(r.method, 'web image search'); assert.equal(r.sure, false);
+});
+
+test('a malformed inline svg is no logo: the next source is used', { skip: !findChrome() && 'no Chrome' }, async () => {
+  const { raster, ...io } = world({ 'https://acme.test': ['text/html', '<a href="/"><svg viewBox="0 0 9 9"><path fill=red d="M0 0h9v9z"/></svg></a>'], 'https://github.com/acme.png': pic() });
+  io.clean = async (src, out) => { writeFileSync(out, 'png'); return { w: 300, h: 300, transparent: true, tone: 'light' }; };
+  assert.equal((await L.fetchLogo({ name: 'Acme', url: 'acme.test', github: 'acme', dir: dir() }, io)).method, 'GitHub picture');
+  const good = { ...io, get: world({ 'https://acme.test': ['text/html', '<a href="/"><svg viewBox="0 0 9 9"><path fill="red" d="M0 0h9v9z"/></svg></a>'] }).get };
+  const r = await L.fetchLogo({ name: 'Acme', url: 'acme.test', dir: dir() }, good); assert.equal(r.method, 'logo drawn in the site'); assert.ok(r.png);
 });
 
 test('no logo anywhere: a plain line for the person, and nothing is kept', async () => {

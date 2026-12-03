@@ -17,8 +17,18 @@ function missing(dir) {
 }
 const done = dir => { fs.rmSync(path.join(dir, '.shots.json'), { force: true }); return readJson(path.join(dir, 'screen.json')); };
 function ofBank(slug, python) { const d = bank(slug), a = missing(d); if (a) spawnSync(python, a, { stdio: ['ignore', 'ignore', 'inherit'], timeout: 600000 }); return done(d); }
-// the same without holding up the MCP server
-const ofBankAsync = (slug, python) => new Promise(ok => { const d = bank(slug), a = missing(d); if (!a) return ok(done(d)); execFile(python, a, { timeout: 600000 }, () => ok(done(d))); });
+// the same without a wait, for the MCP server: what is there now, else why not yet (it is read in the background, and one
+// that failed is not tried again until the server restarts)
+const runs = new Map();
+function ofBankNow(slug, python) {
+  const d = bank(slug), screen = readJson(path.join(d, 'screen.json')); if (screen) return { screen };
+  const a = !runs.has(slug) && missing(d);
+  if (a) {
+    runs.set(slug, 'pending: the pictures are being read, call again in a minute or two');
+    execFile(python, a, { timeout: 600000 }, (err, out, stderr) => { if (!done(d)) runs.set(slug, 'failed: ' + (err && err.killed ? 'took too long' : String(stderr || err || 'nothing was read').trim().split('\n').pop().slice(0, 200))); });
+  }
+  return { screen: null, why: runs.get(slug) };
+}
 
 // the speaker's framing from t0 to t1 of the reference: the split shot that covers most of it, else the usual one; null without any
 function speakerAt(screen, t0, t1) {
@@ -27,4 +37,4 @@ function speakerAt(screen, t0, t1) {
   const mid = k => { const v = sp.map(s => s.speaker[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
   return over(best) > 0 ? best.speaker : { seam: mid('seam'), h: mid('h'), eye: mid('eye'), cx: mid('cx') };
 }
-module.exports = { ofBank, ofBankAsync, speakerAt, readJson };
+module.exports = { ofBank, ofBankNow, speakerAt, readJson };

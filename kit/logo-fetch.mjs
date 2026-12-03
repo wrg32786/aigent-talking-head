@@ -37,6 +37,7 @@ async function raster(svgFile, pngFile) {
     const page = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 1024, height: 1024 } })).newPage();
     await page.route('**/*', r => (r.request().url().startsWith('data:') ? r.continue() : r.abort()));
     await page.setContent(`<style>body{margin:0;background:transparent}img{width:1024px;height:1024px;object-fit:contain;display:block}</style><img src="data:image/svg+xml;base64,${readFileSync(svgFile).toString('base64')}">`);
+    if (!await page.evaluate(() => document.images[0].naturalWidth)) throw new Error('a broken svg');
     await page.screenshot({ path: pngFile, omitBackground: true });
   } finally { await b.close(); }
 }
@@ -116,7 +117,7 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
       let m = null, score = c.score;
       if (svg) {
         writeFileSync(f + '.svg', got.body.toString('utf8').replace(/<script\b[\s\S]*?<\/script>/gi, ''));
-        try { await io.raster(f + '.svg', f + '.raw.png'); m = await io.clean(f + '.raw.png', f + '.png'); } catch (e) { if (/empty picture/.test(e.message)) throw e; m = null; } // no Chrome here: the SVG alone
+        try { await io.raster(f + '.svg', f + '.raw.png'); m = await io.clean(f + '.raw.png', f + '.png'); } catch (e) { if (/empty picture|broken svg/.test(e.message)) throw e; m = null; } // no Chrome here: the SVG alone
         score += 15;
       } else {
         writeFileSync(f, got.body); m = await io.clean(f, f + '.png');
