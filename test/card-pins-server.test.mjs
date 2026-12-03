@@ -21,7 +21,9 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
   writeFileSync(join(BUILD, 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 6 }], titles: 'ovlt/%04d.png' }));
   writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: [{ start: 0.2, end: 1.5, text: 'hello there', mode: 0 }, { start: 2, end: 3, text: 'HEY', mode: 7 }] }) + ';\n');
   writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'HEY', start: 2, end: 3 }] }));
-  // a draft picture older than the cut: the card must say so
+  // a draft picture older than the edits: the card must say so (cut.json and captions.js are both newer; which name
+  // is shown depends on which file is a millisecond newer, so the test accepts either)
+  const recent = new Date(); for (const f of [join(BUILD, 'cut.json'), join(BUILD, 'captions.js'), join(JD, 'choices.json')]) utimesSync(f, recent, recent);
   writeFileSync(join(JD, 'reel-v1.mp4'), 'x'); const old = new Date(Date.now() - 600000); utimesSync(join(JD, 'reel-v1.mp4'), old, old);
   const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX_SIGNOFF: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', CHROME_PATH: join(STATE, 'no-chrome') };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
@@ -33,7 +35,7 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
     await req('/api/state', { job: JOB });
     const b0 = (await req('/api/storyboard')).j;
     assert.equal(b0.ready, true);
-    assert.equal(b0.preview.current, false); assert.equal(b0.preview.olderThan, 'the cut'); assert.ok(b0.preview.file.endsWith('reel-v1.mp4'));
+    assert.equal(b0.preview.current, false); assert.match(b0.preview.olderThan, /^(the cut|the captions)$/); assert.ok(b0.preview.file.endsWith('reel-v1.mp4'));
     assert.deepEqual(b0.cards[0].titles.map(t => [t.text, t.at, t.end]), [['HEY', 2, 3]]);
     assert.deepEqual(b0.cards[0].captions.map(c => c.text), ['hello there']);
     assert.deepEqual(b0.cards[0].pin, { locked: false, changed: 0, overrides: { titles: [], captions: [], broll: [] } });
