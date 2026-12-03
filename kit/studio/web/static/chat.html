@@ -190,9 +190,15 @@ async function drawBank(){
  return'<p class="dim">Every reel Studio has torn down. Click one to see its breakdown and script.</p>'+rows.map(x=>`<div class="bank" data-bank="${esc(x.slug)}"><img src="${bankImg(x.slug,'frames-01.jpg')}" onerror="this.style.visibility='hidden'"><div><b>${esc(x.title||x.slug)}</b><div class="dim">${x.seconds?Math.round(x.seconds)+'s':''}${x.shots?' · '+x.shots+' shots':''}</div><div>${x.breakdown?'<span class="tag">breakdown</span>':''}${x.script?'<span class="tag tx">script</span>':''}${x.cues?'<span class="tag">cues</span>':''}</div><div class="dim" style="font-size:12px">${esc(x.url||'')}</div></div></div>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bank]');if(b){bankOpen=b.dataset.bank;draw();return}if(e.target.closest('[data-bank-back]')){bankOpen=null;draw()}});
 let bankAt=0;
+let drawnPane={tab:'',h:''},drawLater=0;
+function paneBusy(p){return [...p.querySelectorAll('input[data-note],textarea')].some(i=>(i.value||'').trim())||[...p.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended)}
 async function draw(){const p=$('#pane'),q=$('#q'),had=q&&document.activeElement===q,pos=q&&q.selectionStart,want=tab;let h;
  try{h=tab==='board'?txBanner()+drawBoard():tab==='tx'?drawTx():tab==='lib'?await drawLib():tab==='looks'?await drawLooks():tab==='music'?await drawMusic():tab==='bank'?await drawBank():drawFiles()}catch(e){h='<p class="dim">'+esc(e.message)+'</p>'}
- if(want!==tab)return;p.innerHTML=h;
+ if(want!==tab)return;
+ // a save that changed nothing on this pane leaves it alone; while a card note has text or a clip plays, wait and look again
+ if(h===drawnPane.h&&drawnPane.tab===want)return;
+ if(want==='board'&&paneBusy(p)){clearTimeout(drawLater);drawLater=setTimeout(draw,1500);return}
+ drawnPane={tab:want,h};p.innerHTML=h;
  if(had){const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
 connect();draw();
 </script></body></html>

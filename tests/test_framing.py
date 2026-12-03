@@ -33,5 +33,22 @@ class CoverCropx(unittest.TestCase):
         self.assertEqual(F.cropx_to_center(1920, 1080, 1920), 1.0)
 
 
+class Rotation(unittest.TestCase):
+    def test_a_clip_turned_90_or_270_swaps_width_and_height(self):
+        self.assertEqual(F._oriented(1920, 1080, -90), (1080, 1920))
+        self.assertEqual(F._oriented(1920, 1080, 90), (1080, 1920))
+        self.assertEqual(F._oriented(1920, 1080, 270), (1080, 1920))
+
+    def test_upright_or_upside_down_keeps_the_size(self):
+        self.assertEqual(F._oriented(1920, 1080, 0), (1920, 1080))
+        self.assertEqual(F._oriented(1920, 1080, 180), (1920, 1080))
+        self.assertEqual(F._oriented(1920, 1080, None), (1920, 1080))
+
+    def test_rotation_reads_the_tag_or_the_display_matrix(self):
+        self.assertEqual(F._rotation({'tags': {'rotate': '90'}}), 90.0)
+        self.assertEqual(F._rotation({'side_data_list': [{'side_data_type': 'Display Matrix', 'rotation': -90}]}), -90.0)
+        self.assertEqual(F._rotation({}), 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

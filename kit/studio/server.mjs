@@ -235,11 +235,11 @@ function runTask(kind, steps, done, hooks = {}) {
 
 // ---------- switching videos ----------
 // what would be cut off by switching now: a task, a download, a take being saved, a transcript, a generation
-function busyWith(s, t = task) {
+function busyWith(s, t = task, { refOk = false } = {}) {
   if (activeRequests) return 'Studio is still saving a change';
   if (t && t.status === 'running') return `${t.kind === 'draft' ? 'A draft' : t.kind === 'render' ? 'A render' : 'A ' + t.kind} is running`;
-  if (refTask && refTask.status === 'running') return C.REF_BUSY;
-  return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
+  if (!refOk && refTask && refTask.status === 'running') return C.REF_BUSY;
+  return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }, { refOk }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
 }
 // { name, keepLook } starts a new video; { open: job } opens a past one (kit/studio/core.mjs switchVideo). The current
 // video's session is saved first; nothing on disk is deleted.
@@ -247,7 +247,7 @@ function busyWith(s, t = task) {
 // asked for it, so it is dropped (stopped, its result and status never land on the next video).
 const autoTask = () => (task && task.status === 'running' && task.auto ? task : null);
 function switchVideo(o = {}) {
-  const auto = autoTask(), busy = busyWith(C.load(), auto ? null : task);
+  const auto = autoTask(), busy = busyWith(C.load(), auto ? null : task, { refOk: !C.load().job && o.open == null }); // the first video carries a reference along
   if (busy) throw Object.assign(new Error(`${busy}. Cancel it or let it finish, then switch videos.`), { code: 409 });
   if (auto) { auto.gone = auto.cancel = true; if (auto.proc) auto.proc.kill('SIGTERM'); }
   task = null; // do not show the previous video's finished draft or render
@@ -995,16 +995,16 @@ function wordsAtOut(out) {
   }
   return null;
 }
-function bankRecord(it) {
+async function bankRecord(it) {
   try {
-    const base = { root: ROOT, url: it.url, site: it.site, title: it.title, author: it.author || null, out: it.out, file: it.file, extracted: it.extracted, seconds: it.seconds };
+    const base = { root: ROOT, url: it.url, site: it.site, title: it.title, author: it.author || null, slug: it.bank || undefined, out: it.out, file: it.file, extracted: it.extracted, seconds: it.seconds };
     // a teardown read that is noise (the fallback reader on a busy machine can return junk) counts as no words
     const sane = ws => ws && ws.length && ws.filter(x => /^[\p{L}\p{N}'’.,!?%$&-]+$/u.test(String(x[2]))).length / ws.length >= 0.8 && ws.length >= Math.min(8, (+it.seconds || 10) * 0.3) ? ws : null;
     const tdw = sane(wordsAtOut(it.out));
-    const row = TB.record({ ...base, words: tdw, wordsFrom: 'teardown' });
+    const row = await TB.recordAsync({ ...base, words: tdw, wordsFrom: 'teardown' });
     update(x => { x.bankAt = Date.now(); const q = (x.reference.queue || []).find(y => y.id === it.id); if (q) q.bank = row.slug; });
     // the teardown's speech read can drop stretches; Studio also reads the audio with the reader takes use and keeps the fuller read
-    bankListen(row.slug, base, tdw);
+    bankListen(row.slug, { ...base, slug: row.slug }, tdw);
     return row;
   } catch (e) { console.error('teardown bank:', e.message); return null; }
 }
@@ -1026,7 +1026,7 @@ function bankListen(slug, base, tdw, { tries = 3 } = {}) {
   (async () => {
     for (let i = 0; i < tries; i++) { const w = await one(i); if (w && w.length) reads.push({ from: 'studio', words: w }); }
     const best = reads.reduce((a, r) => (TB.better(a && a.words, r.words) === r.words ? r : a), null);
-    try { TB.saveReads(slug, reads); if (best) TB.record({ ...base, words: best.words, wordsFrom: best.from }); update(x => { x.bankAt = Date.now(); }); } catch (e) { console.error('bank:', e.message); }
+    try { TB.saveReads(slug, reads); if (best) await TB.recordAsync({ ...base, slug, words: best.words, wordsFrom: best.from }); update(x => { x.bankAt = Date.now(); }); } catch (e) { console.error('bank:', e.message); }
   })().finally(() => bankJobs.delete(slug));
   return { status: 'running' };
 }
@@ -1133,7 +1133,7 @@ function pump() {
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
         // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
         if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
-      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done);
+      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {});
       return { extracted: ex };
     }, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },

@@ -2,7 +2,7 @@
 // node --test test/td-bank.test.mjs   (no server; works in a temp STUDIO_DIR)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, statSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { spawnSync } from 'child_process';
@@ -75,4 +75,18 @@ test('better keeps the fuller clean read; reads are kept for cross-checking', ()
   TB.saveReads('ig-reads', [{ from: 'teardown', words: a }, { from: 'studio', words: b }]);
   const t = TB.get('ig-reads');
   assert.deepEqual(t.reads.map(r => [r.from, r.words, r.text]), [['teardown', 2, 'Hello world.'], ['studio', 3, 'Hello big world.']]);
+});
+
+test('recordAsync keeps a renamed entry under its slug and does not remake the frame sheets', { skip: spawnSync('ffmpeg', ['-version']).status !== 0 && 'no ffmpeg' }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tdroot-'));
+  assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=blue:s=108x192:d=2', join(root, 'drop.mp4')]).status, 0);
+  const a = await TB.recordAsync({ root, title: 'Dropped file', file: 'drop.mp4' });
+  const t = TB.get(a.slug), sheet = t.frames[0], m1 = statSync(sheet).mtimeMs;
+  await new Promise(r => setTimeout(r, 30));
+  // renamed later: the title changed, the slug did not; the second call names the slug and finds the sheets made
+  const b = await TB.recordAsync({ root, title: 'Renamed', file: 'drop.mp4', slug: a.slug });
+  assert.equal(b.slug, a.slug); assert.equal(TB.index().filter(r => r.title === 'Renamed' || r.slug === a.slug).length, 1);
+  assert.equal(statSync(sheet).mtimeMs, m1, 'frame sheets were not made again');
+  const c = await TB.recordAsync({ root, title: 'Renamed', file: 'drop.mp4' });
+  assert.notEqual(c.slug, a.slug, 'without the slug a renamed drop is a second entry (what the slug fixes)');
 });

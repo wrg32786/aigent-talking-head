@@ -10,6 +10,7 @@
 //   index.json            one row per teardown, newest first
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, renameSync } from 'fs';
 import { join, resolve } from 'path';
+import { spawn } from 'child_process';
 import { spawnSync } from 'child_process';
 import { stateDir } from './core.mjs';
 
@@ -39,24 +40,37 @@ function rowOf(slug) {
 function reindex(slug) { const rows = index().filter(r => r.slug !== slug), r = rowOf(slug); if (r) rows.unshift(r); rows.sort((a, b) => String(b.updated).localeCompare(String(a.updated))); writeIndex(rows); return r; }
 
 // labelled frame sheets: 2 frames a second, 6 x 3 tiles, each stamped mm:ss.t. Returns the file names.
-export function frameSheets(video, dir, { fps = 2, cols = 6, rows = 3, width = 216 } = {}) {
+function sheetArgs(video, dir, { fps = 2, cols = 6, rows = 3, width = 216 } = {}) {
   const font = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 'C:/Windows/Fonts/arialbd.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf'].find(f => existsSync(f));
   const label = `drawtext=${font ? `fontfile='${font.replace(/:/g, '\\:')}':` : ''}text='%{pts\\:gmtime\\:0\\:%M\\\\\\:%S}.%{eif\\:mod(t*10\\,10)\\:d}':x=6:y=6:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7`;
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vf', `fps=${fps},scale=${width}:-2,${label},tile=${cols}x${rows}`, '-q:v', '3', join(dir, 'frames-%02d.jpg')], { encoding: 'utf8' });
-  if (r.status !== 0) return [];
-  return readdirSync(dir).filter(f => /^frames-\d+\.jpg$/.test(f)).sort();
+  return ['-v', 'error', '-y', '-i', video, '-vf', `fps=${fps},scale=${width}:-2,${label},tile=${cols}x${rows}`, '-q:v', '3', join(dir, 'frames-%02d.jpg')];
+}
+const sheetsIn = dir => readdirSync(dir).filter(f => /^frames-\d+\.jpg$/.test(f)).sort();
+// sync version (tests, small clips): blocks until ffmpeg is done
+export function frameSheets(video, dir, o = {}) {
+  const r = spawnSync('ffmpeg', sheetArgs(video, dir, o), { encoding: 'utf8' });
+  return r.status !== 0 ? [] : sheetsIn(dir);
+}
+// the same without blocking the server: a long reel takes a while
+export function frameSheetsAsync(video, dir, o = {}) {
+  return new Promise(ok => {
+    let p; try { p = spawn('ffmpeg', sheetArgs(video, dir, o), { stdio: 'ignore' }); } catch { return ok([]); }
+    p.on('error', () => ok([])); p.on('close', c => ok(c === 0 ? sheetsIn(dir) : []));
+  });
 }
 
 // keep one finished teardown: called when a reference turns ready. root is the kit folder, out the teardown folder
 // (relative to root), file the downloaded or dropped video, words its speech or null.
-export function record({ root, url, site, title, author, out, file, words, wordsFrom, extracted, seconds }) {
-  const slug = slugOf(url, title || file);
+// slug: the entry this belongs to when it already exists (a renamed entry keeps its name); frames: sheets already made
+// (undefined: made here, blocking). A second call for the same video passes the frames of the first.
+export function record({ root, url, site, title, author, out, file, words, wordsFrom, extracted, seconds, slug: given, frames: madeFrames }) {
+  const slug = okSlug(given) ? given : slugOf(url, title || file);
   const d = join(bankDir(), slug); mkdirSync(d, { recursive: true });
   const src = resolve(root, out || '.');
   for (const f of ['Reel.md', 'teardown.md', 'contact.jpg']) { try { if (out && existsSync(join(src, f))) copyFileSync(join(src, f), join(d, f)); } catch {} }
   if (Array.isArray(words) && words.length) atomic(join(d, 'words.json'), JSON.stringify(words));
   const video = file ? resolve(root, file) : null;
-  const frames = video && existsSync(video) ? frameSheets(video, d) : [];
+  const frames = Array.isArray(madeFrames) ? madeFrames : video && existsSync(video) ? frameSheets(video, d) : [];
   const old = readJson(join(d, 'meta.json'), {});
   const now = new Date().toISOString();
   const ex = extracted || {};
@@ -66,6 +80,18 @@ export function record({ root, url, site, title, author, out, file, words, words
     teardown: out || null, video: file || null, frames, at: old.at || now, updated: now };
   atomic(join(d, 'meta.json'), JSON.stringify(meta, null, 2));
   return reindex(slug);
+}
+
+// record() for the server: the frame sheets are made without blocking, and not again when this video already has them
+export async function recordAsync(a) {
+  const slug = okSlug(a.slug) ? a.slug : slugOf(a.url, a.title || a.file), d = join(bankDir(), slug), video = a.file ? resolve(a.root, a.file) : null;
+  const old = readJson(join(d, 'meta.json'), {});
+  let frames = [];
+  if (video && existsSync(video)) {
+    if (old.video === a.file && Array.isArray(old.frames) && old.frames.length && old.frames.every(f => existsSync(join(d, f)))) frames = old.frames;
+    else { mkdirSync(d, { recursive: true }); frames = await frameSheetsAsync(video, d); }
+  }
+  return record({ ...a, slug, frames });
 }
 
 // what the agent writes after reading the teardown and the frame sheets. script is the spoken lines only.

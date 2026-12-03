@@ -145,12 +145,36 @@ def cropx_to_center(src_w, src_h, face_cx, tw=1080, th=1920):
     return float(min(1.0, max(0.0, (face_cx * scale - tw / 2) / extra)))
 
 
+def _oriented(w, h, rotation):
+    """ffprobe reports the stored size; a phone clip turned 90 or 270 degrees plays (and ffmpeg decodes it) the other way round."""
+    return (h, w) if int(round(float(rotation or 0))) % 180 == 90 else (w, h)
+
+
+def _rotation(stream):
+    """Rotation in degrees from a stream's rotate tag or its display-matrix side data (0 when none)."""
+    try:
+        r = (stream.get('tags') or {}).get('rotate')
+        if r is None:
+            for sd in stream.get('side_data_list') or []:
+                if 'rotation' in sd:
+                    r = sd['rotation']
+        return float(r or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _video_info(video):
-    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
-                        '-of', 'csv=p=0', video], capture_output=True, text=True)
-    if r.returncode or not r.stdout.strip():
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                        'stream=width,height:stream_tags=rotate:stream_side_data=rotation',
+                        '-of', 'json', video], capture_output=True, text=True)
+    try:
+        st = json.loads(r.stdout)['streams'][0]
+        w, h = int(float(st['width'])), int(float(st['height']))
+    except (ValueError, KeyError, IndexError, TypeError):
         raise RuntimeError(f'ffprobe could not read {video}')
-    w, h = [int(float(x)) for x in r.stdout.strip().split(',')[:2]]
+    if r.returncode:
+        raise RuntimeError(f'ffprobe could not read {video}')
+    w, h = _oriented(w, h, _rotation(st))
     d = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video],
                        capture_output=True, text=True)
     if d.returncode or not d.stdout.strip():

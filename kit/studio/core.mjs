@@ -878,9 +878,10 @@ export function listVideos(current = null, { limit = Infinity } = {}) {
 // a reference link in the queue that is being read (kit/studio/server.mjs runs these in their own lane)
 export const REF_READING = ['queued', 'downloading', 'tearing'], REF_BUSY = 'A reference link is still downloading';
 const refRunning = s => ((s.reference && s.reference.queue) || []).filter(x => x.status === 'downloading' || x.status === 'tearing');
-export function videoBusy(s) {
+// refOk: a reference still reading does not count (the first video of a session carries the reference along)
+export function videoBusy(s, { refOk = false } = {}) {
   if (s.task && s.task.status === 'running') return `A ${s.task.kind || 'task'} is running`;
-  if (refRunning(s).length) return REF_BUSY;
+  if (!refOk && refRunning(s).length) return REF_BUSY;
   if ((s.imports || []).some(x => x.status === 'downloading')) return 'A footage link is still downloading';
   if ((s.takes || []).some(t => t.status === 'recording' || t.status === 'converting')) return 'A take is still being saved';
   if (Object.values(s.tx || {}).some(x => x && x.status === 'running')) return 'A transcript is still running';
@@ -933,7 +934,8 @@ export function autoName(s) {
 // then starts fresh or opens. Changes s in place; returns { job, restored?, note }. Throws (with .code) when refused.
 export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy = true } = {}) {
   const fail = (msg, code) => { throw Object.assign(new Error(msg), { code }); };
-  const busy = checkBusy && videoBusy(s); if (busy) fail(`${busy}. Cancel it or let it finish, then switch videos.`, 409);
+  const first = !s.job && (open === undefined || open === null); // the first video of a session: a reference pasted before it belongs to it
+  const busy = checkBusy && videoBusy(s, { refOk: first }); if (busy) fail(`${busy}. Cancel it or let it finish, then switch videos.`, 409);
   let job;
   if (open !== undefined && open !== null) {
     job = jobName(open);
@@ -947,10 +949,11 @@ export function switchVideo(s, { name, keepLook = true, open } = {}, { checkBusy
   }
   const from = s.job, point = !from && open == null ? s.point : '', kind = !from && open == null ? pickedType(s) : null; // typed or picked on Start before any video: it is this video's
   const talk = !from && open == null && Array.isArray(s.chat) && s.chat.length ? s.chat : null; // the chat before any video (a teardown, its script) is this video's too
+  const refKeep = !from && open == null && s.reference && (s.reference.status !== 'none' || (s.reference.queue || []).length) ? s.reference : null;
   if (from) saveVideo(s);
   let note, restored;
   if (open !== undefined && open !== null) { restored = openSession(s, job).restored; note = `Opened ${job}${restored ? '' : ' (its footage and reels; it had no saved session)'}`; }
-  else { freshSession(s, { job, keepLook: keepLook !== false }); if (talk) s.chat = talk; if (kind) applyPatch(s, { contentType: kind }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
+  else { freshSession(s, { job, keepLook: keepLook !== false }); if (talk) s.chat = talk; if (refKeep) s.reference = refKeep; if (kind) applyPatch(s, { contentType: kind }); if (point) { s.point = point; job = autoName(s) || job; } note = `Started a new video: ${job}${keepLook !== false ? ', kept the look' : ', with a clean look (no template, no reference)'}`; }
   if (from) note += `. ${from} is saved: More, Open a past video brings it back.`;
   s.videoSeq = (s.videoSeq || 0) + 1;
   applyPatch(s, { reply: note, kind: 'action', from: 'studio' });

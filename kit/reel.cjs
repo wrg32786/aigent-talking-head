@@ -57,6 +57,7 @@
 //          --motion subtle|medium|strong  how big the reference's camera moves are drawn (default medium, or the recipe's
 //            Style line "motion"). A push the teardown measured (Reel.md shot "move-size") is scaled so it shows on a
 //            talking head (kit/shotplan.cjs MOTION). Works on --rebuild too: the moves are sized again.
+//          --motion-track <name>  a motion track as the split-screen top panel (else the job's motion.json, from use_motion_in_video). Works on --rebuild too.
 //          --style-look <name|path>  Copy the look: a saved style look (npm run look, kit/stylelook.cjs) on your take.
 //            Your words and timing, the look's framing, grade, captions, titles, stickers, sounds, transitions and
 //            music (kit/lookplan.cjs). Not with --recipe. Writes build/plan.json and build/match.json.
@@ -136,7 +137,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['motion-track', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -672,25 +673,9 @@ if (!flag('rebuild')) {
         console.log(`b-roll: ${BROLL.length} slot${BROLL.length === 1 ? '' : 's'} ${LOOK ? 'from the look, on your lines' : BRAINPLAN ? 'from what you say' : RECUT ? "at the reference's moments on your edit" : 'from the recipe'} (${BROLL.map(x => `${x.kind} ${x.start}-${x.end}s`).join(', ')})${need.length ? `; ${need.length} need${need.length === 1 ? 's' : ''} a clip: ${need.map(x => `#${x.n} ${BS.brief(x).what}`).join('; ')}` : ''}`);
       }
     }
-    // motion track (kit/motion, the MCP tool use_motion_in_video or --motion <track>): the animated split-screen panel,
+    // motion track (kit/motion, the MCP tool use_motion_in_video): the animated split-screen panel,
     // re-timed to the words you said (its word cues) and rendered now, shown as "top" inserts; full-frame gaps stay you
-    {
-      // --motion is also the camera-move strength (subtle|medium|strong|off): those words are never a track name
-      let mt = /^(subtle|medium|strong|off|none|on)$/i.test(String(opt('motion') || '')) ? null : opt('motion'), mdir = null;
-      try { const m = JSON.parse(fs.readFileSync(path.join(build, '..', 'motion.json'), 'utf8')); if (!mt && m.track) { mt = m.track; mdir = m.motionDir || null; } } catch {}
-      if (mt && mt !== 'none') {
-        const said = S.timeline(segs, build).map(w => [w.start, w.end, w.word]), len = segs.reduce((a, x) => a + x.out - x.in + (x.pad || 0), 0);
-        const wf = path.join(build, 'motion-words.json'), out = path.join(build, 'motion-panel.mp4');
-        fs.writeFileSync(wf, JSON.stringify(said));
-        const r = require('child_process').spawnSync(process.execPath, [path.join(KIT, 'motion', 'render.mjs'), '--track', mt, '--words', wf, '--duration', String(+len.toFixed(3)), '--out', out], { env: { ...process.env, ...(mdir ? { MOTION_DIR: mdir } : {}) }, encoding: 'utf8', maxBuffer: 1 << 26 });
-        if (r.status !== 0) console.warn('motion: ' + String(r.stderr || '').trim().split('\n').pop() + '; the reel has no motion panel');
-        else {
-          const res = JSON.parse(String(r.stdout).trim().split('\n').pop()), ins = res.inserts.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }));
-          cut.inserts = [...(cut.inserts || []).filter(x => !x.motion), ...ins].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
-          console.log(`motion: ${mt} as the top panel (${ins.length} span${ins.length === 1 ? '' : 's'}, ${res.frames} frames, re-timed to your words)${res.warnings.length ? '; ' + res.warnings.join('; ') : ''}`);
-        }
-      }
-    }
+    motionInto(cut, segs, build, job);
     // scenes (kit/scenes.cjs): what the menu had no item for, made from the reference (its scenes.json, else the
     // library) or picked from the menu (--scenes). {{text}} shows a word you say then, never the reference's words.
     {
@@ -960,6 +945,27 @@ if (flag('no-vignette')) { try {
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); } catch (e) { die('--lock: ' + e.message); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
+// The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
+// A draft and a --rebuild both call it: the track is rendered again to the take's words, or taken out when the choice is off.
+// (--motion is the camera-move strength, subtle|medium|strong; --motion-track <name> names a track for a one-off run.)
+function motionInto(cut, segs, build, job) {
+  let mt = opt('motion-track') || null, mdir = null;
+  try { const m = JSON.parse(fs.readFileSync(path.join(job, 'motion.json'), 'utf8')); if (!mt) { mt = m.track || null; mdir = m.motionDir || null; } } catch {}
+  const had = (cut.inserts || []).some(x => x.motion);
+  if (!mt || mt === 'none') {
+    if (had) { cut.inserts = cut.inserts.filter(x => !x.motion); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); console.log('motion: off, the motion panel is taken out'); }
+    return;
+  }
+  const said = S.timeline(segs, build).map(w => [w.start, w.end, w.word]), len = segs.reduce((a, x) => a + x.out - x.in + (x.pad || 0), 0);
+  const wf = path.join(build, 'motion-words.json'), out = path.join(build, 'motion-panel.mp4');
+  fs.writeFileSync(wf, JSON.stringify(said));
+  const r = require('child_process').spawnSync(process.execPath, [path.join(KIT, 'motion', 'render.mjs'), '--track', mt, '--words', wf, '--duration', String(+len.toFixed(3)), '--out', out], { env: { ...process.env, ...(mdir ? { MOTION_DIR: mdir } : {}) }, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.status !== 0) { console.warn('motion: ' + String(r.stderr || '').trim().split('\n').pop() + '; the reel has no motion panel'); return; }
+  const res = JSON.parse(String(r.stdout).trim().split('\n').pop()), ins = res.inserts.map(x => ({ ...x, file: path.relative(build, x.file).split(path.sep).join('/') }));
+  cut.inserts = [...(cut.inserts || []).filter(x => !x.motion), ...ins].sort((a, b) => a.at - b.at); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
+  console.log(`motion: ${mt} as the top panel (${ins.length} span${ins.length === 1 ? '' : 's'}, ${res.frames} frames, re-timed to your words)${res.warnings.length ? '; ' + res.warnings.join('; ') : ''}`);
+}
+
 // --motion on a rebuild: the camera moves already on the pieces are sized again
 if (flag('rebuild')) {
   const was = JSON.stringify((cut.segs || []).map(x => x.transition ?? null));
@@ -977,6 +983,8 @@ if (flag('rebuild') && opt('motion')) {
   const m = SHP.motionOf(opt('motion')); if (!m) die('--motion must be subtle, medium or strong');
   if (m !== cut.motion && RC.resizeMoves(cut.segs, m)) { cut.motion = m; RF.capMoves(cut.segs, { big: R.PUNCH.big }).forEach(l => console.log(l)); /* a resized move keeps the head in frame, as on a draft */ fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); console.log(RC.motionLine(cut.segs, m)); }
 }
+// the motion panel chosen for this video (use_motion_in_video) on a rebuild: rendered to the words now, or taken out when it is off
+if (flag('rebuild') && (opt('motion-track') || fs.existsSync(path.join(job, 'motion.json')))) motionInto(cut, cut.segs, build, job);
 if (flag('no-beat-sync')) cut.beatSync = false;
 else if (flag('beat-sync')) cut.beatSync = true;
 if (B.wantBeatSync(cut) && cut.bed) {
