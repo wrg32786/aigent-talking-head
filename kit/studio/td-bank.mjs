@@ -134,6 +134,12 @@ export function get(slug) {
     breakdown: txt('breakdown.md'), script: txt('script.txt'), cues: txt('cues.md'), teardownReport: txt('teardown.md') };
 }
 
+// screen.json (kit/scene_look.py) in as few words as it takes: what each shot shows and where
+export function onScreen(screen) {
+  if (!screen) return {};
+  return { captions: screen.captions || null, onScreen: (screen.shots || []).map(s => ({ shot: s.n, start: s.start, end: s.end, at: s.at, text: (s.lines || []).map(l => [l.text, ...l.box]), boxes: (s.boxes || []).slice(0, 4), colours: s.colours, ...(s.speaker ? { speaker: s.speaker } : {}) })) };
+}
+
 // the product and brand names said in it (capitalised words inside a sentence, side by side ones joined): each one's
 // real logo is worth fetching. A starting point: names only on screen are for the agent to spot.
 export function logosToFetch(words) {

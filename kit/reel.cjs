@@ -72,6 +72,7 @@
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
 //          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  --caption-size small|medium|large  the one-word look
+//          --caption-plate dark|light  --caption-words 1..5  --caption-at 0.65  --caption-split-at 0.49  the pill captions' plate, words at once and height (a recreation takes them from the reference)
 //          --caption-layer front|behind|auto  captions under the person where they overlap the head (auto = behind at the top)
 //          --panel-layer front|behind|auto  screen cards behind the head where it reaches into them (auto = behind)
 //          --tighten <s> / --no-tighten  no dead air: cut every pause inside a line longer than <s> seconds to a jump,
@@ -578,7 +579,7 @@ if (!flag('rebuild')) {
   if (READS) fs.writeFileSync(path.join(build, READS), JSON.stringify(REFCAP.reads));
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);

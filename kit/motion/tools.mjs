@@ -1,14 +1,14 @@
 // The animation step's MCP tools (kit/mcp.mjs spreads them into its list): the chat agent authors motion tracks
 // (kit/motion/engine.cjs) from a teardown, previews scenes as still sheets it reads, and renders the panel.
 import { spawn } from 'child_process';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync, readdirSync, rmSync, statSync } from 'fs';
 import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { stills, SOUNDS } from './render.mjs';
+import { stills, frames, SOUNDS } from './render.mjs';
 import { findBlender, render3d, KINDS3D } from './blender.mjs';
 import { mfStatus, renderMf } from './motionforge.mjs';
-import { fetchLogo, art, slugOf } from '../logo-fetch.mjs';
+import { fetchLogo, art, py, slugOf } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url);
 const E = require('./engine.cjs'), LIB = require('./library.cjs'), PINS = require('../card-pins.cjs');
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, '..', '..');
@@ -34,9 +34,30 @@ function momentsOf(t, id) {
 }
 
 // where fetched logos and matched mascots are kept: the open video's folder, or beside the tracks when none is open yet
-const artDir = kind => join(lockDir() || E.motionDir(), 'assets', kind);
+export const artDir = kind => join(lockDir() || E.motionDir(), 'assets', kind);
+
+// the newest picture of the open video: a render, or a sample of the draft
+function newestVideo() {
+  const d = lockDir(); if (!d) return null;
+  const all = [d, join(d, 'build', 'samples')].flatMap(p => { try { return readdirSync(p).filter(f => f.endsWith('.mp4')).map(f => join(p, f)); } catch { return []; } });
+  return all.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] || null;
+}
 
 export const TOOLS = [
+  { name: 'compare_scene', description: 'Put a moment of the reference next to ours and measure what differs. Run it on EVERY scene of a recreation before you show it to the person, fix what todo says, and run it again until todo is empty or only holds things you can explain. Ours is a motion track (track), a video file (video), or by default the open video\'s newest render or sample. times: seconds in the reference (up to 12; a settled moment, about three quarters into each shot); our_times when the same moment is elsewhere in ours. For each it gives picture (Read it: the reference, ours, and one over the other), todo (what to change, in plain words), main (the main element\'s box in both as shares of the frame, how far to move it in % and by how much to scale it: put the reference\'s box in layout.box or a template\'s box), text (lines matched with their size, missing and extra lines; exact strings as read, so check odd characters in the picture) and the colours. Look in the picture too for what is not measured: rings and glows behind things, shadows, window bars, logos.',
+    inputSchema: { type: 'object', properties: { teardown: { type: 'string', description: 'teardown bank slug (default the one the track was made from)' }, reference: { type: 'string', description: 'or a video file' }, times: { type: 'array', items: { type: 'number' }, minItems: 1, maxItems: 12 }, our_times: { type: 'array', items: { type: 'number' }, maxItems: 12 }, track: { type: 'string' }, video: { type: 'string' } }, required: ['times'], additionalProperties: false },
+    direct: async a => {
+      const t = a.track ? need(a.track) : null, ref = a.reference ? resolve(ROOT, a.reference) : E.referenceOf({ from: a.teardown || (t && t.from) }), ours = a.video ? resolve(ROOT, a.video) : t ? null : newestVideo();
+      if (!ref || !existsSync(ref)) throw new Error('no reference video: give teardown (a bank slug) or reference');
+      if (!t && !(ours && existsSync(ours))) throw new Error('nothing of ours to compare: give track or video, or make a sample or a render first');
+      const at = a.our_times || a.times; if (at.length !== a.times.length) throw new Error('our_times: one for each of times');
+      const dir = artDir('compare'), tmp = join(dir, `.ours-${process.pid}`); mkdirSync(dir, { recursive: true });
+      try {
+        const f = t ? (await frames(t, at, tmp)).files : null, panel = t && t.h / t.w < 1.6 ? r2(t.h / (t.w * 16 / 9)) : null, scenes = [];
+        for (const [i, time] of a.times.entries()) scenes.push(await py('scene_look.py', ['compare', ref, f ? f[i] : ours, '--at', time, '--our-at', at[i], '--out', join(dir, `${a.track || 'video'}-${String(time).replace('.', '_')}.jpg`), ...(panel ? ['--panel', panel] : [])], 120000));
+        return { reference: ref, ours: t ? `track ${t.name}` : ours, scenes, open: scenes.filter(s => s.todo.length).length, next: 'Read each picture, fix what todo says, then compare again' };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    } },
   { name: 'motion_library', description: 'The animation step: what Studio can animate. templates (ready-made motion-design scenes with their params and the times you can set: hook titles, numbered cards with a meter, AI-text highlights, ads labelled, chat prompt to tagged results, leak scans with stamps, photo to map pin, paid app to free clone, recap grid with comment-word tiles, kinetic words, stamps, a logo reveal and a mascot hopping across cards), kept (scenes you saved with build_scene keep: true), fx (ready-made moves for your own scenes), sounds, and the 3D (Blender) and MotionForge engines with whether each is installed. Read this before building a track. A reference with designed graphics in a split panel or over the speaker is recreated as a motion track: motion_new_track, then build_scene per shot, preview_scene, render_motion.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     direct: () => ({ layout: { rule: 'every scene body (not its header) is measured once settled and placed in the top half\'s safe area: centred between safeTop and safeBottom (a little below the middle, like the reference reels), and with fit: fill scaled up to maxScale to fill it. Header: give the scene html a .hdr or .prog element (templates do) and it stays put above the body. Mark text data-fit="<px>" to shrink it under a width.', defaults: E.LAYOUT.DEFAULTS, perScene: 'scene.layout = { fit, center, scale, dx, dy }; per track: track.layout' }, templates: LIB.list(), kept: E.keptScenes().map(s => ({ id: s.id, name: s.name, note: s.note })), icons: E.iconIds(), fx: E.FX, props: E.PROPS, eases: E.EASES, sounds: Object.keys(SOUNDS),

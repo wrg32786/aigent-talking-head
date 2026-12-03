@@ -95,7 +95,7 @@ const ADAPT = {
     one: (id, env) => `${apiBase('commons', env)}/w/api.php?action=query&format=json&pageids=${encodeURIComponent(id)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920`,
     norm: x => { const ii = (x.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, v = k => (m[k] && m[k].value) || '';
       const short = strip(v('LicenseShortName')), id = licenseId(short || v('License'));
-      const vid = /^video\//.test(ii.mime || '') || /\.(webm|ogv)$/i.test(ii.url || '');
+      const vid = /^video\//.test(ii.mime || '') || /\.(webm|ogv)(\?|$)/i.test(ii.url || '');
       // a picture is fetched as Commons' own 1920 wide rendering: an original can be 50 MB or a TIFF
       return { extId: String(x.pageid), kind: vid ? 'video' : 'photo', title: strip(v('ObjectName')) || String(x.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
         tags: strip(v('Categories')).split('|').map(t => t.trim()).filter(Boolean).slice(0, 20), thumb: ii.thumburl || null, url: (!vid && ii.thumburl) || ii.url, pageUrl: ii.descriptionurl || null, w: ii.width || null, h: ii.height || null,

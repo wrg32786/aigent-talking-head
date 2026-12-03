@@ -20,9 +20,10 @@ const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export const slugOf = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 export const missing = name => `Couldn't find the real logo for ${name} online, using a drawn stand-in`;
 
-// kit/brand_art.py: one JSON line, whatever happens
-export function art(args, timeout = 60000) {
-  return new Promise((ok, bad) => execFile(PY, [join(KIT, 'brand_art.py'), ...args.map(String)], { timeout, maxBuffer: 1 << 22, env: { ...process.env, PYTHONUTF8: '1' } }, (err, out, stderr) => {
+// a kit picture tool (brand_art.py, scene_look.py): its last line is JSON, whatever happens
+export const art = (args, timeout = 60000) => py('brand_art.py', args, timeout);
+export function py(script, args, timeout) {
+  return new Promise((ok, bad) => execFile(PY, [join(KIT, script), ...args.map(String)], { timeout, maxBuffer: 1 << 22, env: { ...process.env, PYTHONUTF8: '1' } }, (err, out, stderr) => {
     let j = null; try { j = JSON.parse(String(out).trim().split('\n').pop()); } catch {}
     if (j && !j.error) return ok(j);
     bad(new Error(j ? j.error : /ModuleNotFoundError/.test(stderr) ? 'the picture tools are missing: pip install -r requirements.txt' : String(err && err.killed ? 'took too long' : stderr || err).trim().split('\n').pop()));
@@ -87,7 +88,17 @@ export const searchResults = (html, name) => [...String(html).matchAll(/\sm="(\{
   .filter(x => /^https?:/.test(x.murl || '') && norm(x.t + x.murl).includes(norm(name)) && /logo|icon/i.test(x.t + x.murl)).slice(0, 5).map((x, i) => ({ method: 'web image search', score: 15 - i, url: x.murl }));
 
 // ---------- fetch ----------
-const readGithub = g => { const m = String(g || '').trim().match(/^(?:https?:\/\/(?:www\.)?github\.com\/)?@?([\w-]+)(?:\/([\w.-]+?))?(?:\.git)?\/?$/i); return m ? { owner: m[1], repo: m[2] || null } : null; };
+// a well-known repo called that, or null
+export async function findRepo(name, hint, json) {
+  for (const q of hint ? [`${name} ${hint}`, name] : [name]) {
+    const r = await json(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=8`), n = norm(name);
+    const repo = ((r && r.items) || []).find(x => x.stargazers_count >= 5000 && (norm(x.name) === n || (n.length >= 6 && norm(x.name).startsWith(n))));
+    if (repo) return repo;
+  }
+  return null;
+}
+export const siteOfRepo = repo => { const h = repo && repo.homepage; return h && !/github\.com|npmjs|pypi|crates\.io|discord|docs\.rs/i.test(h) ? (/^https?:/i.test(h) ? h : 'https://' + h) : null; };
+export const readGithub = g => { const m = String(g || '').trim().match(/^(?:https?:\/\/(?:www\.)?github\.com\/)?@?([\w-]+)(?:\/([\w.-]+?))?(?:\.git)?\/?$/i); return m ? { owner: m[1], repo: m[2] || null } : null; };
 export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
   io = { ...IO, ...io };
   const slug = slugOf(name); if (!slug) throw new Error('name: the brand or project');
@@ -127,13 +138,9 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
     if (!gh && !home) {
       // only a name: a well-known repo called that (small ones are often fan projects), then (below) the .com whose title says it
       guess = true;
-      for (const q of hint ? [`${name} ${hint}`, name] : [name]) {
-        const r = await json(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=8`), n = norm(name);
-        repo = ((r && r.items) || []).find(x => x.stargazers_count >= 5000 && (norm(x.name) === n || (n.length >= 6 && norm(x.name).startsWith(n))));
-        if (repo) { gh = { owner: repo.owner.login, repo: repo.name }; break; }
-      }
+      repo = await findRepo(name, hint, json); if (repo) gh = { owner: repo.owner.login, repo: repo.name };
     }
-    if (gh && gh.repo && !home) { repo = repo || await json(`https://api.github.com/repos/${gh.owner}/${gh.repo}`); const h = repo && repo.homepage; if (h && !/github\.com|npmjs|pypi|crates\.io|discord|docs\.rs/i.test(h)) home = /^https?:/i.test(h) ? h : 'https://' + h; }
+    if (gh && gh.repo && !home) { repo = repo || await json(`https://api.github.com/repos/${gh.owner}/${gh.repo}`); home = siteOfRepo(repo); }
 
     let found = home ? await site(home) : [];
     if (!found.some(c => c.good) && gh) {

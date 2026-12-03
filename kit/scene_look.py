@@ -267,7 +267,7 @@ def differences(ref, ours):
 
 
 def compare(ref, ours, at, our_at, out, panel=None):
-    r, o = TD.frame_at(ref, at, W), TD.frame_at(ours, our_at, W)
+    r, o = TD.frame_at(ref, at, W), cv2.imread(ours) if ours.lower().endswith((".png", ".jpg")) else TD.frame_at(ours, our_at, W)
     if r is None or o is None:
         raise SystemExit(f"no picture at {at if r is None else our_at} s in {ref if r is None else ours}")
     if panel:

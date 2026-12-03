@@ -406,28 +406,88 @@ def({ id: 'mascot-hop', layout: { fit: 'none' }, name: 'Mascot hops across cards
 
 // ---------------------------------------------------------------- logo reveal
 def({ id: 'logo-reveal', layout: { fit: 'none' }, name: 'Logo reveal', what: 'A real logo (fetch_logo) scales in with a little overshoot over a soft dark backdrop, with a glow, a ring and sparkles, and its name under it. For the moment a product is named.',
-  params: { logo: 'the logo from fetch_logo (its svg or png path, or asset:<file>); without one a tile with the first letter is drawn as a stand-in', name: 'text under it (empty for none)', tone: 'the tone fetch_logo gave: a dark logo gets a light backdrop', glow: 'glow colour (default the theme accent)', size: 'logo size px (default 400)' },
-  times: { logo: 'logo lands (default 0.1)', name: 'name comes in (default logo + 0.3)' },
+  params: { logo: 'the logo from fetch_logo (its svg or png path, or asset:<file>); without one a tile with the first letter is drawn as a stand-in', name: 'text under it (empty for none)', tone: 'the tone fetch_logo gave: a dark logo gets a light backdrop', glow: 'glow colour (default the theme accent)', size: 'logo size px (default 400)', sparks: 'false for no sparkles', tagline: 'a small spaced-out line under the name, typed in', nameSize: 'name size as a share of the logo (default 0.32)', gap: 'space between logo and name, same share (default 0.11)' },
+  times: { logo: 'logo lands (default 0.1)', name: 'name comes in (default logo + 0.3)', tagline: 'tagline types (default name + 0.25)' },
   build(p, { theme: th, w: W, h: H, seconds }) {
     const at = p.at || {}, t0 = num(at.logo, 0.1), t1 = num(at.name, t0 + 0.3), light = p.tone === 'dark', g = /^#[0-9a-f]{3,8}$/i.test(p.glow || '') ? p.glow : th.accent, S = num(p.size, 400);
-    const sparks = [...Array(22)].map((_, i) => { const a = i * 2.39996, r = S * (0.55 + ((i * 37) % 23) / 40); return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.85, s: 5 + (i * 7) % 9, t: t0 + 0.12 + (i % 7) * 0.05 }; });
-    const html = `<div class="bk abs"></div><div class="lr abs"><div class="lw"><i class="hl"></i><i class="rg"></i>${sparks.map((q, i) => `<i class="sp s${i}" style="width:${q.s}px;height:${q.s}px"></i>`).join('')}<div class="lg">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : `<span class="mono1">${esc(String(p.name || '?').slice(0, 1))}</span>`}</div></div>${p.name ? `<div class="nm"><span data-fit="${Math.round(W * 0.86)}">${esc(p.name)}</span></div>` : ''}</div>`;
+    const sparks = [...Array(p.sparks === false ? 0 : 22)].map((_, i) => { const a = i * 2.39996, r = S * (0.55 + ((i * 37) % 23) / 40); return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.85, s: 5 + (i * 7) % 9, t: t0 + 0.12 + (i % 7) * 0.05 }; });
+    const ns = num(p.nameSize, 0.32), tl = String(p.tagline || '');
+    const html = `<div class="bk abs" data-fixed></div><div class="lr abs"><div class="lw"><i class="hl"></i><i class="rg"></i>${sparks.map((q, i) => `<i class="sp s${i}" style="width:${q.s}px;height:${q.s}px"></i>`).join('')}<div class="lg">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : `<span class="mono1">${esc(String(p.name || '?').slice(0, 1))}</span>`}</div></div>${p.name ? `<div class="nm"><span data-fit="${Math.round(W * 0.86)}">${esc(p.name)}</span></div>` : ''}${tl ? `<div class="tg">${esc(tl)}</div>` : ''}</div>`;
     const css = `.bk{inset:-60px;filter:blur(30px);background:${light ? `radial-gradient(60% 45% at 50% 42%,color-mix(in srgb,${g} 26%,#fff),transparent 75%),linear-gradient(160deg,#f5f8fb,#dfe6ee)` : `radial-gradient(55% 42% at 50% 42%,color-mix(in srgb,${g} 38%,transparent),transparent 75%),radial-gradient(50% 40% at 85% 90%,color-mix(in srgb,${g} 16%,transparent),transparent),linear-gradient(160deg,#0c131c,#04070b)`}}
-.lr{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(S * 0.11)}px}
+.lr{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(S * num(p.gap, 0.11))}px}
 .lw{position:relative;width:${S}px;height:${S}px}.lg{position:absolute;inset:0;display:grid;place-items:center;filter:drop-shadow(0 0 ${Math.round(S / 14)}px color-mix(in srgb,${g} ${light ? 30 : 60}%,transparent))}
-.lg img{width:${S}px;height:${S}px;object-fit:contain}.mono1{width:78%;height:78%;border-radius:24%;background:${g};color:#fff;display:grid;place-items:center;font:900 ${Math.round(S * 0.5)}px ${th.font}}
+.lg img{height:${S}px;width:auto;max-width:${S}px;object-fit:contain}.mono1{width:78%;height:78%;border-radius:24%;background:${g};color:#fff;display:grid;place-items:center;font:900 ${Math.round(S * 0.5)}px ${th.font}}
 .hl{position:absolute;inset:-35%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,${g} 45%,transparent),transparent 66%)}
 .rg{position:absolute;inset:-12%;border-radius:50%;border:3px solid ${g}}
 .sp{position:absolute;left:50%;top:50%;border-radius:50%;background:${light ? g : '#fff'};box-shadow:0 0 12px 2px ${g}}
-.nm{font:800 ${Math.round(S * 0.32)}px/1 ${th.font};letter-spacing:-2px;white-space:nowrap;color:${light ? '#0d1620' : '#fff'}}`;
+.tg{height:1.2em;margin-top:-${Math.round(S * num(p.gap, 0.11) * 0.5)}px;font:700 ${Math.round(S * ns * 0.17)}px/1.2 ${th.mono};letter-spacing:.32em;white-space:pre;color:${g}}
+.nm{font:800 ${Math.round(S * ns)}px/1 ${th.font};letter-spacing:-2px;white-space:nowrap;color:${light ? '#0d1620' : '#fff'}}`;
     const anim = [{ sel: '.lr', at: 0, dur: Math.max(0.5, seconds), from: { scale: 1 }, to: { scale: 1.05 }, ease: 'linear' },
       { sel: '.lg', at: t0, dur: 0.5, from: { scale: 0.3 }, to: { scale: 1 }, ease: 'back' }, { sel: '.lw', at: t0, dur: 0.12, from: { opacity: 0 }, to: { opacity: 1 } },
       { sel: '.hl', at: t0, dur: 0.7, from: { scale: 0.4, opacity: 0 }, to: { scale: 1, opacity: 1 } }, { sel: '.rg', at: t0 + 0.1, dur: 0.8, from: { scale: 0.5, opacity: 0.9 }, to: { scale: 1.7, opacity: 0 }, ease: 'out' },
       ...sparks.flatMap((q, i) => [{ sel: `.s${i}`, at: q.t, dur: 0.6, from: { x: q.x * 0.45, y: q.y * 0.45, scale: 0, opacity: 0 }, to: { x: q.x, y: q.y, scale: 1, opacity: 1 }, ease: 'out' }, { sel: `.s${i}`, at: q.t + 0.65, dur: 0.6, from: { opacity: 1 }, to: { opacity: 0.12 } }]),
-      ...(p.name ? [{ sel: '.nm', at: t1, fx: 'slide-up' }] : [])];
+      ...(p.name ? [{ sel: '.nm', at: t1, fx: 'slide-up' }] : []), ...(tl ? [{ sel: '.tg', at: num(at.tagline, t1 + 0.25), text: tl, dur: Math.min(0.9, 0.05 * tl.length) }] : [])];
     return { html, css, anim, sfx: [{ at: t0, sound: 'whoosh', gain: 0.4 }, { at: t0 + 0.3, sound: 'ding', gain: 0.35 }] };
+  } });
+
+// ---------------------------------------------------------------- a thin ring behind any scene
+// g: { x, y, r: shares of the 9:16 frame (r of its width), color, w: line px, glow, at: seconds it comes in, grow: how much it opens }
+function ring(g, i, { seconds, theme: th, w: W }) {
+  const c = /^#[0-9a-f]{3,8}$/i.test(g.color || '') ? g.color : th.accent, d = g.r * W * 2, at = num(g.at, 0), grow = num(g.grow, 0.12), k = `ring${i}`;
+  return { html: `<i class="${k}" data-fixed></i>`,
+    css: `.${k}{position:absolute;left:${(g.x * W - d / 2).toFixed(1)}px;top:${(g.y * W * 16 / 9 - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;border-radius:50%;border:${num(g.w, 3)}px solid ${c};${g.glow ? `box-shadow:0 0 ${Math.round(d / 12)}px ${c}66,inset 0 0 ${Math.round(d / 9)}px ${c}33` : ''}}`,
+    anim: [{ sel: '.' + k, at, dur: 0.3, from: { opacity: 0 }, to: { opacity: num(g.opacity, 0.7) } }, { sel: '.' + k, at, dur: Math.max(0.4, seconds - at), from: { scale: 1 - grow }, to: { scale: 1 }, ease: 'out' }] };
+}
+
+// a place on the frame: [x, y, w, h] as shares of the 9:16 frame (a teardown's boxes) to px in the scene
+const place = (b, d, W) => { const q = Array.isArray(b) && b.length === 4 && b.every(v => Number.isFinite(+v)) ? b : d, F = W * 16 / 9; return { x: Math.round(q[0] * W), y: Math.round(q[1] * F), w: Math.round(q[2] * W), h: Math.round(q[3] * F) }; };
+const lights = d => `<i style="background:#ff5f57;width:${d}px;height:${d}px"></i><i style="background:#febc2e;width:${d}px;height:${d}px"></i><i style="background:#28c840;width:${d}px;height:${d}px"></i>`;
+
+// ---------------------------------------------------------------- terminal
+def({ id: 'terminal', layout: { fit: 'none' }, name: 'Terminal or code window', what: 'A terminal with exact lines (never wrapped) at the place and type size you give: copy them from the reference\'s onScreen text. Lines can be drawn as grey bars, and a scan line can run down it that turns the noisy lines into bars. For command output, tests, logs and code.',
+  params: { lines: 'each line as a string, or { t, tone: ok | bad | dim | hi | #rrggbb, noise: true (turns into a bar when the scan passes), bar: 0 to 1 (a grey bar that wide, no text) }', title: 'title bar text', chrome: 'lights (default: three dots and a centred title), plain (title on the left, badge on the right) or none', badge: 'text on the right of a plain bar, e.g. 11 lines', box: '[x, y, width, height] as shares of the frame, from the teardown (default [0.08, 0.15, 0.85, 0.5])', size: 'type size in px on the 1080 wide frame (default: as large as the lines fit)', bg: 'window colour (default #141411)', glow: 'glow colour round it', logo: 'a logo that rides on the scan line (fetch_logo)' },
+  times: { lines: 'first line (default 0.05, 0.02 apart)', scan: 'the scan starts (none without it)', done: 'the scan reaches the bottom (default scan + 1)' },
+  build(p, { theme: th, w: W }) {
+    const at = p.at || {}, B = place(p.box, [0.08, 0.15, 0.85, 0.5], W), L = (p.lines || []).map(l => (typeof l === 'string' ? { t: l } : l || {})), n = Math.max(1, L.length), chrome = ['plain', 'none'].includes(p.chrome) ? p.chrome : 'lights';
+    const bar = chrome === 'none' ? 0 : Math.round(W * 0.056), padX = Math.round(W * 0.033), padY = Math.round(W * 0.024), long = Math.max(1, ...L.map(l => [...String(l.t || '')].length)), room = B.h - bar - 2 * padY;
+    // JetBrains Mono is 0.6 em wide: the size that keeps the longest line on one line and every line inside
+    const fs = num(p.size, Math.min(34, (B.w - 2 * padX) / (long * 0.6), room / (n * 1.3))), lh = Math.min(fs * 1.75, room / n), t0 = num(at.lines, 0.05), scan = at.scan == null ? null : num(at.scan, 0.5), done = num(at.done, (scan || 0) + 1);
+    const tone = { ok: '#34d399', bad: '#f0616d', dim: '#8b8b84', hi: '#ffffff' }, col = t => tone[t] || (/^#[0-9a-f]{3,8}$/i.test(t || '') ? t : '#d6d6cf');
+    const html = `<div class="tw">${chrome === 'none' ? '' : `<div class="tb ${chrome}">${chrome === 'lights' ? `<span class="tl">${lights(Math.round(W * 0.0155))}</span>` : ''}<b>${esc(p.title || '')}</b>${p.badge ? `<em>${esc(p.badge)}</em>` : ''}</div>`}<div class="ls">${L.map((l, i) => `<p class="q${i}" style="color:${col(l.tone)}${l.tone && l.tone !== 'dim' ? ';font-weight:700' : ''}">${l.bar ? `<u style="width:${Math.round(100 * Math.min(1, +l.bar))}%"></u>` : `<span>${esc(l.t || '') || '&nbsp;'}</span>${l.noise ? `<u class="nz" style="width:${Math.round(38 + (i * 37) % 55)}%"></u>` : ''}`}</p>`).join('')}</div></div>${scan == null ? '' : `<div class="sn">${p.logo ? `<span><img src="${esc(p.logo)}" alt=""></span>` : ''}</div>`}`;
+    const g = /^#[0-9a-f]{3,8}$/i.test(p.glow || '') ? p.glow : null;
+    const css = `.tw{position:absolute;left:${B.x}px;top:${B.y}px;width:${B.w}px;height:${B.h}px;border-radius:${Math.round(W * 0.026)}px;overflow:hidden;background:${/^#[0-9a-f]{3,8}$/i.test(p.bg || '') ? p.bg : '#141411'};border:2px solid rgba(255,255,255,.08);box-shadow:0 26px 60px rgba(20,30,40,.32)${g ? `,0 0 60px ${g}66` : ''}}
+.tb{height:${bar}px;display:flex;align-items:center;justify-content:center;position:relative;font:500 ${Math.round(W * 0.0175)}px ${th.font};color:#8f8f88;border-bottom:2px solid rgba(255,255,255,.07)}.tb b{font-weight:500}.tl{position:absolute;left:${padX}px;display:flex;gap:${Math.round(W * 0.01)}px}.tl i{display:block;border-radius:50%}
+.tb.plain{justify-content:flex-start;padding:0 ${padX}px;font:700 ${Math.round(W * 0.021)}px ${th.mono};color:#fff;letter-spacing:1px}.tb em{margin-left:auto;font-style:normal;color:#34d399}
+.ls{position:absolute;left:${padX}px;right:${padX}px;top:${bar + padY}px}.ls p{margin:0;height:${lh.toFixed(2)}px;line-height:${lh.toFixed(2)}px;font:500 ${fs.toFixed(2)}px/${lh.toFixed(2)}px ${th.mono};font-variant-ligatures:none;white-space:pre;position:relative}
+.ls u{position:absolute;left:0;top:50%;height:${Math.round(fs * 0.5)}px;margin-top:-${Math.round(fs * 0.25)}px;border-radius:99px;background:rgba(255,255,255,.1)}.ls u.nz{opacity:0}.ls p.gone span{opacity:0}.ls p.gone u.nz{opacity:1}
+.sn{position:absolute;left:${B.x}px;top:${B.y + bar}px;width:${B.w}px;height:4px;background:#2ee6a6;box-shadow:0 0 24px #2ee6a6}.sn span{position:absolute;right:-${Math.round(W * 0.006)}px;top:-${Math.round(W * 0.045)}px;width:${Math.round(W * 0.092)}px;height:${Math.round(W * 0.092)}px;border-radius:24%;background:#0a1a17;border:3px solid #2ee6a6;display:grid;place-items:center}.sn img{width:74%;height:74%;object-fit:contain}`;
+    const anim = [{ sel: '.tw', at: 0, dur: 0.25, from: { opacity: 0, scale: 0.97 }, to: { opacity: 1, scale: 1 }, ease: 'out' }, ...L.map((_, i) => ({ sel: `.q${i}`, at: t0 + i * 0.02, dur: 0.06, from: { opacity: 0 }, to: { opacity: 1 } }))];
+    if (scan != null) {
+      const H = B.h - bar - 6, pass = i => scan + (done - scan) * Math.min(1, (padY + (i + 0.5) * lh) / H);
+      anim.push({ sel: '.sn', at: scan, dur: 0.1, from: { opacity: 0 }, to: { opacity: 1 } }, { sel: '.sn', at: scan, dur: done - scan, from: { y: 0 }, to: { y: H }, ease: 'linear' }, { sel: '.sn', at: done + 0.1, fx: 'out' }, ...L.flatMap((l, i) => (l.noise ? [{ sel: `.q${i}`, at: pass(i), add: 'gone' }] : [])));
+    }
+    return { html, css, anim, sfx: scan == null ? [] : [{ at: scan, sound: 'whoosh', gain: 0.3 }] };
+  } });
+
+// ---------------------------------------------------------------- real screenshots
+def({ id: 'screens', layout: { fit: 'none' }, name: 'Real screenshots: a grid of cards, or one browser window', what: 'The real pictures of a site, app or repo (fetch_screenshots, capture_page, fetch_image) as cards that pop in one by one, in a grid or, with one picture, in a browser window; they can then fly into a logo. For design galleries, "look at this site", repo pages and app demos.',
+  params: { images: 'the pictures (paths the tools gave, or asset:<file>), 1 to 12; without one a blank card is drawn', cols: 'cards in a row (default by how many)', box: '[x, y, width, height] of the grid as shares of the frame, from the teardown (default [0.07, 0.16, 0.86, 0.3])', chrome: 'browser: each card gets a bar with three dots (the default for one picture) or none', url: 'address in the browser bar', logo: 'a logo under the grid the cards fly into (fetch_logo)' },
+  times: { images: 'first card (default 0.05, 0.06 apart)', into: 'cards start flying into the logo (none without it)' },
+  build(p, { theme: th, w: W }) {
+    const at = p.at || {}, im = (p.images && p.images.length ? p.images : [null]).slice(0, 12), n = im.length, cols = Math.max(1, Math.min(n, num(p.cols, n === 1 ? 1 : n <= 4 ? 2 : 3))), rows = Math.ceil(n / cols), B = place(p.box, [0.07, 0.16, 0.86, 0.3], W);
+    const gap = n === 1 ? 0 : Math.round(W * 0.02), cw = (B.w - gap * (cols - 1)) / cols, ch = (B.h - gap * (rows - 1)) / rows, bar = (p.chrome || (n === 1 ? 'browser' : 'none')) === 'browser' ? Math.round(Math.max(14, cw * 0.05)) : 0, t0 = arr(at.images, n, 0.06, 0.05);
+    const pos = im.map((_, i) => ({ x: B.x + (i % cols) * (cw + gap), y: B.y + Math.floor(i / cols) * (ch + gap) })), S = Math.round(W * 0.155), lx = B.x + B.w / 2, ly = B.y + B.h + S * 0.75;
+    const html = im.map((src, i) => `<div class="sc c${i}" style="left:${pos[i].x.toFixed(1)}px;top:${pos[i].y.toFixed(1)}px">${bar ? `<div class="sb">${lights(Math.round(bar * 0.36))}${p.url && n === 1 ? `<span>${esc(p.url)}</span>` : ''}</div>` : ''}${src ? `<img src="${esc(src)}" alt="">` : '<div class="ph"></div>'}</div>`).join('') + (p.logo ? `<div class="lt"><img src="${esc(p.logo)}" alt=""></div>` : '');
+    const css = `.sc{position:absolute;width:${cw.toFixed(1)}px;height:${ch.toFixed(1)}px;border-radius:${Math.round(cw * 0.035 + 6)}px;overflow:hidden;background:#fff;box-shadow:0 14px 34px rgba(25,35,70,.22)}.sc img{display:block;width:100%;height:calc(100% - ${bar}px);object-fit:cover;object-position:50% 0}
+.sb{height:${bar}px;display:flex;align-items:center;gap:${Math.round(bar * 0.2)}px;padding:0 ${Math.round(bar * 0.5)}px;background:#eceef2}.sb i{border-radius:50%}.sb span{margin-left:${Math.round(bar * 0.5)}px;flex:1;background:#fff;border-radius:99px;padding:0 ${Math.round(bar * 0.4)}px;font:500 ${Math.round(bar * 0.42)}px/${Math.round(bar * 0.66)}px ${th.font};color:#667}
+.ph{height:calc(100% - ${bar}px);background:linear-gradient(#e6e9f0,#e6e9f0) 8% 22%/38% 9% no-repeat,linear-gradient(#e6e9f0,#e6e9f0) 8% 40%/28% 7% no-repeat,linear-gradient(135deg,#dfe4f2,#c9d1e8) 92% 50%/38% 66% no-repeat,#fff}
+.lt{position:absolute;left:${(lx - S / 2).toFixed(1)}px;top:${(ly - S / 2).toFixed(1)}px;width:${S}px;height:${S}px;border-radius:24%;background:#fff;box-shadow:0 14px 34px rgba(25,35,70,.22);display:grid;place-items:center}.lt img{width:66%;height:66%;object-fit:contain}`;
+    const anim = im.map((_, i) => ({ sel: `.c${i}`, at: t0[i], fx: 'pop', dur: 0.24, sfx: i ? false : undefined }));
+    if (p.logo) anim.push({ sel: '.lt', at: t0[0] + 0.1, fx: 'pop', sfx: false });
+    if (p.logo && at.into != null) im.forEach((_, i) => anim.push({ sel: `.c${i}`, at: num(at.into, 1) + i * 0.07, dur: 0.34, from: { x: 0, y: 0, scale: 1, opacity: 1 }, to: { x: lx - pos[i].x - cw / 2, y: ly - pos[i].y - ch / 2, scale: 0.15, opacity: 0 }, ease: 'in' }));
+    return { html, css, anim, sfx: [] };
   } });
 
 const get = id => T[id] || null;
 const list = () => Object.values(T).map(t => ({ id: t.id, name: t.name, what: t.what, params: t.params, times: t.times, layout: t.layout || null }));
-module.exports = { mascot, MOVES, THEME, backdrop, baseCss, header, chatBar, get, list, esc };
+module.exports = { mascot, ring, MOVES, THEME, backdrop, baseCss, header, chatBar, get, list, esc };

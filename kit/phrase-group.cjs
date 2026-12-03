@@ -59,8 +59,9 @@ function follow(words, reads) {
     let best = null;
     // a caption the reader missed, or words said between two of them: look a few captions ahead
     for (let k = r; k < Math.min(R.length, r + 5) && !best; k++) for (let n = 1, t = ''; n <= 6 && i + n <= words.length; n++) {
-      t += sq(words[i + n - 1]); const off = R[k] ? lev(t, R[k]) / Math.max(t.length, R[k].length) : 1;
-      if (off <= 0.25 && (!best || off < best.off)) best = { n, off, k };
+      t += sq(words[i + n - 1]); const miss = x => (R[k] && x ? lev(x, R[k]) / Math.max(x.length, R[k].length) : 1), off = miss(t);
+      // closer without its first word: that word is not part of this caption
+      if (off <= 0.25 && miss(t.slice(sq(words[i]).length)) >= off && (!best || off < best.off)) best = { n, off, k };
     }
     if (best) { out.push({ i, n: best.n }); i += best.n; r = best.k + 1; } else out.push({ i: i++, n: 0 });
   }

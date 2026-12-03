@@ -15,7 +15,7 @@
     "openverse": { "name": "Openverse", "key": null, "media": ["photo"], "api": "https://api.openverse.org", "pageHost": "openverse.org",
       "fileHosts": ["api.openverse.org", "upload.wikimedia.org", "live.staticflickr.com", "farm1.staticflickr.com", "farm2.staticflickr.com", "farm3.staticflickr.com", "farm4.staticflickr.com", "farm5.staticflickr.com", "farm6.staticflickr.com", "farm7.staticflickr.com", "farm8.staticflickr.com", "farm9.staticflickr.com", "images.rawpixel.com", "collections.nlm.nih.gov", "www.nps.gov"],
       "licenseFilter": "cc0,pdm,by" },
-    "commons": { "name": "Wikimedia Commons", "key": null, "media": ["photo", "video"], "api": "https://commons.wikimedia.org", "pageHost": "commons.wikimedia.org", "fileHosts": ["upload.wikimedia.org"] },
+    "commons": { "name": "Wikimedia Commons", "key": null, "media": ["photo", "video"], "api": "https://commons.wikimedia.org", "pageHost": "commons.wikimedia.org", "fileHosts": ["upload.wikimedia.org", "thumb.wikimedia.org"] },
     "nasa": { "name": "NASA Image and Video Library", "key": null, "media": ["photo", "video"], "api": "https://images-api.nasa.gov", "pageHost": "images.nasa.gov", "fileHosts": ["images-assets.nasa.gov", "images-api.nasa.gov"],
       "topics": ["space", "earth", "rocket", "science", "flight", "planet", "moon", "satellite", "climate", "star", "galaxy", "launch", "orbit", "mars", "sun", "aircraft", "ocean", "storm", "hurricane"],
       "skipWords": ["astronaut", "astronauts", "crew", "portrait", "people", "person", "man", "woman", "insignia", "logo", "patch", "emblem", "seal", "administrator", "ceremony", "press", "conference", "interview"] },

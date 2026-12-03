@@ -54,20 +54,29 @@ function recipeSources(file) {
     .map(g => ({ n: g.n, start: g.start, source: g.source || g['source~'], confirmed: !!g.source, subject: g.subject || g['subject~'] }));
 }
 
+// a public page in a fresh browser: no cookies, no sign in, and every host it asks for is checked like its own address
+// (names and DNS answers). { browser, ctx, page, final }; close the browser when done
+export async function openPublic(u, { w = 780, h = Math.round(w * 0.66), scale = 2, dark = true } = {}) {
+  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block' }), hosts = new Map();
+    const ok = q => { let o; try { o = new URL(q); } catch { return false; } if (!hosts.has(o.host)) hosts.set(o.host, publicUrl(o.origin).then(why => !why)); return hosts.get(o.host); };
+    await ctx.route('**/*', async r => { const q = r.request().url(); try { await (/^(data|blob):/.test(q) || await ok(q) ? r.continue() : r.abort()); } catch {} }); // the page may close while a host is looked up
+    const page = await ctx.newPage();
+    try { await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
+    const final = page.url(), why = await publicUrl(final); if (why) throw new Error(`${u} went to ${final}: ${why}`);
+    return { browser, ctx, page, final };
+  } catch (e) { await browser.close(); throw e; }
+}
+
 export async function capture(url, o = {}) {
   const why = await publicUrl(url);
   if (why) throw new Error(`${url}: ${why}; only public pages are captured`);
   const u = S.normUrl(url), dir = S.dirOf(u), secs = o.scroll ?? 8, W = o.width || 780, Hh = Math.round(W * 0.66);
   if (!o.force && existsSync(join(dir, 'shot.png')) && (o.imageOnly || existsSync(join(dir, 'scroll.mp4')))) return { dir, cached: true };
   mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+  const { browser, ctx, page, final } = await openPublic(u, { w: W, h: Hh });
   try {
-    const ctx = await browser.newContext({ viewport: { width: W, height: Hh }, deviceScaleFactor: 2, colorScheme: 'dark', acceptDownloads: false, serviceWorkers: 'block' });
-    await ctx.route('**/*', r => { let h = ''; try { h = new URL(r.request().url()).hostname; } catch {} return /^(data|blob):/.test(r.request().url()) || !badHost(h) ? r.continue() : r.abort(); });
-    const page = await ctx.newPage();
-    try { await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
-    const final = page.url(), why2 = await publicUrl(final);
-    if (why2) throw new Error(`${url} went to ${final}: ${why2}`);
     await page.waitForTimeout(800);
     // start at the content: a repo's README, else the top of the page
     const y0 = await page.evaluate(() => { const el = ['article.markdown-body', '#readme', 'main article'].map(q => document.querySelector(q)).find(Boolean); const y = el && /github|gitlab|huggingface/.test(location.hostname) ? el.getBoundingClientRect().top + scrollY - 12 : 0; scrollTo(0, y); return y; });

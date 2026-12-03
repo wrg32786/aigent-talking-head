@@ -16,7 +16,7 @@ It takes time on a normal computer: the panel renders at about 5 frames a second
 
 ## What it can draw
 
-`motion_library` lists it all. The 14 templates: hook title with icon row and stamp, numbered item card with a meter, big numeral, AI text with marked words, ads labelled, prompt to tagged results, leak scan, photo to map pin, paid app to free clone, recap grid, kinetic words, stamp, logo reveal and a mascot hopping across cards. Plus:
+`motion_library` lists it all. The 16 templates: hook title with icon row and stamp, numbered item card with a meter, big numeral, AI text with marked words, ads labelled, prompt to tagged results, leak scan, photo to map pin, paid app to free clone, recap grid, kinetic words, stamp, logo reveal, a mascot hopping across cards, a terminal with exact lines, and real screenshots as a grid or a browser window. Plus:
 
 - **Real logos.** The agent finds each product's own logo online (its site, then GitHub, then an image search) and uses that, not a drawing.
 - **Matched mascots.** A character in the reel you like is rebuilt on its own pixel grid, in its own colours, and can hop, bounce or stand there blinking in any scene.
@@ -25,7 +25,11 @@ It takes time on a normal computer: the panel renders at about 5 frames a second
 - **Springy kinetic type and particles** with [MotionForge](https://github.com/codedbytahir/motionforge) (optional, not shipped). Install it once with `npm run motion:mf-setup`. It goes into `kit/motion/mf-runtime/` (about 230 MB, ignored by git). Until then, `motion_library` says how to get it and the HTML scenes still work.
 - **Sounds** on scenes (pops, hits, ticks, typing, whooshes) from the kit's sound library, and a music bed.
 
-Pictures that belong to someone else (their screenshots, their photos) are never copied into a scene. The agent draws a stand-in or uses yours, and says so. Logos and mascots are the exception. If no real logo turns up, the agent says so and draws a stand-in. A logo or character stays its owner's trademark: use it to name what you talk about, not as your own.
+- **Real screenshots.** A site, app or repo the reel shows is shown as it is: its demo pages, README pictures, home page and repo page.
+- **Thin rings and exact places.** `rings` draws the circles behind things; `layout.box` puts a scene's content exactly where the reference has it.
+- **Checked against the reference.** `compare_scene` shows both side by side and lists what differs: place, size, type size and text.
+
+Frames cut out of someone's video and photos of private people are never copied into a scene. The agent draws a stand-in or uses yours, and says so. If no real logo turns up, the agent says so and draws a stand-in. A logo or character stays its owner's trademark: use it to name what you talk about, not as your own.
 
 ## Your own changes to a scene
 
@@ -33,7 +37,7 @@ On the Storyboard, the Motion box lists the scenes of the track the video uses, 
 
 ## For agents
 
-The tools: `motion_library`, `motion_new_track` (with `from_teardown`: the teardown bank slug), `motion_get_track`, `build_scene`, `remove_scene`, `preview_scene`, `render_motion` (with `compare: true` for a side by side with the reference), `motion_status`, `build_3d`, `build_mf_scene`, `use_motion_in_video`, `fetch_logo` and `match_mascot` (files in the video's `assets/logos/` and `assets/mascots/`). The steps are in `skills/aigent-studio/CHAT-FIRST.md` (4c). The track format is at the top of `kit/motion/engine.cjs`.
+The tools: `motion_library`, `motion_new_track` (with `from_teardown`: the teardown bank slug), `motion_get_track`, `build_scene`, `remove_scene`, `preview_scene`, `render_motion` (with `compare: true` for a side by side with the reference), `motion_status`, `build_3d`, `build_mf_scene`, `use_motion_in_video`, `compare_scene`, `fetch_logo` and `match_mascot` (files in the video's `assets/logos/` and `assets/mascots/`). Real media from the internet: `web_search`, `fetch_image`, `capture_page`, `fetch_screenshots` and `fetch_clip` (`kit/web-media.mjs`). The steps are in `skills/aigent-studio/CHAT-FIRST.md` (4c). The track format is at the top of `kit/motion/engine.cjs`.
 
 From the command line: `npm run motion -- --track <name> [--words take-words.json] [--out file.mp4]`, `--stills 1.2,3.4` for a contact sheet, `--compare <reference.mp4>` for a side by side. Tracks are kept beside the Studio session (`MOTION_DIR` moves them).
 

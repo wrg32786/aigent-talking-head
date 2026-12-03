@@ -146,7 +146,8 @@
       for (var n = el; n && n !== P.lay; n = n.parentElement) { var c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden') return false; o *= parseFloat(c.opacity); }
       return o > 0.3;
     }
-    [].forEach.call(P.lay.querySelectorAll('*'), function (el) {
+    var only = P.L && P.L.main ? P.lay.querySelector(P.L.main) : null;
+    [].forEach.call(only ? [only] : P.lay.querySelectorAll('*'), function (el) {
       if (el.closest('svg') && el.tagName !== 'svg') return;
       var cs = getComputedStyle(el); if (!visible(el)) return; cur = el;
       if (el.tagName === 'svg' || painted(el, cs)) add(el.getBoundingClientRect());
@@ -174,7 +175,7 @@
         window.seek(P.start + f * (P.end - P.start)); var b = measure(P);
         if (b) { if (!u) u = b; else { ['x0', 'y0'].forEach(function (k) { if (b[k] < u[k]) { u[k] = b[k]; u.e[k] = b.e[k]; } }); ['x1', 'y1'].forEach(function (k) { if (b[k] > u[k]) { u[k] = b[k]; u.e[k] = b.e[k]; } }); } }
       });
-      P.box = u; P.fit = u && L.fit && L.fit !== 'none' ? MotionLayout.solve(u, L, W, H, !!L.header) : null;
+      P.box = u; P.fit = u && (L.box || (L.fit && L.fit !== 'none')) ? MotionLayout.solve(u, L, W, H, !!L.header) : null;
     }
     window.__FIT = Object.keys(plan).map(function (id) { return { id: id, box: plan[id].box, fit: plan[id].fit }; });
   }

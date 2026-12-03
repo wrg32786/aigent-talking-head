@@ -6,6 +6,7 @@
 //   scenes      [{ id, start, end, template, params } or { id, start, end, html, css, anim }, ...]; one scene shows at a
 //               time; a scene with full: true is a gap (no panel: the reel goes full frame on the speaker there)
 //   mascots     on a scene: [{ src, path, w, move, at, face }], a matched character in it (library.cjs, mascot)
+//   rings       on a scene: [{ x, y, r, color, w, at, grow, glow }], thin circles behind it (library.cjs, ring)
 //   music       { bed: "<kit/music id>", gain: 0.0 to 1, from: seconds } or null
 //   sfx         [{ at, sound: "pop" | "hit" | "tick" | "type" | "whoosh" | "<category>/<file>", gain }] (scenes add their own)
 // Times anywhere (scene start/end, anim at, sfx at) are seconds, or a word cue resolved against words:
@@ -111,6 +112,7 @@ function checkScene(sc) {
   else if (!String(s.html || '').trim()) errs.push('a template, or html (+ css + anim)');
   errs.push(...checkMarkup(s.html, s.css), ...checkAnim(s.anim), ...LAYOUT.check(s.layout));
   if (s.mascots) for (const m of [].concat(s.mascots)) if (!m || typeof m.src !== 'string' || (m.move && !LIB.MOVES.includes(m.move)) || (m.path && !(Array.isArray(m.path) && m.path.length && m.path.every(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite))))) errs.push(`mascots: [{ src, path: [[x, y], ...], w, move: ${LIB.MOVES.join(' | ')}, at }]`);
+  for (const g of [].concat(s.rings || [])) if (!g || !['x', 'y', 'r'].every(k => Number.isFinite(g[k]))) errs.push('rings: [{ x, y, r, color, w, at, grow, glow }], x, y and r as shares of the frame');
   if (s.layers) for (const l of [].concat(s.layers)) if (!l || l.kind !== 'frames' || !okId(l.name)) errs.push('layers: [{ kind: "frames", name, x, y, w, h }] (a rendered frame sequence in the track\'s frames/<name>/)');
   return errs;
 }
@@ -163,6 +165,7 @@ function resolveWith(t, words, missed) {
       const mc = LIB.mascot({ ...m, at: m.at == null ? 0 : Array.isArray(m.at) ? m.at.map(rel) : rel(m.at) }, i + 1, { seconds: r3(b - a) });
       html += mc.html; css += '\n' + mc.css; anim = [...anim, ...mc.anim]; sounds.push(...mc.sfx);
     });
+    [].concat(s.rings || []).forEach((g, i) => { const q = LIB.ring({ ...g, at: g.at == null ? 0 : rel(g.at) }, i, { seconds: r3(b - a), theme, w: W }); html += q.html; css += '\n' + q.css; anim = [...anim, ...q.anim]; });
     for (const m of String(html).matchAll(/\{\{\s*icon:([a-z0-9-]+)\s*\}\}/g)) if (!icon(m[1])) out.warnings.push(`scene ${s.id}: no icon ${m[1]} (motion_library lists the icon ids)`);
     anim = anim.map(x => ({ ...x, at: rel(x.at) }));
     const steps = expand(anim);
@@ -273,7 +276,7 @@ function create({ name, duration, words = [], from = null, w = 1080, h = 960, fp
   const t = { name, w, h, fps, duration: r3(duration), from, theme, words, scenes: [], music, sfx: [] };
   return save(t);
 }
-// a fetched logo or a matched mascot given as a file goes into the track's own assets, so a scene can name it by path
+// a fetched logo, a real screenshot or a matched mascot given as a file goes into the track's own assets, so a scene can name it by path
 function takePictures(name, sc) {
   const real = p => { try { return fs.realpathSync(p); } catch { return null; } };
   const put = v => {
@@ -285,7 +288,7 @@ function takePictures(name, sc) {
     fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(f, path.join(dir, to)); return 'asset:' + to;
   };
   const p = sc.params;
-  if (p) { if (p.logo) p.logo = put(p.logo); if (p.mascot) p.mascot = put(p.mascot); if (sc.template === 'mascot-hop') for (const c of p.cards || []) if (c && c.logo) c.logo = put(c.logo); }
+  if (p) { for (const k of ['logo', 'mascot', 'photo', 'map']) if (p[k]) p[k] = put(p[k]); if (Array.isArray(p.images)) p.images = p.images.map(put); if (sc.template === 'mascot-hop') for (const c of p.cards || []) if (c && c.logo) c.logo = put(c.logo); }
   for (const m of [].concat(sc.mascots || [])) m.src = put(m.src);
   return sc;
 }
@@ -310,7 +313,9 @@ function fromBank(slug, name, opts = {}) {
 const referenceOf = t => { if (!t || !t.from) return null; const m = readJson(path.join(path.resolve(process.env.STUDIO_DIR || path.join(ROOT, 'jobs', '.studio')), 'teardowns', t.from, 'meta.json'), null); return m && m.video && fs.existsSync(m.video) ? m.video : null; };
 
 // the panel's spans on the reel, for cut.json "top" inserts (kit/split.cjs): one insert per stretch between full-frame gaps
+// A full-frame track (9:16) covers the speaker, only while one of its scenes is up.
 function inserts(res, file, { overlap = 0, fit = 'cover' } = {}) {
+  if (res.h / res.w > 1.6) return res.scenes.filter(s => !s.full).map(s => ({ file, at: r3(s.start), dur: r3(s.end - s.start), in: r3(s.start), place: 'full', motion: res.name }));
   const gaps = res.scenes.filter(s => s.full).map(s => [s.start, s.end]).sort((a, b) => a[0] - b[0]);
   const spans = []; let at = 0;
   for (const [a, b] of gaps) { if (a - at > 0.05) spans.push([at, a]); at = Math.max(at, b); }
