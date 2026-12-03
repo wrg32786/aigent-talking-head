@@ -132,12 +132,22 @@ try {
     await asCurrentDraft(JOB);
     await open(pg, '#step=render'); await pg.waitForSelector('#s-render:not([hidden])');
     await pg.click('#compare-fold > summary'); await pg.waitForSelector('#comment-start');
-    // the seek slider's max is 0 until the reel has a duration, so filling 4 too early leaves the playhead at 0 and Mark the end does nothing
-    await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'), r = document.querySelector('#cmp-seek'); return v && v.duration > 4 && r && +r.max > 4; }));
-    await pg.click('#comment-start');
-    await pg.$eval('#cmp-seek', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 4); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-    await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'); return v && Math.abs(v.currentTime - 4) < 0.2; }));
-    await pg.click('#comment-end');
+    // the seek slider's max is 0 until the reel's metadata loads, so seeking too early leaves the playhead at 0 and Mark the end does nothing
+    await until(() => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'), r = document.querySelector('#cmp-seek'); return v && v.readyState >= 1 && v.duration > 4 && Number.isFinite(v.duration) && r && +r.max > 4; }));
+    await pg.click('#comment-start'); await pg.waitForSelector('#comment-end');
+    // Mark the end reads the video's currentTime; set that and the slider, and do it again if a rerender snaps the playhead back to 0
+    const seekTo = t => pg.evaluate(t => {
+      const v = document.querySelector('#compare .cmp-pane.build video'), r = document.querySelector('#cmp-seek');
+      if (v) v.currentTime = t;
+      if (r) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(r, t); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }
+    }, t);
+    const at4 = () => pg.evaluate(() => { const v = document.querySelector('#compare .cmp-pane.build video'); return v && Math.abs(v.currentTime - 4) < 0.2; });
+    await seekTo(4); await until(at4);
+    await until(async () => {
+      if (/From 0:00\.0 to 0:04\.0/.test(await pg.textContent('#cm-hint'))) return true;
+      if (!(await at4())) await seekTo(4); else if (await pg.$('#comment-end')) await pg.click('#comment-end');
+      return false;
+    });
     assert.ok(/From 0:00\.0 to 0:04\.0/.test(await pg.textContent('#cm-hint')), await pg.textContent('#cm-hint'));
     await pg.fill('#comment-text', 'This stretch drags');
     await shot(pg, '#compare', 'redesign-note-range-dark.png');

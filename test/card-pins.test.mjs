@@ -1,0 +1,159 @@
+// Hand tweaks and locks (kit/card-pins.cjs): what the person set on the storyboard is saved apart from the agent's card
+// edits, put back on every draft, and the agent's tools refuse on what they locked. No server, no render.
+// Run: node --test test/card-pins.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { withOverrides } from '../kit/motion/render.mjs';
+
+const require = createRequire(import.meta.url);
+const P = require('../kit/card-pins.cjs'), CE = require('../kit/card-edits.cjs'), R = require('../kit/rules.cjs');
+const ROOT = mkdtempSync(join(tmpdir(), 'card-pins-test-'));
+test.after(() => rmSync(ROOT, { recursive: true, force: true }));
+
+const flips = () => [
+  { start: 0.1, end: 1.4, text: 'Every effect in this', mode: 0, hero: [1] },
+  { start: 1.5, end: 2.4, text: 'Land is the Hebdo', mode: 7, entrance: 'slam', hero: [3] },
+  { start: 2.5, end: 4.1, text: 'and then the rest', mode: 0 },
+];
+function job(name) {
+  const jd = join(ROOT, 'jobs', name), build = join(jd, 'build'); mkdirSync(build, { recursive: true });
+  const cut = { segs: [{ file: 'a.mp4', in: 0, out: 7 }], titles: 'ovlt/%04d.png', inserts: [{ file: '/tmp/a.mp4', at: 2.5, dur: 1, place: 'top' }, { file: 'm.mp4', at: 0, dur: 5, motion: true }] };
+  writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: flips() }) + ';\n');
+  writeFileSync(join(build, 'cut.json'), JSON.stringify(cut));
+  return { jd, build, caps: () => R.readCaptions(join(build, 'captions.js')), cut: () => JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')) };
+}
+
+test('a title, caption and b-roll tweak survive a fresh draft and a card-edit replace', () => {
+  const j = job('a'), clip = join(ROOT, 'new.mp4'); writeFileSync(clip, 'x');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Every effect' });
+  P.setOverride(j.jd, 'caption', { start: 0.1, end: 1.4, text: 'Every single effect' });
+  P.setOverride(j.jd, 'broll', { at: 2.5, clip: 'c1', file: clip, name: 'My clip' });
+  const log = P.applyToBuild(j.build);
+  assert.ok(log.some(l => /title "Every effect"/.test(l)) && log.some(l => /caption at 0.1s/.test(l)) && log.some(l => /B-roll at 2.5s is "My clip"/.test(l)), log.join('|'));
+  const t = j.caps().flips.find(f => f.mode === 7), c = j.caps().flips.find(f => f.mode === 0 && f.start === 0.1);
+  assert.equal(t.text, 'Every effect'); assert.equal(t.entrance, 'slam'); assert.equal(t.pinned, true);
+  assert.equal(c.text, 'Every single effect');
+  assert.equal(j.cut().inserts[0].file, clip);
+  assert.equal(j.cut().inserts[1].file, 'm.mp4', 'a motion insert is never swapped');
+  // applying again changes nothing
+  const before = readFileSync(join(j.build, 'captions.js'), 'utf8');
+  assert.deepEqual(P.applyToBuild(j.build), []); assert.equal(readFileSync(join(j.build, 'captions.js'), 'utf8'), before);
+  // a new draft: the picker starts over, the agent's card edit tries to replace that title, the person's version still wins
+  writeFileSync(join(j.build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: flips() }) + ';\n');
+  CE.write(j.jd, { titles: { add: [{ start: 1.5, end: 2.4, text: 'Agent title' }], remove: [] } });
+  CE.applyToBuild(j.build); P.applyToBuild(j.build);
+  assert.equal(j.caps().flips.filter(f => f.mode === 7).map(f => f.text).join(), 'Every effect');
+});
+
+test('take a tweak back and the next draft goes back to the picker', () => {
+  const j = job('b');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' });
+  P.clearOverride(j.jd, 'title', { start: 1.5, end: 2.4 });
+  assert.deepEqual(P.applyToBuild(j.build), []);
+  assert.equal(j.caps().flips.find(f => f.mode === 7).text, 'Land is the Hebdo');
+});
+
+test('bad input is refused in plain words and a hand-edited file never stops a draft', () => {
+  const j = job('c');
+  assert.throws(() => P.setOverride(j.jd, 'title', { start: 2, end: 1, text: 'x' }), /must be after start/);
+  assert.throws(() => P.setOverride(j.jd, 'title', { start: 1, end: 2, text: '' }), /words/);
+  assert.throws(() => P.setOverride(j.jd, 'caption', { start: 1, end: 2, text: 'x'.repeat(81) }), /up to 80/);
+  assert.throws(() => P.setOverride(j.jd, 'motion', { track: 'Bad Name', scene: 's', params: { a: 1 } }), /track, scene and params/);
+  assert.throws(() => P.setOverride(j.jd, 'motion', { track: 't', scene: 's', params: { a: { x: 1 } } }), /simple values/);
+  assert.throws(() => P.setLock(j.jd, 'card', { start: 1, end: 1 }, true), /must be after start/);
+  writeFileSync(P.fileOf(j.jd), '{ not json'); assert.deepEqual(P.applyToBuild(j.build), []);
+  writeFileSync(P.fileOf(j.jd), JSON.stringify({ overrides: { titles: [{ start: 'a' }], broll: [{ at: 1 }] }, locks: { cards: [null], motion: ['Bad Name'] } }));
+  assert.deepEqual(P.read(j.jd).locks, { cards: [], motion: [] }); assert.deepEqual(P.applyToBuild(j.build), []);
+});
+
+test('a re-cut skips the time-tied tweaks with a line, and keeps the locks', () => {
+  const j = job('d');
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' }); P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
+  assert.equal(P.stale(j.jd), false);
+  writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
+  assert.equal(P.stale(j.jd), true);
+  assert.match(P.applyToBuild(j.build).join(), /hand changes skipped/);
+  assert.equal(j.caps().flips.find(f => f.mode === 7).text, 'Land is the Hebdo');
+  assert.equal(P.view(j.jd, [{ n: 1, start: 0, end: 2.5 }]).cards[0].locked, true);
+});
+
+test('locks: the agent is refused with the reason, until the person unlocks', () => {
+  const j = job('e');
+  P.setLock(j.jd, 'card', { start: 1.5, end: 2.5 }, true);
+  assert.throws(() => P.guardRange(j.jd, 1.6, 2, 'B-roll'), /Locked by the user.*0:01\.5 to 0:02\.5.*B-roll.*only they can/s);
+  assert.doesNotThrow(() => P.guardRange(j.jd, 2.5, 3, 'B-roll'), 'touching edges is not overlap');
+  const e = CE.validate({ titles: { add: [{ start: 1.6, end: 2, text: 'No' }] } }).edits;
+  assert.throws(() => P.guardCardEdits(j.jd, e, null, false), /Locked by the user/);
+  assert.doesNotThrow(() => P.guardCardEdits(j.jd, CE.validate({ captionsOff: [{ start: 3, end: 3.5 }] }).edits, null, false));
+  // replace: true must not drop what is saved inside the locked card
+  CE.write(j.jd, { titles: { add: [{ start: 1.6, end: 2, text: 'Old' }], remove: [] } });
+  assert.throws(() => P.guardCardEdits(j.jd, CE.validate({ captionsOff: [{ start: 3, end: 3.5 }] }).edits, CE.read(j.jd), true), /would be dropped/);
+  P.setLock(j.jd, 'card', { start: 1.5, end: 2.5 }, false);
+  assert.doesNotThrow(() => P.guardRange(j.jd, 1.6, 2, 'B-roll'));
+  P.setLock(j.jd, 'motion', 'my-track', true);
+  assert.throws(() => P.guardMotion(j.jd, 'my-track', 'add scenes'), /motion track "my-track" is locked/);
+  assert.doesNotThrow(() => P.guardMotion(j.jd, 'other', 'x'));
+});
+
+test('motion scene tweaks: stored per track and scene, merged into a copy of the track', () => {
+  const j = job('f');
+  P.setOverride(j.jd, 'motion', { track: 't1', scene: 'intro', params: { big: '10/10', size: 90 } });
+  P.setOverride(j.jd, 'motion', { track: 't1', scene: 'intro', params: { sub: 'skills' } });
+  assert.deepEqual(P.motionOverrides(j.jd, 't1'), { intro: { big: '10/10', size: 90, sub: 'skills' } });
+  assert.equal(P.motionOverrides(j.jd, 'other'), null);
+  const track = { name: 't1', scenes: [{ id: 'intro', template: 'x', params: { big: '9/10', keep: 1 } }, { id: 'html', html: '<p/>' }] };
+  const out = withOverrides(track, P.motionOverrides(j.jd, 't1'));
+  assert.deepEqual(out.scenes[0].params, { big: '10/10', keep: 1, size: 90, sub: 'skills' });
+  assert.equal(track.scenes[0].params.big, '9/10', 'the saved track is not touched');
+  P.clearOverride(j.jd, 'motion', { track: 't1', scene: 'intro' });
+  assert.equal(P.motionOverrides(j.jd, 't1'), null);
+});
+
+test('view: locked and changed state per card, for the page and get_storyboard', () => {
+  const j = job('g');
+  P.setLock(j.jd, 'card', { start: 0, end: 1.5 }, true);
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Mine' });
+  P.setOverride(j.jd, 'broll', { at: 2.6, clip: 'c', file: '/x/y.mp4', name: 'y' });
+  const v = P.view(j.jd, [{ n: 1, start: 0, end: 1.5 }, { n: 2, start: 1.5, end: 2.5 }, { n: 3, start: 2.5, end: 4 }]);
+  assert.deepEqual(v.cards.map(c => [c.n, c.locked, c.changed]), [[1, true, 0], [2, false, 1], [3, false, 1]]);
+  assert.equal(v.cards[1].overrides.titles[0].text, 'Mine'); assert.equal(v.cards[2].overrides.broll[0].name, 'y');
+  assert.equal(v.changes, 2);
+});
+
+test('review fixes: unlock after a re-cut, stale tweaks dropped on a new save, lone lock keeps the cut, caption and b-roll details', () => {
+  const j = job('h');
+  P.setLock(j.jd, 'card', { start: 0, end: 2.5 }, true);
+  P.setOverride(j.jd, 'title', { start: 1.5, end: 2.4, text: 'Old cut' });
+  writeFileSync(join(j.build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 1, out: 6 }] }));
+  assert.equal(P.stale(j.jd), true);
+  P.setLock(j.jd, 'card', { start: 0, end: 3 }, true);              // a lock alone does not make old tweaks look current
+  assert.equal(P.stale(j.jd), true);
+  P.setLock(j.jd, 'card', { start: 0.5, end: 2 }, false);           // different range, still hits: every overlapping lock goes
+  assert.deepEqual(P.read(j.jd).locks.cards, []);
+  P.setOverride(j.jd, 'title', { start: 2.5, end: 3.5, text: 'New cut' });   // saved on this cut: the old-cut tweak is dropped
+  assert.deepEqual(P.read(j.jd).overrides.titles.map(x => x.text), ['New cut']); assert.equal(P.stale(j.jd), false);
+  assert.ok(P.read(j.jd).editedAt > 0);
+  // a caption tweak needs half the caption inside its range; one whose caption is gone goes back as its own line
+  const caps = { flips: [{ start: 0, end: 2, text: 'one', mode: 0 }, { start: 2, end: 4, text: 'two', mode: 0 }] };
+  P.apply(caps, { overrides: { titles: [], captions: [{ start: 1.9, end: 2.05, text: 'wrong place' }] } });
+  assert.deepEqual(caps.flips.map(f => f.text), ['one', 'two']);
+  const gone = { flips: [{ start: 5, end: 6, text: 'later', mode: 0 }] };
+  P.apply(gone, { overrides: { titles: [], captions: [{ start: 1, end: 2, text: 'kept' }] } });
+  assert.deepEqual(gone.flips.map(f => f.text), ['kept', 'later']);
+  // a swap clears what the old clip needed
+  const cut = { inserts: [{ file: 'a.png', at: 1, image: true, run: { x: 1 }, cuts: [1] }] }, f = join(ROOT, 'v.mp4'); writeFileSync(f, 'x');
+  P.applyBroll(cut, { overrides: { broll: [{ at: 1, file: f, name: 'v' }] } });
+  assert.deepEqual(Object.keys(cut.inserts[0]).sort(), ['at', 'file', 'in', 'pinned']);
+});
+
+test('reel.cjs and the tools that use the pins still load, and the reel applies the pins on draft, rebuild and after locks', async () => {
+  const { spawnSync } = await import('node:child_process');
+  for (const f of ['kit/reel.cjs', 'kit/mcp.mjs', 'kit/motion/tools.mjs', 'kit/studio/server.mjs']) assert.equal(spawnSync(process.execPath, ['--check', join(import.meta.dirname, '..', f)]).status, 0, f + ' parses');
+  const r = readFileSync(join(import.meta.dirname, '..', 'kit/reel.cjs'), 'utf8');
+  assert.equal((r.match(/PINS\.applyToBuild\(build\)/g) || []).length, 3);
+  assert.match(r, /'--overrides', of/);
+});

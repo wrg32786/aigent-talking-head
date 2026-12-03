@@ -58,7 +58,7 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
 
   const [c1, c2, c3] = b.cards;
   assert.equal(c1.section, 'hook');
-  assert.deepEqual(c1.titles, [{ text: 'HELLO', at: 0.2, entrance: 'pop' }]);
+  assert.deepEqual(c1.titles, [{ text: 'HELLO', at: 0.2, end: 1, entrance: 'pop' }]);
   assert.deepEqual(c1.effects, [{ id: 'glow', at: 0.2, seconds: 0.4, label: 'Soft glow', placed: 'fx pass' }]);
   assert.deepEqual(c3.effects, [{ id: 'zoom', at: 2.6, seconds: 0.3, label: 'Zoom', placed: 'spoken' }]);
   assert.deepEqual(c3.graphics, [{ kind: 'stat', text: '42', at: 2.4 }]);

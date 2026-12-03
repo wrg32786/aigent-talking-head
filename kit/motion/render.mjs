@@ -59,6 +59,13 @@ export function mixAudio(res, out, { from = 0, to = res.duration, music = res.mu
   return out;
 }
 
+// a copy of the track with the person's own scene params on top ({ sceneId: { param: value } }); the saved track is not touched
+export function withOverrides(track, over) {
+  const t = JSON.parse(JSON.stringify(track));
+  for (const s of t.scenes || []) { const o = over && over[s.id]; if (o && typeof o === 'object' && s.params) Object.assign(s.params, o); }
+  return t;
+}
+
 export async function render(trackOrName, { words, out, from = 0, to = null, fps = null, audio = true, onProgress, duration = null } = {}) {
   const track = typeof trackOrName === 'string' ? E.load(trackOrName) : trackOrName;
   if (!track) throw new Error('no such track');
@@ -176,6 +183,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     else if (a.includes('--boxes')) r = await boxes(name, { words });
     else if (opt('dump')) { r = await dumpFrames(name, pres(opt('dump')), { fps: +opt('fps') || 5, words: opt('words') ? JSON.parse(readFileSync(opt('words'), 'utf8')) : undefined }); }
     else if (opt('compare')) { const panel = opt('panel') || join(E.trackDir(name), 'panel.mp4'); r = { file: compare(panel, opt('compare'), pres(opt('out') || join(E.trackDir(name), 'compare.mp4'))) }; }
+    else if (opt('overrides')) { const t = E.load(name); if (!t) throw new Error('no such track'); r = await render(withOverrides(t, JSON.parse(readFileSync(opt('overrides'), 'utf8'))), { words, out: opt('out') ? pres(opt('out')) : undefined, from: +(opt('from') || 0), to: opt('to') != null ? +opt('to') : null, fps: opt('fps') ? +opt('fps') : null, audio: !a.includes('--no-audio'), duration: opt('duration') ? +opt('duration') : null, onProgress: (i, n) => process.stderr.write(`\rframe ${i}/${n}`) }); }
     else r = await render(name, { words, out: opt('out') ? pres(opt('out')) : undefined, from: +(opt('from') || 0), to: opt('to') != null ? +opt('to') : null, fps: opt('fps') ? +opt('fps') : null, audio: !a.includes('--no-audio'), duration: opt('duration') ? +opt('duration') : null, onProgress: (i, n) => process.stderr.write(`\rframe ${i}/${n}`) });
     console.log(JSON.stringify(r));
   } catch (e) { console.error(e.message); process.exit(1); }

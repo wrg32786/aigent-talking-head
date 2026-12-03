@@ -8,7 +8,7 @@ import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const SP = require('../spoken.cjs');
+const SP = require('../spoken.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
 
 const rd = f => { try { const j = JSON.parse(readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
 const rel = (root, abs) => { const r = relative(root, abs).split(sep).join('/'); return r.startsWith('..') ? null : r; };
@@ -87,6 +87,7 @@ export function storyboard(root, s, catalog) {
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
+  let capFlips = []; try { capFlips = arr((R.readCaptions(join(build, 'captions.js')) || {}).flips); } catch {}
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   let wi = 0;
@@ -106,7 +107,9 @@ export function storyboard(root, s, catalog) {
       deadAir: gaps.filter(g => g.seconds > PAUSE && g.at >= a && g.at < b).map(g => ({ at: r2(g.at), seconds: r2(g.seconds) })),
       beats: beatTimes ? beatTimes.filter(t => t >= a && t < b).map(r2) : null,
       cutIn: (seams.find(x => x.at >= a - 0.05 && x.at < b) || {}).transition || null,
-      titles: arr(ch.titles).filter(x => overlaps(x.start, x.end, a, b)).map(x => ({ text: x.text, at: r2(x.start), entrance: x.entrance || null })),
+      titles: arr(ch.titles).filter(x => overlaps(x.start, x.end, a, b)).map(x => ({ text: x.text, at: r2(x.start), end: r2(x.end), entrance: x.entrance || null })),
+      // the caption lines whose middle is in this card (kit/rules.cjs readCaptions): what a hand tweak can reword
+      captions: capFlips.filter(f => (f.mode === 0 || f.mode === 1) && f.text && (f.start + f.end) / 2 >= a && (f.start + f.end) / 2 < b).slice(0, 12).map(f => ({ text: String(f.text), at: r2(f.start), end: r2(f.end) })),
       graphics: arr(ch.graphics).concat(arr(ch.cards)).filter(x => overlaps(+x.start, +(x.end ?? (+x.start + (+x.dur || 2))), a, b)).map(x => ({ kind: x.kind || x.type || 'graphic', text: x.text || x.title || x.label || null, at: r2(x.start) })),
       broll: br,
       extras: [
@@ -125,14 +128,25 @@ export function storyboard(root, s, catalog) {
   const up = bedPath ? (rel(root, resolve(build, bedPath)) || null) : (!cut.bed && s.music && s.music.bed === 'upload' && s.music.upload ? s.music.upload : null);
   const music = bedId === null && !up ? { bed: 'none' } : { bed: up ? 'your upload' : bedId, title: bedF ? bedF.title : basename(up || bedPath || bedId), file: up || (bedF ? bedF.file : null), beatSync: !!cut.beatSync, volume: cut.bedVol ?? null };
   // the newest picture of the draft: a sample made after this cut, else the newest render
-  let cutM = 0; try { cutM = statSync(join(build, 'cut.json')).mtimeMs; } catch {}
+  // "current": the picture is newer than the cut and every file a change lands in (captions, the agent's card edits, the
+  // person's hand tweaks and locks, spoken effects, the motion pick). Otherwise it shows an older draft than the edits.
+  let cutM = 0, edited = ''; for (const [f, name, at] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'card-pins.json'), 'your hand changes', (rd(join(jd, 'card-pins.json')) || {}).editedAt], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = at !== undefined ? +at || 0 : statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } } catch {} }
   const vids = [];
   for (const d of [join(build, 'samples'), jd]) { try { for (const f of readdirSync(d)) if (/\.mp4$/.test(f) && f !== 'base.mp4') { const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, sample: d.endsWith('samples') }); } } catch {} }
   vids.sort((x, y) => y.m - x.m);
   const v = vids.find(x => vids[0].m - x.m < 120000 && /(^|\/)(reel(-fx)?-v\d+|[0-9a-f]{20})\.mp4$/.test(x.path)) || vids[0] || null;
-  const preview = v ? { file: v.path, kind: v.sample ? 'draft sample' : 'render', current: v.m >= cutM - 1000 } : null;
+  const preview = v ? { file: v.path, kind: v.sample ? 'draft sample' : 'render', current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
+  // the motion track chosen for this video and its scenes with the plain params a hand tweak can change
+  let motion = null;
+  try {
+    const mj = rd(join(jd, 'motion.json')), tn = mj && typeof mj.track === 'string' && mj.track !== 'none' ? mj.track : null;
+    if (tn && ME.okName(tn)) {
+      const tf = join(mj.motionDir ? resolve(mj.motionDir) : ME.motionDir(), tn, 'track.json'), t = rd(tf);
+      if (t) motion = { track: tn, scenes: arr(t.scenes).slice(0, 40).map(x => ({ id: String(x.id), template: x.template || (x.full ? 'full frame' : 'custom'), params: Object.fromEntries(Object.entries(x.params && typeof x.params === 'object' ? x.params : {}).filter(([k, v]) => (typeof v === 'string' && v.length <= 120) || typeof v === 'number' || typeof v === 'boolean').slice(0, 12)) })) };
+    }
+  } catch {}
   const picked = Object.keys(s.picks || {}).filter(k => k.startsWith('effect:')).map(k => k.slice(7));
   // pace of the whole draft: words per second of video, the longest gap, and how many gaps are dead air
   const pace = { wps: seconds > 0 ? r2(words.length / seconds) : 0, longestPause: r2(Math.max(0, ...gaps.map(g => g.seconds))), pausesOver05: gaps.filter(g => g.seconds > PAUSE).length };
-  return { ready: true, job: s.job, seconds, words: words.length, pace, cards, music, preview, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length, seams, thumbsPending: stillsPending() };
+  return { ready: true, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length, seams, thumbsPending: stillsPending() };
 }

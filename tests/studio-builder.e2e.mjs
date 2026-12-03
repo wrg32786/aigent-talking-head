@@ -107,7 +107,11 @@ try {
     assert.ok(await pg.$('#build-place svg rect[stroke-dasharray], #build-place svg title'), 'the zone map marks the face');
     await pg.click('#build-pc [data-opt="lower"]'); await pg.waitForSelector('#build-pc [data-opt="lower"][aria-checked="true"]');
     await pg.waitForSelector('#build-step-soon'); // a choice the render does not draw yet says so
-    await pg.click('#build-next'); await pg.waitForSelector('#build-theme');
+    // Next can be briefly disabled while the place choice saves; clicking too soon stays on this step and #build-theme never appears
+    await pg.waitForFunction(() => { const b = document.getElementById('build-next'); return b && !b.disabled; });
+    await pg.click('#build-next');
+    try { await pg.waitForSelector('main[data-build="colors"] #build-theme', { timeout: 8000 }); }
+    catch { await pg.click('#build-next'); await pg.waitForSelector('main[data-build="colors"] #build-theme'); }
     await pg.click('#build-color-outline'); await pg.fill('#build-color-outline-in', '#eeeeee'); await pg.click('text=Use this color');
     await pg.waitForFunction(() => /hard to read/.test(document.querySelector('#build-contrast').textContent));
     await pg.click('#build-next'); await pg.waitForSelector('#build-fonts');
@@ -171,6 +175,8 @@ try {
     assert.ok((await api('/api/video-plan')).plan.presenter.some(x => x.id === 'frame-breakout'), 'Frame breakout is on by default in repo mode');
     await pg.waitForSelector('#build-repo-breakout');
     await pg.click('#build-repo-take [data-opt="off"]'); await pg.waitForFunction(async () => (await (await fetch('/api/video-plan')).json()).plan.content.takeovers === 'off');
+    // the line under the choices can still show Automatic until the page redraws
+    await pg.waitForFunction(() => /The repo card on every line in the middle/.test(document.querySelector('#build-does')?.textContent || ''), null, { timeout: 15000 });
     assert.match(await pg.textContent('#build-does'), /The repo card on every line in the middle/);
     await pg.fill('#build-repo-example', 'not a link'); await pg.press('#build-repo-example', 'Enter'); await pg.waitForSelector('#build-repo-example-err');
     await pg.fill('#build-repo-example', 'https://www.youtube.com/watch?v=abc'); await pg.press('#build-repo-example', 'Enter');

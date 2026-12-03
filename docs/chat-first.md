@@ -72,12 +72,13 @@ The agent asks one thing at a time. Skip anything you like.
 
 The storyboard appears after the first draft. Before that it says "not drafted yet".
 
-- **The draft to watch**, at the top. If it is older than the current draft, the page says so: ask for a sample or a render.
+- **The draft to watch**, at the top. If it is older than your edits (the cut, the captions, the agent's card edits, your own hand changes, the effects or the motion pick), the page says so on the top player and on every card: ask for a sample or a render.
 - **The music**, with a player, and whether the cuts follow the beat.
 - **One card per line you say.** Each card has:
   - a still from your take, the time, and the words
   - the cut into it (for example "whip cut")
   - titles, graphics, B-roll and effects that land on it
+  - a **Lock** box and an **Edit by hand** fold (see below)
 
 The agent sees more than the page draws. Ask it:
 
@@ -85,7 +86,21 @@ The agent sees more than the page draws. Ask it:
 - **"How is the pace?"** Each card has its words per second. The whole draft has words per second, the longest pause, and how many pauses run over half a second.
 - **"Does this land on the beat?"** After a draft with beat sync on a music bed, each card lists the music beats inside it.
 
-The storyboard only reads your draft. It changes nothing. The one thing it writes is the small stills, in `jobs/<job>/build/storyboard/`.
+The storyboard reads your draft. The things it writes are the small stills (`jobs/<job>/build/storyboard/`) and, only when you press something on the page, your locks and hand changes (`jobs/<job>/card-pins.json`).
+
+## Play one card
+
+Hover a card's picture and that line plays from the draft to watch: only its own seconds, looping, silent, so you see the kinetic captions, motion panels and effects for exactly that line. Click it to play with sound until you click again. The card says "older draft" when the picture is older than your edits, so you know what you are watching.
+
+If you ask for a change while a card has been playing, the note goes to the agent with the card and the exact moment you were watching: `[Card 3, 0:06.0 to 0:08.0, "Go make videos"] (watching at 0:07.1 of the draft) make the caption bigger`. Without a playing card the note is the usual `[Card N, m:ss to m:ss, "line"] text`. The board does not redraw while a clip plays, a note has text, or an **Edit by hand** fold is open.
+
+## Your hand changes and locks
+
+Edit by hand (the fold under each card) changes a title's words, a caption's words, or the B-roll clip on that card; the Motion box at the top of the cards changes a motion scene's plain settings (text, numbers). They are saved as yours in `jobs/<job>/card-pins.json` and every later draft, rebuild and render puts them back on top, after the picker, the locks and the agent's card edits, so a redraft does not wipe them. **Take back** returns that spot to what the agent picked. They show on the card as "your title", "your caption" or "your B-roll", and on the next draft in the video.
+
+A hand change is tied to the cut it was made on. After a re-cut (tighten, other pieces, new footage) the times would land on other words, so the draft skips them with a line saying so; make them again on the new cards.
+
+**Lock** a card, or the motion track, and the agent's tools refuse to change it, with the reason in the error so the agent can tell you: `set_card_edits` and `set_spoken_effects` on a locked card's time, `fill_slot` and `clear_broll` on its B-roll, and `build_scene`, `remove_scene`, `build_mf_scene` and `use_motion_in_video` on a locked track. You can still edit a locked card by hand. Only you can lock or unlock or make a hand change: the route needs the page's own header and no MCP tool writes the file. The agent sees it all in `get_storyboard`: each card has `pin` (`locked`, `changed`, `overrides`) and the top level has `pins` and `motion`.
 
 ## Sign off the transcript first
 
