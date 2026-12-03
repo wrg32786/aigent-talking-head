@@ -48,7 +48,7 @@ t('head over box: square box, full-frame person band, head above the box edge, i
   assert.ok(g.box); assert.strictEqual(g.card.r, 0, 'a square box');
   assert.deepStrictEqual(g.card, { ...SPL.BOX.card });
   assert.deepStrictEqual(g.band, { y0: g.panel.y + g.panel.h, y1: 1920 }, 'the person is drawn from under the b-roll card down, so hands spill too');
-  assert.ok(g.dx < g.card.x && g.dx + g.sw > g.card.x + g.card.w, 'your picture is wider than the box, so a hand can spill past its sides');
+  assert.ok(g.dx <= g.card.x && g.dx + g.sw >= g.card.x + g.card.w, 'your picture covers the box from side to side');
   assert.ok(g.dy + 300 * g.s < g.card.y, 'the head rises above the box');
   assert.ok(g.dx <= g.card.x && g.dx + g.sw >= g.card.x + g.card.w && g.dy <= g.card.y && g.dy + g.sh >= 1920, 'your picture fills the box');
   assert.ok(SPL.BOX.capY > g.panel.y + g.panel.h && SPL.BOX.capY < g.dy + 300 * g.s, 'captions sit between the card and the head');
@@ -73,8 +73,8 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
     const ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'pipe' }), enc = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'];
     ff(['-f', 'lavfi', '-i', 'color=c=0xc04040:s=1080x1920:r=24:d=3', '-f', 'lavfi', '-i', 'sine=f=300:d=3', '-shortest', ...enc, join(b, 'base.mp4')]);
     // the person: a column from 400 to 680, from row 200 down
-    // and a hand at the far left of the picture, rows 1000 to 1150
-    ff(['-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=24:d=3,drawbox=x=400:y=200:w=280:h=1720:c=white:t=fill,drawbox=x=0:y=1000:w=60:h=150:c=white:t=fill,format=gray', '-c:v', 'ffv1', join(b, 'mask.mkv')]);
+    // a shoulder at the far left of the picture (rows 1000 to 1150), and a hand raised beside the head (rows 250 to 400)
+    ff(['-f', 'lavfi', '-i', 'color=c=black:s=1080x1920:r=24:d=3,drawbox=x=400:y=200:w=280:h=1720:c=white:t=fill,drawbox=x=0:y=1000:w=60:h=150:c=white:t=fill,drawbox=x=700:y=250:w=60:h=150:c=white:t=fill,format=gray', '-c:v', 'ffv1', join(b, 'mask.mkv')]);
     ff(['-f', 'lavfi', '-i', 'color=c=0x30a050:s=1280x1000:r=24:d=3', ...enc, join(b, 'card.mp4')]);
     writeFileSync(join(b, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array(24).fill([380, 420, 700, 800, 200]) }));
     writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'base.mp4', in: 0, out: 3 }], tail: 0, mask: 'mask.mkv',
@@ -92,8 +92,9 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
     assert.ok(near(px(c.x + 200, c.y - 1), blue, 60), 'the outline: ' + px(c.x + 200, c.y - 1));
     const h = px(c.x - 1, c.y + Math.round(c.h / 2) - 1); assert.ok(h.every(v => v > 200), 'a white handle on the side: ' + h);
     const hy = Math.round(g.dy + 1075 * g.s), hx = Math.round((g.dx + c.x) / 2) - 1;
-    assert.ok(near(px(hx, hy), person), 'the hand spills past the side of the box: ' + px(hx, hy));
-    const side = px(hx, c.y + 60); assert.ok(side.every(v => v > 200), 'beside the box, away from the hand, is the backdrop: ' + side);
+    const sh = px(hx, hy); assert.ok(sh.every(v => v > 200), 'a shoulder cut by the picture edge does not spill past the box side: ' + sh);
+    const ry = Math.round(g.dy + 320 * g.s), rx = Math.round(g.dx + 730 * g.s);
+    assert.ok(ry < c.y && near(px(rx, ry), person), 'a hand raised over the top edge spills: ' + px(rx, ry));
     const bg = px(c.x + 60, c.y - 60); assert.ok(bg.every(v => v > 200), 'outside the box, beside the head, is the backdrop: ' + bg);
     const card = px(540, g.panel.y + 300); assert.ok(card[1] > card[0] + 40 && card[1] > card[2] + 40, 'the b-roll card up top: ' + card);
   } finally { rmSync(b, { recursive: true, force: true }); }

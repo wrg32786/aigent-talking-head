@@ -13,8 +13,9 @@
 // the panel from top to bottom; past its sides the room is drawn on, soft (kit/assemble.cjs).
 // "frameStyle": "box" on a "frame" insert is the head-over-box look (the reference reel, 2026-12-03): the b-roll in a
 //           rounded card up top, and your own picture, room and all, in a square box with a thin outline and eight small
-//           square handles, like a selected layer in an editor. The cut-out person (kit/mask.py) is laid over the whole
-//           box, so your head, hair and hands spill past its edges. Nothing is drawn on the person: no outline, glow or
+//           square handles, like a selected layer in an editor. The cut-out person (kit/mask.py) is laid over the box,
+//           so your head, hair and a raised hand spill over its top edge. The sides stay clean: kit/assemble.cjs draws
+//           the backdrop beside the box back over the person, since a close take's shoulders run off its own frame. Nothing is drawn on the person: no outline, glow or
 //           shadow, only the cutout's own 1 to 2 px feather (kit/mask_refine.py tighten). Without the mask you stay
 //           inside the box.
 // Insert keys: "overlap" (px the head reaches into the split panel, default 72), "frameColor" (border and glow,
@@ -25,8 +26,8 @@ const W = 1080, H = 1920;
 const PLACES = ['full', 'top', 'pip', 'frame'];
 const SPLIT = ['top', 'frame'];
 const FRAME = { top: { x: 54, y: 72, w: 972, h: 760, r: 40 }, card: { x: 96, y: 1110, w: 888, h: 740, r: 40 }, scale: 0.9, breakout: 60, border: 4, capY: 912 };
-// the head-over-box geometry: the box is a little narrower than your picture at scale (0.8 x 1080 = 864), so a hand or a
-// shoulder can spill past its sides too, and it runs off the bottom
+// the head-over-box geometry: the box is a little narrower than your picture at scale (0.8 x 1080 = 864), so your face
+// can be centred in it, and it runs off the bottom
 const BOX = { top: { x: 94, y: 236, w: 892, h: 736, r: 28 }, card: { x: 150, y: 1336, w: 780, h: 584, r: 0 }, scale: 0.8, breakout: 190, border: 4, capY: 1030, handle: 22 };
 const DEF_COLOR = '#3d8bff', DEF_BG = ['#f4ede3', '#e7e2f3'];
 // repo-mode breakout (plan.content.bands, kit/repo-broll.mjs REPO_STYLE): about 45% repo card, 10% caption band, 45% you
@@ -97,7 +98,7 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
   const want = mask ? c.y - (box ? F.breakout * k : F.breakout) : c.y + 36;
   // your picture has to cover the card: all of it on the reel, only the window's rows on a 4:5 or 1:1 version
   const dy = Math.round(clamp(want - crown * s, c.y + c.h - (fy + fh) * s, c.y - fy * s));
-  // the box: the person is drawn over the whole frame, so whatever sticks out of the box (head, hair, a hand) is on top
+  // the box: the person is drawn from under the b-roll card down, so whatever rises over the box (head, hair, a hand) is on top
   // (from under the b-roll card down: a lamp or chair back the mask keeps by mistake never draws over the card)
   const band = !mask ? null : box ? { y0: F.top.y + F.top.h, y1: fy + fh } : { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 };
   return { place, panel: { ...F.top }, card: { ...c }, s, sw, sh, dx, dy, band, capY: F.capY, ...(box ? { box: true, handle: F.handle, border: F.border } : {}),
