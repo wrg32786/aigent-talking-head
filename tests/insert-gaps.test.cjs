@@ -98,10 +98,15 @@ test('flash_check flags a 1-frame dip that recovers and ignores a hard cut', () 
 });
 
 test('two adjacent full-screen clips assemble with no talking-head gap frames', () => {
+  // the check CI job has no ffmpeg; smoke installs it and runs this file again
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
+    console.log('skip two adjacent full-screen clips assemble (no ffmpeg)');
+    return;
+  }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'th-flash-'));
   const ff = (args) => {
     const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { encoding: 'utf8' });
-    if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'ffmpeg failed').trim());
+    if (r.status !== 0) throw new Error((r.stderr || r.stdout || ('ffmpeg exit ' + r.status)).trim());
   };
   try {
     ff(['-f', 'lavfi', '-i', 'color=c=0x2a2a2a:s=1080x1920:r=24:d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(dir, 'head.mp4')]);
