@@ -100,7 +100,7 @@ function offer(files){pendingFiles=[...files].filter(f=>AUD.test(f.name)||VID.te
  if(pendingFiles.every(f=>AUD.test(f.name)))return upload('music');
  $('#askname').textContent=pendingFiles.map(f=>f.name).join(', ');$('#ask').style.display='flex'}
 $('#ask').onclick=e=>{const k=e.target.dataset.k;if(!k)return;$('#ask').style.display='none';if(k!=='x')upload(k);else pendingFiles=[]};
-async function ensureJob(){if(!(V&&V.state&&V.state.job))onState(await post('/api/videos/new',{}))}
+async function ensureJob(){if(!(V&&V.state&&V.state.job)){onState(await post('/api/videos/new',{}));try{onState(await post('/api/state',{sound:{sfx:'off'}}))}catch(x){}}}
 async function upload(kind){const files=pendingFiles;pendingFiles=[];
  for(const f of files){try{if(kind!=='reference')await ensureJob();note('Adding '+f.name+' ('+(f.size/1e6).toFixed(1)+' MB)…');
   const r=await api('/api/upload?kind='+kind+'&name='+encodeURIComponent(f.name),{method:'POST',body:f});onState(r);

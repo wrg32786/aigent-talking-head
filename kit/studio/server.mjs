@@ -1470,12 +1470,12 @@ async function api(req, res, u) {
     return json(res, 200, view(s));
   }
   if (p === '/api/teardowns/bank' && M === 'GET') return json(res, 200, { dir: TB.bankDir(), teardowns: TB.index() });
-  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9-]+)\/file\/([A-Za-z0-9._-]+\.(?:jpg|png))$/); if (m && M === 'GET') { const f = join(TB.bankDir(), m[1], m[2]); return existsSync(f) ? serveFile(req, res, f) : json(res, 404, { error: 'not found' }); } }
+  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9_-]+)\/file\/([A-Za-z0-9._-]+\.(?:jpg|png))$/); if (m && M === 'GET') { const f = join(TB.bankDir(), m[1], m[2]); return existsSync(f) ? serveFile(req, res, f) : json(res, 404, { error: 'not found' }); } }
   if (p.startsWith('/api/teardowns/bank/') && M === 'GET') {
     try { const t = TB.get(decodeURIComponent(p.slice('/api/teardowns/bank/'.length))); return json(res, 200, { teardown: { ...t, words: undefined, lines: TB.lines(t.words) } }); }
     catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
-  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9-]+)\/listen$/); if (m && M === 'POST') {
+  { const m = p.match(/^\/api\/teardowns\/bank\/([a-z0-9_-]+)\/listen$/); if (m && M === 'POST') {
     try { const t = TB.get(m[1]); const base = { root: ROOT, url: t.url, site: t.site, title: t.title, out: t.teardown, file: t.video, seconds: t.seconds };
       const r = bankListen(t.slug, base, t.words); return json(res, 202, { slug: t.slug, status: (r && r.status) || 'running', wordsFrom: t.wordsFrom || null }); }
     catch (e) { return json(res, e.code || 500, { error: e.message }); } } }

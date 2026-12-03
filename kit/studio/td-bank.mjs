@@ -14,7 +14,7 @@ import { spawnSync } from 'child_process';
 import { stateDir } from './core.mjs';
 
 export const bankDir = () => join(stateDir(), 'teardowns');
-const okSlug = s => /^[a-z0-9][a-z0-9-]{0,80}$/.test(String(s || ''));
+const okSlug = s => /^[a-z0-9][a-z0-9_-]{0,80}$/.test(String(s || ''));
 const atomic = (f, data) => { const t = f + '.tmp'; writeFileSync(t, data); renameSync(t, f); };
 const readJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
 
