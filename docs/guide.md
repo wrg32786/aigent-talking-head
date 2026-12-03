@@ -73,7 +73,7 @@ After the reel is made, ask your agent to "add effects". It reads the transcript
 
 ```
 npm run effects:setup                                     # once: Python venv with OpenCV + MediaPipe (~150 MB) and rembg + onnxruntime (~390 MB more, for the BiRefNet mask)
-npm run effects:setup -- --birefnet                       # also download birefnet-portrait (~928 MB), the default person mask, into rembg's cache
+npm run effects:setup -- --birefnet                       # also download the mask weights into rembg's cache: birefnet-lite (~214 MB, fast, the default) and birefnet-portrait (~928 MB, best)
 npm run fx -- --list                                      # the menu, by moment
 npm run fx -- --name <clip-name> --plan fx.json --still 1.2,6.5   # check frames
 npm run fx -- --name <clip-name> --plan fx.json           # render
@@ -83,7 +83,7 @@ The effects come from [claude-video-effects](https://github.com/Vibha-Ramprakash
 
 ## Looks, caption styles and fonts
 
-`--look` picks the whole edit (`kinetic` default, `oneword`, `muse`, `classic`, `one-word`); `--style`, `--fonts`, `--no-titles`, `--title-layer front|behind|auto`, `--title-effect` and `--title-exit` (one effect and one exit for every title, [docs/effects.md](effects.md#title-effects-and-exits)), `--no-punch`, `--no-mask`, `--mask birefnet-portrait|birefnet-general|birefnet-lite|mediapipe`, `--no-face-safe` and `--no-face-zone` override single parts. `oneword` is the full one-word-at-a-time look (type cards, cycling pairings, kit/looks/oneword.md); `--style one-word` is the simple version, one big word at a time. The same `--mask` on `npm run fx` (or `"maskModel"` in `cut.json`) gives the effects that cut-out too.
+`--look` picks the whole edit (`kinetic` default, `oneword`, `muse`, `classic`, `one-word`); `--style`, `--fonts`, `--no-titles`, `--title-layer front|behind|auto`, `--title-effect` and `--title-exit` (one effect and one exit for every title, [docs/effects.md](effects.md#title-effects-and-exits)), `--no-punch`, `--no-mask`, `--mask fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe`, `--no-face-safe` and `--no-face-zone` override single parts. `oneword` is the full one-word-at-a-time look (type cards, cycling pairings, kit/looks/oneword.md); `--style one-word` is the simple version, one big word at a time. The same `--mask` on `npm run fx` (or `"maskModel"` in `cut.json`) gives the effects that cut-out too.
 
 | Look | Captions | Titles | Notes |
 |---|---|---|---|
@@ -105,20 +105,25 @@ Words and titles stay out of the way of effects: where an effect's catalog entry
 
 **No text on the face.** Before the overlay is drawn, `kit/facezone.py` finds the face 8 times a second in the cut picture (`base.mp4`) with YuNet (MIT, already in the repo, needs only OpenCV) and builds a keep-out zone from the eyebrows to below the chin, plus 18% of the face height on every side, smoothed over time with no lag and restarted at cuts. The layout pass in `kit/overlay.html` checks every caption, title and kinetic word against the zone at every moment it is on screen, entrance and exit included, and moves it above the face (onto the hair or cap, which text may cover, in front or behind) or below it, or beside it when it is narrow, shrinking to no less than 60%. Only if nothing fits does it hide the word for the moments the face is under it. Graphics keep their place: a card may cover the chin, and a split-screen panel goes behind the top of the head only (`kit/headmask.py`). `render.mjs` then counts every letter pixel still inside the zone into `facecheck.json` and prints `face check: N of M moments with text on the face zone`; `npm run verify` fails on any. `--no-face-safe` keeps the count but moves nothing (for a before and after); `--no-face-zone` skips it all.
 
-**The person mask** (`kit/mask.py`) is what puts titles, captions and panels behind the head. BiRefNet comes in three tiers (all MIT, ZhengPeng7/BiRefNet; the ONNX files are hosted by rembg):
+**The person mask** (`kit/mask.py`) is what puts titles, captions and panels behind the head. Two quality settings cover most renders:
+
+- **fast** (the default): birefnet-lite on every 7th frame, the frames between filled by optical flow from the two nearest keyframes, then the usual cleanup and temporal smoothing. Measured on an 8-core CPU with no GPU, on a 2 s talking-head clip with a lot of hand movement: 63 s of compute per second of video (11 of 49 frames through BiRefNet). `MASK_FAST_EXTRA=0` turns the extra pass off: 51 s per second, with hands a little softer on fast moves.
+- **best** (`--mask best`): birefnet-portrait on every frame, the cleanest hair. 366 s per second of video on the same clip and CPU (14.9 s a frame), about 6x slower. Against it, fast kept a mask overlap (IoU) of 0.997 or better on every frame. Use it for a final render when you can wait, or on a GPU.
+
+BiRefNet comes in three tiers (all MIT, ZhengPeng7/BiRefNet; the ONNX files are hosted by rembg):
 
 | Tier | Model | Input | CPU time per frame (8 cores, no GPU) | Peak memory on CPU | Used |
 |---|---|---|---|---|---|
 | 1, best and slowest | BiRefNet_HR / HR-matting | 2048x2048 | about 4x tier 2 | more than tier 2 | no |
-| 2 | **birefnet-portrait** (default), birefnet-general | 1024x1024, Swin-L | 9.0 s | 7.5 GB a frame, 8.0 GB a whole run | yes |
-| 3 | birefnet-lite (birefnet-general-lite) | 1024x1024, Swin-T | 6.6 s | 6.6 GB a frame | `--mask birefnet-lite` |
+| 2 | **birefnet-portrait** (`best`), birefnet-general | 1024x1024, Swin-L | 9.0 s | 7.5 GB a frame, 8.0 GB a whole run | yes |
+| 3 | birefnet-lite (birefnet-general-lite) | 1024x1024, Swin-T | 6.6 s | 6.6 GB a frame | **`fast`** (keyframes), `--mask birefnet-lite` |
 | preview | MediaPipe Selfie Segmenter | 360x640 | 0.01 s | about 0.3 GB | `--mask mediapipe` |
 
 birefnet-portrait is trained on people and gave the cleanest hair edge on real footage; birefnet-lite kept a chair back as part of the person. On a GPU (CUDA, DirectML or CoreML through ONNX Runtime) tier 2 is about 2 s per frame. The memory numbers are with the kit's ONNX Runtime settings (no memory arena, no prepacked weight copies, batch size 1); with ONNX Runtime's defaults, which rembg uses, one frame grew past 15 GB and was killed on a 16 GB machine.
 
 To keep a render quick:
 - only frames inside a behind-the-head window are masked;
-- BiRefNet runs on every third frame of the picture and on the first and last frame of each window; the frames between are the two nearest mattes moved onto them with optical flow (a frame that moved too much gets its own BiRefNet pass). On a clip where the speaker leans in and out, this matched BiRefNet on every frame to an IoU of 0.989 at a third of the time;
+- BiRefNet runs on every 7th frame (fast; every third with a named model like birefnet-portrait, every frame with best) and on the first and last frame of each window; the frames between are the two nearest mattes moved onto them with optical flow. With a named model, a frame that moved too much gets its own BiRefNet pass; at every third frame, on a clip where the speaker leans in and out, this matched BiRefNet on every frame to an IoU of 0.989 at a third of the time. Fast allows only one extra pass per gap, on its worst frame, so a fast hand can smear a little between keyframes;
 - every matte is cached in `build/maskcache/<model>/` by a hash of the frame, so a rebuild with new captions, titles or windows reuses it (a 2 s title window: 284 s the first time, 19 s after);
 - `base.mp4` is made once per picture and reused by the face zone and the mask.
 
@@ -188,7 +193,7 @@ Agents: start at [AGENTS.md](../AGENTS.md).
 | `kit/phrase-group.cjs` | Words into phrases with a look-ahead (no stranded last word), and `reel-vN.srt`, the subtitle file written beside every reel. |
 | `kit/title-effects.json` | One row per title entrance, effect and exit: what it needs, what is drawn when it cannot be, and for an exit the picture's move and sound at the cut. |
 | `kit/rules.cjs` | The shared edit rules: sounds, entrances, punch amounts, transitions, copy lint, script shape. |
-| `kit/mask.py` | Person mask for anything behind the head. Default birefnet-portrait (BiRefNet second tier), keyframed with optical flow between, cached per frame in `build/maskcache/`, with a free-memory check; `--model birefnet-general`, `birefnet-lite` or `mediapipe` (fast preview). `kit/mask_refine.py` is the shared cleanup and model loader. |
+| `kit/mask.py` | Person mask for anything behind the head. Default fast (birefnet-lite on every 7th frame, optical flow between; `--model best` is birefnet-portrait on every frame), cached per frame in `build/maskcache/`, with a free-memory check; `--model birefnet-general`, `birefnet-lite` or `mediapipe` (fast preview). `kit/mask_refine.py` is the shared cleanup and model loader. |
 | `kit/facezone.py` | The face keep-out zone per moment (YuNet landmarks, eyebrows to chin plus a margin, smoothed), into `captions.js` `faceTrack` for the layout pass; `facecheck.json` is what render.mjs measured against it. |
 | `kit/memcheck.cjs` | Free memory against the mask model's measured need, for reel.cjs and Studio's Render. |
 | `kit/fonts/`, `kit/fonts.mjs` | Font pairings, their licence files and example stills (`npm run fonts:examples`). |

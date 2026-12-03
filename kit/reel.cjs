@@ -20,8 +20,9 @@
 //            muse = pill captions + titles; classic = the original captions + spray hero word; one-word = one big word at a time)
 //          --style kinetic|oneword|classic|pill|hormozi|karaoke|one-word (override the caption style)  --no-titles  --key-words off|subtle|strong|dramatic  --fonts modern|druk|elegant|editorial|<any name in kit/fonts/pairings.json>|<local> (a,b,c cycles them, one per title)
 //          --no-punch (no zoom punch)  --no-mask (skip the person mask; titles already default to the front)
-//          --mask birefnet-portrait|birefnet-general|birefnet-lite|mediapipe (person-mask backend; default birefnet-portrait,
-//          the second of BiRefNet's three tiers, keyframed and cached, kit/mask.py; mediapipe is the fast preview)
+//          --mask fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe (person-mask backend; default fast:
+//          birefnet-lite on every 7th frame with optical flow between; best: birefnet-portrait on every frame, the finest
+//          hair and about 8x slower; cached, kit/mask.py; mediapipe is the preview)
 //          --no-face-safe (keep the face check but do not move text off the face)  --no-face-zone (skip face detection)
 //          --draft (stop after captions.js so you can edit it)  --rebuild (re-render + re-assemble an edited job)
 //          --broll <folder> (cutaways from your own clips, voice running on)  --bed <name from npm run music> or --bed music.wav  --bed-start 0  --logo logo.svg  --jobs <dir> (default jobs/)  --force
@@ -1101,6 +1102,9 @@ function splitZones(fz) {
   return zones;
 }
 if (splitIns().length && !cut.mask && !flag('no-mask') && fxReady()) { cut.mask = 'mask.mkv'; fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
+// the head-over-box look (kit/split.cjs frameStyle box) shows the cutout's edge on the backdrop all round, so it takes the
+// edge-cleaned person layer (kit/mask.py --person: no halo of the room around the hair)
+if (splitIns().some(x => x.place === 'frame' && x.frameStyle === 'box') && cut.mask && !cut.person && !flag('no-mask') && fxReady()) { cut.person = 'person.mkv'; fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
 // face keep-out (Will, 2026-11-19): find the face in every moment of the picture (kit/facezone.py, YuNet, cached) and hand
 // the zone to the layout pass, so no caption, title or kinetic word lands on the eyes, nose, mouth or chin. --no-face-safe
 // keeps the zone for the check (facecheck.json) but does not move anything.

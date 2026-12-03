@@ -14,7 +14,7 @@
 //   "overlay": "ovl/%04d.png",           optional; leave out for a clean cut
 //   "titles": "ovlt/%04d.png",           optional kinetic-title layer (render.mjs writes it); drawn under the person when
 //   "mask": "mask.mkv",                  a person mask is given (kit/mask.py), else in front of the picture
-//   "maskModel": "birefnet",             birefnet (rembg birefnet-general-lite, quality) or mediapipe (fast)
+//   "maskModel": "fast",                 fast (default: birefnet-lite keyframes + flow), best (birefnet-portrait every frame), or a model name
 //   "person": "person.mkv",              optional BGRA person layer from mask.py --person (edge-decontaminated)
 //   "panels": "ovlp/%04d.png",           optional screen cards behind the head (render.mjs writes it), with
 //   "headMask": "maskhead.mkv",          the crown mask (kit/headmask.py) drawn over them
@@ -260,6 +260,8 @@ if (panelsOn) {
 // over its top edge, on a soft backdrop. "top" now moves you so the top of your head reaches a little into the panel
 // and draws it over the panel with the person mask (the panel sits behind your head); without the mask, the head
 // stays just under the seam. Both follow your face per moment (build/facezone.json), "faceY" when there is none.
+// "frameStyle": "box" on a framed insert is the head-over-box look: your picture in a square box with a blue outline and
+// eight handles, and the cut-out person over it, so the head, hair and a raised hand spill over its top edge (kit/split.cjs).
 let FZ = null; try { FZ = JSON.parse(fs.readFileSync('facezone.json', 'utf8')); } catch {}
 const bands = [];
 if (splitIns.length && splitMask) {
@@ -347,8 +349,17 @@ const chromeFile = g => {
   } else if (g && place === 'frame') {
     const ch = inp('-loop', '1', '-framerate', '24', '-t', (d + 0.1).toFixed(3), '-i', chromeFile(g));
     f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, `[vs${k}b]${win},scale=${g.sw}:${g.sh}[spk${k}]`, `[vs${k}a][spk${k}]overlay=${g.dx}:${g.dy}:eof_action=pass:${on}[vt${k}]`,
-      `[vt${k}][ins${k}]overlay=${g.panel.x}:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, `[${ch}:v]format=rgba,setpts=PTS+${a0}/TB[chr${k}]`, `[vp${k}][chr${k}]overlay=0:0:format=auto:eof_action=pass:${on}[vq${k}]`);
+      `[vt${k}][ins${k}]overlay=${g.panel.x}:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, `[${ch}:v]format=rgba,setpts=PTS+${a0}/TB${g.box ? `,split[chr${k}][chs${k}]` : `[chr${k}]`}`, `[vp${k}][chr${k}]overlay=0:0:format=auto:eof_action=pass:${on}[vq${k}]`);
     vcur = band(`vq${k}`, true);
+    // head over box: the backdrop beside the box (and its side outline and handles) goes back over the person, so only
+    // what rises over the top edge spills. A close take's shoulders run off its own frame, and past the box sides that
+    // showed as a hard vertical cut.
+    if (g.box) {
+      const c = g.card, e = Math.round((g.handle || 22) / 2) + 3, /* rx even: overlay rounds an odd x down in yuv */ top = c.y, hgt = (FR ? FR.y0 + FR.h : 1920) - top, rx = c.x + c.w - e;
+      f.push(`[chs${k}]crop=1080:${hgt}:0:${top},split[csl${k}][csr${k}]`, `[csl${k}]crop=${c.x + e}:${hgt}:0:0[cl${k}]`, `[csr${k}]crop=${1080 - rx}:${hgt}:${rx}:0[cr${k}]`,
+        `[${vcur}][cl${k}]overlay=0:${top}:format=auto:eof_action=pass:${on}[bl${k}]`, `[bl${k}][cr${k}]overlay=${rx}:${top}:format=auto:eof_action=pass:${on}[br${k}]`);
+      vcur = `br${k}`;
+    }
   } else if (place === 'pip') {
     const x = s.pipX != null ? Math.round(+s.pipX) : 1080 - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / 1920 : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
     f.push(`[${vcur}][ins${k}]overlay=${x}:${y}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`;

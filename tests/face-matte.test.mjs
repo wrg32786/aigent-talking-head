@@ -125,7 +125,7 @@ try {
   await t('server: Render with 4 GB free and a mask to make is a 409 with the need, the free memory and the options', async () => {
     const r = await req('/api/render', {});
     assert.strictEqual(r.status, 409, JSON.stringify(r.j));
-    assert.strictEqual(r.j.memory.model, 'birefnet-portrait'); assert.strictEqual(r.j.memory.freeGB, 4);
+    assert.strictEqual(r.j.memory.model, 'fast'); assert.strictEqual(r.j.memory.freeGB, 4);
     assert.strictEqual(r.j.memory.provider, env.MASK_PROVIDER || (process.platform === 'win32' ? 'dml' : 'cpu'));
     assert.deepStrictEqual(r.j.memory.options.map(o => o.id), ['front', 'light', 'anyway']);
     assert.match(r.j.error, /Not enough free memory/);

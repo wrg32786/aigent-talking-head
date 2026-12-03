@@ -126,10 +126,10 @@ test('server: render is 409 until every card is checked, get_task_log names the 
     const b2 = (await req('/api/storyboard')).j; assert.equal(b2.signoff.allReady, false); assert.ok(b2.cards.some(c => !c.ready && /changed/.test(c.readyWhy)));
     r = await req('/api/render', {}); assert.equal(r.status, 409); assert.match(r.j.error, /Waiting for the storyboard/);
     for (const c of b2.cards) await req('/api/storyboard/ready', { n: c.n, ready: true });
-    // low memory (3 GB free, the full cutout needs about 8.8): still refused with the numbers, and with "front" it goes ahead only after Studio tells the person
+    // low memory (3 GB free, the fast cutout needs about 7.9): still refused with the numbers, and with "front" it goes ahead only after Studio tells the person
     r = await req('/api/render', {}); assert.equal(r.status, 409); assert.match(r.j.error, /Not enough free memory/);
     r = await req('/api/render', { memory: 'front' });
-    assert.equal(r.status, 202, JSON.stringify(r.j)); assert.ok(r.j.notes.length >= 2); assert.match(r.j.notes.join(' '), /low on memory[^.]*8\.8 GB[^.]*3 GB/);
+    assert.equal(r.status, 202, JSON.stringify(r.j)); assert.ok(r.j.notes.length >= 2); assert.match(r.j.notes.join(' '), /low on memory[^.]*7\.9 GB[^.]*3 GB/);
     const lg2 = (await req('/api/task/log')).j; assert.ok(lg2.notes.some(x => /low on memory/.test(x)), 'recorded in get_task_log');
     const st2 = (await req('/api/state')).j; const chat2 = (st2.state || st2).chat || [];
     assert.ok(chat2.some(m => m.role === 'assistant' && /low on memory/.test(m.text) && /rough/.test(m.text)), 'and said to the person in the chat');
