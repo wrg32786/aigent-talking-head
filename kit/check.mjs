@@ -327,6 +327,7 @@ if (target) {
     for (const [f, what] of [
       ['wizard-steps.test.mjs', 'Studio builder step map (tests/wizard-steps.test.mjs: one decision per screen, every option owned by one step or All options, featured options real, plain copy)'],
       ['script-craft.test.mjs', 'Script craft skill (tests/script-craft.test.mjs: the skill ships, has no em dash, skips word-for-word recreates, does not invent numbers, and the Studio agent docs load it)'],
+      ['studio-reply-style.test.mjs', 'Studio chat reply style (tests/studio-reply-style.test.mjs: the chat agent prompt, CHAT-FIRST, the Studio skill, studio_reply and the fallback LLM all tell the agent to lead with the result and not restate or recap)'],
       ['studio-recordings.test.mjs', 'Studio recordings (tests/studio-recordings.test.mjs: takes from every video and the holding folder, Use in a video moves a held take and copies another video\'s, no clashing take numbers, plain refusals)'],
       ['studio-takes.test.mjs', 'Studio takes (tests/studio-takes.test.mjs: Keep take keeps only that take, a retake replaces it, new footage keeps the look, reference and point, Keep my look off, a silent take says so)'],
       ['demos-visible.test.mjs', 'Menu previews (tests/demos-visible.test.mjs: every effect, graphic, finish and title layer has a small moving preview that visibly changes the picture, every sound has a waveform)'],
