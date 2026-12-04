@@ -50,6 +50,7 @@ import { mount as mountPublish } from './publish-api.mjs';
 import * as SIZES from './sizes.mjs';
 import { mount as mountRefTitles } from './ref-titles.mjs';
 import * as RFX from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
 import { mount as mountPlan, planOf } from './wizard/api.mjs';
 import * as VP from './wizard/plan.mjs';
 import * as PREVIEWS from './previews.mjs';
@@ -347,7 +348,7 @@ function pinView(job, b) {
 // the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
 function colorGateErr(s) {
   if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
-  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Call studio_color_pick: it shows them palettes as swatches and asks which. Their answer goes in with the same tool, and a click on a swatch saves itself. When they already said which in the chat, save it with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or only the ones they want: colors: { key: "#rrggbb", small: "#rrggbb" }, with accent when they want a third), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
+  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Call studio_color_pick: it shows them palettes as swatches and asks which. Their answer goes in with the same tool, and a click on a swatch saves itself. When they already said which in the chat, save it with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or only the ones they want: colors: { key: "#rrggbb", small: "#rrggbb" }, with accent when they want a third), and draft again.`), { code: 409, colors: s.reference.extracted.colors });
 }
 // the effects of a reference look, same switch: listed by the agent, then chosen by the person. Only the agent can list
 // them, so a chat that runs on a plain model or on keywords does not wait
@@ -513,7 +514,7 @@ function renderSteps(s) {
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
   { const c = C.titleColors(s.reference); if (c) args.push('--title-colors', c); } // colours switched after the draft
-  { const f = C.titleFills(s.reference); if (f) args.push('--title-roles', JSON.stringify({ fills: f })); }
+  { const r = FMT.rolesArg(s, true); if (r) args.push('--title-roles', r); }
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
@@ -2102,7 +2103,7 @@ async function api(req, res, u) {
     if (!b || !b.ready) return json(res, 200, b);
     keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
     b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
-    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++;
+    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
     const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });

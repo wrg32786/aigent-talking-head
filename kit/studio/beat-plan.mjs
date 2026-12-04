@@ -9,6 +9,7 @@ import { join } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
 import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
 import { categoryOf, contentWords } from './pieces.mjs';
@@ -192,6 +193,7 @@ export function plan(s, beats, o = {}) {
   P.use = base.refs.flatMap(r => r.effects.filter(e => e.status !== 'missing' && (fired.has(e.studio_effect) || !(USE.PIN.includes(kindOf(e.studio_effect || '')) || /^(effect|learned|spoken)$/.test(kindOf(e.studio_effect || ''))))).map(e => ({ ref: r.ref, id: e.id })));
   P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P);
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
+  if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
   return { plan: { beats: P.beats }, tellThem: P.say, ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(toDo.length ? { toDo, read: [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) } : {}), ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),

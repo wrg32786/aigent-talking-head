@@ -67,7 +67,7 @@ function fontRoles(dir, recipe) {
   if (!out.hero) { const f = faceOf(st['font-face']); if (f && !isAccent(R.fontFaces()[f].kind)) out.hero = f; }
   // nobody compared its letters yet: the nearest kind we ship
   const a = !out.accent && (recipe.titles || []).find(t => isAccent(t.font)), caps = a && typeof a.key === 'string' && a.key === a.key.toUpperCase();
-  if (a) out.accent = /serif/.test(a.font) ? 'playfair-italic' : /sans/.test(a.font) ? 'poppins-italic' : caps || a.font === 'brush' ? 'knewave' : 'kaushan-script';
+  if (a) out.accent = /serif/.test(a.font) ? 'playfair-italic' : /sans/.test(a.font) ? 'poppins-italic' : caps || a.font === 'brush' ? 'protest-revolution-bold' : 'kaushan-script';
   return out;
 }
 

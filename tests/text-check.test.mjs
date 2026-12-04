@@ -71,6 +71,11 @@ t('a script word over a bold one is no mistake, two words of one color on each o
   const bad = look([page('GOOD', 'affordable', css.replace('#e8462a', '#f2b632'))]); assert.ok(has(bad, 'letters on letters', 'GOOD'), say(bad));
 });
 
+t('a brush title as its reel has it: the small line on the foot of the bold word is no mistake, in the color of the bold word it is', () => {
+  const look2 = sub => look([{ mode: 7, start: 0, end: 2, phrase: true, text: 'Good|affordable|microphone', key: 'Good', stack: 'italic-over' }], { caps: { titleRoles: { caps: ['hero', 'accent', 'sub'], fonts: { hero: 'alumni-sans', accent: 'protest-revolution-bold', sub: 'alumni-sans' }, pair: { key: '#ffc141', over: '#ed4729', sub } } } });
+  const good = look2('#ffffff'); assert.deepStrictEqual(good.flags, [], say(good)); const bad = look2('#ffc141'); assert.ok(has(bad, 'letters on letters', 'GOOD', 'MICROPHONE'), say(bad));
+});
+
 // ---------- locks ----------
 t('a locked title keeps its place and its size, whatever is there; the others go round it', () => {
   const lock = { at: [0.5, 0.2], width: 0.7 }, card = { mode: 39, start: 0, end: 2, scene: 'ref-c', html: '<b>{{text}}</b>', css: 'b{font:700 40px Arial;color:#fff}', seconds: 2, x: 0.2, y: 0.19, w: 0.6, h: 0.04, layer: 'front', text: 'a small line of words' };

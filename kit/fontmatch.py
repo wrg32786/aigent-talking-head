@@ -13,7 +13,6 @@ pairing we ship. The face whose letters cover the crop best wins. From that:
 Nothing leaves the machine: Pillow draws, OpenCV compares. Every face is SIL OFL, from Google Fonts (kit/fonts/).
 
   python kit/fontmatch.py classify --json items.json     items: [{"image": "crop.png", "text": "word", "fill": "#ffffff"}]
-  python kit/fontmatch.py styles --json items.json        the closest single face for each title role (kit/fonts/faces.json)
   python kit/fontmatch.py crop --pairing pirata --text Terms --out crop.png [--size 90] [--bg 3]   a test crop
 teardown.py calls match_video(video, cues, frame_at) and writes the result to extras.json as "font".
 """
@@ -60,22 +59,28 @@ def _font(face, size):
         for a in axes:
             nm = a.get("name")
             nm = nm.decode() if isinstance(nm, bytes) else str(nm)
-            vals.append(max(a["minimum"], min(a["maximum"], face["weight"])) if "eight" in nm else a["default"])
+            want = face["weight"] if "eight" in nm else face.get("width") if "idth" in nm else None
+            vals.append(max(a["minimum"], min(a["maximum"], want)) if want else a["default"])
         f.set_variation_by_axes(vals)
     except Exception:
         pass
     return f
 
 
-def render_mask(face, text, size=120):
-    """The word in this face as a tight letter mask (uint8, 0 or 1)."""
-    import numpy as np
+def render_mask(face, text, size=120, track=0):
+    """The word in this face as a tight letter mask (uint8, 0 or 1). track: extra px between the letters. A face that leans
+    or is thickened by the browser (faces.json) is drawn the way Chrome does it: a shear of 0.25 and 1/32 em more stroke."""
+    import cv2, numpy as np
     from PIL import Image, ImageDraw
     f = _font(face, size)
-    w = int(f.getlength(text) + size * 2)
-    im = Image.new("L", (max(8, w), size * 3), 0)
-    ImageDraw.Draw(im).text((size, size), text, font=f, fill=255)
-    return _tight((np.asarray(im) > 110).astype("uint8"))
+    im = Image.new("L", (int(f.getlength(text) + abs(track) * len(text) + size * 2), size * 3), 0)
+    d, w = ImageDraw.Draw(im), round(size / 64) if face.get("thick") else 0
+    for ch, x in [(c, f.getlength(text[:i]) + i * track) for i, c in enumerate(text)] if track else [(text, 0)]:
+        d.text((size + x, size), ch, font=f, fill=255, stroke_width=w, stroke_fill=255)
+    a = np.asarray(im)
+    if face.get("lean"):
+        a = cv2.warpAffine(a, np.float32([[1, -0.25, 0.25 * a.shape[0]], [0, 1, 0]]), (a.shape[1] + a.shape[0], a.shape[0]))
+    return _tight((a > 110).astype("uint8"))
 
 
 def _tight(m):
@@ -86,8 +91,17 @@ def _tight(m):
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
-def crop_mask(img, fill=None):
-    """Letters of a word cut out of a frame (BGR): the pixels near the fill colour, small specks dropped."""
+def _sat(c):
+    return (max(c) - min(c)) / max(1.0, float(max(c)))
+
+
+def _bgr(hexa):
+    return [int(hexa[k:k + 2], 16) for k in (5, 3, 1)]
+
+
+def letters(img, fill=None, rivals=()):
+    """The letters of a word cut out of a frame (BGR): a mask of the crop, drawn up when it is small, small specks dropped.
+    fill: their colour. rivals: the colours of other words in the crop."""
     import cv2, numpy as np
     if img is None or img.size == 0:
         return None
@@ -99,16 +113,29 @@ def crop_mask(img, fill=None):
     f = img.astype(np.float32)
     lum = f.mean(axis=2)
     if fill:
-        c = np.array([int(fill[5:7], 16), int(fill[3:5], 16), int(fill[1:3], 16)], np.float32)
+        c = np.array(_bgr(fill), np.float32)
     else:  # no fill read: the letters are the minority, far from the median brightness
         med = np.median(lum)
         far = f[np.abs(lum - med) > 60]
         c = np.median(far, axis=0) if len(far) > 20 else np.array([255, 255, 255], np.float32)
-    d = np.sqrt(((f - c) ** 2).sum(axis=2))
-    # letters against the rest: the split that best parts the two (Otsu on the distance to the fill), kept in a sane range
-    # so a soft thin stroke still counts and a pale wall does not
-    thr, _ = cv2.threshold(np.clip(d, 0, 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    m = (d < min(120.0, max(45.0, float(thr)))).astype(np.uint8)
+    if fill and _sat(c) > 0.4:
+        # a coloured word: its pixels lie on the line from black through its colour, since a shadow only darkens it. A red word over a gold
+        # one is as near to the gold as the gold's own shaded foot, but it is not on that line; nor is skin
+        def off(col):  # how far each pixel is from that line, and how bright it is against the colour
+            k = (f @ col) / float(col @ col)
+            return np.linalg.norm(f - k[..., None] * col, axis=2), k
+        own, k = off(c)
+        m = (own < np.where(k > 0.9, 62, 48)) & (k > 0.4) & (k < 1.4)  # colour bleeds at the edges of a video's letters, where they are bright
+        for r in rivals:
+            if _sat(r) > 0.4:
+                m &= own <= off(np.array(r, np.float32))[0]
+        m = m.astype(np.uint8)
+    else:
+        d = np.sqrt(((f - c) ** 2).sum(axis=2))
+        # letters against the rest: the split that best parts the two (Otsu on the distance to the fill), kept in a sane range
+        # so a soft thin stroke still counts and a pale wall does not
+        thr, _ = cv2.threshold(np.clip(d, 0, 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        m = (d < min(120.0, max(45.0, float(thr)))).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
     if n <= 1:
         return None
@@ -119,7 +146,13 @@ def crop_mask(img, fill=None):
         # a letter, or the dot of an i: not a speck, not a streak along the edge of the crop
         if ch >= 0.22 * tall and a >= 6 and not (cw > 0.9 * w and ch < 0.2 * h):
             keep[lab == i] = 1
-    return _tight(keep)
+    return keep
+
+
+def crop_mask(img, fill=None):
+    """The word as a tight letter mask."""
+    m = letters(img, fill)
+    return None if m is None else _tight(m)
 
 
 def overlap(a, b, H=48):
@@ -232,53 +265,6 @@ def classify(items):
             "categories": {k: round(v, 3) for k, v in by_cat.items()}}
 
 
-def _turn(m, deg):
-    import cv2, numpy as np
-    if not deg:
-        return m
-    h, w = m.shape
-    r = int(np.hypot(h, w)) + 4
-    c = np.zeros((r, r), np.uint8); c[(r - h) // 2:(r - h) // 2 + h, (r - w) // 2:(r - w) // 2 + w] = m
-    return _tight((cv2.warpAffine(c * 255, cv2.getRotationMatrix2D((r / 2, r / 2), deg, 1), (r, r)) > 110).astype("uint8"))
-
-
-def styles(items):
-    """Each word [{"image", "box": [x, y, w, h] in fractions or None, "text", "fill", "role"}] against every face a title role
-    can use (kit/fonts/faces.json): the closest, and the closest of each kind. A word set on a slant is turned straight."""
-    import cv2, numpy as np
-    faces = {k: {**f, "file": os.path.join(FONTS, f["file"])} for k, f in json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["faces"].items()}
-    per = {}
-    for it in items:
-        img = cv2.imread(it["image"])
-        if img is None:
-            continue
-        if it.get("box"):
-            h, w = img.shape[:2]; x, y, bw, bh = it["box"]
-            img = img[max(0, int(y * h)):int((y + bh) * h), max(0, int(x * w)):int((x + bw) * w)]
-        m = crop_mask(img, it.get("fill"))
-        if m is None or min(m.shape) < 10:
-            continue
-        turned = [t for t in (_turn(m, d) for d in (0, -4, 4, -8, 8, -12, 12)) if t is not None]
-        sc = {}
-        for k, f in faces.items():
-            try:
-                r = render_mask(f, it["text"])
-                sc[k] = max((sum(overlap(t, r)[:2]) / 2 for t in turned), default=0) if r is not None else 0
-            except Exception:
-                sc[k] = 0
-        per.setdefault(it.get("role") or "hero", []).append(sc)
-    out = []
-    for role, rows in per.items():
-        mean = {k: float(np.mean([r[k] for r in rows])) for k in faces}
-        order, kinds = sorted(mean, key=lambda k: -mean[k]), {}
-        for k in order:
-            kinds.setdefault(faces[k]["kind"], {"font": k, "score": round(mean[k], 3)})
-        row = lambda k: {"font": k, "family": faces[k]["family"], "kind": faces[k]["kind"], "score": round(mean[k], 3)}
-        best = mean[order[0]]
-        out.append({"role": role, "words": len(rows), "best": row(order[0]), "match": "matched" if best >= 0.72 else "close" if best >= 0.52 else "guess", "next": [row(k) for k in order[1:5]], "byKind": kinds})
-    return out
-
-
 def match_video(video, cues, frame_at, n=18):
     """The font of the big words on screen in a video. cues: the teardown's OCR cues; frame_at(video, t, width) -> BGR."""
     pick = [c for c in cues or [] if c.get("bbox") and (c.get("line_h") or c["bbox"][3]) >= 0.035 and (c.get("conf") or 1) >= 0.8
@@ -336,11 +322,8 @@ def main():
     r = sub.add_parser("crop"); r.add_argument("--pairing"); r.add_argument("--file"); r.add_argument("--weight", type=int, default=400)
     r.add_argument("--text", required=True); r.add_argument("--out", required=True); r.add_argument("--size", type=int, default=90); r.add_argument("--bg", type=int, default=3)
     sub.add_parser("library")
-    s = sub.add_parser("styles"); s.add_argument("--json", required=True)
     a = ap.parse_args()
     import cv2
-    if a.cmd == "styles":
-        print(json.dumps(styles(json.load(open(a.json, encoding="utf8"))))); return
     if a.cmd == "library":
         print(json.dumps([{k: v for k, v in f.items() if k != "file"} for f in library()], indent=1)); return
     if a.cmd == "crop":

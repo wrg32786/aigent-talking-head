@@ -31,7 +31,7 @@ try {
 
   await t('a reel becomes a style of its own: fonts, colors, text, pace, cuts and effects with how to use them, and a later video can use it', async () => {
     if (!FF || !CV) return skip('no ffmpeg or Python with OpenCV for the style test');
-    FX.save(FX.target(s, 1), effects, 'agent'); writeFileSync(join(td, 'fonts.json'), JSON.stringify([{ role: 'hero', font: 'anton', match: 'matched' }, { role: 'accent', font: 'caveat-brush', match: 'guess' }]));
+    FX.save(FX.target(s, 1), effects, 'agent'); writeFileSync(join(td, 'fonts.json'), JSON.stringify({ roles: { hero: { font: 'anton', match: 'matched' }, accent: { font: 'caveat-brush', match: 'guess' } } }));
     const { entry } = await RS.make(s, 1, 'Elk hunt'); assert.deepStrictEqual([entry.name, entry.title, entry.needs], ['elk-hunt', 'Elk hunt', []]); assert.ok(existsSync(join(td, 'frames.json')), 'every frame was read'); assert.deepStrictEqual(entry.on.colors, { key: '#cffc00', small: '#ffffff' }); assert.deepStrictEqual(entry.settings.fontRoles, { hero: 'anton' }, 'a font that was only a guess is left out');
     assert.ok(entry.summary.some(x => /pieces of text a second/.test(x)) && entry.summary.some(x => /a cut every/.test(x)) && entry.summary.some(x => /hard cut 4/.test(x)), entry.summary.join(' ')); const f = x => entry.files.find(q => q.endsWith(x)), skill = readFileSync(f('SKILL.md'), 'utf8');
     assert.ok(/^---\nname: style-elk-hunt\n/.test(skill) && /studio_use_style/.test(skill) && /titleBuild:pile/.test(skill) && /Avoid:/.test(skill) && !/—/.test(skill), skill); assert.ok(JSON.parse(readFileSync(f('effects.json'), 'utf8'))[0].use.when);

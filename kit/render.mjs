@@ -27,7 +27,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 // (none = the theme's own fonts). Several names ("literata,bricolage,michroma") cycle: the first is the base and
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
-  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts(CAP);
+  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts({ flips: [...(CAP.flips || []), { each: [(W.fontRoles || {}).sub, ...Object.values((W.titleRoles || {}).fonts || {})].map(font => ({ font })) }] }); // the faces only a brush over bold title has are loaded too
   writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
   if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
     const { sets, fp, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);

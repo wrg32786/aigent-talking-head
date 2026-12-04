@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import * as RFX from './ref-effects.mjs';
+import { fontsOf } from './font-match.mjs';
 import * as SLK from './stylelooks.mjs';
 import * as TASKS from './build-tasks.mjs';
 import * as JUDGE from './judge.mjs';
@@ -20,7 +21,7 @@ const tally = l => Object.entries(l.reduce((a, x) => { a[x] = (a[x] || 0) + 1; r
 export async function make(s, ref, name, { say = () => {} } = {}) {
   const t = RFX.target(s, ref), slug = MEM.slug(name || t.title || t.key), q = ((s.reference || {}).queue || []).find(x => x.out && t.dir.endsWith(x.out.replace(/^\.\//, ''))) || {}; if (!slug) throw bad('name: a few words you will know it by');
   const was = MEM.get('styles', slug); if (was && !(was.from && was.from.ref === t.key)) throw bad(`there is a style called ${was.title} already: choose another name`, 409);
-  say('reading every frame'); const F = await JUDGE.frameRecord(t), m = F ? JUDGE.measures(F) : null, inv = RFX.get(t), fx = (inv && inv.effects) || [], tx = fx.filter(e => e.kind === 'transition').flatMap(e => e.times.map(() => e.type)), known = read(join(t.dir, 'fonts.json')) || [], faces = R.fontFaces(), famOf = f => (faces[f] || {}).family || f;
+  say('reading every frame'); const F = await JUDGE.frameRecord(t), m = F ? JUDGE.measures(F) : null, inv = RFX.get(t), fx = (inv && inv.effects) || [], tx = fx.filter(e => e.kind === 'transition').flatMap(e => e.times.map(() => e.type)), known = fontsOf(t.dir), faces = R.fontFaces(), famOf = f => (faces[f] || {}).family || f;
   const col = role => ((q.extracted || {}).colors || []).find(c => c.role === role), key = col('key words'), small = col('small words'), colors = key ? { key: key.hex.toLowerCase(), small: ((small || {}).hex || '#ffffff').toLowerCase() } : null, roles = Object.fromEntries(known.filter(f => f.match !== 'guess' && R.FONT_ROLES.includes(f.role)).map(f => [f.role, f.font]));
   const look = SLK.saveFrom(t.dir, SLK.slug('style ' + slug), { label: name || t.title, title: t.title, internal: true, colors }).name, L = require('../stylelook.cjs').load(look) || {}, font = Object.keys(roles).length ? Object.entries(roles).map(([k, f]) => `${k}: ${famOf(f)}`) : L.titles && L.titles.font && L.titles.font.face ? [L.titles.font.face] : [];
   const has = fx.filter(e => e.status !== 'missing' && e.studio_effect), miss = fx.filter(e => e.status !== 'has'), secs = m ? m.seconds : (L.from || {}).duration || 0, cuts = tx.length ? tx.length : m ? m.cuts.length : 0;

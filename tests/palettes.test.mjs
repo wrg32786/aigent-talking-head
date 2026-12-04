@@ -29,6 +29,11 @@ try {
     assert.deepStrictEqual(by, [[1, 'Gold, red-orange brush and white', 'gold reel'], [2, 'Lime, red brush and white', 'lime reel'], [3, 'Mint and white', 'your style "Mint on black"']]); assert.deepStrictEqual([L[0].key, L[0].accent, L[0].small, L[0].sub], ['#f0b840', '#e8462a', '#ffffff', '#ffffff']);
     for (const [hex, name] of [['#cffc00', 'lime'], ['#ffffff', 'white'], ['#e24830', 'red-orange'], ['#fbc03e', 'gold']]) assert.strictEqual(PAL.nameOf(hex), name, hex);
   });
+  await t('the fonts and the colors are one question: the fonts are matched first, and their pictures are in it', () => {
+    const s = state(); assert.throws(() => PAL.ask(s), /match the fonts first.*gold reel.*lime reel/); assert.deepStrictEqual(PAL.ask(s, { noFonts: true }).picture, [], 'a reel whose words cannot be matched does not stop them');
+    for (const r of q) writeFileSync(join(r.out, 'fonts.json'), JSON.stringify({ roles: { small: { font: 'anton', match: 'matched', fill: [], caps: false } }, picture: `teardown/${r.title}.jpg` }));
+    const a = PAL.ask(s); assert.deepStrictEqual(a.picture, ['teardown/gold reel.jpg', 'teardown/lime reel.jpg']); assert.match(a.text, /^Which colors for your titles\? The picture has their fonts.*another font/);
+  });
   await t('the color runs down the letters of the gold reel, and the swatch and the title have the same run', () => {
     if (!FF || !CV) return skip('no ffmpeg or no Python with OpenCV to read the letters'); const p = PAL.list(state())[0], run = p.fills['#f0b840']; assert.ok(run && run.length === 2, JSON.stringify(p)); const [a, b] = run.map(c => parseInt(c.slice(3, 5), 16)); assert.ok(a > b + 30, `light at the top, deep at the foot: ${run}`); assert.ok(existsSync(join(q[0].out, 'title-fills.json')), 'read once');
     const s = state(); PAL.ask(s); PAL.answer(s, { pick: 1, from: 'ui' }); const args = C.compose(s).args; assert.strictEqual(args[args.indexOf('--title-colors') + 1], '#f0b840,#ffffff,#e8462a'); assert.deepStrictEqual(JSON.parse(args[args.indexOf('--title-roles') + 1]), { fills: p.fills });
@@ -52,7 +57,7 @@ im=np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(int); x,y,w,h=[flo
     try {
       let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });
       const req = async (p, body, h = {}) => { const r = await fetch(url + p, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
-      let d = await req('/api/draft', {}); assert.ok(d.status === 409 && /studio_color_pick/.test(d.j.error), JSON.stringify(d.j).slice(0, 300)); d = await req('/api/color-pick', {}); assert.strictEqual(d.status, 200, JSON.stringify(d.j)); const m = C.load().chat.filter(x => x.role === 'assistant').pop(); assert.ok(m.palettes.length >= 2 && /Which colors for your titles/.test(m.text), 'the page draws the swatches from the message');
+      let d = await req('/api/draft', {}); assert.ok(d.status === 409 && /studio_color_pick/.test(d.j.error), JSON.stringify(d.j).slice(0, 300)); d = await req('/api/color-pick', {}); assert.strictEqual(d.status, 200, JSON.stringify(d.j)); const m = C.load().chat.filter(x => x.role === 'assistant').pop(); assert.ok(m.palettes.length >= 2 && m.picture.length === 2 && /Which colors for your titles/.test(m.text), 'the page draws the swatches and the fonts from the one message');
       assert.ok((await req('/api/color-pick', { pick: 2 })).status >= 400, 'an agent needs their message'); d = await req('/api/color-pick', { pick: 2 }, { 'x-studio-page': '1' }); assert.strictEqual(d.status, 200, JSON.stringify(d.j)); assert.strictEqual(C.load().reference.colors.key, '#d1fc00'); d = await req('/api/draft', {}); assert.ok(!/Waiting for the colors/.test(d.j.error || ''), JSON.stringify(d.j).slice(0, 200));
     } finally { srv.kill(); rmSync(join(ROOT, 'jobs', job), { recursive: true, force: true }); }
   });

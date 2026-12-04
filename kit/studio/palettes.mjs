@@ -10,6 +10,7 @@ import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import { colorsOf } from './reference.mjs';
 import { refsOf } from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const RM = createRequire(import.meta.url)('../reelmd.cjs'), bad = (m, code = 400) => Object.assign(new Error(m), { code }), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -41,10 +42,12 @@ export function list(s) {
   return out;
 }
 const says = p => [`bold words ${p.key}${(p.fills[p.key] || []).length ? ` running to ${p.fills[p.key][1]}` : ''}`, p.accent && `brush ${p.accent}`, `small words ${p.small}`].filter(Boolean).join(', ');
-// posted in the chat: the text an agent or a plain client reads, with the swatches for the page
-export function ask(s) {
-  const L = list(s); if (!L.length) throw bad('this reference has no title colors to show');
-  s.reference.palettes = { at: Date.now(), list: L }; return { palettes: L, text: `Which colors for your titles? Pick one, or tell me your own.\n\n${L.map(p => `${p.n}. ${p.name} (${p.from}): ${says(p)}`).join('\n')}` };
+// Posted in the chat: the one question about how the titles look. The text an agent or a plain client reads, with the swatches and the picture of
+// the fonts (kit/studio/font-match.mjs) for the page. noFonts: the words of a reel could not be matched
+export function ask(s, { noFonts } = {}) {
+  const L = list(s), todo = noFonts ? [] : FMT.toDo(s), picture = FMT.board(s).map(b => b.picture); if (!L.length) throw bad('this reference has no title colors to show');
+  if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
+  s.reference.palettes = { at: Date.now(), list: L }; return { palettes: L, picture, text: `Which colors for your titles? ${picture.length ? "The picture has their fonts: the reel's words on the left, yours on the right. Pick your colors, or tell me your own, or that you want another font." : 'Pick one, or tell me your own.'}\n\n${L.map(p => `${p.n}. ${p.name} (${p.from}): ${says(p)}`).join('\n')}` };
 }
 // pick: the number of a palette, or their own colors { key, small, accent, sub }. The page is the person; an agent brings the id of their message
 export function answer(s, { pick, message, from }) {

@@ -158,10 +158,15 @@ const scenesBehind = CAP => ((CAP || {}).flips || []).filter(f => f.mode === 39 
 // a curved title runs along the outline of the person (kit/outline.py); a word that sits on a shoulder needs it too
 const needsOutline = f => f.build === 'arc' || (f.each || []).some(e => /shoulder/.test(String(e.place)));
 
-// fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script }, ids in kit/fonts/faces.json
-const FONT_ROLES = ['hero', 'small', 'accent'];
+// fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script, sub: the line under that word }, ids in kit/fonts/faces.json
+const FONT_ROLES = ['hero', 'small', 'accent', 'sub'];
 const fontFaces = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).faces;
-const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent }']);
+const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent, sub }']);
+// --title-roles: { fills: { "#color": ["#top", "#foot"] }, caps: [roles in capitals], fonts: { hero, accent, sub } and pair: { key, over, sub } of a brush word over a
+// bold one }. The swatches give fills, the font matcher gives the rest: each part can stand alone (kit/studio/font-match.mjs titleRoles)
+const titleRoleErrs = v => { const hex = c => /^#[0-9a-f]{6}$/i.test(c); if (!v || typeof v !== 'object' || Array.isArray(v)) return ['JSON, or none'];
+  return [...(Object.entries(v.fills || {}).some(([k, f]) => !Array.isArray(f) || f.length < 2 || ![k, ...f].every(hex)) ? ['fills are { "#rrggbb": ["#rrggbb", "#rrggbb"] }'] : []), ...(v.caps && !Array.isArray(v.caps) ? ['caps is a list of roles'] : []),
+    ...(v.fonts ? fontRoleErrs(v.fonts) : []), ...Object.values(v.pair || {}).filter(c => !hex(c)).map(c => `${c} is not #rrggbb`)]; };
 
 // A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
 // it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.
@@ -373,4 +378,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, fontFaces, fontRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, fontFaces, fontRoleErrs, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

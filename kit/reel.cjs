@@ -72,7 +72,7 @@
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
 //          --title-colors #rrggbb,#rrggbb[,#rrggbb]  the key word, the small words and the accent of titles and kinetic captions (over a recipe's)
-//          --title-roles '<json>' | none  colors that run down the letters of titles: { fills: { "#color": ["#top", "#foot"] } }
+//          --title-roles '<json>' | none  how the titles are set: colors that run down the letters, capitals, and the fonts and colors of a brush word over a bold one (kit/rules.cjs titleRoleErrs)
 //          --font-roles hero=anton,accent=caveat-brush  fonts per title role: hero, small, accent (kit/fonts/faces.json)
 //          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
@@ -187,7 +187,8 @@ function sectionsPass(build, cut, { always = false } = {}) {
 function wordEdits(build) { try { const l = WE.applyToBuild(build); if (l.length) l.concat(PINS.applyToBuild(build)).forEach(x => (/^WARNING/.test(x) ? console.warn : console.log)(x)); return l.length; } catch (e) { die(e.message); } }
 // every word you say is on screen as you say it (kit/word-cover.cjs)
 function coverWords(build) { WC.applyToBuild(build).forEach(l => console.log(l)); }
-// the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json), kept in captions.js
+// the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json) and the rest of how a reference sets
+// its title roles (--title-roles), kept in captions.js
 function fontRolesInto(build) {
   if (opt('font-roles') == null && opt('title-roles') == null) return;
   const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
@@ -362,9 +363,7 @@ const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? 
 { const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
 const TROLES = (() => {
   const v = opt('title-roles'); if (v == null || v === 'none') return null;
-  let r; try { r = JSON.parse(v); } catch { die('--title-roles: JSON, or none'); }
-  if (Object.entries(r.fills || {}).some(([k, f]) => !Array.isArray(f) || f.length < 2 || [k, ...f].some(c => !/^#[0-9a-f]{6}$/i.test(c)))) die('--title-roles: fills are { "#rrggbb": ["#rrggbb", "#rrggbb"] }');
-  return r;
+  let r = null; try { r = JSON.parse(v); } catch {} const errs = R.titleRoleErrs(r); if (errs.length) die('--title-roles: ' + errs.join('; ')); return r;
 })();
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
 // was made from. Its caption chunks, place and plate, and how it frames the speaker in split shots, are copied.

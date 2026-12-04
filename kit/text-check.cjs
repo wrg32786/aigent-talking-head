@@ -37,7 +37,7 @@
       const up = L.filter(q => q.alpha >= 0.35 && q.box.px >= 10); for (const q of up) q.id = q.el + '/' + q.w;
       for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
         const a = up[i], b = up[j], same = a.el === b.el; if (a.d && a.d === b.d) continue;
-        if (same && (a.ring || a.fx || a.part || b.part || (a.font !== b.font && (a.stack || (a.kind === 'scene' && far(a.color, b.color) > 60))))) continue; // an effect in the middle of its move, or a script word over a bold one
+        if (same && (a.ring || a.fx || a.part || b.part || (a.stack && (a.font !== b.font || far(a.color, b.color) > 60)) || (a.font !== b.font && a.kind === 'scene' && far(a.color, b.color) > 60))) continue; // an effect in the middle of its move, or a script word over a bold one, with the small line on its foot in another color
         if (a.ring && b.ring) continue;
         const gap = same ? 0 : 5; if (!over(box(a.box), box(b.box), gap - 2) || !touch(a, b, gap)) continue;
         // the one in front first: the bigger of the two is what people see

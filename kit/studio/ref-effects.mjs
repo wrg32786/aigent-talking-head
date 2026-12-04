@@ -138,21 +138,7 @@ export async function transitions(t) {
   return { ref: t.key, cuts: d.cuts.map(c => ({ ...c, ...landsOn(c.t, sp), studio: TX_TYPES[c.likely[0]] || null, look: [c.from - 0.1, c.to + 0.35].map(x => +Math.max(0, x).toFixed(2)) })), words: sp.words.length ? undefined : 'No transcript of this reference, so a cut can only be matched to the beat.',
     note: 'Measured from small frames. Read the frames of each "look" stretch at 24 a second and log what you see.' };
 }
-// the closest of our faces for words cut out of the frames: words [{ t, box: [x, y, w, h] in fractions, text, color, role }]
-export async function matchFont(t, words) {
-  const dur = await seconds(t), dir = join(t.dir, 'effect-frames', 'font'); mkdirSync(dir, { recursive: true }); const items = [];
-  for (const w of words) {
-    if (!(w.t >= 0 && w.t <= dur) || !Array.isArray(w.box) || w.box.length !== 4 || w.box.some(x => !(x >= 0 && x <= 1)) || !(w.box[2] > 0.01 && w.box[3] > 0.005)) throw bad('Each word needs t (seconds inside the reference) and box: [x, y, width, height] as fractions of the frame.');
-    const f = join(dir, `${w.t.toFixed(3)}.png`); if (!existsSync(f)) await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(w.t, dur - 0.1)), '-i', t.video, '-frames:v', '1', f]).catch(() => {});
-    items.push({ image: f, box: w.box, text: w.text, fill: w.color || null, role: w.role || 'hero' });
-  }
-  const f = join(dir, `items-${Date.now()}.json`); writeFileSync(f, JSON.stringify(items));
-  let out; try { out = JSON.parse((await run(PY, [join(ROOT, 'kit', 'fontmatch.py'), 'styles', '--json', f])).stdout); } catch { throw bad('Fonts could not be compared: this needs Python with Pillow and OpenCV.'); }
-  if (!out.length) throw bad('No letters could be read in those boxes. Put each box tightly round one word, on a frame where it stands still, and give its color.');
-  // kept beside the breakdown: a draft that copies this reference sets its titles in these (kit/ref-look.cjs fontRoles), and its memory keeps them (ref-memory.mjs)
-  const f2 = join(t.dir, 'fonts.json'); atomic(f2, { roles: { ...(readJson(f2) || {}).roles, ...Object.fromEntries(out.map(x => [x.role, { font: x.best.font, match: x.match }])) } });
-  return { ref: t.key, roles: out, use: { fontRoles: Object.fromEntries(out.map(x => [x.role, x.best.font])) } };
-}
+export { refsOf as references }; // all in use; their title fonts are matched in kit/studio/font-match.mjs
 
 // ---------- what Studio has ----------
 const OWN = [
