@@ -26,6 +26,8 @@ let n = 0;
     assert.strictEqual((await req('/api/reference/clear', { undo: true })).status, 200); assert.strictEqual((await ref()).stages.failed, 'cuts', 'Undo puts the reference back as it was');
     const up = await fetch(`${url}/api/upload?kind=reference&name=other.mp4`, { method: 'POST', body: Buffer.from('not a video') }); assert.strictEqual(up.status, 200, await up.text());
     const r2 = await ref(); assert.ok(/other\.mp4$/.test(r2.file) && !r2.stages, 'a new reference file does not show the last one\'s stopped line: ' + JSON.stringify(r2.stages)); n++; console.log('ok a new reference file starts with no stopped line');
+    // an uploaded file starts its own breakdown now: let that one stop before the state is seeded by hand below
+    for (let i = 0; i < 100; i++) { const s = (await req('/api/state')).j; if (!(s.task && s.task.status === 'running') && !((s.state.reference.queue || []).some(q => ['queued', 'downloading', 'tearing'].includes(q.status)))) break; await new Promise(r => setTimeout(r, 200)); }
     // the reference wins, for a second file too: a file always breaks down into the same folder, so the look was never cleared again
     const tdOut = `teardown/studio-${JOB}`, ex = C.extract(join(ROOT, 'examples', 'recipes', 'cinematic.Reel.md'));
     const seed = () => writeFileSync(join(SDIR, 'state.json'), JSON.stringify({ ...C.defaultState(), job: JOB, picks: { captionStyle: { allow: ['one-word'], deny: [] } },
