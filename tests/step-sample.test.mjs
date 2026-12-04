@@ -56,6 +56,9 @@ await ok('sampleCut clips and shifts segments, inserts, sounds and music, and ne
   near(t.segs[1].zoom, 1.2, 'a set zoom stays');
   assert.deepStrictEqual(t.sfx, { whoosh: [[1, 0.5]] }); assert.deepStrictEqual(t.sfxHits, [{ id: 'x', t: 3 }]);
   assert.strictEqual(SS.sampleCut(CUT, [{ t0: 0, dur: 6 }]).segs[0].fadeIn, undefined, 'the real first frame keeps its fade');
+  // B-roll joined in the middle does not come in or go out again: a fade there showed the picture under it
+  const fx = p => SS.sampleCut({ ...CUT, inserts: [{ file: 'b.mp4', at: 8, dur: 3, fx: { in: 'fade', out: 'fade', motion: 'push' } }] }, [p]).inserts[0].fx;
+  assert.deepStrictEqual(JSON.parse(JSON.stringify([fx({ t0: 7, dur: 6 }), fx({ t0: 9, dur: 1 }), fx({ t0: 9, dur: 6 })])), [{ in: 'fade', out: 'fade', motion: 'push' }, { motion: 'push' }, { out: 'fade', motion: 'push' }]);
 });
 
 await ok('sampleCut plays several parts back to back (the Review trailer)', () => {
@@ -193,6 +196,8 @@ if (POSIX) await ok('a sample is one small fast call; a full render makes each s
   assert.ok(full[2].includes('-crf 17 -preset medium') && !full[2].includes('scale=360') && full[2].includes('trim=0:4.3[vo]'), 'the full size encode: ' + full[2].slice(-200));
   assert.ok(small[0].includes('trim=0:4.3,scale=360:640[vo]') && small[0].includes('-crf 30 -preset veryfast'));
   assert.ok(full[1].includes('-ss 3 -t 2.500 -i a.mp4') && small[0].includes('-ss 3 -t 2.500 -i a.mp4'), 'both seek: ' + full[1].slice(0, 200));
+  // a silent picture sample (the storyboard previews) has no sound in its call: thrown away beside the picture, it took the picture's last frames with it
+  assert.ok(!/anull|:a\]|\[ca\]/.test(assemble(join(TMP, 'asm'), cut, { SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1', SAMPLE_MUTE: '1' })[0]));
   const shot = (l, i) => l.match(new RegExp(`:v\\](trim=[^;]*?)\\[v${i}\\]`))[1]; for (const i of [0, 1]) assert.strictEqual(shot(full[i], i), shot(small[0], i), 'shot ' + i);
 });
 if (POSIX) await ok('25 pieces are opened one at a time, and no call reads the same file from its start twice', () => {

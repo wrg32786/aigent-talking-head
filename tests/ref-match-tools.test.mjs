@@ -138,5 +138,42 @@ print(sum(1 for r,g,b in zip(*[iter(Image.open(sys.argv[1]).convert('RGB').tobyt
     const [r, , b] = px(p.shots[1].file, 270, 800); assert.ok(b > 150 && r < 80, 'the B-roll'); assert.ok(px(p.shots[0].file, 60, 16)[0] < 60, 'the cut has its mark');
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ ...cut, segs: cut.segs.slice(0, 1) })); assert.strictEqual(BP.saved(build), null, 'an edit makes them old');
   });
+  await t('previews: a picture shows a title once it is all there and before it leaves, and skips one that is up for a moment', () => {
+    const card = { start: 0, end: 3 }, f = { mode: 7, start: 0, end: 2.5, words: [[0.2, 0.4, 'a'], [1, 1.3, 'b']] };
+    assert.deepStrictEqual(BP.momentsOf(card, [f], []), [2.2]); assert.deepStrictEqual(BP.momentsOf(card, [{ ...f, end: 1.5 }], []), [1.25]); assert.deepStrictEqual(BP.momentsOf(card, [{ mode: 7, start: 1, end: 1.2 }], []), [1.5]);
+    assert.deepStrictEqual(BP.momentsOf(card, [{ mode: 7, start: 0, end: 2 }, { ...f, words: [[1.5, 1.7, 'c']] }], []), [1.7], 'one picture shows both');
+  });
+
+  await t('previews: a failed run gives the real reason, not the line of code Node prints above an error', () => {
+    const run = (cmd, said) => `node:internal/errors:986\n  const err = new Error(message);\n              ^\n\nError: Command failed: ${cmd}\n${said}\n\n    at genericNodeError (node:internal/errors:986:15) {\n  status: 1\n}\n\nNode.js v24.22.1\n`, gone = 'No such file or directory';
+    const say = (cmd, said, want) => assert.strictEqual(BP.whyOf(run(cmd, said)), want);
+    say('python outline.py compose', `WARNING: Logging before InitGoogle()\nE0000 engine.h:258] Failed to register engine\nTraceback (most recent call last):\n  File "outline.py", line 111, in compose\n    im = Image.open(s["picture"])\n         ^^^^^^^^^^\nFileNotFoundError: [Errno 2] ${gone}: 'a12/p011.png'\nException ignored in: <function ImageSegmenter.__del__>\nTraceback (most recent call last):\nAttributeError: 'NoneType' object has no attribute 'SHUTTING_DOWN'`, `FileNotFoundError: [Errno 2] ${gone}: 'a12/p011.png'`);
+    say('node assemble.cjs o.mp4', `clip-004.mp4: ${gone}\n[in#0 @ 0x55d] Error opening input: ${gone}\n${run('ffmpeg -i clip-004.mp4', '')}`, `clip-004.mp4: ${gone}`);
+    say('node render.mjs 6', 'file:///kit/chrome.mjs:22\n  throw new Error(`nothing is at ${env}`);\n        ^\n\nError: nothing is at /no/chrome\n    at findChrome (chrome.mjs:22:53)', 'nothing is at /no/chrome');
+    say('node assemble.cjs o.mp4', 'unknown transition "swoosh" on seg 3', 'unknown transition "swoosh" on seg 3'); assert.strictEqual(BP.whyOf(''), 'the pictures could not be drawn');
+  });
+
+  await t('previews: every card has its own picture, up to the last one, with its B-roll, scenes and screen cards', () => {
+    if (!FF || !CHROME || !CV) return skip('no ffmpeg, Chrome or Python with OpenCV for the every card test');
+    const build = join(work, 'jobs', 'q', 'build'), one = (f, c, ...o) => ff('-f', 'lavfi', '-i', `color=c=${c}:s=270x480:r=24:d=8${c === 'gray' ? ',drawbox=y=288:h=12:c=white:t=fill' : ''}`, ...o, join(build, f)); mkdirSync(join(build, 'storyboard'), { recursive: true });
+    for (const [f, c] of [['take', 'gray'], ['blue', 'blue'], ['red', 'red']]) one(f + '.mp4', c, '-pix_fmt', 'yuv420p'); one('card.png', 'cyan', '-frames:v', '1');
+    // the picture of card 1 sits just before a cut and the last one at the very end of the reel; card 2 talks between two B-roll shots; card 3's fades in and out;
+    // card 6 is split screen, with you where your face is then (a stripe on the take shows where that is)
+    const zone = (y, h) => [400, y, 680, y + 360, h]; writeFileSync(join(build, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array.from({ length: 64 }, (_, i) => (i < 44 ? zone(300, 180) : zone(900, 780))) }));
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 1 }, { file: 'take.mp4', in: 1, out: 6.6 }], vignette: false, inserts: [{ file: 'blue.mp4', at: 0.285, dur: 1 }, { file: 'red.mp4', at: 2.6, dur: 0.8, fx: { in: 'fade', out: 'slide-left' } }, { file: 'blue.mp4', at: 5.6, dur: 0.8, place: 'top' }] }));
+    const scene = { mode: 39, scene: 'ref-x', layer: 'front', html: '<div></div>', css: 'div{height:100vh;background:#ffdc00}', seconds: 1, x: 0, y: 0, w: 1, h: 1 };
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, flips: [{ ...scene, start: 3.6, end: 4.4 }, { mode: 11, start: 4.6, end: 5.4, src: 'card.png', text: 'App' }] }) + ';\n');
+    writeFileSync(join(build, 'storyboard', 'cards.json'), JSON.stringify([[0, 1.5], [1.5, 2.5], [2.5, 3.5], [3.5, 4.5], [4.5, 5.5], [5.5, 6.5], [6.5, 6.6]].map(([start, end], i) => ({ n: i + 1, start, end, cuts: [] }))));
+    execFileSync(process.execPath, [join(KIT, 'studio', 'board-preview.mjs'), build], { stdio: 'pipe' }); const shots = BP.saved(build).shots; assert.deepStrictEqual(shots.map(s => s.n), [1, 2, 3, 4, 5, 6, 7]);
+    const seen = JSON.parse(py('-c', `import sys,json
+from PIL import Image
+o=[]
+for f in sys.argv[1:]:
+    im=Image.open(f).convert('RGB'); o.append([im.getpixel((270,300)),sum(1 for r,g,b in zip(*[iter(im.tobytes())]*3) if r<60 and g>200 and b>200),next((y for y in range(490,960) if min(im.getpixel((60,y)))>225),0)])
+print(json.dumps(o))`, ...shots.map(s => s.file)));
+    const is = (i, want) => seen[i][0].forEach((v, k) => assert.ok(Math.abs(v - want[k]) < 30, `card ${i + 1} is ${seen[i][0]}, want ${want}`));
+    is(0, [0, 0, 255]); is(1, [128, 128, 128]); is(2, [255, 0, 0]); is(3, [255, 220, 0]); is(5, [0, 0, 255]); is(6, [128, 128, 128]); assert.ok(seen[4][1] > 5000, 'the screen card on card 5: ' + seen[4][1]);
+    assert.ok(Math.abs(seen[5][2] - 721) < 12, 'you on the split screen: the stripe is at ' + seen[5][2]);
+  });
   console.log(`\n${n} reference match tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

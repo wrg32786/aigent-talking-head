@@ -30,10 +30,11 @@ export function cutsOf(cut, words) {
 
 // the moments that show everything on a card, three at most: each title, graphic and B-roll shot once it has settled
 export function momentsOf(card, flips, inserts) {
-  const spans = [...flips.filter(f => f.mode !== 0).map(f => { const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length ? f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55; return [Math.min(w, b - 0.15), b - 0.1]; }),
+  // the last 0.3 s or so of a title or graphic is its way out (kit/overlay.html): half gone, it cannot be judged. One up for less than that has no picture
+  const spans = [...flips.filter(f => f.mode !== 0 && f.end - f.start > 0.3).map(f => { const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length ? f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55, all = Math.min(w, b - 0.15); return [all, Math.max(all, b - 0.3)]; }),
     ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
     .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
-  const out = []; for (const [a, b] of spans) if (!out.some(t => t >= a && t <= b)) out.push(b);
+  const out = []; for (const [a, b] of spans) if (!out.some(t => t > a - 0.1 && t < b + 0.1)) out.push(b); // a tenth of a second away is the same picture
   return (out.length ? out.slice(0, 3) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
 }
 
@@ -43,12 +44,16 @@ async function make(build, cards) {
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(join(tmp, 'ovl'), { recursive: true });
   const abs = f => (typeof f === 'string' && f && !isAbsolute(f) && !/^[a-z]+:/i.test(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
   const shots = cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, mark: k ? null : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`).join('   ') || null })));
-  // the picture: three frames a shot from the fast assembler, the middle one kept
+  // the picture: three frames a shot from the fast assembler, the middle one kept. All three come from the piece on screen then: over
+  // a cut, or past the end of the reel, ffmpeg gives fewer, and every picture after that one is the wrong one or missing
+  const segs = R.timeline(cut).segs, from = t => { const g = segs.findLast(x => x.start <= t); return r3(Math.max(g.start + (g.s.pad || 0), Math.min(t - 0.04, g.end - 0.125))); };
+  let face = null; try { face = JSON.parse(read(join(build, 'facezone.json'))); } catch {} // where the face is in the reel: split B-roll sits by it
   for (let i = 0; i < shots.length; i += 12) {
     const part = shots.slice(i, i + 12), wd = join(tmp, 'a' + i); mkdirSync(wd);
-    const c = sampleCut(cut, part.map(s => ({ t0: Math.max(0, r3(s.t - 0.04)), dur: 0.125 })), build);
+    const c = sampleCut(cut, part.map(s => ({ t0: from(s.t), dur: 0.125 })), build);
+    for (const x of c.inserts) x.keepGap = true; // the pictures sit side by side: without it the B-roll of one is stretched over the next
     for (const k of ['bed', 'sounds', 'glitch']) delete c[k]; Object.assign(c, { sfx: {}, sfxHits: [], hits: [] }); if (c.segs[0]) c.segs[0].fadeIn = 0;
-    writeFileSync(join(wd, 'cut.json'), JSON.stringify(c)); if (existsSync(join(build, 'facezone.json'))) copyFileSync(join(build, 'facezone.json'), join(wd, 'facezone.json'));
+    writeFileSync(join(wd, 'cut.json'), JSON.stringify(c)); if (face) writeFileSync(join(wd, 'facezone.json'), JSON.stringify({ fps: 24, zones: part.flatMap(s => Array(3).fill(face.zones[Math.round(s.t * face.fps)])) }));
     execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'o.mp4'], { cwd: wd, stdio: 'pipe', env: { ...process.env, SAMPLE_SCALE: '540x960', SAMPLE_FAST: '1', SAMPLE_MUTE: '1', MASK_WARNED: '1' } });
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'o.mp4', '-vf', "select='eq(mod(n,3),1)'", '-fps_mode', 'passthrough', 'p%03d.png'], { cwd: wd });
     part.forEach((s, j) => { s.picture = join(wd, `p${String(j + 1).padStart(3, '0')}.png`); });
@@ -68,13 +73,17 @@ async function make(build, cards) {
   for (const f of ['theme.js', 'fonts.js', 'fxzones.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(od, f));
   execFileSync(process.execPath, [join(KIT, 'render.mjs'), R.timeline(cut).total.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
-  shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
+  shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
   writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, shots: shots.map(({ n, k, t, out }, i) => ({ n, k, t, file: out, shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
   rmSync(tmp, { recursive: true, force: true });
 }
+
+// why a run failed, from what it printed: the exception, else the first thing the program that failed said. Never the line of code Node prints above an error
+export const whyOf = err => { const L = err.split('\n');
+  return (L.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l)) || L.slice(L.findIndex(l => /^Error: Command failed/.test(l)) + 1).find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l)) || 'the pictures could not be drawn').replace(/^Error: /, '').slice(0, 300); };
 
 // ---------- Studio: one at a time, beside the server, never while a draft or render runs ----------
 let child = null; const failed = new Map();
@@ -88,8 +97,8 @@ export function ensure(build, cards, { busy = false } = {}) {
   if (!child) {
     mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts }) => ({ n, start, end, cuts }))));
     const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
-    c.stderr.on('data', d => { err = (err + d).slice(0, 4000); }); c.unref();
-    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, (err.split('\n').map(l => l.trim()).filter(l => l && !/^(at |Error: Command failed|throw |node:)/.test(l)).find(l => /error|not found|no such|cannot/i.test(l)) || 'the pictures could not be drawn').slice(0, 300)); console.warn('storyboard previews: ' + failed.get(sig)); } });
+    c.stderr.on('data', d => { err = (err + d).slice(0, 40000); }); c.unref();
+    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } });
     c.on('error', e => { if (child === c) child = null; failed.set(sig, e.message); });
   }
   return { status: 'building', shots: [] };

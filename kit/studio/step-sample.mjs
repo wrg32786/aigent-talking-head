@@ -84,8 +84,9 @@ export function sampleCut(cut, parts, dir = '') {
       out.segs.push(seg); first = false;
     }
     for (const s of (C.inserts || []).filter(playable)) {
-      const y0 = Math.max(a, +s.at), y1 = Math.min(b, +s.at + +s.dur);
-      if (y1 - y0 >= 0.1) out.inserts.push({ ...s, file: abs(s.file), at: sh(y0), dur: r3(y1 - y0), in: r3(+(s.in || 0) + y0 - s.at), ...(y0 > +s.at + 0.01 ? { cutIn: undefined } : {}), ...(y1 < +s.at + +s.dur - 0.01 ? { cutOut: undefined } : {}) });
+      const y0 = Math.max(a, +s.at), y1 = Math.min(b, +s.at + +s.dur), late = y0 > +s.at + 0.01, early = y1 < +s.at + +s.dur - 0.01;
+      // a part that starts or stops in the middle of a shot has neither its way in nor its way out
+      if (y1 - y0 >= 0.1) out.inserts.push({ ...s, file: abs(s.file), at: sh(y0), dur: r3(y1 - y0), in: r3(+(s.in || 0) + y0 - s.at), ...(late ? { cutIn: undefined } : {}), ...(early ? { cutOut: undefined } : {}), ...(s.fx ? { fx: { ...s.fx, ...(late ? { in: undefined, glitch: undefined } : {}), ...(early ? { out: undefined } : {}) } } : {}) });
     }
     for (const h of [...(C.hits || []), ...(C.dropHits || [])]) if (inside(h[0])) out.hits.push([sh(h[0]), h[1]]);
     for (const [k, list] of Object.entries(C.sfx || {})) for (const h of R.sfxHits(list)) if (inside(h.t)) (out.sfx[k] = out.sfx[k] || []).push(h.g != null ? [sh(h.t), h.g] : sh(h.t));

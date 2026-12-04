@@ -101,7 +101,7 @@ def look(files):
 
 
 def compose(job):
-    """Each shot: picture, then the words behind the person, the person, then the words in front and the cut's mark.
+    """Each shot: picture, then the words behind the person, the person, then screen cards, the words in front and the cut's mark.
     Prints, for each shot, how much of the letters behind the person the person covers (0 to 1), or null."""
     from PIL import Image, ImageDraw, ImageFont
     import cv2
@@ -124,9 +124,10 @@ def compose(job):
                 im.alpha_composite(base)
             except (Exception, SystemExit) as e:
                 print(f"note: {e}; the words behind the person are drawn in front in this preview", file=sys.stderr)
-        front = layer("front")
-        if front is not None:
-            im.alpha_composite(front)
+        for k in ("panels", "front"):  # shortcut: screen cards cover the top of the hair here (the render has it over them); use kit/headmask.py if that ever misleads
+            up = layer(k)
+            if up is not None:
+                im.alpha_composite(up)
         if s.get("mark"):
             f, d = ImageFont.truetype(job["font"], 22), ImageDraw.Draw(im, "RGBA")
             w = int(d.textlength(s["mark"], font=f))
