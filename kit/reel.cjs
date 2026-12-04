@@ -1161,8 +1161,9 @@ try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], 
 // base.mp4 (the graded picture alone, BASEONLY) is made once per picture: the face zone and the person mask both read it, and a rebuild
 // that only changes captions, titles, B-roll, sounds or layers reuses it (base.sig: the cut without those, kit/placing.cjs)
 const baseSig = () => PL.pictureSig(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), build);
-const ensureBase = () => { const bf = path.join(build, 'base.mp4'), sf = path.join(build, 'base.sig'), sig = baseSig();
-  if (fs.existsSync(bf) && fs.existsSync(sf) && fs.readFileSync(sf, 'utf8') === sig) { console.log('base.mp4: picture unchanged, reused'); return; }
+const baseFresh = () => { const sf = path.join(build, 'base.sig'); return fs.existsSync(path.join(build, 'base.mp4')) && fs.existsSync(sf) && fs.readFileSync(sf, 'utf8') === baseSig(); };
+const ensureBase = () => { const sf = path.join(build, 'base.sig'), sig = baseSig();
+  if (baseFresh()) { console.log('base.mp4: picture unchanged, reused'); return; }
   sh(process.execPath, [path.join(KIT, 'assemble.cjs'), 'base.mp4'], build, { BASEONLY: '1' }); fs.writeFileSync(sf, sig); };
 // split and framed b-roll (kit/split.cjs) move your picture for their spans, so the face zone moves with it there and
 // the captions keep clear of where your face is on screen; they also need the person mask over those spans to put the
@@ -1246,7 +1247,8 @@ if ((cut.titles || splitIns().length) && cut.mask) {
     else {
       ensureBase(); // BASEONLY drops sfx and bed; reused when the picture has not changed
       const win = behind.map(t => [Math.max(0, t.start - 0.1), Math.min(LEN, t.end + 0.1)]).sort((p, q) => p[0] - q[0]).reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else m.push(w); return m; }, []).map(w => w.map(x => x.toFixed(2)).join('-')).join(','); // an overlay over several titles: each frame is cut out once
-      const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
+      fs.writeFileSync(path.join(build, 'frame-ids.json'), JSON.stringify(PL.frameIds(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), build)));
+      const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', '--ids', 'frame-ids.json', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
       // when only split b-roll wants the mask, a mask that cannot run (memory, a missing model) does not stop the reel:
       // the head stays under the panel (kit/split.cjs) instead
       if (splits.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so on the split b-roll your head stays under the panel this render'); } }
@@ -1281,7 +1283,10 @@ if ((cut.titles || splitIns().length) && cut.mask) {
 }
 let v = 1; while (fs.existsSync(path.join(job, `reel-v${v}.mp4`))) v++;
 const out = path.join(job, `reel-v${v}.mp4`);
-sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx') || opt('sfx') === 'off') ? { NOSFX: '1' } : {});
+// the picture that was made for the face and the cutout is the picture of the reel: the shots are not cut and graded again for a change on top of
+// them. Effort best makes them fresh, with one encode less
+const PIC = () => ({ ...(flag('no-sfx') || opt('sfx') === 'off' ? { NOSFX: '1' } : {}), ...(process.env.REEL_EFFORT !== 'best' && baseFresh() ? { BASE: 'base.mp4' } : {}) });
+sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
 // is every caption word readable against what's behind it (kit/legibility.py)? Under 3:1 the moment gets a dense
 // tight halo (captions.js "boost", kit/overlay.html shadow) and the reel is drawn and assembled once more, then measured
 // again. Printed, not blocking
@@ -1300,7 +1305,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
         console.log(`legibility: soft shadow added behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')})${caps.captionShadow === 'none' ? ', though the style has no shadow' : ''}; drawing again`);
         sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
-        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx') || opt('sfx') === 'off') ? { NOSFX: '1' } : {});
+        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         spans = legib();
       }
     }

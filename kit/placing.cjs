@@ -19,6 +19,18 @@ function pictureSig(cut, build, caps) {
   return createHash('sha1').update(JSON.stringify([segs, PICTURE.map(k => cut[k] ?? null), files, R.titleExitSeams(caps || {}, cut)])).digest('hex');
 }
 
+// which shot, and which frame of it, each frame of that picture is: [key, n], or null inside a drawn transition. The cutout keeps its frames by
+// this (kit/mask.py --ids), so a change in one shot, or one that moved, costs only what is new
+function frameIds(cut, build) {
+  const { segs, total } = R.timeline(cut), out = Array(Math.round(total * 24)).fill(null), PZ = cut.punch === true || +cut.punch > 0, drawn = s => { const m = s && s.transition ? R.xfadeMode(s.transition) : null; return m ? +(s.transitionDur || m.seconds || 0.3) : 0; };
+  segs.forEach(({ i, start, end, s }) => {
+    const { section, heldTransition, heldFinish, timedFinish, transition, transitionDur, pad, wordWas, wordCut, ...x } = s, st = (() => { try { const q = fs.statSync(path.resolve(build, s.file)); return [q.size, Math.round(q.mtimeMs)]; } catch { return null; } })(), a = Math.round(start * 24);
+    const key = createHash('sha1').update(JSON.stringify([x, st, PICTURE.slice(1).map(k => cut[k] ?? null), PZ && i % 2, transition === 'match-cut' && i ? segs[i - 1].s.zoom ?? 1 : null, i ? null : s.fadeIn ?? 0.25, Math.round((start * 24 - a) * 8)])).digest('hex').slice(0, 20);
+    for (let n = a + Math.ceil(drawn(s) * 24) + (drawn(s) ? 2 : 0); n < Math.min(out.length, Math.round(end * 24) - (drawn((segs[i + 1] || {}).s) ? 12 : 0)); n++) out[n] = [key, n - a]; // a title that leaves on a cut starts the next one a little before it
+  });
+  return out;
+}
+
 // what was read off a picture, kept beside the draft: { sig, face, lines: { "start-end": [[x, y], ...] } }
 const keptFile = build => path.join(build, 'placing.json');
 const kept = (build, sig) => { const k = json(keptFile(build)); return k && k.sig === sig ? k : { sig }; };
@@ -94,4 +106,4 @@ function timed(cut, caps, build, python = 'python3') {
 const CAT = () => json(path.join(path.dirname(KIT), 'effects', 'catalog.json')).effects;
 const fxZones = (plan, all = null) => { const by = Object.fromEntries(CAT().map(e => [e.name, e])); return plan.filter(d => by[d.fx]).map(d => { const c = all || d.captions || by[d.fx].captions, z = { start: +d.start, end: +d.end, fx: d.fx }; return c === 'off' ? { ...z, act: 'hide' } : c === 'check' || c === 'move' ? { ...z, act: 'move' } : null; }).filter(Boolean); };
 
-module.exports = { PIECE, FXPY, ready, pictureSig, kept, face, insets, zones, faceInto, lines, behind, timed, fxZones };
+module.exports = { PIECE, FXPY, ready, pictureSig, frameIds, kept, face, insets, zones, faceInto, lines, behind, timed, fxZones };

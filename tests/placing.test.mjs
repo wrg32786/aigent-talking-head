@@ -22,6 +22,26 @@ await (async () => {
     for (const x of [{ inserts: [{ file: 'b.mp4', at: 1, dur: 1 }] }, { hits: [[1, 2]] }, { bed: 'x' }, { mask: 'mask.mkv' }, { export: 'reels' }]) assert.strictEqual(PL.pictureSig({ ...cut, ...x }, build), sig, JSON.stringify(x));
     for (const x of [{ segs: [{ file: 'a.mp4', in: 0, out: 1.9 }] }, { grade: false }, { segs: [{ ...cut.segs[0], transition: 'iris' }] }]) assert.notStrictEqual(PL.pictureSig({ ...cut, ...x }, build), sig, JSON.stringify(x));
   });
+  await t('the cutout is kept by shot: a change in one shot, or one that moved, costs only what is new', () => {
+    const seg = (a, b, o) => ({ file: 'a.mp4', in: a, out: b, ...o }), cut = { segs: [seg(0, 2), seg(5, 7), seg(8, 9, { transition: 'iris' })], tail: 0 }, A = PL.frameIds(cut, build), B = PL.frameIds({ ...cut, segs: [seg(0, 1.5), ...cut.segs.slice(1)] }, build), bed = PL.frameIds({ ...cut, bed: 'x', inserts: [{ file: 'b.mp4', at: 1, dur: 1 }] }, build);
+    assert.strictEqual(A.length, 120); assert.deepStrictEqual(bed, A, 'what goes over the picture changes nothing'); assert.notStrictEqual(A[10][0], B[10][0], 'the first shot was cut shorter'); assert.deepStrictEqual([B[36], B[70]], [A[48], A[82]], 'the second is the same shot, half a second earlier'); assert.ok(A.slice(96, 103).every(x => x === null) && A[110], 'inside a drawn transition it is neither shot');
+    if (!FF || !CV) return;
+    // the real cutout script with a stand-in for the model: how many frames it has to look at
+    const d = join(work, 'mask'); mkdirSync(d); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=24:d=2', '-pix_fmt', 'yuv420p', join(d, 'base.mp4')]); writeFileSync(join(d, 'cut.json'), '{}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS={"flips":[]};');
+    writeFileSync(join(d, 'run.py'), `import sys, json, runpy, types
+sys.path.insert(0, ${JSON.stringify(KIT)})
+import numpy as np, mask_refine as R
+a = np.zeros((1920, 1080), np.float32); a[600:1900, 300:800] = 1
+R.matte_session = lambda m='': types.SimpleNamespace(passes=0, provider='a stand-in', close=lambda: None)
+R.matte_raw_boxed = lambda s, rgb, box=None: (a, None)
+R.cached_weights = lambda m: 'x'; R.avail_gb = lambda *q: 99
+sys.modules['rembg'] = types.ModuleType('rembg')
+sys.argv = ['mask.py', 'base.mp4', 'mask.mkv', '--windows', '0-1.9', '--model', 'fast', '--ids', 'ids.json']
+runpy.run_path(${JSON.stringify(join(KIT, 'mask.py'))}, run_name='__main__')
+`);
+    const go = ids => { writeFileSync(join(d, 'ids.json'), JSON.stringify(ids)); const r = spawnSync(existsSync(PL.FXPY) ? PL.FXPY : PY, ['run.py'], { cwd: d, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' }, maxBuffer: 1 << 26 }); assert.strictEqual(r.status, 0, (r.stdout + r.stderr).slice(-1500)); const m = json(join(d, 'mask.json')); return [m.birefnet_frames, m.cached_frames]; };
+    const ids = (x, y) => [...Array(24).keys()].map(n => [x, n]).concat([...Array(24).keys()].map(n => [y, n])), first = go(ids('a', 'b')); assert.ok(first[0] >= 6 && first[1] === 0, JSON.stringify(first)); const again = go(ids('a', 'c')); assert.ok(again[0] > 0 && again[0] < first[0] && again[1] > 0, `only the second shot is new: ${JSON.stringify([first, again])}`); assert.strictEqual(go(ids('c', 'a'))[0] < again[0], true, 'the same shots the other way round');
+  });
   await t('a box on your picture stays where it was put, in the safe area and off your face; with no free spot it fills the frame', () => {
     const X = require('../kit/exports.cjs'), at = z => ({ fps: 8, zones: Array(40).fill(z) }), small = at([420, 780, 680, 1080, 730]), close = at([120, 260, 960, 1640, 200]), caps = f => ({ exportFrame: X.frameOf('reels'), flips: f ? [f] : [] }), panel = { mode: 11, slot: 3, start: 1, end: 2, src: '/a/skool.jpg', w: 0.599, y: 0.844 }, pip = { file: 'b.mp4', at: 1, dur: 1, place: 'pip' };
     const rect = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2], hits = (r, z) => r[0] < z[2] && r[2] > z[0] && r[1] < z[3] && r[3] > z[1], inSafe = r => r[0] >= 59 && r[2] <= 961 && r[1] >= 219 && r[3] <= 1501;

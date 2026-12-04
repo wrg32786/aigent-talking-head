@@ -40,8 +40,9 @@
 #
 # The room check sees only frames inside title windows. A spot covered for the whole window has no background plate.
 # Dark clothing can match a dark room, so a match is a note for review.
-# - Cache: every BiRefNet matte is saved under --cache (default build/maskcache/<model>/), keyed by a hash of the frame's
-#   pixels and the model, so a rebuild with new captions, titles or windows reuses every frame it already did.
+# - Cache: every BiRefNet matte is saved under --cache (default build/maskcache/<model>/). --ids frame-ids.json (kit/placing.cjs) says which
+#   shot, and which frame of it, each frame is: a matte is kept by that, so a change in one shot, or a shot that moved, costs only what is
+#   new. Without it, and in a drawn transition, it is kept by a hash of the frame's pixels.
 # Then kit/mask_refine.py: hole fill, speck removal, guided edge refine, flow-guided temporal smoothing plus an EMA on
 # the solid interior (no flicker), hair-friendly erode + feather (strands stay soft). --person writes a BGRA layer
 # with edge decontamination (no background halo).
@@ -90,6 +91,7 @@ ap.add_argument("--key-every", type=int, default=int(os.environ["MASK_KEY_EVERY"
                 help="BiRefNet on every Nth frame, flow between (1 = every frame; default 7 for fast, 1 for best, 3 for a named model)")
 ap.add_argument("--max-err", type=float, default=6.0, help="mean warp error (0..255 grey) over the person above which an in-between frame gets its own BiRefNet pass")
 ap.add_argument("--cache", default=os.environ.get("MASK_CACHE", "maskcache"), help="matte cache folder ('' turns it off)")
+ap.add_argument("--ids", help="frame-ids.json: which shot and frame each frame of the video is")
 ap.add_argument("--download", action="store_true", help="download the default BiRefNet weights (or --model's) into rembg's cache and exit")
 ap.add_argument("--no-download", action="store_true", help="do not fetch weights; fall back to mediapipe if they are missing")
 a = ap.parse_args()
@@ -233,13 +235,15 @@ KEY = max(1, a.key_every if a.key_every is not None else (PROFILES[profile][1] i
 MAX_EXTRA, EXTRA_ERR = (FAST_MAX_EXTRA, FAST_EXTRA_ERR) if profile == "fast" else (None, a.max_err)
 perf = {"infer": 0, "extra_passes": 0, "infer_s": 0.0, "cache": 0, "flow": 0, "flow_fallback": 0}
 next_box = None
+IDS = json.load(open(a.ids, encoding="utf-8")) if a.ids and os.path.exists(a.ids) else []
+id_of = lambda k: IDS[k] if k < len(IDS) else None
 
-def birefnet(rgb, buf):
-    """Raw matte for one frame: from the cache, else BiRefNet (then cached)."""
+def birefnet(rgb, at):
+    """Raw matte for one frame: from the cache, else BiRefNet (then cached). at: (the frame's bytes, its number)."""
     global next_box
-    h = None
+    h, (buf, k) = None, at
     if cache_dir:
-        h = "boxed-v1-" + hashlib.sha1(buf).hexdigest()
+        h = "shot-v1-" + hashlib.sha1(json.dumps(id_of(k)).encode()).hexdigest() if id_of(k) else "boxed-v1-" + hashlib.sha1(buf).hexdigest()
         f = os.path.join(cache_dir, h + ".png")
         if os.path.exists(f):
             m = cv2.imread(f, cv2.IMREAD_UNCHANGED)
@@ -421,8 +425,9 @@ while True:
         perf["infer_s"] += time.time() - tt; perf["infer"] += 1
         emit(raw, rgb, wi)
         continue
-    g = small_gray(rgb)
-    if key0 is None or k % KEY == 0:
+    g, buf = small_gray(rgb), (buf, k)
+    # keyframes count from the start of their shot, so they are the same frames when the shot moves
+    if key0 is None or (id_of(k)[1] if id_of(k) else k) % KEY == 0:
         key = {"k": k, "g": g, "a": birefnet(rgb, buf)}
         flush(pending, key0, key, wi); pending = []
         emit(key["a"], rgb, wi)
