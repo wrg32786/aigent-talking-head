@@ -57,7 +57,7 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | a cover, post copy, posting | [topics/posting.md](topics/posting.md) |
 | slow renders or transcripts, a person mask skipped for memory, or the cloud | [topics/cloud.md](topics/cloud.md) |
 
-Skills that fire on their own while you run this loop (the person never names them): `skills/script-craft/SKILL.md` when a script is written or checked, and `skills/pick-moments/SKILL.md` when the take is long or they want clips, highlights or moments from a long recording.
+Skills that fire on their own while you run this loop (the person never names them): `skills/script-craft/SKILL.md` when a script is written or checked, and `skills/pick-moments/SKILL.md` when they want clips, highlights or moments from a long recording.
 
 ## The loop
 
