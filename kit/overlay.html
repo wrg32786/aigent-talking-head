@@ -440,7 +440,9 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // word keeps the room of its widest text, so the rest of the line never moves.
  const LT=rows.map((_,li)=>toks.filter(k=>k.li===li)),kl=LT.map(r=>r.every(k=>k.key)),alts=k=>k.seq||[k.txt],tw=(k,f,s,tr)=>Math.max(...alts(k).map(x=>meas(f,s,tr,x).w));
  const kmax=Math.min(P.max,300),ks=kl.some(Boolean)?Math.max(60,Math.min(kmax,...LT.filter((_,li)=>kl[li]).map(r=>Math.floor(kmax*P.target*.9/Math.max(1,r.reduce((a,k)=>a+tw(k,G,kmax,TRK*kmax),0)+(r.length-1)*kmax*.24))))):kmax;
- const p0=kl.some(Boolean)?Math.min(96,Math.max(62,P.pmin,Math.round(ks*L.scale*(script?L.scriptBoost||1:1)))):92; // partner lines stay one readable size from title to title
+ // "Comment" over the word they write is part of the ask: its letters are over a third as tall, never caption size
+ const ask=(o.cta||ASK(c))&&kl.some(Boolean)?Math.ceil(.38*ks*meas(G,100,0,'H').asc/meas(pf,100,0,'C').asc):0;
+ const p0=ask||kl.some(Boolean)?Math.max(ask,Math.min(96,Math.max(62,P.pmin,Math.round(ks*L.scale*(script?L.scriptBoost||1:1))))):92; // partner lines stay one readable size from title to title
  // the italic word is as wide as the key word it lies on, never taller than most of it
  const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),ow=oi<0?0:meas(OVF,100,0,LT[oi].map(k=>k.txt).join(' ')).w,os=oi<0?0:Math.max(p0,Math.min(ks*.72,kw*1.04/Math.max(1,ow)*100));
  const build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;let wmax=0;

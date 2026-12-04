@@ -69,6 +69,18 @@ try {
     const none = { flips: [T(1, 2, 'hello there'), { mode: 0, start: words[4].start, end: words[5].end, text: 'Comment SKOOL' }] }; assert.strictEqual(R.heroCta(none, words).text, 'Comment|SKOOL', 'no title says it: one is made'); assert.ok(!none.flips.some(f => f.mode === 0), 'and the caption does not say it again'); assert.strictEqual(R.heroCta({ flips: [] }, words), null, 'a reel without titles gets none'); assert.strictEqual(PT.keyIndex(say('Comment SKOOL and everything else')), 1);
   });
 
+  await t('a reference that is never without text: the last words stay up until the next ones, through a pause too', () => {
+    const WC = require('../kit/word-cover.cjs'), T = (start, end, text) => ({ mode: 7, start, end, text }), caps = { full: true, runningCaptions: false, flips: [T(0, 1, 'one'), T(1.7, 2.5, 'two'), { mode: 0, start: 2.6, end: 3, text: 'not drawn' }, T(4.2, 5, 'three'), T(9, 10, 'four')] };
+    WC.stay(caps); const up = caps.flips.filter(f => f.mode === 7).map(f => [f.start, f.end]); assert.deepStrictEqual(up, [[0, 1.68], [1.7, 4.18], [4.2, 5], [9, 10]], 'a pause of four seconds is a pause'); const was = JSON.stringify(caps); WC.stay(caps); assert.strictEqual(JSON.stringify(caps), was, 'twice is the same');
+    caps.flips[1].start = 1.2; WC.stay(caps); assert.strictEqual(caps.flips[0].end, 1.18, 'and it follows when the next words move'); delete caps.full; WC.stay(caps); assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.end), [1, 2.5, 5, 10]);
+  });
+
+  await t('"Comment" over the word they write is at least a third as tall, also in the safe area of a Reel', () => {
+    if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the ask');
+    const X = require('../kit/exports.cjs'), f = { start: 0, end: 4, mode: 7, phrase: true, build: 'word', text: 'Comment|FREEDOM', key: 'FREEDOM', cta: true, ask: 0.3, words: [[0, 0.3, 'Comment'], [0.3, 0.8, 'FREEDOM']] };
+    for (const [k, caps] of [['ask', {}], ['ask-reels', { exportFrame: X.frameOf('reels') }], ['ask-anton', { fonts: 'anton' }]]) { const d = stills(k, { ...caps, flips: [f] }, [2]), w = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, a = w.find(x => x.w === 'Comment' || x.w === 'COMMENT'), b = w.find(x => x.w === 'FREEDOM'); assert.ok(a && b && a.px >= b.px / 3 && a.px < b.px && a.box[1] < b.box[1], `${k}: ${a && a.px} over ${b && b.px}`); }
+  });
+
   await t('density: no stretch of talk without words when the style is dense, and no titles where the person wants none', () => {
     const words = say('I left my job in March. It took two years to build this thing and nobody believed in it. Then one video changed everything for us and we never looked back at all'), end = words.at(-1).end, T = { start: words[6].start, end: words[6].start + 2, mode: 7, phrase: true, text: 'It took two years', words: words.slice(6, 10).map(w => [w.start, w.end, w.word]) };
     const caps = { runningCaptions: false, flips: [{ ...T }, { mode: 0, start: 0, end, text: 'not drawn' }] }, log = []; WE.fillGaps(caps, words, log); const up = caps.flips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start); let at = 0;
