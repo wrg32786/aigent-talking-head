@@ -42,7 +42,8 @@ const KEY_WORDS = ['off', 'subtle', 'strong', 'dramatic'];
 // A title's exit that is also the transition at the cut it ends on: "exit" on a flip, Reel.md "| exit polaroid".
 const TITLE_EXITS = tableIds('exit');
 // How a phrase title builds when it has no effect: word by word as said, letter by letter, or line by line.
-const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster', 'arc'];
+const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster', 'arc', 'pile', 'ring'];
+const FREE_BUILDS = ['cluster', 'arc', 'pile', 'ring']; // their words find their own spots round the person
 const TITLE_MODE = 7;
 // front (default): the whole title sits in front of the person.
 // behind: the hero word goes behind the head (partner words stay in front).
@@ -67,6 +68,15 @@ function xfadeMode(name) {
   if (n in TRANSITIONS.names) return TRANSITIONS.names[n];
   if (XFADE_MODES.has(n) && n !== 'custom') return n;
   return undefined;
+}
+
+// Glitch off means no glitch anywhere you did not ask for one: not from the default seam, a copied mix, a shake or B-roll.
+// The bars of these transitions read as a glitch, so a mix copied from a reference that does not glitch plays them as plain cuts.
+const BARS = new Set(['glitch', 'glitch-slice', 'slice', 'blinds', 'hlslice', 'hrslice']);
+// may the picture glitch at t? On a cut that has its own transition only when that is the glitch; anywhere else unless glitch is off
+function glitchAt(cut, t) {
+  const g = timeline(cut || {}).segs.slice(1).find(x => Math.abs(x.start - t) <= 0.12), own = g && g.s.transition;
+  return own ? own === 'glitch' : (cut || {}).glitch !== false;
 }
 
 // Output clock for a cut.json: where each segment starts, the seams and the total length.
@@ -119,9 +129,9 @@ function resolveTitles(CAP, cut) {
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
-    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !['cluster', 'arc'].includes(t.build) && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
+    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
-  const raw = out.map(t => (CAP.personMask === false ? 'front' : normalizeLayer(t.layer, job) || job)); // no person mask: nothing sits behind you
+  const raw = out.map(t => (CAP.personMask === false ? 'front' : t.build === 'ring' ? 'behind' : normalizeLayer(t.layer, job) || job)); // no person mask: nothing sits behind you. A ring is half behind you
   const behind = new Set();
   raw.forEach((v, i) => { if (v === 'behind') behind.add(i); });
   const autos = raw.map((v, i) => v === 'auto' ? i : -1).filter(i => i >= 0);
@@ -143,6 +153,11 @@ function resolveTitles(CAP, cut) {
   return out.map((t, i) => ({ ...t, layer: behind.has(i) ? 'behind' : 'front' }));
 }
 
+// overlays (kit/scenes.cjs) that sit under the person
+const scenesBehind = CAP => ((CAP || {}).flips || []).filter(f => f.mode === 39 && f.layer === 'behind');
+// a curved title runs along the outline of the person (kit/outline.py); a word that sits on a shoulder needs it too
+const needsOutline = f => f.build === 'arc' || (f.each || []).some(e => /shoulder/.test(String(e.place)));
+
 // fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script }, ids in kit/fonts/faces.json
 const FONT_ROLES = ['hero', 'small', 'accent'];
 const fontFaces = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).faces;
@@ -160,16 +175,65 @@ function placeBehind(CAP, cut) {
   return out;
 }
 
+// "Comment SKOOL", "DM me GUIDE", "type the word FREEDOM": the word people are asked to write is the big one.
+// words: what is said, in order. Returns its place, or -1 ("comment below" asks for no word)
+// Not a comment somebody made ("my comment got likes"), and the looser verbs only with "the word", "with" or "in the comments"
+const ASKS = new Set(['comment', 'dm']), ASKS_WITH = new Set(['type', 'reply', 'message', 'text', 'write', 'send', 'say', 'drop']), ON_WAY = new Set(['me', 'us', 'the', 'word', 'keyword', 'with', 'just']);
+const TOLD = new Set('a the this that my your his her their our every one first top no each any i he she we they people who never'.split(' '));
+const NO_WORD = new Set('below down under here there if and or on what your you how this that these it when to in at for my a an or any anything something section comment comments now let why which where who so because then out up back via'.split(' '));
+function ctaWord(words) {
+  const w = words.map(x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''));
+  for (let i = w.length - 2; i >= 0; i--) { // the last one is the closing ask
+    if ((!ASKS.has(w[i]) && !ASKS_WITH.has(w[i])) || TOLD.has(w[i - 1])) continue;
+    let j = i + 1; while (ON_WAY.has(w[j])) j++;
+    if (w[j] && !NO_WORD.has(w[j]) && (ASKS.has(w[i]) || w.slice(i + 1, j).some(x => ['word', 'keyword', 'with'].includes(x)) || w[j + 1] === 'below' || w.slice(j + 1, j + 4).some(x => /^(comments?|chat)$/.test(x)))) return j;
+  }
+  return -1;
+}
+const flat = t => String(t).split(/[\s|]+/).filter(Boolean);
+// the hero word alone on its line, so it is the big one
+const heroLine = (toks, i, n = 1) => [toks.slice(0, i), toks.slice(i, i + n), toks.slice(i + n)].filter(x => x.length).map(x => x.join(' ')).join('|');
+// The title that says that word: the word is its hero (big, accent color), it is in front of the person, and "ask" is when the
+// word is said, which holdCta counts from. No title says it, and the reel has titles: one is made. Returns the title, or null
+function heroCta(CAP, words) {
+  const j = ctaWord(words.map(w => w.word)), x = words[j], ts = (CAP.flips || []).filter(f => f.mode === TITLE_MODE); if (!x || !ts.length) return null;
+  const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), at = f => { const tk = flat(f.text), k = Array.isArray(f.words) && f.words.length === tk.length ? f.words.findIndex(w => Math.abs(w[0] - x.start) < 0.15) : -1; return k >= 0 ? k : tk.findIndex(t => bare(t) === bare(x.word)); };
+  let f = ts.filter(f => f.start < x.end + 0.6 && f.end > x.start - 0.1 && at(f) >= 0).sort((a, b) => Math.abs(a.start - x.start) - Math.abs(b.start - x.start))[0];
+  if (!f) {
+    let i = j - 1; while (i > 0 && !ASKS.has(bare(words[i].word)) && !ASKS_WITH.has(bare(words[i].word))) i--;
+    const ws = words.slice(i, j + 1); f = { start: ws[0].start, end: +(x.end + 0.6).toFixed(3), mode: TITLE_MODE, phrase: true, snap: false, build: 'word', text: ws.map(w => String(w.word).replace(/[.,;:!?]+$/, '')).join(' '), words: ws.map(w => [w.start, w.end, w.word]), made: 'cta' };
+    const says = flat(f.text).map(bare); // the caption that says just these words goes, the title says them
+    CAP.flips = CAP.flips.filter(q => !(q.mode === 0 && q.start >= f.start - 0.1 && q.start < f.end && flat(q.text).every(w => says.includes(bare(w)))) && !(q.mode === TITLE_MODE && q.start < f.end && q.end > f.start && q.start >= f.start - 0.05)).map(q => (q.mode === TITLE_MODE && q.start < f.start && q.end > f.start ? { ...q, end: f.start } : q)).concat(f).sort((a, b) => a.start - b.start);
+  }
+  const k = at(f), tk = flat(f.text), set = f.phrase || f.build;
+  Object.assign(f, { cta: true, ask: x.start, layer: 'front' }); if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
+  if (set && !FREE_BUILDS.includes(f.build) && !f.stack) f.text = heroLine(tk, k);
+  return f;
+}
+
 // The closing title (the call to action) stays up CTA_HOLD seconds after its last word is on screen. Speech usually ends
 // right on it, so the last frame and the music run on for what is missing (cut.json "tail"); the voice is never cut.
 // A title marked "cta" earlier on holds as long. Both stop at the next title, graphic or caption (an end card takes over).
 // "held" on a title is [its own end, the held end], so a rebuild measures from its own end again. Returns the titles changed.
+// A title that asks for a word ("ask", heroCta) is stricter: the word stands there, fully in and with nothing over it, for CTA_HOLD
+// seconds. What would come up over it waits, or is left out when nothing of it would be left.
 const CTA_HOLD = 2;
+function holdAsk(CAP, cut, f, spoken) {
+  const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
+  if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
+  if (f.end < want) f.end = want >= spoken ? 99 : want;
+  const to = Math.min(want, f.end);
+  CAP.flips = CAP.flips.filter(q => { if (q === f || ![TITLE_MODE, 6, 8, 36].includes(q.mode) || q.start >= to || q.end <= f.start + 0.01) return true; wait.push(q); if (q.start < f.start) { q.end = f.start; return true; } if (Math.min(q.end, spoken) - to < 0.6) return false; q.start = to; return true; });
+  // a B-roll card with its own words hides titles while it is up
+  for (const s of cut.inserts || []) if ((s.card || s.repo) && !s.skip && +s.at < to && +s.at + +s.dur > f.ask) { wait.push(s); const end = +s.at + +s.dur; if (+s.at < f.ask) s.dur = +(f.ask - s.at).toFixed(3); else { s.at = to; s.dur = +(end - to).toFixed(3); } if (s.dur < 0.5) s.skip = true; }
+  return { changed: wait.length > 0 || was !== JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait: wait.map(q => (q.text ? `"${flat(q.text).join(' ')}"` : q.file ? 'a B-roll card' : 'a card')) };
+}
 function holdCta(CAP, cut) {
   const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), out = [];
+  for (const f of (CAP.flips || []).filter(f => f.ask != null)) { const r = holdAsk(CAP, cut, f, spoken); if (r.changed) out.push(f); if (r.wait.length) out.waited = r.wait; }
   const all = (CAP.flips || []).filter(f => f.mode !== 0 || CAP.runningCaptions !== false), ts = all.filter(f => f.mode === TITLE_MODE || f.mode === 6).sort((a, b) => a.start - b.start);
   const hold = (f, i) => {
-    if (f.held && f.held[1] === f.end) f.end = f.held[0];
+    if (f.ask != null) return; if (f.held && f.held[1] === f.end) f.end = f.held[0];
     const own = f.end; if (!f.cta && (ts[i + 1] || spoken - own >= 1.5)) return;
     const said = Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)), want = +(said + CTA_HOLD).toFixed(3);
     // a graphic after its last word, or a caption as it leaves (0.15 s: beat-sync may have moved its end over that start)
@@ -309,4 +373,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { FONT_ROLES, fontFaces, fontRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, fontFaces, fontRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

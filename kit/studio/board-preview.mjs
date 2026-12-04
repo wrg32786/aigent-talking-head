@@ -16,7 +16,7 @@ const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export const sigOf = build => createHash('sha1').update(['captions.js', 'cut.json', 'theme.js'].map(f => read(join(build, f))).join('\0') + '1').digest('hex').slice(0, 16);
+export const sigOf = build => createHash('sha1').update(['captions.js', 'cut.json', 'theme.js'].map(f => read(join(build, f))).join('\0') + '2').digest('hex').slice(0, 16);
 export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going
@@ -59,19 +59,20 @@ async function make(build, cards) {
   if (look.length) {
     const len = R.timeline(cut).total, near = t => look[shots.reduce((b, s, i) => (Math.abs(s.t - t) < Math.abs(shots[b].t - t) ? i : b), 0)];
     caps.faceTrack = { fps: 4, zones: Array.from({ length: Math.ceil(len * 4) + 1 }, (_, i) => near(i / 4).zone) };
-    for (const f of caps.flips || []) if (f.mode === R.TITLE_MODE && f.build === 'arc') { const l = near((+f.start + Math.min(+f.end, +f.start + 4)) / 2).line; if (l) f.arc = l; else delete f.arc; }
+    for (const f of caps.flips || []) if (f.mode === R.TITLE_MODE && R.needsOutline(f)) { const l = near((+f.start + Math.min(+f.end, +f.start + 4)) / 2).line; if (l) f.arc = l; else delete f.arc; }
   }
   if (!existsSync(FXPY)) caps.personMask = false;
   for (const f of caps.flips || []) for (const k of ['src', 'icon', 'logo']) if (f[k]) f[k] = abs(f[k]);
   if (caps.logo) caps.logo = abs(caps.logo);
   const od = join(tmp, 'ovl'); writeFileSync(join(od, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); writeFileSync(join(od, 'cut.json'), JSON.stringify(cut));
   for (const f of ['theme.js', 'fonts.js', 'fxzones.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(od, f));
-  execFileSync(process.execPath, [join(KIT, 'render.mjs'), R.timeline(cut).total.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0' } });
+  execFileSync(process.execPath, [join(KIT, 'render.mjs'), R.timeline(cut).total.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
+  let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
-  execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: 'pipe' });
+  let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
-  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, shots: shots.map(({ n, k, t, out }) => ({ n, k, t, file: out })) }));
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, shots: shots.map(({ n, k, t, out }, i) => ({ n, k, t, file: out, shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
   rmSync(tmp, { recursive: true, force: true });
 }
 

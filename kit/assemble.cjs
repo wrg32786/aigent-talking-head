@@ -330,7 +330,7 @@ const chromeFile = g => {
   if (X.shake) fxl.push(`scale=${W + 24}:${H + 24},crop=${W}:${H}:'12+7*sin(n*12.9898)':'12+7*cos(n*78.233)'`);
   const tone = { bw: 'hue=s=0', muted: 'eq=saturation=0.55', vivid: 'eq=saturation=1.45:contrast=1.06', warm: 'colorbalance=rs=0.08:gs=0.02:bs=-0.08', cool: 'colorbalance=rs=-0.07:bs=0.09' }[X.colour];
   if (tone) fxl.push(tone);
-  if (X.glitch || X.in === 'glitch') fxl.push(`rgbashift=rh=14:bh=-14:gv=4:enable='lt(t,0.25)'`, `noise=alls=28:allf=t:enable='lt(t,0.2)'`);
+  if ((X.glitch || X.in === 'glitch') && (C.glitch !== false || (s.cutIn || {}).transition === 'glitch')) fxl.push(`rgbashift=rh=14:bh=-14:gv=4:enable='lt(t,0.25)'`, `noise=alls=28:allf=t:enable='lt(t,0.2)'`);
   if (X.in === 'flash') fxl.push(`fade=t=in:st=0:d=0.18:color=white`);
   if (X.out === 'flash') fxl.push(`fade=t=out:st=${Math.max(0, d - 0.18).toFixed(3)}:d=0.18:color=white`);
   const alphaIn = X.in === 'fade' || X.in === 'pop', alphaOut = X.out === 'fade' || X.out === 'pop';
@@ -391,8 +391,9 @@ const ovlEn = ovlOn.length ? `:enable='not(${ovlOn.map(([a, b]) => `between(t,${
 function shake(g, src) {
   if (!hits.length) return src;
   const env = hz => hits.map(([h, a]) => `${a}*gte(t,${h})*exp(-8*(t-${h}))*sin(2*PI*${hz}*(t-${h}))`).join('+');
-  const win = hits.map(([h]) => `between(t,${(h - .04).toFixed(2)},${(h + .17).toFixed(2)})`).join('+');
-  g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[sh]`, `[sh]rgbashift=rh=-16:bh=16:rv=4:bv=-4:enable='${win}',noise=c0s=46:c0f=t+u:enable='${win}'[hv]`);
+  // a shake with glitch off only moves the picture: the colour split and the noise are the glitch
+  const win = hits.filter(([h]) => R.glitchAt(C, h)).map(([h]) => `between(t,${(h - .04).toFixed(2)},${(h + .17).toFixed(2)})`).join('+');
+  g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[sh]`, win ? `[sh]rgbashift=rh=-16:bh=16:rv=4:bv=-4:enable='${win}',noise=c0s=46:c0f=t+u:enable='${win}'[hv]` : '[sh]null[hv]');
   return 'hv';
 }
 if (!C.overlay) vcur = shake(f, vcur);

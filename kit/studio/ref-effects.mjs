@@ -11,7 +11,7 @@ import { applyPatch, catalog, copiesStyle, stateDir, ROOT } from './core.mjs';
 import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
 export const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
@@ -38,7 +38,7 @@ export function target(s, ref) {
 
 // ---------- frames ----------
 const breakdown = dir => readJson(join(dir, 'videomd', 'breakdown.json')) || readJson(join(dir, 'fallback.json')) || {};
-async function seconds(t) {
+export async function seconds(t) {
   if (!t.video || !existsSync(t.video)) throw bad('The reference video is not on this computer any more. Add the reference again.');
   try { return +(await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', t.video])).stdout.trim(); }
   catch { throw bad('The frames could not be read: ffmpeg is missing or cannot open this video.'); }
@@ -109,6 +109,12 @@ const OWN = [
   ['titleBuild:arc', 'curved text that bends round the head and shoulders, following the outline of the person, word by word'],
   ['titleShadow:soft', 'a soft wide shadow under the words, for one title or one shot'],
   ['titleShadow:strong', 'a dense dark edge round the words, for one title or one shot'],
+  ['titleStyle:hero-word', 'one word of the title marked as the hero: alone on its line, the biggest, in the accent color'],
+  ['titleBuild:pile', 'a dense pile: many words of mixed sizes, several big ones at once, build one by one round the head, shoulders and chest and clear together; each word can have its own time, place, size, angle, curve, font, color and layer'],
+  ['titleBuild:ring', 'one to three rings of words that turn round the head: the far side goes behind it, the near side passes under the chin'],
+  ['titleDensity:dense', 'words on screen all the time: wherever somebody talks and nothing is written, what they say piles up round them'],
+  ...Object.values(SCN.BUILT).map(x => ['graphic:' + x.id, x.what]),
+  ['cutaway:phone-page', 'a web page or app as a phone shows it, scrolled to the part you mean, so the cutaway fills the upright frame'],
   ['titleBuild:cluster', 'word clusters: the words come in one by one as they are said, each in its own spot around the head and shoulders'],
   ['titleBuild:word', 'a title of one to three lines that builds word by word as it is said'],
   ['titleBuild:letter', 'a title that builds letter by letter'],
@@ -125,7 +131,9 @@ export function guide({ kind, moment, ids } = {}) {
     .map(x => { const u = useOf(x.id); return { ...x, ...(u ? (full ? { use: u } : { moments: u.moments.join(', ') }) : {}) }; }).filter(x => !moment || ((x.use || {}).moments || []).includes(moment));
   return full && out.length > 90 ? out.map(x => (x.use ? { ...x, use: { moments: x.use.moments, when: x.use.when } } : x)) : out; // an answer has room for about 90 whole blocks: narrow it down for the rest
 }
-const MIX = id => (/^titleStyle:/.test(id || '') ? id.slice(11) : /^titleShadow:/.test(id || '') ? 'shadow-' + id.slice(12) : id === 'titleLayer:behind' ? 'behind' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
+// these sit on the words (or the clip) they are for, so choosing one switches nothing on in the menu: the agent places it
+const PLACED = new Set(['titleStyle:hero-word', 'titleBuild:ring', 'titleDensity:dense', 'cutaway:phone-page', ...Object.keys(SCN.BUILT).map(x => 'graphic:' + x)]);
+const MIX = id => (PLACED.has(id) ? null : /^titleStyle:/.test(id || '') ? id.slice(11) : /^titleShadow:/.test(id || '') ? 'shadow-' + id.slice(12) : id === 'titleLayer:behind' ? 'behind' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
 
 // ---------- the lists ----------
 export function check(effects) {
@@ -187,7 +195,7 @@ export function choose(s, p, { from, message } = {}) {
   if (from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
   if (errs.length) return { errs };
   // what the menu has is switched on there, and off again when it is no longer chosen
-  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
+  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
   for (const r of old.filter(x => !want.includes(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
   const mine = want.filter(r => !on(r) || old.includes(r)), why = Object.fromEntries(want.filter(r => !on(r)).map(r => [r, applyPatch(s, { picks: { [r]: 'allow' } }, cat).errs.join('; ')]));
@@ -218,7 +226,7 @@ export function waiting(s) {
     : 'Waiting for the effects: this reference has not been gone through frame by frame yet, so its effects are not listed. Agent: follow skills/aigent-studio/EFFECT-INVENTORY.md, then show the person your plan. To go on without the reference, set it to Just my footage.';
 }
 // a saved effect sits on the words the agent put it on (studio_use_library_item); one that is on none is said
-const notPlaced = (s, c) => { const want = c.use.filter(e => /^learned:/.test(e.studio_effect || '')); if (!want.length) return []; let on = []; try { on = Object.values(WE.read(join(ROOT, 'jobs', s.job)) || {}).flat().map(e => 'learned:' + e.learned); } catch {}
+const notPlaced = (s, c) => { const want = c.use.filter(e => /^learned:/.test(e.studio_effect || '') || (PLACED.has(e.studio_effect) && e.studio_effect !== 'cutaway:phone-page')); if (!want.length) return []; let on = []; try { const E = WE.read(join(ROOT, 'jobs', s.job)) || {}; on = [...WE.KINDS.flatMap(k => E[k] || []).flatMap(e => ['learned:' + e.learned, 'graphic:' + e.graphic, ...(e.hero ? ['titleStyle:hero-word'] : []), ...[].concat(e.effect || [])]), 'titleDensity:' + E.density]; } catch {}
   return want.filter(e => !on.includes(e.studio_effect)).map(e => `Not on any word yet: ${e.description}`); };
 // chosen effects the draft will not have, or has only in part
 export const warnings = s => { const c = chosen(s); return c ? [...notPlaced(s, c), ...c.use.filter(e => e.status !== 'has').map(e => `${e.status === 'missing' ? 'Not in this draft' : 'Only partly in this draft'}: ${e.description} (${e.missing_detail})`), ...(c.notes || [])] : []; };

@@ -20,7 +20,8 @@ Go through this list for every stretch:
 
 - **Layered text**: an italic or script word over a bold one, text over text, two fonts or colors in one title, an outline or shadow copy.
 - **Builds**: words that come one by one, letter by letter or line by line; words that stay while others join; clusters of words around the head and shoulders.
-- **Size and place**: one huge word, a full-screen word card, curved, tilted or stacked words, text behind the person, text that follows the person.
+- **How full it is**: how many words are on screen at once, big and small together, and how long the screen is ever without text. Many reels never are.
+- **Size and place**: one huge word, a full-screen word card, curved, tilted or stacked words, text behind the person, text that follows the person, rings of words that turn round the head.
 - **Text motion**: pop, slide, rise, blur in, shake, flicker, scramble, a counter, how each title leaves.
 - **Color changes**: in a word, the picture or the background; an invert, a black and white moment, a cutout filled with one color.
 - **Camera and picture**: punch-ins, slow zooms, shakes, spins, speed changes, freeze frames, blur, glow, grain, light leaks, flashes.
@@ -39,6 +40,13 @@ These looks have ids of their own, so do not map them to something close:
 
 | In the reference | `studio_effect` |
 | --- | --- |
+| many words of mixed sizes on screen together, building one by one, clearing together | `titleBuild:pile` |
+| a ring of words that turns round the head | `titleBuild:ring` |
+| words on screen nearly all the time | `titleDensity:dense` |
+| one word much bigger than the rest, in its own color | `titleStyle:hero-word` |
+| the frame closes to a circle and opens on a word | `graphic:iris` |
+| a soft light that moves over the picture | `graphic:drifting-light` |
+| a website or app that fills the upright frame | `cutaway:phone-page` |
 | words on a curve round the head and shoulders | `titleBuild:arc` |
 | words behind the person | `titleLayer:behind` |
 | an italic, script or brush word over a bold one | `titleStyle:italic-over` |
@@ -78,14 +86,26 @@ Effects from several references all go into one draft. The lead reference sets t
 
 The plan already sits on its words in the first draft. Then you move things, with `set_word_edits`, to where the reference has them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
 
-- `titles`: `{ say: "two weeks", effect: ["titleBuild:arc"], layer: "behind", shadow: "soft" }`. Several effects can go on one title.
-- `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`, or a scene you made: `graphic: "ref-..."`.
+- `titles`: `{ say: "two weeks", effect: ["titleBuild:arc"], layer: "behind", shadow: "soft" }`. Several effects can go on one title. `hero: "weeks"` marks the big word.
+- A dense style: put a whole sentence in one title with `titleBuild:pile`, not two words at a time. The words build as they are said, several big ones at once, and clear together. `density: "dense"` beside the lists fills every stretch of talk that would have no text. A draft that copies a reference full of text does that by itself.
+- One word at a time, when the reference has it just so: `words` on any title. Read each word off the frames (where it sits against the head, how big, tilted or bent, which font and color, in front of or behind the person, when it leaves) and set it. Words you leave out place themselves, and nothing lands on the face or on another word. To keep such a title for later videos, save it with the words' numbers (`"word": 1`) instead of the words:
+
+```json
+{ "say": "nobody tells you this", "effect": ["titleBuild:pile"], "words": [
+  { "word": "nobody", "place": "above", "size": "huge", "layer": "behind", "color": "#ffe100" },
+  { "word": "tells you", "place": "left-shoulder", "size": "medium", "curve": 50, "font": "kaushan-script" },
+  { "word": "this", "place": [1.1, 0.2], "size": "big", "angle": 90, "delay": 0.2, "stay": 1.5 } ] }
+```
+
+- A ring: `{ say: "every single day", effect: ["titleBuild:ring"], rings: 2, spin: 9, seconds: 3 }`.
+- "Comment X", "DM me X": Studio makes X the hero word by itself, in the accent color, and keeps it up 2 seconds with nothing over it. Leave that moment alone.
+- `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`, a scene you made: `graphic: "ref-..."`, or `iris` and `drifting-light`. `layer: "behind"` puts a scene behind the person. Titles always draw over it.
 - `effects`: `{ say: "freedom", effect: "backdrop-word", fields: { text: "FREEDOM" } }`, any of the 51 effects; the render draws it.
 - Something you built before: `studio_use_library_item { name: "learned:...", say: "two weeks" }`.
 - `cuts`: `{ say: "business", edge: "start", transition: "whip-pan" }`. Choose one for each cut, scene changes and B-roll both, like the reference does. Most cuts in most reels are plain.
 - `shade`: `{ say: "but then", seconds: 4, shadow: "strong", contrast: 0.5 }` for a shot where words are hard to read.
 
-Draft again, then `get_storyboard_previews` and **Read every picture**. They show what the render will draw: text, fonts, colors, what is behind the person, B-roll and the cut's name. Fix what is wrong before you show the storyboard.
+Draft again, then `studio_review_draft` and **Read every sheet**: your frames above the reference's, at the same moments of the script. It lists what is off: no text on screen, text on the face, covered titles, text smaller than the reference uses, a call to action that goes too fast. Fix it, draft again, look again. Only then show the storyboard. `get_storyboard_previews` has every single picture.
 
 A title behind the person needs the person mask. With none, it is drawn in front, and `get_task_log` `notes` says so. Pass that on.
 
@@ -94,6 +114,7 @@ A title behind the person needs the person mask. With none, it is drawn in front
 For each effect of a reference that is `partial` or `missing`:
 
 - Look in the library first: `studio_memory_get { kind: "effects" }`.
+- A light you make yourself is soft: blurred, faint, slow (`soft: true`; or use `drifting-light`). Never a hard bar or a bright wash.
 - If one of your tools can make it (`studio_make_scene`, title effects put together with `set_word_edits`, `build_scene`, `build_mf_scene`, `build_3d`), build it and look at the preview.
 - Then save it, every time: `studio_save_to_library`, with `from` (the reference and the effect's id), a picture and the whole `use` block. The list says `has` from then on, here and in every later video.
 - If not, say in one line that it will not be in the video, and why.

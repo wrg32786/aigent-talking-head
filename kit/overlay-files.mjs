@@ -12,12 +12,14 @@ const KIT = dirname(fileURLToPath(import.meta.url));
 
 // fonts.js: a font pairing name (or several, "a,b,c", which titles take in turn) -> window.FONTS (and FONTSETS)
 // roles (captions.js "fontRoles"): one face for the key words (hero), the small words (small) or the accent word (accent), over the pairing's own
-export function fontsDoc(want, roles) {
+// words: the faces single words ask for ("font" in a title's "each"), as window.WORDFONTS
+export const wordFonts = caps => [...new Set((caps.flips || []).flatMap(f => (f.each || []).map(e => e.font)))].filter(id => RULES.fontFaces()[id]);
+export function fontsDoc(want, roles, words = []) {
   const names = (Array.isArray(want) ? want : String(want || 'theme').split(',')).map(s => String(s).trim()).filter(Boolean);
   const R = roles && Object.keys(roles).length && !RULES.fontRoleErrs(roles).length ? Object.fromEntries(Object.entries(roles).map(([k, id]) => [k, oneFace(id)])) : null;
   const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: (p && p.display || {}).tracking } } : {}), ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
   const sets = names.map(n => dress(resolveFonts(n)) || { name: 'theme' }), fp = dress(resolveFonts(names[0]));
-  return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') };
+  return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') + (words.length ? 'window.WORDFONTS=' + JSON.stringify(Object.fromEntries(words.map(id => [id, oneFace(id)]))) + ';\n' : '') };
 }
 
 // gfx.js: the graphic fonts, each graphic's default place and layer rule (kit/graphics.json), and the assets
@@ -30,6 +32,8 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
 // lockover.js: font lockup overrides from cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
 export const lockoverDoc = C => ({ lockup: C.lockup || null, hero: C.hero || null, titleLayer: C.titleLayer || null,
+      // where the picture may glitch: the caption glitch bars follow the cut, not the list a draft wrote (kit/rules.cjs glitchAt)
+      glitch: { off: C.glitch === false, cuts: RULES.timeline(C).segs.slice(1).filter(x => x.s.transition).map(x => [+x.start.toFixed(3), x.s.transition === 'glitch']) },
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
       cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face

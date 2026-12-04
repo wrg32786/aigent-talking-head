@@ -15,7 +15,7 @@ import { categoryOf, contentWords } from './pieces.mjs';
 import { logosToFetch } from './td-bank.mjs';
 
 const require = createRequire(import.meta.url);
-const USE = require('../effect-use.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs');
+const USE = require('../effect-use.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs');
 const FXC = JSON.parse(readFileSync(join(C.ROOT, 'effects', 'catalog.json'), 'utf8')).effects, GFX = JSON.parse(readFileSync(join(C.KIT, 'graphics.json'), 'utf8')).graphics;
 export const MOMENTS = USE.MOMENTS;
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -49,13 +49,14 @@ const strongest = text => text.split(' ').reduce((a, w) => (/\d/.test(a) ? a : /
 const kindOf = id => id.split(':')[0], nameOf = id => id.slice(id.indexOf(':') + 1);
 const isTitle = id => /^title/.test(kindOf(id)) || kindOf(id) === 'entrance';
 // what it needs to be put on a word without more from anyone: only words that are said there
-const simple = id => (kindOf(id) === 'graphic' ? !((GFX.find(g => g.id === nameOf(id)) || { required: ['?'] }).required || []).some(k => k !== 'text') : kindOf(id) === 'effect' ? (f => f && !f.fromProfile && !f.requiredIf && f.required.every(k => k === 'text') && !f.needs.includes('images'))(FXC.find(f => f.name === nameOf(id))) : true);
-const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
+const overlay = id => kindOf(id) === 'graphic' && !!SCN.BUILT[nameOf(id)]; // an overlay of ours: no words of its own
+const simple = id => (overlay(id) ? true : kindOf(id) === 'graphic' ? !((GFX.find(g => g.id === nameOf(id)) || { required: ['?'] }).required || []).some(k => k !== 'text') : kindOf(id) === 'effect' ? (f => f && !f.fromProfile && !f.requiredIf && f.required.every(k => k === 'text') && !f.needs.includes('images'))(FXC.find(f => f.name === nameOf(id))) : true);
+const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => !overlay(id) && (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
 const low = t => (/^[A-Z][a-z' ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 // a catalog line as one would say it: without what is in brackets, the name in front and the second half
 const plainWhat = t => { let x = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\)+/g, '').replace(/^exit: /, '').trim(); const k = x.indexOf(': '); if (k > 0 && x.slice(0, k).split(' ').length < 5) x = x.slice(k + 2); const c = x.slice(18).search(/[,;.]/); return low((c >= 0 ? x.slice(0, 18 + c) : x).trim()); };
 // what the planner chooses by itself when no reference and nothing you built speaks for another. The agent chooses from all of it
-const ALONE = ['titleStyle:italic-over', 'titleBuild:cluster', 'titleBuild:arc', 'titleBuild:word', 'titleEffect:count-up', 'graphic:stat-callout', 'graphic:app-label', 'graphic:cta-button', 'effect:lean-in', 'effect:slow-push', 'effect:spotlight', 'transition:whip-pan', 'transition:zoom-punch'];
+const ALONE = ['titleStyle:hero-word', 'titleStyle:italic-over', 'titleBuild:cluster', 'titleBuild:arc', 'titleBuild:word', 'titleEffect:count-up', 'graphic:stat-callout', 'graphic:app-label', 'graphic:cta-button', 'effect:lean-in', 'effect:slow-push', 'effect:spotlight', 'transition:whip-pan', 'transition:zoom-punch'];
 const COUNTS = /:(count-up|slot-roll|stat-callout|price-tag|data-chart)$/; // these need a number that is said
 const WHY = { hook: 'the first seconds decide if people stay', claim: 'this is the promise', proof: 'this is what proves it', number: 'people should remember this number', name: 'so they can find it', list: 'so they can follow along', reveal: 'this is the turn', objection: 'this is where people disagree', story: 'it carries the story', cta: 'this is what they should do', transition: 'a new part starts here' };
 // everything the planner may choose from: { id, what, use, from (why it is worth choosing) , bonus }
@@ -87,7 +88,7 @@ export function suggest(s, beats) {
     const strong = b.moments.some(m => ['hook', 'number', 'proof', 'name', 'reveal', 'objection', 'cta', 'list'].includes(m));
     // one thing that puts words on screen, so no word is there twice; then maybe a move that puts none
     const t = strong && say2(b.said).includes(' ') && pick(b, it => calm(b, it) && kindOf(it.id) !== 'transition' && !['transition', 'technique'].includes(type(it)) && writes(it.id)); if (t) fire(b, t);
-    if (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) && b.start - last.extra >= (i ? 6 : 0)) { const x = pick(b, it => calm(b, it) && fxOf(it.id) && !writes(it.id)); if (x) { fire(b, x); last.extra = b.start; } }
+    if (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) && b.start - last.extra >= (i ? 6 : 0)) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id)); if (x) { fire(b, x); last.extra = b.start; } }
     if (i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
     if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
     if (!b.fires.length) b.plain = 'just you, so the parts around it stand out';
@@ -180,7 +181,7 @@ function wholeOf(s) {
 function apply(job, P) {
   const dir = join(C.ROOT, 'jobs', job), old = WE.read(dir) || WE.EMPTY(), mine = editsOf(P); mkdirSync(dir, { recursive: true });
   let words = []; try { words = SP.timeline(JSON.parse(readFileSync(join(dir, 'build', 'cut.json'), 'utf8')).segs, join(dir, 'build')); } catch {}
-  const locked = e => { const w = words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = WE.EMPTY(); let n = 0;
+  const locked = e => { const w = words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}) }; let n = 0;
   for (const k of WE.KINDS) { const keep = old[k].filter(e => !e.plan || locked(e)), add = mine[k].filter(e => !locked(e)); next[k] = WE.merge({ ...WE.EMPTY(), [k]: add }, { ...WE.EMPTY(), [k]: keep })[k]; n += add.length; }
   WE.write(dir, next); return `${n} put on their words; the next draft shows them`;
 }

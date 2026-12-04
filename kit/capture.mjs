@@ -72,13 +72,15 @@ function publicProxy(lookup) {
 
 // a public page in a fresh browser: no cookies, no sign in, and every connection it makes goes through publicProxy.
 // { browser, ctx, page, final }; close the browser when done. lookup: tests only (IPv4 first: not every network has IPv6)
-export async function openPublic(u, { w = 780, h = Math.round(w * 0.66), scale = 2, dark = true, lookup = safeLookup((host, o, cb) => dnsLookup(host, { ...o, verbatim: false }, cb)) } = {}) {
+// phone: as a phone loads it, 360 x 640 points at 3 pixels each, so the picture is 1080 x 1920 and fills an upright video
+export const PHONE = { w: 360, h: 640, scale: 3 }, PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+export async function openPublic(u, { phone = false, w = phone ? PHONE.w : 780, h = phone ? PHONE.h : Math.round(w * 0.66), scale = phone ? PHONE.scale : 2, dark = true, lookup = safeLookup((host, o, cb) => dnsLookup(host, { ...o, verbatim: false }, cb)) } = {}) {
   const proxy = await publicProxy(lookup);
   // <-loopback>: local addresses go through the proxy too, where they are refused
   const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], proxy: { server: `http://127.0.0.1:${proxy.address().port}`, bypass: '<-loopback>' } }).catch(e => { proxy.close(); throw e; });
   browser.on('disconnected', () => proxy.close());
   try {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true, userAgent: PHONE_UA } : {}) });
     const page = await ctx.newPage();
     try { await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
     const final = page.url(), why = await publicUrl(final); if (why) throw new Error(`${u} went to ${final}: ${why}`);
@@ -86,13 +88,25 @@ export async function openPublic(u, { w = 780, h = Math.round(w * 0.66), scale =
   } catch (e) { await browser.close(); throw e; }
 }
 
+// what a phone screen has no room for: cookie and consent boxes that float over the page are taken off. Then the page is scrolled
+// so the words of find (plain text on the page) sit in the upper part of the screen. false: those words are not on it
+export async function aim(page, find) {
+  await page.evaluate(() => { for (const e of document.querySelectorAll('body *')) { const p = getComputedStyle(e).position; if ((p === 'fixed' || p === 'sticky') && /cookie|consent|gdpr|privacy|accept all/i.test(`${e.id} ${e.className} ${e.innerText || ''}`.slice(0, 1500)) && e.getBoundingClientRect().height > innerHeight * 0.12) e.remove(); } document.documentElement.style.overflow = 'auto'; if (document.body) document.body.style.overflow = 'auto'; }).catch(() => {});
+  if (!find) return true;
+  const el = page.getByText(String(find), { exact: false }).locator('visible=true').first();
+  if (!(await el.count())) return false;
+  await el.evaluate(e => scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - innerHeight * 0.22))); await page.waitForTimeout(900); // pictures under the fold load now
+  await el.evaluate(e => scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - innerHeight * 0.22))); return true;
+}
+
+// phone and find: an upright capture as a phone shows the page, from the words you name
 export async function capture(url, o = {}) {
   const why = await publicUrl(url);
   if (why) throw new Error(`${url}: ${why}; only public pages are captured`);
-  const u = S.normUrl(url), dir = S.dirOf(u), secs = o.scroll ?? 8, W = o.width || 780, Hh = Math.round(W * 0.66);
+  const u = S.normUrl(url), dir = S.dirOf(u) + (o.phone ? '-phone' : '') + (o.find ? '-' + S.key(o.find) : ''), secs = o.scroll ?? 8, W = o.phone ? PHONE.w : o.width || 780, Hh = o.phone ? PHONE.h : Math.round(W * 0.66);
   if (!o.force && existsSync(join(dir, 'shot.png')) && (o.imageOnly || existsSync(join(dir, 'scroll.mp4')))) return { dir, cached: true };
   mkdirSync(dir, { recursive: true });
-  const { browser, ctx, page, final } = await openPublic(u, { w: W, h: Hh });
+  const { browser, ctx, page, final } = await openPublic(u, { w: W, h: Hh, phone: !!o.phone });
   try {
     await page.waitForTimeout(800);
     // start at the content: a repo's README, else the top of the page
@@ -102,14 +116,16 @@ export async function capture(url, o = {}) {
     await page.waitForTimeout(1200);
     const y1 = await page.evaluate(() => { const el = ['article.markdown-body', '#readme', 'main article'].map(q => document.querySelector(q)).find(Boolean); const y = el && /github|gitlab|huggingface/.test(location.hostname) ? el.getBoundingClientRect().top + scrollY - 12 : 0; scrollTo(0, y); return y; });
     await page.waitForTimeout(600);
+    if (o.phone || o.find) await aim(page, o.find);
+    const yFrom = o.phone || o.find ? await page.evaluate(() => scrollY) : y1;
     await page.screenshot({ path: join(dir, 'shot.png') });
     if (!o.imageOnly && secs > 0) {
       const fr = join(dir, 'frames'); rmSync(fr, { recursive: true, force: true }); mkdirSync(fr);
       const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      const dist = Math.max(0, Math.min(max - y1, secs * 140)), n = Math.round(secs * 12);
+      const dist = Math.max(0, Math.min(max - yFrom, secs * (o.phone ? 70 : 140))), n = Math.round(secs * 12);
       for (let i = 0; i < n; i++) {
         const q = i / Math.max(1, n - 1), e = q < 0.15 ? 0 : (q - 0.15) / 0.85, ease = e * e * (3 - 2 * e); // a short hold, then a smooth scroll
-        await page.evaluate(y => scrollTo(0, y), Math.round(y1 + dist * ease));
+        await page.evaluate(y => scrollTo(0, y), Math.round(yFrom + dist * ease));
         await page.screenshot({ path: join(fr, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 });
       }
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '12', '-i', join(fr, '%04d.jpg'), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', join(dir, 'scroll.mp4')]);

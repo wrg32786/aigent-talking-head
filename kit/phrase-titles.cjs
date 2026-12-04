@@ -6,7 +6,7 @@
 // never sits on the face (above the head or across the chest only); one title at a time; never a one-word caption
 // (clusters show every word you say, so there a lone word stays).
 'use strict';
-const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS, titleRow } = require('./rules.cjs');
+const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS, titleRow, ctaWord } = require('./rules.cjs');
 const { group } = require('./phrase-group.cjs');
 const r3 = x => Math.round(x * 1000) / 1000;
 const STOP = new Set('a an the and or but of to in on at for with is are was were it its this that these those you your i im we my our be been as by so if do does did just not no dont have has had will would can could they them he she his her me us about into from then than there here what when how why who'.split(' '));
@@ -41,8 +41,9 @@ function ourPhrases(words, { max = 7, gap = 0.4, lone = false } = {}) {
   return out.map(ws => ({ start: ws[0].start, end: ws[ws.length - 1].end, words: ws }));
 }
 
-// the key word of a phrase of yours: a number first, else the longest word that carries meaning (the later one on a tie)
+// the key word of a phrase of yours: the word people are asked to write, a number, else the longest word that carries meaning (the later one on a tie)
 function keyIndex(ws) {
+  const ask = ctaWord(ws.map(w => w.word)); if (ask >= 0) return ask;
   let b = -1, bl = 0;
   ws.forEach((w, i) => { const x = bare(w.word), l = isNum(x) ? 99 : STOP.has(x.replace(/'/g, '')) ? 0 : x.length; if (l >= bl && l > 0) { bl = l; b = i; } });
   return bl >= 3 ? b : -1;
@@ -70,8 +71,8 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   const shapes = (refs || []).map(t => (t && typeof t.keyAlone === 'boolean' ? t : shapeOf(t))).filter(s => Number.isFinite(s.start) && s.start * k < len - 0.5).sort((a, b) => a.start - b.start);
   // a reference that sets its words round the speaker shows all of them: short clusters, one after the other, each in
   // the build of the reference's title nearest in time
-  const all = shapes.some(s => s.build === 'cluster');
-  const mine = ourPhrases(words, all ? { max: 4, lone: true } : {}).filter(p => all || p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
+  const pile = shapes.some(s => s.build === 'pile'), all = pile || shapes.some(s => s.build === 'cluster');
+  const mine = ourPhrases(words, all ? { max: pile ? 9 : 4, lone: true } : {}).filter(p => all || p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
   let from = 0;
   if (all) for (const p of mine) picks.push({ p, s: shapes.reduce((a, s) => (Math.abs(s.start * k - p.start) < Math.abs(a.start * k - p.start) ? s : a)) });
   else for (const s of shapes) {
@@ -107,4 +108,12 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   return { flips, all, fallbacks, line: `phrase titles: ${flips.length} from your words on the reference's ${shapes.length} (its timing, lines, build and effects)${flips.length ? ': ' + flips.slice(0, 4).map(f => `"${f.text.replace(/\|/g, ' / ')}" at ${f.start}s`).join(', ') + (flips.length > 4 ? ', ...' : '') : ''}` };
 }
 
-module.exports = { shapeOf, ourPhrases, keyIndex, breakLines, mapPhrases };
+// how full of text a reference is, from its titles ({ start, end, text or lines }): dense (many words on screen, nearly all the
+// time), filled (short phrases, nearly all the time) or null. A draft that copies it has no long stretch without text either
+function densityOf(titles, dur) {
+  const ts = (titles || []).filter(t => +t.end > +t.start).map(t => ({ a: +t.start, b: +t.end, n: (Array.isArray(t.lines) ? t.lines.join(' ') : String(t.text || '')).split(/[\s|/]+/).filter(Boolean).length })).sort((x, y) => x.a - y.a); if (ts.length < 3 || !(dur > 0)) return null;
+  let up = 0, t = 0, gap = 0; for (const x of ts) { gap = Math.max(gap, x.a - t); up += Math.max(0, x.b - Math.max(t, x.a)); t = Math.max(t, x.b); }
+  if (up / dur < 0.75 || gap > 2) return null; const n = ts.reduce((s, x) => s + x.n, 0) / ts.length; return n >= 5 ? 'dense' : 'filled';
+}
+
+module.exports = { densityOf, shapeOf, ourPhrases, keyIndex, breakLines, mapPhrases };

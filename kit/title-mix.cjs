@@ -1,10 +1,10 @@
 // The title styles the person chose from references (--title-mix), put on the titles of a draft. Several take turns.
 //   italic-over[=#rrggbb]        an italic word laid over the bold key word (kit/overlay.html "stack")
-//   cluster | word | letter | line | arc   how the words come on (kit/rules.cjs TITLE_BUILDS)
+//   cluster | pile | word | letter | line | arc   how the words come on (kit/rules.cjs TITLE_BUILDS)
 //   behind | shadow-soft | shadow-strong | slash   on every title, or in turns (slash)
 //   no-cluster                   the reference builds word clusters and the person did not choose them
 'use strict';
-const { TITLE_BUILDS } = require('./rules.cjs');
+const { TITLE_BUILDS, FREE_BUILDS } = require('./rules.cjs');
 const PT = require('./phrase-titles.cjs');
 const OVER = /^italic-over(?:=(#[0-9a-f]{6}))?$/i;
 
@@ -21,15 +21,15 @@ function apply(caps, mix, { words = [], len = Infinity, cuts = [], off = false }
     if (layer) m.flips.forEach(f => { f.layer = layer; });
     caps.flips = (caps.flips || []).filter(f => f.mode !== 7).concat(m.flips).sort((a, b) => a.start - b.start); if (all) caps.runningCaptions = false;
   };
-  const had = titles().some(f => f.build === 'cluster');
-  if (styles.includes('cluster') && !had) make([{ start: 0, build: 'cluster' }], true);
+  const had = titles().some(f => f.build === 'cluster'), all1 = ['pile', 'cluster'].find(b => styles.includes(b)); // these two show every word that is said
+  if (all1 && !titles().some(f => f.build === all1)) make([{ start: 0, build: all1 }], true);
   else if (styles.length && !titles().length && words.length) make(Array.from({ length: Math.ceil(Math.min(len, words[words.length - 1].end) / 4) }, (_, i) => ({ start: i * 4, build: 'word' })));
   if (!styles.length) { if (want.includes('no-cluster')) titles().forEach(f => { if (f.build === 'cluster') f.build = 'word'; }); return dress(had && want.includes('no-cluster') ? ['word clusters: not chosen, the same words come on as phrases'] : []); }
   const fl = titles(); let turn = 0;
   for (const f of fl) {
     const s = styles[turn % styles.length], o = OVER.exec(s);
     if (!o && s !== 'slash') { f.build = s; turn++; continue; }
-    if (['cluster', 'letter', 'arc'].includes(f.build)) f.build = 'word';
+    if (f.build === 'letter' || FREE_BUILDS.includes(f.build)) f.build = 'word';
     if (!o) { f.stack = 'slash'; delete f.effect; delete f.swap; delete f.count; turn++; continue; }
     // a title of one word has nothing to lay over it: the next one gets this style
     if (String(f.text).split(/[\s|]+/).filter(Boolean).length < 2) continue;

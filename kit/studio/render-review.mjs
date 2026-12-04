@@ -2,6 +2,8 @@
 // script (the references come from Studio's memory, so their videos can be gone). It only reports and never changes the
 // video. The judge is the agent's own score of the render, held to what those sheets show: it starts at "needs work", every
 // score names a moment it was seen at, and the gaps become lessons. Saved in jobs/<job>/review/<reel>.json.
+// Before a render there is the look at a draft (reviewDraft): the storyboard previews next to each reference's frames, and what is
+// wrong on them, so the agent fixes it before the person sees the storyboard. Saved in jobs/<job>/review/draft.json.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { basename, join } from 'path';
@@ -10,6 +12,7 @@ import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
 import * as BP from './board-preview.mjs';
+import * as RFX from './ref-effects.mjs';
 import { linesOf } from './storyboard.mjs';
 import { momentsOf, refsOf } from './beat-plan.mjs';
 import { PY } from '../logo-fetch.mjs';
@@ -26,20 +29,22 @@ export const reviewOf = (s, reel = newest(s)) => (reel ? read(fileOf(s, reel)) :
 
 // ---------- what is measurably off ----------
 // caps and cut as the render used them, words on the reel's clock: [{ check, at, end, what, must }]
-export function findings(caps, cut, words, { face = null, text = null } = {}) {
+export function findings(caps, cut, words, { face = null, text = null, empty = LIMITS.empty } = {}) {
   const out = [], total = R.timeline(cut).total, flips = (caps.flips || []).map(f => ({ ...f, end: Math.min(+f.end, total) })), add = (check, at, end, what, must) => out.push({ check, at: r2(at), end: r2(end), what, ...(must ? { must: true } : {}) });
   words.forEach((w, i) => { const was = i ? words[i - 1].end : 0; if (w.start - was > LIMITS.pause) add('dead air', was, w.start, `${r2(w.start - was)} s with nobody talking`); });
   const titles = flips.filter(f => f.mode === R.TITLE_MODE || f.mode === 6).sort((a, b) => a.start - b.start), L = linesOf(words), last = L.length ? L[L.length - 1] : null;
+  // words that come in round the person are read as they are said, so those need no time after the last one
   titles.forEach((f, i) => {
     const shown = Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)), n = String(f.text || '').split(/[\s|]+/).filter(Boolean).length, held = f.end - shown, ask = f.cta || (i === titles.length - 1 && last && f.end >= last.start && momentsOf(L.length ? last.words.map(w => w.word).join(' ') : '', 1, 2).includes('cta'));
-    const need = ask ? LIMITS.cta : Math.max(LIMITS.title, n * LIMITS.perWord); if (held < need - 0.05) add(ask ? 'call to action too short' : 'title too short', f.start, f.end, `"${String(f.text).replace(/\|/g, ' ')}" stays ${r2(held)} s after its last word, it needs ${r2(need)} s`, !!ask);
+    const need = ask ? LIMITS.cta : R.FREE_BUILDS.includes(f.build) ? 0.25 : Math.max(LIMITS.title, n * LIMITS.perWord); if (held < need - 0.05) add(ask ? 'call to action too short' : 'title too short', f.start, f.end, `"${String(f.text).replace(/\|/g, ' ')}" stays ${r2(held)} s after its last word, it needs ${r2(need)} s`, !!ask);
   });
   for (const f of flips.filter(f => f.text && (f.mode === 0 || f.mode === 1 || f.mode === R.TITLE_MODE) && !f.pinned && !f.cardEdit)) {
     const said = new Set(words.filter(w => w.end > f.start - 0.8 && w.start < f.end + 0.8).flatMap(w => SP.tokens(w.word))), want = SP.tokens(String(f.text).replace(/\|/g, ' ')), hit = want.filter(t => said.has(t) || [...said].some(x => SP.matchKind(t, x))).length;
     if (want.length && said.size && hit / want.length < LIMITS.said) add('text does not match the speech', f.start, f.end, `"${String(f.text).replace(/\|/g, ' ')}" is on screen, and something else is said`);
   }
-  const ups = flips.map(f => [f.start, f.end]).sort((a, b) => a[0] - b[0]); let t = 0;
-  for (const [a, b] of [...ups, [total, total]]) { const talk = words.filter(w => w.end > t && w.start < a); if (a - t > LIMITS.empty && talk.length) add('no text', t, a, `${r2(a - t)} s of talking with no words on screen`); t = Math.max(t, b); }
+  // captions that are not drawn, and an overlay with no words (a light, an iris), put no text on screen
+  const ups = flips.filter(f => (f.mode !== 0 || caps.runningCaptions !== false) && (f.mode !== 39 || f.text)).map(f => [f.start, f.end]).sort((a, b) => a[0] - b[0]); let t = 0;
+  for (const [a, b] of [...ups, [total, total]]) { const talk = words.filter(w => w.end > t && w.start < a); if (a - t > empty && talk.length) add('no text', t, a, `${r2(a - t)} s of talking with no words on screen`); t = Math.max(t, b); }
   for (const e of (face || {}).elements || []) add('text over the face', e.start, e.start, `"${String(e.text || e.kind).replace(/\|/g, ' ')}" covers the face`, true);
   for (const x of (text || {}).pairs || []) add('text on text', x.from, x.to, `"${x.a}" and "${x.b}" sit on the same spot`, true);
   return out.sort((a, b) => a.at - b.at);
@@ -47,26 +52,70 @@ export function findings(caps, cut, words, { face = null, text = null } = {}) {
 
 // ---------- our reel next to each reference ----------
 const jpg = (video, t, file) => { try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.max(0, t)), '-i', video, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', file]); return existsSync(file); } catch { return false; } };
-function sheets(s, reel, caps, cut, words, dir) {
-  const L = linesOf(words).map((l, i, a) => { const said = l.words.map(w => w.word).join(' '); return { start: l.start, end: l.end, said, moments: momentsOf(said, i, a.length) }; }), want = ['hook', 'number', 'proof', 'reveal', 'list', 'objection', 'claim', 'cta'], beats = [], tmp = join(dir, 'tmp'), out = [];
+// the moments of the script worth a look, six at most: { start, end, said, moments }
+function beatsOf(words) {
+  const L = linesOf(words).map((l, i, a) => { const said = l.words.map(w => w.word).join(' '); return { start: l.start, end: l.end, said, moments: momentsOf(said, i, a.length) }; }), want = ['hook', 'number', 'proof', 'reveal', 'list', 'objection', 'claim', 'cta'], beats = [];
   for (const m of want) { const l = (m === 'cta' ? [...L].reverse() : L).find(x => x.moments.includes(m) && !beats.includes(x)); if (l && beats.length < 6) beats.push(l); } beats.sort((a, b) => a.start - b.start);
-  if (!beats.length) return out; mkdirSync(tmp, { recursive: true });
-  const ours = beats.map((b, i) => { const t = BP.momentsOf({ start: b.start, end: b.end }, caps.flips || [], cut.inserts || [])[0], f = join(tmp, `o${i}.jpg`); jpg(join(C.ROOT, reel), t, f); return { src: f, t, caption: `ours ${clock(t)} ${b.moments[0]}` }; });
-  const refs = refsOf(s).map(r => ({ ...r, e: MEM.get('references', MEM.slug(r.ref)) })).filter(r => r.e && (r.e.frames || []).length), plan = { outDir: dir, sheets: [] }, base = basename(reel, '.mp4');
+  return beats;
+}
+// the references as Studio remembers them: [{ ref, title, frames: [{ t, src, moments, shows }], texts }]
+const remembered = s => refsOf(s).map(r => ({ r, e: MEM.get('references', MEM.slug(r.ref)) })).map(({ r, e }) => ({ ref: r.ref, title: e ? e.title : r.name, frames: e ? (e.frames || []).map(f => ({ ...f, src: e.files.find(x => basename(x) === f.file) })) : [], texts: (e && read(e.files.find(f => /text\.json$/.test(f)) || '')) || [] }));
+// ours above theirs, one sheet a reference. pic(beat, i, tmp): our frame of that beat, { src, t }
+function sheets(base, beats, caps, dir, refs, pic) {
+  const tmp = join(dir, 'tmp'), out = []; if (!beats.length) return out; mkdirSync(tmp, { recursive: true });
+  const ours = beats.map((b, i) => { const p = pic(b, i, tmp); return { ...p, caption: `ours ${clock(p.t)} ${b.moments[0]}` }; }), plan = { outDir: dir, sheets: [] }; refs = refs.filter(r => r.frames.length);
   refs.forEach((r, k) => {
-    const theirs = beats.map((b, i) => { const fr = r.e.frames, f = fr.find(x => x.moments[0] === b.moments[0]) || fr.find(x => x.moments.some(m => b.moments.includes(m))) || fr[Math.min(fr.length - 1, Math.round(i * (fr.length - 1) / Math.max(1, beats.length - 1)))]; return { src: r.e.files.find(x => basename(x) === f.file), caption: `theirs ${clock(f.t)} ${f.moments[0]}`, f }; });
-    plan.sheets.push({ id: `${base}-ref${k + 1}`, title: `Ours above, ${r.e.title.slice(0, 40)} below`, cols: beats.length, tile_w: 230, items: [...ours, ...theirs] }); out.push({ reference: r.ref, title: r.e.title, file: join(dir, `${base}-ref${k + 1}.jpg`), side: beats.map((b, i) => ({ moment: b.moments[0], ours: `${clock(ours[i].t)} ${(caps.flips || []).filter(x => x.text && x.start <= ours[i].t && x.end >= ours[i].t).map(x => String(x.text).replace(/\|/g, ' ')).join(' + ') || 'no text'}`, theirs: `${clock(theirs[i].f.t)} ${(theirs[i].f.shows || []).join(' + ') || 'no text'}` })) });
+    const theirs = beats.map((b, i) => { const fr = r.frames, f = fr.find(x => x.moments[0] === b.moments[0]) || fr.find(x => x.moments.some(m => b.moments.includes(m))) || fr[Math.min(fr.length - 1, Math.round(i * (fr.length - 1) / Math.max(1, beats.length - 1)))]; return { src: f.src, caption: `theirs ${clock(f.t)} ${f.moments[0]}`, f }; });
+    plan.sheets.push({ id: `${base}-ref${k + 1}`, title: `Ours above, ${r.title.slice(0, 40)} below`, cols: beats.length, tile_w: 230, items: [...ours, ...theirs] }); out.push({ reference: r.ref, title: r.title, file: join(dir, `${base}-ref${k + 1}.jpg`), side: beats.map((b, i) => ({ moment: b.moments[0], ours: `${clock(ours[i].t)} ${(caps.flips || []).filter(x => x.text && x.start <= ours[i].t && x.end >= ours[i].t).map(x => String(x.text).replace(/\|/g, ' ')).join(' + ') || 'no text'}`, theirs: `${clock(theirs[i].f.t)} ${(theirs[i].f.shows || []).join(' + ') || 'no text'}` })) });
   });
-  if (!refs.length) { plan.sheets.push({ id: base, title: 'Our reel', cols: beats.length, tile_w: 230, items: ours }); out.push({ reference: null, title: 'no reference', file: join(dir, `${base}.jpg`) }); }
+  if (!refs.length) { plan.sheets.push({ id: base, title: 'Ours', cols: beats.length, tile_w: 230, items: ours }); out.push({ reference: null, title: 'no reference', file: join(dir, `${base}.jpg`) }); }
   try { writeFileSync(join(tmp, 'plan.json'), JSON.stringify(plan)); execFileSync(PY, [join(C.ROOT, 'kit', 'sheets.py'), join(tmp, 'plan.json')], { stdio: 'pipe' }); } catch (e) { return out.map(x => ({ ...x, file: null, why: 'the sheets need Python with Pillow' })); } finally { rmSync(tmp, { recursive: true, force: true }); }
   return out;
 }
+
+// ---------- the draft, before the person sees it ----------
+// what is wrong on the frames of a draft. shots: the storyboard previews ({ n, t, shows }); big: how tall the references' biggest
+// text is, as a share of the frame
+export function frameFlags(shots, words, { big = null } = {}) {
+  const out = [], add = (p, check, what) => { if (!out.some(x => x.check === check && x.what === what)) out.push({ card: p.n, at: r2(p.t), check, what }); };
+  for (const p of shots) {
+    const x = p.shows || {}, up = (x.texts || []).filter(t => !t.hidden && t.px), ring = up.some(t => t.ring), tall = Math.max(0, ...up.map(t => t.px)) / 1920, talk = words.some(w => w.start < p.t + 0.6 && w.end > p.t - 0.6);
+    if (!up.length && talk) add(p, 'no text', 'somebody talks here and no word is on screen');
+    for (const t of x.face || []) add(p, 'text on the face', `"${String(t).replace(/\|/g, ' ')}" is on the face`);
+    for (const t of (x.texts || []).filter(t => t.hidden)) add(p, 'title covered', `"${t.text}" should be up, and it is hidden by what is on screen with it`);
+    if (x.covered > 0.25 && !ring) add(p, 'title covered', `the person hides ${Math.round(x.covered * 100)}% of the words behind them`);
+    if (big && up.length && !ring && tall < big * 0.6) add(p, 'text too small', `the biggest word is ${(tall * 100).toFixed(1)}% of the frame tall, in the reference it is ${(big * 100).toFixed(1)}%`);
+  }
+  return out;
+}
+const middle = a => { const l = a.filter(x => x > 0).sort((x, y) => x - y); return l.length ? l[Math.floor(l.length / 2)] : null; };
+// the biggest text on screen, at the middle of every text a reference shows: how big its big words usually are
+export const bigOf = texts => middle((texts || []).map(t => Math.max(...texts.filter(q => q.t0 <= (t.t0 + t.t1) / 2 && q.t1 >= (t.t0 + t.t1) / 2).map(q => q.box[3]))));
+// the longest stretch of a reference with no text, or null when its text was not read
+const gapOf = texts => { let t = 0, g = 0; for (const x of [...(texts || [])].sort((a, b) => a.t0 - b.t0)) { g = Math.max(g, x.t0 - t); t = Math.max(t, x.t1); } return (texts || []).length ? g : null; };
+const draftFile = s => join(C.ROOT, 'jobs', s.job, 'review', 'draft.json');
+export async function reviewDraft(s) {
+  const build = s.job && join(C.ROOT, 'jobs', s.job, 'build'), P = build && BP.saved(build); if (!P) throw bad('the storyboard previews are not there yet: make a draft, then get_storyboard_previews', 409);
+  const dir = join(C.ROOT, 'jobs', s.job, 'review'), cut = read(join(build, 'cut.json')), caps = R.readCaptions(join(build, 'captions.js')), words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start), beats = beatsOf(words), total = R.timeline(cut).total, refs = remembered(s); mkdirSync(dir, { recursive: true });
+  R.holdCta(caps, cut); // as the render will hold it
+  // a reference Studio has not read yet: its frames straight from the video, at the same share of its length
+  for (const r of refs.filter(r => !r.frames.length)) try { const t = RFX.target(s, r.ref), secs = await RFX.seconds(t), at = beats.map(b => r2(Math.min(secs - 0.2, (b.start + 0.6) / total * secs))), f = await RFX.frames(t, { times: at }); r.frames = f.frames.map(x => ({ t: x.t, src: x.file, shows: [], moments: (beats[at.findIndex(q => Math.abs(q - x.t) < 0.02)] || beats[0]).moments })); r.texts = (read(join(t.dir, 'screen-text.json')) || {}).texts || []; } catch { /* no video and no memory of it: the flags still come */ }
+  const near = b => P.shots.filter(x => x.t >= b.start - 0.05 && x.t <= b.end + 0.05).pop() || P.shots.reduce((m, x) => (Math.abs(x.t - b.start) < Math.abs(m.t - b.start) ? x : m));
+  const S = sheets('draft', beats, caps, dir, refs, b => { const p = near(b); return { src: p.file, t: p.t }; }), gaps = refs.map(r => gapOf(r.texts)).filter(g => g != null), empty = gaps.length ? Math.max(1.2, Math.min(LIMITS.empty, Math.min(...gaps) + 0.3)) : LIMITS.empty;
+  // what the frames show, and what only the whole timeline tells (a stretch between two frames, a call to action that goes too fast)
+  const flags = [...frameFlags(P.shots, words, { big: middle(refs.map(r => bigOf(r.texts))) }), ...findings(caps, cut, words, { empty }).filter(x => x.check !== 'dead air').map(({ at, end, check, what }) => ({ at, end, check, what }))].sort((a, b) => a.at - b.at);
+  const out = { sig: P.sig, at: new Date().toISOString(), flags, sheets: S, ...(refs.length && !refs.some(r => r.texts.length) ? { note: 'The text of the references is not read yet, so sizes were not compared: judge them on the sheets.' } : {}) };
+  writeFileSync(draftFile(s), JSON.stringify(out, null, 1));
+  return { ...out, next: flags.length ? 'Read every sheet. Fix what is listed and what does not look like the reference (set_word_edits), draft again, and look again. Then show the storyboard.' : 'Read every sheet. Fix what does not look like the reference. Then show the storyboard.' };
+}
+// a draft with references nobody looked over yet, for a reminder
+export const draftNotSeen = s => { const P = s.job && BP.saved(join(C.ROOT, 'jobs', s.job, 'build')); return !!(P && refsOf(s).length && (read(draftFile(s)) || {}).sig !== P.sig); };
 
 export function review(s) {
   const reel = s.job && newest(s); if (!reel) throw bad('there is no render to look at yet', 409);
   const build = join(C.ROOT, 'jobs', s.job, 'build'), dir = join(C.ROOT, 'jobs', s.job, 'review'), cut = read(join(build, 'cut.json')); if (!cut) throw bad('the draft behind this reel is gone (reopen_reel brings it back)', 409);
   const caps = R.readCaptions(join(build, 'captions.js')), words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start); mkdirSync(dir, { recursive: true });
-  const F = findings(caps, cut, words, { face: read(join(build, 'facecheck.json')), text: read(join(build, 'textcheck.json')) }), S = sheets(s, reel, caps, cut, words, dir), total = R.timeline(cut).total;
+  const F = findings(caps, cut, words, { face: read(join(build, 'facecheck.json')), text: read(join(build, 'textcheck.json')) }), S = sheets(basename(reel, '.mp4'), beatsOf(words), caps, dir, remembered(s), (b, i, tmp) => { const t = BP.momentsOf({ start: b.start, end: b.end }, caps.flips || [], cut.inserts || [])[0], f = join(tmp, `o${i}.jpg`); jpg(join(C.ROOT, reel), t, f); return { src: f, t }; }), total = R.timeline(cut).total;
   const titles = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).length, ours = { shotSeconds: r2(total / cut.segs.length), wordsPerSecond: r2(words.length / total), titlesPerMinute: Math.round(titles / total * 60) };
   const compare = refsOf(s).map(r => ({ r, e: MEM.get('references', MEM.slug(r.ref)) })).filter(x => x.e).map(({ r, e }) => ({ reference: r.ref, title: e.title, shotSeconds: [ours.shotSeconds, (e.look || {}).shotSeconds], wordsPerSecond: [ours.wordsPerSecond, (e.look || {}).wordsPerSecond], bigTextPerMinute: [ours.titlesPerMinute, (e.text || {}).bigPerMinute], textColors: e.text && e.text.colors, textPlaces: e.text && e.text.places }));
   let changed = false; try { changed = statSync(join(build, 'captions.js')).mtimeMs > statSync(join(C.ROOT, reel)).mtimeMs + 60e3; } catch {}

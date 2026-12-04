@@ -29,6 +29,8 @@ const INTENTS = [
   ['"too much", "too fast", "not that", any pushback', 'studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
+  ['"more text", "busy like those edits", a reference full of words', 'set_word_edits: density dense, whole sentences in titleBuild:pile'],
+  ['a draft that follows a reference is ready', 'studio_review_draft, read the sheets, fix, draft again, then show the storyboard'],
   ['a reel just finished rendering', 'studio_review_render, read the sheets, studio_judge_render, then tell them'],
 ];
 const md = x => `---

@@ -31,9 +31,9 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
   const CAP = createRequire(import.meta.url)('./rules.cjs').readCaptions(join(ROOT, 'captions.js'));
-  const want = process.env.FONTS || CAP.fonts;
-  if (want || CAP.fontRoles || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(want, CAP.fontRoles);
+  const want = process.env.FONTS || CAP.fonts, wf = OF.wordFonts(CAP);
+  if (want || CAP.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
+    const { sets, fp, text } = OF.fontsDoc(want, CAP.fontRoles, wf);
     writeFileSync(join(ROOT, 'fonts.js'), text);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);
@@ -176,6 +176,8 @@ if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.
   console.log(`face check: ${fc.overlapMoments} of ${withFace} moments with text on the face zone (${fc.elements.length} element${fc.elements.length === 1 ? '' : 's'}); layout moved ${moved.filter(m => !/hide/.test(m.action)).length} and hid ${moved.filter(m => /hide/.test(m.action)).length} for the face (facecheck.json)`);
   for (const e of fc.elements) console.warn(`WARNING: ${e.kind} "${e.text}" at ${e.start}s covers the face zone at ${e.moments} moment${e.moments === 1 ? '' : 's'} (up to ${e.maxPx} px)`);
 }
+// FRAMECHECK=1 with stills: what each of them shows (framecheck.json), for the look at a draft (kit/studio/render-review.mjs)
+if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify(await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)) + '\n');
 // Behind-head titles (mode 7, layer behind) get their own layer, ovlt/, so assemble.cjs can draw them behind the person; ovl/ then
 // holds front titles, partner words and captions. Stills always show every layer together.
 const titles = await p.evaluate(() => window.__titles || []);

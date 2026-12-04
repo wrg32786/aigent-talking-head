@@ -43,7 +43,7 @@ function normal(sc) {
   s.seconds = r3(cl(+s.seconds || 2, 0.4, 8));
   const b = s.box || {}; s.box = { x: r3(+b.x || 0), y: r3(+b.y || 0), w: r3(b.w == null ? 1 : +b.w), h: r3(b.h == null ? 1 : +b.h) };
   if (!s.id) s.id = 'ref-' + (slug(s.name) || 'scene') + '-' + hash(s).slice(0, 6);
-  if (s.text != null) s.text = String(s.text).slice(0, 80);
+  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft;
   s.made = s.made || new Date().toISOString(); s.by = s.by || 'reference';
   return s;
 }
@@ -57,15 +57,23 @@ function page(sc, text) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
 
-// a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}
-const asFlip = (sc, text) => ({ mode: 39, scene: sc.id, sceneName: sc.name, html: sc.html, css: sc.css || '', seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer: 'front', ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+// Overlays that ship with the kit, drawn by kit/overlay.html itself (DRAWS), so the iris can follow your face. They go on a word
+// like a scene you made. lead: how long before the word it starts.
+const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
+  'drifting-light': { id: 'drifting-light', name: 'Drifting light', kind: 'effect', draw: 'drifting-light', soft: true, seconds: 6, box: FULL, what: 'a soft warm light that drifts slowly over the picture, blurred and faint' },
+  iris: { id: 'iris', name: 'Iris', kind: 'effect', draw: 'iris', lead: 0.35, seconds: 0.6, box: FULL, what: 'the frame closes to a circle on your face and opens again on the word' },
+};
+// a light over the whole frame is soft, whatever its HTML draws: blurred, faint and slow (kit/overlay.html "soft"). soft: false on the scene says no
+const isSoft = sc => (sc.soft !== undefined ? !!sc.soft : sc.box.w * sc.box.h > 0.55 && /\b(light|lights|glow|leak|haze|flare|sun|sunlight|sunbeams?|bokeh|shimmer)\b/i.test(sc.name));
+// a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}; layer behind puts it under the person
+const asFlip = (sc, text, { layer = 'front', color } = {}) => ({ mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
 const needsText = sc => /\{\{\s*text\s*\}\}/.test(sc.html || '');
 
 function list() {
   let fl = []; try { fl = fs.readdirSync(dir()).filter(f => f.endsWith('.json')); } catch { return []; }
   return fl.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir(), f), 'utf8')); } catch { return null; } }).filter(s => s && !check(s).length).sort((a, b) => String(b.made).localeCompare(String(a.made)));
 }
-function get(id) { if (!/^ref-[a-z0-9-]+$/.test(String(id || ''))) return null; try { const s = JSON.parse(fs.readFileSync(path.join(dir(), id + '.json'), 'utf8')); return check(s).length ? null : s; } catch { return null; } }
+function get(id) { if (Object.hasOwn(BUILT, String(id))) return BUILT[id]; if (!/^ref-[a-z0-9-]+$/.test(String(id || ''))) return null; try { const s = JSON.parse(fs.readFileSync(path.join(dir(), id + '.json'), 'utf8')); return check(s).length ? null : s; } catch { return null; } }
 // save: the same scene twice (same html, css, length and box) keeps the one already there
 function save(sc) {
   const s = normal(sc), errs = check(s); if (errs.length) throw Object.assign(new Error('scene: ' + errs.join('; ')), { code: 400 });
@@ -75,7 +83,7 @@ function save(sc) {
   fs.writeFileSync(path.join(dir(), s.id + '.json'), JSON.stringify(s, null, 1) + '\n');
   return { scene: s, added: true };
 }
-function remove(id) { const s = get(id); if (!s) return false; fs.rmSync(path.join(dir(), id + '.json'), { force: true }); fs.rmSync(path.join(dir(), id + '.png'), { force: true }); return true; }
+function remove(id) { const s = get(id); if (!s || s.draw) return false; fs.rmSync(path.join(dir(), id + '.json'), { force: true }); fs.rmSync(path.join(dir(), id + '.png'), { force: true }); return true; }
 const stillPath = id => path.join(dir(), id + '.png');
 
 // ---- made from a reference ----
@@ -145,4 +153,4 @@ function effectsNamed(b) {
   return effectsIn([textOf(b && b.whole_video_vlm), ...((b && b.shots) || []).map(s => textOf(s && s.vlm))].join('\n'));
 }
 
-module.exports = { asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };
+module.exports = { BUILT, isSoft, asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };

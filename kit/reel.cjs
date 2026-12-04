@@ -209,19 +209,19 @@ function titlesInto(build) {
 // be had it is drawn in front, and the log says which titles
 function behindMask(build, cut) {
   const capF = path.join(build, 'captions.js'), cutF = path.join(build, 'cut.json'); if (!fs.existsSync(capF)) return;
-  const c = cut || JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), b = R.resolveTitles({ ...caps, personMask: undefined }, c).filter(t => t.layer === 'behind'); if (!b.length) return;
+  const c = cut || JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), b = R.resolveTitles({ ...caps, personMask: undefined }, c).filter(t => t.layer === 'behind'), sc = R.scenesBehind(caps); if (!b.length && !sc.length) return;
   const set = fs.existsSync(path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')), names = b.map(t => `"${String(t.text).replace(/\|/g, ' ')}" at ${t.start}s`).join(', ');
-  if (flag('no-mask') || !set) return console.warn(`WARNING: no person mask (${flag('no-mask') ? 'it is turned off for this reel' : 'it is not set up on this computer'}), so these titles are in front of you, not behind: ${names}`);
+  if (flag('no-mask') || !set) return console.warn(`WARNING: no person mask (${flag('no-mask') ? 'it is turned off for this reel' : 'it is not set up on this computer'}), so ${[b.length && `these titles are in front of you, not behind: ${names}`, sc.length && `a full frame overlay meant to sit behind you is left out (${sc.map(f => `${f.sceneName} at ${f.start}s`).join(', ')})`].filter(Boolean).join('; ')}`);
   if (!c.mask || !c.titles) { Object.assign(c, { titles: c.titles || 'ovlt/%04d.png', mask: c.mask || 'mask.mkv' }); fs.writeFileSync(cutF, JSON.stringify(c, null, 1)); }
 }
 // the line each arc title runs along, read off the person while it is up (kit/outline.py)
 function arcsInto(build) {
   const capF = path.join(build, 'captions.js'); if (!fs.existsSync(capF)) return;
-  const caps = R.readCaptions(capF), arcs = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE && f.build === 'arc'); if (!arcs.length) return;
+  const caps = R.readCaptions(capF), arcs = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE && R.needsOutline(f)); if (!arcs.length) return;
   const py = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); let got = [];
   try { ensureBase(); got = JSON.parse(execFileSync(fs.existsSync(py) ? py : PY, [path.join(KIT, 'outline.py'), 'path', 'base.mp4', ...arcs.map(f => `${f.start}-${f.end > 90 ? f.start + 4 : f.end}`)], { cwd: build, env: { ...process.env, PYTHONUTF8: '1' } }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
   arcs.forEach((f, i) => { if (got[i]) f.arc = got[i]; else delete f.arc; });
-  const no = arcs.filter(f => !f.arc); if (no.length) console.warn(`WARNING: no outline of you to follow, so ${no.length} curved title${no.length > 1 ? 's bend' : ' bends'} over where your face is instead`);
+  const no = arcs.filter(f => !f.arc && f.build === 'arc'); if (no.length) console.warn(`WARNING: no outline of you to follow, so ${no.length} curved title${no.length > 1 ? 's bend' : ' bends'} over where your face is instead`);
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // captions.js keyWords from --key-words (off removes it, so the captions are what they always were)
@@ -607,7 +607,7 @@ if (!flag('rebuild')) {
     });
   }
   // glitch off (the magazine preset): no glitch seams and no RGB drop shakes from beat-sync, soft transitions only
-  if (preset && preset.glitch === false) { cut.hits = []; cut.glitch = false; }
+  if (preset && preset.glitch === false) { cut.hits = []; cut.glitch = false; if (recipe) for (const x of segs) if (R.BARS.has(x.transition)) x.transition = 'cut'; }
   // the reference's handheld or shaking shots: a shake on the cut in, just after the seam (kept with glitch off: the
   // reference shook there)
   const SHAKES = RC.addShakes(cut, REFSHAKES);
@@ -633,7 +633,7 @@ if (!flag('rebuild')) {
   if (READS) fs.writeFileSync(path.join(build, READS), JSON.stringify(REFCAP.reads));
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);
@@ -693,6 +693,9 @@ if (!flag('rebuild')) {
     else { const tt = LK.titles(LOOK, caps.flips || [], len); caps.flips = tt.flips; console.log(tt.line); }
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   }
+  // a reference that is full of text: the draft has no long stretch without words either (kit/word-edits.cjs fillGaps)
+  { const tt = TITLES && recipe ? (LOOK ? (LOOK.titles || {}).phrases : recipe.titles) : null, d = tt && PT.densityOf(tt, +((LOOK ? LOOK.from : recipe.card.source) || {}).duration || 0);
+    if (d) { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF); caps.density = d; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); console.log(`text: the reference has words on screen nearly all the time${d === 'dense' ? ', many at once' : ''}, and so does this draft`); } }
   // --title-mix: the title styles you chose from references (kit/title-mix.cjs)
   if (opt('title-mix')) {
     const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
@@ -772,7 +775,7 @@ if (!flag('rebuild')) {
       };
       const off = new Set(String(opt('scenes-off') || '').split(',').map(x => x.trim()).filter(Boolean)); // forbidden on the Look step
       for (let i = gfx.length - 1; i >= 0; i--) { const g = gfx[i]; if (g.mode !== 39) continue; if (off.has(g.scene)) { console.log(`scene ${g.scene} at ${g.start}s: forbidden, left out`); gfx.splice(i, 1); continue; } const sc = local[g.scene] || SC.get(g.scene);
-        const why = !sc ? `scene ${g.scene} at ${g.start}s: not in the recipe's scenes.json or the scene library` : fill(g, sc);
+        const why = !sc ? `scene ${g.scene} at ${g.start}s: not in the recipe's scenes.json or the scene library` : cut.glitch === false && /glitch|scan ?lines/i.test(sc.name) ? `scene ${sc.name} at ${g.start}s: glitch is off, and it draws lines across the picture` : fill(g, sc);
         if (why) { console.log('recipe graphic dropped: ' + why); gfx.splice(i, 1); continue; }
         // an effect lands on a cut: the nearest seam of your edit, when one is within a second
         if (sc.kind === 'effect' && seams.length) { const near = seams.reduce((b, x) => Math.abs(x - g.start) < Math.abs(b - g.start) ? x : b, seams[0]); if (Math.abs(near - g.start) <= 1) { const d = g.end - g.start; g.start = +Math.max(0, near - 0.1).toFixed(3); g.end = +(g.start + d).toFixed(3); } } }
@@ -1106,7 +1109,7 @@ if (B.wantBeatSync(cut) && cut.bed) {
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
 { const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut);
-  if (held.length) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up`); } }
+  if (held.length) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
 // the ones you placed stay; the density cap in kit/assemble.cjs thins them out
@@ -1226,7 +1229,7 @@ if ((cut.titles || splitIns().length) && cut.mask) { const mc = require('./memch
 if ((cut.titles || splitIns().length) && cut.mask) {
   let capsNow = {}; try { capsNow = R.readCaptions(path.join(build, 'captions.js')); } catch {}
   const behind = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind')
-    .concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').map(f => ({ start: f.start, end: f.end })));
+    .concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').concat(R.scenesBehind(capsNow)).map(f => ({ start: f.start, end: Math.min(f.end, LEN) })));
   // captions behind the person (caption-layer behind, or auto at the top): mask every caption span
   if (R.captionLayer(capsNow) === 'behind') {
     const spans = (capsNow.flips || []).filter(f => f.mode === 0).map(f => [f.start, Math.min(f.end, LEN)]).sort((a, b) => a[0] - b[0]), merged = [];
@@ -1248,7 +1251,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
     if (!fs.existsSync(fxPy)) { console.warn('WARNING: some titles, captions or graphics are set to sit behind your head (behind, or auto), but the person mask is not set up, so they stay in front. Set it up once with: npm run effects:setup'); process.env.MASK_WARNED = '1'; }
     else {
       ensureBase(); // BASEONLY drops sfx and bed; reused when the picture has not changed
-      const win = behind.map(t => `${Math.max(0, t.start - 0.1).toFixed(2)}-${Math.min(LEN, t.end + 0.1).toFixed(2)}`).join(',');
+      const win = behind.map(t => [Math.max(0, t.start - 0.1), Math.min(LEN, t.end + 0.1)]).sort((p, q) => p[0] - q[0]).reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else m.push(w); return m; }, []).map(w => w.map(x => x.toFixed(2)).join('-')).join(','); // an overlay over several titles: each frame is cut out once
       const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
       // when only split b-roll wants the mask, a mask that cannot run (memory, a missing model) does not stop the reel:
       // the head stays under the panel (kit/split.cjs) instead
@@ -1263,7 +1266,8 @@ if ((cut.titles || splitIns().length) && cut.mask) {
           const max = typeof cut.behindMax === 'number' ? cut.behindMax : 0.22, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
           let moved = 0;
           tb.forEach((t, k) => {
-            const r = cov[k]; if (r == null) return;
+            // a ring is half behind you on purpose, and over an overlay behind you the letters cannot be told apart
+            const r = cov[k]; if (r == null || t.build === 'ring' || R.scenesBehind(capsNow).some(s => s.start < t.end && s.end > t.start)) return;
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
             if (r <= max) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }

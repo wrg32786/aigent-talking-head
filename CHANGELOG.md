@@ -4,6 +4,12 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Text as dense as the reels you like.** Whole sentences pile up round you in mixed sizes, one word at a time, and clear together. Rings of words can turn round your head. Your agent can set every word's place, size, tilt, curve, font, color and layer. When the reference is full of text, your video never sits without any.
+- **"Comment X" reads at a glance.** X is the big word in your accent color, and it stays up two seconds with nothing over it.
+- **Glitch off means off.** No bars, colour split or sliced cuts when a reference does not glitch.
+- **Overlays stay out of the way.** Titles always draw over them, they can sit behind you, and lights are soft. New: a drifting light, and an iris that closes on your face and opens on a word.
+- **Websites fill the frame.** A cutaway of a page is taken as a phone shows it, at the part you talk about.
+- **Your agent checks the draft first.** It puts your frames next to the reference's and fixes what is off before you see the storyboard.
 - **Studio learns.** What the chat agent builds once, every later video can use: effects, titles, graphics and transitions are saved with when to use them and the reference they came from. It keeps lessons from your pushbacks and from its own renders, the styles you say to keep, and a record of every reference (its text, effects and colors, never the video). See, change, export or delete it on the new Memory page.
 - **You never name effects.** Your agent plans each part of the video itself (the opening, the proof, the number, the ask), tells you in plain words what happens and why, and you push back. Every effect now says when to use it, where, what it goes with and what to avoid.
 - **Sign off in the chat.** "Looks good" signs off the storyboard, all of it or the cards you name.

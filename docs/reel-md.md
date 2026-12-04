@@ -255,7 +255,7 @@ It holds no shot list, no script, no title text and no times from the reference.
 | text | the words | the title's `text`. In a phrase title, a slash with a space on each side breaks the lines: `THE ONLY / Question / YOU NEED`. A slash inside a word stays as written (`OPEN 24/7`) |
 | lines | `1`, `2` or `3` | a phrase title: a designed title of that many lines, drawn as written, with the connective words small and one key word larger in the accent colour |
 | key | the key word, as written in the text | the title's `key` |
-| build | `word`, `letter`, `line`, `cluster` | how a phrase title arrives when it has no effect: each word as it is said, typed letter by letter, a line at a time, or each word as it is said in its own free spot round the head and shoulders |
+| build | `word`, `letter`, `line`, `cluster`, `arc`, `pile`, `ring` | how a phrase title arrives when it has no effect: each word as it is said, typed letter by letter, a line at a time, each word as it is said in its own free spot round the head and shoulders, along a line over the head and shoulders, many words of mixed sizes piling up round you, or as a ring that turns round your head |
 | effect | `type`, `slot-roll`, `count-up`, `stack-fade`, `decode`, `split-flap` | one title effect ([docs/effects.md](effects.md)) |
 | exit | `blow-up`, `polaroid`, `glitch-slice`, `dip-black` | how the title leaves. When it ends on a cut, the exit is the transition at that cut |
 | swap | words, comma list | `slot-roll`: the key word rolls through these while the rest of the line stays |

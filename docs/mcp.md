@@ -40,7 +40,8 @@
 | `studio_reference_transitions` | `kit/tx_hints.py` | every cut of a reference with its likely transition and the word or beat it lands on |
 | `studio_match_font` | `kit/fontmatch.py` | the closest bundled font per title role for letters in a reference's frames; set it with `studio_set_selections` `fontRoles` |
 | `studio_use_reference` | Studio | another reference that is already read takes the lead; the chosen effects stay on |
-| `get_word_edits`, `set_word_edits` | `jobs/<job>/word-edits.json` | titles, graphics, effects, cuts and shadows pinned to the words that are said; a graphic can be a scene you made |
+| `get_word_edits`, `set_word_edits` | `jobs/<job>/word-edits.json` | titles, graphics, effects, cuts and shadows pinned to the words that are said; a graphic can be a scene you made, `iris` or `drifting-light`, in front of or behind the person. `words` on a title sets each word's time, place against the head and shoulders, size, angle, curve, font, color, layer and stay; `hero` marks its big word; `density: "dense"` leaves no stretch of talk without text |
+| `studio_review_draft` | `jobs/<job>/review/draft.json` | the storyboard previews of a draft next to each reference's frames at the same moments, as sheets to read, and what is off: no text, text on the face, covered titles, text smaller than the reference uses, a call to action that goes too fast |
 | `get_storyboard_previews` | `kit/studio/board-preview.mjs` | a frame or more of each card as the render will draw it, as JPG files |
 | `studio_effect_catalog` | the Studio menu and the memory | every effect Studio has, with the ones the agent built before (`learned:...`). `kind`, `moment` or `ids` bring the whole `use` block: when, where, what it goes with, what to avoid, an example |
 | `studio_save_effect_inventory`, `studio_get_effect_inventory` | `effects.json` beside `Reel.md`, `effects-library.json` in the Studio folder | every effect seen in a reference with its times and whether Studio has it, and the library of all references. The person's yes to the plan is their choice (`studio_plan_video` with `message`); a draft that copies a reference waits for it. An effect built before counts as there |
@@ -77,7 +78,7 @@
 | `use_found_asset` | places | a `search_free_library` result on a `beat` (`provider`, `extId`, `query`, `why`). Studio checks the license with the library again, refuses BY-SA, NC, ND, unknown and people, downloads from the library's own host and writes the credit. Returns `{ placed, license, credit }` or `{ refused, why }` |
 | `web_search` | searches the web | `query`, `kind` (web, images or videos). No key |
 | `fetch_image` | downloads, adds to the Vault | one picture by its `url`; `clean: true` clears a plain background |
-| `capture_page` | visits one page, adds to the Vault | a picture of a public page; `full_page`, or `selector` for one element |
+| `capture_page` | visits one page, adds to the Vault | a picture of a public page; `full_page`, or `selector` for one element; `phone: true` (or `"frame"`) takes it as a phone shows it, 1080x1920, `find` scrolls to words on it |
 | `fetch_screenshots` | visits a few pages, adds to the Vault | the real screenshots of a site, app or repo (`name`, `url` or `github`): demo pages, README pictures, home and repo page |
 | `fetch_clip` | downloads, adds to the Vault | free stock footage or a photo for `query`, its license checked with the library |
 | `compare_scene` | measures | moments of a reference next to a motion track or a video: the picture pair and what differs (place, size, text) |

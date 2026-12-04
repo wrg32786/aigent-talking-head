@@ -101,11 +101,13 @@ def look(files):
 
 
 def compose(job):
-    """Each shot: picture, then the words behind the person, the person, then the words in front and the cut's mark."""
+    """Each shot: picture, then the words behind the person, the person, then the words in front and the cut's mark.
+    Prints, for each shot, how much of the letters behind the person the person covers (0 to 1), or null."""
     from PIL import Image, ImageDraw, ImageFont
     import cv2
-    fn = None
+    fn, hid = None, []
     for s in job["shots"]:
+        hid.append(None)
         im = Image.open(s["picture"]).convert("RGBA").resize((540, 960))
         layer = lambda k: Image.open(s[k]).convert("RGBA").resize((540, 960), Image.LANCZOS) if s.get(k) and os.path.exists(s[k]) else None
         back = layer("behind")
@@ -115,6 +117,9 @@ def compose(job):
             try:
                 fn = fn or person()
                 m = fn(cv2.cvtColor(np.asarray(base.convert("RGB")), cv2.COLOR_RGB2BGR)).astype("uint8") * 255
+                ink = np.asarray(back.getchannel("A")) > 128
+                if 150 < ink.sum() < ink.size * 0.5:  # more than that is a scene behind the person, not letters
+                    hid[-1] = round(float((ink & (m > 128)).sum()) / float(ink.sum()), 3)
                 base.putalpha(Image.fromarray(cv2.GaussianBlur(m, (0, 0), 1.2)))
                 im.alpha_composite(base)
             except (Exception, SystemExit) as e:
@@ -128,6 +133,7 @@ def compose(job):
             d.rounded_rectangle((12, 12, 12 + w + 28, 52), 10, fill=(0, 0, 0, 190), outline=(255, 255, 255, 160))
             d.text((26, 18), s["mark"], font=f, fill=(255, 255, 255, 255))
         im.convert("RGB").save(s["out"], quality=84)
+    print(json.dumps(hid))
 
 
 if __name__ == "__main__":

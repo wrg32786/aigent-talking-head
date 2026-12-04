@@ -22,13 +22,20 @@ const IO = {
   vault: async (file, m) => { const V = await import('./studio/vault.mjs'); return V.add(file, m).id; },
 };
 
-// one page as a picture. full: the whole page (up to 6000 px); selector: only that element. Also its links, for a showcase
-export async function snap(url, out, { w = 1440, h = 900, full = false, selector = null, dark = false } = {}) {
-  const { openPublic, publicUrl } = await import('./capture.mjs'), why = await publicUrl(url); if (why) throw new Error(`${url}: ${why}; only public pages`);
-  const { browser, page, final } = await openPublic(url, { w, h, scale: 1, dark });
+// one page as a picture. full: the whole page (up to 6000 px); selector: only that element. Also its links, for a showcase.
+// phone: as a phone shows it, 1080 x 1920 ("frame": in a phone, on a blurred copy of itself). find: scrolled to those words
+export async function snap(url, out, { w = 1440, h = 900, full = false, selector = null, dark = false, phone = false, find = null, lookup } = {}) {
+  const { openPublic, publicUrl, aim } = await import('./capture.mjs'), why = await publicUrl(url); if (why) throw new Error(`${url}: ${why}; only public pages`);
+  const { browser, ctx, page, final } = await openPublic(url, { ...(phone ? { phone: true, ...(phone === 'frame' ? { h: 740 } : {}) } : { w, h, scale: 1 }), dark, ...(lookup ? { lookup } : {}) });
   try {
     await page.waitForTimeout(1500); // fonts and entrance animations
     if (await page.evaluate(() => !!document.querySelector('input[type="password"]'))) throw new Error('a sign in page');
+    const found = phone || find ? await aim(page, find) : true; if (!found) throw new Error(`"${find}" is not on that page`);
+    if (phone) {
+      const shot = await page.screenshot({ type: 'jpeg', quality: 92, path: phone === 'frame' ? undefined : out }), img = `data:image/jpeg;base64,${shot.toString('base64')}`;
+      if (phone === 'frame') { const p = await ctx.newPage(); await p.setViewportSize({ width: 360, height: 640 }); await p.setContent(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;height:640px;overflow:hidden;background:#16161a;display:grid;place-items:center}.b{position:absolute;inset:-30px;background:url(${img}) center/cover;filter:blur(22px) brightness(.6)}img{position:relative;height:588px;border:7px solid #0b0b0c;border-radius:38px;box-shadow:0 18px 50px rgba(0,0,0,.55)}</style><div class="b"></div><img src="${img}">`); await p.locator('img').evaluate(i => i.decode()); await p.screenshot({ path: out, type: 'jpeg', quality: 92 }); }
+      return { final, title: await page.title(), links: await page.evaluate(() => [...document.links].map(a => a.href)) };
+    }
     const el = selector ? page.locator(selector).first() : page;
     await el.screenshot({ path: out, type: 'jpeg', quality: 90, ...(full && !selector ? { fullPage: true, clip: { x: 0, y: 0, width: w, height: Math.min(6000, await page.evaluate(() => document.documentElement.scrollHeight)) } } : {}) });
     return { final, title: await page.title(), links: await page.evaluate(() => [...document.links].map(a => a.href)) };
@@ -86,17 +93,17 @@ export async function fetchImage({ url, name, clean, dir }, io = {}) {
   return note(join(dir, slug + '.json'), { file, source: url, ...(size || {}), license: WEB_LICENSE.name, clip: await register(io, file, { title: name || slug, sourceUrl: url }) });
 }
 
-export async function capturePage({ url, full_page, selector, name, dir }, io = {}) {
+export async function capturePage({ url, full_page, selector, phone, find, name, dir }, io = {}) {
   io = { ...IO, ...io };
   mkdirSync(dir, { recursive: true });
   const u = /^https?:\/\//i.test(url) ? url : 'https://' + url, slug = free(dir, slugOf(name || u.replace(/^https?:\/\/(www\.)?/i, '')) || 'page'), file = join(dir, slug + '.jpg');
-  const r = await io.snap(u, file, { full: !!full_page, selector });
+  const r = await io.snap(u, file, { full: !!full_page, selector, ...(phone ? { phone } : {}), ...(find ? { find } : {}) });
   return note(join(dir, slug + '.json'), { file, source: r.final || u, title: r.title, license: WEB_LICENSE.name, clip: await register(io, file, { title: r.title || slug, sourceUrl: r.final || u }) });
 }
 
 // the pages a project shows its work on: /demo/shop, /templates/blog, /examples/3
 const SHOWCASE = /\/(demos?|examples?|showcases?|templates?|gallery|previews?|themes?)\/[^/?#]+\/?$/i;
-export async function fetchScreenshots({ name, url, github, hint, count = 9, dir }, io = {}) {
+export async function fetchScreenshots({ name, url, github, hint, count = 9, phone = false, dir }, io = {}) {
   io = { ...IO, ...io }; count = Math.max(1, Math.min(12, +count || 9));
   const slug = slugOf(name); if (!slug) throw new Error('name: the project, app or site');
   const j = async u => { try { return JSON.parse((await io.get(u, 'text')).body.toString('utf8')); } catch { return null; } }, tried = [], got = [];
@@ -105,7 +112,7 @@ export async function fetchScreenshots({ name, url, github, hint, count = 9, dir
   if (gh && gh.repo && !home) { repo = repo || await j(`https://api.github.com/repos/${gh.owner}/${gh.repo}`); home = siteOfRepo(repo); }
   if (!home && !gh) return { found: false, name, message: `Couldn't find ${name} online: give its url or github`, tried };
   const to = join(dir, slug), tmp = mkdtempSync(join(tmpdir(), 'screens-')); // the last set stays until the new one is here
-  const page = async (u, what, o) => { const f = join(tmp, `.${what}-${got.length}-${tried.length}-${slugOf(u)}.jpg`.slice(0, 120) + '.jpg'); try { const r = await io.snap(u, f, o); return { f, what, source: r.final || u, title: r.title, links: r.links || [] }; } catch (e) { tried.push({ url: u, why: String(e.message).split('\n')[0].slice(0, 140) }); return null; } };
+  const page = async (u, what, o) => { const f = join(tmp, `.${what}-${got.length}-${tried.length}-${slugOf(u)}.jpg`.slice(0, 120) + '.jpg'); try { const r = await io.snap(u, f, phone ? { ...o, phone } : o); return { f, what, source: r.final || u, title: r.title, links: r.links || [] }; } catch (e) { tried.push({ url: u, why: String(e.message).split('\n')[0].slice(0, 140) }); return null; } };
 
   const front = home ? await page(home, 'site') : null;
   if (front) {
@@ -162,10 +169,10 @@ export const TOOLS = [
     inputSchema: obj({ query: s, kind: { type: 'string', enum: ['web', 'images', 'videos'] }, count: { type: 'number' } }, ['query']), direct: a => webSearch(a) },
   { name: 'fetch_image', description: `Download one picture by its own address (from web_search images, or one the person gives). clean: true clears a plain background. ${USE} Read the file to check it is the right one.`,
     inputSchema: obj({ url: s, name: s, clean: { type: 'boolean' } }, ['url']), direct: a => fetchImage({ ...a, dir: artDir('images') }) },
-  { name: 'capture_page', description: `A picture of any public web page as a person sees it: the top of it, full_page: all of it, selector: one element (a CSS selector). ${USE} Show it with build_scene template screens. A page behind a sign in is refused.`,
-    inputSchema: obj({ url: s, full_page: { type: 'boolean' }, selector: s, name: s }, ['url']), direct: a => capturePage({ ...a, dir: artDir('pages') }) },
-  { name: 'fetch_screenshots', description: `The REAL screenshots of a project, app or site, for every one a video shows: its showcase and demo pages, the pictures in its README, its home page and its GitHub page, up to count (default 9). Give url or github (owner/repo) when you know it (sure: false means it was guessed from the name). Use these in a recreation wherever the reference shows a website, an app or a repo; draw cards only when it says found: false. ${USE} Read them, then build_scene with the returned scene. Takes up to a minute.`,
-    inputSchema: obj({ name: s, url: s, github: s, hint: { type: 'string', description: 'a word or two on what it is, for a name alone' }, count: { type: 'number' } }, ['name']),
+  { name: 'capture_page', description: `A picture of any public web page as a person sees it: the top of it, full_page: all of it, selector: one element (a CSS selector). For a cutaway in an upright video use phone: true, the page as a phone shows it, 9:16, so it fills the frame and can be read (phone: "frame" puts it in a phone on a blurred copy). find: words on the page to scroll to ("Pricing", a headline), so people see the part you talk about. ${USE} A phone page goes on a slot with fill_slot place full; a wide one with build_scene template screens. A page behind a sign in is refused.`,
+    inputSchema: obj({ url: s, full_page: { type: 'boolean' }, selector: s, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] }, find: { type: 'string', description: 'words on the page to scroll to, as they are written there' }, name: s }, ['url']), direct: a => capturePage({ ...a, dir: artDir('pages') }) },
+  { name: 'fetch_screenshots', description: `The REAL screenshots of a project, app or site, for every one a video shows: its showcase and demo pages, the pictures in its README, its home page and its GitHub page, up to count (default 9). Give url or github (owner/repo) when you know it (sure: false means it was guessed from the name). Use these in a recreation wherever the reference shows a website, an app or a repo; draw cards only when it says found: false. phone: true takes the pages as a phone shows them, for full frame cutaways. ${USE} Read them, then build_scene with the returned scene. Takes up to a minute.`,
+    inputSchema: obj({ name: s, url: s, github: s, hint: { type: 'string', description: 'a word or two on what it is, for a name alone' }, count: { type: 'number' }, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] } }, ['name']),
     direct: async a => { const r = await fetchScreenshots({ ...a, dir: artDir('screens') }); return r.found ? { ...r, scene: { template: 'screens', params: { images: r.images } } } : r; } },
   { name: 'fetch_clip', description: `Free stock footage (kind video, the default) or a free photo, found in the public libraries that need no key (Wikimedia Commons, NASA, Openverse) and downloaded once its license is checked. query: plain words for what is seen ("ocean waves beach"), no brands or people. ${USE} Keep the credit it returns for the post.`,
     inputSchema: obj({ query: s, kind: { type: 'string', enum: ['video', 'photo'] } }, ['query']), direct: a => fetchClip({ ...a, dir: artDir('clips') }) },

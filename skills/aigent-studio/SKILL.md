@@ -37,7 +37,7 @@ Studio keeps a memory for this user in `jobs/.studio/memory` (INDEX.md first), o
 3. **Keep what you build.** Check the library before you build (`studio_memory_get` kind effects). Save every new effect, graphic, title treatment, transition or technique with `studio_save_to_library`. Put one on this video's words with `studio_use_library_item`.
 4. **Keep what you learn.** `studio_memory_lesson` after every render and every pushback. The same point again is merged.
 5. **Write things down.** `studio_job_notes` holds the decisions, sign-offs and open asks of the video. Read it after your chat was shortened, and before every draft and render.
-6. **Be hard on your own work.** `studio_review_render` and `studio_judge_render` after every render, before you call it done. `studio_run_report` is the whole run, to talk over.
+6. **Be hard on your own work.** `studio_review_draft` after every draft that follows a reference, before the person sees the storyboard: your frames next to theirs, and what is off. `studio_review_render` and `studio_judge_render` after every render, before you call it done. `studio_run_report` is the whole run, to talk over.
 7. **Styles.** "I like this": `studio_save_style`. "Like last time": `studio_use_style`.
 
 ## Reference links
@@ -50,7 +50,7 @@ Effects: before a draft that copies a reference, go through it frame by frame an
 
 Logos and mascots in a recreated reel match the real ones: call `fetch_logo` for every product the reel names or shows and `match_mascot` for every character, by default and before you build scenes (CHAT-FIRST.md, 4c). Draw a stand-in only when the tool finds nothing, and pass on its message.
 
-Real media: use the internet on your own whenever a recreation or B-roll needs something real, or when the person asks. `fetch_screenshots` (a site, app or repo), `capture_page` (one page), `web_search` then `fetch_image` (a picture), `fetch_clip` (free stock footage, license checked). They land in the video's assets with their source, and in the Vault for B-roll (`fill_slot`).
+Real media: use the internet on your own whenever a recreation or B-roll needs something real, or when the person asks. `fetch_screenshots` (a site, app or repo), `capture_page` (one page; `phone: true` with `find` is the page as a phone shows it, scrolled to the part you mean, so a cutaway fills the upright frame, `cutaway:phone-page`), `web_search` then `fetch_image` (a picture), `fetch_clip` (free stock footage, license checked). They land in the video's assets with their source, and in the Vault for B-roll (`fill_slot`).
 
 Recreations match scene by scene: copy text and places from `onScreen` in `get_teardown_bank`, then run `compare_scene` on every scene and fix its `todo` before you show anything (CHAT-FIRST.md, 4c).
 
