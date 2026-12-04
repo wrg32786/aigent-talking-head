@@ -79,10 +79,10 @@ def kinds(F, i0, i1, light, gx, gy, fps, top):
     return out
 
 
-def main(f):
-    F, fps = frames(f)
+def cuts_of(F, fps):
+    """Every cut in gray frames (n, H, W): when, from and to, and what it looks like."""
     if len(F) < 8:
-        return print(json.dumps({"fps": fps, "cuts": []}))
+        return []
     d = np.r_[0, np.abs(np.diff(F, axis=0)).mean(axis=(1, 2))]
     light = F.mean(axis=(1, 2))
     gx, gy = np.abs(np.diff(F, axis=2)).mean(axis=(1, 2)), np.abs(np.diff(F, axis=1)).mean(axis=(1, 2))
@@ -111,8 +111,9 @@ def main(f):
         if peaks >= 4 and "crossfade" in k:
             k = ["glitch"]
         cuts.append({"t": round(top / fps, 3), "from": round(i0 / fps, 3), "to": round(i1 / fps, 3), "likely": k or ["hard cut", "match cut"], **({"sameShot": True} if same else {})})
-    print(json.dumps({"fps": round(fps, 3), "cuts": cuts}))
+    return cuts
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    F, rate = frames(sys.argv[1])
+    print(json.dumps({"fps": round(rate, 3), "cuts": cuts_of(F, rate)}))

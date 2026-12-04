@@ -157,6 +157,14 @@ if ((!only || process.env.TEXTCHECK === 'only') && process.env.TEXTCHECK !== '0'
   for (const e of tc.pairs) console.warn(`WARNING: "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'} (up to ${e.maxPx} px)`);
   if (process.env.TEXTCHECK === 'only') { writeFileSync(join(ROOT, 'words.json'), JSON.stringify(await p.evaluate(() => window.__words || [])) + '\n'); await b.close(); process.exit(0); }
 }
+// word check (kit/word-cover.cjs): every word said that belongs on screen is drawn within two frames of when it is heard, after
+// the layout has moved things. wordcheck.json; npm run verify fails on any that is not. WORDCHECK=only writes it and stops
+if (!only || process.env.WORDCHECK === 'only') { let said = []; try { said = createRequire(import.meta.url)('./word-cover.cjs').plan(ROOT); } catch {}
+  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
+  writeFileSync(join(ROOT, 'wordcheck.json'), JSON.stringify({ words: said.length, missing: gone }, null, 1) + '\n');
+  if (gone.length) console.warn(`WARNING: ${gone.length} of ${said.length} words said are not on screen when they are said: ${gone.slice(0, 12).map(g => `"${g.word}" at ${g.at.toFixed(2)}s`).join(', ')}`);
+  else if (said.length) console.log(`word check: all ${said.length} words said are on screen as they are said`);
+  if (process.env.WORDCHECK === 'only') { await b.close(); process.exit(0); } }
 // face check (kit/facezone.py -> captions.js faceTrack): at 8 moments a second, every caption, title and kinetic word is
 // drawn alone with its layout and the letter pixels inside the face zone are counted. facecheck.json; npm run verify fails
 // on any hit, reel.cjs prints the count. FACECHECK=0 skips it.

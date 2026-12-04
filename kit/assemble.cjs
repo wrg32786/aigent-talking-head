@@ -76,7 +76,8 @@ const LN = ',asetpts=N/SR/TB';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
 const V = 'fps=24,format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps=24';
 // cut.json "vignette": false leaves the corners alone (the house vignette takes about 15 levels off the picture's average brightness)
-const G = "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
+// "grade": false leaves the picture's own colours alone (a reference sets them, kit/ref-look.cjs)
+const G = C.grade === false ? 'null' : "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
 const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
 const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
 const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
@@ -330,7 +331,7 @@ const chromeFile = g => {
   if (X.shake) fxl.push(`scale=${W + 24}:${H + 24},crop=${W}:${H}:'12+7*sin(n*12.9898)':'12+7*cos(n*78.233)'`);
   const tone = { bw: 'hue=s=0', muted: 'eq=saturation=0.55', vivid: 'eq=saturation=1.45:contrast=1.06', warm: 'colorbalance=rs=0.08:gs=0.02:bs=-0.08', cool: 'colorbalance=rs=-0.07:bs=0.09' }[X.colour];
   if (tone) fxl.push(tone);
-  if ((X.glitch || X.in === 'glitch') && (C.glitch !== false || (s.cutIn || {}).transition === 'glitch')) fxl.push(`rgbashift=rh=14:bh=-14:gv=4:enable='lt(t,0.25)'`, `noise=alls=28:allf=t:enable='lt(t,0.2)'`);
+  if ((X.glitch || X.in === 'glitch') && (C.glitch !== false || C.refGlitch || (s.cutIn || {}).transition === 'glitch')) fxl.push(`rgbashift=rh=14:bh=-14:gv=4:enable='lt(t,0.25)'`, `noise=alls=28:allf=t:enable='lt(t,0.2)'`);
   if (X.in === 'flash') fxl.push(`fade=t=in:st=0:d=0.18:color=white`);
   if (X.out === 'flash') fxl.push(`fade=t=out:st=${Math.max(0, d - 0.18).toFixed(3)}:d=0.18:color=white`);
   const alphaIn = X.in === 'fade' || X.in === 'pop', alphaOut = X.out === 'fade' || X.out === 'pop';

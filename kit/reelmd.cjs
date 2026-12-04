@@ -331,7 +331,7 @@ function titleFlips(r) {
     if (t.lines != null || t.key != null || t.build != null || t.effect != null || t.exit != null) {
       f.phrase = true; f.text = f.text.split(PH.LINE_SPLIT).filter(Boolean).join('|');
       if (typeof t.key === 'string') f.key = t.key;
-      for (const k of ['build', 'effect', 'exit', 'band']) if (typeof t[k] === 'string') f[k] = t[k].toLowerCase();
+      for (const k of ['build', 'effect', 'exit', 'band', 'font']) if (typeof t[k] === 'string') f[k] = t[k].toLowerCase();
       if (typeof t.swap === 'string') f.swap = t.swap.split(',').map(x => x.trim()).filter(Boolean);
       if (t.count != null) { const c = PH.parseCount(t.count); if (c) f.count = c; }
       if (t.glow != null && onOff(t.glow) !== undefined) f.glow = onOff(t.glow);
@@ -545,7 +545,7 @@ function titleLookLines(caps) {
   if (lk.partnerColor) L.push(`- title-partner-color: ${lk.partnerColor}`);
   if (caps.titleGlow) L.push(`- title-glow: ${caps.titleGlow === 'strong' || +caps.titleGlow > 0.7 ? 'strong' : 'soft'}`);
   if (+caps.titleDim > 0) L.push(`- title-dim: ${+(+caps.titleDim).toFixed(2)}`);
-  if (caps.titleEntrance) L.push(`- title-entrance: ${caps.titleEntrance}`);
+  if (caps.titleEntrance && caps.titleEntrance !== 'none') L.push(`- title-entrance: ${caps.titleEntrance}`);
   if (caps.titleEffect) L.push(`- title-effect: ${caps.titleEffect}`);
   if (caps.titleExit) L.push(`- title-exit: ${caps.titleExit}`);
   if (caps.captionFace === 'secondary') L.push('- caption-face: partner');

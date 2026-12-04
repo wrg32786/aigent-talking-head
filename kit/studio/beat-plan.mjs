@@ -57,6 +57,9 @@ const low = t => (/^[A-Z][a-z' ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t)
 const plainWhat = t => { let x = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\)+/g, '').replace(/^exit: /, '').trim(); const k = x.indexOf(': '); if (k > 0 && x.slice(0, k).split(' ').length < 5) x = x.slice(k + 2); const c = x.slice(18).search(/[,;.]/); return low((c >= 0 ? x.slice(0, 18 + c) : x).trim()); };
 // what the planner chooses by itself when no reference and nothing you built speaks for another. The agent chooses from all of it
 const ALONE = ['titleStyle:hero-word', 'titleStyle:italic-over', 'titleBuild:cluster', 'titleBuild:arc', 'titleBuild:word', 'titleEffect:count-up', 'graphic:stat-callout', 'graphic:app-label', 'graphic:cta-button', 'effect:lean-in', 'effect:slow-push', 'effect:spotlight', 'transition:whip-pan', 'transition:zoom-punch'];
+// A reference whose look is copied sets the look alone (kit/ref-look.cjs): by itself the planner then takes only what the references do, else
+// the words themselves, big, in its colors and fonts. The cuts are its own too, the draft places them
+const PLAIN = ['titleStyle:hero-word', 'titleBuild:word'];
 const COUNTS = /:(count-up|slot-roll|stat-callout|price-tag|data-chart)$/; // these need a number that is said
 const WHY = { hook: 'the first seconds decide if people stay', claim: 'this is the promise', proof: 'this is what proves it', number: 'people should remember this number', name: 'so they can find it', list: 'so they can follow along', reveal: 'this is the turn', objection: 'this is where people disagree', story: 'it carries the story', cta: 'this is what they should do', transition: 'a new part starts here' };
 // everything the planner may choose from: { id, what, use, from (why it is worth choosing) , bonus }
@@ -73,10 +76,10 @@ export function refsOf(s) {
 }
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats) {
-  const { items, refs } = shelf(s), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
+  const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && it.from.ref) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
   const pick = (b, ok, must = null) => { let best = null;
     for (const it of items.values()) {
-      const m = it.use.moments, hit = b.moments.findIndex(x => m.includes(x)); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(it.from || ALONE.includes(it.id))) continue;
+      const m = it.use.moments, hit = b.moments.findIndex(x => m.includes(x)); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !own(it)) continue;
       const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - 4 * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
     } return best && best.it; };
   const fire = (b, it, say = phrase(b.said)) => { used[it.id] = (used[it.id] || 0) + 1; const f = fxOf(it.id), g = nameOf(it.id), m = b.moments.find(x => it.use.moments.includes(x)), name = named(b.said);
@@ -89,9 +92,9 @@ export function suggest(s, beats) {
     // one thing that puts words on screen, so no word is there twice; then maybe a move that puts none
     const t = strong && say2(b.said).includes(' ') && pick(b, it => calm(b, it) && kindOf(it.id) !== 'transition' && !['transition', 'technique'].includes(type(it)) && writes(it.id)); if (t) fire(b, t);
     if (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) && b.start - last.extra >= (i ? 6 : 0)) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id)); if (x) { fire(b, x); last.extra = b.start; } }
-    if (i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
+    if (!copies && i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
     if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
-    if (!b.fires.length) b.plain = 'just you, so the parts around it stand out';
+    if (!b.fires.length) b.plain = copies ? 'like the style it copies' : 'just you, so the parts around it stand out';
   });
   return { beats: out, refs };
 }
@@ -142,7 +145,7 @@ export function sayPlan(plan, s) {
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
     L.push(`${cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${why ? ` Why: ${why.why}.` : ''}`);
   });
-  const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(`${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
+  const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(C.copiesLook(s) ? 'Every other line looks like the style you are copying.' : `${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
   if (plan.missing.length) L.push('', `Your references also do this, and I can't yet: ${plan.missing.map(m => m.description).join('; ')}.`);
   L.push('', 'Anything you want different?');
   return L.join('\n');
@@ -174,7 +177,7 @@ export function plan(s, beats, o = {}) {
 // what the whole video looks like, in one line
 function wholeOf(s) {
   const r = s.reference || {}, style = MEM.list('styles').find(x => MEM.alike(`${x.title} ${x.when} ${x.tags.join(' ')}`, s.point || '') >= 0.5);
-  if (C.copiesStyle(r)) return 'The colors, fonts, pace and captions come from your reference.';
+  if (C.copiesStyle(r)) return 'The colors, fonts, pace, cuts and captions come from your reference.';
   return style ? `I would use your saved style "${style.title}".` : '';
 }
 // the plan's edits on the words: they take the place of the last plan's. What the agent or the person set apart from a plan stays, and so does a locked card

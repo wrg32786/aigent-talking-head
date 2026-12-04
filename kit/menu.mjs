@@ -67,7 +67,7 @@ export const TITLE_EFFECT_ABOUT = {
   'split-flap': 'the title on a flap board: dark tiles flip through characters and settle line by line, the key word in the accent',
 };
 export const TITLE_EXIT_ABOUT = {
-  'blow-up': 'the key word scales up past the lens into a full-frame flash of its colour that fades after the cut',
+  'blow-up': 'the key word scales up past the lens into a full-frame white flash that fades after the cut',
   polaroid: 'the picture and the title shrink into a tilted white-border print that slides off, the next shot under it',
   'glitch-slice': 'the title and the picture tear out sideways in horizontal bands',
   'dip-black': 'the title fades as the picture dips to black and back',

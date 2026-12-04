@@ -601,7 +601,7 @@ try {
     if (!/"captionStyle": "kinetic"/.test(dcap) || !/"mode": 7/.test(dcap)) fail('default look should be kinetic captions + titles');
     const out = join(work, 'jobs', 'smoke-reel', 'reel-v1.mp4'); if (!existsSync(out)) fail('no reel-v1.mp4');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - 3.3) > 0.25) fail('reel duration ' + d);
+    if (Math.abs(d - 3.6) > 0.25) fail('reel duration ' + d); // 3 s of speech, and the closing title stays up 2 s from its last word
     if (/"keyWords"/.test(dcap)) fail('a draft without --key-words wrote keyWords');
     // key words chosen after the draft reach the render on a rebuild (spec 14.3)
     run(node, [join(KIT, 'reel.cjs'), '--rebuild', '--jobs', join(work, 'jobs'), '--name', 'smoke-reel', '--mask', 'mediapipe', '--key-words', 'strong', '--transitions-when', 'hook-cta'], work);
@@ -679,7 +679,7 @@ try {
     if (existsSync(fxPy) && !existsSync(join(b, 'mask.mkv'))) fail('no person mask with the effects venv present');
     const out = join(work, 'jobs', 'muse', 'reel-v1.mp4'); if (!existsSync(out)) fail('no muse reel');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - 6.7) > 0.2) fail('muse reel duration ' + d);
+    if (Math.abs(d - 8.15) > 0.2) fail('muse reel duration ' + d); // with the closing title's 2 s
   });
   step('Reel.md: shipped recipes check, compile, export round-trip, VIDEO.md package', () => {
     const RM = createRequire(import.meta.url)('./reelmd.cjs');
@@ -984,7 +984,7 @@ try {
     const st = x => readFileSync(join(b, 'stills', `t${x}.png`));
     if (st('1.90').equals(st('0.90')) || st('2.75').equals(st('3.90'))) fail('card or typewriter did not draw');
     // a long word in a side slot keeps a 6.5% margin from the frame edge (shrinks to fit); a boost span thickens the halo
-    writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
+    writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, boost: undefined, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
     const plain = st('1.50');
     if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1000]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
@@ -1006,7 +1006,7 @@ try {
     await cl.connect(new StdioClientTransport({ command: node, args: [join(KIT, 'mcp.mjs')], cwd: dirname(KIT), stderr: 'ignore', env: { ...process.env, STUDIO_DIR: studioDir } }));
     try {
       const names = (await cl.listTools()).tools.map(t => t.name).join(',');
-      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
+      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_reference_frames,studio_reference_timeline,studio_reference_hints,studio_reference_transitions,studio_match_font,studio_use_reference,get_word_edits,set_word_edits,get_storyboard_previews,studio_effect_catalog,studio_save_effect_inventory,studio_get_effect_inventory,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,studio_memory_index,studio_memory_get,studio_memory_lesson,studio_save_to_library,studio_use_library_item,studio_save_style,studio_use_style,studio_job_notes,studio_plan_video,approve_storyboard,studio_review_draft,studio_review_render,studio_judge_render,studio_run_report,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
       const lp = await cl.callTool({ name: 'list_packs', arguments: {} });
       if (lp.isError || !lp.structuredContent || !lp.structuredContent.packs.some(p => p.name === 'magazine')) fail('MCP list_packs: ' + JSON.stringify(lp).slice(0, 300));
       const gp = await cl.callTool({ name: 'get_pack', arguments: { pack: 'cinematic' } });
@@ -1298,7 +1298,7 @@ try {
     const j = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', out]));
     const v = j.streams.find(s => s.codec_type === 'video');
     if (!v || v.width !== 1080 || v.height !== 1920 || !j.streams.some(s => s.codec_type === 'audio')) fail('bad fx output ' + JSON.stringify(j.streams));
-    if (Math.abs(+j.format.duration - 3.3) > 0.25) fail('fx reel duration ' + j.format.duration);
+    if (Math.abs(+j.format.duration - 3.6) > 0.25) fail('fx reel duration ' + j.format.duration);
     writeFileSync(plan.replace('fx.json', 'bad.json'), JSON.stringify({ effects: [{ fx: 'backdrop-word', start: 0, end: 1 }] }));
     try { run(node, [join(KIT, 'fx.cjs'), '--name', 'smoke-reel', '--jobs', jobs, '--plan', plan.replace('fx.json', 'bad.json')], work); fail('demo-copy check did not fire'); } catch (e) { if (!/need your own copy/.test(String(e.stderr || ''))) throw e; }
   });

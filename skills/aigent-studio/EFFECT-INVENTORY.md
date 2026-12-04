@@ -1,6 +1,6 @@
 # List every effect in a reference
 
-Do this for each reference whose look is copied, after its teardown is ready and before any draft. You watch the reel frame by frame, the way an editor would, and write down every effect. Studio refuses a draft until the list exists and the person said yes to your plan. The breakdown's own measurements miss things, so the frames decide, not the hints.
+Do this for **every reference of every video**, after its teardown is ready and before any draft, also when you know the reel from an earlier video. You look at every single frame, the way an editor would, and write down every effect. Studio keeps track of the frames you have looked at and refuses a draft until that is all of them, the list exists and the person said yes to your plan. The breakdown's own measurements miss things, so the frames decide, not the hints.
 
 You need only the Studio tools and Read. Tell the person first: you are going through the reel frame by frame, and it takes a few minutes.
 
@@ -9,8 +9,9 @@ You need only the Studio tools and Read. Tell the person first: you are going th
 1. `studio_reference_hints` with the reference's `ref`: its length, every cut, the title times and how they seem to build.
 2. `studio_effect_catalog`: everything Studio has, with what you built in earlier videos first (`learned:...`, with the reference it came from). You map to these ids later. Each has a `use` block (when, where, what it goes with, what to avoid, an example): read it, with `kind`, `moment` or `ids`, before you choose.
 3. `studio_reference_transitions`: every cut with its likely type, the word or beat it lands on, and the stretch of frames to check. Hints only.
-4. `studio_reference_frames` from 0 to the end at 5 frames a second (4 to 6). A call gives at most 48 frames: start the next call at `next` until it is `null`. **Read every frame.** Do not skip, and do not judge a stretch from a contact sheet (`sheets: true` is for finding your way).
-5. Look closer with a second pass at 12 to 24 frames a second: 0.3 s before to 0.5 s after every cut, and every moment a word, title or graphic comes, changes or goes. Fast effects (a flash, a shake, a blur, a one-frame invert) only show there.
+4. `studio_reference_frames` with `every: true`. Each call gives the next 180 frames, every one of them, on three sheets with the frame number and the time under each, and what was measured there (`measured`). **Read every sheet.** Then call again with `saw`: what those frames showed, the text and how it came on, the cuts, any effect. Go on until it says `done`. A torn paper cut lasts four frames and an invert lasts one: this is the only way to see them.
+5. Look closer where you need it: `studio_reference_frames` with `times` gives a frame big enough to read small print and letter shapes.
+6. `studio_reference_timeline` is the check that nothing is missing: every word that comes and goes, with its place next to the head and shoulders, and every cut, transition, flash, shake and zoom. Each of those is in your notes, or you looked at its frames and know why not.
 
 Keep notes as you go, one line for each thing you see, with its time.
 
@@ -56,7 +57,7 @@ These looks have ids of their own, so do not map them to something close:
 | something you built before | `learned:...` |
 | whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
 
-**Fonts.** Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`.
+**Fonts.** Titles are set in a pair: a heavy bold face for the key words and an italic, script or brush face for the words the reference sets that way. Match each role, `hero`, `small` and `accent`, even when you think you know it. Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`. The match is kept with the reference, and the next draft uses it.
 
 Then map each one to the catalog, honestly:
 
@@ -66,7 +67,7 @@ Then map each one to the catalog, honestly:
 
 When you are not sure between two, take the lower one. Never leave an effect out because Studio cannot make it. One you built in an earlier video counts as `has`: Studio marks it by itself (`builtBefore` in the answer).
 
-Before you save, go over your notes once more: every line must be in an entry. Then call `studio_save_effect_inventory`. It says what to fix if an entry is wrong.
+Before you save, go over your notes once more: every line must be in an entry. Then call `studio_save_effect_inventory`. It says what to fix if an entry is wrong, and `missed` lists what the frame log has and your list does not: look at those frames again, add what is there and save once more.
 
 ## 4. Choose, and show them the plan
 
@@ -84,10 +85,10 @@ Effects from several references all go into one draft. The lead reference sets t
 
 ## 5. Put them on the right words
 
-The plan already sits on its words in the first draft. Then you move things, with `set_word_edits`, to where the reference has them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
+The reference alone sets the look of a draft: hard cuts unless it has others, its own transitions at the matching moments, its colors and fonts, and nothing of Studio's own style. The plan already sits on its words in the first draft. Then you move things, with `set_word_edits`, to where the reference has them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
 
 - `titles`: `{ say: "two weeks", effect: ["titleBuild:arc"], layer: "behind", shadow: "soft" }`. Several effects can go on one title. `hero: "weeks"` marks the big word.
-- A dense style: put a whole sentence in one title with `titleBuild:pile`, not two words at a time. The words build as they are said, several big ones at once, and clear together. `density: "dense"` beside the lists fills every stretch of talk that would have no text. A draft that copies a reference full of text does that by itself.
+- A dense style: put a whole sentence in one title with `titleBuild:pile`, not two words at a time. The words build as they are said, several big ones at once, and clear together. `density: "dense"` beside the lists fills every stretch of talk that would have no text. A draft that copies a reference full of text is never without words by itself, in titles like the reference's own.
 - One word at a time, when the reference has it just so: `words` on any title. Read each word off the frames (where it sits against the head, how big, tilted or bent, which font and color, in front of or behind the person, when it leaves) and set it. Words you leave out place themselves, and nothing lands on the face or on another word. To keep such a title for later videos, save it with the words' numbers (`"word": 1`) instead of the words:
 
 ```json

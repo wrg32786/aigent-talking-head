@@ -58,6 +58,9 @@ try {
     s.chat = [say(1, 'user', -60000), say(2, 'assistant', 1000), say(3, 'user', 1000)];
     const use = [{ ref: T1.key, id: 'sketch' }];
     for (const message of [undefined, 1, 2]) assert.ok(pick(use, { message }).errs.length, `message ${message}`);
+    // every frame first (tests/reference-only.test.mjs has the reading itself)
+    if (existsSync(q[0].file)) assert.match(FX.waiting(s), /frames .* looked at/);
+    writeFileSync(join(q[0].out, 'frames.json'), JSON.stringify({ frames: 2, fps: 24, seconds: 0.1, events: [], texts: [], per: {} })); writeFileSync(join(q[0].out, 'frames-read.json'), JSON.stringify({ x: { read: [[0, 1]], notes: [] } }));
     assert.ok(/no effect nope/.test(pick([{ ref: 1, id: 'nope' }], { message: 3 }).errs.join())); assert.ok(FX.waiting(s).includes('not chosen'));
   });
   await t('effects mix from two references; a missing one is reported', () => {
@@ -110,6 +113,7 @@ d=X.difference(im.convert("RGB"),Image.new("RGB",im.size,c)).split();m=X.lighter
     const job = 'fxinv-' + process.pid, st = C.defaultState(), item = { ...q[0], id: 1 };
     rmSync(join(q[0].out, 'effects.json')); rmSync(join(SD, 'effects-library.json')); mkdirSync(SD, { recursive: true });
     writeFileSync(join(SD, 'state.json'), JSON.stringify({ ...st, job, clips: 'clips', reference: { ...st.reference, mode: 'look', status: 'ready', active: 1, queue: [item], out: item.out, file: item.file, extracted: { colors: [] } } }));
+    writeFileSync(join(item.out, 'frames-read.json'), JSON.stringify({ [job]: { read: [[0, 1]], notes: [] } })); // its frames were looked at for this video
     const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_TX_SIGNOFF: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome') } });
     try {
       let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });

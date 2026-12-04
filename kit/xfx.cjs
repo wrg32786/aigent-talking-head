@@ -3,8 +3,6 @@
 // the MIT reel templates credited in THIRD_PARTY.md (staggered slats, a tile grid, a light leak, a zoom blur, a news
 // ribbon); no code is copied. No st()/ld() registers: xfade runs an expression on several threads at once. In an xfade expression P runs from 1 to 0 over the blend, A and B are the outgoing and
 // incoming pixel, X, Y, W and H are in the plane's own pixels and a0..a2, b0..b2 sample a plane at any point.
-const fs = require('fs'), path = require('path');
-
 // #rrggbb to 8-bit BT.709 limited-range Y, U, V (the pipeline is yuv420p)
 function yuv(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); const n = m ? parseInt(m[1], 16) : 0xffffff;
@@ -20,17 +18,17 @@ const at = (s, x, y) => `if(eq(PLANE,0),${s}0(${x},${y}),if(eq(PLANE,1),${s}1(${
 const CUSTOM = {
   // twelve vertical slats open one after another, left to right, each easing in and out
   slats: () => { const k = `clip((1-P-floor(X*12/W)*0.035)/0.6,0,1)`; return `if(lt(mod(X*12/W,1),${smooth(k)}),B,A)`; },
-  // a 6 by 10 grid flips on a diagonal: each tile grows as a square of the accent, then opens on the new shot as the
-  // accent fades out of it
-  checkerboard: o => {
-    const C = plane(yuv(o.color)), c = 'floor(X*6/W)', r = 'floor(Y*10/H)', fx = 'mod(X*6/W,1)', fy = 'mod(Y*10/H,1)';
+  // A transition never changes the colours of the picture (tests/reference-only.test.mjs): what it adds is white, black or grey.
+  // a 6 by 10 grid flips on a diagonal: each tile grows as a white square, then opens on the new shot as the white fades
+  checkerboard: () => {
+    const C = plane(yuv('#ffffff')), c = 'floor(X*6/W)', r = 'floor(Y*10/H)', fx = 'mod(X*6/W,1)', fy = 'mod(Y*10/H,1)';
     const k = `clip((1-P-(${c}+${r})/14*0.6)/0.4,0,1)`;
     return `if(lt(${k},0.5),if(lt(abs(${fx}-0.5),${k})*lt(abs(${fy}-0.5),${k}),${C},A),B*(${k}*2-1)+${C}*(2-${k}*2))`;
   },
-  // a warm soft glow drifts across the frame and blooms while the shots cross-fade under it
+  // a soft white glow drifts across the frame and blooms while the shots cross-fade under it
   'light-leak': () => {
     const g = `exp(-(pow(X/W-(1.25-1.5*(1-P)),2)*5+pow(Y/H-0.38,2)*2.2))*sin(PI*(1-P))`, mx = `(A*P+B*(1-P))`;
-    return `clip(${mx}+if(eq(PLANE,0),165,if(eq(PLANE,1),-44,50))*${g},0,255)`;
+    return `if(eq(PLANE,0),clip(${mx}+165*${g},0,235),${mx}+(128-${mx})*clip(1.2*${g},0,1))`;
   },
   // zooms into the outgoing shot and out of the incoming one with a radial blur (five samples toward the centre)
   'zoom-blur': () => {
@@ -79,19 +77,12 @@ const CUSTOM = {
   }
 };
 
-// the theme accent for drawn transitions: build/theme.js if there is one, else kit/themes/<THEME>.js (AIgent default)
-function accent(dir) {
-  for (const f of [path.join(dir || process.cwd(), 'theme.js'), path.join(__dirname, 'themes', (process.env.THEME || 'aigent') + '.js')]) {
-    try { const m = /accent:\s*'(#[0-9a-f]{6})'/i.exec(fs.readFileSync(f, 'utf8')); if (m) return m[1]; } catch {}
-  }
-  return '#ffffff';
-}
 const isCustom = m => m && typeof m === 'object' && CUSTOM[m.custom];
 // the xfade options for a mode from kit/transitions.json: "transition=<mode>" or "transition=custom:expr='...'"
-function xfadeOpts(m, o = {}) {
+function xfadeOpts(m) {
   if (typeof m === 'string') return `transition=${m}`;
   if (!isCustom(m)) throw new Error('unknown drawn transition ' + JSON.stringify(m));
-  return `transition=custom:expr='${CUSTOM[m.custom]({ color: o.color || m.color || accent(o.dir), ribbon: m.ribbon })}'`;
+  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
-module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv, accent };
+module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv };

@@ -14,7 +14,7 @@ import * as MEM from './memory.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
-export const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
+export const TX_TYPES = require('../ref-look.cjs').TX_TYPES;
 export const KINDS = ['text', 'kinetic', 'transition', 'visual', 'grade', 'sound'], STATUSES = ['has', 'partial', 'missing'];
 const MAX = { frames: 48, width: 540, effects: 120 };
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -45,7 +45,7 @@ export async function seconds(t) {
 }
 // times: exact seconds, or from, to and fps. At most 48 frames a call; next is where the following call starts.
 export async function frames(t, { times, from = 0, to, fps = 5, sheets = false } = {}) {
-  const dur = await seconds(t), num = (v, d) => (Number.isFinite(+v) ? +v : d), end = Math.min(num(to, dur), dur), a = Math.max(0, num(from, 0)), f = Math.max(0.5, Math.min(30, num(fps, 5)));
+  const dur = await seconds(t), num = (v, d) => (Number.isFinite(+v) ? +v : d), end = Math.min(num(to, dur), dur), a = Math.max(0, num(from, 0)), f = Math.max(0.5, Math.min(120, num(fps, 5)));
   if (Array.isArray(times) ? !times.length || times.some(x => !Number.isFinite(x) || x < 0 || x > dur + 0.05) : a >= end) throw bad(`Those times are outside this reference (it is ${dur.toFixed(2)} s long).`);
   const all = Array.isArray(times) ? [...new Set(times)].sort((x, y) => x - y) : Array.from({ length: Math.ceil((end - a) * f - 1e-6) }, (_, i) => +(a + i / f).toFixed(3));
   const list = all.slice(0, MAX.frames), dir = join(t.dir, 'effect-frames'), out = [], missed = []; mkdirSync(dir, { recursive: true });
@@ -64,6 +64,56 @@ export async function frames(t, { times, from = 0, to, fps = 5, sheets = false }
   }
   return res;
 }
+// ---------- every frame ----------
+// The agent looks at every frame of every reference, on every job: chunks of three sheets, each frame with its number and
+// time, with what the frame log measured there (kit/frames_log.py, frames.json beside Reel.md). A chunk counts as read once
+// the agent says what it saw in it (frames-read.json, by job). A draft waits for all of them (waiting below).
+const SHEET = 60, CHUNK = SHEET * 3, OLD = 'Frame by frame reading needs Python with OpenCV. Read the frames with from, to and fps instead.';
+const readFile = t => join(t.dir, 'frames-read.json'), jobKey = s => (s && s.job) || 'none';
+export async function frameLog(t) {
+  const f = join(t.dir, 'frames.json'), have = readJson(f); if (have && have.frames) return have;
+  await seconds(t);
+  try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'read', t.video, '--out', f], { maxBuffer: 1 << 24 }); } catch { const all = readJson(readFile(t), {}); atomic(readFile(t), { ...all, cannot: OLD }); throw bad(OLD); }
+  return readJson(f);
+}
+// what is left to read for this job: { frames, read, left } with frame numbers, or null when there is nothing to read
+export function coverage(t, job) {
+  if (!t.video || !existsSync(t.video)) return null;
+  const all = readJson(readFile(t), {}), n = (readJson(join(t.dir, 'frames.json')) || {}).frames || 0, mine = all[job] || { read: [] }; if (all.cannot && !n) return null;
+  const read = mine.read.slice().sort((a, b) => a[0] - b[0]), left = []; let at = 0;
+  for (const [a, b] of read) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); }
+  if (at < n || !n) left.push([at, Math.max(at, n - 1)]);
+  return { frames: n, read, left, notes: mine.notes || [], open: mine.open || null };
+}
+const says = e => `${e.t.toFixed(2)}s ${e.type}${e.looks ? ` (looks like ${e.looks.join(' or ')})` : ''}${e.place ? `: ${e.size} ${e.color} text ${e.place}, until ${e.until}s` : ''}${e.by ? ` by ${Math.round(e.by * 100)} percent, to ${e.to}s` : ''}`;
+// the next chunk nobody has read in this job, or the stretch from, to (seconds). saw: what the last one showed, in the agent's own words
+export async function everyFrame(t, job, { saw, from, to } = {}) {
+  const log = await frameLog(t), all = readJson(readFile(t), {}), mine = all[job] || (all[job] = { read: [], notes: [] }), keep = () => atomic(readFile(t), all);
+  if (mine.open && saw) { if (String(saw).trim().length < 15) throw bad('Say what those frames showed: the text, how it came on, the cuts and any effect.'); mine.read.push(mine.open); mine.notes.push({ frames: mine.open, saw: String(saw).trim().slice(0, 600) }); mine.open = null; keep(); }
+  const c = coverage(t, job), total = { frames: log.frames, read: c.read.reduce((n, [a, b]) => n + b - a + 1, 0) };
+  const f = x => Math.max(0, Math.min(log.frames - 1, Math.round(x * log.fps))), a0 = Number.isFinite(from) ? f(from) : null; if (a0 != null && !(a0 < (Number.isFinite(to) ? f(to) : Infinity))) throw bad(`Those times are outside this reference (it is ${log.seconds} s long).`);
+  const next = a0 != null ? [a0, Math.min(a0 + CHUNK - 1, Number.isFinite(to) ? f(to) : log.frames - 1)] : mine.open || (c.left.length ? [c.left[0][0], Math.min(c.left[0][1], c.left[0][0] + CHUNK - 1)] : null);
+  if (!next) return { ref: t.key, done: true, ...total, notes: mine.notes };
+  const again = !!mine.open && a0 == null; mine.open = next; keep();
+  const dir = join(t.dir, 'effect-frames'), sheets = []; mkdirSync(dir, { recursive: true });
+  for (let a = next[0]; a <= next[1]; a += SHEET) {
+    const b = Math.min(next[1], a + SHEET - 1), file = join(dir, `every-${String(a).padStart(6, '0')}-${b}.jpg`);
+    if (!existsSync(file)) { try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'sheet', t.video, file, '--frames', `${a}-${b}`]); } catch { throw bad(OLD); } }
+    sheets.push({ file, frames: [a, b], from: +(a / log.fps).toFixed(2), to: +(b / log.fps).toFixed(2) });
+  }
+  return { ref: t.key, ...total, sheets, ...(a0 != null && next[1] < (Number.isFinite(to) ? f(to) : log.frames - 1) ? { from: +((next[1] + 1) / log.fps).toFixed(3) } : {}), measured: log.events.filter(e => e.f >= next[0] && e.f <= next[1] && e.type !== 'word off').map(says), next: `${again ? 'You have not said what these frames showed yet. ' : ''}Read every sheet, then call again with saw: what these frames show (the text and how it comes on, the cuts, any effect).` };
+}
+// the log itself, for a stretch: the events, or every frame with its numbers
+export async function timeline(t, { from = 0, to = Infinity, frames: each = false } = {}) {
+  const L = await frameLog(t), a = Math.max(0, +from || 0), b = Math.min(L.seconds, Number.isFinite(+to) ? +to : L.seconds), ev = L.events.filter(e => e.t >= a && e.t <= b); if (a >= b) throw bad(`Those times are outside this reference (it is ${L.seconds} s long).`);
+  const f0 = Math.round(a * L.fps), f1 = Math.min(L.frames - 1, Math.round(b * L.fps)), P = L.per;
+  return { ref: t.key, seconds: L.seconds, fps: L.fps, frames: L.frames, events: ev.slice(0, 400), ...(ev.length > 400 ? { more: ev[400].t } : {}),
+    ...(each ? { each: Array.from({ length: Math.min(150, f1 - f0 + 1) }, (_, k) => { const i = f0 + k; return { f: i, t: +(i / L.fps).toFixed(3), changed: P.diff[i], light: P.light[i], zoom: P.zoom[i] / 1000, move: [P.dx[i] / 1000, P.dy[i] / 1000], face: P.face[i] || null, text: L.texts.filter(x => x.f0 <= i && x.f1 >= i).map(({ box, color, size, place }) => ({ box, color, size, place })) }; }), ...(f1 - f0 >= 150 ? { next: +((f0 + 150) / L.fps).toFixed(3) } : {}) } : {}) };
+}
+// what the log saw and the list does not have: the agent looks at those frames again
+const missed = (t, effects) => { const L = readJson(join(t.dir, 'frames.json')); if (!L) return []; const hit = (e, kinds) => effects.some(x => (!kinds || kinds.includes(x.kind)) && x.times.some(q => e.t >= q.start - 0.35 && e.t <= q.end + 0.35));
+  return L.events.filter(e => (e.type === 'transition' ? !hit(e, ['transition']) : ['shake', 'flash'].includes(e.type) ? !hit(e) : e.type === 'word on' && e.size === 'big' && !hit(e, ['text', 'kinetic']))).slice(0, 40).map(says); };
+
 // what the breakdown measured: places to look closer, never a list of effects
 export function hints(t) {
   const b = breakdown(t.dir), roles = readJson(join(t.dir, 'title-roles.json')), titles = readJson(join(t.dir, 'titles.json'), []);
@@ -81,7 +131,9 @@ export function landsOn(at, { words, beats }) {
 }
 // every cut the frames show, what it looks like it is, and where it lands: hints the agent checks by eye
 export async function transitions(t) {
-  await seconds(t); let d; try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'tx_hints.py'), t.video], { maxBuffer: 1 << 24 })).stdout); } catch { throw bad('The cuts could not be measured: this needs Python with OpenCV. Find them in the frames instead.'); }
+  await seconds(t); let d; const log = readJson(join(t.dir, 'frames.json')); // the frame log has them, with the titles that only looked like cuts left out
+  if (log) d = { cuts: log.events.filter(e => e.type === 'cut' || e.type === 'transition').map(e => ({ t: e.t, from: e.from ?? e.t, to: e.to ?? e.t, likely: e.looks || ['hard cut', 'match cut'] })) };
+  else try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'tx_hints.py'), t.video], { maxBuffer: 1 << 24 })).stdout); } catch { throw bad('The cuts could not be measured: this needs Python with OpenCV. Find them in the frames instead.'); }
   const sp = speech(t);
   return { ref: t.key, cuts: d.cuts.map(c => ({ ...c, ...landsOn(c.t, sp), studio: TX_TYPES[c.likely[0]] || null, look: [c.from - 0.1, c.to + 0.35].map(x => +Math.max(0, x).toFixed(2)) })), words: sp.words.length ? undefined : 'No transcript of this reference, so a cut can only be matched to the beat.',
     note: 'Measured from small frames. Read the frames of each "look" stretch at 24 a second and log what you see.' };
@@ -97,7 +149,8 @@ export async function matchFont(t, words) {
   const f = join(dir, `items-${Date.now()}.json`); writeFileSync(f, JSON.stringify(items));
   let out; try { out = JSON.parse((await run(PY, [join(ROOT, 'kit', 'fontmatch.py'), 'styles', '--json', f])).stdout); } catch { throw bad('Fonts could not be compared: this needs Python with Pillow and OpenCV.'); }
   if (!out.length) throw bad('No letters could be read in those boxes. Put each box tightly round one word, on a frame where it stands still, and give its color.');
-  writeFileSync(join(t.dir, 'fonts.json'), JSON.stringify(out.map(x => ({ role: x.role, font: x.best.font, match: x.match })))); // what the reference's memory keeps (ref-memory.mjs)
+  // kept beside the breakdown: a draft that copies this reference sets its titles in these (kit/ref-look.cjs fontRoles), and its memory keeps them (ref-memory.mjs)
+  const f2 = join(t.dir, 'fonts.json'); atomic(f2, { roles: { ...(readJson(f2) || {}).roles, ...Object.fromEntries(out.map(x => [x.role, { font: x.best.font, match: x.match }])) } });
   return { ref: t.key, roles: out, use: { fontRoles: Object.fromEntries(out.map(x => [x.role, x.best.font])) } };
 }
 
@@ -171,7 +224,7 @@ export function save(t, effects, by) {
   const doc = { ref: t.key, title: t.title, url: t.url, by: by || 'agent', savedAt: Date.now(), effects: effects.map(keep) };
   atomic(join(t.dir, 'effects.json'), doc);
   mkdirSync(stateDir(), { recursive: true }); atomic(libFile(), { ...library(), [t.key]: doc });
-  return doc;
+  return { ...doc, missed: missed(t, doc.effects) };
 }
 
 // ---------- the person's choice ----------
@@ -218,9 +271,14 @@ export function carry(s) {
   const r = choose(s, { use: c.use.map(({ ref, id }) => ({ ref, id })) }, { from: 'ui' });
   if (!r.errs.length) Object.assign(s.reference.effects, { message: c.message, at: c.at });
 }
+// every reference of this video that is broken down: the lead and the others in the list
+const refsOf = s => { const r = s.reference || {}, q = (r.queue || []).filter(x => x.out && x.status === 'ready' && !x.alone), u = inUse(s), list = u && !q.some(x => x.out === u.out) ? [u, ...q] : q; return list.map(x => ({ key: keyOf(x), dir: resolve(ROOT, x.out), video: x.file ? resolve(ROOT, x.file) : null, title: x.title || basename(x.file || x.out) })).filter(t => existsSync(join(t.dir, 'Reel.md'))); };
 // why a draft has to wait, or null
 export function waiting(s) {
-  if (!copiesStyle(s.reference) || chosen(s)) return null;
+  if (!copiesStyle(s.reference)) return null;
+  for (const t of refsOf(s)) { const c = coverage(t, jobKey(s)), n = c && c.left.length ? c.read.reduce((k, [a, b]) => k + b - a + 1, 0) : null;
+    if (n != null) return `Waiting for the frames: ${c.frames ? `${n} of ${c.frames} frames` : 'none of the frames'} of the reference ${t.title} have been looked at in this video. Agent: go on with studio_reference_frames ref: "${t.key}", every: true until it says done. To go on without the reference, set it to Just my footage.`; }
+  if (chosen(s)) return null;
   return listOfUse(s)
     ? 'Waiting for the effects: the effects of this reference are listed, and you have not chosen which ones to use yet. Agent: choose them yourself with studio_plan_video, show the person the plan in plain words, and when they say yes call studio_plan_video again with message: <id of their chat message>.'
     : 'Waiting for the effects: this reference has not been gone through frame by frame yet, so its effects are not listed. Agent: follow skills/aigent-studio/EFFECT-INVENTORY.md, then show the person your plan. To go on without the reference, set it to Just my footage.';

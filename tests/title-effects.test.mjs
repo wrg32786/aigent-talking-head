@@ -150,7 +150,7 @@ const ALL = { ...base, flips: [
   ok(diff(blow.px(still), plain).n === 0, 'an exit changes nothing before its last moments');
   ok(box(blow.px(2.85), yellow).w > box(plain, yellow).w * 1.4, 'blow-up: the key word grows past its size');
   const full = blow.px(3);
-  ok([[30, 30], [540, 960], [1050, 1890], [100, 1500], [900, 300]].every(([x, y]) => yellow(...at(full, x, y))), `blow-up: at the cut the whole frame is the key word's colour (${at(full, 540, 960)})`);
+  ok([[30, 30], [540, 960], [1050, 1890], [100, 1500], [900, 300]].every(([x, y]) => at(full, x, y).every(v => v > 240)), `blow-up: at the cut the whole frame is white, never the key word's colour (${at(full, 540, 960)})`);
   ok(at(blow.px(3.125), 540, 960)[3] < 200 && at(blow.px(3.125), 540, 960)[3] > 40 && inked(blow.px(3.3)) === 0, 'blow-up: the flash fades over the first frames after the cut');
   const pol = draw({ ...base, flips: [{ ...t, exit: 'polaroid' }] }, 4, [2.75, fr(71)]), pb = box(pol.px(2.75)), b0 = box(plain);
   ok(pb && pb.w < b0.w * 0.85 && pb.y0 > b0.y0, `polaroid: the title shrinks toward the middle of the frame with the picture (${pb && pb.w} px wide against ${b0.w})`);

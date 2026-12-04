@@ -164,9 +164,9 @@ function applyCaptions(caps, edits, words, log = []) {
 
 // Density: no stretch of talk longer than GAP stays with no text. What is said there piles up round the person, up to a sentence or
 // PILE words at a time, each pile on screen until the next. merge: short word clusters, one phrase at a time, become piles too.
-const GAP = 1.2, PILE = 11;
+const GAP = 1.2, PILE = 11, made = f => f.fill && f.mode === R.TITLE_MODE; // a caption with "fill" is kit/word-cover.cjs's
 function fillGaps(caps, words, log = [], { merge = false } = {}) {
-  const T = R.TITLE_MODE, flips = (caps.flips || []).filter(f => !f.fill && !(merge && f.mode === T && f.build === 'cluster' && !f.wordEdit && !f.cta && !f.pinned && !f.cardEdit)), add = [];
+  const T = R.TITLE_MODE, flips = (caps.flips || []).filter(f => !made(f) && !(merge && f.mode === T && f.build === 'cluster' && !f.wordEdit && !f.cta && !f.pinned && !f.cardEdit)), add = [];
   // a title that only lingers after its last word makes room for the next words ("hold": it was given its length)
   const until = f => (f.mode === T && !f.hold && f.ask == null && Array.isArray(f.words) && f.words.length ? Math.min(+f.end, +f.words[f.words.length - 1][1] + 0.1) : +f.end);
   const up = flips.filter(f => f.text && (f.mode !== 0 || caps.runningCaptions !== false)).map(f => [+f.start, until(f), f]).sort((a, b) => a[0] - b[0]), last = words.length ? words[words.length - 1].end : 0; let t = 0;
@@ -246,7 +246,7 @@ function applyToBuild(build) {
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled'; if (want && max != null) log.push(`WARNING: dense text left out: you set at most ${max} titles`);
-  if (want && max == null) fillGaps(caps, words, log, { merge: dense === 'dense' }); else caps.flips = (caps.flips || []).filter(f => !f.fill);
+  if (want && max == null) fillGaps(caps, words, log, { merge: dense === 'dense' }); else caps.flips = (caps.flips || []).filter(f => !made(f));
   if (!edits && JSON.stringify(caps) === was) return [];
   if (!cut.titles && caps.flips.some(f => f.mode === R.TITLE_MODE)) cut.titles = 'ovlt/%04d.png';
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));
