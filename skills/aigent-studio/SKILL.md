@@ -32,7 +32,7 @@ You cannot be interrupted mid-step: a Studio message sent while you run a long c
 
 `studio_add_reference_url { urls, mode }` downloads each link (YouTube, Shorts, TikTok, X, Vimeo through yt-dlp, a direct video file, or one public Instagram post fetched anonymously with instaloader) into the user's download folder, then tears it down. Read the result with `studio_get_reference_teardown`: cuts, pacing, BPM and beats, energy, caption style, detected effects, and suggestions as menu refs. "Use the transitions from this reference but calmer" means: allow the reference's transitions, then lower the energy and forbid the harsh ones. Only use videos the user has the rights to use as a reference. Never log in to Instagram.
 
-Before you draft from a reference look, show its title `colors` with hex codes, ask keep or switch, wait, and save the answer with `studio_set_selections` `reference.colors`. Tell the user every line in `warnings`.
+Before you draft from a reference look, show its title `colors` with hex codes, ask keep or switch, wait, and save the answer with `studio_set_selections` `reference.colors` and `reference.message` (the id of the chat message where they said it; it is refused without one). Tell the user every line in `warnings`.
 
 Logos and mascots in a recreated reel match the real ones: call `fetch_logo` for every product the reel names or shows and `match_mascot` for every character, by default and before you build scenes (CHAT-FIRST.md, 4c). Draw a stand-in only when the tool finds nothing, and pass on its message.
 

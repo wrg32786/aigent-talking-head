@@ -150,6 +150,7 @@ try {
 
   await t('the same file name on Start and then on Teardowns: two files, the reference in use is not overwritten', async () => {
     const a = await up('kind=reference', 'same.mp4'); assert.strictEqual(a.path, `teardown-in/studio/${job}/same.mp4`); made.push(join(ROOT, 'teardown-in', 'studio', job));
+    const ia = await until(async () => { const x = (await api('/api/state')).state.reference.queue.at(-1); return ['ready', 'failed'].includes(x.status) ? x : null; }); assert.strictEqual(ia.status, 'ready', 'a file from Start is read without a second press'); made.push(join(ROOT, ia.out));
     const b = await up('kind=reference&alone=1', 'same.mp4'); assert.strictEqual(b.path, `teardown-in/studio/${job}/same-2.mp4`);
     assert.strictEqual(b.state.reference.file, a.path); assert.ok(existsSync(join(ROOT, a.path)) && existsSync(join(ROOT, b.path)));
     const it = await until(async () => { const x = (await api('/api/state')).state.reference.queue.at(-1); return ['ready', 'failed'].includes(x.status) ? x : null; }); if (it.out) made.push(join(ROOT, it.out));

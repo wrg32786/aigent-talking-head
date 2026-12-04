@@ -20,7 +20,7 @@ function shapeOf(t) {
   const key = typeof t.key === 'string' ? t.key.toLowerCase() : null, keyLine = key ? lines.findIndex(l => l.toLowerCase().includes(key)) : -1;
   const pick = (v, list) => (list.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : null);
   return { start: +t.start, end: +t.end, lines: n, key: !!key, keyLine, keyAlone: keyLine >= 0 && lines[keyLine].toLowerCase().trim() === key, build: pick(t.build, TITLE_BUILDS), effect: pick(t.effect, TITLE_EFFECTS), exit: pick(t.exit, TITLE_EXITS),
-    band: ['top', 'middle', 'bottom'].includes(t.band) ? t.band : 'top', acrossCut: t.acrossCut === true || t['across-cut'] === true || t['across-cut'] === 'on', glow: t.glow === true || t.glow === 'on', ...(t.layer === 'behind' ? { layer: 'behind' } : {}) };
+    band: ['top', 'middle', 'bottom'].includes(t.band) ? t.band : 'top', acrossCut: t.acrossCut === true || t['across-cut'] === true || t['across-cut'] === 'on', glow: t.glow === true || t.glow === 'on', ...(pick(t.layer, ['front', 'behind']) ? { layer: pick(t.layer, ['front', 'behind']) } : {}) };
 }
 
 // Your speech in phrases: a new one after a pause, after . ? ! , ; : or at seven words. words: [{ start, end, word }].

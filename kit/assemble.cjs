@@ -393,11 +393,13 @@ if (!process.env.NOSFX) {
   const ev = [];
   for (const k of Object.keys(C.sfx || {})) {
     if (!SFX[k]) { console.error(`unknown sfx "${k}"; use one of ${Object.keys(SFX).join(', ')}`); process.exit(1); }
-    R.sfxHits(C.sfx[k]).forEach(h => ev.push({ t: h.t, kind: SFXMAP.kindOf(k), manual: true, k, h }));
+    R.sfxHits(C.sfx[k]).forEach(h => ev.push({ t: h.t, kind: SFXMAP.kindOf(k), manual: true, mine: true, k, h })); // a draft writes only whooshes and booms here, so a click is yours
   }
-  packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, p: h }); });
-  const capped = SFXMAP.capHits(SFXMAP.noClicks(ev, C), C.sfxCap), dropped = capped.filter(e => !e.keep);
-  if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${ev.length} sounds left out (too close together or too many in 10 s): ${dropped.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}`);
+  packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, mine: SFXMAP.isMine(h), p: h }); });
+  const left = SFXMAP.noClicks(ev, C), clicks = ev.filter(e => !left.includes(e)), at = e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`;
+  if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
+  const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
+  if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
   const keptEv = capped.filter(e => e.keep);
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;

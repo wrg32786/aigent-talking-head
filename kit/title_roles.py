@@ -153,6 +153,25 @@ def selftest():
     cv2.putText(img, "WOODS", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, (36, 249, 206), 22)
     r = letters(img, [0.08, 0.2, 0.85, 0.14])
     assert r and dist(r[1], (36, 249, 206)) < 30, r and r[1]
+    # read_video on drawn frames: a lime key word behind the person, then one in front, white small words above
+    lime, body = (0, 252, 207), np.zeros((960, 540), np.uint8)
+    body[400:, 150:390] = 1
+
+    def frame(video, at, width):
+        f = np.zeros((960, 540, 3), np.uint8); f[:] = (90, 40, 20)
+        cv2.putText(f, "two weeks", (60, 200), cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 12)
+        person = cv2.merge([body] * 3) > 0
+        if at < 3:
+            cv2.putText(f, "WOODS", (40, 440), cv2.FONT_HERSHEY_SIMPLEX, 4, lime, 22)
+        f[person] = 60
+        if at >= 3:
+            cv2.putText(f, "PLAN", (60, 600), cv2.FONT_HERSHEY_SIMPLEX, 4, lime, 22)
+        return f
+    cue = lambda a, text, y, h: {"t0": a, "t1": a + 2, "text": text, "bbox": [0.05, y, 0.92, h]}
+    out = read_video(None, [{"start": 0, "end": 2, "key": "WOODS"}, {"start": 3, "end": 5, "key": "PLAN"}],
+                     [cue(0, "two weeks", 0.13, 0.1), cue(0, "WOODS", 0.35, 0.13), cue(3, "two weeks", 0.13, 0.1), cue(3, "PLAN", 0.51, 0.14)], frame, lambda img: body)
+    assert [t["layer"] for t in out["titles"]] == ["behind", "front"], out
+    assert out["look"]["key"] == out["titles"][0]["key"] == "#cffc00" and out["look"]["small"] == "#ffffff", out
 
 
 def main():

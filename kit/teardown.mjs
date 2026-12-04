@@ -111,15 +111,25 @@ function installRea() {
 
 let engine = opt('engine', 'rea');
 // --install also sets up the kit's Python tools when they are missing (kit/setup.mjs, what the Setup check installs).
-// An install that fails never stops the breakdown: what could not be read is said at the end.
-if (flag('install') && !pyHas('cv2')) {
-  console.log('installing the Python tools this breakdown needs (the first time only)');
-  spawnSync(process.execPath, [join(KIT, 'setup.mjs'), '--only', 'python'], { stdio: 'inherit' });
-  const venv = [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f));
-  if (venv) PY = venv;
-}
+// An install that fails never stops the breakdown. Studio shows the "stage install" and "install failed" lines in its chat.
 let rea = engine === 'rea' ? findRea() : null;
-if (engine === 'rea' && !rea && flag('install')) { try { installRea(); } catch (e) { console.warn('note: rea-video could not be installed (' + String(e.message).split('\n')[0] + ')'); } rea = findRea(); }
+const needPy = flag('install') && !pyHas('cv2'), needRea = flag('install') && engine === 'rea' && !rea;
+if (needPy || needRea) {
+  console.log(`stage install: Installing what we need to read a reference, the first time only: ${[needPy && 'the Python packages in requirements.txt', needRea && 'rea-video from GitHub and about 216 MB of models'].filter(Boolean).join(', and ')}. This can take a few minutes.`);
+  let bad = null;
+  if (needPy) {
+    spawnSync(process.execPath, [join(KIT, 'setup.mjs'), '--only', 'python'], { stdio: 'inherit' });
+    const venv = [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f));
+    if (venv && !process.env.PYTHON) PY = venv;
+    if (!pyHas('cv2')) bad = 'The Python packages';
+  }
+  if (needRea && !bad) {
+    try { installRea(); } catch (e) { console.warn('note: ' + String(e.message).split('\n')[0]); bad = 'rea-video'; }
+    if (!(rea = findRea())) bad = 'rea-video';
+    if (!pyHas('cv2')) bad = 'OpenCV'; // its last step puts OpenCV back
+  }
+  if (bad) console.log(`install failed: ${bad} did not install, so parts of this reference may not be read. We will not try again by ourselves. The Setup check can install it.`);
+}
 if (engine === 'rea' && !rea) {
   console.warn(`note: rea-video not found. For the full breakdown: npm run teardown -- ${input} --install\n      (or pip install "${REA_PKG}"). Using the built-in fallback for now.`);
   engine = 'lite';

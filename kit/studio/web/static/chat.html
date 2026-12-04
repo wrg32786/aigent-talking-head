@@ -141,8 +141,8 @@ function ask(prefix){const t=$('#say');t.value=prefix+(t.value?' '+t.value:'');t
 let txT=0;async function loadTx(){clearTimeout(txT);txT=setTimeout(async()=>{try{tx=await api('/api/transcript')}catch(e){tx={status:'error',why:e.message}}
  if(tx&&tx.status==='transcribing')setTimeout(loadTx,4000);if(tab==='tx'||tab==='board')draw()},500)}
 function txBanner(){if(!tx||!tx.gate||!tx.words||tx.status==='approved')return'';return`<div class="card" style="grid-template-columns:1fr;border-color:var(--warn)"><div><b>Transcript waiting for your sign-off.</b> <span class="dim">Nothing is drafted, captioned or given effects until you approve the words.</span> <button data-tab="tx">Open the transcript</button></div></div>`}
-// the colors of a copied reference, with a Keep button (the same rule as kit/studio/reference.mjs needsColorOk)
-function colBanner(){const r=((V||{}).state||{}).reference||{},cs=(r.extracted||{}).colors||[];if(!['recreate','look'].includes(r.mode)||!cs.length||(r.colors&&r.colors.for===(r.out||null)))return'';
+// the colors of a copied reference, with a Keep button (the same rule as kit/studio/reference.mjs needsColorOk and colorSig)
+function colBanner(){const r=((V||{}).state||{}).reference||{},cs=(r.extracted||{}).colors||[];if(!['recreate','look'].includes(r.mode)||!cs.length||(r.colors&&r.colors.for===[r.out||'',...cs.map(c=>c.hex)].join('|')))return'';
  return`<div class="card" style="grid-template-columns:1fr;border-color:var(--warn)"><div><b>Keep the reference's colors?</b> ${cs.map(c=>richText(c.hex)+' '+esc(c.role)).join(', ')} <button class="acc" id="colok">Keep these</button> <button data-ask="Switch the colors to">Switch</button></div></div>`}
 function drawTx(){const t=tx;if(!t)return'<p class="dim">Loading…</p>';
  if(t.status==='error')return'<p class="dim">'+esc(t.why)+'</p>';

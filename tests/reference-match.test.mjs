@@ -1,22 +1,22 @@
 // A reference's colours and title place reach the reel: measured from the frames, confirmed by the person, drawn.
 // Run: node tests/reference-match.test.mjs   (needs Chrome, Python with OpenCV and ffmpeg; npm run check runs it)
 import assert from 'assert';
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
-import { dirname, join } from 'path';
+import { dirname, join, relative } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 const work = mkdtempSync(join(tmpdir(), 'refmatch-'));
-process.env.STUDIO_DIR = join(work, 'studio'); // no test touches a real session
-const C = await import('../kit/studio/core.mjs');
+process.env.STUDIO_DIR = join(work, 'studio'); process.env.LOOKS_DIR = join(work, 'looks'); // no test touches a real session
+const C = await import('../kit/studio/core.mjs'), SLK = await import('../kit/studio/stylelooks.mjs'), STG = await import('../kit/studio/stages.mjs');
 const V = require('../kit/videomd2reel.cjs'), RM = require('../kit/reelmd.cjs'), R = require('../kit/rules.cjs'), PT = require('../kit/phrase-titles.cjs'), GL = require('../kit/glossary.cjs'), SM = require('../kit/sfx-map.cjs');
 const PY = [join(ROOT, 'effects/.venv/bin/python'), join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const KEY = '#cffc00', SMALL = '#ffffff';
 try {
-  await t('title pixels: key colour, small colour and behind the person are read from frames', () => {
+  await t('title pixels: key colour, small colour and layer are read from frames (title_roles.py read_video)', () => {
     const r = spawnSync(PY, [join(KIT, 'title_roles.py'), '--selftest'], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr);
   });
@@ -43,6 +43,7 @@ try {
     const words = 'I spent two weeks in the woods.'.split(' ').map((word, i) => ({ start: 0.2 + i * 0.25, end: 0.4 + i * 0.25, word }));
     const { flips } = PT.mapPhrases(parsed.titles, words, { k: 1, len: 6 });
     assert.strictEqual(flips[0].layer, 'behind');
+    assert.deepStrictEqual(parsed.titles.map(x => PT.shapeOf(x).layer), ['behind', 'front'], 'a title measured in front is carried too');
     const caps = { flips: [{ ...flips[0], place: 'chest' }] };
     R.placeBehind(caps, {});
     assert.strictEqual(caps.flips[0].place, 'above');
@@ -57,20 +58,43 @@ try {
     assert.deepStrictEqual(s.reference.extracted.colors, [{ hex: KEY, role: 'key words' }, { hex: SMALL, role: 'small words' }, { hex: '#ed3d0d', role: 'accent' }]);
     assert.strictEqual(C.needsColorOk(s.reference), true);
     assert.ok(!C.compose(s).args.includes('--title-colors'));
-    const server = readFileSync(join(KIT, 'studio/server.mjs'), 'utf8');
-    assert.ok(/colorGateErr\(s\);\n  const recreate/.test(server), 'a draft waits for the colours');
   });
   await t('keep or switch reaches the draft, and belongs to that reference only', () => {
-    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: 'keep' } }).errs, []);
+    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: 'keep' }, from: 'ui' }).errs, []);
     const arg = () => { const a = C.compose(s).args; return a[a.indexOf('--title-colors') + 1]; };
     assert.strictEqual(arg(), `${KEY},${SMALL}`); assert.strictEqual(C.needsColorOk(s.reference), false);
-    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: { key: '#FF8800' } } }).errs, []);
+    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: { key: '#FF8800' } }, from: 'ui' }).errs, []);
     assert.strictEqual(arg(), `#ff8800,${SMALL}`);
-    assert.ok(C.applyPatch(s, { reference: { colors: { key: 'lime' } } }).errs.length);
-    s.reference.out = 'teardown/other';
-    assert.strictEqual(C.needsColorOk(s.reference), true, 'another reference asks again');
+    assert.ok(C.applyPatch(s, { reference: { colors: { key: 'lime' } }, from: 'ui' }).errs.length);
+    const r = s.reference, ask = x => C.needsColorOk({ ...r, ...x });
+    assert.strictEqual(ask({ out: 'teardown/other' }), true, 'another reference asks again');
+    assert.strictEqual(ask({ extracted: { ...r.extracted, colors: [{ hex: '#00aaff', role: 'key words' }] } }), true, 'other colours in the same folder ask again');
+    const html = readFileSync(join(KIT, 'studio/web/static/chat.html'), 'utf8'), banner = new Function('V', 'esc', 'richText', html.match(/^function colBanner[\s\S]*?^ return.*$/m)[0] + ';return colBanner()');
+    const shown = x => !!banner({ state: { reference: { ...r, ...x } } }, String, String);
+    assert.deepStrictEqual([shown({}), shown({ out: 'teardown/other' })], [false, true], 'the page follows the same rule');
+  });
+  await t('switched colours are in the saved look', () => {
+    const { name } = SLK.saveFrom(dir, 'switched', { colors: C.confirmedColors(s.reference) }), L = JSON.parse(readFileSync(join(work, 'looks', name, 'look.json'), 'utf8'));
+    assert.deepStrictEqual([L.style['title-key-color'], L.style['title-partner-color'], L.brand.colors[0], L.captions.accent], ['#ff8800', SMALL, '#ff8800', '#ff8800']);
+    assert.ok(!L.brand.colors.includes(KEY), L.brand.colors.join());
+  });
+  await t('the agent needs the message where the person answered', () => {
+    const q = JSON.parse(JSON.stringify(s)), at = q.reference.colorsSeen, say = (id, role, from, ms) => ({ id, role, from, text: 'keep', at: new Date(ms).toISOString() });
+    assert.strictEqual(at, undefined); delete q.reference.colors; C.sawColors(q.reference); const t0 = q.reference.colorsSeen.at;
+    q.chat = [say(1, 'user', 'ui', t0 - 5000), say(2, 'assistant', 'Claude', t0 + 5000), say(3, 'user', 'ui', t0 + 5000)];
+    const as = message => C.applyPatch(q, { reference: { colors: 'keep', message }, from: 'Claude' }).errs.length;
+    assert.deepStrictEqual([as(undefined), as(1), as(2), C.needsColorOk(q.reference)], [1, 1, 1, true]);
+    assert.strictEqual(as(3), 0); assert.strictEqual(C.needsColorOk(q.reference), false);
+  });
+  await t('no titles and no kinetic captions: no colours to ask about', () => {
+    const c = (titles, style) => C.colorsOf({ titles, style, brand: { colors: KEY } }).length;
+    assert.strictEqual(c([], { captions: 'one-word' }), 0); assert.strictEqual(c([], { captions: 'kinetic', 'running-captions': 'off' }), 0);
+    assert.ok(c([], { captions: 'kinetic' }) && c([{}], { captions: 'one-word' }));
   });
   await t('what could not be read is said', () => {
+    const said = () => C.ranOf(dir, parsed).find(x => x.id === 'colors');
+    assert.strictEqual(said().ok, true);
+    writeFileSync(join(dir, 'title-roles.json'), JSON.stringify({ ...roles, look: { key: null } })); assert.strictEqual(said().ok, false, 'it ran and read no colour');
     rmSync(join(dir, 'title-roles.json'));
     assert.ok(C.teardownWarnings(C.extract(recipe)).some(x => /^Title colors: not read/.test(x)));
   });
@@ -84,7 +108,7 @@ try {
       const bd = join(work, 'jobs', name, 'build'); return { caps: R.readCaptions(join(bd, 'captions.js')), theme: readFileSync(join(bd, 'theme.js'), 'utf8'), cut: JSON.parse(readFileSync(join(bd, 'cut.json'), 'utf8')) }; };
     const plain = draft('measured');
     assert.deepStrictEqual([plain.caps.lockup.heroColor, plain.caps.lockup.partnerColor], [KEY, SMALL], 'measured colours');
-    assert.ok(R.resolveTitles(plain.caps, plain.cut).some(x => x.layer === 'behind' && x.place === 'above'), 'a measured behind title is behind');
+    const lay = R.resolveTitles(plain.caps, plain.cut); assert.deepStrictEqual(lay.map(x => x.layer), ['behind', 'front'], 'every title keeps its measured layer'); assert.strictEqual(lay[0].place, 'above');
     const mine = draft('confirmed', '--title-colors', '#ff8800,#eeeeee', '--title-layer', 'behind', '--sfx', 'cuts');
     assert.deepStrictEqual([mine.caps.lockup.heroColor, mine.caps.lockup.partnerColor], ['#ff8800', '#eeeeee'], 'confirmed colours win');
     assert.ok(mine.theme.includes("accent = '#ff8800'"));
@@ -109,12 +133,49 @@ try {
   await t('clicks go, whooshes stay', () => {
     const ev = [{ t: 1, kind: SM.kindOf('33-ui-mouse-click') }, { t: 2, kind: SM.kindOf('05-whoosh-fast') }, { t: 3, kind: SM.kindOf('11-pop-sticker') }];
     assert.deepStrictEqual(SM.noClicks(ev, { sfxClicks: false }).map(e => e.t), [2]); assert.strictEqual(SM.noClicks(ev, {}).length, 3);
+    assert.deepStrictEqual(SM.noClicks(ev.map(e => ({ ...e, mine: e.t === 3 })), { sfxClicks: false }).map(e => e.t), [2, 3], 'a pop you placed stays');
+    assert.deepStrictEqual([{}, { auto: true }, { ref: true }, { look: true }, { fx: 'x' }, { fx: 'x', named: true }].map(SM.isMine), [true, false, false, false, false, true]);
     const q = C.defaultState(); assert.deepStrictEqual(C.applyPatch(q, { sound: { sfx: 'cuts' } }).errs, []);
     const a = C.compose(q).args; assert.strictEqual(a[a.indexOf('--sfx') + 1], 'cuts'); assert.ok(!a.includes('--no-sfx'));
   });
   await t('white text half over a campfire is caught', () => {
     const r = spawnSync(PY, ['-c', `import sys;sys.path.insert(0,${JSON.stringify(KIT)});import legibility as L;L.selftest()`], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr); assert.ok(/a fire under/.test(readFileSync(join(KIT, 'legibility.py'), 'utf8')));
+  });
+  await t('a missing tool is announced, a failed install is said, and PYTHON is kept', () => {
+    if (process.platform === 'win32') return; // the stand-in Python is a shell script
+    const py = join(work, 'py'); writeFileSync(py, '#!/bin/sh\nexit 1\n', { mode: 0o755 }); writeFileSync(join(work, 'a.mp4'), 'x');
+    const o = spawnSync(process.execPath, [join(KIT, 'teardown.mjs'), join(work, 'a.mp4'), '--out', join(work, 'bad'), '--install'], { encoding: 'utf8', env: { ...process.env, PYTHON: py } }).stdout;
+    assert.ok(/^stage install: .*requirements\.txt.*GitHub.*216 MB/m.test(o), o); assert.ok(/^install failed: The Python packages did not install/m.test(o), o); assert.ok(/^> py .*teardown\.py analyze/m.test(o), 'PYTHON is still the one used: ' + o);
+    const run = STG.newRun(); STG.feed(run, 'stage cuts'); STG.feed(run, 'stage install: x'); assert.strictEqual(STG.view(run).label, 'Installing tools');
+    STG.feed(run, 'stage cuts'); assert.strictEqual(STG.view(run).label, 'Finding cuts');
+  });
+
+  await t('Studio: two uploads in a row are both read, the newest is used, and each one asks about its colors before a draft', async () => {
+    // a stand-in teardown: the file holds the key colour its recipe gets
+    const job = 'refmatch-' + process.pid, fake = join(work, 'fake.mjs'), SD = process.env.STUDIO_DIR, made = new Set();
+    writeFileSync(fake, `import { mkdirSync, readFileSync, writeFileSync } from 'fs'; const a = process.argv.slice(2), out = a[a.indexOf('--out') + 1]; mkdirSync(out, { recursive: true });
+      console.log('install failed: The Python packages did not install.');
+      writeFileSync(out + '/Reel.md', readFileSync(${JSON.stringify(recipe)}, 'utf8').replaceAll('${KEY}', readFileSync(a[0], 'utf8')));`);
+    mkdirSync(SD, { recursive: true });
+    const st0 = C.defaultState(); writeFileSync(join(SD, 'state.json'), JSON.stringify({ ...st0, job, clips: 'clips', reference: { ...st0.reference, mode: 'look' } }));
+    const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_TX_SIGNOFF: '1', STUDIO_TEARDOWN: relative(ROOT, fake), STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome') } });
+    try {
+      let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });
+      const req = async (p, body) => { const r = await fetch(url + p, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
+      const up = async (name, hex) => { const r = await fetch(`${url}/api/upload?kind=reference&name=${name}`, { method: 'POST', body: hex }); assert.strictEqual(r.status, 200, await r.text()); };
+      const ready = async n => { for (let i = 0; i < 150; i++) { const s = (await req('/api/state')).j.state, q = s.reference.queue; q.forEach(x => x.out && made.add(x.out)); if (q.length === n && q.every(x => x.status === 'ready')) return s; await new Promise(r => setTimeout(r, 100)); } throw new Error('not read: ' + JSON.stringify((await req('/api/state')).j.state.reference.queue).slice(0, 600) + out.slice(-300)); };
+      await up('a.mp4', '#cffc00'); await up('b.mp4', '#ff8800');
+      let s = await ready(2);
+      assert.deepStrictEqual([s.reference.active, s.reference.status, s.reference.extracted.colors[0].hex], [s.reference.queue[1].id, 'ready', '#ff8800']);
+      assert.ok(s.chat.some(m => /did not install/.test(m.text)) && existsSync(join(SD, 'teardown-tools-failed')), 'a failed install is in the chat and remembered');
+      const gate = async hex => { const d = await req('/api/draft', {}); assert.strictEqual(d.status, 409, JSON.stringify(d.j).slice(0, 300)); assert.ok(d.j.error.startsWith('Waiting for the colors') && d.j.error.includes(hex), d.j.error); };
+      await gate('#ff8800');
+      assert.strictEqual((await req('/api/state', { reference: { colors: 'keep' }, from: 'assistant' })).status, 400, 'not without the person');
+      s = (await req('/api/state', { reference: { colors: 'keep' } })).j.state; assert.strictEqual(C.needsColorOk(s.reference), false);
+      await up('c.mp4', '#00aaff'); s = await ready(3);
+      assert.strictEqual(s.reference.extracted.colors[0].hex, '#00aaff'); await gate('#00aaff');
+    } finally { srv.kill(); for (const d of [...made, join('teardown-in', 'studio', job), join('jobs', job)]) rmSync(join(ROOT, d), { recursive: true, force: true }); }
   });
   console.log(`\n${n} reference match tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

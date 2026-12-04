@@ -55,7 +55,7 @@ export function StartMode({ V, s, apply, patch, go, looks }) {
     setBusy(true);
     try { const j = await api('/api/reference/url', { urls: u.split(/\s+/) }); apply(j); setUrl(''); const bad = j.added.find(x => x.status === 'failed'); if (bad) { toast(bad.error, false, bad.fix); setLocal(choice); } } catch {} finally { setBusy(false); }
   };
-  const addFile = async files => { if (!files.length) return; await upload('reference', files.slice(0, 1), s, apply); breakDown(); };
+  const addFile = async files => { if (!files.length) return; await upload('reference', files.slice(0, 1), s, apply); };
 
   const meta = [sm.seconds ? `${Math.round(sm.seconds)} s` : null, ex && ex.shots ? `${ex.shots} shots` : null].filter(Boolean).join(', ');
   const isLook = choice === 'look', isParts = choice === 'influence', open = choice !== 'own';

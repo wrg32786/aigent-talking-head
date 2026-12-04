@@ -13,7 +13,8 @@ let n = 0;
   assert.strictEqual(stopped.failed, 'cuts');
   mkdirSync(SDIR, { recursive: true });
   writeFileSync(join(SDIR, 'state.json'), JSON.stringify({ ...C.defaultState(), job: JOB, reference: { ...C.defaultState().reference, file: `inbox/studio/${JOB}/ref.mp4`, status: 'uploaded', stages: stopped } }));
-  const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_DIR: SDIR, STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome') } });
+  writeFileSync(join(STATE, 'fail'), ''); // the stand-in breakdown stops at once: these files are not videos
+  const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_DIR: SDIR, STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', FAKE_TEARDOWN_HOLD: STATE, CHROME_PATH: join(STATE, 'no-chrome') } });
   try {
     let out = '';
     const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error('server exited ' + c + ': ' + out))); });
@@ -34,11 +35,10 @@ let n = 0;
     assert.strictEqual((await req('/api/reference/clear', { undo: true })).status, 200); assert.ok((await req('/api/state')).j.state.boost == null, 'Undo sets the hard-to-read words switch aside again with the rest of the earlier look'); n++; console.log('ok Undo of Clear reference does not leave the earlier look\'s switch on the reference');
     seed();
     const up2 = await fetch(`${url}/api/upload?kind=reference&name=b.mp4`, { method: 'POST', body: Buffer.from('not a video') }); assert.strictEqual(up2.status, 200);
-    const r3 = await ref(); assert.ok(r3.lookFor == null && r3.fontFor == null, 'a second file is a new reference');
-    await req('/api/reference', {}); // the breakdown starts (and fails on this file, which is fine): the look is cleared from that moment
+    const r3 = await ref(); assert.ok(r3.lookFor !== tdOut && r3.fontFor !== tdOut, 'a second file is a new reference');
     const s3 = (await req('/api/state')).j.state; assert.ok(!s3.picks.captionStyle, 'a pick made under the first file does not ride into the second: ' + JSON.stringify(s3.picks));
     assert.strictEqual(s3.reference.prevLook.boost, 'off', 'the look from before the first reference is still the one kept for Back to my look'); n++; console.log('ok a second reference file clears the picks made under the first');
-  } finally { srv.kill(); rmSync(STATE, { recursive: true, force: true }); for (const d of [['inbox', 'studio'], ['teardown-in', 'studio'], ['jobs']]) rmSync(join(ROOT, ...d, JOB), { recursive: true, force: true }); }
+  } finally { srv.kill(); rmSync(STATE, { recursive: true, force: true }); for (const d of [['inbox', 'studio'], ['teardown-in', 'studio'], ['jobs']]) rmSync(join(ROOT, ...d, JOB), { recursive: true, force: true }); for (const i of [1, 2]) rmSync(join(ROOT, 'teardown', `studio-${JOB}-r${i}`), { recursive: true, force: true }); }
 }
 
 console.log(`\n${n} checks passed`);
