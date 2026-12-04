@@ -59,6 +59,33 @@ Vague lines go quiet on a phone. "I use some AI tools" is weaker than "I use Cla
 
 If you do not have the number, the date, the tool, or the result, ask them. Never invent a figure, a subscriber count, a dollar amount, or a before-and-after. "I run a newsletter" stays that way until they tell you how many people are on it. Then you can say the number they gave you.
 
+## Say it for a stranger
+
+The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one owns a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels).
+
+## Prove the claim
+
+A bold hook needs one concrete proof line right after it, from what the user told you: what kept happening, what never missed, what they did not have to do. "The newsletter never missed a send" proves "our business kept running" in eight words. If they have not given you a proof, ask for one. Never make one up.
+
+## Credit the people
+
+If people set the direction or check the work (a partner, a co-founder, a team), say so in one short line ("Mike and I just set the direction"). It answers the doubt that nobody is in charge, and it is true.
+
+## Scenes, order and the call to action
+
+The usual order is the claim, then the proof, then how it works, then the pitch and the call to action together at the very end. The call to action should land right after the pitch, never before the proof.
+
+When the video has several scenes or places (takes made in different locations, a background swap per scene, separate pastes into an avatar tool):
+
+- Write one short script per scene, each in its own ```script block, with about how many seconds it runs and the running total.
+- Put the pitch and the call to action in the last scene, after the proof. A scene that only holds the call to action is too short to carry it.
+- Keep each scene's place, time of day and order as the user set them. If a line clashes with one ("every morning" in a scene they set at night), change the line, or ask. Never quietly move their scene to another time or place to fit your line.
+- Say which word each cut lands on.
+
+## Paste-ready blocks hold only the words to say
+
+A ```script block is what they read out or paste into a teleprompter, HeyGen or another tool, so it holds only the spoken words: no [CONFIRM], [TODO], notes, times or headings. Studio's own `[hook]`, `[body]`, `[cta]` and `[pause]` marks go in the file you save with `write_script`, not in a block meant for another tool. When a line needs their check (a detail you were not sure of), put the question in the chat above the block and quote the line there.
+
 ## Keep the thread moving
 
 Each sentence should make the next one feel necessary. If you can drop a line and the point still holds, drop it. Warm-up, "why I am filming this", and a favourite aside that does not serve the hook all go.
@@ -76,6 +103,8 @@ Read the script once as speech:
 - Does the first 1 to 2 seconds already have a real hook?
 - Does any line stall, or wander off the point?
 - Did a number sneak in that they did not give you? Take it out and ask.
+- Would a stranger follow every name? Is there a proof line after the hook? Do the pitch and the call to action come last, after the proof?
+- Is every ```script block only words to say, with any line to check asked about in the chat instead?
 - Then run the humanizer and save with `write_script`.
 - Load the teleprompter with only the spoken lines, and tell them to click Record.
 

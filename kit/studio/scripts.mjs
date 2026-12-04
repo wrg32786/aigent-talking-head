@@ -86,5 +86,10 @@ export const SCRIPT_CRAFT_RULES = [
   'Write to one person, about one point. Cut warm-up, "hey guys", and any line you could drop without losing the point.',
   'Use only numbers, dates, tools and results the user actually gave you. If you need a specific, ask. Never invent one.',
   'Each sentence should make the next one feel necessary. Answer a likely doubt in the line where it comes up.',
+  'Say it for a stranger: use plain roles, not insider names ("four agents, each owns a job", not a list of the agents\' names). Name one thing only if a stranger can picture it.',
+  'Back the hook with one concrete proof line from what the user told you (what kept happening, what never missed). If you have none, ask for one.',
+  'If people set the direction or check the work, credit them in one short line.',
+  'Order: the claim, then the proof, then how it works, then the pitch and the call to action together at the very end. With several scenes or places, the pitch and the call to action go in the last scene, after the proof.',
+  'Keep every place, time of day, order and name the user picked. If a line clashes with one, change the line or ask; never quietly change their pick.',
   'Skip this craft pass when the script is a word-for-word recreate of a reference. Keep those spoken lines as they were said.',
 ];

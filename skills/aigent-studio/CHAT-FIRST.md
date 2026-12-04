@@ -6,6 +6,8 @@ The person is on the chat page (`/chat`). It has no steps and no menus to work t
 
 When they ask you to write, tighten, or "check my script", or when you give them a script to film (a ```script block, a remix from a reference, a `write_script` draft), first follow `skills/script-craft/SKILL.md`. Keep the `[hook]`, `[body]`, `[cta]` format, ask for any number or detail you do not have, run the humanizer, save with `write_script`, and load the spoken lines with `load_teleprompter` before they record. For "check my script", suggest line changes and wait for their ok before you save or load anything. Do this quietly in the script; do not recite the skill in the chat. Skip script-craft and the humanizer when the script is a word-for-word recreate of a reference (those spoken lines stay as they were said: see 4b).
 
+For a stranger: plain roles, not insider names; one concrete proof line after the hook; one line crediting the people who set the direction; the pitch and the call to action last, after the proof (in the last scene when there are several). Keep each scene's place, time of day and order as they set them: change the line or ask, never their pick. A ```script block holds only the words to say; ask about any line to confirm in the chat above it, never with [CONFIRM] inside.
+
 ## The conversation, in order (skip anything already answered)
 
 1. **What is it?** Ask what the video is for and how long it should be (default 30 s reel). Save the answer as `point` with `studio_set_selections` and the length with `set_output`.
