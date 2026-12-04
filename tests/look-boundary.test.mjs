@@ -118,6 +118,7 @@ await t('choices.json (the Render page and explain) has the layer each title is 
       for (const [file, c] of [[now, caps], [now, { ...caps, personMask: false }], [older, caps]]) { draft(c); assert.deepStrictEqual([CH.apply(b, file), flips()], [[], caps.flips], name); }
       const layer = want[0][4] === 'front' ? 'behind' : 'front'; CH.apply(b, { titles: [{ ...now.titles[0], layer }] }); assert.strictEqual(flips()[0].layer, layer, 'what you edit is');
     }
+    draft({ titleEntrance: 'slam', flips: [{ mode: 7, start: 1, end: 2, text: 'one' }] }); assert.strictEqual(CH.explain(b).titles[0].entranceWhy, 'every title comes in with slam', 'somebody set that, so the engine does not pick');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 await t('B-roll in a frame: its border and backdrop are in the colors of the reel, in the previews too, and what is set on the clip stays', async () => {

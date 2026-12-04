@@ -9,7 +9,7 @@
 // a title's "entrance", "place" and "layer"; a graphic's "layer", or "keep": false to drop it; captions "entrance".
 // Reasons: "locked" (a lock you set), "pack <name>" or "preset <name>" (its style), "recipe", "you" (set by hand or
 // by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order). A title can also come in by
-// its effect, or be there when it is said.
+// its effect, like every other title, or be there when it is said.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -76,7 +76,7 @@ function explain(b) {
     if (f.entrance) {
       row.entrance = f.entrance;
       row.entranceWhy = (you.titles || []).includes(r3(f.start)) ? 'you' : locks.titles && locks.titles.includes(f.entrance) ? 'locked (' + locks.titles.join(', ') + ')' : (ps.entranceOrder || []).includes(f.entrance) ? (sn || 'style') + ' entrance order' : cut.recipe ? 'recipe' : 'set in captions.js';
-    } else { const { entrance, effect } = drawn[i]; row.entrance = null; row.entranceWhy = entrance === 'none' ? 'there when it is said' : effect ? `it comes in by its effect, ${effect}` : `engine picks at render: ${entrance} (next unused, fixed order)`; }
+    } else { const { entrance, effect } = drawn[i]; row.entrance = null; row.entranceWhy = entrance === 'none' ? 'there when it is said' : effect ? `it comes in by its effect, ${effect}` : entrance === caps.titleEntrance ? `every title comes in with ${entrance}` : `engine picks at render: ${entrance} (next unused, fixed order)`; }
     row.place = f.place || 'center'; row.layer = row.drawn = drawn[i].layer; // drawn stays as it is, so apply() knows a layer you edited
     return row;
   });
