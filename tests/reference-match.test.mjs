@@ -17,6 +17,8 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 const KEY = '#cffc00', SMALL = '#ffffff';
 try {
   await t('title pixels: key colour, small colour and layer are read from frames (title_roles.py read_video)', () => {
+    // the CI check job has no OpenCV (only the smoke job installs requirements.txt): say so and skip, like the other frame tests
+    if (spawnSync(PY, ['-c', 'import cv2, numpy'], { encoding: 'utf8' }).status !== 0) { console.log('skip title_roles.py --selftest: no Python with cv2 and numpy'); return; }
     const r = spawnSync(PY, [join(KIT, 'title_roles.py'), '--selftest'], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr);
   });
