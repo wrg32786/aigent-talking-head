@@ -3,14 +3,14 @@
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join, isAbsolute, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-const FONTS = join(dirname(fileURLToPath(import.meta.url)), 'fonts');
+const FONTS = join(dirname(fileURLToPath(import.meta.url)), 'fonts'), FACES = () => JSON.parse(readFileSync(join(FONTS, 'faces.json'), 'utf8')).faces;
 export function listPairings() {
   const read = f => (existsSync(f) ? Object.entries(JSON.parse(readFileSync(f, 'utf8')).pairings || {}).map(([k, v]) => [k, v, dirname(f)]) : []);
   return Object.fromEntries([...read(join(FONTS, 'pairings.json')), ...read(join(FONTS, 'local', 'pairings.json'))].map(([k, v, d]) => [k, { ...(v || {}), _dir: d, _null: v === null }]));
 }
 // one face of kit/fonts/faces.json, as overlay.html loads it
 export function oneFace(id) {
-  const f = JSON.parse(readFileSync(join(FONTS, 'faces.json'), 'utf8')).faces[id];
+  const f = FACES()[id];
   return { family: f.family, weight: f.weight, style: f.style || 'normal', url: pathToFileURL(join(FONTS, f.file)).href, vf: /-VF\./.test(f.file) };
 }
 export function resolveFonts(want) {
@@ -25,4 +25,43 @@ export function resolveFonts(want) {
     return out;
   };
   return { name: want, display: role(p.display), secondary: role(p.secondary), script: role(p.script), lockup: p.lockup || null, contrast: p.contrast || null };
+}
+
+// ---------- letters: no title shows an empty box because its font lacks a letter ----------
+// every character a font file has, from its cmap table (formats 4 and 12). null for a file that is no ttf or otf, or is damaged: nothing is known of it
+const HAS = new Map();
+function charsOf(url) { if (!HAS.has(url)) { let has = null; try { has = readChars(url); } catch {} HAS.set(url, has); } return HAS.get(url); }
+function readChars(url) {
+  const b = readFileSync(fileURLToPath(url)), u16 = o => b.readUInt16BE(o), u32 = o => b.readUInt32BE(o), has = new Set(); let t = 0;
+  if (![0x00010000, 0x4f54544f].includes(u32(0))) return null;
+  for (let i = 0; i < u16(4); i++) if (b.toString('latin1', 12 + i * 16, 16 + i * 16) === 'cmap') t = u32(20 + i * 16);
+  for (let i = 0; t && i < u16(t + 2); i++) {
+    const s = t + u32(t + 8 + i * 8), kind = u16(s);
+    if (kind === 12) for (let g = s + 16; g < s + 16 + u32(s + 12) * 12; g += 12) for (let c = u32(g); c <= u32(g + 4); c++) has.add(c);
+    if (kind !== 4) continue;
+    const n = u16(s + 6), end = s + 14, start = end + n + 2, delta = start + n, range = delta + n; // n: two bytes a segment
+    for (let k = 0; k < n; k += 2) for (let c = u16(start + k); c <= u16(end + k) && c < 0xffff; c++) { const r = u16(range + k); if (r ? u16(range + k + r + (c - u16(start + k)) * 2) : (c + u16(delta + k)) & 0xffff) has.add(c); }
+  }
+  return has.size ? has : null;
+}
+// the letters of text that a face { url } does not have. An emoji comes from the computer's own emoji font
+export function lacking(face, text) {
+  const has = charsOf(face.url); return has ? [...new Set(String(text).normalize('NFC'))].filter(c => !has.has(c.codePointAt(0)) && !/[\s\p{C}\p{M}\p{Extended_Pictographic}]/u.test(c)) : [];
+}
+// the face of ours that fills in for one that lacks letters of text: the one with most of them ("has"), of the same kind when there is a choice. null when none is needed
+export function spareFor(face, text) {
+  const no = lacking(face, text); if (!no.length) return null;
+  const F = FACES(), own = Object.values(F).find(f => f.family === face.family), has = id => no.filter(c => !lacking(oneFace(id), c).length).join(''), kin = id => F[id].kind === (own ? own.kind : 'heavy sans');
+  const id = Object.keys(F).sort((a, b) => has(b).length - has(a).length || kin(b) - kin(a))[0], f = oneFace(id);
+  return has(id) ? { ...f, name: f.family, family: `${face.family} Spare ${f.family}`, weight: own ? f.weight : face.weight, vf: false, has: has(id) } : null; // one weight, also where the face it fills in for asks for another
+}
+// titles: what each one draws in which face (kit/overlay.html __titleFaces). A line in plain words for every face that lacks a letter: [{ start, end, what }]
+// shortcut: a theme's web fonts have no file to look in. Fonts that come as a file are checked: all pairings, --font-roles and every copied reference
+export function oddLetters(titles) {
+  const list = a => a.join(', ').replace(/, ([^,]*)$/, ' or $1');
+  return titles.flatMap(t => t.faces.flatMap(f => {
+    const no = lacking(f, f.text), lent = no.filter(c => f.spare && f.spare.has.includes(c)), gone = no.filter(c => !lent.includes(c)), say = what => ({ start: t.start, end: t.end, what: `the title "${t.text}": ${what}` });
+    return [...(lent.length ? [say(`the font ${f.family} has no ${list(lent)}, so ${f.spare.name} fills in. Choose another font for those words if it does not fit`)] : []),
+      ...(gone.length ? [say(`no font Studio has can write ${list(gone)}, so ${gone.length > 1 ? 'they can show as empty boxes. Write them' : 'it can show as an empty box. Write it'} another way`)] : [])];
+  }));
 }

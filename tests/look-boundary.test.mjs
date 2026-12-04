@@ -41,7 +41,7 @@ t('who decides: your picks, then what you said yes to, then the reference; our o
     assert.deepStrictEqual([copy.from, copy.theme, copy.fonts, copy.cards, copy.captionStyle, copy.fadeIn, copy.hits, copy.sounds, copy.colors], ['reference', 'neutral', 'anton', 'off', 'hormozi', 0, null, false, { key: '#ffcc00', small: '#ffffff', accent: '#111111' }]);
     assert.deepStrictEqual(LOOK.resolve({ recipe, reference: ref }), copy, 'with a reference our own style changes nothing');
     assert.strictEqual(LOOK.resolve({ recipe, reference: ref, confirmed: yes }).colors.key, '#00aa00'); assert.strictEqual(LOOK.resolve({ recipe, reference: ref, confirmed: { ...yes, reference: 'teardown/another' } }).colors.key, '#ffcc00', 'a yes about another reference does not count');
-    assert.deepStrictEqual(LOOK.resolve({ recipe, reference: ref, confirmed: yes, picks: { 'title-colors': ['#0000ff'], theme: 'magazine', style: 'pill' } }).colors, { key: '#0000ff', small: '#eeeeee', accent: '#111111' });
+    assert.deepStrictEqual(LOOK.resolve({ recipe, reference: ref, confirmed: yes, picks: { 'title-colors': ['#0000ff'], theme: 'magazine', style: 'pill' } }).colors, { key: '#0000ff', small: '#eeeeee' }, 'a third colour they did not pick stays out');
     assert.throws(() => { 'use strict'; copy.colors.key = '#000000'; }, TypeError);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

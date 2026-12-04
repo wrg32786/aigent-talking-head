@@ -12,6 +12,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Create from a reel.** Paste a link, give it a name, and Studio keeps its fonts, colors, text, pace, cuts and effects under My styles. Later: "make it like that". What a reel does and Studio cannot yet goes on your agent's build list, with the frames.
 - **Skills fire on their own.** Your agent reads one short file, and knows what belongs on a hook, a proof, a number, a name, a contrast and a call to action, with the real logo and the real page fetched without being asked.
 - **Effort: quick, normal or best.** One switch for the cutout, how closely references are read, and the render.
+- **A color you leave out stays out.** Say which of a reference's colors you want and only those are used, in titles, brush words, graphics and captions, also in a look you save. A brush word over a bold one takes your small words' color unless you pick a third color.
+- **Every letter of a title can be read.** A capital I in a brush, script or serif font no longer turns into a block ("AIgent"). A letter a font does not have comes from the nearest font that has it, and your agent is told.
 - **Text as dense as the reels you like.** Whole sentences pile up round you in mixed sizes, one word at a time, and clear together. Rings of words can turn round your head. Your agent can set every word's place, size, tilt, curve, font, color and layer. When the reference is full of text, your video never sits without any.
 - **"Comment X" reads at a glance.** X is the big word in your accent color, and it stays up two seconds with nothing over it.
 - **Glitch off means off.** No bars, colour split or sliced cuts when a reference does not glitch.

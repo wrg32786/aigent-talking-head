@@ -61,10 +61,13 @@ function resolve({ picks: p = {}, confirmed = null, reference = null, recipe = n
     sounds: !ref, glitch: base.glitch !== false, off: ref ? { glitch: false, grade: false, ...(ref.absent.includes('glitch') ? {} : { refGlitch: true }) } : {}, finish: p.finish || (!base.finishPool && base.finish) || undefined, absent: ref ? ref.absent : [],
   };
   if (!ref) return freeze(structuredClone(look)); // a copy: the pack or preset it came from stays as it is
-  const [key0, small0] = p['title-colors'] || [], key = hex(key0, (yes.colors || {}).key, ref.colors.key), small = hex(small0, (yes.colors || {}).small, ref.colors.small);
+  const said = yes.colors || {}, [key0, small0, third] = p['title-colors'] || [], key = hex(key0, said.key, ref.colors.key), small = hex(small0, said.small, ref.colors.small);
+  // the reference's third colour is drawn until the person says which colours to use. From then on only one they kept or picked is
+  const chose = !!(key0 || said.key), accent = chose ? (key0 ? third : said.accent) : ref.colors.palette.find(x => HEX.test(x) && ![key, small].includes(x.toLowerCase())), colors = { key, small, ...(accent ? { accent: accent.toLowerCase() } : {}) };
+  const preset = chose ? { ...RL.recolor(ref.preset, Object.values(colors), RL.ownColors((recipe || {}).style)), colors: Object.values(colors) } : ref.preset;
   // a font pairing picked by name goes over the matched faces, unless faces were picked too
   const fonts = p.fonts && !p['font-roles'] ? {} : { ...ref.fonts, ...(p['font-roles'] || yes.fonts || {}) };
-  return freeze(structuredClone({ version: 1, ...look, preset: ref.preset, reference: ref.reference, mode: ref.mode, signedOff: confirmed || {}, colors: { key, small, accent: hex(ref.colors.palette.find(x => ![key, small].includes(String(x).toLowerCase())), key) }, fontRoles: fonts,
+  return freeze(structuredClone({ version: 1, ...look, preset, reference: ref.reference, mode: ref.mode, signedOff: confirmed || {}, colors, fontRoles: fonts,
     log: ref.log, own: ref.own, refDur: ref.refDur, everyWord: ref.everyWord }));
 }
 
@@ -104,7 +107,7 @@ function keep(build, look, shakes = []) {
 // A render starts: what was changed since the draft was changed by hand, so it is part of the look from here on
 function adopt(build) {
   const { look, cut, caps } = store(build); if (!look || !cut || !caps) return;
-  const lk = caps.lockup || {}, c = look.colors, colors = { key: lk.heroColor || c.key, small: lk.partnerColor || c.small, accent: lk.accentColor || c.accent };
+  const lk = caps.lockup || {}, c = look.colors, colors = { key: lk.heroColor || c.key, small: lk.partnerColor || c.small, accent: lk.accentColor };
   if (!readTheme(build)) writeTheme(build, { ...look, colors }); else if (!same(colors, c)) tint(build, colors);
   note(build, { ...look, colors, fontRoles: caps.fontRoles || {}, signedOff: readJson(path.join(path.dirname(build), 'look-choices.json')) || look.signedOff }, cut, caps);
 }

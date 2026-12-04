@@ -10,14 +10,17 @@ const CAP=window.CAPTIONS||{flips:[]},LOOK=window.LOOK;
 const TH={...LOOK.theme};
 // Font pairing (kit/fonts/pairings.json; render.mjs writes fonts.js): display -> hero words, titles, stickers;
 // secondary -> body words, captions, pills; script -> the accent word. Missing roles keep the theme's fonts.
-const FP=window.FONTS||null,FACES=[],TF=TH.fonts,faceSeen=new Set();
-const face=r=>{if(!r||!r.url||faceSeen.has(r.url))return;faceSeen.add(r.url);const ff=new FontFace(r.family,`url("${r.url}")`,{weight:r.vf?'100 900':String(r.weight||400),style:r.style||'normal'});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',r.family)))};
+const FP=window.FONTS||null,FACES=[],TF=TH.fonts,SHIPPED=[];
+// a face comes with a spare when it lacks a letter that is on screen (kit/overlay-files.mjs). A word with such a letter is all in the spare
+// (whole): half a word in another face reads as a mistake. shortcut: titles that are no phrase take only the letter from it, add whole() to lockup() when that shows
+const fam=r=>`"${r.family}"${r.spare?`, "${r.spare.family}"`:''}`,whole=(f,txt)=>{const r=SHIPPED.find(r=>r.spare&&f.includes(fam(r)));return r&&[...r.spare.has].some(c=>txt.includes(c))?f.replace(`"${r.family}", `,''):f};
+const face=r=>{if(!r||!r.url)return;face(r.spare);if(SHIPPED.some(x=>x.family===r.family&&x.url===r.url))return;SHIPPED.push(r);const ff=new FontFace(r.family,`url("${r.url}")`,{weight:r.vf?'100 900':String(r.weight||400),style:r.style||'normal'});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',r.family)))};
 const ital=r=>r&&r.style==='italic'?'italic ':'';
 // the theme's fonts with one pairing on top (null = the theme's own)
 function pairFonts(p){const f={...TF};if(!p)return f;face(p.display);face(p.secondary);face(p.script);face(p.accent);
- if(p.display){const w=ital(p.display)+(p.display.weight||400);f.display={...TF.display,family:`"${p.display.family}", ${TF.display.family}`,hero:w,sticker:w,kicker:w,tracking:p.display.tracking??TF.display.tracking,upper:!!p.display.upper}}
- if(p.secondary)f.caption={...TF.caption,family:`"${p.secondary.family}", ${TF.caption.family}`,weight:ital(p.secondary)+(p.secondary.weight||500)};
- if(p.script)f.script={family:`"${p.script.family}", cursive`,weight:ital(p.script)+(p.script.weight||400),scale:p.script.scale||1.4};return f}
+ if(p.display){const w=ital(p.display)+(p.display.weight||400);f.display={...TF.display,family:`${fam(p.display)}, ${TF.display.family}`,hero:w,sticker:w,kicker:w,tracking:p.display.tracking??TF.display.tracking,upper:!!p.display.upper}}
+ if(p.secondary)f.caption={...TF.caption,family:`${fam(p.secondary)}, ${TF.caption.family}`,weight:ital(p.secondary)+(p.secondary.weight||500)};
+ if(p.script)f.script={family:`${fam(p.script)}, cursive`,weight:ital(p.script)+(p.script.weight||400),scale:p.script.scale||1.4};return f}
 const ZONES=window.FXZONES||[];const zoneAt=t=>{const z=ZONES.find(z=>t>=z.start&&t<=z.end);return z?z.act:null};
 const CY=TH.colors.accent,IV=TH.colors.text,DK=TH.colors.ink,MU=TH.colors.muted,CSZ=TF.caption.size||76,fnt=(f,s)=>f.replace('SZ',s);
 // The active pairing. A job has one pairing, or several to cycle ("fonts":"a,b,c" -> window.FONTSETS, the first is
@@ -32,22 +35,28 @@ const SETS={},BASE=mkSet(FP);SETS[BASE.name]=BASE;use(BASE);
 const CYC=(window.FONTSETS||[]).map(p=>{const s=mkSet(p.display||p.secondary||p.script?p:null);return SETS[s.name]||(SETS[s.name]=s)});
 // A capital I inside a word ("AIgent", "OpenAI", "AI") in a sans face is a plain bar, the same as a lowercase l, so
 // "AIgent" read as "Algent" (session report 2, H). Such an I gets two short serifs, drawn with the same fill or stroke
-// as the word. Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, serif
-// faces, and in the display face (titles, hero words) an I after a capital. Words drawn letter by letter are followed
-// through the letter drawn just before.
-(()=>{const P=CanvasRenderingContext2D.prototype,F=P.fillText,K=P.strokeText,RX=/[A-Za-z]I/g,LAST=new WeakMap();
- const serif=f=>/serif/i.test(String(f).replace(/sans-serif/ig,'')),disp=f=>{const d=LOOK.theme.fonts.display.family;return!!(d&&String(f).includes(String(d).split(',')[0].trim()))};
+// as the word. Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, every face
+// whose I is no plain bar (serif, italic, script, brush: there the serifs drew a block over the letter), and in the display
+// face (titles, hero words) an I after a capital. Words drawn letter by letter are followed through the letter drawn just before.
+let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
+(()=>{const P=CanvasRenderingContext2D.prototype,F=P.fillText,K=P.strokeText,RX=/[A-Za-z]I/g,LAST=new WeakMap(),BAR={};
+ // the ink of a plain bar fills its box (over 0.9 in the faces we ship); a slanted or serif I leaves room in it (under 0.75)
+ const bar=font=>BAR[font=font.replace(/[\d.]+px/,'100px')]??=(()=>{const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});c.font=font;const m=c.measureText('I'),box=(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)*(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent);F.call(c,'I',80,110);return c.getImageData(0,0,300,150).data.reduce((n,v,i)=>i%4===3?n+v:n,0)/255/box>.85})();
+ const disp=f=>{const d=LOOK.theme.fonts.display.family;return!!(d&&String(f).includes(String(d).split(',')[0].trim()))};
  const bars=(c,txt,k,x,y)=>{const W=c.measureText(txt).width,al=c.textAlign,dir=c.direction==='rtl',x0=al==='center'?x-W/2:(al==='right'||(al==='end'&&!dir)||(al==='start'&&dir))?x-W:x;
   const mI=c.measureText('I'),sw=Math.max(1,(mI.actualBoundingBoxRight+mI.actualBoundingBoxLeft)||mI.width*.3),top=y-mI.actualBoundingBoxAscent,bot=y+mI.actualBoundingBoxDescent,hw=Math.min(sw*1.35,mI.width*.5+sw*.2),th=Math.max(1,sw*.8);
   const cx=x0+(k?c.measureText(txt.slice(0,k)).width:0)+mI.width/2;return[[cx-hw,top,hw*2,th],[cx-hw,bot-th,hw*2,th]]};
  const spots=(c,txt,x,y,kind)=>{if(typeof txt!=='string'||!txt)return null;const key=kind,last=(LAST.get(c)||{})[key];
   const prev=last&&last.font===c.font&&last.single?last.ch:'';(LAST.get(c)||LAST.set(c,{}).get(c))[key]={ch:txt[txt.length-1],font:c.font,single:txt.length===1};
-  if(txt.indexOf('I')<0||serif(c.font))return null;const D=disp(c.font),out=[];
+  if(txt.indexOf('I')<0||!bar(c.font))return null;const D=disp(c.font),out=[];
   if(txt==='I'){if(/[a-z]/.test(prev)||(/[A-Z]/.test(prev)&&!D))return bars(c,txt,0,x,y);return null}
   for(const w of txt.matchAll(/[A-Za-z]+/g)){const word=w[0];if(!/[a-z]/.test(word)&&word.length>3)continue;for(const m of word.matchAll(RX)){if(D&&/[A-Z]/.test(m[0][0]))continue;out.push(w.index+m.index+1)}}
   return out.length?out.flatMap(k=>bars(c,txt,k,x,y)):null};
- P.fillText=function(t,x,y,mw){if(window.__rec)window.__rec(this,String(t),x,y);F.call(this,t,x,y,mw);if(mw!=null)return;const r=spots(this,t,x,y,'f');if(r)for(const b of r)this.fillRect(...b)};
- P.strokeText=function(t,x,y,mw){K.call(this,t,x,y,mw);if(mw!=null)return;const r=spots(this,t,x,y,'s');if(r)for(const b of r)this.strokeRect(...b)};
+ // the letter has its shadow: one under the serifs too would fall on its own stem
+ const put=(c,r,rect)=>{if(!r)return;const s=c.shadowColor;c.shadowColor='transparent';for(const b of r)c[rect](...b);c.shadowColor=s};
+ P.fillText=function(t,x,y,mw){if(DRAWN)DRAWN.push([this.font,String(t)]);if(window.__rec)window.__rec(this,String(t),x,y);F.call(this,t,x,y,mw);if(mw==null)put(this,spots(this,t,x,y,'f'),'fillRect')};
+ P.strokeText=function(t,x,y,mw){K.call(this,t,x,y,mw);if(mw==null)put(this,spots(this,t,x,y,'s'),'strokeRect')};
+ window.__word=c=>LAST.delete(c); // a new word, drawn letter by letter with no space before it
  window.__serifI=(txt,font)=>{const c=document.createElement('canvas').getContext('2d');c.font=font||'76px sans-serif';let n=0;for(const ch of txt)n+=(spots(c,ch,0,100,'f')||[]).length/2;const c2=document.createElement('canvas').getContext('2d');c2.font=c.font;return[n,(spots(c2,txt,0,100,'f')||[]).length/2]}})();
 let ctx=document.getElementById('c').getContext('2d'); // let: graphics motion blur draws sub-frames on a scratch canvas
 const mk=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;return c};const TC=mk(),MC=mk(),T=TC.getContext('2d'),M=MC.getContext('2d');
@@ -395,8 +404,8 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
 //   stack-fade  lines arrive one at a time; older lines go grey, blur and fade under the newest
 //   decode      random glyphs settle into the key word, left to right
 //   split-flap  the whole title on a flap board, tiles flipping through characters and settling line by line
-// "stack": "italic-over" lays the words next to the key word across it, in a heavy italic ("stackColor", else a colour that
-// stands out from the key word's); the rest of the phrase stays small above or below, in reading order.
+// "stack": "italic-over" lays the words next to the key word across it, in a heavy italic ("stackColor", else the accent the
+// person picked, else the small words' colour, never one nobody chose); the rest of the phrase stays small above or below, in reading order.
 // Exits (TEX, the last 0.2 to 0.45 s of the title; kit/assemble.cjs makes the same move in the picture when the title
 // ends on a cut, kit/rules.cjs titleExitSeams): blow-up (the key word scales past the lens into a white flash),
 // polaroid (the title shrinks, tilts and slides off with the picture; same numbers as kit/xfx.cjs), glitch-slice
@@ -406,7 +415,7 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
 const hsh=(a,b=0)=>{const r=rng(1+Math.abs(Math.round(a*7919+b*104729))%2147483646);r();r();return r()}; // the first draws of a small seed sit near 0
 const mixc=(a,b,q)=>{const p=x=>/^#[0-9a-f]{6}$/i.test(x)?parseInt(x.slice(1),16):null,A=p(a),B=p(b);if(A==null||B==null)return q>.5?b:a;return'#'+[16,8,0].map(s=>Math.round(((A>>s)&255)*(1-q)+((B>>s)&255)*q).toString(16).padStart(2,'0')).join('')};
 // the face of the italic word: the accent font chosen for this reel (captions.js "fontRoles"), else a heavy serif italic
-const OVF=FP&&FP.accent?`${ital(FP.accent)}${FP.accent.weight||400} SZpx "${FP.accent.family}", cursive`:'italic 900 SZpx "ATH Gfx Over", Georgia, serif';
+const OVF=FP&&FP.accent?`${ital(FP.accent)}${FP.accent.weight||400} SZpx ${fam(FP.accent)}, cursive`:'italic 900 SZpx "ATH Gfx Over", Georgia, serif';
 // "keyFont": "accent" sets the key word in the reel's accent face ("fontRoles".accent), where the reference has it in script or italic
 const keyF=o=>o.keyFont==='accent'?OVF:G;
 function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{})[ck])return c.PL[ck];
@@ -435,7 +444,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // the italic word is as wide as the key word it lies on, never taller than most of it
  const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),ow=oi<0?0:meas(OVF,100,0,LT[oi].map(k=>k.txt).join(' ')).w,os=oi<0?0:Math.max(p0,Math.min(ks*.72,kw*1.04/Math.max(1,ow)*100));
  const build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;let wmax=0;
-  const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.e.size?wpx(k.e.size)*f:k.ov?os*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=own||(k.ov?OVF:k.key?G:pf),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
+  const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.e.size?wpx(k.e.size)*f:k.ov?os*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.ov||(k.key&&r[j+1].key)?s*.24:gap):0)});
    wmax=Math.max(wmax,x);return{w:x,asc,desc}});return{ls,wmax,pz}};
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
@@ -456,8 +465,8 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='cluster'||(pl==='arc'&&!arcWords(c,toks,end)))cluster(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>{const a=lum(x),b=lum(kc);return Math.abs(a-b)>.22}; // the last one is for a light key word with light small words and no other colour
- return c.PL[ck]={ring,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||'#ff4b1f',per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
+ const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
+ return c.PL[ck]={ring,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // build "cluster" (a reference whose words come in one by one round the speaker): every word takes its own free spot
 // beside the head, above it or across the shoulders, off the face for as long as the phrase is up. The key word is the big
 // one above the head (its foot tucks behind it when the title is behind); with no room there it goes on the chest, never under the safe area's foot.
@@ -483,7 +492,7 @@ function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,11
 // leaves the safe area (a head at the top of the frame) the words go on past the gap. false: there is no room for them.
 function arcWords(c,toks,end){const S=safeRect(),Z=faceSpan(c[0],end)||HEADB(),mid=(Z.x0+Z.x1)/2,hw=(Z.x1-Z.x0)/2,ft=CAP.faceTrack||{},cr=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0).map(z=>z[4]),top=(cr.length?Math.min(...cr):Z.y0-60)-50;
  const P=Array.isArray(c[4].arc)&&c[4].arc.length>4&&!(cr.length&&Math.min(...c[4].arc.map(p=>p[1]))<top-(Z.y1-Z.y0)*.55)/* an outline far over the head, more than a hat, took in the wall behind */?c[4].arc:Array.from({length:99},(_,i)=>{const x=40+i*10.2;return[x,top+(1-Math.exp(-Math.pow((x-mid)/(hw*1.6),4)))*(Z.y1-top)]});
- const beh=c.layer==='behind',gapk=.3,ws=s=>toks.map(k=>{const z=k.key?s*1.25:s,f=k.key?keyF(c[4]):k.f;ctx.save();ctx.letterSpacing='0px';ctx.font=fnt(f,z);const cw=[...k.txt].map((ch,i)=>ctx.measureText(k.txt.slice(0,i+1)).width-ctx.measureText(k.txt.slice(0,i)).width+z*.02);ctx.restore();return{k,z,f,cw,w:cw.reduce((a,b)=>a+b,0)}});
+ const beh=c.layer==='behind',gapk=.3,ws=s=>toks.map(k=>{const z=k.key?s*1.25:s,f=k.f;ctx.save();ctx.letterSpacing='0px';ctx.font=fnt(f,z);const cw=[...k.txt].map((ch,i)=>ctx.measureText(k.txt.slice(0,i+1)).width-ctx.measureText(k.txt.slice(0,i)).width+z*.02);ctx.restore();return{k,z,f,cw,w:cw.reduce((a,b)=>a+b,0)}});
  for(let s=Math.min(c[4].size||118,170);s>=40;s-=4){const W=ws(s),tall=Math.max(...W.map(w=>w.z))*.8,runs=[];let run=null;
   for(const [x,y] of P){if(x<S.x0+tall*.45||x>S.x1-tall*.45||y-tall<S.y0||y>S.y1-20){run=null;continue}if(!run)runs.push(run=[]);const l=run[run.length-1];run.push({x,y,d:l?l.d+Math.hypot(x-l.x,y-l.y):0})}
   let i=0;const rows=[];for(const r of runs){const L=r[r.length-1].d*.97,row=[];let u=0;while(i<W.length&&u+W[i].w<=L){row.push(W[i]);u+=W[i].w+s*gapk;i++}if(row.length)rows.push([r,row,u-s*gapk])}
@@ -496,7 +505,7 @@ function arcWords(c,toks,end){const S=safeRect(),Z=faceSpan(c[0],end)||HEADB(),m
 // Words set one by one ("each" on a title: kit/word-edits.cjs "words"): [{ i, n, place, size, angle, curve, font, color,
 // layer, delay, stay }] for the n words from word i on. Works on any title; a word with a place makes it a pile.
 const WSIZE={small:72,medium:120,big:200,huge:320},wpx=v=>WSIZE[v]||Math.max(30,Math.min(520,+v||120)),WF=window.WORDFONTS||{};for(const r of Object.values(WF))face(r);
-const wfont=id=>{const r=WF[id];return r?`${ital(r)}${r.weight||400} SZpx "${r.family}", sans-serif`:null};
+const wfont=id=>{const r=WF[id];return r?`${ital(r)}${r.weight||400} SZpx ${fam(r)}, sans-serif`:null};
 // turned ("angle") or bent ("curve", degrees; plus is a hill, minus a bowl): each letter on its own spot, like an arc title
 function bend(ks,e){const a=(e.angle||0)*Math.PI/180,cv=(e.curve||0)*Math.PI/180;if(!ks.length||(!a&&!cv))return;
  const x0=Math.min(...ks.map(k=>k.x)),x1=Math.max(...ks.map(k=>k.x+k.w)),W=x1-x0,mx=(x0+x1)/2,my=ks[0].y-Math.max(...ks.map(k=>k.asc))/2,r=cv?W/cv:0,mid=r?r*(1-Math.cos(cv/2))/2:0;
@@ -527,7 +536,7 @@ function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1
  // one run of words on one line: the words of one "each" entry, the key words, a strong word, or up to three small ones
  const runs=[];for(const k of toks){const l=runs[runs.length-1],set=k.e.i!=null&&(k.e.place||k.e.size||k.e.angle||k.e.curve),b=strong(k);if(l&&(set?l.ks[0].e===k.e:!l.set&&(l.key&&k.key||!l.big&&!b&&l.ks.length<3&&l.ks.reduce((a,q)=>a+q.txt.length,0)+k.txt.length<15)))l.ks.push(k);else runs.push({ks:[k],set,big:b,key:k.key})}
  let nb=0,ns=0;for(const r of runs){r.want=r.ks[0].e.size?wpx(r.ks[0].e.size):r.key?(o.size||300):r.big?[176,140,158][nb++%3]:[84,70,96][ns++%3];r.a=Math.min(...r.ks.map(k=>k.a));r.z=r.ks[0].z;r.back=beh&&(r.ks[0].e.layer?r.ks[0].e.layer==='behind':r.key);
-  if(r.big)for(const k of r.ks)if(!k.e.font&&!(k.key&&o.keyFont==='accent')){k.f=G;if(DF.upper)k.txt=k.txt.toUpperCase()}}
+  if(r.big)for(const k of r.ks)if(!k.e.font&&!(k.key&&o.keyFont==='accent')){if(DF.upper)k.txt=k.txt.toUpperCase();k.f=whole(G,k.txt)}}
  // the run at a size (smaller when it would be wider than the frame): its box is the room it takes turned and bent. Measured once at
  // 100 px, as everything grows with the letters
  const at=(r,s0)=>{if(!r.u){let x=0,asc=0,desc=0;for(const k of r.ks){const m=meas(k.f,100,k.f===G?TRK*100:0,k.txt);k.u={x,w:m.w};x+=m.w+24;asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc)}
@@ -558,7 +567,7 @@ function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1
 // build "ring": the words run round your head on one to three bands that turn ("rings", "spin" seconds a turn). The far side
 // of a band is under the person, the near side passes under the chin, so the face stays clear.
 function ringLay(c,toks,end){const o=c[4],S=safeRect(),Z=headOver(c,c[0],Math.min(end,c[0]+2)),s0=wpx(o.size||78),cx=(Z.x0+Z.x1)/2,rx=Math.max(220,Math.min((S.x1-S.x0)/2-20,(Z.x1-Z.x0)*1.12,cx-S.x0-14,S.x1-cx-14)),top=Z.crown+(Z.y0-Z.crown)*.5,dip=(1-Math.sqrt(Math.max(0,1-Math.pow((Z.x1-Z.x0)/2/rx,2))))/2,low=(Z.y1+14+s0*.98-top*dip)/(1-dip)/* the near side is under the whole jaw, not only its middle */,ry=(low-top)/2,L=[];
- let u=0;for(const k of toks){const f=k.e.font&&wfont(k.e.font)||(k.key?keyF(o):k.f);k.f=f;ctx.save();ctx.font=fnt(f,s0);ctx.letterSpacing='0px';for(const ch of[...k.txt,' ']){const w=ctx.measureText(ch).width+s0*.02;L.push({ch,k,u:u+w/2});u+=w}ctx.restore()}
+ let u=0;for(const k of toks){const f=k.f;ctx.save();ctx.font=fnt(f,s0);ctx.letterSpacing='0px';for(const ch of[...k.txt,' ']){const w=ctx.measureText(ch).width+s0*.02;L.push({ch,k,u:u+w/2});u+=w}ctx.restore()}
  L.push({ch:'\u2022',k:toks[toks.length-1],u:u+s0*.3});u+=s0*.75;const m=Math.max(1,Math.round(2*Math.PI*rx/u)),s=s0*Math.max(.55,Math.min(1.2,2*Math.PI*rx/(m*u)));
  return{L,u,m,s,cx,rx,ry,cy:(low+top)/2,n:Math.max(1,Math.min(3,Math.round(+o.rings)||1)),spin:Math.abs(+o.spin)>=1?+o.spin:9}}
 // every letter of the rings at t: where it is and which side of the head it is on
@@ -585,10 +594,9 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
   for(const [s,off] of[[a,-e*H],[b,(1-e)*H]])for(let q=-1;q<=1;q++){ctx.save();ctx.globalAlpha*=q?.3:1;ink(k,s,xo(k,s),k.y+off+q*sm,col);ctx.restore()}ctx.restore()};
  const body=()=>{ctx.textBaseline='alphabetic';
   if(fx==='split-flap'){if(part==='hero')return; // the board is one object in front of the person
-   // ', serif' on the font: a mono I has its serifs, so the capital I bars (top of the file) must leave it alone
    // shortcut: the board is centred on the phrase's own box, so "place" left or right fits it by that box, not the board's
    const rows=R.LT.map(r=>r.flatMap((k,q)=>[...(q?[[' ',k]]:[]),...[...k.txt.toUpperCase()].map(ch=>[ch,k])])),len=Math.max(...rows.map(r=>r.length)),gap=6,tw=Math.min(76,(R.P.maxW-gap*(len-1))/len),th=Math.round(tw*1.42),rg=12;
-   const y0=Math.max(70,(R.box[1]+R.box[3])/2-(rows.length*th+(rows.length-1)*rg)/2),font=CODE(Math.round(th*.7),700)+', serif';ctx.globalAlpha*=cl((tt-c[0])/.12);
+   const y0=Math.max(70,(R.box[1]+R.box[3])/2-(rows.length*th+(rows.length-1)*rg)/2),font=CODE(Math.round(th*.7),700);ctx.globalAlpha*=cl((tt-c[0])/.12);
    rows.forEach((row,ri)=>{const x0=540-(row.length*tw+(row.length-1)*gap)/2;row.forEach(([ch,k],i)=>{const x=x0+i*(tw+gap),y=y0+ri*(th+rg),cc=k.key?kc:pc,nf=4+Math.floor(hsh(sd+ri*31+i,7)*5),q=(tt-Math.max(R.ls[ri].a,k.a)-.1-i*.045)/.075,qi=Math.floor(q);
      const seq=v=>v>=nf?ch:v<=0?' ':FLAPCH[(FLAPCH.indexOf(ch)+v*7+i*3+37)%FLAPCH.length];
      if(q<=0||ch===' ')flapTile(x,y,tw,th,' ',' ',1,font,cc);else if(qi>=nf)flapTile(x,y,tw,th,ch,ch,1,font,cc);else flapTile(x,y,tw,th,seq(qi),seq(qi+1),q-qi,font,cc)})});return}
@@ -602,7 +610,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    ctx.save();if(!set)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};
-   if(k.gl){const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ctx.letterSpacing='0px';ctx.textAlign='center';for(const g of k.gl){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.an);ink(k,g.ch,0,(1-q)*k.size*.5,col);ctx.restore()}}
+   if(k.gl){__word(ctx);const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ctx.letterSpacing='0px';ctx.textAlign='center';for(const g of k.gl){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.an);ink(k,g.ch,0,(1-q)*k.size*.5,col);ctx.restore()}}
    else if(c.sl&&k.key&&!set){const q=expo(cl((dt-.12)/.22)),h=k.size,d=h*.075*q,x0=k.x-h,x1=k.x+k.w+h,ym=k.y-k.asc*.5; // cut on the slant: the halves slide apart
     for(const up of[1,-1]){ctx.save();ctx.globalAlpha*=cl(dt/.06);ctx.translate(d*up,-d*.1*up);ctx.beginPath();ctx.moveTo(x0,ym+k.asc*.3);ctx.lineTo(x1,ym-k.asc*.3);ctx.lineTo(x1,ym-up*h*2);ctx.lineTo(x0,ym-up*h*2);ctx.closePath();ctx.clip();ink(k,k.txt,k.x,k.y,col);ctx.restore()}}
    else if(pl==='pile'&&k.size>110&&dt<.4&&!set){const z=Math.max(.3,overshoot(cl(dt/.24),.05)),mx=k.x+k.w/2,my=k.y-k.asc/2;ctx.globalAlpha*=cl(dt/.06);ctx.translate(mx,my);ctx.scale(z,z);ctx.translate(-mx,-my);ink(k,k.txt,k.x,k.y,col)}
@@ -1754,6 +1762,9 @@ window.__boxesAt=t=>flips.filter(c=>t>=c[0]&&t<c[1]&&!DECO(c)).map(c=>({kind:kin
 // up at t, how tall its biggest line is, whether it is hidden, and the letters on the face
 window.__frameCheck=t=>{const runs=()=>{const d=MSX.getImageData(0,0,270,480).data;let best=0,n=0;for(let y=0;y<=480;y++){let ink=false;if(y<480)for(let x=0;x<270&&!ink;x++)ink=d[(y*270+x)*4+3]>140;if(ink)n++;else{best=Math.max(best,n);n=0}}return best*4};
  return{face:((window.__faceInk(t)||{}).hits||[]).filter(h=>h.px>=200).map(h=>h.text),texts:flips.filter(c=>String(c[2]||'').trim()&&c[3]!==39&&t>=c[0]+.05&&t<c[1]).map(c=>{const bs=boxesNow(c,t);boxNow([c],t,false,true);return{kind:kindOf(c),text:String(c[2]).replace(/\|/g,' ').slice(0,60),...(c[4].build==='ring'?{ring:true}:{}),behind:c.layer==='behind',px:!bs.length?0:OWNP(c)&&bs.length>1?Math.max(...bs.map(b=>b.y1-b.y0)):runs(),hidden:c[3]===7&&!bs.length&&t>c[0]+.3}})}};
+// the words of each title, in the face they are drawn in (the ones that came as a file): kit/render.mjs looks up every letter in that file
+window.__titleFaces=()=>TITLES.map(c=>{DRAWN=[];boxNow([c],(c[0]+Math.min(c[1],c[0]+2))/2,true,true);const d=DRAWN,has=(f,r)=>r.family===(/px "?([^",]+)/.exec(f)||[])[1]&&(r.style==='italic')===f.startsWith('italic');DRAWN=null;
+ return{start:c[0],end:c[1],text:String(c[2]).replace(/\|/g,' '),faces:SHIPPED.map(r=>({...r,text:d.filter(x=>has(x[0],r)||r.spare&&has(x[0],r.spare)).map(x=>x[1]).join('')})).filter(r=>r.text&&!r.has)}});
 // is one of these captions.js flips (by index) drawn within two frames of t? (kit/word-cover.cjs, kit/render.mjs wordcheck.json)
 window.__seen=(ix,t0)=>ix.some(i=>{const c=flips.find(c=>c[4]===CAP.flips[i]);return!!c&&[.04,.085].some(d=>{const t=Math.min(Math.max(t0,c[0])+d,endOf(c)-.03);return!!boxNow([c],t,false,true)&&INK>150})});
 // Every word on screen, frame by frame, as it is really drawn (shown.json: kit/studio/judge.mjs, and what a click on the picture hits).

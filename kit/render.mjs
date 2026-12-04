@@ -8,6 +8,7 @@ import { dirname, join, isAbsolute } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { findChrome } from './chrome.mjs';
 import * as FC from './framecap.mjs';
+import { oddLetters } from './fonts.mjs';
 // Run from the job's build/ folder (holds captions.js):  node <kit>/render.mjs <durationSec> [t1,t2,... for stills only]
 // Writes ovl/%04d.png (and ovlt/%04d.png when captions.js has kinetic titles), or stills/t<sec>.png.
 // STILLS_LAYERS=1 with a stills-only run writes stills-front/ and stills-titles/ so a mask can put titles behind the person.
@@ -29,7 +30,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
   const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts(CAP);
   writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
   if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf);
+    const { sets, fp, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);
     writeFileSync(join(ROOT, 'fonts.js'), text);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);
@@ -178,8 +179,11 @@ if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.
   console.log(`face check: ${fc.overlapMoments} of ${withFace} moments with text on the face zone (${fc.elements.length} element${fc.elements.length === 1 ? '' : 's'}); layout moved ${moved.filter(m => !/hide/.test(m.action)).length} and hid ${moved.filter(m => /hide/.test(m.action)).length} for the face (facecheck.json)`);
   for (const e of fc.elements) console.warn(`WARNING: ${e.kind} "${e.text}" at ${e.start}s covers the face zone at ${e.moments} moment${e.moments === 1 ? '' : 's'} (up to ${e.maxPx} px)`);
 }
+// letter check (kit/fonts.mjs): every letter of a title is in the font it is drawn in. One that is not comes from a spare font, and that is said
+const odd = oddLetters(await p.evaluate(() => (window.__titleFaces ? window.__titleFaces() : [])));
+for (const x of odd) console.warn(`WARNING: ${x.what}`);
 // FRAMECHECK=1 with stills: what each of them shows (framecheck.json), for the look at a draft (kit/studio/render-review.mjs)
-if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify(await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)) + '\n');
+if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
 // every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   const t0 = Date.now(), sh = await p.evaluate(([d, f]) => window.__shown(d, f), [DUR, +(process.env.SHOWN_FPS || FPS)]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');

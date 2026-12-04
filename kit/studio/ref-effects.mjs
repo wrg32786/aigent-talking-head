@@ -291,7 +291,7 @@ export const warnings = s => { const c = chosen(s); return c ? [...notPlaced(s, 
 // kit/reel.cjs --title-mix, or null
 export function titleMix(s) {
   const c = chosen(s); if (!c) return null;
-  const on = [...new Set(c.use.filter(e => e.status !== 'missing').map(e => MIX(e.studio_effect)).filter(Boolean))], accent = (((s.reference || {}).extracted || {}).colors || []).find(x => x.role === 'accent');
+  const on = [...new Set(c.use.filter(e => e.status !== 'missing').map(e => MIX(e.studio_effect)).filter(Boolean))]; // the colours come from the look (kit/ref-look.cjs), which knows the ones left out
   if (c.off && !on.includes('cluster')) on.push('no-cluster');
-  return on.length ? on.map(x => (x === 'italic-over' && accent ? `${x}=${accent.hex}` : x)).join(',') : null;
+  return on.length ? on.join(',') : null;
 }

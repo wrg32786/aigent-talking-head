@@ -15,7 +15,7 @@ import * as TPL from './templates.mjs';
 import { refTitle } from './teardown-layers.mjs';
 
 const require = createRequire(import.meta.url);
-const SL = require('../stylelook.cjs');
+const SL = require('../stylelook.cjs'), RL = require('../ref-look.cjs');
 const FID = require('../fidelity.cjs');
 
 export const MODES = ['influence', 'recreate', 'look', 'off'];
@@ -62,12 +62,12 @@ export const refLabel = s => refTitle(s.reference) || 'your reference';
 export function inUseLabel(s, root) { const p = plan(s, root); return !p || p.kind === 'missing' ? null : p.kind === 'reference' ? refLabel(s) : labelOf(p.name); }
 
 // make the look from a teardown folder and save it under name (replaces one of the same name)
-// colors: the confirmed title colours { key, small }. label: the name you typed. title: the reference's name, for "from ...". internal: the engine's own copy, in no library
+// colors: the confirmed title colours { key, small, accent }. label: the name you typed. title: the reference's name, for "from ...". internal: the engine's own copy, in no library
 export function saveFrom(dir, name, { label, title, internal, colors } = {}) {
   let look; try { look = SL.fromTeardown(dir, { name }); } catch (e) { throw fail(`We could not read the look of this reference: ${e.message}`); }
-  if (colors) { // the colours the person kept or switched to, first in the brand list, where the accent is read
-    const was = [look.style['title-key-color'], look.style['title-partner-color']].map(x => String(x || '').toLowerCase());
-    const list = [...new Set([colors.key, colors.small, ...look.brand.colors.filter(x => !was.includes(x.toLowerCase()))])];
+  if (colors) { // the colours the person kept or switched to, and no other: a saved look must not bring back one they left out
+    const mine = [colors.key, colors.small, colors.accent].filter(Boolean), list = [...new Set(mine)];
+    look = RL.recolor(look, mine, RL.ownColors(look.style));
     look = { ...look, style: { ...look.style, 'title-key-color': colors.key, 'title-partner-color': colors.small }, brand: { ...look.brand, colors: list }, titles: { ...look.titles, colors: list }, captions: { ...look.captions, accent: colors.key } };
   }
   return SL.save({ ...look, ...(label ? { label } : {}), ...(internal ? { internal: true } : {}), from: { ...(look.from || {}), ...(title ? { title } : {}) } }, name);
