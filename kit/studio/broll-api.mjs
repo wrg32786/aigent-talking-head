@@ -173,12 +173,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // what Studio may place on its own (after a draft, or Suggest with fill): never a made card (text) from another
   // video, and no made card at all in repo mode, where the card holds the repo and plain text never goes in it.
   // Those stay in the Vault for you to pick, and an idea you approve can still use them.
-  // (a made card is stamped with the video it was made for, so one never rendered still counts as that video's)
+  // (a made card is stamped with the video it was made for, so one never rendered still counts as that video's, and with the look it was drawn in: one
+  // that was drawn again stays for Undo, and is not put on another spot in its old colors)
   const repoMode = s => { const c = (s.videoPlan && s.videoPlan.content) || {}; return !!(c.repoFeature && (c.repos || []).length); };
-  const autoOk = (s, c) => { if (!c || c.source !== 'agent') return true; const vids = [...(c.usedIn || []), ...(c.madeFor ? [c.madeFor] : [])]; return !repoMode(s) && vids.length > 0 && vids.every(j => j === s.job); };
+  const autoOk = s => { let now; return c => { if (!c || c.source !== 'agent') return true; const vids = [...(c.usedIn || []), ...(c.madeFor ? [c.madeFor] : [])]; return !repoMode(s) && vids.length > 0 && vids.every(j => j === s.job) && (!c.card || c.card.paint === (now ??= inPaint(paintFor(s.job)))); }; };
   function pickIdeas(s, { gap = 6, all = false, auto = false } = {}) {
-    const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it'); const j = peek(s), lib = BR.load().clips.filter(c => !auto || autoOk(s, c));
-    const used = new Set([...Object.values(j.slots).map(x => x.clip), ...(auto ? BR.load().clips.filter(c => !autoOk(s, c)).map(c => c.id) : [])]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
+    const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it'); const j = peek(s), clips = BR.load().clips, ok = auto ? autoOk(s) : () => true, lib = clips.filter(ok);
+    const used = new Set([...Object.values(j.slots).map(x => x.clip), ...clips.filter(c => !ok(c)).map(c => c.id)]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
     const out = [], planned = d.beats.some(bt => bt.ref && bt.ref.slot && bt.ref.slot.fill);
     // plan slots are matched to the Vault by their brief (a slot on a line that serves your point chooses first)
     const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
@@ -309,7 +310,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // as a quote slide: a spot with nothing to show stays empty. Library clips and made cards need no account.
   async function approveIdea(s, n, by = 'you', o = {}) {
     const idea = peek(s).ideas[n]; if (!idea) throw bad(`no idea on spot ${n}`, 404);
-    const ok = c => !o.auto || autoOk(s, c), cards = !(o.auto && repoMode(s));
+    const ok = o.auto ? autoOk(s) : () => true, cards = !(o.auto && repoMode(s));
     let clip = idea.clip && BR.get(idea.clip); if (!ok(clip)) clip = null; const tried = [];
     // a search or a card can take seconds: a shot you removed meanwhile stays removed
     const off = () => { if (!o.auto) return false; const bt = beatOk(s, n), rs = bt.ref && bt.ref.slot; return !!(rs && removedAt(peek(C.load()), rs, bt.text)); };
