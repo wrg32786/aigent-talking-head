@@ -10,6 +10,16 @@ The usual job: a teammate recorded themselves on their phone, dropped the file i
 
 Setup check: `npm install`, `pip install -r requirements.txt`, then `npm run smoke` must print `SMOKE PASS` and `npm run check` must print `CHECK PASS`. If Chrome isn't found, set `CHROME_PATH`; if Python isn't `python3`, set `PYTHON`.
 
+## Changing the kit
+
+For code you add or change here. `npm run check` tests it (`tests/module-boundaries.test.mjs`).
+
+- **One job, one module.** Every new skill, tool or effect is a module of its own: a file, or a folder. At its top it says what it does, what goes in (`In:`) and what comes out (`Out:`).
+- **Use only what a module exports.** In a folder like `kit/motion/`, only the files listed in `kit/modules.json` are for others. The rest is private, and so is a Python name that starts with `_`.
+- **The look comes from `kit/look.cjs`:** `resolve()` for a draft, `open()` for anything that draws ([LOOK-PATH.md](LOOK-PATH.md)). No module has brand colors or fonts of its own.
+- **List it in `kit/modules.json`,** with one line on what it does. What people can pick or run also goes in its catalog, as before (`effects/catalog.json`, `kit/graphics.json`, `contract.json`).
+- **Keep it small:** about 400 lines a file. Do not grow `kit/studio/server.mjs`, `kit/reel.cjs` or `kit/overlay.html`. Put the work in a module and call it from there.
+
 ## A ready-made editor agent
 
 `agents/video-editor.md` is a Claude Code subagent that knows the whole kit: which command fits the job (reel, Studio, teardown, clip-raw-footage), the draft, plan, review, render and verify loop, and fixes learned on real reels (captions off a low face, cutaways in the pause after a word, numbered versions). Install it by copying `agents/video-editor.md` into `.claude/agents/` in the kit folder (or into `.claude/agents/` in your home folder for every project), then ask Claude Code to use the video-editor agent.

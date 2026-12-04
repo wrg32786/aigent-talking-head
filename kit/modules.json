@@ -1,0 +1,11 @@
+{
+  "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
+  "modules": {
+    "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
+    "kit/motion/tools.mjs": "The agent's tools for motion tracks",
+    "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
+    "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",
+    "kit/studio/wizard/plan.mjs": "The builder's plan: one document for every choice in it",
+    "kit/teardown/phrases.cjs": "The phrase titles of a reference"
+  }
+}

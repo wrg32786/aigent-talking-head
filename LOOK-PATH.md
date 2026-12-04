@@ -37,8 +37,9 @@ A reference's look stays in `build/look.json`. `keep()` writes it at the end of 
 - `tests/house-look.test.mjs` compares four house-style reels with a snapshot: the plan, every ffmpeg command, and every word drawn. `UPDATE_SNAPSHOTS=1` rewrites it when a change is meant.
 - `tests/reference-only.test.mjs` changes every preset, pack, theme and default of ours, and expects a reference draft not to move, its B-roll cards and effects included. Every color with a hue on them has to be the reference's.
 - `tests/broll-make.test.mjs` knows every kind of plain card, byte for byte.
+- `tests/module-boundaries.test.mjs` is for every module under `kit/`, also the ones that do not draw. It fails when one reads or sets the look by itself, has colors of its own, or uses a private part of another module. What did so before is listed in the test, file by file with the reason. That list can only get shorter. The rule for new modules is in [AGENTS.md](AGENTS.md#changing-the-kit).
 
-`npm run check` runs all four.
+`npm run check` runs all five.
 
 ## What moved into the module
 
@@ -64,6 +65,7 @@ Most of these do not draw captions, titles, cuts or the picture. They are listed
 - **`word-cover.cjs`** reads three caption settings to know which words already show, because it writes captions.
 - **Checks** (`verify.mjs`, `plan-check.mjs`, `check.mjs`, `legibility.py`, `studio/judge.mjs`, `studio/render-review.mjs`) read the two files to judge them. `export-frame.cjs` reads two settings to know if a picture can be reused.
 - **Spoken effects** (`spoken_fx/`), **repo cards** (`repo-mockups.mjs`) and **motion tracks** (`motion/`) have colors of their own: an amber, a blue and a theme. None of them follows a reference yet.
+- **Two yellows of ours** are a last resort: the box of a reference's label when its color could not be read (`scenes.cjs`), and the glow of a title whose color is not written as `#rrggbb` (`overlay.html`).
 - **Three effects** keep what they are: `pastel-word` and `timeline` tint the whole picture, and `messages` has its app's icon.
 - **Colors changed after a draft** are on the titles at the next render. B-roll cards get them after the next draft. A card made before this step has no record of what it was drawn from, so it stays as it is until you make it again.
 - **Studio's previews** (`studio/step-sample.mjs`) read a pack straight away when you pick a new Look, so you see it before the next draft. `studio/conflicts.mjs` has a copy of one rule because the page cannot load the module; `tests/studio-conflicts.test.mjs` compares the two.
