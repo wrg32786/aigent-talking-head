@@ -38,6 +38,7 @@ import * as Templates from './studio/templates.mjs';
 import * as PlanCheck from './plan-check.mjs';
 import { PICKABLE } from './studio/brain-type.mjs';
 import * as Learn from './studio/memory-tools.mjs';
+import * as RefLib from './studio/library-tools.mjs';
 import * as Notes from './studio/notes.mjs';
 import * as RefMem from './studio/ref-memory.mjs';
 import * as Tasks from './studio/build-tasks.mjs';
@@ -419,6 +420,7 @@ TOOLS.push(
     inputSchema: { type: 'object', properties: { slug: { type: 'string' }, title: { type: 'string' }, breakdown: { type: 'string' }, script: { type: 'string' }, cues: { type: 'string' }, port: { type: 'number' } }, required: ['slug'], additionalProperties: false },
     direct: async a => { const { port, ...b } = a; const j = await studioPost(a, '/api/teardowns/bank/save', b); return { saved: j.teardown, next: 'studio_reply with the script in a ```script block and the cues in a ```cues block' }; } },
   ...Learn.tools({ seen, agentName, studioPost, studioGet }), // an editor that learns (kit/studio/memory-tools.mjs)
+  ...RefLib.tools(), // recipes of real top reels, before a storyboard (kit/studio/library-tools.mjs)
   ...WebMedia.TOOLS, // real media from the internet (kit/web-media.mjs): web_search, fetch_image, capture_page, fetch_screenshots, fetch_clip
   ...MotionTools.TOOLS, // the animation step (kit/motion): motion_library, motion_new_track, build_scene, preview_scene, render_motion, build_3d, build_mf_scene, use_motion_in_video
   { name: 'list_scripts', description: 'Scripts the user reads on camera, kept per job in Studio (jobs/.studio/scripts/<job>/): id, title, words, estimated seconds at its WPM, sections and who wrote it. job defaults to the Studio session job.',

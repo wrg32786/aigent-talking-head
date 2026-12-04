@@ -1,0 +1,885 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DgNSdTHvKuQ",
+  "source": {
+    "account": "nick_saraev",
+    "shortcode": "DgNSdTHvKuQ",
+    "url": "https://www.instagram.com/reel/DgNSdTHvKuQ/",
+    "views": 302000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 2.7,
+    "account_median_views": 112000.0
+  },
+  "video": {
+    "duration_s": 37.53,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A Claude Code cost tip ('You're burning through your tokens' if you use Claude Opus for everything). Light graph-paper background, a usage widget or a docs page or a three-model card stack in the upper frame, and the host in a blue-handled selection window in the lower frame on the talking-head shots. Captions are a heavy rounded geometric sans in black, with one key word at a time in white on a blue rounded highlight. The unread middle and end stay in the same system: the three model cards (Opus, Sonnet, Haiku) fill blue and grow price chips and role labels (Advisor, Main coder, Sub-agents); a usage bar chart shows Opus doing less work; the usage widget returns at 13 percent; and the CTA is a tight full-frame close-up (the graph paper and the blue box drop away) with 'comment' in white over 'Claude' in the blue highlight, the host pointing at the camera.",
+  "topics": [
+    "Claude Code",
+    "token cost",
+    "advisor strategy",
+    "model cards",
+    "blue highlight word",
+    "graph paper"
+  ],
+  "pacing": {
+    "cuts": 11,
+    "cuts_per_sec": 0.29,
+    "avg_shot_s": 3.13,
+    "longest_hold_s": 5.2,
+    "text_beats_per_10s": 22.9,
+    "notes": "Caption phrases swap or grow about every 0.4 to 0.6 s for the whole 37.6 s (about 86 caption changes by eye, 22.9 text beats per 10 s). The picture changes in larger blocks of 2 to 5 s (hook with the usage widget, a docs page with no host, a terminal plus host, the three-model card stack, the terminal again, the card stack with roles, a usage bar chart, the usage widget, the docs page, then a close-up CTA)."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "same family in the title, the model-card names, and UI type",
+      "weight": "bold",
+      "style": "upright",
+      "case": "mixed",
+      "color_hex": "#111111",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 4.6,
+      "placement": "median centre 55% down the frame, x 25-61%",
+      "entrance": "title is there from frame 0; card labels appear with the stack",
+      "exit": "title leaves after the hook; card labels stay with the stack",
+      "hold_s": 0.5,
+      "n_spans": 73
+    },
+    {
+      "role": "caption",
+      "font_class": "heavy rounded geometric sans in black, one key word in white on a blue rounded highlight",
+      "weight": "black",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#111111",
+      "color_hex_2": "#FFFFFF",
+      "size_pct_of_frame_height": 4.2,
+      "placement": "just under the demo card, or over the chest when the host is in the lower window, or centred on the close-up CTA",
+      "entrance": "phrase swap or word-grow about every 0.5 s, the blue highlight slides onto the stressed word",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 43
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy rounded geometric sans in black on a light grid",
+      "partner": "same family in white inside a blue rounded highlight",
+      "display_role": "the spoken phrase",
+      "partner_role": "the key word being stressed (tokens, burning, everything, official, expensive)",
+      "closest_free_fonts": [
+        "Outfit Black",
+        "Poppins ExtraBold",
+        "Plus Jakarta Sans ExtraBold"
+      ],
+      "why_it_works": "One family only. The key word swaps ink and background (white on blue) instead of changing font, so emphasis is obvious and no second typeface is needed."
+    }
+  ],
+  "effects_by_word_kind": {
+    "key word in the phrase": {
+      "effect": "blue rounded highlight box with white text",
+      "notes": "one key word per caption, appears with the phrase"
+    },
+    "title line (You're burning through your tokens)": {
+      "effect": "two-line heavy sans at the top with 'your tokens' in the blue highlight and fire-face emoji either side growing in size as usage climbs",
+      "notes": ""
+    },
+    "usage metric": {
+      "effect": "terminal card with a progress bar that climbs 39 to 96 percent in step with the words",
+      "notes": ""
+    },
+    "comparison list (Opus $$$, Sonnet $$, Haiku $)": {
+      "effect": "three white cards on a vertical line; the row being discussed turns blue; price chip turns blue with it",
+      "notes": ""
+    },
+    "source citation": {
+      "effect": "browser card of the original article, then a blue text-selection highlight over the headline",
+      "notes": ""
+    },
+    "key word (tokens, burning, official, usage, three, expensive, cheaper, coder, advisor, hard, small, limits, Claude)": {
+      "effect": "white word inside a blue rounded highlight box, rest of the line black",
+      "notes": "only one highlight at a time"
+    },
+    "model name on a card (Opus, Sonnet, Haiku)": {
+      "effect": "the named card fills blue, a price chip ($$$, $$, $) and later a role label and small icons appear",
+      "notes": "a blue selection handle marks the active card"
+    },
+    "CTA (comment Claude)": {
+      "effect": "tight full-frame close-up, graph paper and host box gone, 'comment' in white over 'Claude' in the blue highlight, host pointing at the lens",
+      "notes": "holds from 35.5 s to the end"
+    },
+    "title line": {
+      "effect": "You're burning through your tokens at the top, 'your tokens' in the blue highlight, fire emojis on the sides",
+      "notes": "only in the first 3 s"
+    }
+  },
+  "placement": {
+    "vs_face": "on talking-head shots the host sits in a blue-handled window in the lower third and the caption sits just above that window, never over the face. On the card-stack and some docs shots there is no face. On the CTA the face fills the frame and the caption sits over the chest, below the chin.",
+    "layer": "front",
+    "safe_areas": "title in the top 20 percent on the hook; captions at about 70 to 80 percent down over cards, about 55 percent down when a host window is below; CTA caption at about 70 percent down",
+    "avoid": "more than one blue highlight at a time; a caption over the face; a second typeface"
+  },
+  "captions": {
+    "style": "heavy black sans phrase captions, one blue-highlighted key word",
+    "position": "just under the demo or just above the host window; over the chest on the close-up CTA",
+    "color_hex": "#111111",
+    "lines": 1,
+    "words_on_screen": "2 to 5 words",
+    "edge": "none (the highlight is a filled blue rounded box, not an outline)",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; white card borders and blue selection handles only"
+  },
+  "palette": [
+    {
+      "role": "highlight blue",
+      "hex": "#1E7BFF"
+    },
+    {
+      "role": "text",
+      "hex": "#111111"
+    },
+    {
+      "role": "card white",
+      "hex": "#FAF8F4"
+    },
+    {
+      "role": "terminal dark",
+      "hex": "#1C1C1E"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: You're burning through",
+      "detail": "3.4% tall, #120F10, box [18, 14, 82, 17]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: you're literally",
+      "detail": "5.8% tall, #181618, box [22, 53, 78, 58]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: yourtoken",
+      "detail": "3.3% tall, #F8FEFD, box [34, 18, 64, 21]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 3.25,
+      "kind": "card",
+      "what": "title You're burning through your tokens (your tokens in blue, fire emojis), a Claude Code usage widget whose percent used climbs, host in a blue-handled window below",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: burning",
+      "detail": "5.5% tall, #FEFEFE, box [17, 52, 50, 58]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: gthrough",
+      "detail": "2.6% tall, #12100F, box [57, 14, 82, 17]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: You're burning",
+      "detail": "3.0% tall, #121110, box [18, 14, 59, 17]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: yourtokens",
+      "detail": "3.4% tall, #FCFEFD, box [34, 18, 67, 21]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: You're burning through",
+      "detail": "3.2% tall, #121110, box [18, 14, 82, 17]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: your tokens",
+      "detail": "4.4% tall, #171617, box [26, 53, 74, 58]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: if you're using",
+      "detail": "5.4% tall, #191818, box [22, 52, 78, 58]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: ClaudeOpus",
+      "detail": "4.7% tall, #171617, box [25, 53, 75, 57]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: everything",
+      "detail": "5.4% tall, #FDFEFE, box [35, 52, 79, 58]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: for",
+      "detail": "4.6% tall, #181716, box [21, 53, 34, 57]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: you do",
+      "detail": "4.8% tall, #191817, box [36, 53, 64, 58]"
+    },
+    {
+      "t0": 3.25,
+      "t1": 7.25,
+      "kind": "card",
+      "what": "docs page The advisor strategy, no host, blue highlight on the heading and later on 'fraction of the cost'",
+      "detail": ""
+    },
+    {
+      "t0": 3.27,
+      "t1": 3.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "support: instead use",
+      "detail": "5.6% tall, #1A1918, box [27, 71, 74, 76]"
+    },
+    {
+      "t0": 3.5,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: intelligence boost",
+      "detail": "3.1% tall, #151510, box [30, 51, 64, 53]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: agents an",
+      "detail": "3.2% tall, #14120E, box [22, 40, 50, 43]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: strategy: Give",
+      "detail": "3.5% tall, #15130F, box [22, 36, 61, 39]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: The advisor",
+      "detail": "3.1% tall, #14120F, box [23, 32, 56, 35]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: agentsan",
+      "detail": "3.5% tall, #13130F, box [21, 38, 50, 42]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: intelligence boost",
+      "detail": "3.1% tall, #13120F, box [21, 42, 74, 45]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: strategy:Give",
+      "detail": "3.8% tall, #14130F, box [21, 34, 61, 37]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: strategy: Give",
+      "detail": "3.6% tall, #14130F, box [21, 34, 61, 37]"
+    },
+    {
+      "t0": 7.25,
+      "t1": 10.25,
+      "kind": "broll",
+      "what": "Claude Code terminal, host in the blue-handled window, the command /advisor opus is typed and a reply appears",
+      "detail": ""
+    },
+    {
+      "t0": 7.27,
+      "t1": 7.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: to do",
+      "detail": "4.7% tall, #191818, box [27, 54, 49, 58]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: this",
+      "detail": "4.2% tall, #191817, box [34, 53, 50, 57]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: command",
+      "detail": "3.8% tall, #191817, box [30, 54, 70, 57]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: and Claude",
+      "detail": "4.2% tall, #1B1B1A, box [20, 53, 65, 57]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "support: start using",
+      "detail": "5.2% tall, #1B1A1A, box [18, 53, 62, 58]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "support: start using all of",
+      "detail": "4.7% tall, #191817, box [18, 53, 82, 58]"
+    },
+    {
+      "t0": 10.25,
+      "t1": 15.5,
+      "kind": "card",
+      "what": "three stacked model cards Opus / Sonnet / Haiku; Opus fills blue with $$$, then Sonnet and Haiku fill with $$ and $; a blue handle marks the active card",
+      "detail": "no host"
+    },
+    {
+      "t0": 10.27,
+      "t1": 10.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 10.5,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Haiku",
+      "detail": "4.6% tall, #111111, box [25, 56, 51, 60]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "5.3% tall, #111111, box [25, 19, 49, 24]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Sonnet",
+      "detail": "4.1% tall, #111111, box [25, 38, 57, 42]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "support: depending",
+      "detail": "5.6% tall, #292827, box [29, 71, 72, 76]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "5.0% tall, #121211, box [25, 19, 49, 24]"
+    },
+    {
+      "t0": 15.47,
+      "t1": 15.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: so Sonnet",
+      "detail": "3.4% tall, #191816, box [30, 54, 70, 57]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 18.25,
+      "kind": "broll",
+      "what": "terminal again, Sonnet writing and running a checkout page, host in the window",
+      "detail": ""
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: your",
+      "detail": "4.2% tall, #181816, box [17, 55, 36, 59]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: coder",
+      "detail": "4.1% tall, #FFFEFF, box [59, 53, 83, 57]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: your main",
+      "detail": "4.7% tall, #191817, box [17, 53, 58, 58]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: both writing",
+      "detail": "5.5% tall, #1A1917, box [26, 53, 75, 58]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: and running",
+      "detail": "5.4% tall, #1A1918, box [25, 53, 75, 58]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: Haiku",
+      "detail": "4.6% tall, #121212, box [25, 57, 51, 61]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "5.2% tall, #111111, box [24, 19, 49, 25]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: Sonnet",
+      "detail": "4.1% tall, #111111, box [26, 37, 57, 41]"
+    },
+    {
+      "t0": 18.13,
+      "t1": 18.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.25,
+      "t1": 22.25,
+      "kind": "card",
+      "what": "the three cards return with role labels (Opus Advisor in blue, Sonnet Main coder, then Haiku later), small icons appear on the cards",
+      "detail": "no host"
+    },
+    {
+      "t0": 18.5,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "5.4% tall, #FFFFFF, box [24, 19, 49, 24]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: only jumping",
+      "detail": "5.5% tall, #1C1C1C, box [19, 71, 72, 76]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: like writing",
+      "detail": "5.5% tall, #1A1918, box [28, 71, 73, 76]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "5.3% tall, #FFFFFF, box [24, 17, 49, 22]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "5.4% tall, #FFFFFF, box [24, 17, 49, 22]"
+    },
+    {
+      "t0": 22.25,
+      "t1": 25.25,
+      "kind": "broll",
+      "what": "terminal showing an error and an Advising line, host in the window",
+      "detail": ""
+    },
+    {
+      "t0": 22.3,
+      "t1": 22.3,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: or fixing",
+      "detail": "5.2% tall, #1A1917, box [33, 53, 67, 58]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: that keeps",
+      "detail": "5.8% tall, #1A1918, box [29, 53, 72, 59]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "support: coming back",
+      "detail": "4.7% tall, #191817, box [24, 53, 76, 58]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: checking",
+      "detail": "5.5% tall, #FEFEFE, box [36, 52, 74, 58]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: or",
+      "detail": "3.2% tall, #191718, box [26, 54, 36, 57]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: once",
+      "detail": "2.9% tall, #181616, box [23, 55, 42, 58]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "support: once it's done",
+      "detail": "4.0% tall, #191717, box [23, 53, 77, 57]"
+    },
+    {
+      "t0": 25.25,
+      "t1": 29.93,
+      "kind": "card",
+      "what": "the three cards with Haiku Sub-agents filling blue, search and web icons appearing on the Haiku row",
+      "detail": "no host"
+    },
+    {
+      "t0": 25.3,
+      "t1": 25.3,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 25.5,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "support: Haiku",
+      "detail": "4.8% tall, #FFFFFD, box [25, 56, 51, 60]"
+    },
+    {
+      "t0": 25.5,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "5.5% tall, #111111, box [25, 18, 49, 23]"
+    },
+    {
+      "t0": 25.5,
+      "t1": 32.0,
+      "kind": "text",
+      "what": "support: Sonnet",
+      "detail": "4.1% tall, #111111, box [26, 36, 57, 40]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "5.4% tall, #111111, box [25, 17, 49, 23]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "support: Sub-agents",
+      "detail": "2.5% tall, #DAF2FD, box [26, 60, 49, 62]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "4.7% tall, #111111, box [25, 17, 49, 22]"
+    },
+    {
+      "t0": 27.0,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "5.4% tall, #111111, box [24, 17, 49, 22]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 29.5,
+      "kind": "text",
+      "what": "support: files and reading",
+      "detail": "5.7% tall, #1A1918, box [17, 71, 84, 76]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "support: Opus",
+      "detail": "5.2% tall, #111111, box [25, 17, 49, 22]"
+    },
+    {
+      "t0": 29.93,
+      "t1": 29.93,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 29.93,
+      "t1": 32.25,
+      "kind": "card",
+      "what": "a usage bar chart of the three models, Opus highlighted in blue with short bars, host in the window below",
+      "detail": ""
+    },
+    {
+      "t0": 30.0,
+      "t1": 32.0,
+      "kind": "text",
+      "what": "support: sndo",
+      "detail": "2.9% tall, #F8FFFD, box [22, 20, 34, 23]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "support: that way",
+      "detail": "4.6% tall, #191816, box [32, 54, 68, 58]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.0,
+      "kind": "text",
+      "what": "support: Opus only ever",
+      "detail": "4.8% tall, #191817, box [20, 54, 80, 59]"
+    },
+    {
+      "t0": 31.0,
+      "t1": 31.5,
+      "kind": "text",
+      "what": "support: has to run",
+      "detail": "3.6% tall, #1A1917, box [30, 54, 70, 58]"
+    },
+    {
+      "t0": 31.5,
+      "t1": 32.0,
+      "kind": "text",
+      "what": "support: that",
+      "detail": "4.0% tall, #191717, box [27, 54, 44, 58]"
+    },
+    {
+      "t0": 32.0,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: /usage",
+      "detail": "2.5% tall, #E6E6E6, box [13, 30, 26, 32]"
+    },
+    {
+      "t0": 32.0,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: Config",
+      "detail": "2.5% tall, #979797, box [49, 35, 61, 37]"
+    },
+    {
+      "t0": 32.2,
+      "t1": 32.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 32.25,
+      "t1": 33.75,
+      "kind": "card",
+      "what": "the usage widget returns (13 percent session, 9 percent week), no host, Usage tab highlighted",
+      "detail": ""
+    },
+    {
+      "t0": 33.75,
+      "t1": 35.0,
+      "kind": "broll",
+      "what": "docs page Escalate hard decisions with the advisor tool, heading in a blue highlight, host in the window below",
+      "detail": ""
+    },
+    {
+      "t0": 33.87,
+      "t1": 33.87,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 34.0,
+      "t1": 34.5,
+      "kind": "text",
+      "what": "support: so if you want",
+      "detail": "4.9% tall, #191817, box [22, 53, 79, 58]"
+    },
+    {
+      "t0": 34.5,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "support: setup",
+      "detail": "4.3% tall, #262424, box [27, 53, 50, 58]"
+    },
+    {
+      "t0": 35.0,
+      "t1": 37.6,
+      "kind": "broll",
+      "what": "tight full-frame close-up, graph paper and blue box gone, comment in white over Claude in the blue highlight, host pointing at the camera, Columbia mic logo visible",
+      "detail": "CTA"
+    },
+    {
+      "t0": 35.03,
+      "t1": 35.03,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 3.27,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 7.27,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 10.27,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 15.47,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 18.13,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 22.3,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 25.3,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 29.93,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 32.2,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 33.87,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    },
+    {
+      "t": 35.03,
+      "type": "hard cut between cards, the docs page, the terminal and the host window; the card stack itself animates in place (a card fills blue, chips and icons appear)"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 13 dense contact sheets at 0.25 s steps (0.00 to 37.25 s, every sampled frame) plus the 11 scene-cut keyframes on cuts_01.jpg)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s); 22.9 beats per 10 s counts each caption phrase change, including words that grow in place (by 50 percent to by 50 percent or more)",
+    "frames_read": "all 13 dense contact sheets at 0.25 s steps (0.00 to 37.25 s, every sampled frame) plus the 11 scene-cut keyframes on cuts_01.jpg"
+  }
+}

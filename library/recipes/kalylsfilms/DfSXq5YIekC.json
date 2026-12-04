@@ -1,0 +1,663 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfSXq5YIekC",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "DfSXq5YIekC",
+    "url": "https://www.instagram.com/reel/DfSXq5YIekC/",
+    "views": 88900,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 4.07,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 53.72,
+    "width": 1080,
+    "height": 1920,
+    "fps": 23.98
+  },
+  "summary": "A tutorial reel, '3 font tricks' (#1 LAYER FONTS, #2 SHUFFLE EFFECT, #3 FLICKER EFFECT). The talking head stays on one mid shot while gold heavy condensed caps change word by word in the top band, often with a red dry-brush script word laid over them (the layered-font trick the video is teaching). Section labels are small red caps with a gold italic number. Mid-reel he shows typography examples on B-roll (3 THINGS I WOULD, TOYOTA RUNNER, MUST BUY, IMPACT ROCKTOWN). The second half is a DaVinci Resolve screen recording of the flicker settings, then a NAME / KALYL / FOLLOW MORE COOL STUFF close and a KALYL'S FILMS end card. It works because the video teaches the very thing it is doing.",
+  "topics": [
+    "creator tutorial",
+    "typography",
+    "DaVinci Resolve",
+    "talking head",
+    "one word at a time",
+    "screen recording"
+  ],
+  "pacing": {
+    "cuts": 9,
+    "cuts_per_sec": 0.17,
+    "avg_shot_s": 5.37,
+    "longest_hold_s": 21.02,
+    "text_beats_per_10s": 8.2,
+    "notes": "Very low cut density in the talking half (one mid shot with a gentle push, plus short example B-roll at 11-13 s). Hero words arrive in bursts (ALRIGHT YA'LL / ME YOU 3 YOU DO YOUR TEXT / MAKE IT MORE ENGAGING; SIMPLE with a script overlay; example stacked pairs; EVERY SINGLE FRAME; STYLE & MOVEMENT; NAME KALYL FOLLOW MORE COOL STUFF), with 2 to 3 s holds on the section labels. #3 FLICKER EFFECT itself flickers. The second half is a long editor screen recording (FLICKER preview, colour picker, SHIFT+SPACEBAR). 44 typography events across 53.8 s, 8.2 text beats per 10 s. The previous 7.4 figure was close on rate but the sparse read missed the example typography (TOYOTA RUNNER, MUST BUY, IMPACT ROCKTOWN), mislabeled #2 as 'keep it simple' instead of SHUFFLE EFFECT, and missed STYLE & MOVEMENT plus the NAME / KALYL / FOLLOW MORE COOL STUFF close."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps (Impact / Anton like), gold, in the top band above the head",
+      "weight": "heavy",
+      "style": "upright; red script (YA'LL) layered over the bottom of gold caps",
+      "case": "ALL CAPS",
+      "color_hex": "#F0D050",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 14.4,
+      "placement": "median centre 20% down the frame, x 15-89%",
+      "entrance": "hard cut on the spoken word",
+      "exit": "swap or cut",
+      "hold_s": 0.5,
+      "n_spans": 27
+    },
+    {
+      "role": "support",
+      "font_class": "small heavy condensed caps in red with an italic gold number (#1 / #3)",
+      "weight": "heavy",
+      "style": "upright, number in italic",
+      "case": "ALL CAPS",
+      "color_hex": "#905030",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 3.6,
+      "placement": "median centre 18% down the frame, x 19-21%",
+      "entrance": "static, appears with the section",
+      "exit": "fades out",
+      "hold_s": 1.0,
+      "n_spans": 17
+    },
+    {
+      "role": "caption",
+      "font_class": "none in the talking head half; editor UI is the on-screen text in the second half",
+      "weight": "n/a",
+      "style": "n/a",
+      "case": "ALL CAPS",
+      "color_hex": "#101030",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.0,
+      "placement": "median centre 74% down the frame, x 51-87%",
+      "entrance": "n/a",
+      "exit": "n/a",
+      "hold_s": 0.5,
+      "n_spans": 2
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "gold heavy condensed caps (#F4B63A) at 9 percent of frame height",
+      "partner": "red heavy condensed small caps (#E03A22) with a gold italic number, and a red italic script for the layered word",
+      "display_role": "one big word per beat",
+      "partner_role": "the section label and the layered accent word",
+      "closest_free_fonts": [
+        "Anton",
+        "Impact",
+        "League Gothic",
+        "Kaushan Script"
+      ],
+      "why_it_works": "Gold for the loud word, red for the label, script for one layered accent. The red/gold pairing stays warm against the dark set and orange light."
+    }
+  ],
+  "effects_by_word_kind": {
+    "greeting (ALRIGHT YA'LL)": {
+      "effect": "gold caps with a red script word layered across the bottom edge",
+      "notes": "this is the demonstration of 'layer fonts'"
+    },
+    "number / step (3, #1, #3)": {
+      "effect": "small red caps label with a gold italic number, held about 2 s at the top",
+      "notes": ""
+    },
+    "simple adjective (SIMPLE, SINGLE)": {
+      "effect": "gold caps cut in on the beat, one word, held 1 s",
+      "notes": ""
+    },
+    "flicker effect": {
+      "effect": "word FLICKER shown flicking between white and gold in the editor preview (screen recording)",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "gold caps at the very top, 5 to 14 percent down, above the headband; labels in the same band; face and body clear",
+    "layer": "front",
+    "safe_areas": "top band 3 to 16 percent",
+    "avoid": "text on the face; more than one line in the band"
+  },
+  "captions": {
+    "style": "no spoken-word subtitles in the talking half; a SHIFT+SPACEBAR hint appears during the screen recording",
+    "position": "none in the talking half; bottom centre during the editor demo",
+    "color_hex": "#F4B63A",
+    "lines": 0,
+    "words_on_screen": "one gold word or a gold-plus-script pair in the top band",
+    "edge": "none; light dark shadow",
+    "words_all_shown": false
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "hero gold",
+      "hex": "#F4B63A"
+    },
+    {
+      "role": "label red",
+      "hex": "#E03A22"
+    },
+    {
+      "role": "set warm",
+      "hex": "#C8641E"
+    },
+    {
+      "role": "dark",
+      "hex": "#14110E"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "hero: ALRIGHT",
+      "detail": "14.5% tall, #3F3936, box [6, 11, 92, 26]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 3.25,
+      "kind": "text",
+      "what": "ALRIGHT in gold with YA'LL in red script over it; then ME / YOU / 3 / YOU / DO / YOUR / TEXT (TEXT in red) / MAKE IT / MORE, with ENGAGING in red script over MORE",
+      "detail": ""
+    },
+    {
+      "t0": 0.04,
+      "t1": 0.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "hero: SHOW",
+      "detail": "14.7% tall, #F7C447, box [18, 12, 83, 27]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: THINGS",
+      "detail": "15.2% tall, #F7C645, box [12, 12, 88, 28]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: NOS",
+      "detail": "2.9% tall, #230805, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: MORE",
+      "detail": "20.9% tall, #F7C447, box [10, 7, 95, 28]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "hero: ENING",
+      "detail": "14.4% tall, #0E0706, box [6, 11, 95, 26]"
+    },
+    {
+      "t0": 3.25,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "#1 LAYER FONTS, red small caps with a gold italic number, holds about 1.75 s then fades",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "hero: #1LAYER FONTS",
+      "detail": "6.7% tall, #120A0B, box [8, 17, 92, 23]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: #1LAYERFONTS",
+      "detail": "6.6% tall, #110B0C, box [8, 17, 92, 23]"
+    },
+    {
+      "t0": 7.75,
+      "t1": 9.75,
+      "kind": "text",
+      "what": "SIMPLE in gold caps, then a red script word layers over it",
+      "detail": ""
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: SIMPLE",
+      "detail": "28.6% tall, #F7C447, box [1, 6, 100, 34]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "hero: SIMPLE",
+      "detail": "29.6% tall, #F6C545, box [1, 6, 100, 36]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "support: KNOS",
+      "detail": "3.6% tall, #975F26, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 10.89,
+      "t1": 10.89,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: AGAIN",
+      "detail": "8.3% tall, #20130E, box [42, 26, 84, 34]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 15.25,
+      "kind": "text",
+      "what": "example typography on cutaway shots: 3 THINGS I WOULD, TOYOTA RUNNER on a truck, WAS, MUST BUY, then IMPACT ROCKTOWN back on the talking head (gold caps plus red script)",
+      "detail": ""
+    },
+    {
+      "t0": 11.55,
+      "t1": 11.55,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "hero: MUST",
+      "detail": "20.5% tall, #696654, box [12, 17, 89, 37]"
+    },
+    {
+      "t0": 12.14,
+      "t1": 12.14,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.68,
+      "t1": 12.68,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "hero: IMPACT",
+      "detail": "18.5% tall, #F7C446, box [6, 6, 97, 25]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: ROEKTWN",
+      "detail": "8.4% tall, #E3392E, box [15, 25, 88, 33]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "hero: ROEKTWN",
+      "detail": "8.2% tall, #E3392E, box [15, 25, 88, 33]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "hero: MPACT",
+      "detail": "15.3% tall, #160D0A, box [21, 9, 95, 25]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "hero: ROLKTOWN",
+      "detail": "9.3% tall, #D8A03B, box [14, 21, 90, 30]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "hero: ROLKTWN",
+      "detail": "10.5% tall, #0D0A06, box [14, 18, 90, 29]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: #2 SHUFFLE EFFECT",
+      "detail": "5.4% tall, #140B0C, box [11, 17, 88, 23]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "#2 SHUFFLE EFFECT, red small caps with a gold italic number",
+      "detail": ""
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: #2SHUFFLEEFFECT",
+      "detail": "5.2% tall, #E53B34, box [12, 17, 88, 23]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: #2 SHUFFLE EFFECT",
+      "detail": "5.4% tall, #130B0C, box [11, 17, 88, 23]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "EVERY, then SINGLE, then FRAME, gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "hero: EVERY",
+      "detail": "15.7% tall, #F7C447, box [19, 12, 85, 28]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "hero: FRAME?",
+      "detail": "18.5% tall, #F7C445, box [15, 11, 95, 29]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: KNOS",
+      "detail": "3.6% tall, #955C20, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "support: #3FLICKER EFFECT",
+      "detail": "6.4% tall, #12090A, box [6, 17, 93, 23]"
+    },
+    {
+      "t0": 25.25,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "#3 FLICKER EFFECT, red small caps with a gold italic number; the label itself flickers to white",
+      "detail": ""
+    },
+    {
+      "t0": 27.0,
+      "t1": 28.0,
+      "kind": "text",
+      "what": "support: INOS",
+      "detail": "3.3% tall, #9B5F22, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 28.0,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: LNOS",
+      "detail": "3.3% tall, #9C5F21, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 28.0,
+      "t1": 29.25,
+      "kind": "text",
+      "what": "STYLE, then STYLE &, then STYLE & MOVEMENT in gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 28.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: STYLE",
+      "detail": "18.5% tall, #F7C445, box [15, 7, 89, 26]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "hero: MOVEMENT",
+      "detail": "11.0% tall, #0C0604, box [9, 24, 95, 35]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "hero: YLE",
+      "detail": "16.7% tall, #F7C447, box [51, 8, 88, 25]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "support: LNOS",
+      "detail": "3.3% tall, #995E21, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.5,
+      "kind": "text",
+      "what": "support: KNOS",
+      "detail": "3.6% tall, #985E1F, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 31.25,
+      "t1": 33.5,
+      "kind": "card",
+      "what": "DaVinci Resolve logo appears over the talking head, then a cut to the editor",
+      "detail": ""
+    },
+    {
+      "t0": 31.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: LNOS",
+      "detail": "3.4% tall, #975B1E, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 33.7,
+      "t1": 33.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 33.75,
+      "t1": 48.0,
+      "kind": "broll",
+      "what": "screen recording of the editor: Fusion/title settings, a FLICKER preview on the talking-head clip, colour picker, FLICKER on a checkerboard with a SHIFT+SPACEBAR hint, inspector typography settings",
+      "detail": ""
+    },
+    {
+      "t0": 37.7,
+      "t1": 37.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 38.5,
+      "t1": 43.0,
+      "kind": "text",
+      "what": "support: FLICKER",
+      "detail": "4.1% tall, #473729, box [46, 11, 72, 15]"
+    },
+    {
+      "t0": 43.21,
+      "t1": 43.21,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 45.0,
+      "t1": 45.5,
+      "kind": "text",
+      "what": "support: FLICKER",
+      "detail": "4.3% tall, #2C2B2E, box [53, 27, 81, 31]"
+    },
+    {
+      "t0": 48.25,
+      "t1": 49.25,
+      "kind": "text",
+      "what": "back to the talking head with FLICKER in gold caps (the finished effect)",
+      "detail": ""
+    },
+    {
+      "t0": 48.5,
+      "t1": 49.5,
+      "kind": "text",
+      "what": "hero: FLICKER",
+      "detail": "10.6% tall, #241A17, box [20, 23, 81, 33]"
+    },
+    {
+      "t0": 49.5,
+      "t1": 51.0,
+      "kind": "text",
+      "what": "support: KNOS",
+      "detail": "3.7% tall, #9C6023, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 50.0,
+      "t1": 50.5,
+      "kind": "text",
+      "what": "hero: IS",
+      "detail": "12.0% tall, #F7C448, box [40, 16, 60, 28]"
+    },
+    {
+      "t0": 50.0,
+      "t1": 52.25,
+      "kind": "text",
+      "what": "NAME in gold, KALYL in red italic script, then FOLLOW / MORE / COOL / STUFF in gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 50.5,
+      "t1": 51.0,
+      "kind": "text",
+      "what": "hero: KALYL",
+      "detail": "13.6% tall, #E03A2C, box [18, 15, 89, 29]"
+    },
+    {
+      "t0": 51.0,
+      "t1": 52.5,
+      "kind": "text",
+      "what": "support: LNOS",
+      "detail": "3.4% tall, #955D21, box [19, 17, 21, 20]"
+    },
+    {
+      "t0": 51.0,
+      "t1": 51.5,
+      "kind": "text",
+      "what": "hero: SOME",
+      "detail": "13.8% tall, #F7C447, box [23, 15, 78, 29]"
+    },
+    {
+      "t0": 51.5,
+      "t1": 52.5,
+      "kind": "text",
+      "what": "hero: STUFF",
+      "detail": "13.6% tall, #F7C447, box [22, 15, 80, 29]"
+    },
+    {
+      "t0": 52.43,
+      "t1": 52.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 52.5,
+      "t1": 53.5,
+      "kind": "text",
+      "what": "support: KALYL'S",
+      "detail": "5.1% tall, #000000, box [28, 46, 72, 51]"
+    },
+    {
+      "t0": 52.5,
+      "t1": 53.8,
+      "kind": "card",
+      "what": "circular iris wipe to black; KALYL'S FILMS stacked white logo",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.04,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 10.89,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 11.55,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 12.14,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 12.68,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 33.7,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 37.7,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 43.21,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    },
+    {
+      "t": 52.43,
+      "type": "hard cut to example B-roll or to a screen recording; circular iris to the end card"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 18 dense contact sheets at 0.25 s steps (0.00 to 53.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; typography in the editor screen recording is counted as the FLICKER preview and the SHIFT+SPACEBAR hint, not as every inspector label. The red script word over SIMPLE is tight to read on the 0.25 s grid.",
+    "frames_read": "all 18 dense contact sheets at 0.25 s steps (0.00 to 53.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

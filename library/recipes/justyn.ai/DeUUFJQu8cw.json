@@ -1,0 +1,581 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/DeUUFJQu8cw",
+  "source": {
+    "account": "justyn.ai",
+    "shortcode": "DeUUFJQu8cw",
+    "url": "https://www.instagram.com/reel/DeUUFJQu8cw/",
+    "views": 2400000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 130.43,
+    "account_median_views": 18400
+  },
+  "video": {
+    "duration_s": 54.0,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "I didn't edit a single second of this video. Claude did. A calm, warm editorial style: forest green and cream, one serif plus one heavy sans, captions in a green pill at the bottom the whole way, and little UI cards (CapCut and Edits icons struck out, a chat prompt box that types live, a BAD TAKE thumbnail, a flip-clock from 1:16 to 0:54, a Claude chat thread, a 'How I edit videos with Claude' video card) that prove each claim as it is said. Occasional huge cream serif words (CLAUDE, HUGE, NEVER, BIGGER captions.) sit in the top third. It works because the type is quiet and consistent, and the screen graphics show the workflow instead of just talking about it.",
+  "topics": [
+    "AI video editing",
+    "Claude",
+    "tutorial",
+    "talking head",
+    "UI overlays",
+    "creator tools"
+  ],
+  "pacing": {
+    "cuts": 2,
+    "cuts_per_sec": 0.04,
+    "avg_shot_s": 18.0,
+    "longest_hold_s": 27.13,
+    "text_beats_per_10s": 14.8,
+    "notes": "A hook title sequence for the first 3 s (I DIDN'T EDIT / A SINGLE SECOND / OF THIS VIDEO. / Claude did.), then talking-head with green pill captions swapping about every 0.75 to 2 s, plus a UI card or hero word every few seconds (struck-out app icons, typed prompts, CLAUDE, a timeline, BAD TAKE, the 1:16 to 0:54 clock, HUGE, a CLAUDE EDITED THIS thumbnail wall, a chat thread, NEVER / open an editing app, BIGGER captions. / THAT'S JUST ONE MORE sentence., a walkthrough card, and a Comment EDIT CTA). Push-in jump cuts and picture-in-picture swaps. 80 typography events across 54.0 s (about 52 caption phrases plus hook, hero words and UI cards), 14.8 text beats per 10 s. The previous 6.1 figure, from 3 of 5 sparse sheets, undercounted the pill-caption swaps by about 2x and missed nothing. (the top typography), the thumbnail wall, Tighter cuts, and the follow-pill close."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "high-contrast serif caps/display (like Playfair Display or Cormorant, light weight) and heavy grotesque caps (like Archivo Black / Inter Black) on a green plate",
+      "weight": "serif light, sans black",
+      "style": "upright; serif words often italic for a soft word (Claude did.)",
+      "case": "ALL CAPS",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#103030",
+      "size_pct_of_frame_height": 12.4,
+      "placement": "median centre 26% down the frame, x 7-90%",
+      "entrance": "letters resolve in (blur to sharp) or the whole line pops on a green or cream plate; words swap in place (NEVER, BIGGER captions.)",
+      "exit": "swap or cut",
+      "hold_s": 0.5,
+      "n_spans": 15
+    },
+    {
+      "role": "caption",
+      "font_class": "medium-weight sans in a dark green rounded pill",
+      "weight": "medium",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#D0F0D0",
+      "size_pct_of_frame_height": 3.4,
+      "placement": "median centre 70% down the frame, x 32-65%",
+      "entrance": "phrase swap",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 83
+    },
+    {
+      "role": "support",
+      "font_class": "small cream UI sans in rounded cards (chat prompt box, app icons)",
+      "weight": "regular",
+      "style": "upright",
+      "case": "mixed",
+      "color_hex": "#101010",
+      "color_hex_2": "#B07070",
+      "size_pct_of_frame_height": 2.8,
+      "placement": "median centre 22% down the frame, x 32-61%",
+      "entrance": "card slides in from the top and types its text",
+      "exit": "slides out",
+      "hold_s": 0.5,
+      "n_spans": 28
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "light high-contrast serif (cream on forest green), italic for a soft emphasis word in gold",
+      "partner": "heavy black grotesque caps (cream on green plate) for the loud words",
+      "display_role": "titles, hook line and big single words (NEVER, HUGE, Claude did.)",
+      "partner_role": "emphasis phrase (BIGGER captions., A SINGLE, OF THIS VIDEO.)",
+      "closest_free_fonts": [
+        "Playfair Display",
+        "Cormorant Garamond",
+        "DM Serif Display",
+        "Archivo Black",
+        "Inter Black"
+      ],
+      "why_it_works": "Elegant serif against a blunt black sans: calm and expensive for the claim, loud and clear for the instruction. The pairing stays in one hue family (green, cream, gold) so it never feels busy."
+    }
+  ],
+  "effects_by_word_kind": {
+    "tool or app name (CapCut, Edits)": {
+      "effect": "app icon drops in above the head, then a red strike-through line crosses it",
+      "notes": "icon 6% of frame height; strike lands on the spoken 'no'"
+    },
+    "instruction to the AI (I want you to take a pass at editing this)": {
+      "effect": "prompt box slides in from the top, typed text appears with a cursor, send arrow; reply card below",
+      "notes": "real UI recreation"
+    },
+    "time / quantity (1:16, 0:54)": {
+      "effect": "flip-clock card at the top, numbers flip",
+      "notes": ""
+    },
+    "big adjective (HUGE, NEVER)": {
+      "effect": "one huge serif word across the top third, letters resolve with a small blur, held 1.5 s or more, smaller aside words above it in grey",
+      "notes": ""
+    },
+    "comparative phrase (BIGGER captions.)": {
+      "effect": "heavy sans on a green plate with the italic serif second word in gold on the plate under it",
+      "notes": ""
+    },
+    "proof reference (How I edit videos with Claude)": {
+      "effect": "video thumbnail card slides in at the top with a play button and a title",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "big title words in the top third above the head; UI cards at the top; captions in the bottom pill over the chest/hands; the face stays clear",
+    "layer": "front",
+    "safe_areas": "top 25% for titles and cards, bottom third pill for captions",
+    "avoid": "text on the face; more than one card at a time"
+  },
+  "captions": {
+    "style": "phrase captions in a dark green rounded pill, cream text, with the keyword in bold on the same pill",
+    "position": "lower third over chest height",
+    "color_hex": "#F0EDE0",
+    "lines": 1,
+    "words_on_screen": "short phrase of 3 to 6 words",
+    "edge": "pill background instead of an outline",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; text sits on solid plates instead"
+  },
+  "palette": [
+    {
+      "role": "plate / background",
+      "hex": "#1C3A2B"
+    },
+    {
+      "role": "text",
+      "hex": "#F0EDE0"
+    },
+    {
+      "role": "accent gold",
+      "hex": "#C8A24A"
+    },
+    {
+      "role": "strike red",
+      "hex": "#D8262C"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "hero: IDIDN'T",
+      "detail": "15.9% tall, #EDEDE1, box [7, 9, 93, 25]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.75,
+      "kind": "text",
+      "what": "green hook titles over the talking head: I DIDN'T EDIT (serif, letters resolving), A SINGLE then A SINGLE SECOND (black sans), OF THIS VIDEO. with a timecode, Claude then Claude did. (gold italic serif); green pill captions start in the lower third",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: ASINGLE",
+      "detail": "9.9% tall, #EFEDE1, box [5, 13, 86, 22]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: SF",
+      "detail": "9.2% tall, #183725, box [5, 23, 33, 32]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "hero: COND",
+      "detail": "11.9% tall, #EFEDE1, box [29, 19, 97, 31]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "hero: OFTHIS",
+      "detail": "10.3% tall, #EFEDE1, box [4, 12, 74, 22]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "hero: Claude",
+      "detail": "12.8% tall, #EDEEE1, box [21, 19, 81, 32]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: Claude did.",
+      "detail": "13.1% tall, #E9ECE0, box [3, 19, 96, 32]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.75,
+      "kind": "text",
+      "what": "CapCut then Edits icons appear and are struck through in red; nothing. in small grey type at the top",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: nothing.",
+      "detail": "8.4% tall, #E9E9DD, box [30, 16, 69, 24]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 7.25,
+      "kind": "text",
+      "what": "a chat prompt box types 'I want you to take a pass at editing this.'; pill captions 'One sentence and a' / 'whole video is edited.' / 'Watch.'",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: I want you l",
+      "detail": "2.7% tall, #151307, box [9, 18, 31, 20]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: I want you to take a pass at editingl",
+      "detail": "2.7% tall, #141207, box [9, 18, 73, 20]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: edite",
+      "detail": "3.3% tall, #303024, box [9, 17, 19, 20]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "whip into a new angle; a second prompt types 'make it more aesthetic'; pills: I told Claude / make it more aesthetic / The whole thing was too / and the colors were",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: make it",
+      "detail": "2.5% tall, #151207, box [10, 18, 24, 20]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "support: make it more aestheticl",
+      "detail": "2.6% tall, #141207, box [10, 18, 52, 20]"
+    },
+    {
+      "t0": 11.75,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "magazine-style poster cards float behind him; CLAUDE in huge cream serif fills the top third (13.50-15.25); pills 'like a magazine cover' / 'And I haven't watched'",
+      "detail": ""
+    },
+    {
+      "t0": 13.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "hero: CLAUDE",
+      "detail": "12.4% tall, #EFEDE0, box [8, 35, 96, 48]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "a timeline/editor view, a 'Drop raw footage' composer, a BAD TAKE thumbnail card, then a flip-clock 1:16 rolling down to 0:54; pills cover the raw footage / the bad takes still / five minutes of / got exactly what you're",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: BAD",
+      "detail": "2.9% tall, #AE6470, box [38, 21, 46, 24]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: BAD",
+      "detail": "2.6% tall, #AE6471, box [40, 31, 49, 34]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: LHVVKECIAIC",
+      "detail": "3.9% tall, #A58A6E, box [74, 43, 88, 47]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: TAKE",
+      "detail": "2.8% tall, #AC6570, box [48, 20, 59, 23]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: TAKE",
+      "detail": "2.6% tall, #AD6571, box [50, 32, 61, 34]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: BAD TAKE",
+      "detail": "3.5% tall, #90636D, box [40, 31, 61, 34]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: LHVVKECIAVC",
+      "detail": "3.9% tall, #A2886C, box [74, 43, 88, 47]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: LHVVK2C",
+      "detail": "2.7% tall, #9C9078, box [79, 43, 88, 46]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: LHVVKECIANC",
+      "detail": "4.0% tall, #9F8669, box [74, 43, 88, 47]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "prompt 'make it moody'; the picture goes dark; HUGE builds letter by letter in cream serif; pills: the colors go dark / captions / come in",
+      "detail": ""
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: make it",
+      "detail": "2.5% tall, #151209, box [10, 18, 25, 20]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: make it moody",
+      "detail": "2.7% tall, #141208, box [10, 18, 37, 20]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "hero: HUGE",
+      "detail": "26.1% tall, #EDECE0, box [10, 27, 100, 53]"
+    },
+    {
+      "t0": 27.13,
+      "t1": 27.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 27.25,
+      "t1": 29.0,
+      "kind": "card",
+      "what": "a dark green wall of CLAUDE EDITED THIS thumbnails and other video-project cards",
+      "detail": ""
+    },
+    {
+      "t0": 27.5,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: CLAUDE",
+      "detail": "3.9% tall, #0E0E0F, box [69, 8, 99, 12]"
+    },
+    {
+      "t0": 27.5,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: EDITED",
+      "detail": "2.8% tall, #E7DBD1, box [41, 18, 61, 21]"
+    },
+    {
+      "t0": 27.5,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: THIS",
+      "detail": "4.5% tall, #CC7659, box [41, 21, 61, 25]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "pills: but the way / a little bit longer / because before rendering / it gives you a preview; then a Claude chat-thread screenshot fills the top while he talks into a mic",
+      "detail": ""
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "support: KIMCSKT",
+      "detail": "6.0% tall, #3C1A13, box [26, 92, 41, 98]"
+    },
+    {
+      "t0": 32.0,
+      "t1": 32.5,
+      "kind": "text",
+      "what": "support: Claude Editing",
+      "detail": "3.8% tall, #D9E8DC, box [8, 16, 39, 20]"
+    },
+    {
+      "t0": 36.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "chat bubbles ('let's make sure this says if you're not already'); NEVER builds in huge cream serif with 'open an editing app' in small grey above it; pill 'I never have to / open an editing app' / 'Tighter cuts'",
+      "detail": ""
+    },
+    {
+      "t0": 39.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "hero: VER",
+      "detail": "22.4% tall, #EFEDE0, box [40, 17, 100, 39]"
+    },
+    {
+      "t0": 39.5,
+      "t1": 40.0,
+      "kind": "text",
+      "what": "support: open an editing",
+      "detail": "2.8% tall, #253216, box [10, 13, 42, 15]"
+    },
+    {
+      "t0": 40.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "hero: NEI",
+      "detail": "20.1% tall, #EFEDE0, box [2, 18, 49, 38]"
+    },
+    {
+      "t0": 40.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "support: oponan editingopp",
+      "detail": "3.3% tall, #7F6750, box [9, 12, 52, 16]"
+    },
+    {
+      "t0": 41.0,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "hero: BIGGER",
+      "detail": "13.2% tall, #183725, box [4, 11, 90, 24]"
+    },
+    {
+      "t0": 41.0,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "BIGGER in black sans, then BIGGER captions. with captions. in gold italic; THAT'S JUST ONE MORE in small caps and sentence. in a script plate",
+      "detail": ""
+    },
+    {
+      "t0": 41.5,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "hero: captions.",
+      "detail": "10.9% tall, #C1AC60, box [23, 23, 90, 34]"
+    },
+    {
+      "t0": 42.5,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "hero: sentence.",
+      "detail": "9.7% tall, #1A3624, box [6, 66, 69, 76]"
+    },
+    {
+      "t0": 43.47,
+      "t1": 43.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 43.5,
+      "t1": 54.0,
+      "kind": "text",
+      "what": "a 'How I edit videos with Claude' video card on the wall; a Comment EDIT and I'll send you the walkthrough composer holds at the top; pills walk through the CTA (just drop EDIT in / the comments below and / I'll send it over.) then a @justyn.ai follow pill (make sure to follow / me for more daily / AI tips just like / this.)",
+      "detail": ""
+    },
+    {
+      "t0": 44.5,
+      "t1": 45.5,
+      "kind": "text",
+      "what": "support: How I edit videos with Claude",
+      "detail": "2.5% tall, #E2F1E2, box [18, 36, 67, 38]"
+    },
+    {
+      "t0": 45.5,
+      "t1": 46.0,
+      "kind": "text",
+      "what": "support: LHVVKECIAC",
+      "detail": "3.2% tall, #958E80, box [65, 47, 78, 50]"
+    },
+    {
+      "t0": 46.0,
+      "t1": 47.0,
+      "kind": "text",
+      "what": "support: How I edit videos with Claude",
+      "detail": "2.5% tall, #E2F1E2, box [18, 36, 67, 38]"
+    },
+    {
+      "t0": 46.0,
+      "t1": 46.5,
+      "kind": "text",
+      "what": "support: LHVKECIAC",
+      "detail": "3.3% tall, #968D80, box [65, 47, 78, 50]"
+    },
+    {
+      "t0": 47.0,
+      "t1": 54.0,
+      "kind": "text",
+      "what": "support: send you the walkthrough",
+      "detail": "3.1% tall, #0E0E0E, box [21, 17, 80, 20]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 27.13,
+      "type": "jump cut, whip, or hard cut"
+    },
+    {
+      "t": 43.47,
+      "type": "jump cut, whip, or hard cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 18 dense contact sheets at 0.25 s steps (0.00 to 53.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid. A few mid-reel green-pill phrases are tight to read on the cap strips, so the 52-caption count may be off by one or two lines. Chat prompt text that is also spoken in the pill is counted once as UI and once as a caption only when both are on screen as separate objects.",
+    "frames_read": "all 18 dense contact sheets at 0.25 s steps (0.00 to 53.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}
