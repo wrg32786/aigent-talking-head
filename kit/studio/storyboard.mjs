@@ -98,7 +98,7 @@ export function storyboard(root, s, catalog) {
   const capFlips = arr((caps0 || {}).flips);
   // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
   // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
-  const titles = capFlips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start), drawn = R.resolveTitles(caps0 || {}, cut);
+  const titles = capFlips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start), drawn = R.resolveTitles({ ...caps0, flips: capFlips }, cut);
   const lookAt = t => { const i = titles.findIndex(f => Math.abs(f.start - t.start) < 0.02), f = titles[i]; if (!f) return {};
     return { ...Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])), drawn: { effect: drawn[i].effect, layer: drawn[i].layer } }; };
   let lines = linesOf(words);

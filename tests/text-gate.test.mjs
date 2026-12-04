@@ -31,6 +31,7 @@ await t('what a render works out by itself does not take the sign-off back and i
   const rendered = board({ personMask: false }); assert.deepStrictEqual(SBR.status(work, s.job, rendered.cards).map(x => x.why), [null]); assert.deepStrictEqual(V.diff(V.facts(s, draft), V.facts(s, rendered)).changed, []);
   assert.deepStrictEqual([layers(draft), layers(rendered)], [['behind', 'front', 'front', 'behind'], ['front', 'front', 'front', 'front']], 'and the board still says what is drawn');
   assert.deepStrictEqual(draft.cards.flatMap(c => c.titles.map(q => [q.effect, q.layer])), flips.map(f => [f.effect, f.layer]), 'what is checked is what each title has itself, as before');
+  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [null, ...flips] })); assert.deepStrictEqual(storyboard(work, s, null).cards[0].titles, draft.cards[0].titles, 'an empty entry in captions.js does not take the board down');
 });
 
 await t('the planner leaves an effect out where two would touch', () => {
