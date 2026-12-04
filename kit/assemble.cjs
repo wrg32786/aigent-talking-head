@@ -53,7 +53,8 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));
+// the look comes from kit/look.cjs alone: LOOK for the whole reel, .look on each shot and B-roll clip. C is the edit
+const { look: LOOK, cut: C } = require('./look.cjs').open('.');
 // an insert with no file to play is left out: a fast run whose files are missing (kit/fastrun.cjs marks it "skip")
 if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
@@ -76,21 +77,20 @@ const LN = ',asetpts=N/SR/TB';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
 const V = 'fps=24,format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps=24';
 // cut.json "vignette": false leaves the corners alone (the house vignette takes about 15 levels off the picture's average brightness)
-// "grade": false leaves the picture's own colours alone (a reference sets them, kit/ref-look.cjs)
-const G = C.grade === false ? 'null' : "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
-const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
-const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
-const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
+// "grade": false leaves the picture's own colours alone (a reference sets them)
+const G = !LOOK.grade ? 'null' : "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (LOOK.vignette ? ',vignette=PI/6' : '');
+const Gfin = LOOK.finish ? ',' + B.finishChain(LOOK.finish) : '';
+const segs = C.segs, tail = C.tail ?? 0.3, hits = LOOK.hits, PZ = LOOK.punch;
 // a take framed on its subject (kit/recreate.cjs frameSubject) keeps the punch on top of its framing zoom where there is room
-const zoomOf = (s, i) => { if (i && s.transition === 'match-cut' && s.zoom == null && segs[i - 1].zoom == null) return zoomOf(segs[i - 1], i - 1); /* the same framing on both sides */ const p = 1 + (PZ && i % 2 === 1 ? PZ : 0); return s.zoom != null ? +s.zoom * (s.punchRoom ? p : 1) : p; };
+const zoomOf = (s, i) => { if (i && s.look.transition === 'match-cut' && s.zoom == null && segs[i - 1].zoom == null) return zoomOf(segs[i - 1], i - 1); /* the same framing on both sides */ const p = 1 + (PZ && i % 2 === 1 ? PZ : 0); return s.zoom != null ? +s.zoom * (s.punchRoom ? p : 1) : p; };
 const TL = R.timeline(C);
 // a title's exit is the transition at the cut it ends on (captions.js "exit" on a title, kit/rules.cjs titleExitSeams):
 // it wins over the segment's own transition, and most of it plays before the cut, under the title as it leaves
-const EXITS = fs.existsSync('captions.js') ? R.titleExitSeams(R.readCaptions('captions.js'), C) : {};
 const trans = segs.map((s, i) => {
-  const x = EXITS[i];
-  if (x) { console.log(`cut at ${TL.segs[i].start.toFixed(2)} s: the title "${x.text}" leaves by ${x.exit}, which is the transition there${s.transition ? ` (in place of ${s.transition})` : ''}`); return x.m ? { m: x.m, d: x.d, lead: x.lead } : null; }
-  if (!i || !s.transition) return null; const m = R.xfadeMode(s.transition); if (m === undefined) { console.error(`unknown transition "${s.transition}" on seg ${i} (see kit/transitions.json)`); process.exit(1); } return m ? { m, d: +(s.transitionDur || 0.3), lead: 0 } : null; });
+  const x = s.look.cut, was = s.look.transition; if (!x) return null;
+  if (x.exit) console.log(`cut at ${TL.segs[i].start.toFixed(2)} s: the title "${x.text}" leaves by ${x.exit}, which is the transition there${was ? ` (in place of ${was})` : ''}`);
+  else if (x.m === undefined) { console.error(`unknown transition "${was}" on seg ${i} (see kit/transitions.json)`); process.exit(1); }
+  return x.m ? x : null; });
 const segLen = s => (s.out - s.in) + (s.pad || 0);
 const LEN = +(segs.reduce((a, s) => a + segLen(s), 0) + tail).toFixed(3);
 const clipDims = f => { try { const [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f]).toString().trim().split('\n')[0].split('x').map(Number); return w > 0 && h > 0 ? { w, h } : null; } catch { return null; } };
@@ -117,18 +117,18 @@ segs.forEach((s, i) => {
   const at = Math.round(TL.segs[i].start * 24), from = Math.round((TL.segs[i].start + (s.pad || 0)) * 24), N = Math.max(1, Math.round(TL.segs[i].end * 24) - from), hold = last ? Math.round(LEN * 24) - from - N : 0;
   if (from > at) tp.push(`start=${from - at}:start_mode=clone`);
   if (hold > 0) tp.push(`stop=${hold}:stop_mode=clone`);
-  const fadeIn = i === 0 ? (s.fadeIn ?? 0.25) : 0;
+  const { fadeIn, push, bigPunch } = s.look;
   // zoom punch: a fixed punch-in is a plain scale + crop; a big punch eases in 12% more over 0.3 s with zoompan.
   // punchDelay (from beat-sync) starts that move on a nearby beat, never before this segment (speech cuts stay put).
   const z = zoomOf(s, i), py = s.punchY ?? R.PUNCH.y, px = s.punchX ?? 0.5;
-  const delayN = Math.max(0, Math.round((+s.punchDelay || 0) * 24));
+  const delayN = Math.max(0, Math.round((+s.look.punchDelay || 0) * 24));
   let zf = '';
-  if (s.push && !s.bigPunch) {
+  if (push && !bigPunch) {
     // a camera move from the reference (Reel.md shot "move"): the zoom eases from z to z*(1+push) over the segment
     // (a minus push starts closer and pulls out)
-    const p = +s.push, za = p > 0 ? z : z * (1 - p), zb = p > 0 ? z * (1 + p) : z;
+    const p = +push, za = p > 0 ? z : z * (1 - p), zb = p > 0 ? z * (1 + p) : z;
     zf = `,scale=2160:3840,zoompan=z='${za.toFixed(4)}+${(zb - za).toFixed(4)}*min(on/${N},1)':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=1080x1920:fps=24,setsar=1`;
-  } else if (s.bigPunch) {
+  } else if (bigPunch) {
     const z1 = z * (1 + R.PUNCH.big), n = Math.round(R.PUNCH.bigDur * 24);
     zf = `,scale=2160:3840,zoompan=z='${z}+${(z1 - z).toFixed(4)}*(1-pow(1-min(max(on-${delayN},0)/${n},1),3))':x='(iw-iw/zoom)*${px}':y='(ih-ih/zoom)*${py}':d=1:s=1080x1920:fps=24,setsar=1`;
   } else if (z > 1.0001 && delayN > 0) {
@@ -143,9 +143,9 @@ segs.forEach((s, i) => {
   }
   // hold the last frame so every segment's picture has all its frames (phone clips often end short of their audio)
   const exact = `,tpad=stop=${N}:stop_mode=clone,trim=end_frame=${N}`;
-  const segFinish = s.finish ? `,${B.finishChain(s.finish)}` : '';
+  const segFinish = s.look.finish ? `,${B.finishChain(s.look.finish)}` : '', cube = s.look.lut;
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
-  const lut = s.lut && fs.existsSync(s.lut) ? `,lut3d=file='${String(s.lut).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
+  const lut = cube && fs.existsSync(cube) ? `,lut3d=file='${String(cube).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
   if (!BASE) f.push(`[${n}:v]trim=${i0}:${i1},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}[v${i}]`);
   const d = s.out - s.in;
   const delay = s.pad ? `,adelay=${Math.round(s.pad * 1000)}|${Math.round(s.pad * 1000)}` : '';
@@ -318,7 +318,7 @@ const chromeFile = g => {
   // glitch on the way in, colour bw | muted | vivid | warm | cool, and in / out: fade, flash, zoom, glitch, slide-*
   // or cut. All of it is drawn on the insert's own picture, on its own clock (0 at its first frame).
   // "cutIn" and "cutOut": { transition, seconds } (kit/word-edits.cjs), any name in kit/transitions.json, on full-frame B-roll
-  const X = { ...(s.fx && typeof s.fx === 'object' ? s.fx : {}) }, EDGE = [['in', s.cutIn], ['out', s.cutOut]].filter(([, c]) => c).map(([side, c]) => {
+  const { fx, bw, cutIn, cutOut } = s.look, X = { ...(fx && typeof fx === 'object' ? fx : {}) }, EDGE = [['in', cutIn], ['out', cutOut]].filter(([, c]) => c).map(([side, c]) => {
     X[side] = side === 'in' && c.transition === 'glitch' ? 'glitch' : 'cut'; const m = R.xfadeMode(c.transition); if (m === undefined) { console.error(`unknown transition "${c.transition}" on B-roll at ${a0}s`); process.exit(1); }
     return { side, m, td: Math.max(2, Math.round(Math.min(+c.seconds || 0.3, d / 2) * 24)) / 24 }; }).filter(e => e.m && place === 'full' && !FR), fxl = [], N = Math.max(1, Math.round(d * 24));
   if (!still && (['push', 'pull', 'drift'].includes(X.motion) || X.in === 'zoom')) {
@@ -341,7 +341,7 @@ const chromeFile = g => {
     const m = { x: { 'slide-left': 1, 'slide-right': -1 }, y: { 'slide-up': 1, 'slide-down': -1 } }[axis], i = m[X.in] || 0, o = m[X.out] || 0;
     return `${v}${i ? `${i > 0 ? '+' : '-'}${span}*${sq(tin)}` : ''}${o ? `${o > 0 ? '-' : '+'}${span}*${sq(tout)}` : ''}`; };
   const slides = /^slide-/.test(X.in || '') || /^slide-/.test(X.out || '');
-  f.push(`${src},setsar=1${s.bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},${EDGE.length ? `setpts=PTS-STARTPTS[iq${k}]` : `setpts=PTS+${a0}/TB[ins${k}]`}`);
+  f.push(`${src},setsar=1${bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},${EDGE.length ? `setpts=PTS-STARTPTS[iq${k}]` : `setpts=PTS+${a0}/TB[ins${k}]`}`);
   if (EDGE.length) { f.push(`[iq${k}]split=${EDGE.length + 1}[is${k}]${EDGE.map(e => `[ie${e.side}${k}]`).join('')}`, `[is${k}]setpts=PTS+${a0}/TB[ins${k}]`, `[${vcur}]split=${EDGE.length + 1}[ue${k}]${EDGE.map(e => `[u${e.side}${k}]`).join('')}`); vcur = `ue${k}`; }
   // the top of your head over the panel (or the card's top edge): rows y0..y1 of your picture, moved like it
   const band = (cur, scale) => {
@@ -394,7 +394,7 @@ function shake(g, src) {
   const env = hz => hits.map(([h, a]) => `${a}*gte(t,${h})*exp(-8*(t-${h}))*sin(2*PI*${hz}*(t-${h}))`).join('+');
   const win = hits.map(([h]) => `between(t,${(h - .04).toFixed(2)},${(h + .17).toFixed(2)})`).join('+');
   // with glitch off a hit is the camera shaking: no colour split, no noise
-  if (C.glitch === false) { g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[hv]`); return 'hv'; }
+  if (!LOOK.glitch) { g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[hv]`); return 'hv'; }
   g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[sh]`, `[sh]rgbashift=rh=-16:bh=16:rv=4:bv=-4:enable='${win}',noise=c0s=46:c0f=t+u:enable='${win}'[hv]`);
   return 'hv';
 }

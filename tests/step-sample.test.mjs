@@ -162,6 +162,13 @@ await ok('the words layer knows where the B-roll sits: captions take the split l
   writeFileSync(cutF, keep);
 });
 
+await ok('the words layer is drawn in the theme of the draft (a reference brings its own colors), until another theme is picked', async () => {
+  writeFileSync(join(buildDir, 'theme.js'), "window.THEME={name:'reference',colors:{accent:'#ffcc00'}};");
+  const look = async s => { let body = ''; const g = {}; await SS.route({ ...ctx, C: { ...ctx.C, load: () => s } }, '/api/sample/overlay/look.js', 'GET', null, {}, { writeHead() {}, end(b) { body = b; } }); new Function('window', body)(g); return g.LOOK.theme; };
+  assert.strictEqual((await look(state)).colors.accent, '#ffcc00'); assert.strictEqual((await look({ ...state, picks: { theme: { allow: ['magazine'], deny: [] } } })).name, 'magazine');
+  rmSync(join(buildDir, 'theme.js'));
+});
+
 if (POSIX) await ok('the build runs beside the server and a hung ffmpeg is stopped at the timeout', async () => {
   stub(30);
   let ticks = 0; const iv = setInterval(() => ticks++, 20), t0 = Date.now();

@@ -27,9 +27,12 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
   return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')), sans: url(join(F, 'InterTight-VF.ttf')), over: url(join(F, 'PlayfairDisplay-Italic-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
 }
 
-// lockover.js: font lockup overrides from cut.json, and where b-roll sits, so captions and titles keep off it and off
+// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them
+export const lookDoc = words => `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
+
+// lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
-export const lockoverDoc = C => ({ lockup: C.lockup || null, hero: C.hero || null, titleLayer: C.titleLayer || null,
+export const lockoverDoc = C => ({ hero: C.hero || null,
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
       cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face

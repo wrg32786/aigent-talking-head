@@ -9,7 +9,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 const work = mkdtempSync(join(tmpdir(), 'refonly-')); process.env.STUDIO_DIR = join(work, 'studio'); process.env.LOOKS_DIR = join(work, 'looks');
-const RL = require('../kit/ref-look.cjs'), WC = require('../kit/word-cover.cjs'), CP = require('../kit/cutpoints.cjs'), S = require('../kit/spoken.cjs'), R = require('../kit/rules.cjs'), XFX = require('../kit/xfx.cjs'), SL = require('../kit/stylelook.cjs'), CE = require('../kit/card-edits.cjs');
+const RL = require('../kit/ref-look.cjs'), LK = require('../kit/look.cjs'), WC = require('../kit/word-cover.cjs'), CP = require('../kit/cutpoints.cjs'), S = require('../kit/spoken.cjs'), R = require('../kit/rules.cjs'), XFX = require('../kit/xfx.cjs'), SL = require('../kit/stylelook.cjs'), CE = require('../kit/card-edits.cjs');
 const FX = await import('../kit/studio/ref-effects.mjs'), C = await import('../kit/studio/core.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
 const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
@@ -208,14 +208,17 @@ try {
 
   await t('a step of ours that changes the look is taken back and said; what the person changes stays', () => {
     if (!FF) return skip('no ffmpeg for the drafts');
-    const { b } = draft('seal', 'paper'), cutF = join(b, 'cut.json'), cut = json(cutF), caps = capsOf(b); assert.deepStrictEqual(RL.seal(b), [], 'nothing changed, nothing said');
+    const { b } = draft('seal', 'paper'), cutF = join(b, 'cut.json'), cut = json(cutF), caps = capsOf(b); assert.deepStrictEqual(LK.seal(b), [], 'nothing changed, nothing said');
     const i = cut.segs.findIndex(s => s.transition === 'torn-paper'); Object.assign(cut, { hits: [[0.02, 14]], dropHits: [[1, 18]], glitch: true, grade: true }); cut.segs[i].transition = 'whip'; cut.segs[0].fadeIn = 0.25; put(cutF, cut); setCaps(b, { ...caps, glitchAt: [0.02], titleEntrance: 'slam', fonts: 'playfair', lockup: {} });
-    const said = RL.seal(b); assert.ok(said.length >= 9 && said.every(l => /^WARNING: the reference sets the look/.test(l)), said.join('\n'));
+    const said = LK.seal(b); assert.ok(said.length >= 9 && said.every(l => /^WARNING: the reference sets the look/.test(l)), said.join('\n'));
     const now = json(cutF), c2 = capsOf(b); assert.deepStrictEqual([now.hits, now.dropHits, now.glitch, now.grade, now.segs[i].transition, now.segs[0].fadeIn, c2.glitchAt, c2.titleEntrance, c2.fonts, c2.lockup.heroColor], [[], undefined, false, false, 'torn-paper', 0, [], 'none', caps.fonts, '#ffcc00']);
     // by hand, before a render: part of the look from then on
-    setCaps(b, { ...c2, titleEntrance: 'slam' }); now.segs[i].transition = 'iris'; put(cutF, now); RL.adopt(b); assert.deepStrictEqual(RL.seal(b), []); assert.deepStrictEqual([capsOf(b).titleEntrance, json(cutF).segs[i].transition], ['slam', 'iris']);
+    setCaps(b, { ...c2, titleEntrance: 'slam' }); now.segs[i].transition = 'iris'; put(cutF, now); LK.adopt(b); assert.deepStrictEqual(LK.seal(b), []); assert.deepStrictEqual([capsOf(b).titleEntrance, json(cutF).segs[i].transition], ['slam', 'iris']);
+    // the theme file too: your edit stays, a step of ours is taken back, and one that is gone comes back in the reference's colors
+    const th = join(b, 'theme.js'), mine = readFileSync(th, 'utf8') + "window.THEME.colors.plate = '#123456';\n"; put(th, mine); LK.adopt(b); assert.deepStrictEqual(LK.seal(b), []); assert.strictEqual(readFileSync(th, 'utf8'), mine);
+    cpSync(join(KIT, 'themes', 'aigent.js'), th); assert.match(LK.seal(b).join(), /theme\.js/); assert.strictEqual(readFileSync(th, 'utf8'), mine); rmSync(th); LK.adopt(b); assert.match(readFileSync(th, 'utf8'), /accent: '#ffcc00'/);
     // and what they said yes to is kept with it
-    put(join(dirname(b), 'look-choices.json'), { colors: { key: '#ffcc00', small: '#ffffff', message: 24 } }); RL.adopt(b); assert.strictEqual(json(join(b, 'look.json')).signedOff.colors.message, 24);
+    put(join(dirname(b), 'look-choices.json'), { colors: { key: '#ffcc00', small: '#ffffff', message: 24 } }); LK.adopt(b); assert.strictEqual(json(join(b, 'look.json')).signedOff.colors.message, 24);
   });
   console.log(`\n${n} reference only tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

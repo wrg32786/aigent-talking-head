@@ -9,6 +9,7 @@
 'use strict';
 const { spawnSync } = require('child_process');
 const R = require('./rules.cjs');
+const LK = require('./look.cjs');
 
 // clipping is read from YLOW and YHIGH (the 10th and 90th percentile), not YMIN and YMAX as the pack does: our captions
 // are white with a black outline, so every frame has a pure black and a pure white pixel
@@ -151,13 +152,13 @@ function measure(file, dur) {
 function exempt(C, CAP) {
   const TL = R.timeline(C || {}), still = [], dark = [[0, 0.3]], noisy = [], flips = (CAP && CAP.flips) || [];
   const tail = (C && C.tail) ?? 0.3; still.push([TL.total - tail - 0.1, Infinity]);
-  const exits = CAP ? R.titleExitSeams(CAP, C) : {};
+  const cuts = LK.cutsOf(C || {}, CAP);
   for (const g of TL.segs) {
     if (g.s.pad) still.push([g.start - 0.05, g.end + 0.05]);
     if (g.s.fadeIn) dark.push([g.start, g.start + g.s.fadeIn + 0.1]);
     if (!g.i) continue;
     noisy.push([g.start - 0.25, g.start + 0.25]);
-    const m = exits[g.i] ? exits[g.i].m : g.s.transition ? R.xfadeMode(g.s.transition) : null, d = exits[g.i] ? exits[g.i].d : +(g.s.transitionDur || 0.3);
+    const { m, d } = cuts[g.i] || {};
     if (m) { noisy.push([g.start - d - 0.25, g.start + d + 0.25]); still.push([g.start - d - 0.1, g.start + d + 0.1]); } // a blend holds one side's last frame
     if (typeof m === 'string' && /^fade(black|white|grays)$/.test(m)) dark.push([g.start - d - 0.1, g.start + d + 0.1]);
   }

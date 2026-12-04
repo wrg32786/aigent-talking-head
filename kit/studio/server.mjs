@@ -386,7 +386,7 @@ async function txView(s, path) {
 function writeLookChoices(s) {
   const f = join(ROOT, 'jobs', s.job, 'look-choices.json'); if (!C.copiesStyle(s.reference)) { rmSync(f, { force: true }); return; }
   const c = C.confirmedColors(s.reference), e = RFX.chosen(s), b = sbSummary(s); mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true });
-  writeFileSync(f, JSON.stringify({ colors: c ? { key: c.key, small: c.small, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
+  writeFileSync(f, JSON.stringify({ reference: s.reference.out || null, colors: c ? { key: c.key, small: c.small, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
 }
 function draftSteps0(s) {
   if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
