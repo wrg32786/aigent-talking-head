@@ -1,18 +1,21 @@
 # Draws effects on a plain dark frame, with no video and nobody in it:
 #   python fx-colors.py <effects folder> <plan.json> ...
-# Prints for each plan what each of its effects has on screen: the hues (0 to 348), and how well every word of it reads on what is round it (WCAG, 1 to 21).
-import json, random, sys
+# Prints for each plan what each of its effects has on screen: the hues (0 to 348), how well every word of it reads on what is round it (WCAG, 1 to 21),
+# and the font file of its biggest word.
+import json, os, random, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 import fx_runner
-W, H, AT, text, marked = 540, 960, (0.7, 2), ImageDraw.ImageDraw.text, False
+W, H, AT, text, marked, big = 540, 960, (0.4, 2), ImageDraw.ImageDraw.text, False, (0, '')
 
 
-def write(self, xy, s, fill=None, *a, **k):   # to find the letters they are drawn once in magenta. Shadows stay
-    return text(self, xy, s, (255, 0, 255) + fill[3:] if marked and isinstance(fill, tuple) and fill != (0, 0, 0, 160) else fill, *a, **k)
+def write(self, xy, s, fill=None, font=None, *a, **k):   # to find the letters they are drawn once in magenta. Shadows stay
+    global big
+    if any(x.isalnum() for x in s): big = max(big, (font.size, os.path.basename(font.path)))
+    return text(self, xy, s, (255, 0, 255) + fill[3:] if marked and isinstance(fill, tuple) and fill != (0, 0, 0, 160) else fill, font, *a, **k)
 
 
 ImageDraw.ImageDraw.text = write
@@ -34,7 +37,8 @@ def words(letters, img):
         x, y, w, h = box[i][:4]; part = np.s_[max(0, y - 9):y + h + 9, max(0, x - 9):x + w + 9]; ink = letters[part] * (word[part] == i)
         px = img[part]; light = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4) @ np.float32([0.2126, 0.7152, 0.0722])
         on, off = light[ink > 0], light[(grow(ink, 9, 9) > 0) & (grow(letters[part], 3, 3) == 0)]
-        if min(len(on), len(off)) > 25: a, b = sorted((float(np.median(on)), float(np.median(off)))); out.append(round((b + 0.05) / (a + 0.05), 2))
+        # the part of what is round it that it reads worst on: a word can be half off its box
+        if min(len(on), len(off)) > 25: ink = np.median(on) + 0.05; out.append(round(float(np.percentile(np.maximum(ink, off + 0.05) / np.minimum(ink, off + 0.05), 20)), 2))
     return out
 
 
@@ -43,7 +47,7 @@ for n, d in enumerate(plans[0]['effects']):
     for t in AT:
         marked = True; m = frame(fx[0], d, t); marked = False; letters = cv2.inRange((m * 255).astype(np.uint8), (217, 0, 217), (255, 38, 255)) // 255
         for p, g, o in zip(plans, fx, out):
-            img = frame(g, p['effects'][n], t); r = o.setdefault('/'.join(filter(None, (d['fx'], d.get('look')))), {'hues': set(), 'words': []}); r['words'] += words(letters, img)
+            big = (0, ''); img = frame(g, p['effects'][n], t); r = o.setdefault('/'.join(filter(None, (d['fx'], d.get('look')))), {'hues': set(), 'words': [], 'big': (0, '')}); r['words'] += words(letters, img); r['big'] = max(r['big'], big)
             h, sat, v = cv2.split(cv2.cvtColor((img * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)); h = h[sat.astype(int) * v > 110 * 255] // 6
             r['hues'] |= {int(x) * 12 for x in np.unique(h) if (h == x).sum() > 200}
 print(json.dumps(out, default=sorted))

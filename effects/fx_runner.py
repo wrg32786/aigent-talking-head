@@ -162,11 +162,17 @@ def recolour(src, colours):
     return re.sub(r'(?ms)^(?:def (\w+))?.+?(?=^def |\Z)', part, src)
 
 
+# the big words that upstream sets in the interface font, and measures in it. They get a font name of their own, so set_in() can tell them from a button
+HEADS = ("c.W * 0.98, 'uib'", "c.W * 0.8, 'uib'", " W * 0.84, 'uib'", " W * 0.96, 'uib'", " W * 0.13, 'uib'", "ln, size, 'uib'", "ln, S, 'uib'", "f = font('uib', S)",
+         "'mont', 'ui', 'serif'")
+
+
 def set_in(g, faces, text):
     """The faces of the reel for the words an effect sets big. Buttons and messages keep their interface font, and so does everything when a
     letter of the plan is missing in the reel's face."""
     from PIL import ImageFont
-    for role, kinds in (('hero', ('bold', 'anton', 'didone', 'didoneb', 'mont', 'monts', 'montb')), ('accent', ('serif', 'didonei', 'hand'))):
+    for k in (g['FONT'], g['WGHT']): k['head'] = k['uib']
+    for role, kinds in (('hero', ('bold', 'anton', 'didone', 'didoneb', 'mont', 'monts', 'montb', 'head')), ('accent', ('serif', 'didonei', 'hand'))):
         face = faces.get(role) or faces.get('hero')
         if not face: continue
         f = ImageFont.truetype(face['file'], 40); none = bytes(f.getmask('\uffff'))
@@ -188,6 +194,10 @@ def load(plan=None):
             continue
         src = src.replace(old, new)
     if look.get('colors'): src = recolour(src, look['colors'])
+    if look.get('faces'):
+        for x in HEADS: src = src.replace(x, re.sub("'uib?'", "'head'", x))
+        # split-headline: on the line Inter stands on, whatever face it is, so the box is behind the word
+        src = re.sub(r'd\.text\(\(x, y\), (core|tail), ', r"d.text((x, y + S * 0.97), \1, anchor='ls', ", src)
     g = {'__name__': 'fx_vendored', '__file__': VENDOR}
     exec(compile(src, VENDOR, 'exec'), g)
     if look.get('faces'): set_in(g, look['faces'], json.dumps(look['effects'], ensure_ascii=False))

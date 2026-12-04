@@ -280,6 +280,13 @@ try {
     const ref = hue(LK.open(join(work, 'jobs', 'fx', 'build')).look.paint); assert.ok(ref.length && ref.every(h => h < 60), `drawn in yellow and red-orange, and no other color: ${ref}`); assert.ok(hue(LK.paint()).some(h => h > 60), 'theirs are others');
   });
 
+  await t('the big words of its effects are in its face, and buttons, widgets and tags are not', () => {
+    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
+    const face = { file: join(KIT, 'fonts', 'Oswald-VF.ttf'), weight: 700 }, big = Object.entries(inColors([{ colors: ['#ffcc00', '#ed3d0d'], faces: { hero: face, accent: face } }], EVERY)[0]).filter(([, x]) => x.big[0] > 36);
+    assert.deepStrictEqual(big.filter(([, x]) => x.big[1] !== 'Oswald-VF.ttf').map(([fx]) => fx).sort(), ['glass-widgets', 'glass-widgets/simple', 'led-sign', 'liquid-glass-graph', 'liquid-glass-graph/bento', 'over-the-shoulder-zoom', 'profile-wall']);
+    assert.ok(Object.fromEntries(big)['split-headline'].words.every(w => w > 3), 'a word in another face still stands on its box');
+  });
+
   await t('every word of every effect can be read, whatever color the reel has', () => {
     assert.deepStrictEqual(LK.effectsIn({ colors: ['#111111'] }, [{ fx: 'led-sign' }]).effects, [{ fx: 'led-sign', color: '#ffffff' }], 'a lamp is not black');
     if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
