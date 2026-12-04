@@ -238,6 +238,7 @@ if (target) {
     runTest('studio-review.test.mjs', 'Studio review tests (tests/studio-review.test.mjs: what to swap, clean-up pass, edit receipt, preview comments)', { CI: '1' });
     runTest('studio-cut.test.mjs', 'Studio cut tests (tests/studio-cut.test.mjs: output choice, candidates, chunked transcription, cut edits, MCP cut tools, model scoring, pull and adapt a script)', { CI: '1' });
     runTest('studio-highlights.test.mjs', 'Studio highlight tests (tests/studio-highlights.test.mjs: sentence-safe windows, local scores, agent rescores, keep and the agent brief)', { CI: '1' });
+    runTest('moments.test.mjs', 'Moment picking tests (tests/moments.test.mjs: talk-length sizes, whole-thought clips, row picks, windows, duplicate marks, the recommended few, the pick-moments skill wiring)', { CI: '1' });
     runTest('studio-folders.test.mjs', 'Studio folder tests (tests/studio-folders.test.mjs: folder list API, folders only, no secrets or escapes, page header, New folder, Open folder, native dialog hook, the one-line install)', { CI: '1' });
     runTest('studio-broll.test.mjs', 'Studio b-roll tests (tests/studio-broll.test.mjs: API keys never shown, Pexels, Pixabay and Higgsfield against a mock, library, lane and placements, credits, generate approval, MCP b-roll tools)', { CI: '1' });
     runTest('studio-post.test.mjs', 'Studio post tests (tests/studio-post.test.mjs: Buffer, R2 and Cloudinary against a mock, links refused, per-channel limits, drafts by default, post now needs a confirm, H.264, MCP Buffer tools)', { CI: '1' });
