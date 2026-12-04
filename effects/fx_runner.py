@@ -136,8 +136,8 @@ def matte_tracker(g):
     return Tracker
 
 
-# what these draw is on the wall behind you, or on something dark. What the others draw is under white words, or on white
-ON_DARK = ('comment_sheet', 'fx_checklist', 'fx_select_resize', 'fx_wave_trim', 'fx_huge_strike', 'fx_crayon_write')
+# what these draw is on the wall behind you or on something dark, and todo's is on a white card. What the others draw has white words on it, or dark ones
+DARK = ('comment_sheet', 'fx_checklist', 'fx_select_resize', 'fx_wave_trim', 'fx_huge_strike', 'fx_crayon_write')
 
 
 def recolour(src, colours):
@@ -149,15 +149,15 @@ def recolour(src, colours):
     light = lambda c: lum([x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (v / 255 for v in c)])
 
     def part(m):   # one function
-        dark, code = m.group(1) in ON_DARK, m.group(0)
+        fn, code = m.group(1), re.sub(r'\[(\d+, \d+, \d+)\]', r'[*(\1)]', m.group(0))   # some are in square brackets
 
         def own(m):
             c = [int(x) for x in m.groups()]
             # three small numbers in brackets are places or counts, not a colour
             if not 100 <= max(c) <= 255 or max(c) - min(c) < 0.2 * max(c): return m.group(0)
-            fits = (lambda x: light(x) >= 0.12) if dark else (lambda x: (light(x) <= 0.32) == (light(c) <= 0.32))
+            fits = lambda x: light(x) >= 0.12 if fn in DARK else (light(x) <= 0.32) == (fn == 'fx_todo' or light(c) <= 0.32)
             return '(%d, %d, %d' % min(filter(fits, mine), key=lambda x: abs(lum(x) - lum(c)))
-        if dark: code = re.sub(r'\b(?:BLUE|RED|CRAYON)\b', '(238, 34, 34)', code)   # a colour that others use too, so it is written out here
+        if fn in DARK: code = re.sub(r'\b(?:BLUE|RED|CRAYON)\b', '(238, 34, 34)', code)   # a colour that others use too, so it is written out here
         return re.sub(r'\((\d{1,3}), (\d{1,3}), (\d{1,3})(?=[,)])', own, code)
     return re.sub(r'(?ms)^(?:def (\w+))?.+?(?=^def |\Z)', part, src)
 

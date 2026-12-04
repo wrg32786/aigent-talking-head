@@ -274,17 +274,16 @@ try {
     for (const flags of [[], ['--pack', 'hormozi-bold']]) { const p = drawn(draft('fx', 'pair', flags, kit).b);
       assert.deepStrictEqual([p.colors, p.faces, p.effects.map(d => [d.color, d.accent])], [['#ffcc00', '#ed3d0d', '#ffffff'], { hero: 'Oswald-VF.ttf', small: 'InterTight-VF.ttf', accent: 'Damion-Regular.ttf' }, [['#ffcc00', undefined], ['#123456', undefined], ['#ed3d0d', undefined], [undefined, '#ed3d0d']]], 'a color on an effect stays, and white words are not on the yellow'); }
     const own = drawn(join(work, 'jobs', 'own', 'build')); assert.deepStrictEqual([own.colors, own.faces, own.effects.map(d => [d.color, d.accent])], [undefined, undefined, [[undefined, undefined], ['#123456', undefined], [undefined, undefined], [undefined, undefined]]], 'with no reference they are as they were');
-    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
-    const some = [{ fx: 'headline-wall', text: 'Views went up::today|We doubled::last week', total: '672K', handle: '@me' }, { fx: 'scribble', text: 'look' }, { fx: 'tier-list', item: 'You', others: 'A|B', title: 'best?' }, { fx: 'split-headline', text: 'This is|the way', hl: 'way' }, { fx: 'tape-label', text: 'STOP' }, { fx: 'tap' }];
-    const hue = paint => Object.values(inColors([paint], some)[0]).flatMap(x => x.hues);
-    const ref = hue(LK.open(join(work, 'jobs', 'fx', 'build')).look.paint); assert.ok(ref.length && ref.every(h => h < 60), `drawn in yellow and red-orange, and no other color: ${ref}`); assert.ok(hue(LK.paint()).some(h => h > 60), 'theirs are others');
   });
 
-  await t('the big words of its effects are in its face, and buttons, widgets and tags are not', () => {
+  await t('every effect there is has only the colors of the reel on it, and its big words are in the reel\'s face', () => {
     if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
-    const face = { file: join(KIT, 'fonts', 'Oswald-VF.ttf'), weight: 700 }, big = Object.entries(inColors([{ colors: ['#ffcc00', '#ed3d0d'], faces: { hero: face, accent: face } }], EVERY)[0]).filter(([, x]) => x.big[0] > 36);
-    assert.deepStrictEqual(big.filter(([, x]) => x.big[1] !== 'Oswald-VF.ttf').map(([fx]) => fx).sort(), ['glass-widgets', 'glass-widgets/simple', 'led-sign', 'liquid-glass-graph', 'liquid-glass-graph/bento', 'over-the-shoulder-zoom', 'profile-wall']);
-    assert.ok(Object.fromEntries(big)['split-headline'].words.every(w => w > 3), 'a word in another face still stands on its box');
+    // a blue reel, because most of the colors of their own are yellow, red and green
+    const face = { file: join(KIT, 'fonts', 'Oswald-VF.ttf'), weight: 700 }, [fx] = inColors([{ colors: ['#2f62ff', '#ffffff'], faces: { hero: face, accent: face } }], EVERY), which = f => Object.keys(fx).filter(k => f(fx[k])).sort();
+    assert.deepStrictEqual(which(x => x.hues.some(h => Math.abs(h - 222) > 24)), ['messages'], 'messages keeps the icon of its app');
+    assert.ok(fx.todo.hues.length, 'a tick on a white card is not white');
+    assert.deepStrictEqual(which(x => x.big[0] > 36 && x.big[1] !== 'Oswald-VF.ttf'), ['glass-widgets', 'glass-widgets/simple', 'led-sign', 'liquid-glass-graph', 'liquid-glass-graph/bento', 'over-the-shoulder-zoom', 'profile-wall'], 'widgets keep their interface font, and a lamp has none');
+    assert.ok(fx['split-headline'].words.every(w => w > 3), 'a word in another face still stands on its box');
   });
 
   await t('every word of every effect can be read, whatever color the reel has', () => {
