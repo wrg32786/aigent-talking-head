@@ -1,0 +1,56 @@
+// Every letter of a title can be read: a capital I is never drawn as a block ("AIgent" in a brush face on a storyboard, loop 3),
+// and a letter a font does not have comes from another font, which the agent is told in plain words.
+// Run: node tests/title-letters.test.mjs   (the drawn part needs Chrome; it says so and skips without it)
+import assert from 'assert';
+import { execFileSync } from 'child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
+import { tmpdir } from 'os';
+import { dirname, join } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { lacking, oddLetters, oneFace, spareFor } from '../kit/fonts.mjs';
+const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), R = createRequire(import.meta.url)('../kit/rules.cjs'), FACES = R.fontFaces(), IDS = Object.keys(FACES);
+const d = mkdtempSync(join(tmpdir(), 'letters-')); process.env.STUDIO_DIR = join(d, 'studio');
+let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
+try {
+  await t('every font we ship has the letters of an English title', () => {
+    const want = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).join('') + '’‘“”–…';
+    for (const id of IDS) assert.deepStrictEqual(lacking(oneFace(id), want), [], id);
+  });
+  await t('a letter a font lacks comes from the nearest font that has it, and an emoji is no letter', () => {
+    const k = oneFace('knewave'); assert.deepStrictEqual(lacking(k, 'Łódź 🦌'), ['Ł', 'ź']); assert.strictEqual(spareFor(k, 'AIgent Academy'), null);
+    const s = spareFor(k, 'Łódź'); assert.deepStrictEqual([s.name, s.has], ['Caveat Brush', 'Łź'], 'another brush'); assert.strictEqual(spareFor(k, '漢字'), null, 'none of ours has it');
+    const bad = join(d, 'bad.ttf'); writeFileSync(bad, Buffer.from([0, 1, 0, 0, 0, 9, 1])); assert.deepStrictEqual(lacking({ url: pathToFileURL(bad).href }, 'AI'), [], 'a damaged file never stops a render');
+  });
+  await t('the agent is told in plain words', async () => {
+    const face = { ...oneFace('knewave'), text: 'Łódź漢', spare: spareFor(oneFace('knewave'), 'Łódź漢') }, say = oddLetters([{ start: 1, end: 3, text: 'Łódź trip', faces: [face] }]);
+    assert.deepStrictEqual(say.map(x => x.what), ['the title "Łódź trip": the font Knewave has no Ł or ź, so Caveat Brush fills in. Choose another font for those words if it does not fit', 'the title "Łódź trip": no font Studio has can write 漢, so it can show as an empty box. Write it another way']);
+    const { frameFlags } = await import('../kit/studio/render-review.mjs'), f = frameFlags([{ n: 2, t: 1.5, shows: { texts: [], letters: say.map(x => x.what) } }], []);
+    assert.deepStrictEqual(f.map(x => [x.card, x.check]), [[2, 'letters missing from the font'], [2, 'letters missing from the font']], 'on the list of what to fix in a draft');
+  });
+
+  const { findChrome } = await import('../kit/chrome.mjs'); let chrome = null; try { chrome = findChrome(); } catch { /* no Chrome here */ }
+  await t('as drawn: no block over an I, a lone I stays plain on a curve, half a word is never in another font', async () => {
+    if (!chrome) { console.log('skip: no Chrome for the drawn letters'); return 'skip'; }
+    const T = (start, text, key, o) => ({ start, end: start + 2, mode: 7, phrase: true, snap: false, text, key, build: 'word', place: 'above', ...o }), over = { stack: 'italic-over' };
+    writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+    writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'anton', keepCase: ['AIgent'], fontRoles: { hero: 'oswald', accent: 'knewave', small: 'inter-tight' }, flips: [
+      T(0, 'AIgent Academy', 'Academy', over), T(2, 'Łódź trip', 'trip', over), T(4, 'Mike and I go', 'go', { build: 'arc' }), T(6, 'Mike and O go', 'go', { build: 'arc' }), T(8, 'our AI is go', 'go', { build: 'arc' }),
+      T(10, IDS.map(() => 'AIgent').join(' '), 'AIgent', { each: IDS.map((font, i) => ({ i, n: 1, font })) })] }) + ';\n'); // every font, so all of them are loaded
+    const log = execFileSync(process.execPath, [join(KIT, 'render.mjs'), '12', '1,3'], { cwd: d, encoding: 'utf8', env: { ...process.env, THEME: 'neutral', FRAMECHECK: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.ok(log.includes('titles'), log); assert.deepStrictEqual(JSON.parse(readFileSync(join(d, 'framecheck.json'), 'utf8')).map(f => f.letters.length), [0, 1], 'only the title that lacks a letter');
+    const { chromium } = await import('playwright-core'), b = await chromium.launch({ executablePath: chrome });
+    try {
+      const p = await b.newPage(); await p.goto(pathToFileURL(join(d, 'overlay.html')).href); await p.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
+      // the two short serifs go on an I that is a plain bar, and on no other
+      const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka');
+      assert.deepStrictEqual(IDS.filter((_, i) => serifs[i].some(Boolean)), plain); assert.ok(serifs.every(s => s[0] === s[1]), 'drawn whole or letter by letter');
+      const rects = await p.evaluate(ts => ts.map(at => { const P = CanvasRenderingContext2D.prototype, f = P.fillRect; let k = 0; P.fillRect = function (...a) { k++; return f.apply(this, a); }; window.seek(at); P.fillRect = f; return k; }), [5.8, 7.8, 9.8]);
+      assert.strictEqual(rects[0], rects[1], 'the I of "Mike and I" has no serifs'); assert.strictEqual(rects[2], rects[1] + 2, 'the one of "AI" has');
+      const faces = await p.evaluate(() => window.__titleFaces().map(x => x.faces.filter(f => f.family === 'Knewave').map(f => f.text).join(''))); assert.deepStrictEqual(faces.slice(0, 2).map(x => [...new Set(x)].join('')), ['AIgent', 'Łódź']);
+      const font = await p.evaluate(() => { const l = [], P = CanvasRenderingContext2D.prototype, f = P.fillText; P.fillText = function (s, ...a) { if (/Łódź/.test(s)) l.push(this.font); return f.call(this, s, ...a); }; window.seek(3.5); P.fillText = f; return l; });
+      assert.ok(font.length && font.every(x => /px "Knewave Spare Caveat Brush"/.test(x)), font.join());
+    } finally { await b.close(); }
+  });
+  console.log(`\n${n} title letter tests passed`);
+} finally { rmSync(d, { recursive: true, force: true }); }

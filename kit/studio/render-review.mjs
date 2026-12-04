@@ -81,6 +81,7 @@ export function frameFlags(shots, words, { big = null } = {}) {
   for (const p of shots) {
     const x = p.shows || {}, up = (x.texts || []).filter(t => !t.hidden && t.px), ring = up.some(t => t.ring), tall = Math.max(0, ...up.map(t => t.px)) / 1920, talk = words.some(w => w.start < p.t + 0.6 && w.end > p.t - 0.6);
     if (!up.length && talk) add(p, 'no text', 'somebody talks here and no word is on screen');
+    for (const what of x.letters || []) add(p, 'letters missing from the font', what);
     for (const t of x.face || []) add(p, 'text on the face', `"${String(t).replace(/\|/g, ' ')}" is on the face`);
     for (const t of (x.texts || []).filter(t => t.hidden)) add(p, 'title covered', `"${t.text}" should be up, and it is hidden by what is on screen with it`);
     if (x.covered > 0.25 && !ring) add(p, 'title covered', `the person hides ${Math.round(x.covered * 100)}% of the words behind them`);

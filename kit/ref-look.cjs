@@ -7,7 +7,7 @@
 // leaves out: the neutral base below does. The person's own edits (card edits, word edits, pins) are kept.
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), RM = require('./reelmd.cjs');
+const R = require('./rules.cjs'), RM = require('./reelmd.cjs'), SCN = require('./scenes.cjs'), { lum, satOf } = require('./teardown/palette.cjs');
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const HEX = /^#[0-9a-f]{6}$/i, same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), r3 = x => +(+x).toFixed(3);
 
@@ -76,6 +76,15 @@ function fontRoles(dir, recipe) {
   return out;
 }
 
+// ---------- colours ----------
+// x (graphics, a saved look) in the colours the person said yes to, mine: [key, small, accent]. was: the key and the small colour it has now, which
+// become theirs. Any other colour becomes the one of theirs, or black, nearest in brightness, so words stay readable on their box. White, grey and black stay
+const recolor = (x, mine, was = []) => JSON.parse(JSON.stringify(x).replace(/#[0-9a-f]{6}\b/gi, h => (satOf(h) < 0.2 || mine.includes(h.toLowerCase()) ? h : mine[was.indexOf(h.toLowerCase())] || [...mine, '#111111'].reduce((a, b) => (Math.abs(lum(b) - lum(h)) < Math.abs(lum(a) - lum(h)) ? b : a)))));
+// the key and the small colour of a reference, from its recipe's or look's Style lines
+const ownColors = (st = {}) => [st['title-key-color'], st['title-partner-color'] || st['caption-color']].map(x => String(x || '').toLowerCase());
+// the graphics a reference brought, recoloured. What the person or their agent put on a word or made keeps the colours it was given
+const dress = (flips, mine, was) => flips.map(f => (f.mode === 0 || f.mode === R.TITLE_MODE || (f.scene ? (SCN.get(f.scene) || {}).by === 'agent' : f.wordEdit) ? f : recolor(f, mine, was)));
+
 // ---------- the look ----------
 // Does the reference show every word it says? With running captions it does; without, its titles have to carry them. Under 60
 // percent the words with no title are left off here too
@@ -93,9 +102,11 @@ function resolve({ recipe, look = null, recut = false, picks = {} }) {
   preset.punch = !look && big.length > 0 && !(byTeardown(recipe) && same(big, [2, shots.length]));
   const cols = preset.colors || [], hex = (...l) => (l.find(x => HEX.test(x || '')) || '#ffffff').toLowerCase(), pc = picks.colors || {};
   const key = hex(pc.key, st['title-key-color'], require('./recreate.cjs').accentFor({ colors: cols })), small = hex(pc.small, st['title-partner-color'], st['caption-color']);
+  // the reference's third colour is drawn until the person says which colours to use. From then on only one they kept or picked is
+  const accent = pc.key ? pc.accent : cols.find(x => HEX.test(x) && ![key, small].includes(x.toLowerCase())), colors = { key, small, ...(accent ? { accent: accent.toLowerCase() } : {}) };
   return {
-    version: 1, reference: (look && look.from && look.from.reference) || ((recipe.card || {}).source || {}).file || null, mode: look ? 'look' : recut ? 'recreate' : 'recipe', signedOff: picks.signedOff || {}, preset,
-    colors: { key, small, accent: hex(pc.accent, cols.find(x => ![key, small].includes(String(x).toLowerCase())), key) },
+    version: 1, reference: (look && look.from && look.from.reference) || ((recipe.card || {}).source || {}).file || null, mode: look ? 'look' : recut ? 'recreate' : 'recipe', signedOff: picks.signedOff || {},
+    preset: pc.key ? { ...recolor(preset, Object.values(colors), ownColors(st)), colors: Object.values(colors) } : preset, colors,
     fonts: { ...((look && look.fontRoles) || fontRoles(dir, recipe)), ...(picks.fonts || {}) },
     log: (look && (look.transitions || {}).log) || txLog(dir, recipe), everyWord: look ? (look.captions || {}).everyWord !== false : everyWord(dir, recipe),
     refDur: +((look && look.from && look.from.duration) || ((recipe.card || {}).source || {}).duration) || null, shakes: [], absent: Object.keys(SEEN).filter(k => sawNo(dir, k, k === 'glitch' && calm(recipe))),
@@ -134,7 +145,7 @@ function settle(build) {
 // A render starts: what was changed since the draft was changed by hand, so it is part of the look from here on
 function adopt(build) {
   const { look, cut, caps } = open(build); if (!look || !cut || !caps) return;
-  const lk = caps.lockup || {}; look.colors = { key: lk.heroColor || look.colors.key, small: lk.partnerColor || look.colors.small, accent: lk.accentColor || look.colors.accent }; look.fonts = caps.fontRoles || {}; look.signedOff = readJson(path.join(path.dirname(build), 'look-choices.json')) || look.signedOff;
+  const lk = caps.lockup || {}; look.colors = { key: lk.heroColor || look.colors.key, small: lk.partnerColor || look.colors.small, accent: lk.accentColor }; look.fonts = caps.fontRoles || {}; look.signedOff = readJson(path.join(path.dirname(build), 'look-choices.json')) || look.signedOff;
   write(build, note(look, cut, caps));
 }
 // Just before anything is drawn: what a step of ours changed since is taken back. Returns a line for each
@@ -148,4 +159,4 @@ function seal(build) {
   if (said.length) save(build, cut, caps);
   writeTheme(build, look); return said;
 }
-module.exports = { TX_TYPES, NEUTRAL, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, resolve, read, write, drop, settle, adopt, seal };
+module.exports = { TX_TYPES, NEUTRAL, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, recolor, dress, ownColors, resolve, read, write, drop, settle, adopt, seal };

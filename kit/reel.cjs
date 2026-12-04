@@ -71,7 +71,7 @@
 //          --clip <file>  the video to use (same as passing the path; reads well with --recipe)
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
-//          --title-colors #rrggbb,#rrggbb  the key word and the small words of titles and kinetic captions (over a recipe's)
+//          --title-colors #rrggbb,#rrggbb[,#rrggbb]  the key word, the small words and the accent of titles and kinetic captions (over a recipe's)
 //          --font-roles hero=anton,accent=caveat-brush  fonts per title role: hero, small, accent (kit/fonts/faces.json)
 //          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
@@ -199,9 +199,11 @@ function titlesInto(build) {
   const caps = R.readCaptions(capF), cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), moved = R.placeBehind(caps, cut);
   if (moved.length) console.log(`behind the head: ${moved.length} title${moved.length > 1 ? 's' : ''} placed above the head, not across the chest, so the words stay readable`);
   if (TCOL) {
-    caps.lockup = { ...(caps.lockup || {}), heroColor: TCOL[0], ...(TCOL[1] ? { partnerColor: TCOL[1] } : {}) };
+    caps.lockup = { ...(caps.lockup || {}), heroColor: TCOL[0], ...(TCOL[1] ? { partnerColor: TCOL[1] } : {}), accentColor: TCOL[2] };
+    // a colour of the reference you left out, or switched after the draft, is in no graphic either
+    const held = RL.read(build); if (held) caps.flips = RL.dress(caps.flips || [], TCOL, recipe ? RL.ownColors(recipe.style) : Object.values(held.colors));
     if (fs.existsSync(th) && !fs.readFileSync(th, 'utf8').trimEnd().endsWith(`accent = '${TCOL[0]}';`)) RC.writeAccent(build, TCOL[0]);
-    console.log(`title colors: key words ${TCOL[0]}${TCOL[1] ? `, small words ${TCOL[1]}` : ''}`);
+    console.log(`title colors: key words ${TCOL[0]}${TCOL[1] ? `, small words ${TCOL[1]}` : ''}${TCOL[2] ? `, accent ${TCOL[2]}` : ''}`);
   }
   // while B-roll covers you, a title or caption behind your head draws in front (kit/overlay.html coverAt)
   const cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), covered = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
@@ -355,14 +357,15 @@ const name = opt('name') || (src ? path.basename(src).replace(/\.[^.]+$/, '') : 
 const job = path.resolve(opt('jobs', path.join(ROOT, 'jobs')), name), build = path.join(job, 'build');
 fs.mkdirSync(build, { recursive: true });
 console.log('job:', job);
-// --title-colors key[,small]: the colours you confirmed for the key word and the small words
+// --title-colors key[,small[,accent]]: the colours you confirmed for the key word, the small words and the accent word. With no accent, a
+// word laid over the key word has the small words' colour
 const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().split(',').map(x => x.trim()) : null;
-if (TCOL && (TCOL.length > 2 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, then the small word colour, each #rrggbb');
+if (TCOL && (TCOL.length > 3 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, the small word colour, then the accent, each #rrggbb');
 const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
 { const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
 // A draft that copies a reference takes its look from the reference and from what you chose, nowhere else (kit/ref-look.cjs):
 // no pack, preset or theme of ours fills what the reference leaves out
-const REF = !flag('rebuild') && RL.uses({ look: LOOK, recipe, recut: flag('recut') }) ? RL.resolve({ recipe, look: LOOK, recut: flag('recut'), picks: { colors: TCOL ? { key: TCOL[0], ...(TCOL[1] ? { small: TCOL[1] } : {}) } : {}, fonts: ROLES || {}, signedOff: (() => { try { return JSON.parse(fs.readFileSync(path.join(job, 'look-choices.json'), 'utf8')); } catch { return {}; } })() } }) : null;
+const REF = !flag('rebuild') && RL.uses({ look: LOOK, recipe, recut: flag('recut') }) ? RL.resolve({ recipe, look: LOOK, recut: flag('recut'), picks: { colors: TCOL ? { key: TCOL[0], small: TCOL[1], accent: TCOL[2] } : {}, fonts: ROLES || {}, signedOff: (() => { try { return JSON.parse(fs.readFileSync(path.join(job, 'look-choices.json'), 'utf8')); } catch { return {}; } })() } }) : null;
 if (REF) {
   if (packArg || presetArg) console.warn(`WARNING: the reference sets the look, so ${packArg ? `the pack ${packArg}` : `the preset ${presetArg}`} is not used`);
   if (pack) { pack = null; LOCKS = L.merge(...lockArgs.map(L.parse)); } // your own locks stay, the pack's go with it

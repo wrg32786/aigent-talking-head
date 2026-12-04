@@ -67,7 +67,7 @@ try {
     assert.deepStrictEqual(pick([{ ref: T1.key, id: 'italic-over-bold' }, { ref: 1, id: 'sketch' }, { ref: 2, id: 'word-build' }, { ref: T2.key, id: 'whip' }], { message: 3 }).errs, []);
     assert.strictEqual(FX.waiting(s), null);
     const c = C.compose(s), arg = c.args[c.args.indexOf('--title-mix') + 1];
-    assert.strictEqual(arg, 'italic-over=#ed3d0d,cluster'); assert.deepStrictEqual(s.picks.transition.allow, ['whip']);
+    assert.strictEqual(arg, 'italic-over,cluster', 'no color of the reference: the look says which ones the person uses'); assert.deepStrictEqual(s.picks.transition.allow, ['whip']);
     assert.ok(c.notes.some(x => /^Not in this draft: the person as a pencil sketch/.test(x)), c.notes.join());
     assert.deepStrictEqual(pick([], { message: 3 }).errs, []); assert.strictEqual(FX.waiting(s), null, 'none is an answer');
     assert.ok(!s.picks.transition || !s.picks.transition.allow.length, 'what is no longer chosen goes off');

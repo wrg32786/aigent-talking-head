@@ -119,6 +119,27 @@ try {
     assert.ok(ink('t3.00.png', '#ed3d0d') > 1500 && ink('t7.00.png', '#ed3d0d') === 0 && ink('t7.00.png', '#ffcc00') > 1500, 'the accent word in its own face and color, the next one in the bold');
   });
 
+  await t('a color of the reference the person left out is nowhere, and the brush word over the bold one has the small words\' color', () => {
+    const mine = ['#ffcc00', '#ffffff'], RED = /#ed3d0d|#ff4b1f/i, hand = { mode: 9, color: '#ed3d0d', wordEdit: true };
+    assert.deepStrictEqual(RL.dress([{ mode: 9, color: '#ed3d0d', ink: '#ffffff' }, { mode: 39, scene: 'ref-x', css: 'i{color:#ED3D0D;background:#ffcc00}' }, hand], mine), [{ mode: 9, color: '#111111', ink: '#ffffff' }, { mode: 39, scene: 'ref-x', css: 'i{color:#111111;background:#ffcc00}' }, hand], 'its graphics too, still readable. What was put on a word by hand stays');
+    assert.deepStrictEqual(RL.recolor({ key: '#f3c45d', caption: '#e8be5a', ink: '#ffffff' }, ['#d1fc00', '#f0f0f0'], ['#f3c45d', '#e8be5a']), { key: '#d1fc00', caption: '#f0f0f0', ink: '#ffffff' }, 'a switched color keeps its job');
+    if (!FF) return skip('no ffmpeg for the draft with a color left out');
+    // a Recreate, whose own graphics come with it, and a look that was saved
+    const dir = makeRef('left', { titles: '#01 0-1.9 | layer front | role hook | lines 2 | key CREATION | build word | band top | font script | over on | text CONTENT / CREATION' }), file = join(dir, 'Reel.md');
+    put(file, readFileSync(file, 'utf8') + '\n## Graphics\n\n```reel-graphics\n#01 2-4 | type scene | scene ref-tag\n```\n'); put(join(dir, 'scenes.json'), { scenes: [{ id: 'ref-tag', name: 'Tag', kind: 'graphic', html: '<b>{{text}}</b>', css: 'b{color:#ed3d0d}', seconds: 1, box: { x: 0.1, y: 0.7, w: 0.8, h: 0.1 } }] });
+    const made = (name, ...a) => { const r = spawnSync(process.execPath, [join(KIT, 'reel.cjs'), '--clips', join(work, 'take'), '--jobs', join(work, 'jobs'), '--name', name, '--draft', '--force', '--no-reframe', '--no-grade-match', ...a], { encoding: 'utf8', env: { ...process.env, PYTHON: PY }, maxBuffer: 1 << 26 }); assert.strictEqual(r.status, 0, (r.stdout + r.stderr).slice(-1500)); return join(work, 'jobs', name, 'build'); };
+    const all = made('asked', '--recipe', file, '--recut'), b = made('left', '--recipe', file, '--recut', '--title-colors', mine.join()), files = ['look.json', 'captions.js', 'cut.json', 'theme.js', 'plan.json'];
+    assert.ok(RED.test(readFileSync(join(all, 'captions.js'), 'utf8')) && capsOf(all).lockup.accentColor === '#ed3d0d', 'nobody was asked yet: the reference as it is');
+    const caps = capsOf(b), over = caps.flips.find(f => f.stack === 'italic-over'); assert.ok(over && caps.flips.some(f => f.scene === 'ref-tag'), 'the title and the graphic are there');
+    for (const f of files) assert.ok(!RED.test(readFileSync(join(b, f), 'utf8')), `${f} has the color that was left out`);
+    SL.save(SL.fromTeardown(dir), 'left'); const look = draft('left-look', 'left', ['--title-colors', mine.join()]); for (const f of files) assert.ok(!RED.test(readFileSync(join(look.b, f), 'utf8')), `Copy the look: ${f}`);
+    // kept in the draft, left out before the render
+    const kept = made('kept', '--recipe', file, '--recut', '--title-colors', mine.join() + ',#ed3d0d'), k = capsOf(kept); assert.strictEqual(k.lockup.accentColor, '#ed3d0d'); delete k.lockup.accentColor; setCaps(kept, k); RL.adopt(kept); assert.deepStrictEqual(json(join(kept, 'look.json')).colors, { key: '#ffcc00', small: '#ffffff' });
+    if (!CHROME || !CV) return skip('no Chrome or Python with OpenCV for the brush word');
+    const o = stills('brush', { ...caps, layout: false, flips: [{ ...over, start: 0, end: 4, words: undefined }] }, '3'), ink = hex => +execFileSync(PY, ['-c', 'import sys,cv2,numpy as np\nim=cv2.imread(sys.argv[1],-1);c=[int(sys.argv[2][i:i+2],16) for i in (5,3,1)];print(int(((abs(im[:,:,:3].astype(int)-c).max(axis=2)<12)&(im[:,:,3]>250)).sum()))', join(o, 'stills', 't3.00.png'), hex], { encoding: 'utf8' });
+    assert.ok(ink('#ffffff') > 1500 && ink('#ffcc00') > 1500 && !ink('#ed3d0d') && !ink('#ff4b1f'), `white over yellow: ${['#ffffff', '#ffcc00', '#ed3d0d', '#ff4b1f'].map(ink)}`);
+  });
+
   // ---------- 4. every frame ----------
   await t('every frame of a reference is read: words, cuts and a two frame flash, each at its frame', async () => {
     if (!FF || !CV) return skip('no ffmpeg or no Python with OpenCV for the frame log');

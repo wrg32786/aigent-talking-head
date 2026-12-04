@@ -38,6 +38,7 @@ export function close(job, ids) { const n = read(job), hit = n.notes.filter(x =>
 export const setPlan = (job, plan) => write(job, { ...read(job), plan }).plan;
 export const setStyle = (job, style) => write(job, { ...read(job), style }).style; // the style summary the person was shown last (style-memory.mjs)
 
+export const colorWords = c => `key words ${c.key}, small words ${c.small}, ${c.accent ? `accent ${c.accent}` : 'no third color'}`;
 // what the person settled in the session (colors, effects, the lead reference), noted the first time it is saved
 // (core.mjs save), whoever changed it: the page, the chat agent or a button
 export function track(s) {
@@ -45,7 +46,7 @@ export function track(s) {
   const r = s.reference || {}, on = r.mode && r.mode !== 'off', it = on && (r.queue || []).find(q => q.id === r.active), was = s.noted || {}, now = {}, out = [];
   const see = (k, sig, note) => { now[k] = sig; if (sig && sig !== was[k]) out.push(note()); };
   see('lead', it && it.status === 'ready' && (r.queue || []).filter(q => q.status === 'ready').length > 1 ? String(it.id) : null, () => ({ kind: 'decision', text: `Lead reference: ${it.title || it.url || it.file} (reference ${it.id})` })); // one reference leads anyway
-  see('colors', on && r.colors ? `${r.colors.key} ${r.colors.small}` : null, () => ({ kind: 'signoff', text: `Title colors: key words ${r.colors.key}, small words ${r.colors.small}`, message: r.colors.message }));
+  see('colors', on && r.colors ? [r.colors.key, r.colors.small, r.colors.accent].filter(Boolean).join(' ') : null, () => ({ kind: 'signoff', text: `Title colors: ${colorWords(r.colors)}`, message: r.colors.message }));
   see('effects', on && r.effects ? `${r.effects.at}` : null, () => ({ kind: 'effects', text: `Effects to use: ${(r.effects.use || []).map(e => `${e.description} (from ${e.ref})`).join('; ') || 'none'}`, message: r.effects.message }));
   if (!out.length) return;
   s.noted = { ...was, ...now }; add(s.job, out, { chat: s.chat });
