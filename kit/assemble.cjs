@@ -396,7 +396,7 @@ if (!process.env.NOSFX) {
     R.sfxHits(C.sfx[k]).forEach(h => ev.push({ t: h.t, kind: SFXMAP.kindOf(k), manual: true, k, h }));
   }
   packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, p: h }); });
-  const capped = SFXMAP.capHits(ev, C.sfxCap), dropped = capped.filter(e => !e.keep);
+  const capped = SFXMAP.capHits(SFXMAP.noClicks(ev, C), C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${ev.length} sounds left out (too close together or too many in 10 s): ${dropped.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}`);
   const keptEv = capped.filter(e => e.keep);
   for (const k of Object.keys(C.sfx || {})) {

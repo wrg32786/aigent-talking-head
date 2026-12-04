@@ -37,7 +37,7 @@ const VALUED = new Set(['out', 'engine', 'name', 'model', 'url', 'max-vlm-shots'
 const pos = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
 // the kit's Python: PYTHON, else the kit's .venv, else the system one
-const PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
+let PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
 const REA_PKG = 'rea-video[ocr] @ git+https://github.com/JuneYaooo/rea-video';
 
 const pyHas = mod => spawnSync(PY, ['-c', `import ${mod}`], { stdio: 'ignore' }).status === 0;
@@ -110,8 +110,16 @@ function installRea() {
 }
 
 let engine = opt('engine', 'rea');
+// --install also sets up the kit's Python tools when they are missing (kit/setup.mjs, what the Setup check installs).
+// An install that fails never stops the breakdown: what could not be read is said at the end.
+if (flag('install') && !pyHas('cv2')) {
+  console.log('installing the Python tools this breakdown needs (the first time only)');
+  spawnSync(process.execPath, [join(KIT, 'setup.mjs'), '--only', 'python'], { stdio: 'inherit' });
+  const venv = [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f));
+  if (venv) PY = venv;
+}
 let rea = engine === 'rea' ? findRea() : null;
-if (engine === 'rea' && !rea && flag('install')) { installRea(); rea = findRea(); }
+if (engine === 'rea' && !rea && flag('install')) { try { installRea(); } catch (e) { console.warn('note: rea-video could not be installed (' + String(e.message).split('\n')[0] + ')'); } rea = findRea(); }
 if (engine === 'rea' && !rea) {
   console.warn(`note: rea-video not found. For the full breakdown: npm run teardown -- ${input} --install\n      (or pip install "${REA_PKG}"). Using the built-in fallback for now.`);
   engine = 'lite';
@@ -199,7 +207,20 @@ else console.warn('note: extras failed (no layer hints, vignette or contact shee
 stage('recipe');
 // titles your agent read off the sheets (titles.agent.json, kept across re-runs) win over the OCR read
 const agentTitles = require('./teardown/phrases.cjs').readAgentTitles(out);
-const res = V.convert(b, extras, { name, bpms, recipePath: relative(ROOT, join(out, 'Reel.md')), ...(agentTitles ? { agentTitles: agentTitles.titles, agentUnread: agentTitles.unread } : {}) });
+const convert = () => V.convert(b, extras, { name, bpms, recipePath: relative(ROOT, join(out, 'Reel.md')), ...(agentTitles ? { agentTitles: agentTitles.titles, agentUnread: agentTitles.unread } : {}) });
+// the colours of the titles and whether they go behind the person, from the frames while each title is up (kit/title_roles.py).
+// Needs the titles first (OCR's, or the ones your agent read), so the recipe is made, measured and made again.
+let res = convert();
+{ const inF = join(out, '.titles-in.json'), rf = join(out, 'title-roles.json');
+  rmSync(rf, { force: true });
+  if (res.titles.length) {
+    writeFileSync(inF, JSON.stringify(res.titles));
+    const r = spawnSync(exPy, [join(KIT, 'title_roles.py'), video, '--breakdown', bf, '--titles', inF, '--out', rf], { stdio: 'inherit' });
+    rmSync(inF, { force: true });
+    extras.title_roles = !r.status ? loadExtras(rf) : null;
+    if (extras.title_roles) res = convert();
+    else console.warn('WARNING: the title colours and whether titles go behind the person were not read from this video (the Python tools for it did not run). The Setup check can install them.');
+  } }
 writeFileSync(join(out, 'Reel.md'), res.md);
 writeFileSync(join(out, 'teardown.md'), res.report);
 // B-roll: where the reference shows it (screen panels, split screens, shots with no speaker), what it showed and how

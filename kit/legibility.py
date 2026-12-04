@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 1080, 1920
+PATCH = 2.0
 
 
 def lum(rgb):
@@ -41,13 +42,24 @@ def check(alpha, frame):
     """alpha: HxW caption layer alpha (0..1), frame: HxWx3 finished frame. Contrast of the letters against the ring
     around them, or None when there's no text or the layer is a full-frame card. Measured at quarter size."""
     a = alpha[::4, ::4]; f = frame[::4, ::4]
-    if a.mean() > 0.15: return None  # a type card (or a glitch frame's bars): not text on the picture
+    if (a > 0.9).mean() > 0.15: return None  # a type card (or a glitch frame's bars): not text on the picture
     core = a > 0.9
     if core.sum() < 30: return None
     ring = dilate(core, 4) & ~dilate(core, 1)
     if ring.sum() < 30: return None
     L = lum(f)
-    return ratio(float(np.median(L[core])), float(np.median(L[ring])))
+    whole = ratio(float(np.median(L[core])), float(np.median(L[ring])))
+    # a bright patch under part of the words (a campfire in a cutaway): read the letters in small squares. When three or
+    # more are under PATCH the moment is as bad as the third worst, however dark the picture is under the rest.
+    S, rs = 24, []
+    for y in range(0, a.shape[0], S):
+        for x in range(0, a.shape[1], S):
+            c, r = core[y:y + S, x:x + S], ring[y:y + S, x:x + S]
+            if c.sum() >= 15 and r.sum() >= 15:
+                p = L[y:y + S, x:x + S]
+                rs.append(ratio(float(np.median(p[c])), float(np.median(p[r]))))
+    rs.sort()
+    return min(whole, rs[2]) if len(rs) > 2 and rs[2] < PATCH else whole
 
 
 def selftest():
@@ -56,6 +68,9 @@ def selftest():
     r = check(a, f); assert r is not None and r < 1.5, r
     f[880:1020, 380:720] = 20; f[900:1000, 400:700] = 255  # the same text with a dark glow round it: readable
     r = check(a, f); assert r > 7, r
+    a[:] = 0; f[:] = 10; f[700:1200, :450] = 250  # white letters on a dark picture, a fire under a part of them
+    for x in range(100, 1000, 60): a[900:1000, x:x + 30] = 1; f[900:1000, x:x + 30] = 255
+    r = check(a, f); assert r < PATCH, r
     assert check(np.ones((H, W), np.float32), f) is None  # a card
 
 

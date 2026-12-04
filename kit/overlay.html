@@ -418,7 +418,12 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN;if((c.PL=c.PL||{})[ck])retu
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.key&&r[j+1].key?s*.24:gap):0)});
    wmax=Math.max(wmax,x);return{w:x,asc,desc}});return{ls,wmax,pz}};
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
- const g=B.pz*.4,Ht=B.ls.reduce((a,l)=>a+l.asc+l.desc,0)+g*(B.ls.length-1);let y=Math.max(70,(o.y||(sp&&sp.y)||TY)-Ht/2),x0=1e9,x1=-1e9;const top=y;
+ // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
+ // make the phrase smaller rather than push the key word down where the head hides it
+ let tuck=null;if(c.layer==='behind'&&pl==='above'&&!o.y){const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
+  if(crown){const s0=((CAP.exportFrame||{}).safe||{}).top||70,kl0=toks.find(k=>k.key).li,foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+B.pz*.4:0),0),to=()=>crown-B.ls[kl0].asc*.12;
+   for(let i=0;i<4&&foot()>to()-s0&&f>.5;i++){f=Math.max(.5,f*Math.max(.6,(to()-s0)/foot()));B=build(f)}tuck=Math.max(s0,to()-foot())}}
+ const g=B.pz*.4,Ht=B.ls.reduce((a,l)=>a+l.asc+l.desc,0)+g*(B.ls.length-1);let y=tuck??Math.max(70,(o.y||(sp&&sp.y)||TY)-Ht/2),x0=1e9,x1=-1e9;const top=y;
  B.ls.forEach((l,li)=>{l.x=540-l.w/2;l.top=y;l.y=y+l.asc;LT[li].forEach(k=>{k.x=l.x+k.dx;k.y=l.y;k.al=LT[li].length===1});x0=Math.min(x0,l.x);x1=Math.max(x1,l.x+l.w);y+=l.asc+l.desc+g});
  // times: the words' own, else spread over the first half of the title (a line at a time for the line effects)
  const byLine=fx==='stack-fade'||fx==='split-flap'||o.build==='line';
@@ -479,6 +484,8 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:placeOf(o),R=phLa
    ctx.restore()}
   if(caret&&tt<R.tend+TYPE.hold&&(tt<R.tend||Math.floor((tt-R.tend)/.18)%2===0)){const [k,nv,col]=caret,h=k.size*.78;ctx.save();ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.fillStyle=col;ctx.globalAlpha*=.9;ctx.fillRect(k.x+ctx.measureText(k.txt.slice(0,nv)).width+k.size*.05,k.y-h,Math.max(4,k.size*.07),h);ctx.restore()}};
  ctx.save();if(pl)placeXf(pl,R.box);FLAT=!!cd;
+ // a moment that read under 3:1 (a bright cutaway): a soft dark patch behind the whole phrase, under its halo
+ if(BOOST&&!meas&&!set&&!cd&&part!=='partner'){const [x0,y0,x1,y1]=R.box;ctx.save();ctx.globalAlpha*=.6*cl((t-c[0])/.2)*cl((end-t)/.15);ctx.filter='blur(36px)';ctx.fillStyle='#000';ctx.fillRect(x0-30,y0-30,x1-x0+60,y1-y0+60);ctx.restore()}
  if(xe>0&&c.exit==='glitch-slice'){const keep=ctx,X=PHX||(PHX=mk().getContext('2d'));X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,1080,1920);X.setTransform(ctx.getTransform());X.globalAlpha=1;X.save();ctx=X;try{body()}finally{ctx=keep;X.restore()}
   ctx.setTransform(1,0,0,1,0,0);for(let b=0;b<14;b++){const y=Math.round(b*1920/14),h=Math.round((b+1)*1920/14)-y;ctx.drawImage(X.canvas,0,y,1080,h,sliceAt(b,xe)*1080,y,1080,h)}}
  else{if(xe>0&&c.exit==='dip-black')ctx.globalAlpha*=1-xe;

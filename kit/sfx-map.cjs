@@ -49,6 +49,10 @@ function autoHits(cut, flips = [], caps = null) {
   return out.sort((a, b) => a.t - b.t);
 }
 
+// sounds that mark a phrase, a title or a sticker, not a cut. cut.json "sfxClicks": false leaves them out and keeps the whooshes
+const CLICKS = new Set(['click', 'pop', 'typing']);
+const noClicks = (events, cut) => (cut && cut.sfxClicks === false ? events.filter(e => !CLICKS.has(e.kind)) : events);
+
 // events: [{ t, kind, manual }] -> the same list with keep: true|false. Bigger moves first, then yours, then earlier.
 function capHits(events, cap) {
   if (cap === false) return events.map(e => ({ ...e, keep: true }));
@@ -66,4 +70,4 @@ function capHits(events, cap) {
   return events.map((e, i) => ({ ...e, keep: keep.has(i) }));
 }
 
-module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits };
+module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits, noClicks };

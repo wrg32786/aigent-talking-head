@@ -143,6 +143,18 @@ function resolveTitles(CAP, cut) {
   return out.map((t, i) => ({ ...t, layer: behind.has(i) ? 'behind' : 'front' }));
 }
 
+// A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
+// it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.
+function placeBehind(CAP, cut) {
+  const out = [];
+  for (const t of resolveTitles(CAP, cut)) {
+    if (t.layer !== 'behind' || t.place !== 'chest') continue;
+    const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
+    if (f) { f.place = 'above'; out.push(f); }
+  }
+  return out;
+}
+
 // A title's exit is the transition at the cut it ends on. For each seam (the index of the segment that starts there) with
 // a title whose exit ends within 0.2 s of it: the picture's move. m is the xfade mode (a drawn one from kit/xfx.cjs, a
 // stock one, or null for a hard cut under the blow-up flash), d its length and lead how much of it plays before the
@@ -271,4 +283,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

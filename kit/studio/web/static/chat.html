@@ -76,9 +76,10 @@ function onState(v){V=v;const s=v.state||{},a=(v.env||{}).agent||{};
 const CB_LABEL={script:['Script to film','only the words you say, in order'],cues:['Delivery cues','optional: how to match the reference']};
 function cbHtml(kind,body){const k=(kind||'').toLowerCase(),L=CB_LABEL[k]||[k?k[0].toUpperCase()+k.slice(1):'Text',''];
  return `<div class="cb ${esc(k)}"><div class="cbh"><b>${esc(L[0])}</b><span>${esc(L[1])}</span><span class="sp"></span>${k==='script'?'<button class="prompt" data-prompt>Read it in the teleprompter</button>':''}<button class="copy" data-copy>Copy</button></div><pre>${esc(body.replace(/\n+$/,''))}</pre></div>`}
-function richText(t){t=String(t==null?'':t);const re=/```([A-Za-z]*)[^\n]*\n([\s\S]*?)```/g;let out='',i=0,m;
- while((m=re.exec(t))){out+=esc(t.slice(i,m.index).replace(/\n+$/,'\n'));out+=cbHtml(m[1],m[2]);i=re.lastIndex;if(t[i]==='\n')i++}
- return out+esc(t.slice(i))}
+// a hex code in the chat shows its colour
+function richText(t){const swatch=h=>h.replace(/(^|[^&\w])(#[0-9a-f]{6})\b/gi,(m,a,c)=>`${a}<span style="display:inline-block;width:1em;height:1em;border-radius:3px;border:1px solid #8888;vertical-align:-.15em;background:${c}"></span> ${c}`);t=String(t==null?'':t);const re=/```([A-Za-z]*)[^\n]*\n([\s\S]*?)```/g;let out='',i=0,m;
+ while((m=re.exec(t))){out+=swatch(esc(t.slice(i,m.index).replace(/\n+$/,'\n')));out+=cbHtml(m[1],m[2]);i=re.lastIndex;if(t[i]==='\n')i++}
+ return out+swatch(esc(t.slice(i)))}
 async function copyText(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const pre=b.closest('.cb').querySelector('pre');const ok=await copyText(pre.textContent);b.textContent=ok?'Copied':'Select and copy';setTimeout(()=>{b.textContent='Copy'},2200)});
 let drawnChat='';
@@ -140,6 +141,9 @@ function ask(prefix){const t=$('#say');t.value=prefix+(t.value?' '+t.value:'');t
 let txT=0;async function loadTx(){clearTimeout(txT);txT=setTimeout(async()=>{try{tx=await api('/api/transcript')}catch(e){tx={status:'error',why:e.message}}
  if(tx&&tx.status==='transcribing')setTimeout(loadTx,4000);if(tab==='tx'||tab==='board')draw()},500)}
 function txBanner(){if(!tx||!tx.gate||!tx.words||tx.status==='approved')return'';return`<div class="card" style="grid-template-columns:1fr;border-color:var(--warn)"><div><b>Transcript waiting for your sign-off.</b> <span class="dim">Nothing is drafted, captioned or given effects until you approve the words.</span> <button data-tab="tx">Open the transcript</button></div></div>`}
+// the colors of a copied reference, with a Keep button (the same rule as kit/studio/reference.mjs needsColorOk)
+function colBanner(){const r=((V||{}).state||{}).reference||{},cs=(r.extracted||{}).colors||[];if(!['recreate','look'].includes(r.mode)||!cs.length||(r.colors&&r.colors.for===(r.out||null)))return'';
+ return`<div class="card" style="grid-template-columns:1fr;border-color:var(--warn)"><div><b>Keep the reference's colors?</b> ${cs.map(c=>richText(c.hex)+' '+esc(c.role)).join(', ')} <button class="acc" id="colok">Keep these</button> <button data-ask="Switch the colors to">Switch</button></div></div>`}
 function drawTx(){const t=tx;if(!t)return'<p class="dim">Loading…</p>';
  if(t.status==='error')return'<p class="dim">'+esc(t.why)+'</p>';
  if(!t.words)return`<p class="dim">${t.status==='transcribing'?'Transcribing your take…':'No transcript yet: add your take.'}</p>`;
@@ -155,6 +159,7 @@ function drawTx(){const t=tx;if(!t)return'<p class="dim">Loading…</p>';
 document.addEventListener('keydown',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const b=document.querySelector(`button[data-sendnote="${n}"]`);if(b)b.click()}});
 document.addEventListener('change',async e=>{const r=e.target.dataset&&e.target.dataset.ready;if(!r)return;e.target.disabled=true;try{await post('/api/storyboard/ready',{n:+r,ready:e.target.checked})}catch(x){note(x.message);e.target.checked=!e.target.checked}e.target.disabled=false;loadBoard()});
 document.addEventListener('click',async e=>{const sn=e.target.dataset&&e.target.dataset.sendnote;if(sn){const i=document.querySelector(`input[data-note="${sn}"]`),t=(i.value||'').trim();if(!t)return;e.target.disabled=true;try{const pa=playAt[sn],r=await post('/api/storyboard/note',{n:+sn,text:t,...(pa&&Date.now()-pa.ts<120000?{at:pa.t}:{})});delete playAt[sn];i.value='';onState&&r&&r.state&&onState(r)}catch(x){note(x.message)}e.target.disabled=false;loadBoard()}});
+document.addEventListener('click',async e=>{if(e.target.id==='colok'){e.target.disabled=true;try{onState(await post('/api/state',{reference:{colors:'keep'}}));draw()}catch(x){note(x.message);e.target.disabled=false}}});
 document.addEventListener('click',async e=>{if(e.target.id==='txok'){e.target.disabled=true;try{tx=await post('/api/transcript/approve',{by:'page'});draw()}catch(x){note(x.message);e.target.disabled=false}}
  const tb=e.target.closest('[data-tab]');if(tb){const b=document.querySelector(`#tabs button[data-t=${tb.dataset.tab}]`);if(b)b.click()}});
 
@@ -241,7 +246,7 @@ let bankAt=0;
 let drawnPane={tab:'',h:''},drawLater=0;
 function paneBusy(p){return [...p.querySelectorAll('input[data-note],textarea')].some(i=>(i.value||'').trim())||[...p.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended)||!!p.querySelector('details.cardedit[open]')}
 async function draw(){const p=$('#pane'),q=$('#q'),had=q&&document.activeElement===q,pos=q&&q.selectionStart,want=tab;let h;
- try{h=tab==='board'?txBanner()+drawBoard():tab==='tx'?drawTx():tab==='lib'?await drawLib():tab==='looks'?await drawLooks():tab==='music'?await drawMusic():tab==='bank'?await drawBank():drawFiles()}catch(e){h='<p class="dim">'+esc(e.message)+'</p>'}
+ try{h=tab==='board'?txBanner()+colBanner()+drawBoard():tab==='tx'?drawTx():tab==='lib'?await drawLib():tab==='looks'?await drawLooks():tab==='music'?await drawMusic():tab==='bank'?await drawBank():drawFiles()}catch(e){h='<p class="dim">'+esc(e.message)+'</p>'}
  if(want!==tab)return;
  // a save that changed nothing on this pane leaves it alone; while a card note has text or a clip plays, wait and look again
  if(h===drawnPane.h&&drawnPane.tab===want)return;

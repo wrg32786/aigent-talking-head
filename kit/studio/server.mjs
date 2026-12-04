@@ -329,6 +329,11 @@ function pinView(job, b) {
   const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
   return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
 }
+// the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
+function colorGateErr(s) {
+  if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
+  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Show the person these colors and ask keep or switch, then save the answer with studio_set_selections reference: { colors: "keep" } or { colors: { key: "#rrggbb", small: "#rrggbb" } }, and draft again.`), { code: 409, colors: s.reference.extracted.colors });
+}
 function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
@@ -373,6 +378,7 @@ function draftSteps0(s) {
   neededErr(s);
   txGateErr(s);
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
+  colorGateErr(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
@@ -432,6 +438,10 @@ function renderSteps(s) {
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
+  { const c = C.confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); } // colours switched after the draft
+  // clicks on phrases turned off, or back on, after the draft
+  { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
+    if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
@@ -1071,7 +1081,7 @@ const TD_HOLD = '_teardowns', tdJob = s => s.job || TD_HOLD;
 function teardownSteps(s) {
   const out = join('teardown', `studio-${tdJob(s)}`);
   if (!s.reference.file) throw Object.assign(new Error('add a reference video or a link first'), { code: 400 });
-  const args = [s.reference.file, '--out', out, '--name', `studio-${tdJob(s)}`];
+  const args = [s.reference.file, '--out', out, '--name', `studio-${tdJob(s)}`, ...tdInstall()];
   if (process.env.STUDIO_TEARDOWN_ARGS) args.push(...process.env.STUDIO_TEARDOWN_ARGS.split(' '));
   const v = vlmOf(); if (v) args.push(...v.args);
   return { steps: [['kit/teardown.mjs', args, v && v.env]], out };
@@ -1083,6 +1093,8 @@ function teardownSteps(s) {
 function vlmOf() { if (/^(0|off|no)$/i.test(process.env.STUDIO_VLM || '')) return null; const env = KEYS.vlmEnv(); return env ? { args: ['--vlm', '--max-vlm-shots', '24'], env } : null; }
 // ---------- reference links: a queue, one download and teardown at a time ----------
 const TEARDOWN = process.env.STUDIO_TEARDOWN || 'kit/teardown.mjs';
+// a breakdown installs the Python tools it misses itself (kit/teardown.mjs --install). Not with a stand-in teardown or set args (tests)
+const tdInstall = () => (process.env.STUDIO_TEARDOWN || process.env.STUDIO_TEARDOWN_ARGS ? [] : ['--install']);
 const relOf = p => (p.startsWith(ROOT + sep) ? p.slice(ROOT.length + 1) : p).split(sep).join('/');
 function refDir(s) { const st = S.load(); return st.downloads ? join(st.downloads, tdJob(s)) : join(ROOT, 'teardown-in', 'studio', tdJob(s)); }
 const setItem = (id, fn) => update(st => { const it = (st.reference.queue || []).find(x => x.id === id); if (it) fn(it, st); });
@@ -1133,7 +1145,7 @@ function pump() {
   setItem(it.id, x => { x.status = it.local ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local ? undefined : 0); });
   try {
     runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
-      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
+      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
       const recipe = join(ROOT, out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
       const ex = C.extract(recipe);
