@@ -46,7 +46,7 @@ t('Studio agent docs and the skill list point at script-craft', () => {
   const m = readme.match(/That installs (\w+) skills:/);
   assert.ok(m, 'README lists how many skills install');
   const words = { one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12 };
-  assert.strictEqual(words[m[1]], names.length, 'README skill count should match the skills/ folders that have SKILL.md');
+  assert.strictEqual(words[m[1]] ?? Number(m[1]), names.length, 'README skill count should match the skills/ folders that have SKILL.md');
 });
 
 t('the short craft rules used by the local model chat are present', () => {
