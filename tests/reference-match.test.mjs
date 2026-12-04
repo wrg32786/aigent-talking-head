@@ -14,6 +14,12 @@ const C = await import('../kit/studio/core.mjs'), SLK = await import('../kit/stu
 const V = require('../kit/videomd2reel.cjs'), RM = require('../kit/reelmd.cjs'), R = require('../kit/rules.cjs'), PT = require('../kit/phrase-titles.cjs'), GL = require('../kit/glossary.cjs'), SM = require('../kit/sfx-map.cjs');
 const PY = [join(ROOT, 'effects/.venv/bin/python'), join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+// the CI check job has no ffmpeg, Chrome or Python packages (only the smoke job installs them): those tests say so and skip
+const { findChrome } = await import('../kit/chrome.mjs');
+const HAS_FF = spawnSync('ffmpeg', ['-version']).status === 0;
+let HAS_CHROME = false; try { HAS_CHROME = !!findChrome(); } catch { /* no Chrome here */ }
+const HAS_PIL = spawnSync(PY, ['-c', 'import PIL'], { encoding: 'utf8' }).status === 0;
+const skip = why => { console.log('skip: ' + why); };
 const KEY = '#cffc00', SMALL = '#ffffff';
 try {
   await t('title pixels: key colour, small colour and layer are read from frames (title_roles.py read_video)', () => {
@@ -102,6 +108,7 @@ try {
   });
 
   await t('reel.cjs: the look, the confirmed colours and the place reach captions.js and theme.js of a real draft', () => {
+    if (!HAS_FF) return skip('no ffmpeg for the draft test');
     const clips = join(work, 'clips'); mkdirSync(clips);
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=270x480:r=24:d=6', '-f', 'lavfi', '-i', 'sine=d=6', '-shortest', '-pix_fmt', 'yuv420p', join(clips, 'clip-001.mp4')]);
     const said = 'I spent two weeks in the woods and the business kept running with the plan'.split(' ').map((x, i) => [+(0.2 + i * 0.36).toFixed(2), +(0.5 + i * 0.36).toFixed(2), x]);
@@ -119,6 +126,7 @@ try {
   });
 
   await t('kinetic titles and captions draw the confirmed colours; behind puts the key word on the layer under the person', () => {
+    if (!HAS_CHROME || !HAS_PIL) return skip('no Chrome or no Python with Pillow for the overlay test');
     const d = join(work, 'ovl'); mkdirSync(d);
     const w = x => x.map((y, i) => [0, 0.1, y]);
     const caps = { captionStyle: 'kinetic', fonts: 'anton', titleLayer: 'behind', lockup: { heroColor: KEY, partnerColor: '#ff00ff' }, keepCase: GL.keepCase(GL.shipped()),
@@ -141,6 +149,7 @@ try {
     const a = C.compose(q).args; assert.strictEqual(a[a.indexOf('--sfx') + 1], 'cuts'); assert.ok(!a.includes('--no-sfx'));
   });
   await t('white text half over a campfire is caught', () => {
+    if (spawnSync(PY, ['-c', 'import numpy'], { encoding: 'utf8' }).status !== 0) { console.log('skip legibility self-test: no Python with numpy'); return; }
     const r = spawnSync(PY, ['-c', `import sys;sys.path.insert(0,${JSON.stringify(KIT)});import legibility as L;L.selftest()`], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr); assert.ok(/a fire under/.test(readFileSync(join(KIT, 'legibility.py'), 'utf8')));
   });
