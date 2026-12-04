@@ -242,7 +242,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     for (const [n, sl] of Object.entries(peek(C.load(), job).slots)) {
       const c = BR.get(sl.clip), bt = d.beats.find(x => x.n === +n); if (!c || !c.card || c.card.paint === now || !bt || PINS.lockedIn(join(ROOT, 'jobs', job), bt.start, bt.end).length) continue;
       if (C.load().job !== job) return; // they opened another video
-      try { const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) q.clip = x.id; }); } catch (e) { console.error(`b-roll card ${c.name} in the look of the reel: ${e.message}`); } // it stays as it was
+      try { const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) { q.clip = x.id; if (q.cards && q.cards[c.id]) q.cards[x.id] = q.cards[c.id]; } }); } catch (e) { console.error(`b-roll card ${c.name} in the look of the reel: ${e.message}`); } // it stays as it was
     }
   }
   let autoRun = Promise.resolve(), redrawn = autoRun; // redrawn: a render waits for this, so it has no old cards
