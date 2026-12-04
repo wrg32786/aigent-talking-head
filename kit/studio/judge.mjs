@@ -18,6 +18,7 @@ import * as BP from './board-preview.mjs';
 import { newest } from './render-review.mjs';
 import * as QR from './quick-render.mjs';
 import * as MEM from './memory.mjs';
+import * as MM from '../motion-match/index.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), WC = require('../word-cover.cjs'), run = promisify(execFile), ME = fileURLToPath(import.meta.url);
@@ -163,7 +164,7 @@ async function references(s, say = () => {}) {
   for (const it of q) { let t; try { t = RFX.target(s, it.id); } catch { continue; }
     if (!existsSync(join(t.dir, 'frames.json'))) say(`reading every frame of ${it.title || t.key}`); const F = await frameRecord(t); if (!F) { out.push({ ref: t.key, title: it.title || t.key, lead: it.id === r.active, gone: true }); continue; }
     const inv = RFX.get(t), tx = ((inv && inv.effects) || []).filter(e => e.kind === 'transition'), seen = tx.flatMap(e => e.times.map(x => ({ t: x.start, type: e.type }))).sort((a, b) => a.t - b.t), m = measures(F), words = RFX.speech(t).words;
-    out.push({ ref: t.key, title: it.title || t.key, lead: it.id === r.active, seconds: F.seconds, m, wordsPerSecond: words.length / F.seconds, cuts: seen.length >= 3 ? seen.map(x => x.t) : m.cuts, types: seen.length >= 3 ? seen.map(x => x.type) : null, same: r.mode === 'recreate', scale: r.mode === 'recreate' ? plan.scale || null : 1 });
+    out.push({ ref: t.key, title: it.title || t.key, lead: it.id === r.active, seconds: F.seconds, m, wordsPerSecond: words.length / F.seconds, cuts: seen.length >= 3 ? seen.map(x => x.t) : m.cuts, types: seen.length >= 3 ? seen.map(x => x.type) : null, same: r.mode === 'recreate', scale: r.mode === 'recreate' ? plan.scale || null : 1, video: t.video, dir: t.dir });
   }
   return out.sort((a, b) => !!b.lead - !!a.lead);
 }
@@ -177,7 +178,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir)); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
   say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m);
   const ours = { seconds: total, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
-  for (const r of on2) if (!r.scale) r.scale = total / r.seconds; const checks = check(ours, on2), flags = checks.filter(c => c.ok === false);
+  for (const r of on2) if (!r.scale) r.scale = total / r.seconds; const checks = [...check(ours, on2), ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say }))], flags = checks.filter(c => c.ok === false);
   const out = { video: basename(v.file), kind: v.kind, job: s.job, at: new Date().toISOString(), verdict: flags.length ? 'fail' : 'pass', open: flags.length, checks, against: refs.map(r => (r.gone ? { reference: r.ref, title: r.title, note: 'its video is not on this computer any more, so it was not compared' } : { reference: r.ref, title: r.title, lead: !!r.lead, seconds: r.seconds, cutsPer10s: r2(r.cuts.length / r.seconds * 10), ...r.m, cuts: r.cuts.length })), ours: { seconds: total, ...m, cuts: cuts.length }, words: W.map(({ word, start, on, off, hold, px, why }) => ({ word, at: r2(start), on, off, hold, px, why })) };
   writeFileSync(fileOf(s, v.name), JSON.stringify(out, null, 1)); return out;
 }
