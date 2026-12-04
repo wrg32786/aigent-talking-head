@@ -9,7 +9,7 @@ import http from 'http';
 import { spawn } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watchFile, writeFileSync } from 'fs';
-import { join, extname, basename, resolve, sep } from 'path';
+import { join, dirname, extname, basename, resolve, sep } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as LLM from './llm.mjs';
@@ -329,6 +329,11 @@ function pinView(job, b) {
   const jd = join(ROOT, 'jobs', job), v = PINS.view(jd, b.cards), mo = b.motion ? { ...b.motion, locked: v.locks.motion.includes(b.motion.track), changed: PINS.motionOverrides(jd, b.motion.track) || {} } : null;
   return { cards: v.cards.map(({ n, ...x }) => x), motion: mo, pins: { locks: v.locks, changes: v.changes, stale: v.stale, note: 'locked: the agent\'s tools refuse on it until the person unlocks it on the page. changed: the person edited it by hand and every draft puts their version back. Only the person can lock, unlock or edit these.' } };
 }
+// the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
+function colorGateErr(s) {
+  if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
+  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Show the person these colors and ask keep or switch, then save the answer with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or colors: { key: "#rrggbb", small: "#rrggbb" }), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
+}
 function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
@@ -373,6 +378,7 @@ function draftSteps0(s) {
   neededErr(s);
   txGateErr(s);
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
+  colorGateErr(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
@@ -432,6 +438,10 @@ function renderSteps(s) {
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
+  { const c = C.confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); } // colours switched after the draft
+  // clicks on phrases turned off, or back on, after the draft
+  { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
+    if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
@@ -1071,7 +1081,7 @@ const TD_HOLD = '_teardowns', tdJob = s => s.job || TD_HOLD;
 function teardownSteps(s) {
   const out = join('teardown', `studio-${tdJob(s)}`);
   if (!s.reference.file) throw Object.assign(new Error('add a reference video or a link first'), { code: 400 });
-  const args = [s.reference.file, '--out', out, '--name', `studio-${tdJob(s)}`];
+  const args = [s.reference.file, '--out', out, '--name', `studio-${tdJob(s)}`, ...tdInstall()];
   if (process.env.STUDIO_TEARDOWN_ARGS) args.push(...process.env.STUDIO_TEARDOWN_ARGS.split(' '));
   const v = vlmOf(); if (v) args.push(...v.args);
   return { steps: [['kit/teardown.mjs', args, v && v.env]], out };
@@ -1083,6 +1093,15 @@ function teardownSteps(s) {
 function vlmOf() { if (/^(0|off|no)$/i.test(process.env.STUDIO_VLM || '')) return null; const env = KEYS.vlmEnv(); return env ? { args: ['--vlm', '--max-vlm-shots', '24'], env } : null; }
 // ---------- reference links: a queue, one download and teardown at a time ----------
 const TEARDOWN = process.env.STUDIO_TEARDOWN || 'kit/teardown.mjs';
+// a breakdown installs the Python tools it misses itself (kit/teardown.mjs --install). Not with a stand-in teardown or set args (tests)
+const tdInstall = () => (process.env.STUDIO_TEARDOWN || process.env.STUDIO_TEARDOWN_ARGS || existsSync(toolsFailed()) ? [] : ['--install']);
+// an install is said in the chat as it starts. One that failed is said too, and not tried again until the person presses Install
+const toolsFailed = () => join(dirname(C.statePath()), 'teardown-tools-failed');
+function toolsNote(l) {
+  const m = /^(stage install|install failed): (.+)/.exec(l); if (!m) return;
+  if (m[1] === 'install failed') writeFileSync(toolsFailed(), m[2]);
+  update(st => { C.applyPatch(st, { reply: m[2], from: 'studio', kind: 'action' }); });
+}
 const relOf = p => (p.startsWith(ROOT + sep) ? p.slice(ROOT.length + 1) : p).split(sep).join('/');
 function refDir(s) { const st = S.load(); return st.downloads ? join(st.downloads, tdJob(s)) : join(ROOT, 'teardown-in', 'studio', tdJob(s)); }
 const setItem = (id, fn) => update(st => { const it = (st.reference.queue || []).find(x => x.id === id); if (it) fn(it, st); });
@@ -1101,9 +1120,16 @@ function showAlone(st, x) {
 }
 // one way into the queue: the next id, the newest 30 kept
 function enqueue(st, item) { const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
-// a file uploaded on Teardowns joins the same queue as a link, with nothing to download
-function addLocalRef(relp, name) {
-  const st = update(x => { enqueue(x, { url: null, local: true, alone: true, file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', error: null }); });
+// an uploaded file joins the same queue as a link, with nothing to download. From Teardowns (alone) the open video keeps
+// its reference; else the newest file is the video's reference, and the one before stays in the queue
+function addLocalRef(relp, name, { alone = false } = {}) {
+  const st = update(x => {
+    const it = enqueue(x, { url: null, local: true, ...(alone ? { alone: true } : {}), file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', error: null });
+    if (alone) return;
+    x.reference = { ...x.reference, active: it.id, file: relp, url: null, status: 'queued', extracted: null, out: null, contact: null, applied: false, stages: null };
+    C.undoReferenceLook(x); x.reference.lookFor = null; x.reference.fontFor = null; // another file is another reference: what you picked under the last one does not ride into it
+    C.syncRefFont(x);
+  });
   setImmediate(pump); return st;
 }
 function addLinks(urls, { alone = false } = {}) {
@@ -1133,25 +1159,28 @@ function pump() {
   setItem(it.id, x => { x.status = it.local ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local ? undefined : 0); });
   try {
     runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
-      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
+      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
       const recipe = join(ROOT, out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
       const ex = C.extract(recipe);
       STG.finish(run, Date.now());
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
         // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
-        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && q.status === 'ready')) useItem(st, x); });
+        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))
+          // a link pasted after an uploaded file is the newer ask, so it takes over from that file
+          || (!x.local && x.id > st.reference.active && (st.reference.queue || []).some(q => q.id === st.reference.active && q.local))) useItem(st, x); });
       const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {});
       return { extracted: ex };
     }, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
       line: l => {
+        toolsNote(l);
         const m = /^progress (\d+)%/.exec(l); if (m && +m[1] !== lastP && (+m[1] - lastP >= 5 || +m[1] === 100)) { lastP = +m[1]; STG.feed(run, l, Date.now()); setItem(it.id, x => { if (x.status === 'downloading') { x.progress = lastP; x.stages = stages(lastP / 100); } }); }
         else if (!m && STG.feed(run, l, Date.now())) setItem(it.id, x => { x.stages = stages(run.stage === 'download' ? Math.max(0, lastP) / 100 : undefined); });
         if (l.startsWith('{"file"')) { try { const j = JSON.parse(l); title = j.title; setItem(it.id, x => { x.title = j.title; x.seconds = j.seconds; x.trimmed = j.trimmed; }); } catch {} }
       },
       lane: 'reference',
-      end: (status, lines) => { if (status === 'failed') recheckSetup(); if (status !== 'done') setItem(it.id, x => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const f = refFailure(lines); x.fix = f.fix; x.error = f.error; } }); },
+      end: (status, lines) => { if (status === 'failed') recheckSetup(); if (status !== 'done') setItem(it.id, (x, st) => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (st.reference.active === x.id && !st.reference.extracted) st.reference.status = x.status; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const f = refFailure(lines); x.fix = f.fix; x.error = f.error; } }); },
     });
   } catch (e) { setItem(it.id, x => { x.status = 'failed'; x.error = e.message; }); }
 }
@@ -1189,7 +1218,8 @@ async function chatTurn(text, offline, attach) {
     reply = v.said.length ? `Changed: ${v.said.join('; ')}.` : 'I did not catch an effect or vibe there. Try words like calm, punchy, cinematic, clean, names like "no glitch" or "typewriter titles", or "the transitions from the reference". For a real conversation, connect your agent (Settings, Chat).';
     if (backend !== 'keywords' && !prov) reply = `No ${backend === 'auto' ? 'API key' : backend} backend is ready, so I used keywords. ` + reply;
   }
-  const s2 = C.load(), r = C.applyPatch(s2, patch || {});
+  // the model's patch never speaks as the person (from: 'ui' would pass the color and transcript gates)
+  const s2 = C.load(), r = C.applyPatch(s2, { ...(patch || {}), from: via });
   if (r.errs.length) reply += ' Skipped: ' + r.errs.join('; ');
   C.applyPatch(s2, { reply, from: via }); C.save(s2); pushState();
   return { reply, via, log: r.log, errs: r.errs, ...view(s2) };
@@ -1324,11 +1354,11 @@ async function api(req, res, u) {
     if (kind === 'reference') for (let i = 2; existsSync(join(ROOT, relp)); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
     renameSync(tmp, join(ROOT, relp));
     // from the Teardowns tab (alone=1): broken down by itself, and the open video keeps its reference and its picks
-    if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });
+    if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name, { alone: true })) });
+    if (kind === 'reference') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });
     let radd = null;
     const s = update(st => {
       if (kind === 'footage') radd = C.addFootage(st, relp);
-      if (kind === 'reference') { st.reference = { ...st.reference, file: relp, url: null, status: 'uploaded', extracted: null, out: null, applied: false, stages: null }; C.undoReferenceLook(st); st.reference.lookFor = null; st.reference.fontFor = null; /* another file is another reference: what you picked under the last one does not ride into it */ } // an earlier breakdown's "We stopped while" is not this file's
       if (kind === 'music') { st.music.upload = relp; st.music.bed = 'upload'; }
     });
     if (radd && radd.reset) { C.applyPatch(s, { reply: radd.note, from: 'studio', kind: 'action' }); C.save(s); pushState(); }
@@ -1510,6 +1540,7 @@ async function api(req, res, u) {
     const b = await readBody(req), id = String(b.id || b.tool || ''), step = FX.stepOf(id);
     if (!step) return json(res, 400, { error: `Studio cannot install ${FX.describe(id) ? FX.describe(id).label : 'that'} by itself. Your agent can.` });
     runTask('install', () => [[process.env.STUDIO_SETUP || 'kit/setup.mjs', ['--only', step]]], () => {
+      if (['python', 'rea'].includes(step)) rmSync(toolsFailed(), { force: true });
       const t = F.tools({ fresh: true }), st = setupStatus(true), item = st.items.find(x => x.id === id);
       return { fix: id, tool: id, ready: !!(item && item.status === 'ready'), ytdlp: t.ytdlp ? t.ytdlp.version : null, instaloader: t.instaloader };
     });
@@ -1528,6 +1559,9 @@ async function api(req, res, u) {
   if (p === '/api/reference' && M === 'POST') {
     const b = await readBody(req), s = C.load();
     if (b.url || b.urls) { const added = addLinks([].concat(b.urls || [], b.url || [])); return json(res, 202, { added, ...view(C.load()) }); }
+    // an uploaded file is in the queue already: this reads it again, never twice at once
+    const up = (s.reference.queue || []).find(x => x.id === s.reference.active && x.local);
+    if (up) { if (!C.REF_READING.includes(up.status)) { setItem(up.id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; }); setImmediate(pump); } return json(res, 202, view(C.load())); }
     const t = teardownSteps(s);
     const run = STG.newRun(), stages = () => STG.view(run, { skip: ['download'] });
     STG.feed(run, 'stage cuts', Date.now());
@@ -1539,7 +1573,7 @@ async function api(req, res, u) {
       STG.finish(run, Date.now());
       update(st => { st.reference.status = 'ready'; st.reference.stages = stages(); st.reference.extracted = ex; st.reference.out = t.out; st.reference.contact = existsSync(join(ROOT, t.out, 'contact.jpg')) ? `${t.out}/contact.jpg`.split(sep).join('/') : null; st.reference.auto = null; C.setReferenceLook(st); });
       return { extracted: ex };
-    }, { line: l => { if (STG.feed(run, l, Date.now())) update(st => { st.reference.stages = stages(); }); },
+    }, { line: l => { toolsNote(l); if (STG.feed(run, l, Date.now())) update(st => { st.reference.stages = stages(); }); },
       end: status => { if (status === 'failed') recheckSetup(); if (status !== 'done') update(st => { C.settleReference(st); if (status === 'cancelled') delete st.reference.stages; else { STG.fail(run, Date.now()); st.reference.stages = stages(); } }); } }); // failed or cancelled: not "running" forever
     return json(res, 202, view(C.load()));
   }
@@ -1908,7 +1942,7 @@ async function api(req, res, u) {
     if (m.applied) return json(res, 400, { error: 'already applied' });
     const g = m.suggest; let errs = [], log = [];
     const st = update(x => { const mm = x.chat.find(y => y.id === id);
-      if (g.patch) { const r = C.applyPatch(x, g.patch); errs = r.errs; log = r.log; if (errs.length) return; }
+      if (g.patch) { const r = C.applyPatch(x, { ...g.patch, from: 'ui' }); errs = r.errs; log = r.log; if (errs.length) return; }
       if (g.combo && Array.isArray(g.combo.ids)) { const rel = cutSource(x), P = rel ? piecesOf(x, rel) : null;
         if (!P) { errs.push('the take is not transcribed yet'); return; }
         const ok = new Set(P.pieces.map(p => p.id)), ids = g.combo.ids.map(String).filter(i => ok.has(i));

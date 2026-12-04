@@ -42,7 +42,7 @@ const KEY_WORDS = ['off', 'subtle', 'strong', 'dramatic'];
 // A title's exit that is also the transition at the cut it ends on: "exit" on a flip, Reel.md "| exit polaroid".
 const TITLE_EXITS = tableIds('exit');
 // How a phrase title builds when it has no effect: word by word as said, letter by letter, or line by line.
-const TITLE_BUILDS = ['word', 'letter', 'line'];
+const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster'];
 const TITLE_MODE = 7;
 // front (default): the whole title sits in front of the person.
 // behind: the hero word goes behind the head (partner words stay in front).
@@ -119,7 +119,7 @@ function resolveTitles(CAP, cut) {
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
-    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
+    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && t.build !== 'cluster' && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
   const raw = out.map(t => normalizeLayer(t.layer, job) || job);
   const behind = new Set();
@@ -141,6 +141,37 @@ function resolveTitles(CAP, cut) {
     }
   }
   return out.map((t, i) => ({ ...t, layer: behind.has(i) ? 'behind' : 'front' }));
+}
+
+// A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
+// it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.
+function placeBehind(CAP, cut) {
+  const out = [];
+  for (const t of resolveTitles(CAP, cut)) {
+    if (t.layer !== 'behind' || t.place !== 'chest') continue;
+    const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
+    if (f) { f.place = 'above'; out.push(f); }
+  }
+  return out;
+}
+
+// The closing title (the call to action) stays up CTA_HOLD seconds after its last word is on screen. Speech usually ends
+// right on it, so the last frame and the music run on for what is missing (cut.json "tail"); the voice is never cut.
+// A title marked "cta" earlier on holds as long, up to the next title. Returns the titles changed.
+const CTA_HOLD = 2;
+function holdCta(CAP, cut) {
+  const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), ts = (CAP.flips || []).filter(f => f.mode === TITLE_MODE || f.mode === 6).sort((a, b) => a.start - b.start), out = [];
+  ts.forEach((f, i) => {
+    const next = ts[i + 1], last = !next && spoken - f.end < 1.5;
+    if (!last && !f.cta) return;
+    const want = +(Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)) + CTA_HOLD).toFixed(3), tail = cut.tail ?? 0.3;
+    if (next) { const end = Math.min(want, next.start); if (end > f.end) { f.end = end; out.push(f); } return; }
+    if (f.end >= want && f.end < 90) return;
+    if (want > spoken + tail) cut.tail = +(want - spoken).toFixed(3);
+    const end = want >= spoken ? 99 : want;
+    if (f.end !== end && f.end < 90 || cut.tail > tail) { f.end = Math.max(f.end, end); out.push(f); }
+  });
+  return out;
 }
 
 // A title's exit is the transition at the cut it ends on. For each seam (the index of the segment that starts there) with
@@ -271,4 +302,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

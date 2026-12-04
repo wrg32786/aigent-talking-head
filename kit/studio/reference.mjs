@@ -29,6 +29,28 @@ function planOf(r) {
   const sh = r.shots || [], fr = [...new Set(sh.map(s => s.framing).filter(Boolean))];
   return { shots: sh.length, framing: fr, cutaways: sh.filter(s => s.cutaway === true || s.cutaway === 'on').length, sounds: (r.sfx || []).length, graphics: (r.graphics || []).length, noBed: !!(r.music && /^none$/i.test(String(r.music.bed || ''))) };
 }
+const HEX = /^#[0-9a-f]{6}$/i;
+// The title colours a reference uses, for the person to keep or switch before a draft: the key word's, the small words'
+// and the accent (shown, not drawn on titles). An older breakdown has no measured key colour: the brand kit's accent stands in.
+export function colorsOf(r) {
+  const st = r.style || {}, off = v => /^(off|no|false)$/i.test(String(v || ''));
+  // only titles and kinetic captions draw them
+  if (!(r.titles || []).length && (off(st['running-captions']) || !/^kinetic$/i.test(st.captions || 'kinetic'))) return [];
+  const brand = String((r.brand || {}).colors || '').split(',').map(x => x.trim().toLowerCase()).filter(x => HEX.test(x));
+  const key = HEX.test(st['title-key-color'] || '') ? st['title-key-color'].toLowerCase() : require('../recreate.cjs').accentFor({ colors: brand });
+  const small = [st['title-partner-color'], st['caption-color']].find(x => HEX.test(x || '')), accent = key && brand.find(c => c !== key && c !== (small || '').toLowerCase());
+  return [key && { hex: key, role: 'key words' }, key && { hex: (small || '#ffffff').toLowerCase(), role: 'small words' }, accent && { hex: accent, role: 'accent' }].filter(Boolean);
+}
+// the breakdown and the colours found in it: an answer holds for these only (the same rule as colBanner in web/static/chat.html)
+export const colorSig = r => [r.out || '', ...((r.extracted || {}).colors || []).map(c => c.hex)].join('|');
+// when these colours were first there: an answer from before that is about something else
+export function sawColors(r) { const sig = colorSig(r); if (!r.colorsSeen || r.colorsSeen.for !== sig) r.colorsSeen = { for: sig, at: Date.now() }; }
+// the confirmed colours { key, small } of the reference in use, or null
+export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && copiesStyle(r) ? r.colors : null);
+// a reference whose style is copied has colours the person has not said yes to yet
+export const needsColorOk = r => copiesStyle(r) && !!((r.extracted || {}).colors || []).length && !confirmedColors(r);
+// what the breakdown could not read, in plain words for the chat
+export const teardownWarnings = ex => [...((ex && ex.ran) || []).filter(x => !x.ok).map(x => `${x.label}: ${x.why}`), ...(ex && ex.vision === 'off' ? ['No vision model looked at the frames, so effects and transitions may be missed'] : [])];
 export function extract(recipePath) {
   const RM = require('../reelmd.cjs');
   const r = RM.parse(readFileSync(recipePath, 'utf8'));
@@ -56,6 +78,7 @@ export function extract(recipePath) {
     font: st['font-match'] && br.fonts && !/^(none|theme)$/i.test(String(br.fonts)) ? { pairing: String(br.fonts).split(',')[0].trim(), kind: st.font || null, face: st['font-face'] || null, match: String(st['font-match']).toLowerCase() } : null,
     music: { bed: mu.bed && !/^(none|auto)$/i.test(mu.bed) ? mu.bed : null, ...(mu.bed === 'none' ? { noBed: true } : {}), energy: mu.energy || null, beatSync: mu['beat-sync'] || null }, punch: st.punch || null,
     ran: ranOf(dirname(recipePath), r),
+    colors: colorsOf(r),
     // what was made for the menu from it (kit/scenes.cjs), and what Recreate re-cuts and brings: its shot plan, framing, cutaways and sounds
     scenes: scenesOf(r, dirname(recipePath)),
     plan: planOf(r),
@@ -100,6 +123,7 @@ export function fixTitleText(recipePath, n, text) {
 // the Effects pass, so when they are missing that step stopped (on 1.27.1, a Windows text encoding fault did it) and
 // the answer is to read the reference again, not to install something that is already there. The Effects pass is
 // the fix for one thing only: the breakdown ran with no person mask, so front or behind was not read.
+const PYTOOLS = () => effectsInstalled() || existsSync(join(ROOT, '.venv'));
 const FX_PY = () => join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 export const effectsInstalled = () => existsSync(FX_PY());
 export function ranOf(dir, r = {}, { effects = effectsInstalled() } = {}) {
@@ -107,6 +131,8 @@ export function ranOf(dir, r = {}, { effects = effectsInstalled() } = {}) {
   let speech = (r.script || []).length > 0; if (!speech) { try { speech = !!JSON.parse(readFileSync(join(dir, 'speech.json'), 'utf8')).ok; } catch {} }
   const mu = r.music || {};
   let extras = null; try { extras = JSON.parse(readFileSync(join(dir, 'extras.json'), 'utf8')); } catch {}
+  let roles = null; try { roles = JSON.parse(readFileSync(join(dir, 'title-roles.json'), 'utf8')); } catch {}
+  const key = roles && roles.look && roles.look.key; // the reader can run and find no flat colour
   const STOPPED = 'this part stopped before it finished';
   const layers = !extras ? { ok: false, why: has('extras.json') ? 'what it wrote could not be read' : STOPPED, fix: null, again: true }
     : extras.mask === false && !effects ? { ok: false, why: 'front or behind was not read: there is no person mask yet', fix: 'effects' }
@@ -115,6 +141,7 @@ export function ranOf(dir, r = {}, { effects = effectsInstalled() } = {}) {
     { id: 'reader', label: 'Full read', ok: rea, why: rea ? 'rea-video read it' : 'the built-in reader was used, it can miss shots and titles', fix: rea ? null : 'rea' },
     { id: 'speech', label: 'Speech', ok: speech, why: speech ? 'its words and timing' : 'no words were read', fix: speech ? null : 'model' },
     { id: 'layers', label: 'Layers and grade', ...layers },
+    ...(!(r.titles || []).length ? [] : [{ id: 'colors', label: 'Title colors', ok: !!key, why: key ? 'sampled from the title letters' : 'not read from the video, so the colors are a guess', fix: key || roles || PYTOOLS() ? null : 'python', ...(!key && !roles && PYTOOLS() ? { again: true } : {}) }]),
     { id: 'sheet', label: 'Contact sheet', ok: has('contact.jpg'), why: has('contact.jpg') ? 'one frame per shot' : extras ? 'no frames to show' : STOPPED, fix: null, ...(has('contact.jpg') ? {} : { again: true }) },
     { id: 'sounds', label: 'Sound effects', ok: rea, why: (r.sfx || []).length ? `${r.sfx.length} found` : rea ? 'none in it' : 'needs the full read', fix: rea ? null : 'rea' },
     { id: 'music', label: 'Music', ok: !!(mu.bpm || mu.bed) || rea, why: mu.bpm ? `${mu.bpm} BPM` : mu.bed && mu.bed !== 'none' ? mu.bed : 'no music', fix: null },
@@ -416,6 +443,7 @@ export function boostOf(s) {
 // Returns { mode, n, pack, bed, at } (reference.auto, what the page's notice reads) or null when nothing was set.
 export function setReferenceLook(s, cat = catalog()) {
   const r = s.reference; if (!r) return null;
+  if (r.extracted) sawColors(r);
   if ((r.added && r.added.length) || r.prev || r.auto) undoReferenceLook(s);
   syncRefFont(s); // the font and the rest of the look: what was on the board before this reference is set aside
   const p = referenceLook(r.extracted, r.mode, cat, r.parts); if (!p) return null;

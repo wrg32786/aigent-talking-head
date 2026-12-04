@@ -49,6 +49,12 @@ function autoHits(cut, flips = [], caps = null) {
   return out.sort((a, b) => a.t - b.t);
 }
 
+// sounds that mark a phrase, a title or a sticker, not a cut. cut.json "sfxClicks": false leaves them out, and keeps the whooshes and the ones you placed
+const CLICKS = new Set(['click', 'pop', 'typing']);
+const noClicks = (events, cut) => (cut && cut.sfxClicks === false ? events.filter(e => e.mine || !CLICKS.has(e.kind)) : events);
+// a pack sound you placed: not from the sound map (auto), a reference (ref), a saved look (look) or an effect (fx) that picked its own
+const isMine = h => !!h.named || !(h.auto || h.ref || h.look || h.fx);
+
 // events: [{ t, kind, manual }] -> the same list with keep: true|false. Bigger moves first, then yours, then earlier.
 function capHits(events, cap) {
   if (cap === false) return events.map(e => ({ ...e, keep: true }));
@@ -66,4 +72,4 @@ function capHits(events, cap) {
   return events.map((e, i) => ({ ...e, keep: keep.has(i) }));
 }
 
-module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits };
+module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits, noClicks, isMine };

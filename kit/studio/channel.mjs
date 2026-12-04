@@ -58,12 +58,12 @@ export function reply({ text, replyTo, patch, suggest, agent } = {}) {
   const s = C.load();
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false;
-  if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, patch); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
+  if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
   const ids = [].concat(replyTo || []).map(Number).filter(Boolean);
   const target = ids.length ? ids : unanswered(s).map(m => m.id);
   let sg = null;
   if (suggest && typeof suggest === 'object') {
-    if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, suggest.patch); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }
+    if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, { ...suggest.patch, from: 'ui' }); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }
     sg = { ...(suggest.patch ? { patch: suggest.patch } : {}), ...(suggest.combo && Array.isArray(suggest.combo.ids) ? { combo: { ids: suggest.combo.ids.map(String).slice(0, 60), reasons: suggest.combo.reasons || {} } } : {}),
       ...(suggest.step ? { step: String(suggest.step) } : {}), label: String(suggest.label || 'Apply').replace(/\u2014/g, ', ').slice(0, 40) };
     if (!sg.patch && !sg.combo) sg = null;

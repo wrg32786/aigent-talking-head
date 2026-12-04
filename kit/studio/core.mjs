@@ -307,7 +307,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     if (m.bed !== undefined) { if (m.bed && m.bed !== 'auto' && m.bed !== 'none' && !cat.beds.some(b => b.id === m.bed) && m.bed !== 'upload') errs.push(`music.bed: no bed "${m.bed}"`); else { const was = s.music.bed; s.music.bed = m.bed || 'auto'; if (s.picks.bed) delete s.picks.bed; if (s.music.bed !== was) log.push(`bed ${s.music.bed}`); } }
     if (m.energy !== undefined) { if (!ENERGY.includes(m.energy)) errs.push('music.energy: auto, low, mid or high'); else { s.music.energy = m.energy; log.push(`music energy ${m.energy}`); } }
   }
-  if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { if (!['on', 'off'].includes(p.sound[k])) errs.push(`sound.${k}: on or off`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
+  if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { const can = k === 'sfx' ? ['on', 'cuts', 'off'] : ['on', 'off']; if (!can.includes(p.sound[k])) errs.push(`sound.${k}: ${can.join(', ')}`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
   if (p.pace) {
     if (p.pace.tighten !== undefined) { const t = p.pace.tighten; if (t !== null && t !== 'off' && !(+t >= 0.1 && +t <= 2)) errs.push('pace.tighten: null (preset decides), off, or 0.1 to 2 seconds'); else { s.pace.tighten = t === null ? null : t === 'off' ? 'off' : +t; log.push(`tighten ${s.pace.tighten ?? 'preset'}`); } }
     if (p.pace.energy !== undefined) { if (![null, 'calm', 'standard', 'punchy'].includes(p.pace.energy)) errs.push('pace.energy: calm, standard, punchy, or null (the kind of video decides)'); else { if (p.pace.energy) s.pace.energy = p.pace.energy; else delete s.pace.energy; log.push(`energy ${p.pace.energy || 'by the kind of video'}`); } }
@@ -333,6 +333,19 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Just my footage" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
     // Recreate or Influence sets the Look from the reference; Just my footage takes it back out (your own picks stay)
     if (was !== s.reference.mode || (s.reference.mode !== 'off' && s.reference.extracted && !s.reference.auto)) { const a = setReferenceLook(s, cat); if (a) log.push(`set the look from the reference (${a.n} change${a.n === 1 ? '' : 's'})`); else if (was !== 'off' && s.reference.mode === 'off') log.push('back to your own look'); } } }
+  // the reference's title colours, confirmed: "keep", or { key, small } to switch one or both
+  if (p.reference && p.reference.colors !== undefined) {
+    const found = Object.fromEntries((((s.reference || {}).extracted || {}).colors || []).map(c => [c.role, c.hex])), c = p.reference.colors === 'keep' ? {} : p.reference.colors;
+    const bad = !c || typeof c !== 'object' || Array.isArray(c) || Object.entries(c).some(([k, v]) => !['key', 'small'].includes(k) || !/^#[0-9a-f]{6}$/i.test(v));
+    // the agent answers for the person only with the message they sent about these colours, like approve_transcript. The page is the person
+    const id = p.reference.message, m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), seen = (s.reference.colorsSeen || {}).at || 0;
+    const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']);
+    if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }');
+    else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
+    else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they press Keep these on the page)");
+    else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
+    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase() }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
+  }
   if (p.reference && p.reference.parts !== undefined) {
     const q = p.reference.parts || {}, bad = Object.keys(q).filter(k => !REF_PARTS.some(x => x.id === k) || typeof q[k] !== 'boolean');
     if (bad.length) errs.push(`reference.parts: { ${REF_PARTS.map(x => x.id).join(', ')} } each true or false`);
@@ -459,6 +472,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('look')) args.push('--look', one('look'));
   if (one('theme')) args.push('--theme', one('theme'));
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
+  { const c = confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
@@ -488,6 +502,7 @@ export function compose(s, { refPack = null } = {}) {
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number' && !adOurs) args.push('--tighten', String(s.pace.tighten));
   else if (on('tighten')) args.push('--tighten', '0.3');
+  if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); // whooshes on cuts, no clicks on phrases
   if (s.sound.sfx === 'off') { args.push('--no-sfx'); locks.sfx = false; }
   if (s.sound.cap === 'off' || off('sfx-cap')) args.push('--no-sfx-cap');
   if (s.sound.sfx !== 'off' && on('sfx-map')) args.push('--sfx-map'); else if (off('sfx-map')) args.push('--no-sfx-map');
@@ -534,7 +549,7 @@ export function motionOf(s) {
     options: [{ id: 'subtle', label: 'Subtle' }, { id: 'medium', label: 'Medium' }, { id: 'strong', label: 'Strong' }] };
 }
 import * as VP from './wizard/plan.mjs';
-import { REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
+import { colorSig, confirmedColors, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
 
 // a pack whose style must sit inside its locks (pack validate refuses a style transition outside them)
 export function fitStyle(pack) {

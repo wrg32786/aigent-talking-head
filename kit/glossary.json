@@ -4,6 +4,7 @@
     { "say": "ChatGPT", "heard": ["chat GBT", "chat GPT", "chat gbt", "chatgbt", "chat G.P.T."] },
     { "say": "claude.ai", "heard": ["cloud.ai", "cloud .ai", "clawed.ai", "clod.ai"] },
     { "say": "Claude Code", "heard": ["cloud code", "clawed code", "clod code"] },
-    { "say": "Claude", "heard": ["Clawed"] }
+    { "say": "Claude", "heard": ["Clawed"] },
+    { "say": "aigent-os", "heard": ["aigent os"], "keepCase": true }
   ]
 }

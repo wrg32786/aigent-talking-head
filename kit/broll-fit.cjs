@@ -1,0 +1,59 @@
+// Does a free clip show what the line says: the exact subject (a bull, not a cow), what it is doing, and the same kind
+// of place as the take. Words only (title and tags); used to build the search and to rank what comes back.
+//   subjectOf(line, about)        "I was out bowhunting elk" -> "bull elk bugling", or null when the line names no one animal
+//   sceneOf(...texts)             the place the person's words, their point and their file names say: forest, snow ...
+//   fit(result, { subject, setting })   { score, clash }: clash is a plain reason not to use it, or null
+'use strict';
+const W = s => s.split(' ');
+const root = w => String(w).replace(/(ing|ed|es|s)$/, '').replace(/e$/, '');
+const tok = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
+const roots = s => new Set(tok(s).map(root));
+
+const SCENES = {
+  forest: W('forest woods woodland woodlands backcountry pine redwood redwoods rainforest timber'),
+  snow: W('snow snowy winter glacier ice arctic blizzard'),
+  mountain: W('mountain mountains summit peak peaks alpine alps ridge'),
+  desert: W('desert dune dunes cactus sahara'),
+  beach: W('beach ocean seaside surf tropical island'),
+  city: W('city downtown skyline skyscraper urban street'),
+};
+// the sex hunters and most footage mean, and what that animal is known for doing
+const TROPHY = { elk: 'bull elk bugling', moose: 'bull moose antlers', deer: 'buck deer antlers', turkey: 'tom turkey strutting', sheep: 'ram sheep horns' };
+const MALE = W('bull bulls stag buck bucks antler antlers male ram tom rooster lion'), FEMALE = W('cow cows doe does hind calf calves fawn female hen ewe lioness');
+const DOING = W('bugling grazing sleeping resting eating feeding running walking swimming flying fighting drinking jumping howling roaring strutting standing');
+const WIDE = W('herd aerial drone flock group groups');
+const HUNT = /\b\w*hunt(s|ed|er|ers|ing)?\b/i;
+
+function subjectOf(line, about = '') {
+  const ws = tok(line), an = ws.find(w => TROPHY[w]);
+  if (!an) return null;
+  const at = ws.indexOf(an), who = ws.slice(Math.max(0, at - 2), at).reverse().find(w => MALE.includes(w) || FEMALE.includes(w)), does = ws.find(w => DOING.includes(w));
+  if (who || does) return [who, an, does].filter(Boolean).join(' ');
+  return HUNT.test(`${line} ${about}`) ? TROPHY[an] : null;
+}
+function sceneOf(...texts) {
+  const ws = texts.flatMap(tok), n = k => ws.filter(w => SCENES[k].includes(w)).length;
+  return Object.keys(SCENES).map(k => [k, n(k)]).sort((a, b) => b[1] - a[1]).filter(x => x[1])[0]?.[0] || null;
+}
+function fit(r, { subject = '', setting = '' } = {}) {
+  const title = roots(r.title), tags = roots((r.tags || []).join(' ')), ws = [...tok(r.title), ...(r.tags || []).flatMap(tok)], any = l => l.find(w => ws.includes(w)), q = roots(subject), sw = tok(subject);
+  let score = 0, clash = null;
+  for (const w of q) score += title.has(w) ? 3 : tags.has(w) ? 1.5 : 0;
+  // male or female: the other one is the wrong animal
+  const want = [MALE, FEMALE].find(l => sw.some(w => l.includes(w)));
+  if (want) { const other = any(want === MALE ? FEMALE : MALE); if (any(want)) score += 2; else if (other) { score -= 6; clash = `shows "${other}", not ${subject}`; } }
+  // what it does: another action is not this one
+  const does = sw.find(w => DOING.includes(w));
+  if (does) { const now = DOING.filter(w => ws.includes(w) || title.has(root(w))); if (!now.some(w => root(w) === root(does)) && now.length) score -= 3; }
+  if (!sw.some(w => WIDE.includes(w)) && any(WIDE)) score -= 3; // a herd from above is not one animal
+  // the place: the one the line asks for, else the take's. Tags run words together ("wintercamping"), so part of one counts
+  const place = sceneOf(subject) || sceneOf(setting);
+  if (place) {
+    const hit = k => SCENES[k].find(w => ws.includes(w) || (w.length > 4 && ws.some(x => x.includes(w))));
+    if (hit(place)) score += 2;
+    else { const off = Object.keys(SCENES).filter(k => k !== place).map(hit).find(Boolean); if (off) { score -= 6; clash = clash || `shows "${off}", the scene is ${setting || place}`; } }
+  }
+  for (const w of roots(setting)) if (title.has(w) || tags.has(w)) score += 0.5;
+  return { score, clash };
+}
+module.exports = { subjectOf, sceneOf, fit, SCENES };

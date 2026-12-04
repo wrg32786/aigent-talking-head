@@ -20,7 +20,7 @@ function shapeOf(t) {
   const key = typeof t.key === 'string' ? t.key.toLowerCase() : null, keyLine = key ? lines.findIndex(l => l.toLowerCase().includes(key)) : -1;
   const pick = (v, list) => (list.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : null);
   return { start: +t.start, end: +t.end, lines: n, key: !!key, keyLine, keyAlone: keyLine >= 0 && lines[keyLine].toLowerCase().trim() === key, build: pick(t.build, TITLE_BUILDS), effect: pick(t.effect, TITLE_EFFECTS), exit: pick(t.exit, TITLE_EXITS),
-    band: ['top', 'middle', 'bottom'].includes(t.band) ? t.band : 'top', acrossCut: t.acrossCut === true || t['across-cut'] === true || t['across-cut'] === 'on', glow: t.glow === true || t.glow === 'on' };
+    band: ['top', 'middle', 'bottom'].includes(t.band) ? t.band : 'top', acrossCut: t.acrossCut === true || t['across-cut'] === true || t['across-cut'] === 'on', glow: t.glow === true || t.glow === 'on', ...(pick(t.layer, ['front', 'behind']) ? { layer: pick(t.layer, ['front', 'behind']) } : {}) };
 }
 
 // Your speech in phrases: a new one after a pause, after . ? ! , ; : or at seven words. words: [{ start, end, word }].
@@ -67,9 +67,13 @@ function breakLines(ws, shape, ki) {
 // Returns mode 7 flips, in time order, and a line for the log.
 function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   const shapes = (refs || []).map(t => (t && typeof t.keyAlone === 'boolean' ? t : shapeOf(t))).filter(s => Number.isFinite(s.start) && s.start * k < len - 0.5).sort((a, b) => a.start - b.start);
-  const mine = ourPhrases(words).filter(p => p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
+  // a reference that sets its words round the speaker shows all of them: short clusters, one after the other, each in
+  // the build of the reference's title nearest in time
+  const all = shapes.some(s => s.build === 'cluster');
+  const mine = ourPhrases(words, all ? { max: 4 } : {}).filter(p => p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
   let from = 0;
-  for (const s of shapes) {
+  if (all) for (const p of mine) picks.push({ p, s: shapes.reduce((a, s) => (Math.abs(s.start * k - p.start) < Math.abs(a.start * k - p.start) ? s : a)) });
+  else for (const s of shapes) {
     const at = s.start * k; let best = -1;
     for (let i = from; i < mine.length; i++) { if (mine[i].start > at + tol) break; if (best < 0 || Math.abs(mine[i].start - at) < Math.abs(mine[best].start - at)) best = i; }
     if (best < 0 || Math.abs(mine[best].start - at) > tol) continue;
@@ -88,6 +92,7 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
     const f = { start: r3(p.start), end: r3(Math.max(end, p.start + 0.3)), mode: 7, phrase: true, snap: false, text: lines.join('|'), words: ws.map(w => [r3(w.start), r3(w.end), shown(w.word)]), build: s.build || 'word', place: s.band === 'top' ? 'above' : 'chest' };
     if (key) f.key = key;
     if (s.glow) f.glow = true;
+    if (s.layer) f.layer = s.layer;
     // an effect only where your words can carry it
     let fx = s.effect;
     if (fx === 'count-up') { const n = ki >= 0 && /^\d[\d,]*$/.test(shown(ws[ki].word)) ? +shown(ws[ki].word).replace(/,/g, '') : null; if (n != null && n > 1) { const unit = ws[ki + 1] && !STOP.has(bare(ws[ki + 1].word)) ? shown(ws[ki + 1].word) : null; f.count = { from: n > 20 ? 1 : 0, to: n, ...(unit ? { unit } : {}) }; } else { fell(fx, f.start, 'it needs a number you say'); fx = null; } }
@@ -98,7 +103,7 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
     if (s.exit) { const c = cuts.find(c => c >= lastEnd - 0.05 && c <= lastEnd + 1.2 && (!next || c < next.p.start - 0.08)); if (c != null) { f.end = r3(Math.max(c, f.start + 0.3)); f.exit = s.exit; } else if (!(titleRow(s.exit).needs || []).includes('cut')) f.exit = s.exit; else fell(s.exit, f.start, 'it needs a cut of yours where the title ends'); }
     return f;
   });
-  return { flips, fallbacks, line: `phrase titles: ${flips.length} from your words on the reference's ${shapes.length} (its timing, lines, build and effects)${flips.length ? ': ' + flips.slice(0, 4).map(f => `"${f.text.replace(/\|/g, ' / ')}" at ${f.start}s`).join(', ') + (flips.length > 4 ? ', ...' : '') : ''}` };
+  return { flips, all, fallbacks, line: `phrase titles: ${flips.length} from your words on the reference's ${shapes.length} (its timing, lines, build and effects)${flips.length ? ': ' + flips.slice(0, 4).map(f => `"${f.text.replace(/\|/g, ' / ')}" at ${f.start}s`).join(', ') + (flips.length > 4 ? ', ...' : '') : ''}` };
 }
 
 module.exports = { shapeOf, ourPhrases, keyIndex, breakLines, mapPhrases };

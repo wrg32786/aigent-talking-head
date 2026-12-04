@@ -32,6 +32,7 @@ import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
+const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 const PINS = createRequire(import.meta.url)('../card-pins.cjs');
 
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
@@ -102,7 +103,9 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // the brief of each plan slot (kit/broll-brief.cjs: the plan's own when an agent or you rewrote it, else the rules with
   // your words, brands and the point), and its candidates from the Vault (kit/studio/vault-match.mjs). An empty slot's
   // best pick is kept for it, so no two slots are offered the same item first; a filled slot gets what Swap can offer.
-  const briefCtx = s => ({ glossary: s.glossary || [], brands: s.brands || [], point: s.point || '' });
+  // the place the take is set in, from its words, its point and its file names (your agent can say it better: set_broll_brief)
+  const settings = new WeakMap(), settingOf = s => { if (!settings.has(s)) settings.set(s, BF.sceneOf(s.point, ...(s.footage || []).flatMap(f => [f.split('/').pop(), (wordsOf(f) || []).map(w => w.word || w[2]).join(' ')]))); return settings.get(s); };
+  const briefCtx = s => ({ glossary: s.glossary || [], brands: s.brands || [], point: s.point || '', setting: settingOf(s) });
   const briefFor = (s, bt) => BB.of({ ...bt.ref.slot, line: bt.ref.slot.line || bt.text }, briefCtx(s));
   function slotBriefs(s, d, b, byId) {
     const items = V.load().items, used = new Set(Object.values(b.slots).map(x => x.clip)), brief = {}, open = [];
@@ -416,14 +419,14 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/library' && M === 'POST') { const b = await readBody(req); if (b.action === 'remove' && req.headers['x-studio-page'] !== '1') throw bad('Only the page can delete from the Vault. Deleting is the user\'s.', 403); const c = b.action === 'remove' ? BR.remove(b.id) : BR.update(b.id, { name: b.name, tags: b.tags, type: b.type }); if (b.action === 'remove') dropSlots(b.id); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick
     if (p === '/api/broll/research' && M === 'GET') return json(res, 200, FILL.research(researchShots(s), { type: (s.videoPlan && s.videoPlan.content && s.videoPlan.content.type) || s.contentType || null, deps: flDeps() }));
-    if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, { results: await FL.search(String(b.provider || ''), b.query, { kind: b.kind === 'video' ? 'video' : 'photo' }, flDeps()) }); }
+    if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, { results: await FL.search(String(b.provider || ''), b.query, { kind: b.kind === 'video' ? 'video' : 'photo', subject: b.subject, setting: b.setting }, flDeps()) }); }
     if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat); lockGuard(req, s, bt);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
       // checked again after the license check and download, which take seconds
       const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && ((j0.skips || {})[rs0.n] || removedAt(j0, rs0, bt.text))); };
       const yours = { refused: true, why: 'The user chose this spot themselves (their own clip, or left empty). Leave it as it is.' };
       if (mine()) return json(res, 200, yours);
-      const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
+      const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, subject: b.subject, setting: b.setting, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
       if (mine()) return json(res, 200, yours);
       const prev = peek(C.load()).slots[bt.n], nx = FILL.landLate(prev, r.item.id);
       const v = fill(C.load(), bt.n, r.item.id, { by: b.by ? CH.prettyName(String(b.by)) : 'Your agent', why: b.why || `Found for "${b.query || ''}".`, alt: nx.alt, stage: 'research', research: 'done' });

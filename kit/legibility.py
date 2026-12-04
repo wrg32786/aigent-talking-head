@@ -2,7 +2,7 @@
 
     python kit/legibility.py <build dir> <reel.mp4> [--min 3.0] [--every 3] [--json out.json]
 
-For each sampled frame, the caption layer (build/ovl/NNNN.png) says where the letters are. The script compares the
+For each sampled frame, the text layers (build/ovl/NNNN.png, and build/ovlt/ for words behind the person) say where the letters are. The script compares the
 letters' brightness in the finished reel with a ring of picture just outside them (WCAG contrast ratio, the measure for
 text on a background). Under --min (3.0, the floor for large text) the moment is listed. Frames where the caption layer
 is a type card or a glitch frame are skipped, since their ink is set against a flat colour. Exit code 1 when any moment is
@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 1080, 1920
+PATCH = 2.0
 
 
 def lum(rgb):
@@ -41,13 +42,24 @@ def check(alpha, frame):
     """alpha: HxW caption layer alpha (0..1), frame: HxWx3 finished frame. Contrast of the letters against the ring
     around them, or None when there's no text or the layer is a full-frame card. Measured at quarter size."""
     a = alpha[::4, ::4]; f = frame[::4, ::4]
-    if a.mean() > 0.15: return None  # a type card (or a glitch frame's bars): not text on the picture
+    if (a > 0.9).mean() > 0.15: return None  # a type card (or a glitch frame's bars): not text on the picture
     core = a > 0.9
     if core.sum() < 30: return None
     ring = dilate(core, 4) & ~dilate(core, 1)
     if ring.sum() < 30: return None
     L = lum(f)
-    return ratio(float(np.median(L[core])), float(np.median(L[ring])))
+    whole = ratio(float(np.median(L[core])), float(np.median(L[ring])))
+    # a bright patch under part of the words (a campfire in a cutaway): read the letters in small squares. When three or
+    # more are under PATCH the moment is as bad as the third worst, however dark the picture is under the rest.
+    S, rs = 24, []
+    for y in range(0, a.shape[0], S):
+        for x in range(0, a.shape[1], S):
+            c, r = core[y:y + S, x:x + S], ring[y:y + S, x:x + S]
+            if c.sum() >= 15 and r.sum() >= 15:
+                p = L[y:y + S, x:x + S]
+                rs.append(ratio(float(np.median(p[c])), float(np.median(p[r]))))
+    rs.sort()
+    return min(whole, rs[2]) if len(rs) > 2 and rs[2] < PATCH else whole
 
 
 def selftest():
@@ -56,6 +68,9 @@ def selftest():
     r = check(a, f); assert r is not None and r < 1.5, r
     f[880:1020, 380:720] = 20; f[900:1000, 400:700] = 255  # the same text with a dark glow round it: readable
     r = check(a, f); assert r > 7, r
+    a[:] = 0; f[:] = 10; f[700:1200, :450] = 250  # white letters on a dark picture, a fire under a part of them
+    for x in range(100, 1000, 60): a[900:1000, x:x + 30] = 1; f[900:1000, x:x + 30] = 255
+    r = check(a, f); assert r < PATCH, r
     assert check(np.ones((H, W), np.float32), f) is None  # a card
 
 
@@ -66,22 +81,19 @@ def main():
     every = int(sys.argv[sys.argv.index('--every') + 1]) if '--every' in sys.argv else 3
     ovl = os.path.join(build, 'ovl')
     n = len([x for x in os.listdir(ovl) if x.endswith('.png')])
-    # captions behind the person (layers.json, written by render.mjs) are on the title layer, ovlt/, and the person
-    # mask hides whatever overlaps the head: only the visible part of the letters is measured
-    behind = False
-    try: behind = json.load(open(os.path.join(build, 'layers.json'), encoding='utf-8')).get('captions') == 'behind'
-    except (OSError, ValueError): pass
+    # words behind the person are on the title layer, ovlt/ (a title's key word, captions behind you), and the person mask
+    # hides whatever overlaps the head: both layers are measured, only the visible part of the letters
+    under = os.path.join(build, 'ovlt')
+    under = under if os.path.isdir(under) else None
     masks = None
-    if behind:
-        ovl = os.path.join(build, 'ovlt')
+    if under:
         try: cut = json.load(open(os.path.join(build, 'cut.json'), encoding='utf-8'))
         except (OSError, ValueError): cut = {}
         mf = cut.get('mask') if isinstance(cut.get('mask'), str) else (cut.get('mask') or {}).get('file') if isinstance(cut.get('mask'), dict) else None
         mf = os.path.join(build, mf) if mf else None
-        if mf and os.path.exists(mf):
-            mraw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mf, '-vf', f'fps=24,scale={W}:{H},format=gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
-            masks = np.frombuffer(mraw, np.uint8).reshape(-1, H, W)
-        print('legibility: captions behind the person; measuring the part the person does not cover' + ('' if masks is not None else ' (no mask found: the whole word)'))
+        if mf and os.path.exists(mf):  # a quarter of the size, as check() measures
+            mraw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mf, '-vf', f'fps=24,scale={W // 4}:{H // 4},format=gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
+            masks = np.frombuffer(mraw, np.uint8).reshape(-1, H // 4, W // 4)
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', reel, '-vf', f'fps=24:start_time=0,select=not(mod(n\\,{every})),scale={W}:{H}', '-vsync', 'vfr', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     frames = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
     # the glitch hits on a cut (cut.json "hits", captions.js "glitchAt") scramble the picture on purpose: skip them
@@ -103,8 +115,12 @@ def main():
         if any(a - 0.05 <= i / 24 <= b + 0.05 for a, b in gfx): continue
         # the caption layer can land a frame early or late on the picture at a cut: take the best of the three
         def alpha(j):
-            a = np.asarray(Image.open(os.path.join(ovl, f'{j:04d}.png')).convert('RGBA'))[..., 3].astype(np.float32) / 255
-            if masks is not None and j < len(masks): a = a * (1 - masks[j].astype(np.float32) / 255)
+            read = lambda d: np.asarray(Image.open(os.path.join(d, f'{j:04d}.png')).convert('RGBA'))[..., 3].astype(np.float32) / 255
+            a = read(ovl)
+            if under and os.path.exists(os.path.join(under, f'{j:04d}.png')):
+                u = read(under)
+                if masks is not None and j < len(masks): u = u * (1 - masks[j].repeat(4, 0).repeat(4, 1).astype(np.float32) / 255)
+                a = np.maximum(a, u)
             return a
         rs = [check(alpha(j), fr) for j in (i - 1, i, i + 1) if 0 <= j < n]
         if any(x is None for x in rs): continue  # a card or a glitch on one of them: not a fair read

@@ -33,7 +33,8 @@ function titleLookLines(t, font) {
 }
 
 function recipeMd(c) {
-  const { tlook, b, opts, src, name, dur, engine, shots, titles, graphics, extraG, sfx, lines, cs, look, font, colours, bpm, level, hasMusic, bed, jobFinish, layerDefault, zoomShots, jumpCuts, avgShot, big } = c;
+  const { roles, tlook, b, opts, src, name, dur, engine, shots, titles, graphics, extraG, sfx, lines, cs, look, font, colours, bpm, level, hasMusic, bed, jobFinish, layerDefault, zoomShots, jumpCuts, avgShot, big } = c;
+  const RL = (roles && roles.look) || {};
   const card = {
     videomd: 1, name,
     description: `Recipe torn down from ${src.file || 'a reference reel'}: ${shots.length} shots in ${dur}s, ${titles.length} ${c.phrases ? 'phrase' : 'big'} titles, ${cs.running === false ? 'no running' : cs.style} captions${bpm ? `, music near ${Math.round(bpm)} BPM` : ''}. Measured by ${engine}; finishes, entrances and layers are best guesses.`,
@@ -47,7 +48,7 @@ function recipeMd(c) {
     '## Music', `- bed: ${!hasMusic ? 'none' : bed ? bed.name : 'auto'}`, ...(hasMusic && bed && level && level.vol ? [`- bed-volume: ${level.vol}`] : []), `- bpm: ${bpm ? Math.round(bpm) : ''}`, `- beat-sync: ${hasMusic ? 'on' : 'off'}`, '',
     '## Style', `- look: ${look}`, `- captions: ${cs.style}`, ...(cs.position ? [`- caption-position: ${cs.position}`] : []), ...(cs.color ? [`- caption-color: ${cs.color}`] : []), ...(cs.outline ? [`- caption-outline: ${cs.outline}`] : []), ...(cs.shadow ? [`- caption-shadow: ${cs.shadow}`] : []), ...(cs.textCase && cs.style === 'one-word' ? [`- caption-case: ${cs.textCase}`] : []), ...(cs.plate ? [`- caption-plate: ${cs.plate}`] : []), ...(cs.words ? [`- caption-words: ${cs.words}`] : []), ...(cs.at ? [`- caption-at: ${cs.at.toFixed(2)}`] : []), ...(cs.splitAt ? [`- caption-split-at: ${cs.splitAt.toFixed(2)}`] : []), ...(cs.layer ? [`- caption-layer: ${cs.layer}`] : []),
     // the font read from the words on screen, matched to a pairing we ship (kit/fontmatch.py); the pairing itself is Brand kit fonts
-    ...(font ? [`- font: ${[font.category, font.weight].filter(Boolean).join(' ')}`, `- font-face: ${font.face}`, `- font-match: ${font.match}`] : tlook && tlook.pairing ? [`- font: ${tlook.key.category}`, '- font-match: close'] : []), `- titles: ${titles.length ? 'on' : 'off'}`, ...titleLookLines(tlook, font), `- title-layer: ${layerDefault}`,
+    ...(font ? [`- font: ${[font.category, font.weight].filter(Boolean).join(' ')}`, `- font-face: ${font.face}`, `- font-match: ${font.match}`] : tlook && tlook.pairing ? [`- font: ${tlook.key.category}`, '- font-match: close'] : []), `- titles: ${titles.length ? 'on' : 'off'}`, ...titleLookLines(tlook, font).filter(l => !(RL.key && l.startsWith('- title-key-color')) && !(RL.small && l.startsWith('- title-partner-color'))), ...(RL.key ? [`- title-key-color: ${RL.key}`] : []), ...(RL.small ? [`- title-partner-color: ${RL.small}`] : []), `- title-layer: ${layerDefault}`,
     `- finish: ${jobFinish ? jobFinish.split(',').join(', ') : 'none'}`, `- transition: ${jobTransition(shots)}`, `- glitch: ${shots.some(s => s.tx && s.tx.name === 'glitch') ? 'on' : 'off'}`,
     `- punch: ${zoomShots || jumpCuts || avgShot < 3 ? 'on' : 'off'}`, '- effects: none',
     // no model looked at the frames (breakdown.json analysis.vlm): Studio says so with the reference
