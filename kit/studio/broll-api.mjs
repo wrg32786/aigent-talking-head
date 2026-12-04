@@ -242,14 +242,14 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     for (const [n, sl] of Object.entries(peek(C.load(), job).slots)) {
       const c = BR.get(sl.clip), bt = d.beats.find(x => x.n === +n); if (!c || !c.card || c.card.paint === now || !bt || PINS.lockedIn(join(ROOT, 'jobs', job), bt.start, bt.end).length) continue;
       if (C.load().job !== job) return; // they opened another video
-      const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) q.clip = x.id; });
+      try { const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) q.clip = x.id; }); } catch (e) { console.error(`b-roll card ${c.name} in the look of the reel: ${e.message}`); } // it stays as it was
     }
   }
-  let autoRun = Promise.resolve();
+  let autoRun = Promise.resolve(), redrawn = autoRun; // redrawn: a render waits for this, so it has no old cards
   // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
   let flLeft = 0, flUntil = 0;
   function autoPick(job) {
-    autoRun = autoRun.then(() => repaint(job)).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message));
+    redrawn = repaint(job).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message)); autoRun = autoRun.then(() => redrawn);
     if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {
       const s = C.load(); if (s.job !== job || s.noBroll || !draftOf(job, s)) return;
@@ -580,5 +580,5 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     return false;
   }
-  return { route, view, plan, peek, autoPick, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
+  return { route, view, plan, peek, autoPick, redrawn: () => redrawn, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
 }

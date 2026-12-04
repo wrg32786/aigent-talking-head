@@ -285,6 +285,20 @@ try {
       const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
     } finally { s2.kill(); }
   });
+  await t('a render right after a draft has the cards as they are drawn again; one that cannot be drawn leaves the others', async () => {
+    const C = await import('../kit/studio/core.mjs'), { findChrome } = await import('../kit/chrome.mjs'); try { findChrome(); } catch { return console.log('skip: no Chrome for the cards'); }
+    const job = JOB + '-look', take = `inbox/studio/${job}/take.mp4`, dir = join(STATE, 'studio3'); for (const d of [dirname(join(ROOT, take)), dir]) mkdirSync(d, { recursive: true }); writeFileSync(join(ROOT, take), BODY);
+    // two cards from before the reel looked like this. The first cannot be drawn any more
+    const ids = [{ kind: 'icon', icon: 'no-such-icon', label: 'x' }, { kind: 'kinetic', words: ['Stop'] }].map((spec, i) => { const f = join(STATE, `look-${i}.mp4`); writeFileSync(f, Buffer.concat([BODY, Buffer.alloc(32, 20 + i)])); return BR.add(f, { name: `look-${i}.mp4`, title: `card ${i}`, source: 'agent', madeFor: job, card: { spec: { ...spec, seconds: 1 }, paint: '[["#ff0000"],[]]' } }).id; });
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...C.defaultState(), job, footage: [take], asIs: true, broll: { [job]: { slots: { 1: { clip: ids[0], place: 'full' }, 2: { clip: ids[1], place: 'full' } } } } }));
+    const s3 = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_DIR: dir, STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' } });
+    try {
+      let out = ''; const u3 = await new Promise((ok, bad) => { s3.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); s3.stderr.on('data', d => { out += d; }); s3.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+      const go = async (p, body = {}) => { const r = await fetch(u3 + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); assert.strictEqual(r.status, 202, await r.text()); };
+      await go('/api/draft'); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000); await go('/api/render', { memory: 'anyway' });
+      const used = JSON.parse(readFileSync(join(ROOT, 'jobs', job, 'broll.json'), 'utf8')).inserts.map(x => x.clip); assert.strictEqual(used.length, 2); assert.strictEqual(used[0], ids[0], 'it stays'); assert.notStrictEqual(used[1], ids[1], 'the old card'); assert.strictEqual(BR.get(used[1]).card.paint, '[[],[]]');
+    } finally { s3.kill(); for (const x of [join('jobs', job), join('inbox', 'studio', job)]) rmSync(join(ROOT, x), { recursive: true, force: true }); }
+  });
 } finally {
   try { await client?.close(); } catch {}
   srv.kill(); mock.close();
