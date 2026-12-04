@@ -49,4 +49,4 @@ Do this work quietly. Do not list these rules in the chat. Say what you picked a
 
 ## Where this came from
 
-Ideas read from [zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip) (MIT): size the job by the length of the source; read a long transcript in overlapping windows; let the model choose whole rows, not times; a clip is a complete question and answer; a floor and a cap on how many picks to offer; mark duplicate picks; pick the moment, not the effect. The code in `kit/moments.mjs` is a rewrite for Studio's own sentences, with our own numbers; the notice is in `THIRD_PARTY.md`.
+Ideas read from [zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip) (MIT): size the job by the length of the source; read a long transcript in overlapping windows; let the model choose whole rows, not times; a clip is a complete question and answer; a floor and a cap on how many picks to offer; mark duplicate picks; pick the moment, not the effect. The code in `kit/moments.mjs` is our own JavaScript for Studio's sentences, but a few parameters and rules are adapted from theirs, so their MIT notice is in `THIRD_PARTY.md`.

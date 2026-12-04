@@ -5,8 +5,10 @@
 //
 // The ideas (pick the moment, not the effect; a clip is a complete question and answer; size the job by the source
 // length; offer a floor and a cap of picks; let the model choose whole rows so cuts land on sentence edges; read a long
-// talk in overlapping windows) come from studying zhouxiaoka/autoclip (MIT). The code here is a rewrite for Studio's own
-// sentences ({ i, start, end, text }), with our own tiers, numbers and window logic; see THIRD_PARTY.md.
+// talk in overlapping windows) come from studying zhouxiaoka/autoclip (MIT). This is an adaptation, not a copy: the code is
+// written for Studio's own sentences ({ i, start, end, text }) in JavaScript, but the shape of the duration tiers, the
+// minimum-keep and cutoff numbers in recommend, the overlap window and the overlap-ratio duplicate rule follow theirs, so
+// their MIT notice is kept in THIRD_PARTY.md.
 import { clock as clockOf } from './studio/cut.mjs';
 
 const TERMINAL = /[.?!]["')\]]*$/;
@@ -77,7 +79,7 @@ const indexAt = (S, t, tol) => { for (let k = 0; k < S.length; k++) if (S[k].end
 const lastBefore = (S, t, tol) => { for (let k = S.length - 1; k >= 0; k--) if (S[k].start < t - tol) return k; return -1; };
 
 // A tag question asks nothing new ("right?", "you know?"), so it does not frame an answer.
-const TAG = /(?:^|[,\s])(?:right|okay|ok|yeah|yes|no|you know|isn't it|aren't they|don't you think|see|huh|eh)\s*\?["')\]]*\s*$/i;
+const TAG = /(?:^|,\s*)(?:right|okay|ok|yeah|yes|no|you know|isn't it|aren't they|don't you think|see|huh|eh)\s*\?["')\]]*\s*$/i;
 
 // Finish a clip as one whole thought. a and b are the clip's start and end in seconds, already on sentence edges.
 //  - leading question: a question right before the start frames the answer, so it comes in (a clip that opens on the
@@ -109,17 +111,25 @@ function finishOnce(S, a, b, { minSec = 15, maxSec = 90, pad = 0.12, lead = 20, 
   const span = (x, y) => S[y].end - S[x].start;
   const finished = k => TERMINAL.test(S[k].text.trim());
 
+  // the answer to the question at k is finished just past the clip's end (a pause mid-answer): keep the question
+  const answeredSoon = k => j + 1 < S.length && finished(j + 1) && !QUESTION.test(S[j + 1].text) && S[j + 1].end - S[k].end <= stub + 2;
   // a question near the end with only the unfinished start of an answer after it: that is the next topic
   for (let k = j - 1; k > i; k--) {
     if (S[k].start < S[j].end - trailing) break;
-    if (QUESTION.test(S[k].text) && !finished(j) && S[j].end - S[k].end <= stub && !echoes(S[k].text, S[i].text) && span(i, k - 1) >= minSec) { j = k - 1; ops.push("dropped the next topic's question"); break; }
+    if (QUESTION.test(S[k].text) && !finished(j) && !answeredSoon(k) && S[j].end - S[k].end <= stub && !echoes(S[k].text, S[i].text) && span(i, k - 1) >= minSec) { j = k - 1; ops.push("dropped the next topic's question"); break; }
   }
   // a question just before the start frames the answer
   if (i > 0 && QUESTION.test(S[i - 1].text) && !TAG.test(S[i - 1].text) && !QUESTION.test(S[i].text) && S[i].start - S[i - 1].end <= 1.5 && S[i].start - S[i - 1].start <= lead && span(i - 1, j) <= maxSec) {
     i -= 1; ops.push('added the question that frames the answer');
   }
   // an end with no end mark runs on to the sentence that finishes it
-  while (j + 1 < S.length && !finished(j) && S[j + 1].end - S[j].end <= tail && span(i, j + 1) <= maxSec) { j++; if (!ops.includes('finished the last sentence')) ops.push('finished the last sentence'); }
+  // (look at most two sentences ahead for one that ends properly and is not a question; with no end marks at all, stay put)
+  if (!finished(j)) {
+    for (let k = j + 1; k <= j + 2 && k < S.length; k++) {
+      if (S[k].end - S[j].end > tail || span(i, k) > maxSec) break;
+      if (finished(k) && !QUESTION.test(S[k].text)) { j = k; ops.push('finished the last sentence'); break; }
+    }
+  }
   if (!ops.length) return { start: a, end: b, ops };
   const start = i === i0 ? a : +Math.max(0, S[i].start - pad).toFixed(2);
   const end = j === j0 ? b : +Math.min(dur == null ? Infinity : dur, S[j].end + pad).toFixed(2);
