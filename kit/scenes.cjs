@@ -57,6 +57,10 @@ function page(sc, text) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
 
+// a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}
+const asFlip = (sc, text) => ({ mode: 39, scene: sc.id, sceneName: sc.name, html: sc.html, css: sc.css || '', seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer: 'front', ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+const needsText = sc => /\{\{\s*text\s*\}\}/.test(sc.html || '');
+
 function list() {
   let fl = []; try { fl = fs.readdirSync(dir()).filter(f => f.endsWith('.json')); } catch { return []; }
   return fl.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir(), f), 'utf8')); } catch { return null; } }).filter(s => s && !check(s).length).sort((a, b) => String(b.made).localeCompare(String(a.made)));
@@ -141,4 +145,4 @@ function effectsNamed(b) {
   return effectsIn([textOf(b && b.whole_video_vlm), ...((b && b.shots) || []).map(s => textOf(s && s.vlm))].join('\n'));
 }
 
-module.exports = { textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };
+module.exports = { asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };

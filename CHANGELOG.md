@@ -4,6 +4,11 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Studio learns.** What the chat agent builds once, every later video can use: effects, titles, graphics and transitions are saved with when to use them and the reference they came from. It keeps lessons from your pushbacks and from its own renders, the styles you say to keep, and a record of every reference (its text, effects and colors, never the video). See, change, export or delete it on the new Memory page.
+- **You never name effects.** Your agent plans each part of the video itself (the opening, the proof, the number, the ask), tells you in plain words what happens and why, and you push back. Every effect now says when to use it, where, what it goes with and what to avoid.
+- **Sign off in the chat.** "Looks good" signs off the storyboard, all of it or the cards you name.
+- **An honest look back.** After each render the agent compares it with your references side by side, checks for dead air, titles that go too fast and text on your face, and scores it before it says it is done.
+- **Any effect on any word.** The 51 effects, and scenes the agent made, can be pinned to the word they belong to.
 - **Closer to the reference.** The chat agent can now: bend a title round your head and shoulders, put any title behind you, match the reference's fonts, find every transition and the word it lands on, choose a transition for each cut, pin titles, graphics and cuts to a word, set a shadow for one title or one shot, and switch the lead reference without reading it again. New cuts: whip pan, zoom punch, shake, torn paper, glitch slice, match cut.
 - **The storyboard shows the real thing.** Each card is drawn with its titles, B-roll, graphics and the name of its cut.
 - **Every effect in a reference, listed and yours to choose.** The chat agent goes through each reference frame by frame, lists every effect with its times and whether Studio has it, and asks which to use. Effects mix across references, and one Studio cannot make is said, never dropped. New title style: an italic word laid over a big bold one. A draft that copies a reference waits for your choice.

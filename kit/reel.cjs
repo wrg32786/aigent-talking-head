@@ -765,10 +765,9 @@ if (!flag('rebuild')) {
       let local = {}; try { if (recipe) for (const x of JSON.parse(fs.readFileSync(path.join(path.dirname(recipe.file), 'scenes.json'), 'utf8')).scenes || []) if (!SC.check(x).length) local[x.id] = x; } catch {}
       const wordAt = (a, b) => said.filter(w => w.end > a && w.start < b).map(w => String(w.word).replace(/[^\p{L}\p{N}'$%+-]/gu, '')).filter(w => w.length > 1).sort((x, y) => y.length - x.length)[0] || null;
       const fill = (g, sc) => {
-        const needs = /\{\{\s*text\s*\}\}/.test(sc.html || '');
-        const text = needs ? wordAt(g.start - 0.15, g.start + 1) : null;
+        const needs = SC.needsText(sc), text = needs ? wordAt(g.start - 0.15, g.start + 1) : null;
         if (needs && !text) return `scene ${sc.name} at ${g.start}s: no word said there for its text`;
-        Object.assign(g, { mode: 39, scene: sc.id, sceneName: sc.name, html: sc.html, css: sc.css || '', seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer: 'front', ...(text ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+        Object.assign(g, SC.asFlip(sc, text));
         return null;
       };
       const off = new Set(String(opt('scenes-off') || '').split(',').map(x => x.trim()).filter(Boolean)); // forbidden on the Look step

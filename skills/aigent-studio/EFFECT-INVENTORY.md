@@ -1,13 +1,13 @@
 # List every effect in a reference
 
-Do this for each reference whose look is copied, after its teardown is ready and before any draft. You watch the reel frame by frame, the way an editor would, and write down every effect. Studio refuses a draft until the list exists and the person chose from it. The breakdown's own measurements miss things, so the frames decide, not the hints.
+Do this for each reference whose look is copied, after its teardown is ready and before any draft. You watch the reel frame by frame, the way an editor would, and write down every effect. Studio refuses a draft until the list exists and the person said yes to your plan. The breakdown's own measurements miss things, so the frames decide, not the hints.
 
 You need only the Studio tools and Read. Tell the person first: you are going through the reel frame by frame, and it takes a few minutes.
 
 ## 1. Look
 
 1. `studio_reference_hints` with the reference's `ref`: its length, every cut, the title times and how they seem to build.
-2. `studio_effect_catalog`: everything Studio has. You map to these ids later.
+2. `studio_effect_catalog`: everything Studio has, with what you built in earlier videos first (`learned:...`, with the reference it came from). You map to these ids later. Each has a `use` block (when, where, what it goes with, what to avoid, an example): read it, with `kind`, `moment` or `ids`, before you choose.
 3. `studio_reference_transitions`: every cut with its likely type, the word or beat it lands on, and the stretch of frames to check. Hints only.
 4. `studio_reference_frames` from 0 to the end at 5 frames a second (4 to 6). A call gives at most 48 frames: start the next call at `next` until it is `null`. **Read every frame.** Do not skip, and do not judge a stretch from a contact sheet (`sheets: true` is for finding your way).
 5. Look closer with a second pass at 12 to 24 frames a second: 0.3 s before to 0.5 s after every cut, and every moment a word, title or graphic comes, changes or goes. Fast effects (a flash, a shake, a blur, a one-frame invert) only show there.
@@ -45,6 +45,7 @@ These looks have ids of their own, so do not map them to something close:
 | a word cut on a slant, its halves apart | `titleStyle:slash` |
 | a soft or a dense shadow behind the words | `titleShadow:soft`, `titleShadow:strong` |
 | a font | `fontFace:...`, the best id from `studio_match_font` |
+| something you built before | `learned:...` |
 | whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
 
 **Fonts.** Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`.
@@ -55,33 +56,32 @@ Then map each one to the catalog, honestly:
 - `partial`: Studio has something close. `studio_effect` is the closest id, `missing_detail` says what differs.
 - `missing`: Studio cannot make it. `missing_detail` says what it would need.
 
-When you are not sure between two, take the lower one. Never leave an effect out because Studio cannot make it.
+When you are not sure between two, take the lower one. Never leave an effect out because Studio cannot make it. One you built in an earlier video counts as `has`: Studio marks it by itself (`builtBefore` in the answer).
 
 Before you save, go over your notes once more: every line must be in an entry. Then call `studio_save_effect_inventory`. It says what to fix if an entry is wrong.
 
-## 4. Ask which to use
+## 4. Choose, and show them the plan
 
-With more than one reference, list them all first, then ask once. `studio_get_effect_inventory` with no `ref` gives every reference listed so far, earlier videos too, so effects can be mixed.
+People do not pick effects from a list. "Make it look like these" is the whole request, and you know what fits. List every reference first, then plan once: `studio_plan_video`. It goes through the script part by part (opening, proof, number, closing ask) and says what fires there and why, from what the references do at the same moment. Change what you know better. `studio_get_effect_inventory` with no `ref` gives every reference listed so far, earlier videos too, so effects can be mixed.
 
-Show the whole list, grouped by reference, each with its times (m:ss) and its status:
+Tell them the plan in plain words, with no tool or effect names:
 
-> **Reference 1**
-> 1. Words build one by one around the head (0:02, 0:07, 0:15): Studio has this
-> 2. White flash on the cut (0:04): close, Studio's is slower
-> 3. Person drawn as a pencil sketch (0:11): missing
+> Your opening line builds word by word round your head, like the first reel does. When you say "10,000 followers", the number counts up. The last line stays up two seconds. The first reel also turns the person into a pencil sketch, and I can't do that yet.
 >
-> Which ones do you want? You can mix from any reference.
+> Anything you want different?
 
-Wait for the answer. Save it with `studio_set_selections`: `reference: { effects: { use: [{ ref, id }, ...] }, message: <id of their chat message> }`. "None" is `use: []`. Never choose for them.
+Wait for the answer. A yes: `studio_plan_video` with `message`, the id of their chat message; that is also their choice from the references. A pushback: `studio_job_notes`, `studio_memory_lesson`, plan again. When they do ask for the list, show it, grouped by reference, with times and what Studio has. What they pick from it goes in `studio_set_selections`: `reference: { effects: { use: [{ ref, id }, ...] }, message }`.
 
 Effects from several references all go into one draft. The lead reference sets the pace and the base look. `studio_use_reference` makes another one the lead, with nothing read again, and the chosen effects stay on.
 
 ## 5. Put them on the right words
 
-A draft puts the chosen styles on titles in turns. Then you place them, with `set_word_edits`, where the reference places them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
+The plan already sits on its words in the first draft. Then you move things, with `set_word_edits`, to where the reference has them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
 
 - `titles`: `{ say: "two weeks", effect: ["titleBuild:arc"], layer: "behind", shadow: "soft" }`. Several effects can go on one title.
-- `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`.
+- `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`, or a scene you made: `graphic: "ref-..."`.
+- `effects`: `{ say: "freedom", effect: "backdrop-word", fields: { text: "FREEDOM" } }`, any of the 51 effects; the render draws it.
+- Something you built before: `studio_use_library_item { name: "learned:...", say: "two weeks" }`.
 - `cuts`: `{ say: "business", edge: "start", transition: "whip-pan" }`. Choose one for each cut, scene changes and B-roll both, like the reference does. Most cuts in most reels are plain.
 - `shade`: `{ say: "but then", seconds: 4, shadow: "strong", contrast: 0.5 }` for a shot where words are hard to read.
 
@@ -89,11 +89,13 @@ Draft again, then `get_storyboard_previews` and **Read every picture**. They sho
 
 A title behind the person needs the person mask. With none, it is drawn in front, and `get_task_log` `notes` says so. Pass that on.
 
-## 6. What is missing
+## 6. What is missing: build it, and keep it
 
-For each chosen effect that is `partial` or `missing`:
+For each effect of a reference that is `partial` or `missing`:
 
-- If one of your tools can make it (`build_scene`, `build_mf_scene`, `build_3d`, a kept scene), offer that, build it, show the preview, and save the list again with the new status.
+- Look in the library first: `studio_memory_get { kind: "effects" }`.
+- If one of your tools can make it (`studio_make_scene`, title effects put together with `set_word_edits`, `build_scene`, `build_mf_scene`, `build_3d`), build it and look at the preview.
+- Then save it, every time: `studio_save_to_library`, with `from` (the reference and the effect's id), a picture and the whole `use` block. The list says `has` from then on, here and in every later video.
 - If not, say in one line that it will not be in the video, and why.
 
 The draft lists these as warnings too (`effectWarnings`, and `notes` in `get_task_log`). Pass them on every time. Never drop one in silence.

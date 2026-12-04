@@ -16,6 +16,7 @@ import * as SZ from './sizes.mjs';
 import { brainOn } from './settings.mjs';
 import { dropFilled } from './brain-defaults.mjs';
 import * as RFX from './ref-effects.mjs';
+import * as NOTES from './notes.mjs';
 
 const require = createRequire(import.meta.url);
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
@@ -173,11 +174,19 @@ function oneBed(s) {
 }
 export function save(s) {
   mkdirSync(stateDir(), { recursive: true });
-  autoName(s);
+  autoName(s); try { NOTES.track(s); } catch (e) { console.error('notes: ' + e.message); }
   s.rev = (s.rev || 0) + 1; s.updated = new Date().toISOString();
   if (s.chat.length > 200) s.chat = s.chat.slice(-200);
   const tmp = statePath() + '.tmp'; writeFileSync(tmp, JSON.stringify(s, null, 2)); renameSync(tmp, statePath());
   return s;
+}
+
+// the person's own chat message with this id, sent after `since` (ms): what a yes given in the chat rests on
+export function personSaid(s, id, since = 0, what = 'what they are saying yes to') {
+  const m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui');
+  if (!m) throw Object.assign(new Error("message: the id of the person's own chat message that says so"), { code: 400 });
+  if (Date.parse(m.at) < since) throw Object.assign(new Error(`message ${m.id} is from before ${what}: show it to the person and wait for their answer`), { code: 409 });
+  return m;
 }
 
 const JOB_RE = /^[a-z0-9][a-z0-9-]{0,48}$/;
@@ -348,7 +357,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
     else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they press Keep these on the page)");
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
-    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase() }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
+    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(m ? { message: m.id } : {}) }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
   if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
@@ -947,10 +956,10 @@ export function autoName(s) {
   if (!s.job || !AUTO_RE.test(s.job)) return null;
   const base = nameFrom(s), old = s.job;
   // shortcut: once the words of a take are read (the Cut step) the name stays, the transcript cache is kept by path; move the cache too if late renames matter
-  if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || existsSync(join(ROOT, 'jobs', old)) || videoBusy(s)) return null;
+  if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || NOTES.more(old) || videoBusy(s)) return null;
   if (s.reference && (s.reference.file || s.reference.out)) return null; // its breakdown folder carries the video's name (teardown/studio-<video>) and does not move
   const job = freeName(base), from = join(ROOT, 'inbox', 'studio', old);
-  try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); } catch { return null; }
+  try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); NOTES.follow(old, job); } catch { return null; }
   const next = JSON.parse(JSON.stringify(s).split(`inbox/studio/${old}/`).join(`inbox/studio/${job}/`));
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, next, { job });

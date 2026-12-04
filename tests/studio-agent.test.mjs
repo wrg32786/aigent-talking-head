@@ -205,7 +205,7 @@ try {
 } finally {
   try { await client?.close(); } catch {}
   srv.kill(); releaseSlow(); media.closeAllConnections(); media.close();
-  rmSync(STATE, { recursive: true, force: true });
+  rmSync(STATE, { recursive: true, force: true }); rmSync(join(ROOT, 'jobs', JOB), { recursive: true, force: true }); // its notes
   for (const d of [join(ROOT, 'teardown'), join(ROOT, 'teardown-in', 'studio')]) if (existsSync(d)) for (const f of readdirSync(d)) if (f.includes(JOB)) rmSync(join(d, f), { recursive: true, force: true });
   rmSync(join(ROOT, 'packs', 'local', `ref-${JOB}`.slice(0, 48)), { recursive: true, force: true });
 }

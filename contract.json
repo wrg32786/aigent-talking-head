@@ -760,6 +760,18 @@
       "failures": []
     },
     {
+      "name": "effects:skills",
+      "script": "kit/effect-skills.mjs",
+      "summary": "Write one small skill file for each of the 51 effects and the 20 spoken ones, and the skill index the Studio chat agent reads, from the catalogs and their use blocks.",
+      "positional": [],
+      "flags": [
+        { "name": "check", "type": "boolean", "default": false, "description": "only say what is out of date" }
+      ],
+      "outputs": ["skills/aigent-studio/effects/*.md", "skills/aigent-studio/SKILL-INDEX.md"],
+      "success": "exit 0",
+      "failures": [{ "message": "an effect has no complete use block, or a file is out of date", "fix": "edit the use block in effects/catalog.json or kit/spoken-fx.json, then run npm run effects:skills" }]
+    },
+    {
       "name": "fonts:examples",
       "script": "kit/fonts/examples.mjs",
       "summary": "Rebuild kit/fonts/examples/ after changing a font pairing (maintainers).",

@@ -8,6 +8,7 @@
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
+import * as NOTES from './notes.mjs';
 
 export const presencePath = () => join(C.stateDir(), 'agent.json');
 export const CONNECTED_MS = 120e3, LISTENING_MS = 20e3;
@@ -39,6 +40,7 @@ export function context(s) {
   const lookFrom = copies ? { from: 'reference', mode: s.reference.mode, yours: sl ? sl.yours : [], note: 'The style comes from the reference. Do not bring back picks, fonts, music or search words from an earlier video; change a pick only when the user asks for it now.' } : sl && sl.inUse ? { from: 'saved', name: sl.name, note: sl.text + '. Offer studio_set_selections with useReferenceLook: true to switch.' } : { from: 'yours' };
   return { job: s.job, footage: s.footage, point: s.point || null, lookFrom, pack: s.pack, picks: s.picks, music: s.music, sound: s.sound, pace: s.pace, export: s.export,
     reference: C.refContext(s), takes: (s.takes || []).map(t => ({ id: t.id, file: t.file, seconds: t.seconds, status: t.status, kept: t.kept })), task: s.task, outputs: C.outputsOf(s), reelArgs: comp.args, problems: comp.errs,
+    ...(s.job ? { notes: { file: `jobs/${s.job}/NOTES.md`, openAsks: NOTES.read(s.job).notes.filter(x => x.kind === 'ask' && !x.done).map(x => `(${x.id}) ${x.text}`), read: 'studio_job_notes' } } : {}),
     recentStudioChat: (s.chat || []).slice(-10).map(m => ({ id: m.id, role: m.role, text: m.text, status: m.status, kind: m.kind })) };
 }
 // mark the queued page lines seen and return them; nothing queued returns []

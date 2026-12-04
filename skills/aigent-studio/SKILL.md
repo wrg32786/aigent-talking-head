@@ -28,13 +28,25 @@ Studio is a page on the user's computer (http://127.0.0.1:4757) where they make 
 
 You cannot be interrupted mid-step: a Studio message sent while you run a long command waits until your next check. The page shows it as queued, then seen, then answered.
 
+## You learn from every video
+
+Studio keeps a memory for this user in `jobs/.studio/memory` (INDEX.md first), outside any one video. They can read, change and delete it on the Memory page (`/memory`).
+
+1. **Start:** `studio_memory_index`, then `studio_memory_get` for what fits. Read [SKILL-INDEX.md](SKILL-INDEX.md): what people say, what fits each moment, one line for each effect skill.
+2. **Choose by yourself.** Before every draft, `studio_plan_video`: what fires on each part of the script and why, from the references, the memory and each effect's `use` block (`studio_effect_catalog` with `moment`). Tell the user in plain words, let them push back.
+3. **Keep what you build.** Check the library before you build (`studio_memory_get` kind effects). Save every new effect, graphic, title treatment, transition or technique with `studio_save_to_library`. Put one on this video's words with `studio_use_library_item`.
+4. **Keep what you learn.** `studio_memory_lesson` after every render and every pushback. The same point again is merged.
+5. **Write things down.** `studio_job_notes` holds the decisions, sign-offs and open asks of the video. Read it after your chat was shortened, and before every draft and render.
+6. **Be hard on your own work.** `studio_review_render` and `studio_judge_render` after every render, before you call it done. `studio_run_report` is the whole run, to talk over.
+7. **Styles.** "I like this": `studio_save_style`. "Like last time": `studio_use_style`.
+
 ## Reference links
 
 `studio_add_reference_url { urls, mode }` downloads each link (YouTube, Shorts, TikTok, X, Vimeo through yt-dlp, a direct video file, or one public Instagram post fetched anonymously with instaloader) into the user's download folder, then tears it down. Read the result with `studio_get_reference_teardown`: cuts, pacing, BPM and beats, energy, caption style, detected effects, and suggestions as menu refs. "Use the transitions from this reference but calmer" means: allow the reference's transitions, then lower the energy and forbid the harsh ones. Only use videos the user has the rights to use as a reference. Never log in to Instagram.
 
 Before you draft from a reference look, show its title `colors` with hex codes, ask keep or switch, wait, and save the answer with `studio_set_selections` `reference.colors` and `reference.message` (the id of the chat message where they said it; it is refused without one). Tell the user every line in `warnings`.
 
-Effects: before a draft that copies a reference, go through it frame by frame, save every effect and ask which to use ([EFFECT-INVENTORY.md](EFFECT-INVENTORY.md)).
+Effects: before a draft that copies a reference, go through it frame by frame and save every effect ([EFFECT-INVENTORY.md](EFFECT-INVENTORY.md)). Then plan from those lists with `studio_plan_video` and show the plan in plain words: people never pick effects from a list.
 
 Logos and mascots in a recreated reel match the real ones: call `fetch_logo` for every product the reel names or shows and `match_mascot` for every character, by default and before you build scenes (CHAT-FIRST.md, 4c). Draw a stand-in only when the tool finds nothing, and pass on its message.
 

@@ -2,12 +2,13 @@
 // for a question or an edit. Render refuses (409) until every card is checked after its last change.
 //
 // Saved beside the job: jobs/<job>/storyboard.ready.json
-//   { version: 1, ready: { "<n>": { fp, at } }, notes: [{ n, text, at }] }
+//   { version: 1, ready: { "<n>": { fp, at, by, message } }, notes: [{ n, text, at }] }
 // A card counts as ready only when (1) its fingerprint is the one it had when it was checked (anything on the card
 // changed: its line, cut, titles, graphics, B-roll, effects, intro, call to action => it unchecks itself, and a card
 // that moved because the cut changed does too), and (2) no note was sent about it after the check (an edit or a
-// question is open until the person checks the card again). There is deliberately no tool for the agent to check a box:
-// only the page (POST /api/storyboard/ready from the person's click) writes `ready`.
+// question is open until the person checks the card again). The agent cannot check a box on its own: `ready` comes from
+// the person's click on the page (POST /api/storyboard/ready), or from what they say in the chat, with the id of that
+// message (POST /api/storyboard/approve, kit/studio/memory-api.mjs).
 // The gate is on with the transcript sign-off (STUDIO_TX_SIGNOFF=1), the chat-first mode.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
@@ -48,10 +49,10 @@ export function status(root, job, cards) {
 export function openNotes(root, job) { const d = read(root, job); return d.notes.filter(x => { const r = d.ready[String(x.n)]; return !r || x.at > r.at; }); }
 
 // the person checks (or unchecks) one card. The caller passes the current card so the fingerprint is the one on screen.
-export function setReady(root, job, card, on, now = Date.now()) {
+export function setReady(root, job, card, on, now = Date.now(), how = {}) {
   if (!card) throw Object.assign(new Error('no such card'), { code: 404 });
   const d = read(root, job);
-  if (on) d.ready[String(card.n)] = { fp: cardFp(card), at: now }; else delete d.ready[String(card.n)];
+  if (on) d.ready[String(card.n)] = { fp: cardFp(card), at: now, ...how }; else delete d.ready[String(card.n)];
   return save(root, job, d);
 }
 export function addNote(root, job, card, text, now = Date.now()) {
@@ -71,5 +72,5 @@ export function summary(root, job, cards) {
 export function gateMessage(sum) {
   if (!sum || sum.allReady) return null;
   const list = sum.open.map(x => `card ${x.n} (${x.why})`);
-  return `Waiting for the storyboard: ${sum.readyCount} of ${sum.total} cards are checked. Still open: ${list.slice(0, 12).join(', ')}${list.length > 12 ? `, and ${list.length - 12} more` : ''}. The person checks "looks good" under each card on the Storyboard tab (you cannot check it for them); a card they change or write under unchecks. Walk them through the open cards, answer what they write under a card, change only that card, then wait.`;
+  return `Waiting for the storyboard: ${sum.readyCount} of ${sum.total} cards are checked. Still open: ${list.slice(0, 12).join(', ')}${list.length > 12 ? `, and ${list.length - 12} more` : ''}. The person checks "looks good" under each card on the Storyboard tab, or says so in the chat (then approve_storyboard with that message; you cannot decide it for them). A card they change or write under unchecks. Walk them through the open cards, answer what they write under a card, change only that card, then wait.`;
 }

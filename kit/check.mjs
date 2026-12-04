@@ -176,6 +176,8 @@ if (target) {
     }
     results.push({ label: 'SKILL.md and contract.json copy', errs, warns: [] });
   }
+  // the effect skills and the skill index follow the catalogs (kit/effect-skills.mjs)
+  results.push({ label: 'effect skills and the skill index (skills/aigent-studio)', errs: (await import('./effect-skills.mjs')).checkSkills(), warns: [] });
   // releases: the package.json version has a CHANGELOG section and plain-words notes in docs/releases (kit/release-notes.mjs)
   {
     const errs = [];
@@ -349,6 +351,7 @@ if (target) {
       ['reference-reel.test.mjs', 'a reel from a reference (tests/reference-reel.test.mjs: titles read over fog B-roll, the closing title stays up 2 s, cuts at the reference\'s pace, B-roll of the exact subject in the right place and silent, word clusters round the head)'],
       ['effect-inventory.test.mjs', 'the effects of a reference (tests/effect-inventory.test.mjs: frames at the times asked, a checked list per reference, effects mixed from two references, missing ones said, no draft before the person chose, the italic word over the bold one is drawn in two layers)'],
       ['ref-match-tools.test.mjs', 'matching a reference (tests/ref-match-tools.test.mjs: titles curved round the head and behind the person, a font per title role, every kind of transition made and found again, titles and cuts on a word, the lead reference changed, storyboard previews)'],
+      ['studio-learns.test.mjs', 'an editor that learns (tests/studio-learns.test.mjs: every effect says when and where to use it; what the agent builds is saved, there after a restart and on the words of a new video; lessons merge; a chat that never names an effect gets a plan that fits; "looks good" in the chat signs off the cards; the look back at a render and its judge; the run report; the memory page)'],
       ['title-outline-boost.test.mjs', 'title partners follow the caption outline, and the legibility shadow is a choice (tests/title-outline-boost.test.mjs: no stroke with captionOutline none, the Studio switch and its default, --no-boost)'],
       ['teardown-phrases.test.mjs', 'phrases on screen are not one-word captions (tests/teardown-phrases.test.mjs: a fixture breakdown whose text tracks show phrases gives kinetic with the reason, a one-word reel stays one-word, the vision pass off is said in the recipe, teardown.md and on the page)'],
       ['phrase-titles.test.mjs', 'phrase titles from the reference, on your words (tests/phrase-titles.test.mjs: text tracks grouped into one title per phrase with lines, key word, build, effect and exit; the recipe carries them and says no running captions; titles the agent read win and stay; mapped onto your words never before a word is said, never on the face, never a one-word caption)'],

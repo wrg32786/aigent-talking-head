@@ -2,17 +2,22 @@
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
 //   { titles: [{ say, nth, effect, text, key, layer, shadow, contrast, color, seconds }],   a title on those words
 //     graphics: [{ say, nth, graphic, fields, seconds }],                                    a graphic (kit/graphics.json)
+//     effects: [{ say, nth, effect, fields, seconds }],                                      one of the 51 effects (effects/catalog.json), drawn by the render
 //     cuts: [{ say, nth, edge, transition, seconds, on }],                                   a cut at the start or end of the word
 //     shade: [{ say, nth, shadow, contrast, seconds }] }                                     every title and caption from that word on
+// A graphic can also be a scene you built (a ref-... id, kit/scenes.cjs). "learned" names the saved effect an edit came from
+// (kit/studio/memory.mjs), "plan" marks what the plan put there (kit/studio/beat-plan.mjs), so a new plan replaces only its own.
 // Applying twice gives the same files: what an earlier pass did is taken back first.
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
+const SCN = require('./scenes.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
+const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
-const KINDS = ['titles', 'graphics', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'layer', 'shadow', 'contrast', 'color', 'seconds'], graphics: ['graphic', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
-const EMPTY = () => ({ titles: [], graphics: [], cuts: [], shade: [] });
+const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
+const KEYS = { titles: ['effect', 'text', 'key', 'layer', 'shadow', 'contrast', 'color', 'seconds'], graphics: ['graphic', 'fields', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const r3 = x => +(+x).toFixed(3), clean = w => String(w).replace(/^[^\p{L}\p{N}$#@]+|[.,;:!?"”)]+$/gu, '');
 const norm = s => String(s || '').toLowerCase().replace(/[’']/g, '').split(/[^\p{L}\p{N}$%]+/u).filter(Boolean);
@@ -39,7 +44,7 @@ function validate(x) {
     list.forEach((e, i) => {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
       if (!e || typeof e !== 'object' || !norm(e.say).length) return no('say: the word or phrase as it is said');
-      for (const k of Object.keys(e)) if (!['say', 'nth', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
+      for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
       num('nth', 1, 99); num('contrast', 0, 1); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
@@ -49,7 +54,10 @@ function validate(x) {
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
       }
-      if (kind === 'graphics') { const g = GFX.find(q => q.id === e.graphic); if (!g) no(`no graphic ${e.graphic}`); else for (const k of (g.required || []).filter(k => k !== 'text')) if (!(e.fields || {})[k]) no(`${e.graphic} needs fields.${k}`); }
+      if (kind === 'effects') { const f = FXC.find(q => q.name === e.effect), has = k => (e.fields || {})[k] !== undefined && (e.fields || {})[k] !== '', need = f && [...f.required, ...(f.fromProfile || []), ...Object.entries(f.requiredIf || {}).flatMap(([k, m]) => m[(e.fields || {})[k]] || [])].filter(k => !has(k));
+        if (!f) no(`no effect ${e.effect}`); else if (need.length) no(`${e.effect} needs fields.${need.join(', fields.')} (${need.map(k => f.options[k] || 'your words').join('; ')})`); }
+      if (kind === 'graphics' && /^ref-/.test(e.graphic || '')) { if (!SCN.get(e.graphic)) no(`no scene ${e.graphic}`); }
+      else if (kind === 'graphics') { const g = GFX.find(q => q.id === e.graphic); if (!g) no(`no graphic ${e.graphic}`); else for (const k of (g.required || []).filter(k => k !== 'text')) if (!(e.fields || {})[k]) no(`${e.graphic} needs fields.${k}`); }
       if (kind === 'cuts') {
         if (!e.transition || R.xfadeMode(e.transition) === undefined) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
         if (e.edge !== undefined && !['start', 'end'].includes(e.edge)) no('edge is start or end');
@@ -106,7 +114,13 @@ function applyCaptions(caps, edits, words, log = []) {
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
-    const w = at(e, e.graphic), g = GFX.find(x => x.id === e.graphic); if (!w) continue;
+    const w = at(e, e.graphic), g = GFX.find(x => x.id === e.graphic), sc = g ? null : SCN.get(e.graphic); if (!w) continue;
+    if (!g) { // a scene you built: its own look, with the words said there
+      if (!sc) { log.push(`WARNING: the scene ${e.graphic} on "${e.say}" left out: it is not in the library any more`); continue; }
+      const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
+      flips.push({ start: r3(w.start), end: r3(w.start + (e.seconds || sc.seconds + 0.2)), ...SCN.asFlip(sc, (e.fields || {}).text || said), wordEdit: true });
+      log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
+    }
     flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
     log.push(`word edit: ${e.graphic} at ${r3(w.start)}s`);
   }
@@ -115,6 +129,17 @@ function applyCaptions(caps, edits, words, log = []) {
   if (shade.length) caps.shade = shade; else delete caps.shade;
   return log;
 }
+
+// the 51 effects that sit on a word, as the effects pass takes them (kit/fx.cjs): [{ fx, start, end, ...fields }]. len: the reel's length
+function fxOf(edits, words, len = Infinity) {
+  return ((edits || {}).effects || []).flatMap(e => {
+    const w = find(words, e.say, e.nth || 1), f = FXC.find(q => q.name === e.effect); if (!w || !f) return [];
+    const start = r3(w.start), end = r3(Math.min(len, w.start + (e.seconds || Math.max(f.duration[0], Math.min(f.duration[1], w.end - w.start + 1)))));
+    return end - start >= 0.4 ? [{ ...(e.fields || {}), fx: e.effect, start, end }] : [];
+  }).sort((a, b) => a.start - b.start);
+}
+
+const fxFor = jobDir => { const b = path.join(jobDir, 'build'), cut = JSON.parse(fs.readFileSync(path.join(b, 'cut.json'), 'utf8')); return fxOf(read(jobDir), S.timeline(cut.segs, b), R.timeline(cut).total); };
 
 const NEAR = 0.35; // a cut this close to the word moves to it, or takes the transition as it is
 function applyCut(cut, edits, words, log = []) {
@@ -169,4 +194,4 @@ function applyToBuild(build) {
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));
   return log;
 }
-module.exports = { EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, lookOf, applyCaptions, applyCut, applyToBuild };
+module.exports = { EMPTY, KINDS, SHADOWS, fileOf, validate, read, write, merge, find, lookOf, fxOf, fxFor, applyCaptions, applyCut, applyToBuild };

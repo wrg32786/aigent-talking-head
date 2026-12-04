@@ -71,7 +71,18 @@
    "avoidWith": [
     "other card effects (orbit, carousel-spin, fan-build)"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "proof"
+    ],
+    "when": "The line says how much there is of something, like 90 reels or a crowded feed. The growing pile shows the amount.",
+    "where": "Behind the speaker, over the wall from the top down to the chest. Set captions to on, or they jump to the top and land on the pile.",
+    "pairs": "A plain shot before it. backdrop-word on the next line, once the wall is clear again.",
+    "avoid": "Close shots and busy walls, where the pile is lost. With no covers given it repeats this take. Once a reel, away from orbit, carousel-spin and fan-build.",
+    "example": "On \"I posted 90 reels in 90 days\", reel covers start piling up behind the head on \"90 reels\"."
+   }
   },
   {
    "n": 2,
@@ -110,7 +121,18 @@
    "upstreamDefaults": {
     "text": "upstream effect names"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "list"
+    ],
+    "when": "The line promises six or more things (\"seven tools I use\"). Numbered tiles show how many are coming.",
+    "where": "An arc behind the speaker, from ear to ear over the head. Captions stay, well below it.",
+    "pairs": "todo or checklist afterwards, to take the items one by one. No title at the same time.",
+    "avoid": "Fewer than six items, which drop beside the ears. Names over one word: the text is tiny. Close shots, where the head hides the middle tiles. the-bill at the same time.",
+    "example": "On \"these are the seven tools I use\", seven numbered tiles fan out behind the head on \"seven\"."
+   }
   },
   {
    "n": 3,
@@ -145,7 +167,18 @@
    "avoidWith": [
     "other camera effects in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The line is about being watched, targeted or picked out. Brackets lock onto the face and pull people's eyes there.",
+    "where": "Round the face, while the camera zooms in and follows it. The tag under the chin does not show. Captions stay.",
+    "pairs": "dot-reveal right before it. End it on a cut, because the zoom snaps back.",
+    "avoid": "lean-in, slow-push or another camera move at the same time. A face that fills the frame already, or B-roll with no face. Once a reel.",
+    "example": "On \"the algorithm already knows you\", the brackets snap onto the face on \"knows\"."
+   }
   },
   {
    "n": 4,
@@ -185,7 +218,18 @@
     "fan-build",
     "noise"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "proof"
+    ],
+    "when": "The line says it all runs on one idea or one person. Reel covers circle the speaker, who stays at the centre.",
+    "where": "A ring behind the head and across the chest, never over the face. Captions move to the top.",
+    "pairs": "spotlight under it, so the covers stand out in a dark room.",
+    "avoid": "Close shots: the front covers drop off the bottom. With no covers given it repeats this take. Once a reel, away from carousel-spin, fan-build and the noise effect.",
+    "example": "On \"all of these came from one idea\", six covers start circling the speaker on \"all\"."
+   }
   },
   {
    "n": 5,
@@ -222,7 +266,20 @@
    "avoidWith": [
     "slow-push or other camera effects in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "claim",
+     "reveal",
+     "objection"
+    ],
+    "when": "One word carries the line: the twist, the price, the no. The jump closer makes people hear it.",
+    "where": "The whole picture jumps closer to the face in a fifth of a second. Captions stay the same size.",
+    "pairs": "A pause right before the word. End it on a cut, which hides the jump back.",
+    "avoid": "More than one every 5 seconds. slow-push, locked-on or headline-box at the same time. A take that is close already: it crops the head.",
+    "example": "On \"and it cost me nothing\", the shot jumps closer on \"nothing\"."
+   }
   },
   {
    "n": 6,
@@ -266,7 +323,20 @@
    "upstreamDefaults": {
     "text": "CLAUDE"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "claim",
+     "name",
+     "reveal"
+    ],
+    "when": "The line is about one word, or names a product for the first time. That word stands behind the speaker like a sign.",
+    "where": "Behind the head, then it rises clear of the hair after a second. Set captions to off if they show the same word.",
+    "pairs": "lean-in on the next line, once the word has been read. No title at the same time.",
+    "avoid": "Words over 9 letters, which come out thin. Under 5 letters the tops touch the edge of the frame. huge-strike, crayon-write or led-sign next to it. More than twice a reel.",
+    "example": "On \"the tool is called Claude\", CLAUDE rises letter by letter behind the head on \"Claude\"."
+   }
   },
   {
    "n": 7,
@@ -314,7 +384,18 @@
    "upstreamDefaults": {
     "text (look=sparkle)": "CLAUDE"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "reveal",
+     "story"
+    ],
+    "when": "This is the line people must hear: a confession, the main idea. The room goes dark and only the speaker stays lit.",
+    "where": "The whole room behind the speaker, while the camera eases in. A glowing word can sit behind the head. Captions stay.",
+    "pairs": "orbit on top of it, so its covers stand out. A pause right before the line.",
+    "avoid": "A dark take, or dark clothes on a dark wall. moody, the timeline effect or led-sign at the same time. More than twice a reel.",
+    "example": "On \"here is what nobody tells you\", the room goes dark on \"nobody\"."
+   }
   },
   {
    "n": 8,
@@ -354,7 +435,18 @@
    "upstreamDefaults": {
     "text": "ORDER #1021|1x orbit|1x spotlight..."
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "list",
+     "number"
+    ],
+    "when": "The line adds up costs, hours or steps to a total. A receipt prints them, so people see what it comes to.",
+    "where": "Above the head from the very top, its first line above the safe area. Set captions to off if they show the same words.",
+    "pairs": "lean-in on the next line, after the total has printed. No title at the same time.",
+    "avoid": "More than 4 short lines, or a head high in the frame: the receipt shrinks until nobody can read it. lineup, todo or countdown-flip at the same time.",
+    "example": "On \"hosting, the app, the editor, 94 dollars a month\", the receipt starts printing on \"hosting\" and ends with the total."
+   }
   },
   {
    "n": 9,
@@ -385,7 +477,18 @@
    "avoidWith": [
     "other grades (spotlight, timeline, red-collage)"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "story",
+     "objection"
+    ],
+    "when": "The story reaches its low point: the mistake, the bad month, the doubt. The picture gets darker and colder with it.",
+    "where": "The colour of the whole frame. It can also go black and white, for a memory. Captions stay.",
+    "pairs": "slow-push in the same stretch. Normal colour again on the first good news.",
+    "avoid": "A take that is dark already. Ending mid-sentence: the colour snaps back, so end it on a cut. spotlight, red-collage or another colour look on top of it.",
+    "example": "On \"then we lost our biggest client\", the picture darkens on \"lost\" and clears at the next cut."
+   }
   },
   {
    "n": 10,
@@ -415,7 +518,18 @@
    "avoidWith": [
     "other grades"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "proof",
+     "reveal"
+    ],
+    "when": "The line is about how the picture itself changed: light, colour, editing. A slider compares the shot with a recoloured copy.",
+    "where": "The whole frame. The before and after labels sit near the bottom, below the safe area. Captions move to the top.",
+    "pairs": "The moody look right after it, to keep the after colours.",
+    "avoid": "Results that are not in the picture, like weight or money: both sides show the same shot. Another colour look at the same time.",
+    "example": "On \"same shot, one setting changed\", the slider starts to cross the frame on \"same\"."
+   }
   },
   {
    "n": 11,
@@ -457,7 +571,17 @@
    "upstreamDefaults": {
     "text": "drop your video into Claude|install the skill|type /effects"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker goes through tasks that get done one by one. Each line is ticked and crossed out as it is said.",
+    "where": "A card behind the speaker, high on the emptier side of the head. Set captions to off if they show the same words.",
+    "pairs": "lineup before it, to promise the list. Each tick set to its own word.",
+    "avoid": "More than 3 short items, or slow-push under it: the hair covers the last line. A title at the same time. checklist or apple-toggles in the same reel.",
+    "example": "On \"record it, drop it in, hit send\", the lines are ticked on \"record\", \"drop\" and \"send\"."
+   }
   },
   {
    "n": 12,
@@ -510,7 +634,17 @@
     "reply": "Sent you the pack",
     "chip": "22 effects"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "cta"
+    ],
+    "when": "The line asks people to comment one word to get something. They see what to type and what comes back.",
+    "where": "Above the head, its lower edge behind the hair. Set captions to on, or they jump to the top and cover the sheet.",
+    "pairs": "The last line of the reel, with the word said as it types. No title at the same time.",
+    "avoid": "A promise nobody will keep. The tap button, the messages effect or another ask at the same time. A head high in the frame.",
+    "example": "On \"comment GUIDE and I will send it\", the sheet opens on \"comment\" and types GUIDE."
+   }
   },
   {
    "n": 13,
@@ -544,7 +678,17 @@
    "avoidWith": [
     "another CTA sticker in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "cta"
+    ],
+    "when": "The line asks people to follow. The button flips to Following, so they see what to press.",
+    "where": "Right of the chin or chest, partly outside the safe area, so move it nearer the middle. Captions move to the top.",
+    "pairs": "place-in-grid right before it, to show the page they would follow.",
+    "avoid": "A second ask at the same time (comment-box, pastel-word). Any line except the follow ask. More than once a reel.",
+    "example": "On \"follow me for part two\", the button pops up on \"follow\" and flips to Following a moment later."
+   }
   },
   {
    "n": 14,
@@ -580,7 +724,18 @@
    "avoidWith": [
     "camera effects in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "story",
+     "reveal"
+    ],
+    "when": "The story stops to point at the speaker (\"this is me, a week before it broke\"). The freeze gives people time to look.",
+    "where": "The whole frame freezes. The label is at the top right and its arrow ends at the head. Set captions to on, or they jump up into it.",
+    "pairs": "A pause in the speech. scribble does the same job without the freeze.",
+    "avoid": "Close shots: the label is off the top. Long lines: the mouth stops while the voice goes on. Pointing at anything except the head.",
+    "example": "On \"this is me, one day before launch\", the frame freezes on \"me\" and an arrow marked BEFORE points at the head."
+   }
   },
   {
    "n": 15,
@@ -615,7 +770,18 @@
    "avoidWith": [
     "other glitchy effects within 5 s"
    ],
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "objection",
+     "transition"
+    ],
+    "when": "The line says something was deleted or dropped. A bar fills up and the picture breaks apart with it.",
+    "where": "A bar across the top, over the hair in a close shot. The glitch covers the whole frame. Captions stay.",
+    "pairs": "A cut on its last frame, into a calm and clean shot. No title at the same time.",
+    "avoid": "Sad or quiet lines. Another glitch effect or glitch cut within 5 seconds. Important words in the last half second. Once a reel.",
+    "example": "On \"I deleted every editing app\", the bar starts filling on \"deleted\" and the picture breaks apart as the line ends."
+   }
   },
   {
    "n": 16,
@@ -658,7 +824,17 @@
    "upstreamDefaults": {
     "text": "@your.handle"
    },
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "story"
+    ],
+    "when": "The line is about one of their posts (\"the reel I put up on Monday\"). The shot turns into that post.",
+    "where": "The whole picture shrinks into a card, with a blurred copy round it and the handle at the lower left. Captions and titles hide.",
+    "pairs": "A plain full frame before and after. place-in-grid on the next line, for the rest of the page.",
+    "avoid": "Lines about results: the card always shows 26.9K likes and 412 comments, which are made up. Camera moves at the same time.",
+    "example": "On \"this is the reel I posted on Monday\", the shot shrinks into a card on \"reel\"."
+   }
   },
   {
    "n": 17,
@@ -692,7 +868,18 @@
    "avoidWith": [
     "noise (two busy backgrounds)"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "list"
+    ],
+    "when": "The line is about shortcuts, typing or too much clicking. Falling keys show the work.",
+    "where": "Behind the speaker, from the top of the frame to the bottom. Captions stay, in front of it.",
+    "pairs": "lean-in on the last word. Put the keys the line names in the rain.",
+    "avoid": "Topics with no computer in them. Patterned walls and close shots, where the keys are lost. The noise effect in the same reel.",
+    "example": "On \"three shortcuts that save me an hour\", keys start falling behind the head on \"shortcuts\"."
+   }
   },
   {
    "n": 18,
@@ -732,7 +919,17 @@
    "avoidWith": [
     "huge-strike in the same moment"
    ],
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "objection"
+    ],
+    "when": "The line gives a verdict on a myth, a bad habit or a failed try. The stamp slams down and the frame shakes.",
+    "where": "Tilted and low on the chest, partly below the safe area, so raise it a little. Captions and titles hide.",
+    "pairs": "A plain shot right before it. backdrop-word on the next line, for what does work.",
+    "avoid": "More than once a reel. Soft or sad topics. Words over 8 letters, which come out small. huge-strike on the same word.",
+    "example": "On \"that advice is simply wrong\", a red WRONG slams down on \"wrong\"."
+   }
   },
   {
    "n": 19,
@@ -766,7 +963,18 @@
    "avoidWith": [
     "lineup, the-bill (same zone)"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "reveal"
+    ],
+    "when": "The speaker counts down out loud, or makes people wait for what comes next. The clock flips with the numbers.",
+    "where": "Above the head, its bottom edge behind the hair. Captions stay.",
+    "pairs": "A cut to the thing it counted down to, or dot-reveal to bring it in.",
+    "avoid": "A countdown to nothing. A count slower or faster than the clock: each number gets an equal share of the time. lineup, the-bill or a title at the same time. Once a reel.",
+    "example": "On \"three, two, one, go\", the clock flips with each number and the shot cuts on \"go\"."
+   }
   },
   {
    "n": 20,
@@ -801,7 +1009,18 @@
    "avoidWith": [
     "another high-energy effect within 5 s"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "story",
+     "transition"
+    ],
+    "when": "The line is about getting lost or going too deep (\"six hours later I was still there\"). The room spins inward.",
+    "where": "Everything behind the speaker, who stays in front, untouched. Captions stay.",
+    "pairs": "slow-push on the line before it. A hard cut out of it, into a calm, still shot.",
+    "avoid": "A busy room, which gets dizzy. Lines people must follow closely. Another strong effect within 5 seconds. Once a reel.",
+    "example": "On \"I lost six hours down that hole\", the room starts to spin inward on \"lost\"."
+   }
   },
   {
    "n": 21,
@@ -852,7 +1071,18 @@
     "lines": "22 effects|you can steal...",
     "right": "the art of the|effortless edit"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "name"
+    ],
+    "when": "The speaker says who they are or what the video is about. They become a magazine cover with that as the title.",
+    "where": "The title behind the head at the top, short lines on the left from mid-frame down. Captions and titles hide.",
+    "pairs": "A still pose, eyes on the camera. A plain shot after it.",
+    "avoid": "A dark or busy wall behind the head, where the title is lost. Cover lines over 4 words. red-collage or split-headline nearby. Once a reel.",
+    "example": "On \"I am Ana and I fix bad landing pages\", the shot turns into a cover titled ANA on \"Ana\"."
+   }
   },
   {
    "n": 22,
@@ -887,7 +1117,19 @@
    "avoidWith": [
     "crayon-write (same hand-drawn look)"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "name",
+     "story"
+    ],
+    "when": "The speaker uses themselves as the example, or says their name. A marker circles the face and labels it.",
+    "where": "Round the face, with the label at the top right, at the edge of the safe area. Captions stay. In a close shot the circle runs into them.",
+    "pairs": "lean-in on the next line. pause-point instead, when the frame should stop as well.",
+    "avoid": "Serious or polished videos. Labels over two words. crayon-write in the same reel, which looks the same. Once a reel.",
+    "example": "On \"the one who broke it was me\", a marker circles the face on \"me\" and writes ME."
+   }
   },
   {
    "n": 23,
@@ -972,7 +1214,18 @@
     "label (look=simple)": "glass UI",
     "pill": "Edited by Claude (hard-coded)"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "proof",
+     "number"
+    ],
+    "when": "The line sums up their work in numbers. The figure pops in among phone widgets, like a home screen.",
+    "where": "Both sides of the head, behind the speaker, from the top to mid-frame. Set captions to on, or they jump to the top and land on it.",
+    "pairs": "A steady shot with no title, because there is plenty to read. lean-in on the next line.",
+    "avoid": "Videos that are not about making content: it always says Rendering, 4K and Now editing. Close shots. liquid-glass-graph or apple-toggles nearby. Once a reel.",
+    "example": "On \"38 videos from one afternoon\", the tile with 38 pops in on \"38\" and the other widgets follow."
+   }
   },
   {
    "n": 24,
@@ -1020,7 +1273,18 @@
     "lines": "ONE CLIP.|22 EFFECTS.|ZERO APPS.",
     "tag": "REC · RED COLLAGE"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The line is a blunt statement in three short punches (\"one clip, no apps, done\"). The picture goes black, white and red.",
+    "where": "The red word behind the head, the three lines on the left from the chest down. Captions and titles hide.",
+    "pairs": "A hard cut at its end, which hides the colour snapping back.",
+    "avoid": "Close shots, where the third line drops off the bottom. Soft or sad topics. The moody look, spotlight or the timeline effect at the same time. Once a reel.",
+    "example": "On \"one clip, no apps, done\", a red CLIP fills the wall on \"one\" and the three lines slam in."
+   }
   },
   {
    "n": 25,
@@ -1068,7 +1332,18 @@
     "hl": "edits",
     "pill": "in seconds ↗"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The line is the promise of the whole video in one sentence. People can read it with the sound off.",
+    "where": "A card over the top third pushes the speaker down, face in the caption band. Set captions to off, or they land on the card.",
+    "pairs": "lean-in on the next line, once the speaker is back in place.",
+    "avoid": "A low or close face: the chin drops below the safe area. More than 8 words. broll-split or cover-star nearby. Once a reel.",
+    "example": "On \"I cut my editing time in half\", the card slides down on \"I\" with half in a green box."
+   }
   },
   {
    "n": 26,
@@ -1116,7 +1391,18 @@
     "name": "the upstream author's name",
     "handle": "the upstream author's handle"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "cta",
+     "name"
+    ],
+    "when": "The line asks for a follow, and people should also learn who the speaker is. A cursor presses Follow on their profile card.",
+    "where": "One word behind the head, the card low, below the safe area. Set captions to on, or they jump to the top and land on the word.",
+    "pairs": "The last line, then the end of the reel. No title at the same time: it has its own word.",
+    "avoid": "A rough cut-out or wild hair: the edges show on the pale room. The tap button or comment-box at the same time. check-pills in the same reel.",
+    "example": "On \"follow me for a new one every week\", the room turns lavender on \"follow\" and a cursor presses Follow."
+   }
   },
   {
    "n": 27,
@@ -1167,7 +1453,17 @@
     "handle": "the upstream author's handle",
     "board": "Reels · 22 effects"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The line runs through what is included (\"hooks, captions, cuts\"). Each point is clicked on as a blue pill.",
+    "where": "Two boards of reel covers behind the head, the pills on the chest in the caption band. Set captions to off.",
+    "pairs": "checklist instead, when each point needs its own sentence.",
+    "avoid": "Close shots, where the pills pile up at the bottom. A slow list, or more than 5 points: all pills are in after a second. A rough cut-out. pastel-word in the same reel.",
+    "example": "On \"hooks, captions, cuts, all done\", three blue pills click on, starting at \"hooks\"."
+   }
   },
   {
    "n": 28,
@@ -1207,7 +1503,18 @@
    "upstreamDefaults": {
     "sub": "timeline by Claude"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "claim",
+     "story"
+    ],
+    "when": "The line is about editing, filming or how fast a video was made. A timeline runs while it is said.",
+    "where": "A title at the top left, a panel of clips across the bottom, partly below the safe area. Set captions to on, or they jump up onto the title.",
+    "pairs": "wave-trim on the line before it. No title at the same time: it has its own.",
+    "avoid": "Topics with no editing in them. A dark take. spotlight, the moody look or another colour look on top. Once a reel.",
+    "example": "On \"the whole edit took eleven minutes\", the room turns red on \"edit\" and the timeline starts to run."
+   }
   },
   {
    "n": 29,
@@ -1247,7 +1554,18 @@
    "upstreamDefaults": {
     "text": "How I got Claude|to edit my reels."
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The first line is the title of the video (\"how I got X to do Y\"). The second half stands out in a white box.",
+    "where": "Above the head, over the hair in a close shot. Set captions to off if they repeat the headline.",
+    "pairs": "backdrop-word later, for its key word. No title at the same time. End it on a cut, because the zoom snaps back.",
+    "avoid": "A head high in the frame. lean-in, slow-push or another camera move at the same time. phone-fan in the same reel, which has the same headline.",
+    "example": "On \"how I edit a reel in five minutes\", the first line lands on \"how\" and the second wipes in below it in its box."
+   }
   },
   {
    "n": 30,
@@ -1298,7 +1616,18 @@
     "count": "197000",
     "sub": "top reel"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "proof",
+     "number"
+    ],
+    "when": "The line says how many views a post or a page got. The counter runs up to it in front of their reel covers.",
+    "where": "Covers on the wall behind the head, the counter on the chest in the caption band. Captions and titles hide.",
+    "pairs": "Place it on the number itself, because after a second the card only shows the word views.",
+    "avoid": "A number with K, $ or a comma: write plain digits. Views nobody can check. With no covers given it repeats this take. headline-wall in the same reel.",
+    "example": "On \"it reached 197,000 people\", the counter runs up on \"197,000\" and then turns into the word people."
+   }
   },
   {
    "n": 31,
@@ -1343,7 +1672,18 @@
     "item": "Claude",
     "others": "templates|timelines|apps|doing it by hand"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "claim",
+     "name"
+    ],
+    "when": "The speaker ranks options and names a winner. The pick flies to the top row of the board.",
+    "where": "The board covers the chest and stomach, the question sits above the head. Captions and titles hide.",
+    "pairs": "lean-in after it, while the speaker says why it won. A plain shot before it.",
+    "avoid": "Close shots: the chin hides the top row, where the winner lands. More than 4 rivals, or a ranking nobody can defend. Once a reel.",
+    "example": "On \"a notebook beats every app I tried\", NOTEBOOK flies into the top row on \"notebook\"."
+   }
   },
   {
    "n": 32,
@@ -1386,7 +1726,19 @@
    "upstreamDefaults": {
     "text": "4 hrs → 4 min"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "proof",
+     "name",
+     "number"
+    ],
+    "when": "The line is about one thing people should see, with a price or a number on it. It fills the top half.",
+    "where": "The picture is on top, the speaker slides into the bottom half, face in the caption band. Captions move up onto the picture.",
+    "pairs": "A full frame of the speaker right after it. The price tag graphic instead, when the speaker should stay in place.",
+    "avoid": "Clips that have to move: only one still frame shows. No picture of the thing. Close shots, where the chin drops below the safe area. split-headline nearby.",
+    "example": "On \"this microphone cost me 40 dollars\", the microphone fills the top half on \"microphone\" with a $40 tag."
+   }
   },
   {
    "n": 33,
@@ -1426,7 +1778,18 @@
    "upstreamDefaults": {
     "text": "22 effects.|zero editing apps."
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "proof"
+    ],
+    "when": "The line promises several results from one thing (\"four reels from one recording\"). Four phones show them.",
+    "where": "Phones across the chest and stomach, a two-line headline above the head. Captions and titles hide.",
+    "pairs": "slow-push after it, while the speaker explains how. place-in-grid at the end, for the rest of the page.",
+    "avoid": "Fewer than 4 covers, which repeat. With none given it repeats this take. Close shots, where the phones run off the bottom. headline-box in the same reel.",
+    "example": "On \"four reels from one recording\", four phones fan out over the chest on \"four\"."
+   }
   },
   {
    "n": 34,
@@ -1459,7 +1822,18 @@
    "avoidWith": [
     "camera effects in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "hook",
+     "transition"
+    ],
+    "when": "The reel or a new part begins. The picture builds up out of dots with the first words.",
+    "where": "The whole frame, almost black at the start. Captions stay.",
+    "pairs": "locked-on right after it, or countdown-flip right before it.",
+    "avoid": "A cover picture taken from the first frame, which is black. The middle of a shot. More than twice a reel.",
+    "example": "On \"imagine a studio in your pocket\", the picture builds out of glowing dots from \"imagine\"."
+   }
   },
   {
    "n": 35,
@@ -1509,7 +1883,18 @@
     "label": "views from 7 reels",
     "handle": "the upstream author's handle (hard-coded)"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "proof",
+     "number"
+    ],
+    "when": "The speaker gives a track record in headlines that ends on a total. Posts pile up behind them, then the sum pops out.",
+    "where": "Headlines behind the head, the total on the chest in the caption band. Set captions to off, or they land on the headlines.",
+    "pairs": "Start it about 1.3 seconds before the total is said. A plain shot after it.",
+    "avoid": "Fewer than 6 real headlines: they repeat to fill the wall. A total nobody can check. Close shots, where the total sits too low. profile-wall in the same reel.",
+    "example": "On \"seven posts, 672 thousand views\", headlines pile up from \"seven\" and the total pops in with the number."
+   }
   },
   {
    "n": 36,
@@ -1549,7 +1934,17 @@
    "upstreamDefaults": {
     "title": "Claude is editing your clip"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The line lists the steps a tool or a process works through. Each one spins, then ticks green, like a job in progress.",
+    "where": "A wide card under the chin, on the caption band. Captions and titles hide.",
+    "pairs": "lineup earlier, to promise the steps. lean-in on the line after the last tick.",
+    "avoid": "More than 5 steps, or an uneven pace: the ticks are evenly spaced. slow-push under it: the chin then hides the card. todo or apple-toggles in the same reel.",
+    "example": "On \"it finds your face, cuts you out, adds the text\", the list opens on \"finds\" and its steps tick green in turn."
+   }
   },
   {
    "n": 37,
@@ -1609,7 +2004,18 @@
     "kpi (bento)": "672K::views · top 7 reels",
     "bars (bento)": "197|140|124|83|50::top reels"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "number",
+     "proof"
+    ],
+    "when": "The line has one number that went up: views, sales, retention. The count runs up while a line climbs.",
+    "where": "A glass card under the chin, on the caption band, its lower half below the safe area. Captions and titles hide.",
+    "pairs": "huge-strike on the line before, for the old number. A plain shot after it.",
+    "avoid": "Numbers that fell: the line always climbs, and it is a drawing of a rise. A $ before the number, which stops the render: write 12K. over-the-shoulder-zoom in the same reel.",
+    "example": "On \"retention went from 30 to 59 percent\", the card counts up to 59% from \"went\"."
+   }
   },
   {
    "n": 38,
@@ -1646,7 +2052,18 @@
    "avoidWith": [
     "orbit, fan-build, noise"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "proof",
+     "reveal"
+    ],
+    "when": "The line says many versions were tried and one won. Reel covers spin round the speaker, then slow down and stop.",
+    "where": "A ring at chest height: behind the back, then in front of the stomach. Captions move to the top.",
+    "pairs": "End it on the word that names the winner. backdrop-word next, with that name.",
+    "avoid": "Close shots, where the front covers run off the bottom. With no covers given it repeats this take. Once a reel, away from orbit, fan-build and the noise effect.",
+    "example": "On \"I tested thirty hooks and one won\", covers spin from \"thirty\" and stop on \"won\"."
+   }
   },
   {
    "n": 39,
@@ -1688,7 +2105,18 @@
    "upstreamDefaults": {
     "text": "Claude"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "name"
+    ],
+    "when": "The line names something everyone talks about. Newspaper pages flash by with that one word boxed in red.",
+    "where": "The whole room becomes a page, the word just above the head. Set captions to off if they show the same word.",
+    "pairs": "A plain, still shot after it. No title and no other word behind the head at the same time.",
+    "avoid": "Flashing that some viewers cannot watch: eight pages in two seconds. Holding it longer, since people then read the small print, which is about video editing. A rough cut-out. Once a reel.",
+    "example": "On \"everyone is talking about Claude\", pages flash by behind the head on \"Claude\", with the name in a red box."
+   }
   },
   {
    "n": 40,
@@ -1732,7 +2160,18 @@
    "upstreamDefaults": {
     "text": "One clip|Type /effects|Zero editing apps"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "list",
+     "cta"
+    ],
+    "when": "The line is about things people turn on: settings, features, habits. A phone switch flips for each one.",
+    "where": "A card above the head, its lower edge behind the hair. Set captions to off if they show the same words.",
+    "pairs": "A plain shot after it. Each flip set to its own word. No title at the same time.",
+    "avoid": "More than 3 rows: the last one hides behind the hair. todo or checklist in the same reel. slow-push or another camera move at the same time.",
+    "example": "On \"captions on, music on, done\", the first switch flips on \"captions\" and the second on \"music\"."
+   }
   },
   {
    "n": 41,
@@ -1774,7 +2213,19 @@
    "upstreamDefaults": {
     "text": "CLAUDE"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "reveal",
+     "name",
+     "cta"
+    ],
+    "when": "The line says something opens or goes live: a launch, a shop, a date. The lights drop and a glowing sign types the word.",
+    "where": "Above and behind the head, in a dark room. Set captions to off if they show the same word.",
+    "pairs": "A quiet line before it and a plain shot after. No title at the same time.",
+    "avoid": "A dark take. Lines over 10 letters, which come out small. spotlight or a colour look at the same time. Once a reel.",
+    "example": "On \"we are finally live\", the lights drop on \"live\" and LIVE types itself in glowing dots."
+   }
   },
   {
    "n": 42,
@@ -1812,7 +2263,19 @@
    "avoidWith": [
     "other camera effects in the same window"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "claim",
+     "story",
+     "cta"
+    ],
+    "when": "The speaker has a longer, serious stretch: a confession, an explanation, the ask. The camera creeps closer and the room blurs.",
+    "where": "The whole picture moves in on the face. Captions stay sharp and in place.",
+    "pairs": "The moody look for a sad part. End it on a cut, because the zoom snaps back.",
+    "avoid": "Stretches under 3 seconds. lean-in, locked-on or another camera move at the same time. A take that is close already, which turns soft.",
+    "example": "On \"I nearly gave up that winter\", the camera starts creeping closer on \"nearly\"."
+   }
   },
   {
    "n": 43,
@@ -1851,7 +2314,18 @@
    "avoidWith": [
     "liquid-glass-graph"
    ],
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "number",
+     "proof"
+    ],
+    "when": "The line has two numbers back to back: one post, then the total. Each gets its own graph beside the head.",
+    "where": "The camera swings to one side of the face and a graph pops in there, then to the other side. Captions stay.",
+    "pairs": "Start it about 2 seconds before the first number. A calm line before it, and no title during it.",
+    "avoid": "Close shots: at double zoom the face hides the graphs. A $ or + before a number, which shows 0: write 197K. One number only: use liquid-glass-graph.",
+    "example": "On \"look at this, one reel got 197K and all seven got 672K\", it starts on \"look\" and a graph pops in at each number."
+   }
   },
   {
    "n": 44,
@@ -1891,7 +2365,18 @@
    "upstreamDefaults": {
     "text": "how did you edit this??|...|EFFECTS"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "proof",
+     "objection"
+    ],
+    "when": "The line is about what people write to the speaker: questions, doubts, praise. Each one pops in like a phone notification.",
+    "where": "Across the middle, just above the captions, which move to the top. In a close shot even one covers the mouth, so set it lower.",
+    "pairs": "lean-in on the answer. The quote card graphic instead, for one longer message.",
+    "avoid": "Invented praise, or real people's names. Three or more messages: they climb over the face. comment-box nearby.",
+    "example": "On \"people keep asking me, how do you edit\", a message reading \"how do you edit\" pops in on \"how\"."
+   }
   },
   {
    "n": 45,
@@ -1930,7 +2415,18 @@
    "upstreamDefaults": {
     "views": "2.4M|847K|... (demo counts)"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "cta",
+     "proof"
+    ],
+    "when": "The line sends people to the page (\"eight more like this\"). The speaker shrinks into their own grid of posts.",
+    "where": "The whole frame: the speaker ends up small in the middle tile. Captions and titles hide.",
+    "pairs": "The tap button right after it, for the follow. End it on a cut.",
+    "avoid": "View counts that are not real (it needs nine). No covers of their own. A line where people need to see the face. reel-frame in the same reel.",
+    "example": "On \"there are eight more like this on my page\", the shot shrinks into the middle tile on \"more\"."
+   }
   },
   {
    "n": 46,
@@ -1968,7 +2464,19 @@
    "upstreamDefaults": {
     "text": "your own reels"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "claim",
+     "name",
+     "cta"
+    ],
+    "when": "The line labels something in a few words: a person, a product, where the link is. A strip of yellow tape sticks the words on.",
+    "where": "On the chest, in the caption band. Captions and titles hide.",
+    "pairs": "A shot with nothing else on the chest. lean-in on the next line.",
+    "avoid": "More than 30 letters, which run off the sides. A sticker or another big word at the same time. More than twice a reel.",
+    "example": "On \"I am still a beginner at this\", tape reading \"still a beginner\" lands on the chest on \"beginner\"."
+   }
   },
   {
    "n": 47,
@@ -2008,7 +2516,18 @@
    "upstreamDefaults": {
     "text": "2X"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "number",
+     "proof"
+    ],
+    "when": "The line has a short number that grew: 2x, 40%, ten times. A cursor grabs it and drags it bigger.",
+    "where": "Above the head, its lower edge behind the hair. Set captions to off if they show the same number.",
+    "pairs": "lean-in on the next line, once the number has stopped growing. No title at the same time.",
+    "avoid": "Numbers that fell. Over 9 characters, which run off the sides. Another word or panel above the head. Once a reel.",
+    "example": "On \"we are up 40 percent\", a blue box grabs 40% on \"40\" and drags it bigger."
+   }
   },
   {
    "n": 48,
@@ -2039,7 +2558,18 @@
    "avoidWith": [
     "other above-head panels"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "claim",
+     "list"
+    ],
+    "when": "The line is about cutting pauses or dead air out of a recording. The quiet ends of a sound wave shrink away.",
+    "where": "A dark panel just above the head. Captions stay.",
+    "pairs": "The timeline effect on the next line. No title at the same time.",
+    "avoid": "Videos that are not about sound or editing. Calling it their real voice: the wave is a drawing. the-bill, todo or another panel above the head.",
+    "example": "On \"it cuts out every pause\", the quiet ends of the wave shrink away on \"cuts\"."
+   }
   },
   {
    "n": 49,
@@ -2081,7 +2611,18 @@
    "upstreamDefaults": {
     "text": "8 HOURS"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "objection",
+     "number"
+    ],
+    "when": "The line names the old way, the old price or a myth, right before the better one. The word goes up huge and is crossed out.",
+    "where": "Behind the head, near the top. Set captions to off if they show the same word.",
+    "pairs": "select-resize or backdrop-word on the next line, for the new number or word. No title at the same time.",
+    "avoid": "A word people should still trust. Words over 10 letters, which come out small. crayon-write or backdrop-word at the same time. More than twice a reel.",
+    "example": "On \"it used to take eight hours\", 8 HOURS goes up on \"eight\" and is crossed out as the line ends."
+   }
   },
   {
    "n": 50,
@@ -2120,7 +2661,18 @@
    "upstreamDefaults": {
     "text": "NOBODY"
    },
-   "needsCustomText": true
+   "needsCustomText": true,
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The line turns on one playful or personal word (\"nobody\", \"mine\"). A red crayon writes it by hand.",
+    "where": "Just above and behind the head. Set captions to off if they show the same word.",
+    "pairs": "slow-push on the next line. No title at the same time.",
+    "avoid": "Business or serious videos. Words over 10 letters. scribble, backdrop-word or huge-strike nearby. Once a reel.",
+    "example": "On \"I built it all by myself\", MYSELF is written in red crayon as it is said."
+   }
   },
   {
    "n": 51,
@@ -2154,7 +2706,17 @@
    "avoidWith": [
     "orbit, carousel-spin, noise"
    ],
-   "needsCustomText": false
+   "needsCustomText": false,
+   "use": {
+    "moments": [
+     "proof"
+    ],
+    "when": "The line is about a batch made in one go (\"a month of posts from one shoot\"). Reel covers are dealt out one by one, like cards.",
+    "where": "An arc above and behind the head. Captions stay.",
+    "pairs": "place-in-grid on the next line, to send people to the page. No title at the same time.",
+    "avoid": "Close shots, where most covers are off the top. With no covers given it repeats this take. orbit, carousel-spin or the noise effect nearby. Once a reel.",
+    "example": "On \"a month of posts from one shoot\", covers are dealt into a fan behind the head from \"month\"."
+   }
   }
  ],
  "presets": [

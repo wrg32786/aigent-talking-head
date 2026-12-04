@@ -716,6 +716,23 @@ Off by default. Turn on **Allow generating** in API keys and providers and add a
 | Runway, Veo, Kling, Sora | | Listed, not wired: Runway's API is documented but not in this version; Veo's preview ended 2026-10-22 (use Google); Kling runs through Higgsfield; Sora closed. |
 
 <a id="finish"></a>
+## What Studio remembers
+
+Studio gets better with every video. Your agent keeps what it learned in one folder on this computer, `jobs/.studio/memory` (with the session, so `STUDIO_DIR` moves it), outside any one video. It reads the index at the start of every video and loads only what fits.
+
+- **Lessons**: what you did not like, and what fell short in a render. The same point twice is one lesson with a count.
+- **Styles**: say "keep this style" when you like a video. Your agent shows you the colors, fonts, pace and effects first, and saves only after your yes.
+- **References**: each reel you sent, kept as its breakdown: every text on screen with its time, the list of effects, colors, a sheet of small pictures. Never the video.
+- **Effects**: what your agent built for you, with when to use it. Every later video can use it.
+
+Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger.
+
+**You never pick effects from a list.** Say what you want ("make it look like these"). Before a draft your agent tells you, part by part, what will happen and why. Say yes, or say what you want different.
+
+**Sign off in the chat.** "Looks good" in the chat does the same as the boxes on the storyboard; "cards 1 to 3 are fine" does those. After a render your agent compares it with your references, scores it, and tells you what still falls short.
+
+**Notes of each video** are in `jobs/<job>/NOTES.md`: what was asked, decided and signed off.
+
 ## Review and Render (1.28.0)
 
 ![The Finish step (now Review and Render): Draft, Check and Render in order, the Make card with Your 2 pieces or The whole take, the reel, clips and plain clips chips and the export size, then Redraft and Render v4](studio/finish.png)

@@ -98,6 +98,8 @@ for (const d of plan) {
     const pk = k === 'text' ? 'handle' : k;
     if (profile[pk]) d[k] = profile[pk]; else { problems.push(`${n}: set "${pk}" in "profile" (otherwise the upstream author's would show)`); if (flag('allow-demo-copy')) d[k] = `[${pk}]`; }
   }
+  // a number that counts up is read as a number: a sign in front of it ("$3,000") stops the whole effects pass
+  for (const k of ['from', 'to', 'count']) if (typeof d[k] === 'string' && /(^|\|)[^\d|.-]+\d/.test(d[k])) { warnings.push(`${n}: "${d[k]}" is shown without the sign in front`); d[k] = d[k].replace(/(^|\|)[^\d|.-]+(?=\d)/g, '$1'); }
   // Required copy: refused if missing (the upstream defaults are the author's brand, handle or demo stats).
   const req = [...e.required, ...Object.entries(e.requiredIf || {}).flatMap(([k, m]) => m[d[k]] || [])];
   const missing = req.filter(k => d[k] === undefined || d[k] === '');
