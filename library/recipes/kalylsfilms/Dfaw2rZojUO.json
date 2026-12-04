@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/Dfaw2rZojUO",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "Dfaw2rZojUO",
+    "url": "https://www.instagram.com/reel/Dfaw2rZojUO/",
+    "views": 57800,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 2.65,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 26.11,
+    "width": 1080,
+    "height": 1920,
+    "fps": 23.98
+  },
+  "summary": "A milestone thank-you reel: gold heavy condensed caps in the top band, one word at a time (YOU / GUYS / ARE / INSANE! in red brush script), calendar-icon stickers stepping through dates (October 11, 17, 23, 29, then November 4 and 6, 2026), a 50K that blurs sideways into 100K, a mid-reel B-roll burst framed on a dark red grid (THE / TOYOTA / 4RUNNER), then a 2-second 2x2 grid of past clips where each tile runs its own gold-caps line (HERE ARE FIVE THINGS I ACTUALLY SAY / THINGS YOU DO / YOUR TEXT TO MAKE IT MORE / VIDEOGRAPHY FILMMAKING CONTENT CREATION), a held THANK YOU (gold THANK, red script YOU), and a closing NAME / KALYL / FOR / MORE / STUFF before a black KALYL'S FILMS end card. It works because every talking-head beat is one thing at one size in one colour, and the red script lands only on the emotional word (INSANE!, 4RUNNER, YOU, KALYL, and a few grid accents).",
+  "topics": [
+    "milestone / thank you",
+    "creator",
+    "talking head",
+    "one word at a time",
+    "icon stickers",
+    "grid montage"
+  ],
+  "pacing": {
+    "cuts": 7,
+    "cuts_per_sec": 0.27,
+    "avg_shot_s": 3.26,
+    "longest_hold_s": 10.55,
+    "text_beats_per_10s": 11.9,
+    "notes": "Fast one-word and sticker burst in the first 6.5 s (12 typography events), then a 2.5 s quiet talking hold, a 3 s B-roll montage on a dark red grid (THE TOYOTA 4RUNNER plus two silent clips), a 2 s 2x2 typography grid that updates every 0.25 s, a 3 s quiet hold, a THANK YOU lockup held about 1.25 s, another 3.75 s quiet hold, and a five-word close plus a logo card. 31 typography events across 26.1 s, 11.9 text beats per 10 s. The previous 5.4 figure missed the 6-12 s B-roll words and counted the four-up as a single beat."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps (Anton like), gold, top band",
+      "weight": "heavy",
+      "style": "upright; red italic brush script for the emotion or name word (INSANE!, YOU, KALYL, and 4RUNNER / ACTUALLY / TEXT / MORE in the montage)",
+      "case": "ALL CAPS",
+      "color_hex": "#F0D050",
+      "color_hex_2": "#F03030",
+      "size_pct_of_frame_height": 13.2,
+      "placement": "median centre 28% down the frame, x 24-80%",
+      "entrance": "hard cut; number swap uses a short horizontal blur (50K to 100K)",
+      "exit": "swap",
+      "hold_s": 0.5,
+      "n_spans": 10
+    },
+    {
+      "role": "caption",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "ALL CAPS",
+      "color_hex": "#101030",
+      "color_hex_2": null,
+      "size_pct_of_frame_height": 2.8,
+      "placement": "median centre 78% down the frame, x 83-91%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 1
+    },
+    {
+      "role": "support",
+      "font_class": "calendar icon sticker (white card with red header, month and year)",
+      "weight": "bold",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#101010",
+      "color_hex_2": "#505030",
+      "size_pct_of_frame_height": 3.2,
+      "placement": "median centre 24% down the frame, x 37-63%",
+      "entrance": "pops in; changes date on each beat",
+      "exit": "swap",
+      "hold_s": 0.5,
+      "n_spans": 13
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "gold heavy condensed caps (#F4B63A)",
+      "partner": "red italic brush script (#E03A22)",
+      "display_role": "the word or number",
+      "partner_role": "the emotional word (INSANE!, YOU)",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Kaushan Script",
+        "Permanent Marker"
+      ],
+      "why_it_works": "Same system as the account's other reels; only one red word per phrase so the script feels like a stamp."
+    }
+  ],
+  "effects_by_word_kind": {
+    "greeting / emotion (GUYS ARE INSANE!)": {
+      "effect": "gold caps one word at a time, red brush script for the last word",
+      "notes": ""
+    },
+    "date": {
+      "effect": "calendar icon sticker above the head that steps through dates every 0.5 s",
+      "notes": ""
+    },
+    "milestone number (50K, 100K)": {
+      "effect": "gold caps number; the old number blurs sideways and the new one snaps in",
+      "notes": ""
+    },
+    "list of topics (VIDEOGRAPHY / FILMMAKING / CONTENT CREATION)": {
+      "effect": "four-up grid of past reels on a dark red grid background, each tile showing its own gold caps; list builds line by line in one tile",
+      "notes": ""
+    },
+    "closing thanks (THANK YOU)": {
+      "effect": "gold caps THANK with YOU in red brush script overlapping the bottom, held about 1.25 s then faded",
+      "notes": "same lockup language as the hook: gold word plus one red script word"
+    },
+    "name / sign-off (NAME, KALYL, FOR MORE STUFF)": {
+      "effect": "gold caps one word at a time; KALYL in red italic brush script",
+      "notes": "KALYL is the only script word in the close, then a quiet beat and a white KALYL'S FILMS logo on black"
+    },
+    "product callout (THE TOYOTA 4RUNNER)": {
+      "effect": "gold caps THE / TOYOTA, then TOYOTA stays and 4RUNNER is stamped in red brush script over a flash frame",
+      "notes": "plays over a full-bleed B-roll clip framed on the dark red grid"
+    }
+  },
+  "placement": {
+    "vs_face": "type in the top band above the cap; calendar sticker above the head; mid-reel B-roll and the 2x2 grid fill the frame and hide the talking-head shot",
+    "layer": "front",
+    "safe_areas": "top band 8 to 20 percent down on talking-head shots",
+    "avoid": "long sentences in the top band; on talking-head shots keep one hero word (or one gold-plus-script lockup) at a time. The 2x2 grid is the exception: four short lines run at once."
+  },
+  "captions": {
+    "style": "none; word beats and stickers only",
+    "position": "top band",
+    "color_hex": "#F4B63A",
+    "lines": 0,
+    "words_on_screen": "one word",
+    "edge": "none",
+    "words_all_shown": false
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "hero gold",
+      "hex": "#F4B63A"
+    },
+    {
+      "role": "script red",
+      "hex": "#E03A22"
+    },
+    {
+      "role": "sky blue background",
+      "hex": "#1E5BB8"
+    },
+    {
+      "role": "grid dark red",
+      "hex": "#6B1420"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "hero: GUYS",
+      "detail": "16.6% tall, #F9C345, box [21, 21, 80, 38]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "gold heavy caps one word at a time in the top band: YOU (0.25), GUYS (0.50), ARE (0.75), then INSANE! in red italic brush script (1.00-1.50)",
+      "detail": ""
+    },
+    {
+      "t0": 0.04,
+      "t1": 0.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "hero: ARE",
+      "detail": "15.1% tall, #F7C445, box [28, 22, 72, 37]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: INSANE!",
+      "detail": "13.5% tall, #E3392D, box [9, 23, 91, 36]"
+    },
+    {
+      "t0": 1.75,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "calendar sticker above the head steps every 0.25 s: October 11, 17, 23, 29, then November 4 and holds on November 6, 2026",
+      "detail": ""
+    },
+    {
+      "t0": 3.75,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "50K in gold caps (3.75-4.50) blurs sideways at 4.75 and snaps to 100K (5.00-6.25), then 100K fades (6.50)",
+      "detail": ""
+    },
+    {
+      "t0": 6.5,
+      "t1": 9.0,
+      "kind": "hold",
+      "what": "quiet talking-head, no type, still on the picnic bench under a blue sky",
+      "detail": ""
+    },
+    {
+      "t0": 9.25,
+      "t1": 11.75,
+      "kind": "broll",
+      "what": "dark red grid frame around full-bleed clips: him in camo shorts by a grey Toyota (THE 9.50, TOYOTA 9.75, TOYOTA + red-script 4RUNNER on a flash at 10.00), a night fire-pit sit (10.25-10.75, no type), then a four-stack landscape/friends montage (11.00-11.75, no type)",
+      "detail": ""
+    },
+    {
+      "t0": 9.34,
+      "t1": 9.34,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "hero: TOYOTA",
+      "detail": "11.0% tall, #0D0C0D, box [20, 22, 80, 33]"
+    },
+    {
+      "t0": 9.76,
+      "t1": 9.76,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 10.89,
+      "t1": 10.89,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "support: HERE",
+      "detail": "5.2% tall, #51524E, box [18, 15, 38, 20]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "support: MY",
+      "detail": "3.1% tall, #21220E, box [70, 23, 78, 26]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "support: THINGS",
+      "detail": "4.8% tall, #100807, box [60, 55, 88, 60]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 14.0,
+      "kind": "card",
+      "what": "2x2 grid of past clips on a dark red graph background; each tile runs its own gold-caps line, updating about every 0.25 s: HERE ARE FIVE THINGS I ACTUALLY SAY (ACTUALLY in red script); PEOPLE / SAYING / CONTENT / IMAGES; THINGS YOU DO / YOUR TEXT (TEXT in red) / TO MAKE IT MORE (MORE in red); and VIDEOGRAPHY stacked into VIDEOGRAPHY / FILMMAKING / CONTENT CREATION",
+      "detail": ""
+    },
+    {
+      "t0": 12.01,
+      "t1": 12.01,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: FIVE",
+      "detail": "5.4% tall, #56503A, box [19, 15, 37, 20]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: IKNOW",
+      "detail": "3.0% tall, #5D9599, box [65, 23, 83, 26]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: VIDEOGRAPHY",
+      "detail": "2.8% tall, #140703, box [12, 54, 44, 56]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: CONTENT",
+      "detail": "3.1% tall, #16110B, box [63, 23, 85, 26]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: FILMMAKING",
+      "detail": "2.6% tall, #200F06, box [14, 57, 42, 60]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: TEXT",
+      "detail": "7.2% tall, #E13930, box [61, 54, 89, 61]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: THINGS",
+      "detail": "4.8% tall, #5D5239, box [13, 15, 43, 20]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: IDEAS",
+      "detail": "3.3% tall, #5E969A, box [67, 23, 81, 26]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "hero: MORE",
+      "detail": "7.0% tall, #130A0B, box [59, 53, 90, 60]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: ABSOLUIELY",
+      "detail": "3.2% tall, #B2B5A4, box [11, 16, 45, 19]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: BE",
+      "detail": "3.5% tall, #71A3A3, box [70, 22, 78, 26]"
+    },
+    {
+      "t0": 14.25,
+      "t1": 17.25,
+      "kind": "hold",
+      "what": "back to the picnic-bench talking-head, no type, about 3 s",
+      "detail": ""
+    },
+    {
+      "t0": 14.35,
+      "t1": 14.35,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.75,
+      "kind": "text",
+      "what": "THANK in gold heavy caps with YOU in red brush script overlapping the lower half, held then faded",
+      "detail": ""
+    },
+    {
+      "t0": 19.0,
+      "t1": 22.75,
+      "kind": "hold",
+      "what": "quiet talking-head again, about 3.75 s, no type",
+      "detail": ""
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "hero: IS",
+      "detail": "12.2% tall, #F7C445, box [40, 16, 60, 28]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "gold caps NAME (23.00), KALYL in red brush script (23.25-23.50), FOR (23.75), MORE (24.00), STUFF (24.25-24.50)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "hero: FOLLOW",
+      "detail": "13.2% tall, #F7C445, box [14, 15, 86, 28]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "hero: COOL",
+      "detail": "13.3% tall, #F7C445, box [26, 15, 75, 28]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "hero: STUFF",
+      "detail": "13.7% tall, #F7C445, box [22, 15, 79, 29]"
+    },
+    {
+      "t0": 24.75,
+      "t1": 25.0,
+      "kind": "hold",
+      "what": "empty picnic bench, he has already left the frame",
+      "detail": ""
+    },
+    {
+      "t0": 24.9,
+      "t1": 24.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 25.0,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: KALYL'S",
+      "detail": "2.8% tall, #000000, box [37, 48, 63, 50]"
+    },
+    {
+      "t0": 25.25,
+      "t1": 25.75,
+      "kind": "card",
+      "what": "black end card, white KALYL'S FILMS logo centred",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.04,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 9.34,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 9.76,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 10.89,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 12.01,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 14.35,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    },
+    {
+      "t": 24.9,
+      "type": "hard cut or blur-to-number swap; mid-reel clips sit in a dark red grid frame"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 9 dense contact sheets at 0.25 s steps (0.00 to 25.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). The 2x2 typography grid is counted as one typography beat per 0.25 s update (nine beats), not four times that for the four tiles. Calendar dates are October 11-29 and November 4-6, not October 8.",
+    "frames_read": "all 9 dense contact sheets at 0.25 s steps (0.00 to 25.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

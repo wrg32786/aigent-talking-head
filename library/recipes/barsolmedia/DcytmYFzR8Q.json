@@ -1,0 +1,851 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcytmYFzR8Q",
+  "source": {
+    "account": "barsolmedia",
+    "shortcode": "DcytmYFzR8Q",
+    "url": "https://www.instagram.com/reel/DcytmYFzR8Q/",
+    "views": 241000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 9.18,
+    "account_median_views": 26250.0
+  },
+  "video": {
+    "duration_s": 40.57,
+    "width": 1440,
+    "height": 1080,
+    "fps": 30.0
+  },
+  "summary": "A skit-style reel ('it's your marketing team calling') that opens on a phone call with Hello, then Ring words bouncing around the speaker, a 'yeah', then a CRT-style red phone card that types 'your it's marketing team calling'. After They don't EXIST, the type keeps changing treatment: stacked words on the talking head (So you're selling a product; maybe you're doing events with party B-roll; and it all feels premium in person; but falls average), a huge 3D ONLINE, a rounded street-level card ('Your next isn't gonna walk by your front'), then 'they're gonna walk by your feed', a white silhouette chapter for 'That's their first IMPRESSION' / 'That's What they JUDGE', and a closing burst (SEND US A MINUTE / One shoot / WE WILL / YOU / DIFFERENCE) into the BARSOL MEDIA end card. It works because each line is staged as a mini scene with a prop (phone, street, event reel, silhouette) and the same red-heavy plus white-small word system.",
+  "topics": [
+    "agency promo",
+    "skit",
+    "talking head",
+    "kinetic typography",
+    "B-roll cards",
+    "split screen"
+  ],
+  "pacing": {
+    "cuts": 13,
+    "cuts_per_sec": 0.32,
+    "avg_shot_s": 2.9,
+    "longest_hold_s": 8.66,
+    "text_beats_per_10s": 20.2,
+    "notes": "Kinetic type almost continuously for 36 s, then a 3.5 s logo end card. Phrase-builds land every 0.25 to 0.75 s: Hello / Ring / yeah; your it's marketing team calling; They don't EXIST; So you're selling a product; maybe you're doing events; and it all feels premium in person; but falls average; ONLINE; Your next isn't gonna walk by your front; they're gonna walk by your feed; That's their first IMPRESSION; That's What they JUDGE; At BAR MEDIA; we have time and again; we are capable of turning your events into a beautiful product; SEND US A MINUTE; One shoot; WE WILL / YOU / DIFFERENCE. Whip or flash cuts at about 3.75, 7.00, 8.50, 16.50, 21.25, 24.50, 33.00 and 36.50 s. A quieter one-word-at-a-time stretch with event B-roll sits at 28.00-32.00 s. 82 typography events across 40.6 s, 20.2 text beats per 10 s. The previous 10.1 figure, from a sparse 0.56 s read of only 3 of 6 sheets, undercounted by about 2x and missed ONLINE (read as CUSTOMER by OCR), the BAR MEDIA split, SEND US A MINUTE, and the WE WILL / YOU / DIFFERENCE close."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "tall condensed heavy caps in red with a white glow edge (ONLINE), heavy grotesque red words (Ring, average)",
+      "weight": "heavy",
+      "style": "upright or rotated",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 11.6,
+      "placement": "median centre 46% down the frame, x 38-60%",
+      "entrance": "scale in behind or beside the speaker; Ring words bounce around the head on the beat",
+      "exit": "cut",
+      "hold_s": 0.5,
+      "n_spans": 48
+    },
+    {
+      "role": "caption",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#F0D0D0",
+      "size_pct_of_frame_height": 3.1,
+      "placement": "median centre 70% down the frame, x 36-67%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 5
+    },
+    {
+      "role": "support",
+      "font_class": "geometric sans, white, medium",
+      "weight": "medium",
+      "style": "upright, curved on arcs",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#B0B0B0",
+      "size_pct_of_frame_height": 5.7,
+      "placement": "median centre 28% down the frame, x 41-54%",
+      "entrance": "one word at a time with blur-in, or one word centred at the bottom for the calm section",
+      "exit": "replaced by next word",
+      "hold_s": 0.5,
+      "n_spans": 13
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "red heavy condensed or grotesque caps",
+      "partner": "white geometric sans medium",
+      "display_role": "sound words and idea words (Ring, marketing, average, ONLINE, DOOR)",
+      "partner_role": "connective words",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Archivo Black",
+        "Poppins Medium"
+      ],
+      "why_it_works": "Same system as the account's other reels. In the calm section only white small words are used so the B-roll leads."
+    }
+  ],
+  "effects_by_word_kind": {
+    "sound word (Ring, Hello)": {
+      "effect": "word rotated around the speaker's head, repeating in white and red, bouncing in time with the call",
+      "notes": ""
+    },
+    "prop-linked noun (marketing, front DOOR)": {
+      "effect": "word sits on a prop card: a red CRT-glow phone card, a rounded street photo card; red heavy word on top and small white words under",
+      "notes": "card has soft shadow"
+    },
+    "contrast (average, ONLINE)": {
+      "effect": "red vertical or rotated word arcing beside the head, or a huge glowing red word behind the head",
+      "notes": "glow edge on ONLINE"
+    },
+    "calm narration (we, capable, turning events, beautiful product)": {
+      "effect": "one small white word at a time at the bottom centre with an event B-roll window on the left half; face kept on the right half",
+      "notes": "split screen"
+    },
+    "list of two (A message ...)": {
+      "effect": "tall condensed white and red caps at the left and right edges, 'A' white and a red word",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "text wraps around the head or sits at the bottom centre below the chin during calm sections; split screen puts the speaker on the right half and B-roll on the left; face kept clear",
+    "layer": "front, with big caps behind",
+    "safe_areas": "bottom centre for single words; edges for tall caps",
+    "avoid": "text over the face"
+  },
+  "captions": {
+    "style": "kinetic words instead of subtitles; a quieter one-word-at-a-time stretch at 28-32 s",
+    "position": "around speaker / bottom centre",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "phrase builds then clears; 28-32 s is one small white word at a time",
+    "edge": "none",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none on text; white edge glow on the big red ONLINE word only"
+  },
+  "palette": [
+    {
+      "role": "hero",
+      "hex": "#C8101C"
+    },
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "dark",
+      "hex": "#0C0C0E"
+    },
+    {
+      "role": "warm gold prop",
+      "hex": "#D9C27A"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: Hello",
+      "detail": "34.4% tall, #9F9594, box [16, 12, 42, 47]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 3.75,
+      "kind": "text",
+      "what": "Hello in large white type, then Ring / RING words bounce around her on the phone, a small oh, then yeah at 3.50; a red whip exits",
+      "detail": ""
+    },
+    {
+      "t0": 1.8,
+      "t1": 1.8,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.0,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: Ring",
+      "detail": "32.9% tall, #937C7F, box [13, 6, 40, 39]"
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: ing",
+      "detail": "17.8% tall, #980614, box [65, 1, 75, 18]"
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: yeah",
+      "detail": "28.9% tall, #9C8A92, box [17, 4, 44, 32]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.5,
+      "kind": "card",
+      "what": "CRT-style red phone card: a hanging receiver, then your / it's / marketing / team / calling type on in white and red",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "hero: Hdreting",
+      "detail": "20.8% tall, #FDF1EB, box [23, 31, 86, 52]"
+    },
+    {
+      "t0": 5.75,
+      "t1": 6.75,
+      "kind": "text",
+      "what": "They, then dont, then EXIST as huge red condensed caps on a cream/orange field, doubled side by side",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "hero: don't",
+      "detail": "7.7% tall, #F3BA86, box [41, 46, 59, 54]"
+    },
+    {
+      "t0": 6.57,
+      "t1": 6.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 7.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: So",
+      "detail": "10.6% tall, #C7B7A9, box [12, 40, 23, 51]"
+    },
+    {
+      "t0": 7.07,
+      "t1": 7.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 7.25,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "So you're selling a product, small white and red words around her face",
+      "detail": ""
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: selling",
+      "detail": "14.2% tall, #E4CEBD, box [35, 60, 55, 74]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: you're",
+      "detail": "7.5% tall, #DACFBF, box [19, 54, 37, 61]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: product",
+      "detail": "13.4% tall, #8D0B17, box [66, 54, 90, 68]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 11.25,
+      "kind": "text",
+      "what": "maybe you're doing events (events in red) arcs around her while party B-roll plays behind a rounded cutout",
+      "detail": ""
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: doing",
+      "detail": "21.2% tall, #ACA3A4, box [42, 45, 60, 66]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "hero: events",
+      "detail": "23.8% tall, #994935, box [61, 52, 92, 75]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "hero: yon're",
+      "detail": "29.0% tall, #CCC7C7, box [38, 28, 63, 57]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: and",
+      "detail": "12.6% tall, #DBB4AB, box [87, 13, 99, 25]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: ents",
+      "detail": "13.7% tall, #A50004, box [52, 58, 73, 71]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: lice",
+      "detail": "14.1% tall, #A60005, box [0, 10, 13, 24]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "and it all feels in stacked white/red type; premium, then in, then person land as orange rounded badges",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: all",
+      "detail": "9.5% tall, #F6DDD2, box [25, 36, 35, 46]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: and",
+      "detail": "11.7% tall, #F2D8CF, box [17, 15, 30, 26]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: feels",
+      "detail": "10.7% tall, #F7DDD2, box [28, 49, 43, 59]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: premium",
+      "detail": "12.9% tall, #670404, box [28, 66, 58, 79]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: person",
+      "detail": "11.4% tall, #641205, box [60, 64, 90, 76]"
+    },
+    {
+      "t0": 13.75,
+      "t1": 14.75,
+      "kind": "text",
+      "what": "but in huge vertical red caps, falls in white above, average in small type at the right",
+      "detail": ""
+    },
+    {
+      "t0": 14.0,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "hero: falls",
+      "detail": "20.6% tall, #C9C0BF, box [30, 11, 55, 27]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.25,
+      "kind": "text",
+      "what": "ONLINE in huge cream 3D condensed caps behind her",
+      "detail": ""
+    },
+    {
+      "t0": 15.73,
+      "t1": 15.73,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.4,
+      "t1": 16.4,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: Your ne",
+      "detail": "4.4% tall, #F9F6F4, box [18, 18, 31, 22]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 18.5,
+      "kind": "broll",
+      "what": "rounded night-street card: Your next isn't gonna walk by your front types on in small white, with a sliver of ONLINE still on the left",
+      "detail": ""
+    },
+    {
+      "t0": 17.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: Your next",
+      "detail": "3.9% tall, #FDFCFA, box [18, 18, 34, 21]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: COISTOMER",
+      "detail": "14.6% tall, #020504, box [17, 20, 35, 35]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: gonn",
+      "detail": "6.3% tall, #FEFBF8, box [38, 24, 50, 31]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: isn't",
+      "detail": "5.7% tall, #CAC9C9, box [35, 20, 43, 26]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: by",
+      "detail": "4.4% tall, #FDFDFD, box [60, 19, 64, 23]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "hero: gonna",
+      "detail": "6.9% tall, #F6F3F1, box [39, 24, 53, 30]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "hero: walk",
+      "detail": "6.8% tall, #FCFCFC, box [51, 20, 59, 26]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "hero: front",
+      "detail": "8.1% tall, #FCFAFB, box [71, 16, 87, 24]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: your",
+      "detail": "4.7% tall, #AEAEAF, box [68, 11, 76, 15]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: Yoyr next",
+      "detail": "5.2% tall, #B7B4B4, box [12, 11, 31, 16]"
+    },
+    {
+      "t0": 19.23,
+      "t1": 19.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 19.25,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "they're gonna walk by you, then your feed (feed in red, shot shifts to a cyan grade)",
+      "detail": ""
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: ey're",
+      "detail": "10.0% tall, #FDF5F3, box [52, 27, 67, 37]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "hero: puuo",
+      "detail": "6.5% tall, #FFFAF7, box [53, 35, 69, 42]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: lonna",
+      "detail": "5.7% tall, #FFFAF9, box [52, 36, 69, 42]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "hero: walk by",
+      "detail": "9.4% tall, #FFF3F4, box [54, 41, 78, 51]"
+    },
+    {
+      "t0": 20.4,
+      "t1": 20.4,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "support: gonna",
+      "detail": "5.8% tall, #FFF5F6, box [55, 35, 71, 41]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "support: hey're",
+      "detail": "5.9% tall, #FFF3F4, box [54, 29, 70, 35]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "hero: your",
+      "detail": "7.4% tall, #FBF4F3, box [69, 45, 80, 53]"
+    },
+    {
+      "t0": 21.1,
+      "t1": 21.1,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 21.25,
+      "t1": 24.25,
+      "kind": "text",
+      "what": "white-background black silhouette: That's their first IMPRESSION (IMPRESSION in red caps with a barcode underline), then That's What they JUDGE",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: their",
+      "detail": "8.1% tall, #020102, box [49, 31, 60, 39]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: ImRSSIOC",
+      "detail": "3.8% tall, #FDF1F0, box [42, 49, 82, 53]"
+    },
+    {
+      "t0": 22.63,
+      "t1": 22.63,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "hero: then",
+      "detail": "15.9% tall, #040303, box [39, 44, 55, 60]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "hero: Whot",
+      "detail": "12.3% tall, #040203, box [45, 35, 61, 47]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "hero: they",
+      "detail": "16.0% tall, #040203, box [39, 44, 55, 60]"
+    },
+    {
+      "t0": 24.27,
+      "t1": 24.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "hero: At",
+      "detail": "7.1% tall, #B6B1B3, box [4, 38, 11, 45]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "hero: BAP",
+      "detail": "27.9% tall, #E9E8E8, box [2, 45, 31, 72]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "At, then BAR in huge two-tone caps, then MEDIA in red caps behind her right shoulder",
+      "detail": ""
+    },
+    {
+      "t0": 25.75,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "we have, then time and again: time in large red, and / again on a curve",
+      "detail": ""
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "hero: nave",
+      "detail": "18.3% tall, #F8F0EB, box [34, 11, 57, 29]"
+    },
+    {
+      "t0": 27.0,
+      "t1": 28.0,
+      "kind": "text",
+      "what": "hero: time",
+      "detail": "19.9% tall, #FBF6F1, box [29, 27, 37, 47]"
+    },
+    {
+      "t0": 27.5,
+      "t1": 28.0,
+      "kind": "text",
+      "what": "hero: and",
+      "detail": "17.1% tall, #FEF9F8, box [33, 10, 52, 27]"
+    },
+    {
+      "t0": 27.73,
+      "t1": 27.73,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 28.0,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "hero: capable",
+      "detail": "9.1% tall, #FFFBF8, box [36, 67, 65, 76]"
+    },
+    {
+      "t0": 28.0,
+      "t1": 32.0,
+      "kind": "text",
+      "what": "one small white word at a time over the talking head, with event B-roll on the left: we / are / capable / of / turning / your / events / into / a / beautiful / product",
+      "detail": ""
+    },
+    {
+      "t0": 28.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: turning",
+      "detail": "10.5% tall, #FDF6F3, box [39, 67, 64, 77]"
+    },
+    {
+      "t0": 29.5,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "hero: events",
+      "detail": "6.7% tall, #FFFDFA, box [59, 70, 82, 76]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "hero: into",
+      "detail": "9.0% tall, #FFFBF8, box [64, 69, 78, 78]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.5,
+      "kind": "text",
+      "what": "hero: beautiful",
+      "detail": "8.6% tall, #FFFCFA, box [55, 70, 87, 78]"
+    },
+    {
+      "t0": 31.5,
+      "t1": 32.0,
+      "kind": "text",
+      "what": "hero: product",
+      "detail": "11.1% tall, #F6F0EE, box [56, 71, 87, 82]"
+    },
+    {
+      "t0": 32.0,
+      "t1": 36.25,
+      "kind": "text",
+      "what": "SEND US in huge split caps, then A MINUTE (A white, MINUTE red); a flash; One shoot in small white; WE WILL, then YOU, then DIFFERENCE as huge red condensed caps",
+      "detail": ""
+    },
+    {
+      "t0": 33.0,
+      "t1": 33.5,
+      "kind": "text",
+      "what": "support: One",
+      "detail": "5.7% tall, #FFFAF6, box [41, 73, 52, 78]"
+    },
+    {
+      "t0": 33.1,
+      "t1": 33.1,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 33.5,
+      "t1": 34.5,
+      "kind": "text",
+      "what": "support: shoot",
+      "detail": "6.0% tall, #FFFBF6, box [40, 71, 54, 77]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 40.6,
+      "kind": "card",
+      "what": "fade to black; BARSOL MEDIA glowing logo with the K mark, then info@barsolmedia.com and www.barsolmedia.com",
+      "detail": ""
+    },
+    {
+      "t0": 37.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "hero: BARSOLMEDIA",
+      "detail": "8.6% tall, #23211E, box [30, 52, 67, 61]"
+    },
+    {
+      "t0": 38.0,
+      "t1": 38.5,
+      "kind": "text",
+      "what": "hero: BARSOLNEDIA",
+      "detail": "8.6% tall, #21211C, box [31, 52, 70, 61]"
+    },
+    {
+      "t0": 38.5,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "hero: BARSOLMEDIA",
+      "detail": "8.6% tall, #1F201D, box [32, 52, 70, 61]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 1.8,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 6.57,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 7.07,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 15.73,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 16.4,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 19.23,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 20.4,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 21.1,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 22.63,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 23.0,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 24.27,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 27.73,
+      "type": "whip blur, zoom, white flash or hard cut"
+    },
+    {
+      "t": 33.1,
+      "type": "whip blur, zoom, white flash or hard cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 14 dense contact sheets at 0.25 s steps (0.00 to 40.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). Bouncing repeats of Ring are counted as one motif plus the added oh and yeah, not as each bounce.",
+    "frames_read": "all 14 dense contact sheets at 0.25 s steps (0.00 to 40.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

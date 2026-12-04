@@ -1,0 +1,951 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcW33C-zyaN",
+  "source": {
+    "account": "barsolmedia",
+    "shortcode": "DcW33C-zyaN",
+    "url": "https://www.instagram.com/reel/DcW33C-zyaN/",
+    "views": 325000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 12.38,
+    "account_median_views": 26250.0
+  },
+  "video": {
+    "duration_s": 32.33,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A 'the recap is not a bonus' talk where the speaker is cut out and the words change look every beat: a giant red ROOM plate with 'You thought was filling the Room' written on it, distressed red WRONG caps behind her, a cut-out on a cream wall with photo cards and curved type ('The win is what the ROOM does for AFTER'), a rounded B-roll card that builds 'The RECAP is what sells the next EVENT', a red LED-dot SPONSORS card, a white-sheet slide with a red S-curve ('It convinces VENUES to give you a better DEAL'), and red-on-white label tags ('The RECAP is not a BONUS'). It works because every phrase gets a new scene and a new text treatment, yet the palette stays red, white and black.",
+  "topics": [
+    "event marketing",
+    "agency promo",
+    "talking head",
+    "kinetic typography",
+    "cutout speaker"
+  ],
+  "pacing": {
+    "cuts": 13,
+    "cuts_per_sec": 0.4,
+    "avg_shot_s": 2.31,
+    "longest_hold_s": 6.0,
+    "text_beats_per_10s": 19.5,
+    "notes": "Kinetic type in bursts, with a 3 s no-text hold (3.00-5.75 s) and a 3 s logo end card. Phrase-builds land every 0.25 to 0.75 s inside each scene: You thought was filling the Room; The win is what the ROOM does for AFTER; The RECAP is what sells the next EVENT; It convinces VENUES to give you a better DEAL; The RECAP is not a BONUS; It's NOT EXTRA if budget; It is the MARKETING; Everything else was just production; Next EVENT; we're room; Dm us to date. White flashes or whip blurs hide cuts at about 2.75, 9.50, 12.00, 15.75, 17.50, 21.00, 21.75 and 26.25 s. 63 typography events across 32.3 s, 19.5 text beats per 10 s. The previous 18.9 figure came from OCR start times and was close on rate, but the sparse 0.5 s read missed word-build steps (is / for in the win scene; a / better on DEAL; else / production / EVENT) and misread ALLOWS as ALL / ALLOWS / MARKETING and RECRUITS as 'It RECRUITS'."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "clean geometric sans (white, medium) and a dark red serif italic for one word (ROOM, AFTER)",
+      "weight": "medium",
+      "style": "upright, curved on arcs",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 4.8,
+      "placement": "median centre 34% down the frame, x 44-72%",
+      "entrance": "word by word along an arc, small blur-in",
+      "exit": "with phrase",
+      "hold_s": 0.25,
+      "n_spans": 52
+    },
+    {
+      "role": "hero",
+      "font_class": "tall condensed heavy grotesque caps (huge, behind the speaker), plus a bold heavy sans on a white label tag",
+      "weight": "heavy",
+      "style": "upright, sometimes distressed or halftone fill",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303030",
+      "size_pct_of_frame_height": 9.7,
+      "placement": "median centre 34% down the frame, x 28-66%",
+      "entrance": "scales in behind the speaker or slams in as a white tag with red text, word by word",
+      "exit": "cut with the scene",
+      "hold_s": 0.38,
+      "n_spans": 26
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "tall condensed heavy caps in red (#B01018) on dark, or in dark red on white/cream",
+      "partner": "small geometric sans, white or black, with a red or serif-italic accent word",
+      "display_role": "the key word (WRONG, ROOM, RECAP, BONUS, ALL, PRODUCTION)",
+      "partner_role": "connective words",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Poppins Medium",
+        "Playfair Display Italic"
+      ],
+      "why_it_works": "Same logic as the other Barsol reel: huge heavy red word against tiny clean words. Swapping the background (dark, cream, red set) keeps variety without adding colours."
+    }
+  ],
+  "effects_by_word_kind": {
+    "key claim (WRONG, ALL, MARKETING)": {
+      "effect": "huge condensed red caps behind the speaker, filling the top half, hold about 1.5 s",
+      "notes": "the speaker is cut out so the caps sit behind her"
+    },
+    "contrast word (BONUS, RECAP)": {
+      "effect": "white label tag with red heavy text slides in with a soft shadow",
+      "notes": "words 'The', 'is', 'not', 'a' on small red tags around the face"
+    },
+    "list or items (the win is what the room does for ...)": {
+      "effect": "photo cards stack around the cut-out speaker while an arced white sentence and red italic key word wrap around them",
+      "notes": "cards in rounded corners with drop shadow"
+    },
+    "category word (SPONSORS)": {
+      "effect": "red LED dot-matrix card on black, letters shift in and out of alignment",
+      "notes": ""
+    },
+    "verbs and connectives (It convinces venues to give you a better deal)": {
+      "effect": "words arrive one by one along an S-shaped red line sweeping across a white backdrop, red heavy word for the idea",
+      "notes": "red line is the only graphic"
+    },
+    "brand name / CTA (BARSOL MEDIA, Dm us to date)": {
+      "effect": "small white words, then a lens-flare wipe to black and a glowing logo",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "big caps behind the speaker in the top half; small words arc around the head and shoulders; cards sit beside the body; face kept clear",
+    "layer": "mixed: behind for caps, front for tags and arcs",
+    "safe_areas": "centre column kept free; text in top 40% and lower third",
+    "avoid": "text over the face; more than three typographic treatments in one second"
+  },
+  "captions": {
+    "style": "kinetic words instead of subtitles",
+    "position": "around speaker",
+    "color_hex": "#FFFFFF",
+    "lines": 0,
+    "words_on_screen": "phrase builds then clears",
+    "edge": "drop shadow under label tags only",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "no text outlines; thin red outline on the cut-out cameo and a glow on the end logo only"
+  },
+  "palette": [
+    {
+      "role": "hero",
+      "hex": "#B01018"
+    },
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "dark",
+      "hex": "#0E0E10"
+    },
+    {
+      "role": "cream backdrop",
+      "hex": "#E8E4DC"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.5,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "support: you",
+      "detail": "3.6% tall, #3E3E3D, box [26, 31, 37, 35]"
+    },
+    {
+      "t0": 0.75,
+      "t1": 2.75,
+      "kind": "text",
+      "what": "giant red condensed ROOM plate slides in behind her; white italic 'You thought was filling the Room' writes onto the plate (1.50-1.75)",
+      "detail": ""
+    },
+    {
+      "t0": 1.25,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: ROME",
+      "detail": "3.5% tall, #B6ADA8, box [65, 43, 72, 47]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 1.75,
+      "kind": "text",
+      "what": "support: sught",
+      "detail": "2.5% tall, #0E0406, box [25, 32, 34, 35]"
+    },
+    {
+      "t0": 1.75,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: AROM",
+      "detail": "3.8% tall, #53646F, box [72, 44, 80, 48]"
+    },
+    {
+      "t0": 1.75,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: Fulling",
+      "detail": "3.2% tall, #E9E0E0, box [55, 30, 71, 33]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.25,
+      "kind": "text",
+      "what": "support: Fuuing",
+      "detail": "3.8% tall, #E7DDDD, box [55, 29, 73, 33]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.75,
+      "kind": "text",
+      "what": "support: ROM",
+      "detail": "4.7% tall, #61686D, box [73, 43, 81, 48]"
+    },
+    {
+      "t0": 2.25,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: Fiuing",
+      "detail": "3.5% tall, #EEE6E6, box [56, 29, 73, 32]"
+    },
+    {
+      "t0": 2.25,
+      "t1": 2.75,
+      "kind": "text",
+      "what": "support: Room",
+      "detail": "3.9% tall, #EAE5E5, box [60, 32, 80, 35]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 2.75,
+      "kind": "text",
+      "what": "support: Fuling",
+      "detail": "3.9% tall, #EDE5E6, box [56, 28, 74, 32]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 5.75,
+      "kind": "camera",
+      "what": "no text: mid-shot and close-ups of the speaker with coffee, then a whip into the next scene",
+      "detail": ""
+    },
+    {
+      "t0": 3.8,
+      "t1": 3.8,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "WRONG in distressed, halftone-filled red condensed caps behind her on black, hold about 0.5 s",
+      "detail": ""
+    },
+    {
+      "t0": 6.47,
+      "t1": 6.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.5,
+      "t1": 6.75,
+      "kind": "text",
+      "what": "hero: The",
+      "detail": "6.5% tall, #36342F, box [34, 33, 42, 39]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 9.25,
+      "kind": "text",
+      "what": "cut-out on a cream wall: The, win, is, what the, ROOM, does, for, AFTER build around her while photo cards stack at her sides",
+      "detail": "win and ROOM in red 3D; AFTER in white italic; connective words in small black/white sans"
+    },
+    {
+      "t0": 6.75,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "hero: Nin",
+      "detail": "8.9% tall, #A89D8B, box [37, 23, 66, 31]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "hero: The.",
+      "detail": "9.4% tall, #ECEAE9, box [26, 29, 38, 39]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "hero: Win",
+      "detail": "11.8% tall, #AAA08E, box [32, 22, 67, 32]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: The",
+      "detail": "9.9% tall, #E8E8E9, box [25, 29, 37, 38]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 7.75,
+      "kind": "text",
+      "what": "support: what",
+      "detail": "2.7% tall, #EEEEF1, box [31, 51, 48, 53]"
+    },
+    {
+      "t0": 7.75,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: What the",
+      "detail": "3.4% tall, #EDEDF0, box [31, 50, 56, 54]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "hero: ROC",
+      "detail": "9.2% tall, #6B010A, box [27, 52, 57, 62]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: doe.",
+      "detail": "5.9% tall, #D9D6D6, box [69, 49, 80, 55]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "hero: ROOM",
+      "detail": "10.2% tall, #750009, box [26, 53, 75, 63]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "support: doe",
+      "detail": "5.5% tall, #E4E2E2, box [68, 49, 79, 55]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: AFT8R",
+      "detail": "8.1% tall, #EDECEE, box [28, 62, 72, 70]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 9.25,
+      "kind": "text",
+      "what": "support: does",
+      "detail": "5.9% tall, #E3E1E0, box [68, 49, 80, 55]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: ROOM:",
+      "detail": "10.5% tall, #7A494B, box [26, 53, 86, 64]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: Th",
+      "detail": "6.2% tall, #EEEBEC, box [24, 30, 33, 37]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: what",
+      "detail": "3.0% tall, #EFEEF2, box [29, 51, 48, 54]"
+    },
+    {
+      "t0": 9.25,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: doe",
+      "detail": "5.8% tall, #E4E2E2, box [68, 49, 80, 55]"
+    },
+    {
+      "t0": 9.4,
+      "t1": 9.4,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 9.5,
+      "t1": 12.0,
+      "kind": "broll",
+      "what": "white flash, then a rounded event B-roll card on black: The RECAP (huge dark-red caps) holds while is / what / sells / the / next / EVENT type on along the right and lower arc",
+      "detail": ""
+    },
+    {
+      "t0": 9.75,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: The",
+      "detail": "4.7% tall, #EEEDEE, box [10, 29, 25, 34]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.25,
+      "kind": "text",
+      "what": "support: issells",
+      "detail": "5.7% tall, #6A585A, box [71, 27, 90, 32]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: What",
+      "detail": "2.7% tall, #BFC2C7, box [73, 31, 89, 34]"
+    },
+    {
+      "t0": 11.25,
+      "t1": 11.75,
+      "kind": "text",
+      "what": "support: is sells",
+      "detail": "4.8% tall, #651018, box [71, 27, 90, 32]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: thenext",
+      "detail": "5.1% tall, #E8EEED, box [65, 35, 92, 40]"
+    },
+    {
+      "t0": 11.75,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: EVENT",
+      "detail": "6.1% tall, #EEECED, box [61, 37, 92, 43]"
+    },
+    {
+      "t0": 11.75,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: issells",
+      "detail": "5.0% tall, #60121A, box [71, 25, 90, 30]"
+    },
+    {
+      "t0": 12.23,
+      "t1": 12.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.25,
+      "t1": 12.75,
+      "kind": "text",
+      "what": "RECRUITS in red caps curved over her shoulder in the studio",
+      "detail": ""
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.75,
+      "kind": "card",
+      "what": "SPONSORS as a red LED dot-matrix card on black, letters offset then aligning",
+      "detail": ""
+    },
+    {
+      "t0": 13.07,
+      "t1": 13.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.25,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: SORS",
+      "detail": "15.2% tall, #BB9296, box [15, 52, 87, 67]"
+    },
+    {
+      "t0": 13.25,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: SPON",
+      "detail": "16.2% tall, #B99194, box [13, 40, 88, 56]"
+    },
+    {
+      "t0": 13.93,
+      "t1": 13.93,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.25,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "white backdrop, red S-curve line: It convinces types on, then VENUES (red heavy); after a whip, to give you (you in larger curved type), then a better DEAL (DEAL huge red caps)",
+      "detail": ""
+    },
+    {
+      "t0": 14.5,
+      "t1": 14.75,
+      "kind": "text",
+      "what": "support: cony",
+      "detail": "3.5% tall, #161313, box [46, 23, 66, 27]"
+    },
+    {
+      "t0": 14.75,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: convin",
+      "detail": "5.1% tall, #171513, box [44, 21, 72, 27]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.75,
+      "kind": "text",
+      "what": "support: convinces",
+      "detail": "5.3% tall, #1F1616, box [32, 22, 77, 27]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "hero: It",
+      "detail": "7.9% tall, #2F2629, box [31, 15, 44, 23]"
+    },
+    {
+      "t0": 15.25,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "hero: ENU",
+      "detail": "7.5% tall, #F1E6E5, box [44, 26, 73, 34]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 15.75,
+      "kind": "text",
+      "what": "hero: ENUES",
+      "detail": "8.5% tall, #F1EDEC, box [31, 27, 74, 36]"
+    },
+    {
+      "t0": 15.9,
+      "t1": 15.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.25,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "hero: give",
+      "detail": "8.9% tall, #272525, box [32, 11, 60, 19]"
+    },
+    {
+      "t0": 16.25,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "hero: yo",
+      "detail": "17.3% tall, #252425, box [57, 10, 94, 27]"
+    },
+    {
+      "t0": 16.75,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "hero: givek",
+      "detail": "14.8% tall, #0C0D0D, box [14, 8, 61, 23]"
+    },
+    {
+      "t0": 17.25,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: better",
+      "detail": "6.1% tall, #E2DDDD, box [30, 10, 62, 16]"
+    },
+    {
+      "t0": 17.57,
+      "t1": 17.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.75,
+      "t1": 19.75,
+      "kind": "text",
+      "what": "support: The",
+      "detail": "6.4% tall, #DDD7D9, box [60, 11, 81, 17]"
+    },
+    {
+      "t0": 17.75,
+      "t1": 19.75,
+      "kind": "text",
+      "what": "The RECAP is not a BONUS arrives as white label tags with red heavy text, word by word around her face and lap",
+      "detail": ""
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.25,
+      "kind": "text",
+      "what": "support: RECAI",
+      "detail": "5.2% tall, #E8E7E6, box [72, 22, 100, 28]"
+    },
+    {
+      "t0": 18.25,
+      "t1": 19.75,
+      "kind": "text",
+      "what": "support: RECAP",
+      "detail": "5.7% tall, #E9E8E9, box [68, 22, 99, 27]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: is",
+      "detail": "5.5% tall, #EFEBEA, box [78, 33, 88, 38]"
+    },
+    {
+      "t0": 18.75,
+      "t1": 19.75,
+      "kind": "text",
+      "what": "hero: not",
+      "detail": "8.4% tall, #E8E5E5, box [66, 42, 89, 50]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "support: ONLS",
+      "detail": "6.4% tall, #D4C0BE, box [30, 58, 64, 64]"
+    },
+    {
+      "t0": 19.25,
+      "t1": 19.75,
+      "kind": "text",
+      "what": "hero: BONUS",
+      "detail": "12.6% tall, #E8E8E9, box [14, 52, 76, 64]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: It's",
+      "detail": "6.5% tall, #E6E2E1, box [37, 14, 55, 21]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "It's NOT (NOT in red) then if, then EXTRA in huge red caps behind her, then budget; a whip exits at 21.00",
+      "detail": ""
+    },
+    {
+      "t0": 20.25,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: if",
+      "detail": "4.6% tall, #B1868A, box [18, 24, 25, 28]"
+    },
+    {
+      "t0": 20.25,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: NOT",
+      "detail": "4.9% tall, #1F0502, box [51, 16, 75, 21]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "hero: EXTR",
+      "detail": "11.0% tall, #570F17, box [2, 23, 48, 34]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "support: It's NOT",
+      "detail": "6.1% tall, #8B807F, box [31, 17, 73, 23]"
+    },
+    {
+      "t0": 20.75,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "hero: if bu",
+      "detail": "7.4% tall, #A88586, box [14, 23, 44, 30]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.25,
+      "kind": "text",
+      "what": "support: It's",
+      "detail": "5.2% tall, #AAA0DE, box [2, 19, 18, 24]"
+    },
+    {
+      "t0": 21.25,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "ALLOWS in huge red condensed caps behind her, ending on a white flash",
+      "detail": ""
+    },
+    {
+      "t0": 21.83,
+      "t1": 21.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.25,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: is",
+      "detail": "3.6% tall, #DADADC, box [45, 19, 52, 23]"
+    },
+    {
+      "t0": 22.25,
+      "t1": 23.25,
+      "kind": "text",
+      "what": "It, then is, then the, then It is the MARKETING (MARKETING in huge glowing red caps behind her)",
+      "detail": ""
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: the",
+      "detail": "5.1% tall, #973D46, box [52, 17, 68, 22]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: It is the",
+      "detail": "4.6% tall, #C8C0C3, box [35, 16, 69, 20]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 23.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 26.25,
+      "kind": "text",
+      "what": "Everything arcs over her head, else lands on the right; was just in small white, then production in red; Next in tilted white, then EVENT in heavy white caps; a light-flare wipe exits",
+      "detail": ""
+    },
+    {
+      "t0": 24.25,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "hero: Pelse",
+      "detail": "17.5% tall, #E7E5E5, box [54, 19, 82, 37]"
+    },
+    {
+      "t0": 24.43,
+      "t1": 24.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "hero: just",
+      "detail": "6.7% tall, #E8E9EC, box [46, 53, 65, 60]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "support: was",
+      "detail": "4.9% tall, #EAECEE, box [15, 53, 34, 58]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "hero: production",
+      "detail": "12.0% tall, #910004, box [17, 57, 90, 69]"
+    },
+    {
+      "t0": 25.47,
+      "t1": 25.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 25.5,
+      "t1": 25.75,
+      "kind": "text",
+      "what": "hero: Next",
+      "detail": "18.0% tall, #A5A07F, box [15, 36, 44, 54]"
+    },
+    {
+      "t0": 26.33,
+      "t1": 26.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.5,
+      "t1": 26.75,
+      "kind": "text",
+      "what": "support: we're",
+      "detail": "3.0% tall, #EAEEF4, box [41, 47, 59, 50]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "we're, then room, then Dm us, then to date, small white sans over her torso; fade to black",
+      "detail": ""
+    },
+    {
+      "t0": 27.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: room",
+      "detail": "2.7% tall, #EBF1F7, box [41, 48, 60, 50]"
+    },
+    {
+      "t0": 27.5,
+      "t1": 27.75,
+      "kind": "text",
+      "what": "support: Dm",
+      "detail": "4.0% tall, #E6ECF3, box [44, 48, 57, 51]"
+    },
+    {
+      "t0": 27.75,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "support: Dmus",
+      "detail": "3.5% tall, #767576, box [44, 48, 64, 51]"
+    },
+    {
+      "t0": 28.25,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "support: to date",
+      "detail": "4.2% tall, #777677, box [33, 49, 65, 53]"
+    },
+    {
+      "t0": 29.5,
+      "t1": 29.75,
+      "kind": "text",
+      "what": "support: BASOLITIED/A",
+      "detail": "4.9% tall, #1E1915, box [17, 48, 59, 52]"
+    },
+    {
+      "t0": 29.5,
+      "t1": 32.3,
+      "kind": "card",
+      "what": "BARSOL MEDIA glowing logo builds on black with a red dot and the K mark, then info@barsolmedia.com and www.barsolmedia.com",
+      "detail": ""
+    },
+    {
+      "t0": 29.75,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "support: BARSOLIMEDIA",
+      "detail": "4.7% tall, #201E1A, box [22, 48, 67, 52]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "support: BARSOL MEDIA",
+      "detail": "4.7% tall, #1D1C19, box [24, 48, 72, 52]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 30.75,
+      "kind": "text",
+      "what": "support: BARSOLTMEDIA",
+      "detail": "4.9% tall, #1B1C18, box [25, 48, 74, 52]"
+    },
+    {
+      "t0": 30.75,
+      "t1": 32.25,
+      "kind": "text",
+      "what": "support: BARSOLMEDIA",
+      "detail": "5.1% tall, #1A1A17, box [25, 48, 75, 52]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 3.8,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 6.47,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 9.4,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 12.23,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 13.07,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 13.93,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 15.9,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 17.57,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 21.83,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 23.5,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 24.43,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 25.47,
+      "type": "whip blur, white flash or hard cut"
+    },
+    {
+      "t": 26.33,
+      "type": "whip blur, white flash or hard cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 11 dense contact sheets at 0.25 s steps (0.00 to 32.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). Word-build steps that land inside a 0.25 s gap (the opening 'You thought was filling the Room' burst, and letter-typing on 'convinces') are counted as completed words, not as each letter.",
+    "frames_read": "all 11 dense contact sheets at 0.25 s steps (0.00 to 32.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}
