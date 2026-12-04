@@ -3,7 +3,7 @@
 // Run: node tests/title-letters.test.mjs   (the drawn part needs Chrome; it says so and skips without it)
 import assert from 'assert';
 import { execFileSync } from 'child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -53,6 +53,12 @@ try {
       const font = await p.evaluate(() => { const l = [], P = CanvasRenderingContext2D.prototype, f = P.fillText; P.fillText = function (s, ...a) { if (/Łódź/.test(s)) l.push(this.font); return f.call(this, s, ...a); }; window.seek(3.5); P.fillText = f; return l; });
       assert.ok(font.length && font.every(x => /px "Knewave Spare Caveat Brush"/.test(x)), font.join());
     } finally { await b.close(); }
+  });
+  await t('a word in a borrowed font is as tall as the words round it', () => {
+    if (!chrome) { console.log('skip: no Chrome for the borrowed letters'); return 'skip'; }
+    const q = join(d, 'lent'), T = (start, text) => ({ start, end: start + 2, mode: 7, phrase: true, snap: false, text, key: text, build: 'word' }); mkdirSync(q); writeFileSync(join(q, 'cut.json'), '{"segs":[{"in":0,"out":4}]}');
+    writeFileSync(join(q, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, fonts: 'anton', titleEntrance: 'none', titleFlicker: false, flips: [T(0, 'HOH'), T(2, 'ЖОЖ')] }) + ';\n');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '4'], { cwd: q, stdio: 'pipe', env: { ...process.env, SHOWN: 'only', THEME: 'neutral' } }); const [a, b] = JSON.parse(readFileSync(join(q, 'shown.json'), 'utf8')).words.map(w => w.box[3]); assert.ok(Math.abs(a / b - 1) < 0.12, `${a} and ${b}`);
   });
   console.log(`\n${n} title letter tests passed`);
 } finally { rmSync(d, { recursive: true, force: true }); }

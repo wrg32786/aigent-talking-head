@@ -439,10 +439,11 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
   toks.push({i,li,key,ov:li===oi,e:(o.each||[]).find(e=>i>=e.i&&i<e.i+(e.n||1))||{},txt:tx(w,key),a:W?+W[i][0]:null})}));
  // the capitals of its reel, a face and a colour for the line under the brush word, and a tight shadow under the brush word itself: the wide one is in the
  // key word's colours already, they were read with it on
- const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf;
+ const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
+ const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf,sc=PAIR.sub||pc;
  if(c.st){const line=Math.max(oi,toks.find(k=>k.key).li);for(const k of toks){const r=k.key?'hero':k.ov?'accent':k.li>line?'sub':'small',own=(o.each||[]).includes(k.e);
   if((TRO.caps||[]).includes(r))k.txt=k.txt.toUpperCase();if(r==='accent'&&PAIR.over){k.sh=.4;if(!own)k.e={color:o.stackColor}}
-  if(r==='sub'){k.sub=k.ov=true;if(!own)k.e={font:SUB,color:PAIR.sub||colOf(L.partnerColor)}}}}
+  if(r==='sub'){k.sub=k.ov=true;if(!own)k.e={font:SUB,color:sc}}}}
  // the word that changes: the count's key, or for a swap the last key word (the last word of the title when no key is named)
  const tg=fx==='count-up'?toks.find(k=>k.key):fx==='slot-roll'&&Array.isArray(o.swap)&&o.swap.length?(o.key!==undefined||o.hero!==undefined?[...toks].reverse().find(k=>k.key):toks[toks.length-1]):null;
  if(tg&&fx==='slot-roll'){const sw=o.swap.map(s=>tx(String(s),tg.key));tg.seq=normW(sw[0])===normW(tg.txt)?sw:[tg.txt,...sw]}
@@ -468,7 +469,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
  // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
  // make the phrase smaller rather than push the key word down where the head hides it
- const trio=i=>{const K=B.ls[oi-1],O=B.ls[oi],S=B.ls[oi+1];if(oi<1||!kl[oi-1]||!S)return null;return i===oi-1?-(K.asc*.43+O.asc*.5+K.desc):i===oi?K.asc*.43-S.asc*.4-O.asc*.5-O.desc:null}; // with a line under it the brush word crosses the middle of the key word, and the line sits on its foot
+ const trio=i=>{const K=B.ls[oi-1],O=B.ls[oi],S=B.ls[oi+1];if(oi<1||!kl[oi-1]||!S)return null;return i===oi-1?-(K.asc*.43+O.asc*.5+K.desc):i===oi?K.asc*.43-S.asc*(far(sc)?.4:-.14)-O.asc*.5-O.desc:null}; // with a line under it the brush word crosses the middle of the key word, and the line sits on its foot, or clear of it in a color like it
  const gp=i=>trio(i)??(oi<0||i+1>=B.ls.length||!((i===oi&&kl[i+1])||(i+1===oi&&kl[i]))?B.pz*.4:-B.ls[i].desc-B.ls[i===oi?i+1:i].asc*.54); // the room under a line; the italic word reaches over the middle of its key word
  let tuck=null;if(c.layer==='behind'&&pl==='above'&&!o.y){const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
   if(crown){const s0=((CAP.exportFrame||{}).safe||{}).top||70,kl0=toks.find(k=>k.key).li,foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+gp(i):0),0),to=()=>crown-B.ls[kl0].asc*.12;
@@ -484,7 +485,6 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster'||(pl==='arc'&&!arcWords(c,toks,end)))cluster(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
  return c.PL[ck]={ring,card,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
 // any: a title of two or three words is read as one, so there every distance counts. px: how tall the letters are (a bent word has a big box)
@@ -1852,7 +1852,7 @@ window.__seen=(ix,t0)=>ix.some(i=>{const c=flips.find(c=>c[4]===CAP.flips[i]);re
 const recAt=(c,t)=>{const L=[];let run=null;const near=(p,q)=>Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2),add=(w,b,a,color,o)=>{if(!/[\p{L}\p{N}]/u.test(w))return;const d=L.find(q=>q.w===w&&near(q.box,b)<Math.max(8,b.h*.3));if(d){d.alpha=Math.max(d.alpha,a);d.color=color}else L.push({w,box:b,alpha:a,color,...o})};
  const end=()=>{if(run){add(run.w,run.b,run.a,run.color,run.o);run=null}};
  window.__rec=(k,s,x,y)=>{const a=k.globalAlpha;if(a<.3)return;const e=k.measureText(s),m=k.getTransform(),z=k.canvas===MSX.canvas?4:1,P=[[x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent],[x+e.actualBoundingBoxRight,y-e.actualBoundingBoxAscent],[x-e.actualBoundingBoxLeft,y+e.actualBoundingBoxDescent],[x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent]].map(([u,v])=>[(m.a*u+m.c*v+m.e)*z,(m.b*u+m.d*v+m.f)*z]);
-  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y}],font:k.font.replace(/^.*?px /,''),st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
+  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y}],font:k.font.replace(/^.*?px /,'').split(',')[0],st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
   if(s.length===1){if(!s.trim())return end();if(run&&near(run.last,b)<Math.max(run.last.h,b.h,run.last.w,b.w)*1.9&&b.x-run.last.x-run.last.w<run.b.px*.3){const q=run.b,x1=Math.max(q.x+q.w,b.x+b.w),y1=Math.max(q.y+q.h,b.y+b.h);q.x=Math.min(q.x,b.x);q.y=Math.min(q.y,b.y);q.w=x1-q.x;q.h=y1-q.y;q.px=Math.max(q.px,b.px);run.w+=s;run.last=b;run.a=Math.min(run.a,a);run.o.d.push(o.d[0]);return}end();run={w:s,b:{...b},last:b,a,color,o};return}
   end();let i=0;for(const w of s.split(/(\s+)/)){if(w.trim())add(w,{...b,x:b.x+b.w*i/s.length,w:b.w*w.length/s.length},a,color,o);i+=w.length}};
  const keep=ctx,LY=LAYER;MSX.setTransform(.25,0,0,.25,0,0);MSX.globalAlpha=1;ctx=MSX;LAYER='all';WORDONLY=true;try{flip(t,[c])}catch(e){}finally{ctx=keep;LAYER=LY;WORDONLY=false;end();window.__rec=null}
@@ -1928,7 +1928,7 @@ function glitch(t){glitchAt.forEach((h,i)=>{const dt=t-h;if(dt<-.05||dt>.2)retur
 window.seek=(t,layer)=>{LAYER=layer||'all';BOOST=(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);ctx.clearRect(0,0,1080,1920);dimDraw(t,LAYER);flip(t);if(LAYER==='titles'||LAYER==='panels')return;exitFlash(t);(LOOK.bursts||[]).forEach((h,i)=>burst(t-h,7919*(i+3)));glitch(t)};
 window.__titles=TITLES.map(c=>({start:c[0],end:c[1],text:c[2],entrance:c.entr,flicker:c.flick,layer:c.layer||'front',effect:c.fx,exit:c.exit}));
 // A face that is drawn another way than its file is (kit/fonts.mjs "as": slanted, heavier, wider, bigger): the browser is told what the file is
-for(const r of [FP,...(window.FONTSETS||[]),WF].flatMap(p=>Object.values(p||{})))if(r&&r.as)for(const f of document.fonts)if(f.family.replace(/"/g,'')===r.family)Object.assign(f,r.as);
+for(const r of SHIPPED)if(r.as)for(const f of document.fonts)if(f.family.replace(/"/g,'')===r.family)Object.assign(f,r.as);
 // Fonts: optional web-font stylesheet from the theme, then wait for every face we draw with, then the logo.
 const css=TH.fontCss?new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href=TH.fontCss;l.onload=r;l.onerror=r;document.head.appendChild(l)}):Promise.resolve();
 css.then(()=>Promise.all(FACES)).then(()=>Promise.all([...Object.values(SETS).flatMap(s=>[...(s.SCF?[document.fonts.load(fnt(s.SCF,90))]:[]),document.fonts.load(fnt(s.S,CSZ)),document.fonts.load(fnt(s.G,160)),document.fonts.load(fnt(s.F,150)),document.fonts.load(fnt(s.K,46))]),document.fonts.ready,new Promise(r=>{if(!LOGO||SK.complete)return r();SK.onload=r;SK.onerror=r}),...IMGP])).finally(()=>{window.__logo=LOGO?SK.naturalWidth>0:null;window.__skool=window.__logo;window.__theme=TH.name||'custom';window.__fonts=CYC.length>1?CYC.map(s=>s.name).join(','):BASE.name;try{if(CAP.layout!==false)layoutPass()}catch(e){console.warn('layout pass failed',e);LAYOUT.clear()}window.seek(0);window.__ready=true});

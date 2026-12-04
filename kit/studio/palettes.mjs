@@ -10,7 +10,7 @@ import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import { colorsOf } from './reference.mjs';
 import { refsOf } from './ref-effects.mjs';
-import { sayCard } from './font-match.mjs';
+import { sayCard, toDo } from './font-match.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const RM = createRequire(import.meta.url)('../reelmd.cjs'), bad = (m, code = 400) => Object.assign(new Error(m), { code }), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -42,9 +42,10 @@ export function list(s) {
   return out;
 }
 const says = p => [`bold words ${p.key}${(p.fills[p.key] || []).length ? ` running to ${p.fills[p.key][1]}` : ''}`, p.accent && `brush ${p.accent}`, `small words ${p.small}`].filter(Boolean).join(', ');
-// posted in the chat: the text an agent or a plain client reads, with the swatches for the page. fonts: their title fonts, shown above the colors
-// (kit/studio/font-match.mjs card)
-export function ask(s, fonts = null) {
+// Posted in the chat: the one question about how the titles look. The text an agent or a plain client reads, with the swatches for the page. fonts: their
+// title fonts, shown above the colors (kit/studio/font-match.mjs card). noFonts: the words of a reel could not be matched
+export function ask(s, { fonts = null, noFonts } = {}) {
+  const todo = noFonts ? [] : toDo(s); if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
   const L = C.copiesStyle(s.reference) ? list(s) : []; if (!L.length && !fonts) throw bad('this reference has no title colors to show');
   if (L.length) s.reference.palettes = { at: Date.now(), list: L };
   return { palettes: L, text: [fonts && (L.length ? 'These are your title fonts. Keep them or swap them, then pick your colors.' : 'These are your title fonts. Keep them, or swap them.'), fonts && sayCard(fonts), L.length && `Which colors for your titles? Pick one, or tell me your own.\n\n${L.map(p => `${p.n}. ${p.name} (${p.from}): ${says(p)}`).join('\n')}`].filter(Boolean).join('\n\n') };

@@ -20,7 +20,7 @@
   // flipped(A, B): does B read before A? (kit/overlay.html has all three.) said: [{ start, end, word }] on the same clock
   function start({ fps = 24, W = 1080, H = 1920, meets = () => true, inFace = () => 1e9, flipped = () => false, said = [] } = {}) {
     const open = new Map(), shut = [], T = [];
-    const hit = (check, key, f, o) => { const k = check + '|' + key; let r = open.get(k); if (r && f - r.z > 2) { shut.push(r); r = null; } if (!r) open.set(k, r = { check, a: f, z: f, n: 0, A: new Map(), B: new Map(), ...o }); r.z = f; r.n++; for (const [m, l] of [['A', o.wa], ['B', o.wb]]) for (const w of l || []) r[m].set(w, 1); if (o.k > (r.k || 0)) { r.k = o.k; r.tall = o.tall; } };
+    const hit = (check, key, f, o) => { const k = check + '|' + key; let r = open.get(k); if (r && f - r.z > 2) { shut.push(r); r = null; } if (!r) open.set(k, r = { check, a: f, z: null, n: 0, A: new Map(), B: new Map(), ...o }); if (r.z !== f) r.n++; r.z = f; for (const [m, l] of [['A', o.wa], ['B', o.wb]]) for (const w of l || []) r[m].set(w, 1); if (o.k > (r.k || 0)) { r.k = o.k; r.tall = o.tall; } };
     const seq = new Map(), near = new Map(); // the words of each element in order; and two words that stand still are only looked at once
     const touch = (a, b, gap) => { const k = [a, b].map(q => `${q.id}@${Math.round(q.box.x)},${Math.round(q.box.y)},${Math.round(q.box.w)}`).join('|'); if (!near.has(k)) near.set(k, !!meets(a, b, gap)); return near.get(k); };
     // which spoken word each word of one element is: the stretch of speech round its time that has most of its words, in the order they are said.
@@ -37,7 +37,7 @@
       const up = L.filter(q => q.alpha >= 0.35 && q.box.px >= 10); for (const q of up) q.id = q.el + '/' + q.w;
       for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) {
         const a = up[i], b = up[j], same = a.el === b.el; if (a.d && a.d === b.d) continue;
-        if (same && (a.ring || a.fx || a.part || b.part || (a.font !== b.font && (a.stack || (a.kind === 'scene' && far(a.color, b.color) > 60))))) continue; // an effect in the middle of its move, or a script word over a bold one
+        if (same && (a.ring || a.fx || a.part || b.part || (a.stack && (a.font !== b.font || far(a.color, b.color) > 60)) || (a.font !== b.font && a.kind === 'scene' && far(a.color, b.color) > 60))) continue; // an effect in the middle of its move, or a script word over a bold one, with the small line on its foot in another color
         if (a.ring && b.ring) continue;
         const gap = same ? 0 : 5; if (!over(box(a.box), box(b.box), gap - 2) || !touch(a, b, gap)) continue;
         // the one in front first: the bigger of the two is what people see

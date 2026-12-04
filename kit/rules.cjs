@@ -173,6 +173,10 @@ function fontRules(roles) {
   if (new Set(['hero', 'sub', 'small'].map(fam).filter(Boolean)).size > 2) { log.push(`${fam('hero')}, ${fam('sub')} and ${fam('small')} are three fonts, and a video has two and one accent: the line under the big word is in ${fam('small')} too`); r.sub = r.small; }
   return { roles: r, log };
 }
+// --title-roles: { fills: { "#color": ["#top", "#foot"] }, caps: [roles in capitals], pair: { key, over, sub }, the colors of a brush word over a bold one }. The swatches give fills, the font matcher gives the rest: each part can stand alone (kit/studio/font-match.mjs titleRoles)
+const titleRoleErrs = v => { const hex = c => /^#[0-9a-f]{6}$/i.test(c); if (!v || typeof v !== 'object' || Array.isArray(v)) return ['JSON, or none'];
+  return [...(Object.entries(v.fills || {}).some(([k, f]) => !Array.isArray(f) || f.length < 2 || ![k, ...f].every(hex)) ? ['fills are { "#rrggbb": ["#rrggbb", "#rrggbb"] }'] : []), ...(v.caps && !Array.isArray(v.caps) ? ['caps is a list of roles'] : []),
+    ...Object.values(v.pair || {}).filter(c => !hex(c)).map(c => `${c} is not #rrggbb`)]; };
 
 // A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
 // it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.
@@ -384,4 +388,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, fontRoleErrs, fontRules, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

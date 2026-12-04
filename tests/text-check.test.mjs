@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), require = createRequire(import.meta.url), X = require('../kit/exports.cjs'), WE = require('../kit/word-edits.cjs');
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), require = createRequire(import.meta.url), X = require('../kit/exports.cjs'), WE = require('../kit/word-edits.cjs'), TC = require('../kit/text-check.cjs');
 const { findChrome } = await import('../kit/chrome.mjs'), F = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'loop3-frames.json'), 'utf8')).frames;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 const CHROME = (() => { try { return existsSync(findChrome()); } catch { return false; } })();
@@ -60,10 +60,20 @@ t('text on the face, text cut off by the frame, and what is fine', () => {
   const off = look([T('FREEDOM', { at: [0.95, 0.2], width: 0.5 })], { face }); assert.ok(has(off, 'cut off', 'FREEDOM'), say(off));
   const fine = look([T('FREEDOM', { at: [0.5, 0.2], width: 0.8 })], { face }); assert.deepStrictEqual(fine.flags, [], say(fine));
 });
+t('four words that touch for one frame are no mistake, for a fifth of a second they are', () => {
+  const w = (x, i) => ({ el: 't', kind: 'title', w: x, box: { x: 100 + i * 20, y: 100, w: 200, h: 80, px: 80 }, alpha: 1, color: '#fff', st: 1, font: 'f', from: 0, to: 2 }), run = frames => { const T = TC.start({ fps: 24 }); for (let f = 0; f < 24; f++) T.frame(f, f / 24, f < frames ? ['a', 'b', 'c', 'd'].map(w) : [], null); return T.end().map(x => x.check); };
+  assert.deepStrictEqual([run(1), run(5)], [[], ['letters on letters']]);
+});
+
 t('a script word over a bold one is no mistake, two words of one color on each other are', () => {
   const css = 'div{position:absolute;left:0;right:0;top:200px;text-align:center;font:900 260px Arial;color:#f2b632}i{position:absolute;left:0;right:0;top:330px;text-align:center;font:italic 700 150px Georgia,serif;color:#e8462a}', page = (a, b, c = css) => ({ mode: 39, start: 0, end: 2, scene: 'ref-x', html: `<div>${a}</div><i>${b}</i>`, css: c, seconds: 2, x: 0, y: 0, w: 1, h: 1, layer: 'front' });
   const good = look([page('GOOD', 'affordable')]); assert.deepStrictEqual(good.flags, [], say(good));
   const bad = look([page('GOOD', 'affordable', css.replace('#e8462a', '#f2b632'))]); assert.ok(has(bad, 'letters on letters', 'GOOD'), say(bad));
+});
+
+t('a brush title as its reel has it: the small line sits on the foot of the bold word, and stands clear of one in its own color', () => {
+  const look2 = sub => look([{ mode: 7, start: 0, end: 2, phrase: true, text: 'Good|affordable|microphone', key: 'Good', stack: 'italic-over' }], { caps: { fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution-bold', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'], pair: { key: '#ffc141', over: '#ed4729', sub } } } });
+  const good = look2('#ffffff'); assert.deepStrictEqual(good.flags, [], say(good)); const same = look2('#ffc141'); assert.deepStrictEqual(same.flags, [], say(same));
 });
 
 // ---------- locks ----------

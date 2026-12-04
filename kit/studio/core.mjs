@@ -369,7 +369,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']), accent = !bad && (p.reference.colors === 'keep' ? found.accent : c.accent);
     if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }, with accent: "#rrggbb" when they want a third color');
     else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
-    else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they press Keep these on the page)");
+    else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they click a swatch in the chat)");
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
     else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(accent ? { accent: accent.toLowerCase() } : {}), ...(m ? { message: m.id } : {}) }; log.push(`title colors: ${NOTES.colorWords(s.reference.colors)}`); }
   }
@@ -501,9 +501,9 @@ export function compose(s, { refPack = null } = {}) {
   if (one('captionStyle')) args.push('--style', one('captionStyle'));
   if (one('look')) args.push('--look', one('look'));
   if (one('theme')) args.push('--theme', one('theme'));
-  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
   { const c = titleColors(s.reference); if (c) args.push('--title-colors', c); }
+  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));

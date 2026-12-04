@@ -72,9 +72,9 @@
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
 //          --title-colors #rrggbb,#rrggbb[,#rrggbb]  the key word, the small words and the accent of titles and kinetic captions (over a recipe's)
+//          --title-roles '<json>' | none  how the titles are set: colors that run down the letters, capitals, and the colors of a brush word over a bold one (kit/rules.cjs titleRoleErrs)
 //          --font-roles hero=anton,accent=caveat-brush  fonts per title role: hero, small, accent (kit/fonts/faces.json)
 //          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
-//          --title-roles '<json>' | none  how titles are set: capitals, colors that run down the letters and brush over bold colors (kit/studio/font-match.mjs)
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
 //          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  --caption-size small|medium|large  the one-word look
 //          --caption-plate dark|light  --caption-words 1..5  --caption-at 0.65  --caption-split-at 0.49  the pill captions' plate, words at once and height (a recreation takes them from the reference)
@@ -364,9 +364,7 @@ const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? 
 if (ROLES) { const r = R.fontRules(ROLES); r.log.forEach(x => console.warn('WARNING: fonts: ' + x)); for (const k of R.FONT_ROLES) { if (r.roles[k]) ROLES[k] = r.roles[k]; else delete ROLES[k]; } }
 const TROLES = (() => {
   const v = opt('title-roles'); if (v == null || v === 'none') return null;
-  let r; try { r = JSON.parse(v); } catch { die('--title-roles: JSON, or none'); }
-  if (Object.entries(r.fills || {}).some(([k, f]) => !Array.isArray(f) || f.length < 2 || [k, ...f].some(c => !/^#[0-9a-f]{6}$/i.test(c)))) die('--title-roles: fills are { "#rrggbb": ["#rrggbb", "#rrggbb"] }');
-  return r;
+  let r = null; try { r = JSON.parse(v); } catch {} const errs = R.titleRoleErrs(r); if (errs.length) die('--title-roles: ' + errs.join('; ')); return r;
 })();
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
 // was made from. Its caption chunks, place and plate, and how it frames the speaker in split shots, are copied.
@@ -379,7 +377,6 @@ const REFSCREEN = (() => {
   return t && t.from ? RS.ofBank(t.from, PY) : null;
 })();
 const REFCAP = REFSCREEN && REFSCREEN.captions;
-{ const errs = Object.values((TROLES || {}).pair || {}).filter(c => !/^#[0-9a-f]{6}$/i.test(c)); if (errs.length) die(`--title-roles: ${errs.join(', ')} is not #rrggbb`); }
 // The look of this draft, frozen. Who decides it is in one place, kit/look.cjs: your flags, what you said yes to, the reference,
 // and a pack, preset or theme of ours only when there is no reference
 const picks = { look: opt('look'), style: opt('style'), fonts: opt('fonts'), theme: opt('theme'), finish: opt('finish'), cards: opt('cards'), punch: !flag('no-punch'), titles: flag('no-titles') ? false : flag('titles') || undefined,

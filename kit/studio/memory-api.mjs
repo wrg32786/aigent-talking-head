@@ -35,9 +35,9 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
         update(x => { C.applyPatch(x, { fontPair: b.fonts, from: 'ui' }); const m = q && x.chat.find(y => y.id === q.id); if (m) m.fonts = now; if (ui) C.applyPatch(x, { say: `${now.fonts} for the titles.`, from: 'ui', toAgent: true }); }); return json(res, 200, { fonts: now, next: 'Saved. The next draft has them.' });
       }
       if (b.pick === undefined) {
-        const s = C.load(); if (!C.copiesStyle(s.reference) && beats().length) update(x => { FMT.fit(x, beats().map(y => y.said).join(' ')); }); const fonts = await card(C.load()); // no reel: the pair that fits what is said
-        if (!fonts && !C.copiesStyle(s.reference)) throw bad('There are no words yet to choose title fonts for: add a take and wait until it is transcribed.', 409); const a = PAL.ask(C.load(), fonts);
-        update(x => { if (a.palettes.length) x.reference.palettes = { at: Date.now(), list: a.palettes }; C.applyPatch(x, { reply: a.text, from: 'assistant' }); Object.assign(x.chat[x.chat.length - 1], a.palettes.length ? { palettes: a.palettes } : {}, fonts ? { fonts } : {}); });
+        const s = C.load(), copies = C.copiesStyle(s.reference); if (!copies && beats().length) update(x => { FMT.fit(x, beats().map(y => y.said).join(' ')); }); // no reel: the pair that fits what is said
+        const fonts = await card(C.load()); if (!fonts && !copies) throw bad('There are no words yet to choose title fonts for: add a take and wait until it is transcribed.', 409); const a = PAL.ask(C.load(), { fonts, noFonts: b.noFonts });
+        update(x => { if (a.palettes.length) x.reference.palettes = { at: Date.now(), for: C.colorSig(x.reference), list: a.palettes }; C.applyPatch(x, { reply: a.text, from: 'assistant' }); Object.assign(x.chat[x.chat.length - 1], a.palettes.length ? { palettes: a.palettes } : {}, fonts ? { fonts } : {}); });
         return json(res, 200, { posted: true, palettes: a.palettes, ...(fonts ? { fonts } : {}), next: 'It is in the chat. Wait for their answer, then call this again with pick (the number of the colors, or their own) or fonts (the id of another pair), and message. When they click, it is saved by itself.' });
       }
       update(x => { out = PAL.answer(x, { pick: b.pick, message: b.message, from: ui ? 'ui' : 'agent' }); if (ui) C.applyPatch(x, { say: `${out.name} for the titles.`, from: 'ui', toAgent: true }); }); return json(res, 200, { colors: out, next: 'Saved. Draft, or go on with the next question.' });
