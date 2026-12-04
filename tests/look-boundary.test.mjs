@@ -133,6 +133,7 @@ await t('B-roll in a frame: its border and backdrop are in the colors of the ree
       [{ theme: 'neutral', colors: { key: '#ffcc00', small: '#ffffff' } }, [['#ed3d0d', '#f6f4ef', true], ['#123456', '#000000', false], ['#ffcc00', '#000000', false]]]]) { // its first color that shows on the backdrop
       LOOK.writeTheme(d, look); assert.deepStrictEqual([of(LOOK.open(d).cut.inserts), of(sampleCut(cut, [{ t0: 0, dur: 2 }], d).inserts)], [want, want]);
     }
+    writeFileSync(join(d, 'cut.json'), JSON.stringify({ ...cut, inserts: [{ ...clip, frameBg: [null] }] })); assert.deepStrictEqual(of(LOOK.open(d).cut.inserts), [['#ed3d0d', '#f4ede3', true]], 'a backdrop that is no color is left out, as before');
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }

@@ -178,7 +178,7 @@ function paintOf(w) {
 }
 // the frame round a B-roll clip (split.cjs) when there are colours: a plain backdrop, with the first of them that shows on it
 function frameOf(s, { colors }) {
-  const frameBg = s.frameBg || [LIGHT.bg, LIGHT.bg];
+  const frameBg = HEX.test((s.frameBg || [])[0]) ? s.frameBg : [LIGHT.bg, LIGHT.bg];
   return s.place === 'frame' && colors.length ? { frameBg, frameColor: colors.find(c => contrast(c, frameBg[0]) >= 3) || (inkOn(frameBg[0]) === '#111' ? '#111111' : '#ffffff') } : {};
 }
 // of a build, or the plain one while there is no draft
