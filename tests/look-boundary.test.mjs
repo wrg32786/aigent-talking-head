@@ -36,10 +36,13 @@ await t('the check finds one that does', () => {
     assert.strictEqual(around(file, line).length > 0, true, `${file}: ${line}`);
 });
 
+// the colors and fonts written in the code of a card. Black is a shadow, and code is in a monospace font
+const COLORS = 'white|black|gr[ae]y|silver|red|maroon|crimson|orange|coral|gold|yellow|olive|lime|green|teal|cyan|aqua|blue|navy|indigo|violet|purple|magenta|fuchsia|pink|brown|beige|ivory';
+const written = code => [...(code.match(new RegExp(String.raw`#(?!000)[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(|(?:color|background|fill|stroke|border|outline|shadow)[\w-]*['"]?\s*[:=]\s*['"]?[^;}\x60'"]*?\b(?:${COLORS})\b`, 'gi')) || []), ...(code.match(/\bfont(?:-family)?:(?:\$\{[^}]*\}|[^;}`])+/g) || []).filter(f => !/\$\{P\.|look-|monospace$/.test(f))];
 await t('a B-roll card has no color or font of its own', () => {
-  const src = readFileSync(join(KIT, 'studio', 'broll-make.mjs'), 'utf8').replace(/^\s*\/\/ .*$/gm, '');
-  assert.deepStrictEqual(src.match(/#(?!000)[0-9a-f]{3,8}\b/gi), ['#1a1d24'], 'shadows are black, and a scene\'s tile in the menu is on dark; every other color is in the paint it is given (kit/look.cjs)');
-  assert.deepStrictEqual(src.match(/font-family:(?!\$\{|look-)[^;}]*/g), null);
+  assert.deepStrictEqual(written(readFileSync(join(KIT, 'studio', 'broll-make.mjs'), 'utf8').replace(/^\s*\/\/ .*$/gm, '')), ['#1a1d24'], 'a scene\'s tile in the menu is on dark; every other color is in the paint it is given (kit/look.cjs)');
+  for (const css of ['.k{color:#ffcc33}', '.k{color:rgb(255,204,51)}', '.k{background:rgba(0, 0, 0, .5)}', '.k{color:hsl(48 100% 60%)}', '.k{color:gold}', '.k{border:1vmin solid white}', '<path fill="red"/>', 'h1{font-family:Anton}', '.k{font:900 9vmin Anton,sans-serif}', ".k{font:700 4vmin/1.2 'Archivo Black'}"]) assert.ok(written(css).length, css);
+  assert.deepStrictEqual(written(".k{color:${P.fg};font-family:${P.font};box-shadow:0 1vmin 2vmin #0005;font:3vmin ui-monospace,monospace;font-size:4vmin;color:inherit}"), []);
 });
 
 await t('a card and an effect have the colors of the reference, or one you chose; a theme of ours is on neither', () => {
