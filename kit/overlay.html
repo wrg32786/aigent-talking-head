@@ -1079,7 +1079,7 @@ function screenCard(c,t){const o=c[4],SL=o.slot!=null,dt=t-c[0],ex=gOut(c,t,.35)
  if(a.frames&&a.frames.length)im=GIMG[a.frames[Math.min(a.frames.length-1,Math.max(0,Math.floor(dt*(a.fps||12))))]];else if(a.src)im=GIMG[a.src];
  const ok=im&&im.naturalWidth,ar=ok&&!SL?im.naturalHeight/im.naturalWidth:.6,H=Math.min((W-pad*2)*ar+pad*2+bar,(o.maxH??.42)*1920),cy=(o.y??.68)*1920,e=EMPH(cl(dt/.55)),s=.93+.07*Math.min(1.04,spring(dt,1.8,.6)),eo=ACC(ex),bd=o.border||CY,R=RAD(30);
  ctx.save();
- if(SL){const m=slotMove(o,dt,ex,t);ctx.globalAlpha*=Math.max(0,m.a);ctx.translate(540+m.dx,cy+m.dy);ctx.scale(m.s,m.s)}
+ if(SL){const m=slotMove(o,dt,ex,t);ctx.globalAlpha*=Math.max(0,m.a);ctx.translate((o.x??.5)*1080+m.dx,cy+m.dy);ctx.scale(m.s,m.s)}
  else{ctx.globalAlpha*=cl(dt/.12)*(1-eo);ctx.translate(540,cy+(1-e)*150+eo*110);ctx.rotate((1-e)*.05);ctx.scale(s*(1-.05*eo),s*(1-.05*eo))}
  panel(-W/2,-H/2,W,H,R,{fill:o.bg||'#0e1116',alpha:1,elev:1.5});
  const X=-W/2+pad,Y=-H/2+bar+(SL?pad:0),iw=W-pad*2,ih=H-bar-pad-(SL?pad:0);

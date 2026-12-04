@@ -22,6 +22,16 @@ await (async () => {
     for (const x of [{ inserts: [{ file: 'b.mp4', at: 1, dur: 1 }] }, { hits: [[1, 2]] }, { bed: 'x' }, { mask: 'mask.mkv' }, { export: 'reels' }]) assert.strictEqual(PL.pictureSig({ ...cut, ...x }, build), sig, JSON.stringify(x));
     for (const x of [{ segs: [{ file: 'a.mp4', in: 0, out: 1.9 }] }, { grade: false }, { segs: [{ ...cut.segs[0], transition: 'iris' }] }]) assert.notStrictEqual(PL.pictureSig({ ...cut, ...x }, build), sig, JSON.stringify(x));
   });
+  await t('a box on your picture stays where it was put, in the safe area and off your face; with no free spot it fills the frame', () => {
+    const X = require('../kit/exports.cjs'), at = z => ({ fps: 8, zones: Array(40).fill(z) }), small = at([420, 780, 680, 1080, 730]), close = at([120, 260, 960, 1640, 200]), caps = f => ({ exportFrame: X.frameOf('reels'), flips: f ? [f] : [] }), panel = { mode: 11, slot: 3, start: 1, end: 2, src: '/a/skool.jpg', w: 0.599, y: 0.844 }, pip = { file: 'b.mp4', at: 1, dur: 1, place: 'pip' };
+    const rect = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2], hits = (r, z) => r[0] < z[2] && r[2] > z[0] && r[1] < z[3] && r[3] > z[1], inSafe = r => r[0] >= 59 && r[2] <= 961 && r[1] >= 219 && r[3] <= 1501;
+    // the Skool panel of Loop 3: under his chin there was no room above the app's buttons, so it went on his face
+    for (const fz of [small, at([300, 900, 780, 1400, 820])]) { const c = caps({ ...panel }), cut = { inserts: [] }; PL.insets(c, cut, fz); const f = c.flips[0], w = f && f.w * 1080, r = f && rect((f.x ?? 0.5) * 1080, f.y * 1920, w, (w - 16) * 0.6 + 16); assert.ok(f && inSafe(r) && !hits(r, fz.zones[0]), JSON.stringify([f, r])); }
+    { const c = caps({ ...panel }), cut = { inserts: [] }, said = PL.insets(c, cut, close); assert.deepStrictEqual([c.flips.length, cut.inserts[0].place, cut.inserts[0].file, cut.inserts[0].image], [0, 'full', '/a/skool.jpg', true]); assert.match(said[0], /no spot off your face, so it fills the frame/); }
+    { const cut = { inserts: [{ ...pip, pipW: 400, pipX: 100, pipY: 300 }] }; PL.insets(caps(), cut, small); assert.deepStrictEqual([cut.inserts[0].pipX, cut.inserts[0].pipY, cut.inserts[0].pipW], [100, 300, 400], 'a free spot that was asked for is kept'); }
+    { const cut = { inserts: [{ ...pip, pipW: 460, pipX: 320, pipY: 800 }] }; PL.insets(caps(), cut, small); const s = cut.inserts[0], h = Math.round(s.pipW * 9 / 32) * 2, r = [s.pipX, s.pipY, s.pipX + s.pipW + 8, s.pipY + h + 8]; assert.ok(s.place === 'pip' && inSafe(r) && !hits(r, small.zones[0]), 'asked for on the face: next to it. ' + r); }
+    { const cut = { inserts: [{ ...pip }] }; assert.ok(PL.insets(caps(), cut, close).length); assert.deepStrictEqual([cut.inserts[0].place, cut.inserts[0].pipW], ['full', undefined]); }
+  });
   await t('the storyboard sees the safe area and the effects of the next render', () => {
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2 }] })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS={"flips":[]};');
     assert.strictEqual(AR.asRendered(build).caps.exportFrame, undefined); AR.keepAhead(build, { size: 'reels,feed45', effects: [{ fx: 'moody', start: 0, end: 1, grade: 'bw' }] });

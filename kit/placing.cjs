@@ -3,7 +3,7 @@
 // all call this file, and what was read off the picture is kept for the next one, so the words are where you were shown them.
 'use strict';
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { execFileSync } = require('child_process');
-const R = require('./rules.cjs'), SPL = require('./split.cjs'), IG = require('./insert-gaps.cjs'), B = require('./beats.cjs'), BS = require('./broll-slots.cjs');
+const R = require('./rules.cjs'), SPL = require('./split.cjs'), IG = require('./insert-gaps.cjs'), B = require('./beats.cjs');
 const KIT = __dirname, FXPY = path.join(path.dirname(KIT), 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const ready = () => fs.existsSync(FXPY), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 
@@ -39,8 +39,31 @@ function zones(fz, cut, { mask = ready() } = {}) {
   }
   return z;
 }
-// the face goes to the words, and a B-roll panel never sits on it: it moves down under your chin, smaller when the frame runs out
-function faceInto(caps, cut, fz, o) { caps.faceTrack = { fps: fz.fps, zones: zones(fz, cut, o) }; return BS.clearFaces(caps.flips || [], fz); }
+// B-roll in a box on your picture (picture in picture, or a panel): where it was put, inside the safe area, and never on your face. It moves to the
+// nearest free spot, a little smaller when it has to, and with no free spot at all it fills the frame. Changes cut and caps, and says what it did
+const PIP = { w: 460, right: 52, top: 170 }, hOf = { pip: w => Math.round(w * 9 / 32) * 2, panel: w => Math.min((w - 16) * 0.6 + 16, 0.42 * 1920) }; // as kit/assemble.cjs and kit/overlay.html screenCard draw them
+function insets(caps, cut, fz) {
+  const ex = caps.exportFrame && !caps.exportFrame.reframed ? caps.exportFrame.safe || {} : {}, S = { x0: Math.max(24, +ex.left || 0), x1: 1080 - Math.max(24, +ex.right || 0), y0: Math.max(24, +ex.top || 0), y1: 1920 - Math.max(24, +ex.bottom || 0) }, M = 14, notes = [];
+  const faceOver = (a, b) => (fz ? fz.zones : []).slice(Math.max(0, Math.floor(a * (fz || {}).fps)), Math.ceil(b * (fz || {}).fps) + 1).filter(Boolean).reduce((u, z) => (u ? [Math.min(u[0], z[0]), Math.min(u[1], z[1]), Math.max(u[2], z[2]), Math.max(u[3], z[3])] : z.slice(0, 4)), null);
+  const seat = (a, b, kind, w0, cx, cy) => {
+    const F = faceOver(a, b), ok = (w, h, x, y) => x - w / 2 >= S.x0 - 1 && x + w / 2 <= S.x1 + 1 && y - h / 2 >= S.y0 - 1 && y + h / 2 <= S.y1 + 1 && !(F && x - w / 2 < F[2] + M && x + w / 2 > F[0] - M && y - h / 2 < F[3] + M && y + h / 2 > F[1] - M); let best = null;
+    for (const k of [1, 0.88, 0.76, 0.65]) { const w = Math.min(w0 * k, S.x1 - S.x0), h = hOf[kind](w), xs = [cx, S.x0 + w / 2, (S.x0 + S.x1) / 2, S.x1 - w / 2]; for (const x of xs) for (const y of [cy, ...Array.from({ length: 60 }, (_, i) => S.y0 + h / 2 + i * 26)]) { const d = Math.hypot(x - cx, y - cy) + (1 - k) * 700; if ((!best || d < best.d) && ok(w, h, x, y)) best = { w, h, x, y, d }; } }
+    return best; };
+  for (const s of (cut.inserts || []).filter(s => !s.skip && s.place === 'pip' && +s.dur > 0)) {
+    const w = +s.pipW || PIP.w, h = hOf.pip(w), x = (s.pipX != null ? +s.pipX : 1080 - w - PIP.right) + (w + 8) / 2, y = (s.pipY != null ? +s.pipY : PIP.top) + (h + 8) / 2, q = seat(+s.at, +s.at + +s.dur, 'pip', w, x, y);
+    if (!q) { s.place = 'full'; for (const k of ['pipW', 'pipX', 'pipY']) delete s[k]; notes.push(`the picture in the corner at ${(+s.at).toFixed(1)} s had no spot off your face, so it fills the frame`); }
+    else if (Math.abs(q.x - x) > 2 || Math.abs(q.y - y) > 2 || q.w !== w) Object.assign(s, { pipW: Math.round(q.w / 2) * 2, pipX: Math.round(q.x - (q.w + 8) / 2), pipY: Math.round(q.y - (q.h + 8) / 2) });
+  }
+  caps.flips = (caps.flips || []).filter(f => {
+    if (f.mode !== 11 || f.slot == null) return true; const w = (f.w ?? 0.66) * 1080, x = (f.x ?? 0.5) * 1080, y = (f.y ?? 0.68) * 1920, q = seat(+f.start, +f.end, 'panel', w, x, y);
+    if (q) { if (Math.abs(q.x - x) > 2 || Math.abs(q.y - y) > 2 || q.w !== w) Object.assign(f, { w: +(q.w / 1080).toFixed(3), x: +(q.x / 1080).toFixed(3), y: +(q.y / 1920).toFixed(3) }); return true; }
+    notes.push(`the panel at ${(+f.start).toFixed(1)} s had no spot off your face, so ${f.src ? 'it fills the frame' : 'it is left out'}`);
+    if (f.src) cut.inserts = [...(cut.inserts || []), { file: f.src, at: +f.start, dur: +(f.end - f.start).toFixed(3), in: +f.in || 0, place: 'full', ...(/\.(jpe?g|png|webp)$/i.test(f.src) ? { image: true } : {}), slot: f.slot, studio: true }]; return false;
+  });
+  return notes;
+}
+// the face goes to the words, after the boxes found their spots
+function faceInto(caps, cut, fz, o) { const notes = insets(caps, cut, fz); caps.faceTrack = { fps: fz.fps, zones: zones(fz, cut, o) }; return notes; }
 
 // the line each bent title runs along, read off the person while it is up (kit/outline.py). Returns the titles with no line to follow
 function lines(caps, build, sig, dir, file, picture, python = 'python3', warn = () => {}) {
@@ -71,4 +94,4 @@ function timed(cut, caps, build, python = 'python3') {
 const CAT = () => json(path.join(path.dirname(KIT), 'effects', 'catalog.json')).effects;
 const fxZones = (plan, all = null) => { const by = Object.fromEntries(CAT().map(e => [e.name, e])); return plan.filter(d => by[d.fx]).map(d => { const c = all || d.captions || by[d.fx].captions, z = { start: +d.start, end: +d.end, fx: d.fx }; return c === 'off' ? { ...z, act: 'hide' } : c === 'check' || c === 'move' ? { ...z, act: 'move' } : null; }).filter(Boolean); };
 
-module.exports = { PIECE, FXPY, ready, pictureSig, kept, face, zones, faceInto, lines, behind, timed, fxZones };
+module.exports = { PIECE, FXPY, ready, pictureSig, kept, face, insets, zones, faceInto, lines, behind, timed, fxZones };

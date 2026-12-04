@@ -190,6 +190,8 @@ if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
   await p.addScriptTag({ path: join(KIT, 'text-check.cjs') });
   const t0 = Date.now(), [sh, flags] = await p.evaluate(([d, f, said]) => { const T = window.TextCheck.start({ fps: f, said, ...window.__textTools }), sh = window.__shown(d, f, T.frame); return [sh, T.end()]; }, [DUR, +(process.env.SHOWN_FPS || FPS), said]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  // words of a pile that had no free spot anywhere were left out, and that is said too
+  for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
   writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
   for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
   console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);

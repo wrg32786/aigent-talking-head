@@ -1186,8 +1186,8 @@ if (splitIns().some(x => x.place === 'frame' && x.frameStyle === 'box') && cut.m
 { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF) && !flag('no-face-zone')) {
     try {
-      const fz = PL.face(build, baseSig(), build, 'base.mp4', ensureBase, PY), caps = R.readCaptions(capF), n = PL.faceInto(caps, cut, fz, { mask: !flag('no-mask') && fxReady() });
-      if (n) console.log(`b-roll: ${n} panel${n === 1 ? '' : 's'} moved under your chin`);
+      const fz = PL.face(build, baseSig(), build, 'base.mp4', ensureBase, PY), caps = R.readCaptions(capF), was = JSON.stringify(cut.inserts || []), notes = PL.faceInto(caps, cut, fz, { mask: !flag('no-mask') && fxReady() });
+      notes.forEach(x => console.log('b-roll: ' + x)); if (JSON.stringify(cut.inserts || []) !== was) fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
       if (flag('no-face-safe')) caps.faceSafe = false;
       fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     } catch (e) { console.warn('note: face zone skipped (' + String(e.message).split('\n')[0] + '); captions are not kept off the face this run'); }

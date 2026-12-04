@@ -376,7 +376,7 @@ function boardNow(s) { laneNow(s); try { return storyboardOf(ROOT, s, C.catalog(
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
 // every change after the first draft is a version (kit/studio/versions.mjs); asked again when nothing changed, it keeps nothing
 const keepVersion = (by, s = C.load(), b = boardNow(s)) => { if (task && task.status === 'running') return null; /* its files are being made */ try { return VER.snap(s, b, { by }); } catch (e) { console.error('versions: ' + e.message); return null; } };
-function previewsNow(s, b) { const { status, why } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}) }; }
+function previewsNow(s, b) { const { status, why, notes } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}), ...(notes ? { notes } : {}) }; } // notes: what Studio had to place elsewhere
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
   if (!SBR.gateOn() || s.clips || !s.job) return;

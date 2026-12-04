@@ -58,6 +58,8 @@ export function stage(build, log = () => {}) {
   // you alone, for your face and your outline: kept for the render, which then puts the words in the same places
   let head = null; const alone = () => { head = head || join2(G.map((g, i) => piece(g, i, false)), 'head'); if (!existsSync(join(dir, 'head.mp4'))) copyFileSync(head, join(dir, 'head.mp4')); };
   rmSync(join(dir, 'head.mp4'), { force: true }); let fz = null; try { fz = PL.face(build, sig, dir, 'head.mp4', alone, PY); } catch { log('note: no face was found, so words are not kept off it'); }
+  // B-roll boxes find their spots before the picture is made: one with none fills the frame
+  const notes = PL.insets(caps, cut, fz); px.inserts = cut.inserts;
   const picture0 = join2(G.map((g, i) => piece(g, i, (cut.inserts || []).some(x => !x.skip && +x.at < g.t0 + g.dur && +x.at + +x.dur > g.t0) || (cut.hits || []).concat(cut.dropHits || []).some(h => h[0] >= g.t0 && h[0] < g.t0 + g.dur), fz)), 'all'); log(`the picture, small: ${sec()} s`);
   // the effects of the render's last pass
   const fx = ahead(build).effects.map(({ captions, sfx, ...e }) => e); let picture = picture0;
@@ -70,7 +72,7 @@ export function stage(build, log = () => {}) {
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); for (const f of ['theme.js', 'fonts.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(dir, f));
   writeFileSync(join(dir, 'fxzones.js'), 'window.FXZONES=' + JSON.stringify(PL.fxZones(ahead(build).effects)) + ';\n');
   for (const f of readdirSync(home)) if (!used.has(f)) rmSync(join(home, f), { force: true }); rmSync(tmp, { recursive: true, force: true }); rmSync(join(dir, 'head.mp4'), { force: true });
-  return { dir, picture, cut: px, real: cut2, caps, len, behind, env };
+  return { dir, picture, cut: px, real: cut2, caps, len, behind, env, notes };
 }
 
 export function make(job, log = () => {}) {
