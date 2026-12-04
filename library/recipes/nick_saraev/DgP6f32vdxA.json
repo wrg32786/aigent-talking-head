@@ -1,0 +1,961 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DgP6f32vdxA",
+  "source": {
+    "account": "nick_saraev",
+    "shortcode": "DgP6f32vdxA",
+    "url": "https://www.instagram.com/reel/DgP6f32vdxA/",
+    "views": 559000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 4.99,
+    "account_median_views": 112000.0
+  },
+  "video": {
+    "duration_s": 48.17,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A 25-plugin roundup ('25 Claude Code plugins, all completely free'). Same light graph-paper system and black-plus-blue-highlight captions as the other Nick reels, but the step label is the words 'Plugin number One' (Two, Three, Four, Five) with the number word in the blue highlight, not the five numbered chips used on the five-free-plugins reel. The hook is a GitHub-style contribution graph that fills with blue squares, then a radial ring of icons around the Claude crab that fills blue one icon at a time. The five featured plugins are Ponytail, Unslop, Elephant-Goldfish Model, Agent Reach and Claude Code Setup. After plugin 5 he flashes '20 more' as a montage of other plugin pages, then the same tight close-up CTA: 'comment' over 'Claude' in the blue highlight.",
+  "topics": [
+    "Claude Code plugins",
+    "plugin list",
+    "Plugin number word tracker",
+    "blue highlight word",
+    "graph paper"
+  ],
+  "pacing": {
+    "cuts": 18,
+    "cuts_per_sec": 0.37,
+    "avg_shot_s": 2.54,
+    "longest_hold_s": 6.2,
+    "text_beats_per_10s": 17.6,
+    "notes": "Caption phrases swap or grow about every 0.4 to 0.7 s (about 85 caption changes by eye, 17.6 text beats per 10 s). Each featured plugin block runs about 6 to 8 s. A close-up ('all completely free') sits between the hook and plugin 1, a short montage of 20 more plugins sits before the close-up CTA."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "same family for the plugin name under the first card of a block",
+      "weight": "bold",
+      "style": "upright",
+      "case": "Capitalised",
+      "color_hex": "#111111",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.8,
+      "placement": "median centre 46% down the frame, x 28-71%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 73
+    },
+    {
+      "role": "caption",
+      "font_class": "heavy rounded geometric sans in black, one key word in white on a blue rounded highlight",
+      "weight": "black",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#111111",
+      "color_hex_2": "#FFFFFF",
+      "size_pct_of_frame_height": 4.1,
+      "placement": "just under the demo card, or over the chest when the host is in the lower window, or centred on the close-up",
+      "entrance": "phrase swap or word-grow about every 0.5 s",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 42
+    },
+    {
+      "role": "hero",
+      "font_class": "same family for the title and for Plugin number + the blue number word",
+      "weight": "black",
+      "style": "upright",
+      "case": "sentence / Capitalised number word",
+      "color_hex": "#111111",
+      "color_hex_2": "#1E7BFF",
+      "size_pct_of_frame_height": 6.5,
+      "placement": "median centre 56% down the frame, x 17-84%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 1
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy rounded geometric sans in black on a light grid",
+      "partner": "same family in white inside a blue rounded highlight",
+      "display_role": "the spoken phrase",
+      "partner_role": "the key word being stressed (tokens, burning, everything, official, expensive)",
+      "closest_free_fonts": [
+        "Outfit Black",
+        "Poppins ExtraBold",
+        "Plus Jakarta Sans ExtraBold"
+      ],
+      "why_it_works": "One family only. The key word swaps ink and background (white on blue) instead of changing font, so emphasis is obvious and no second typeface is needed."
+    }
+  ],
+  "effects_by_word_kind": {
+    "title line": {
+      "effect": "two-line heavy sans at the top, 'all completely free' in the blue highlight, pixel crab icons at the sides",
+      "notes": "only on the hook"
+    },
+    "step label (Plugin number One to Five)": {
+      "effect": "the words Plugin number plus the number word in the blue highlight, no chip row",
+      "notes": "this is not the five-chip tracker from Dgc2pEQAIr2"
+    },
+    "number (25, 10 times, 50 percent, 20 more)": {
+      "effect": "the number in the blue highlight",
+      "notes": ""
+    },
+    "plugin name (Ponytail, Unslop, Elephant-Goldfish, Agent Reach, Claude Code Setup)": {
+      "effect": "bold black name under the first card of that block",
+      "notes": ""
+    },
+    "key word in a body paragraph": {
+      "effect": "a blue highlight box on the matching phrase in the website or docs card, in time with the spoken caption",
+      "notes": "also a blue row highlight on a list (Skills, Hooks, Subagents, LinkedIn, Instagram, X, Reddit)"
+    },
+    "hook diagrams": {
+      "effect": "a contribution-graph card fills with blue squares; a radial icon ring around the Claude crab fills blue one icon at a time",
+      "notes": ""
+    },
+    "CTA (comment Claude)": {
+      "effect": "tight full-frame close-up, graph paper and host box gone, comment in white over Claude in the blue highlight",
+      "notes": "same close-up used earlier for 'all completely free'"
+    }
+  },
+  "placement": {
+    "vs_face": "on talking-head shots the host sits in a blue-handled window in the lower third and the caption sits just above it, never over the face. Some website-only shots have no face. On the close-up hook and CTA the face fills the frame and the caption sits over the chest, below the chin.",
+    "layer": "front",
+    "safe_areas": "title or Plugin number label in the top 15 percent; captions at about 70 to 80 percent down over full-width cards, about 55 percent down when a host window is below",
+    "avoid": "more than one blue highlight at a time in the caption; using the five-chip tracker from the other plugin reel on this one"
+  },
+  "captions": {
+    "style": "heavy black sans phrase captions, one blue-highlighted key word",
+    "position": "just under the demo or just above the host window; over the chest on the close-ups",
+    "color_hex": "#111111",
+    "lines": 1,
+    "words_on_screen": "1 to 5 words",
+    "edge": "none (the highlight is a filled blue rounded box, not an outline)",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; white card borders and blue selection handles only"
+  },
+  "palette": [
+    {
+      "role": "highlight blue",
+      "hex": "#1E7BFF"
+    },
+    {
+      "role": "text",
+      "hex": "#111111"
+    },
+    {
+      "role": "card white",
+      "hex": "#FAF8F4"
+    },
+    {
+      "role": "graph paper",
+      "hex": "#E6E2DA"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: 25ClaudeCodeplugins",
+      "detail": "4.6% tall, #12100F, box [16, 14, 84, 18]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: allcompletelyfre",
+      "detail": "3.3% tall, #FAFEFE, box [24, 18, 71, 22]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: these are",
+      "detail": "4.9% tall, #191718, box [24, 53, 62, 58]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.75,
+      "kind": "card",
+      "what": "title 25 Claude Code plugins, all completely free in the blue highlight; a contribution-graph card filling with blue squares; host in a blue-handled window",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: allcompletelyfree",
+      "detail": "3.1% tall, #FCFEFD, box [24, 18, 76, 21]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: 25Claude Codeplugins",
+      "detail": "3.5% tall, #12110F, box [16, 14, 84, 17]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: ClaudeCode",
+      "detail": "3.1% tall, #171616, box [17, 54, 58, 57]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: ClaudeCodeplugins",
+      "detail": "3.6% tall, #181716, box [17, 54, 83, 57]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: 25ClaudeCodeplugins",
+      "detail": "3.5% tall, #11110F, box [16, 14, 84, 17]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: on GitHub",
+      "detail": "3.8% tall, #181617, box [30, 53, 70, 57]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: right now",
+      "detail": "5.5% tall, #1A1919, box [31, 53, 70, 58]"
+    },
+    {
+      "t0": 2.75,
+      "t1": 4.75,
+      "kind": "card",
+      "what": "a radial ring of icons around the Claude crab fills blue one icon at a time, title still up, host still in the window",
+      "detail": ""
+    },
+    {
+      "t0": 2.8,
+      "t1": 2.8,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: 25 Claude Code plugins",
+      "detail": "3.5% tall, #12110F, box [16, 14, 84, 17]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: all completelyfree",
+      "detail": "3.1% tall, #FDFEFD, box [24, 18, 76, 21]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: na",
+      "detail": "3.1% tall, #6A6A6A, box [31, 27, 36, 30]"
+    },
+    {
+      "t0": 4.7,
+      "t1": 4.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.75,
+      "t1": 5.5,
+      "kind": "broll",
+      "what": "tight full-frame close-up, all completely free (free in the blue highlight)",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: all completely",
+      "detail": "6.1% tall, #FEFEFF, box [19, 69, 81, 75]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Plugin number",
+      "detail": "3.6% tall, #12110F, box [29, 14, 72, 17]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 12.0,
+      "kind": "broll",
+      "what": "Plugin number One, Ponytail site and a dark stats card (98 percent, token cuts), host in the window on the later shots",
+      "detail": ""
+    },
+    {
+      "t0": 5.57,
+      "t1": 5.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: One",
+      "detail": "3.1% tall, #FCFEFF, box [44, 18, 56, 21]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Ponytail",
+      "detail": "5.8% tall, #121210, box [31, 62, 69, 68]"
+    },
+    {
+      "t0": 6.47,
+      "t1": 6.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: optimizes",
+      "detail": "5.0% tall, #1A1818, box [20, 54, 60, 59]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: Ponytail 5",
+      "detail": "2.8% tall, #E9E6DD, box [53, 25, 81, 28]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: optimizes your",
+      "detail": "5.4% tall, #1A1918, box [20, 53, 80, 58]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: ClaudeCode's",
+      "detail": "4.0% tall, #191817, box [23, 53, 78, 57]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: Ponytaii 5",
+      "detail": "2.7% tall, #EAE5DD, box [53, 25, 81, 28]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: Ponytail 5",
+      "detail": "3.1% tall, #EAE6DE, box [53, 24, 83, 27]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: cutting down",
+      "detail": "4.8% tall, #191717, box [24, 53, 76, 58]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: Ponytail",
+      "detail": "3.3% tall, #ECE7E0, box [54, 18, 83, 22]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: by",
+      "detail": "5.2% tall, #1A1918, box [24, 53, 36, 59]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "support: Ponytail 5",
+      "detail": "3.9% tall, #EBE6DD, box [53, 18, 91, 21]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "support: Ponytai 5",
+      "detail": "3.7% tall, #EBE5DD, box [53, 18, 91, 21]"
+    },
+    {
+      "t0": 10.3,
+      "t1": 10.3,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 11.97,
+      "t1": 11.97,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: Plugin number",
+      "detail": "3.2% tall, #12110F, box [29, 14, 71, 17]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: TWO",
+      "detail": "3.2% tall, #FDFEFE, box [44, 18, 56, 21]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: unslop",
+      "detail": "2.9% tall, #252426, box [14, 31, 27, 34]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 17.25,
+      "kind": "broll",
+      "what": "Plugin number Two, Unslop, a purple then a dark dashboard in a blue-handled frame, host in the window",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: Unslop",
+      "detail": "5.9% tall, #121110, box [34, 62, 66, 68]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: which",
+      "detail": "3.9% tall, #191817, box [27, 53, 50, 57]"
+    },
+    {
+      "t0": 13.17,
+      "t1": 13.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: your",
+      "detail": "4.0% tall, #191718, box [31, 54, 50, 58]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: ugly",
+      "detail": "5.4% tall, #FDFEFE, box [50, 53, 70, 58]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "hero: vibe-coded apps",
+      "detail": "6.5% tall, #1A1918, box [17, 52, 84, 59]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: Plugin",
+      "detail": "3.4% tall, #A4A3A1, box [29, 15, 47, 18]"
+    },
+    {
+      "t0": 17.2,
+      "t1": 17.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.25,
+      "t1": 24.75,
+      "kind": "broll",
+      "what": "Plugin number Three, Elephant-Goldfish Model GitHub and a 'Design with an elephant' page, blue highlights on body phrases, host in the window on the GitHub-docs shots",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: Plugin number",
+      "detail": "3.2% tall, #12110F, box [29, 14, 71, 17]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: Three",
+      "detail": "3.0% tall, #FCFEFF, box [42, 18, 59, 21]"
+    },
+    {
+      "t0": 19.33,
+      "t1": 19.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: your",
+      "detail": "3.9% tall, #181716, box [36, 55, 55, 59]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: from",
+      "detail": "3.9% tall, #191717, box [25, 54, 45, 58]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "support: buggy",
+      "detail": "4.8% tall, #FEFEFE, box [38, 54, 62, 58]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: sloppy",
+      "detail": "4.5% tall, #181716, box [18, 54, 44, 58]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: sloppy code",
+      "detail": "4.5% tall, #181717, box [18, 53, 66, 58]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: an elephant.",
+      "detail": "4.8% tall, #1E1E1E, box [25, 32, 74, 37]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: Design with",
+      "detail": "5.5% tall, #1E1E1E, box [27, 27, 74, 32]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: goldfish.",
+      "detail": "5.7% tall, #1E1D1F, box [33, 42, 67, 48]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: Review with a",
+      "detail": "3.8% tall, #1D1D1E, box [24, 38, 76, 41]"
+    },
+    {
+      "t0": 22.03,
+      "t1": 22.03,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.5,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: Review witha",
+      "detail": "4.1% tall, #1E1E1E, box [23, 36, 78, 40]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: Plugin",
+      "detail": "3.6% tall, #403E3D, box [29, 14, 47, 18]"
+    },
+    {
+      "t0": 24.75,
+      "t1": 32.25,
+      "kind": "broll",
+      "what": "Plugin number Four, Agent Reach, a platform list with the spoken row (LinkedIn, Instagram, X, Reddit) highlighted in blue, then the GitHub page, host in the window on the product shots",
+      "detail": ""
+    },
+    {
+      "t0": 25.0,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: Four",
+      "detail": "3.1% tall, #FDFEFF, box [43, 18, 57, 21]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: Plugin number",
+      "detail": "3.4% tall, #12110F, box [29, 14, 72, 17]"
+    },
+    {
+      "t0": 25.9,
+      "t1": 25.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: Agent Reach",
+      "detail": "2.9% tall, #222224, box [41, 24, 67, 26]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "support: you",
+      "detail": "3.9% tall, #191716, box [28, 55, 43, 58]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "support: anything",
+      "detail": "4.9% tall, #191716, box [32, 54, 68, 59]"
+    },
+    {
+      "t0": 27.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: Off",
+      "detail": "4.0% tall, #232322, box [20, 53, 32, 57]"
+    },
+    {
+      "t0": 27.7,
+      "t1": 27.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 32.0,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: Claude Code Setup",
+      "detail": "3.0% tall, #151411, box [14, 40, 54, 43]"
+    },
+    {
+      "t0": 32.0,
+      "t1": 32.5,
+      "kind": "text",
+      "what": "support: Plugin",
+      "detail": "3.4% tall, #3C3B3A, box [29, 14, 47, 18]"
+    },
+    {
+      "t0": 32.25,
+      "t1": 43.25,
+      "kind": "broll",
+      "what": "Plugin number Five, Claude Code Setup, official Anthropic plugin, a What It Does list with Skills / Hooks / Subagents / MCP servers highlighting in blue as spoken, host in the window",
+      "detail": ""
+    },
+    {
+      "t0": 32.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: Five",
+      "detail": "3.3% tall, #FBFEFD, box [44, 18, 57, 21]"
+    },
+    {
+      "t0": 32.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: Plugin number",
+      "detail": "3.2% tall, #11110F, box [29, 14, 71, 17]"
+    },
+    {
+      "t0": 33.9,
+      "t1": 33.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 34.0,
+      "t1": 34.5,
+      "kind": "text",
+      "what": "support: which is",
+      "detail": "4.2% tall, #191816, box [28, 53, 61, 57]"
+    },
+    {
+      "t0": 34.5,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "support: Anthropic",
+      "detail": "5.1% tall, #191716, box [17, 54, 57, 59]"
+    },
+    {
+      "t0": 35.0,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "support: Anthropic plugin",
+      "detail": "5.2% tall, #1A1A18, box [17, 53, 83, 58]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "support: that scans",
+      "detail": "3.9% tall, #191817, box [29, 54, 71, 58]"
+    },
+    {
+      "t0": 36.0,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "support: your entire",
+      "detail": "4.8% tall, #191818, box [28, 53, 72, 58]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "support: codebase",
+      "detail": "4.0% tall, #FEFEFF, box [31, 54, 70, 58]"
+    },
+    {
+      "t0": 36.83,
+      "t1": 36.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 41.43,
+      "t1": 41.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 41.5,
+      "t1": 42.0,
+      "kind": "text",
+      "what": "support: and it removes",
+      "detail": "4.0% tall, #191716, box [21, 53, 80, 57]"
+    },
+    {
+      "t0": 41.5,
+      "t1": 43.0,
+      "kind": "text",
+      "what": "support: or \"what hooks should I use?\" The plugin",
+      "detail": "2.6% tall, #171512, box [13, 33, 86, 36]"
+    },
+    {
+      "t0": 41.5,
+      "t1": 42.5,
+      "kind": "text",
+      "what": "support: recommendations per category.Ask for",
+      "detail": "2.7% tall, #161512, box [13, 44, 86, 47]"
+    },
+    {
+      "t0": 42.0,
+      "t1": 42.5,
+      "kind": "text",
+      "what": "support: all the rest",
+      "detail": "4.7% tall, #1B1A18, box [29, 53, 71, 58]"
+    },
+    {
+      "t0": 42.5,
+      "t1": 43.0,
+      "kind": "text",
+      "what": "support: recommendations per category.Askfor",
+      "detail": "2.7% tall, #FCF8F5, box [12, 44, 87, 47]"
+    },
+    {
+      "t0": 42.5,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "support: useless",
+      "detail": "3.6% tall, #FEFEFF, box [25, 53, 54, 57]"
+    },
+    {
+      "t0": 43.0,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "support: recommendationsper category.Ask for",
+      "detail": "2.7% tall, #FCF8F5, box [12, 44, 87, 47]"
+    },
+    {
+      "t0": 43.0,
+      "t1": 43.5,
+      "kind": "text",
+      "what": "support: stuff",
+      "detail": "3.8% tall, #181716, box [56, 53, 76, 57]"
+    },
+    {
+      "t0": 43.25,
+      "t1": 44.75,
+      "kind": "broll",
+      "what": "a quick montage of other plugin pages, caption 20 more that I couldn't fit in here",
+      "detail": ""
+    },
+    {
+      "t0": 43.33,
+      "t1": 43.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 44.7,
+      "t1": 44.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 44.75,
+      "t1": 48.2,
+      "kind": "broll",
+      "what": "tight full-frame close-up, so if you want the full list, comment over Claude in the blue highlight, Columbia mic logo",
+      "detail": "CTA"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 2.8,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 4.7,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 5.57,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 6.47,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 10.3,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 11.97,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 13.17,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 15.0,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 17.2,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 19.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 22.03,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 25.9,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 27.7,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 33.9,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 36.83,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 41.43,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 43.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    },
+    {
+      "t": 44.7,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block a new page or a row highlight can appear without a full cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 17 dense contact sheets at 0.25 s steps (0.00 to 48.00 s, every sampled frame) plus the scene-cut keyframes)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid; 17.6 beats per 10 s counts each caption phrase change, including words that grow in place",
+    "frames_read": "all 17 dense contact sheets at 0.25 s steps (0.00 to 48.00 s, every sampled frame) plus the scene-cut keyframes"
+  }
+}

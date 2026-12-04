@@ -1,0 +1,878 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcbdZShTGoZ",
+  "source": {
+    "account": "barsolmedia",
+    "shortcode": "DcbdZShTGoZ",
+    "url": "https://www.instagram.com/reel/DcbdZShTGoZ/",
+    "views": 533000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 20.3,
+    "account_median_views": 26250.0
+  },
+  "video": {
+    "duration_s": 28.97,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "The agency's hook reel: 'nobody cares about your logo, they care that you deliver'. Small white sans words and bold red words wrap and rotate around the speaker (I'm gonna hold your hand when I say; Nobody cares about your logo; Companies spend; filmed properly and shown consistently; We turn what you already do into proof). Mid-reel set pieces do the arguing: a tumbling Rocket Lawyer / PROOF paper slip, a torn-bill 'ten grand on a REBRAND', close-up tiles for 'none showing you what they actually do!!', a laptop shot with Your clients NOTICE, a vertical red-glow card for and that people can TRUST, and a gallery joke where the Mona Lisa puts on sunglasses, holds cash, and They need PROOF stands up in 3D. It works because the joke picture carries the idea and a single red heavy word names it.",
+  "topics": [
+    "agency promo",
+    "branding",
+    "talking head",
+    "kinetic typography",
+    "meme B-roll"
+  ],
+  "pacing": {
+    "cuts": 7,
+    "cuts_per_sec": 0.24,
+    "avg_shot_s": 3.62,
+    "longest_hold_s": 14.07,
+    "text_beats_per_10s": 18.3,
+    "notes": "Kinetic type almost continuously until a 23.25 s K-logo sting and a 4 s end card. Phrase-builds land every 0.25 to 0.75 s. The previous sparse read missed 5.5-12 s (ten grand / on a REBRAND, none showing you what they actually do, Your clients NOTICE) and 18-23 s (filmed properly and shown consistently, We turn what you already do into proof). Whip or flash cuts around 1.75, 5.50, 14.75 and 24.00 s. 53 typography events across 29.0 s, 18.3 text beats per 10 s."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "geometric sans, white, medium to bold, curved on arcs",
+      "weight": "medium",
+      "style": "upright",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303010",
+      "size_pct_of_frame_height": 4.7,
+      "placement": "median centre 48% down the frame, x 34-71%",
+      "entrance": "words one by one along an arc, blur-in",
+      "exit": "with phrase",
+      "hold_s": 0.25,
+      "n_spans": 23
+    },
+    {
+      "role": "hero",
+      "font_class": "bold heavy grotesque, red, on rotated or 3D-extruded words (PROOF, BRANDS, TRUT)",
+      "weight": "heavy",
+      "style": "upright, rotated, sometimes 3D extrusion",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#B0B0B0",
+      "size_pct_of_frame_height": 11.4,
+      "placement": "median centre 56% down the frame, x 18-64%",
+      "entrance": "pop or stand up from the floor with a drop shadow; letters can be built by a flicker",
+      "exit": "cut",
+      "hold_s": 0.25,
+      "n_spans": 54
+    },
+    {
+      "role": "caption",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#703010",
+      "color_hex_2": null,
+      "size_pct_of_frame_height": 3.1,
+      "placement": "median centre 62% down the frame, x 27-43%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.25,
+      "n_spans": 1
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "red heavy grotesque (red #C0141C, with small tag shadows)",
+      "partner": "white geometric sans, medium weight",
+      "display_role": "the idea word (hand, logo, real, PROOF, BRANDS)",
+      "partner_role": "connective words",
+      "closest_free_fonts": [
+        "Anton",
+        "Archivo Black",
+        "Poppins Medium",
+        "Montserrat SemiBold"
+      ],
+      "why_it_works": "Same system as the other Barsol reels: small white connective words, one red heavy idea word. Only one extra typeface, a sans, so everything stays readable."
+    }
+  ],
+  "effects_by_word_kind": {
+    "concept noun (logo, hand, real)": {
+      "effect": "red bold word with a hand-drawn bracket or spark doodle next to it",
+      "notes": "doodles are tiny red marks"
+    },
+    "punchline noun (PROOF)": {
+      "effect": "word rises from the floor as 3D letters in white and red with a shadow, over a meme picture",
+      "notes": ""
+    },
+    "negation (don't need more)": {
+      "effect": "small white sans arced over the picture with a red scribble",
+      "notes": ""
+    },
+    "brand end card": {
+      "effect": "glowing white logo and contact lines on black after a lens-flare wipe",
+      "notes": "soft white glow only on the end logo"
+    }
+  },
+  "placement": {
+    "vs_face": "text wraps around the face and shoulders and crosses the hands and torso; face stays clear; in the B-roll the words sit on the lower third of the picture",
+    "layer": "front",
+    "safe_areas": "centre face zone kept free; B-roll text on bottom half",
+    "avoid": "text over the face"
+  },
+  "captions": {
+    "style": "kinetic words instead of subtitles",
+    "position": "around speaker",
+    "color_hex": "#FFFFFF",
+    "lines": 0,
+    "words_on_screen": "phrase builds then clears",
+    "edge": "none; soft shadow on red words",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none on text; faint glow on end logo only"
+  },
+  "palette": [
+    {
+      "role": "hero",
+      "hex": "#C0141C"
+    },
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "dark",
+      "hex": "#0C0C0E"
+    },
+    {
+      "role": "set warm",
+      "hex": "#C8552B"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "white silhouette flash with !!! marks, then I'm gonna hold your hand when I say: I'm and hand in red, the rest in white, words arc along the arm; at 1.00 the shot goes black-and-white and say sits upside-down, then red this falls in with a scribble",
+      "detail": ""
+    },
+    {
+      "t0": 0.07,
+      "t1": 0.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.25,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "support: gonna",
+      "detail": "6.0% tall, #FBFAFA, box [16, 45, 56, 51]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "hero: hd",
+      "detail": "13.1% tall, #AABAB3, box [68, 58, 88, 71]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "support: hold",
+      "detail": "6.4% tall, #F8FBF8, box [34, 46, 60, 52]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "hero: your",
+      "detail": "9.4% tall, #FBFCF8, box [50, 51, 82, 61]"
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "support: gonna",
+      "detail": "4.4% tall, #DFDEDE, box [17, 34, 49, 38]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "hero: holgour",
+      "detail": "13.4% tall, #09090B, box [37, 38, 73, 51]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "support: nd",
+      "detail": "6.1% tall, #670008, box [72, 53, 84, 59]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.75,
+      "kind": "text",
+      "what": "hero: say",
+      "detail": "21.5% tall, #ECE8E1, box [1, 58, 45, 79]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.75,
+      "kind": "text",
+      "what": "hero: when",
+      "detail": "17.8% tall, #BCBAB7, box [62, 57, 89, 75]"
+    },
+    {
+      "t0": 1.25,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: ind",
+      "detail": "5.8% tall, #5F000A, box [71, 55, 83, 61]"
+    },
+    {
+      "t0": 1.75,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "back to colour: Nobody cares about your logo builds, Nobody cares in red, about your in white, logo in red inside a doodle bracket",
+      "detail": ""
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.25,
+      "kind": "text",
+      "what": "hero: Nobod",
+      "detail": "14.4% tall, #870612, box [30, 37, 59, 51]"
+    },
+    {
+      "t0": 2.25,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "hero: logo",
+      "detail": "8.9% tall, #523D37, box [27, 59, 64, 68]"
+    },
+    {
+      "t0": 2.25,
+      "t1": 3.25,
+      "kind": "text",
+      "what": "hero: Nobody",
+      "detail": "16.0% tall, #CEADA0, box [31, 38, 68, 54]"
+    },
+    {
+      "t0": 2.75,
+      "t1": 3.25,
+      "kind": "text",
+      "what": "hero: cares",
+      "detail": "15.4% tall, #394148, box [61, 37, 84, 51]"
+    },
+    {
+      "t0": 3.23,
+      "t1": 3.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.25,
+      "t1": 3.75,
+      "kind": "text",
+      "what": "hero: They",
+      "detail": "11.5% tall, #F3F2F0, box [11, 55, 48, 65]"
+    },
+    {
+      "t0": 3.25,
+      "t1": 4.5,
+      "kind": "broll",
+      "what": "They / They care about, while a curved paper slip labelled PROOF / ROCKET LAWYER tumbles across the frame and briefly fills it",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "support: about",
+      "detail": "5.3% tall, #151C23, box [27, 51, 51, 54]"
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: care",
+      "detail": "7.2% tall, #AB9280, box [19, 56, 46, 60]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 4.25,
+      "kind": "text",
+      "what": "hero: aboy",
+      "detail": "9.2% tall, #6D5847, box [12, 57, 43, 66]"
+    },
+    {
+      "t0": 4.25,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: rdenthyLegar",
+      "detail": "4.7% tall, #AD5A56, box [53, 51, 71, 56]"
+    },
+    {
+      "t0": 4.43,
+      "t1": 4.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "Companies spend: words arc up and over her head and continue upside-down below",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 7.0,
+      "kind": "card",
+      "what": "torn-bill close-up: ten, then ten grand over a printed 10,000, then on a REBRAND in red condensed caps",
+      "detail": ""
+    },
+    {
+      "t0": 5.75,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "hero: ten",
+      "detail": "16.5% tall, #ECEBE6, box [2, 12, 46, 29]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "support: FORALL DE TSPUBEC ADPHVATE",
+      "detail": "3.6% tall, #433A18, box [66, 43, 99, 46]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "hero: grand",
+      "detail": "22.7% tall, #F6F6F3, box [0, 16, 87, 38]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "support: THIS NOTEISLEGALTERDER",
+      "detail": "2.9% tall, #EEEAE3, box [70, 42, 95, 45]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 6.75,
+      "kind": "text",
+      "what": "hero: greand",
+      "detail": "17.3% tall, #F8F9F8, box [9, 19, 78, 37]"
+    },
+    {
+      "t0": 6.75,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "hero: gfand",
+      "detail": "20.3% tall, #F8F8F8, box [5, 18, 80, 38]"
+    },
+    {
+      "t0": 6.75,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: THIS NOTEISLLGALTEOE",
+      "detail": "2.7% tall, #242409, box [68, 41, 91, 44]"
+    },
+    {
+      "t0": 6.75,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: YORALLDEOTS.PUBLICARDPRNRTE",
+      "detail": "3.2% tall, #312B0D, box [64, 41, 94, 45]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.25,
+      "kind": "text",
+      "what": "hero: grand",
+      "detail": "18.5% tall, #EBE9E8, box [4, 16, 80, 34]"
+    },
+    {
+      "t0": 7.13,
+      "t1": 7.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 7.25,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "hero: negn",
+      "detail": "16.2% tall, #B0A9A0, box [0, 38, 34, 55]"
+    },
+    {
+      "t0": 7.25,
+      "t1": 9.25,
+      "kind": "text",
+      "what": "tight talking-head with floating picture-in-picture tiles of her face; none showing you what they actually do!! builds, you and do!! in red, actually in italic script",
+      "detail": ""
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "hero: owing",
+      "detail": "7.7% tall, #FAFAF9, box [0, 50, 42, 58]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 7.75,
+      "kind": "text",
+      "what": "hero: yo",
+      "detail": "8.6% tall, #A26B5F, box [15, 56, 40, 64]"
+    },
+    {
+      "t0": 7.75,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "hero: at",
+      "detail": "9.7% tall, #F7F5F4, box [0, 61, 24, 71]"
+    },
+    {
+      "t0": 7.75,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "hero: yol",
+      "detail": "9.2% tall, #A39188, box [18, 51, 49, 60]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "hero: ey",
+      "detail": "10.7% tall, #3F3F37, box [0, 65, 24, 76]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "hero: nat",
+      "detail": "8.6% tall, #FBF8F7, box [0, 56, 29, 65]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: nonean",
+      "detail": "8.3% tall, #F6F6F5, box [6, 34, 43, 42]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: show",
+      "detail": "6.0% tall, #F4F5F7, box [1, 40, 33, 46]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: yhat",
+      "detail": "8.0% tall, #FCFAF9, box [0, 49, 36, 57]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "support: none",
+      "detail": "4.9% tall, #EEF0F1, box [12, 34, 38, 39]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "9.9% tall, #453F39, box [0, 51, 32, 60]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "hero: what",
+      "detail": "7.9% tall, #FBFAF9, box [1, 45, 40, 53]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 9.75,
+      "kind": "text",
+      "what": "support: YOU",
+      "detail": "5.0% tall, #B2C6BD, box [36, 21, 52, 26]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 11.25,
+      "kind": "broll",
+      "what": "overhead laptop typing: Your clients in white, then NOTICE slams in as red 3D caps on the keyboard plane",
+      "detail": ""
+    },
+    {
+      "t0": 9.53,
+      "t1": 9.53,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 9.75,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "support: Your",
+      "detail": "5.9% tall, #F4FAF3, box [34, 21, 50, 27]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: clients",
+      "detail": "6.6% tall, #890817, box [33, 25, 56, 32]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.25,
+      "kind": "text",
+      "what": "support: fafore thaDM-",
+      "detail": "3.1% tall, #C1D2C9, box [70, 20, 82, 23]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 11.75,
+      "kind": "text",
+      "what": "hero: that",
+      "detail": "6.6% tall, #FDF9FA, box [39, 33, 63, 39]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "that, then that you're real (real in red italic), then that you deliver (deliver in red italic)",
+      "detail": ""
+    },
+    {
+      "t0": 11.75,
+      "t1": 12.25,
+      "kind": "text",
+      "what": "hero: real",
+      "detail": "11.0% tall, #CECACC, box [48, 37, 82, 48]"
+    },
+    {
+      "t0": 12.25,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "hero: red",
+      "detail": "6.5% tall, #8C5952, box [79, 42, 100, 48]"
+    },
+    {
+      "t0": 12.25,
+      "t1": 13.25,
+      "kind": "text",
+      "what": "hero: that",
+      "detail": "10.7% tall, #F6F3F1, box [70, 34, 96, 44]"
+    },
+    {
+      "t0": 12.75,
+      "t1": 13.25,
+      "kind": "text",
+      "what": "hero: deliver",
+      "detail": "7.3% tall, #A19F97, box [10, 45, 51, 53]"
+    },
+    {
+      "t0": 13.17,
+      "t1": 13.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.25,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: and",
+      "detail": "9.3% tall, #EBEBEC, box [0, 12, 27, 21]"
+    },
+    {
+      "t0": 13.25,
+      "t1": 14.75,
+      "kind": "card",
+      "what": "vertical phone-like card with a red glow and a K watermark: and that people can TRUST; TRUST is huge white condensed caps that flicker to red",
+      "detail": ""
+    },
+    {
+      "t0": 14.5,
+      "t1": 14.75,
+      "kind": "text",
+      "what": "support: you",
+      "detail": "5.9% tall, #F8FAF7, box [41, 21, 61, 27]"
+    },
+    {
+      "t0": 14.9,
+      "t1": 14.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "hero: Most",
+      "detail": "11.4% tall, #FAFAF8, box [19, 54, 50, 63]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 17.75,
+      "kind": "broll",
+      "what": "gallery hall, Mona Lisa on the wall: Most, then Most BRANDS (BRANDS red); don't need more in script; she puts on sunglasses and holds a fan of cash; They need, then PROOF stands up in 3D red-and-white caps",
+      "detail": ""
+    },
+    {
+      "t0": 15.25,
+      "t1": 15.75,
+      "kind": "text",
+      "what": "hero: BRANDS",
+      "detail": "14.7% tall, #988974, box [9, 56, 67, 71]"
+    },
+    {
+      "t0": 15.75,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "hero: RANDS",
+      "detail": "17.8% tall, #9F9586, box [24, 57, 82, 75]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.25,
+      "kind": "text",
+      "what": "hero: POSTS",
+      "detail": "7.2% tall, #9A894F, box [44, 43, 73, 50]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: need",
+      "detail": "16.8% tall, #FCFBFA, box [29, 55, 67, 64]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: filmed",
+      "detail": "7.4% tall, #FDFAFB, box [24, 34, 55, 41]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 20.25,
+      "kind": "text",
+      "what": "filmed (white) then properly (red); then and shown consistently (shown in script, consistently in red)",
+      "detail": ""
+    },
+    {
+      "t0": 18.25,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: properly",
+      "detail": "16.2% tall, #8E010C, box [23, 34, 97, 50]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.25,
+      "kind": "text",
+      "what": "hero: and",
+      "detail": "11.1% tall, #FCFBF9, box [0, 55, 33, 66]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.25,
+      "kind": "text",
+      "what": "hero: Cunsistently",
+      "detail": "14.5% tall, #F0EDE5, box [17, 55, 86, 69]"
+    },
+    {
+      "t0": 20.75,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "hero: turn",
+      "detail": "37.1% tall, #FCFBF8, box [14, 39, 47, 66]"
+    },
+    {
+      "t0": 20.75,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "We (huge red) turn what you already do into proof: already do and proof in red, arcing around her",
+      "detail": ""
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "hero: What",
+      "detail": "10.1% tall, #FCFCFA, box [39, 62, 75, 69]"
+    },
+    {
+      "t0": 21.25,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "hero: you",
+      "detail": "16.8% tall, #E7E9E4, box [76, 52, 94, 67]"
+    },
+    {
+      "t0": 21.75,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "hero: re",
+      "detail": "9.6% tall, #706D6D, box [13, 52, 28, 62]"
+    },
+    {
+      "t0": 21.75,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "hero: what",
+      "detail": "17.7% tall, #FCFBFA, box [25, 72, 92, 89]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.25,
+      "kind": "text",
+      "what": "hero: ady",
+      "detail": "21.3% tall, #A0B1AC, box [12, 63, 61, 84]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: do",
+      "detail": "14.7% tall, #FBFBF9, box [56, 67, 80, 78]"
+    },
+    {
+      "t0": 22.25,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: into",
+      "detail": "16.6% tall, #F5F6F2, box [76, 51, 94, 67]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: proo,",
+      "detail": "16.2% tall, #B48F70, box [20, 10, 71, 27]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.25,
+      "kind": "text",
+      "what": "hero: do",
+      "detail": "12.2% tall, #D1CFCC, box [69, 79, 95, 92]"
+    },
+    {
+      "t0": 23.25,
+      "t1": 23.75,
+      "kind": "card",
+      "what": "a glowing white K logo fills the background behind her",
+      "detail": ""
+    },
+    {
+      "t0": 24.0,
+      "t1": 28.75,
+      "kind": "card",
+      "what": "fade to black, then BARSOL MEDIA glowing logo with the K mark, plus info@barsolmedia.com and www.barsolmedia.com",
+      "detail": ""
+    },
+    {
+      "t0": 25.5,
+      "t1": 25.75,
+      "kind": "text",
+      "what": "support: BASOLITTEDA",
+      "detail": "4.7% tall, #261F1C, box [18, 48, 59, 52]"
+    },
+    {
+      "t0": 25.75,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: BARSOLIMEDIA",
+      "detail": "4.7% tall, #24221F, box [23, 48, 68, 52]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.25,
+      "kind": "text",
+      "what": "support: BARSOL MEDIA",
+      "detail": "4.7% tall, #21201C, box [25, 48, 71, 52]"
+    },
+    {
+      "t0": 26.25,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "support: BARSOL JMEDIA",
+      "detail": "4.7% tall, #22221E, box [26, 48, 73, 52]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 26.75,
+      "kind": "text",
+      "what": "support: BARSOLTMEDIA",
+      "detail": "4.8% tall, #1E1F1B, box [26, 48, 73, 52]"
+    },
+    {
+      "t0": 26.75,
+      "t1": 28.75,
+      "kind": "text",
+      "what": "support: BARSOLMEDIA",
+      "detail": "4.7% tall, #1E1F1B, box [26, 48, 74, 52]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.07,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 3.23,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 4.43,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 7.13,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 9.53,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 13.17,
+      "type": "whip blur, zoom blur or hard cut"
+    },
+    {
+      "t": 14.9,
+      "type": "whip blur, zoom blur or hard cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 10 dense contact sheets at 0.25 s steps (0.00 to 28.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). The previous 19.0 beats figure was close, but the sparse inventory had skipped 5.5-12 s and 18-23 s and had copied a 28.6 s end-card time from another reel.",
+    "frames_read": "all 10 dense contact sheets at 0.25 s steps (0.00 to 28.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DgX1p06g24W",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "DgX1p06g24W",
+    "url": "https://www.instagram.com/reel/DgX1p06g24W/",
+    "views": 7872,
+    "likes": null,
+    "date": null,
+    "caption": "#cinematic",
+    "outlier_score": 0.36,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 52.961859,
+    "width": 720,
+    "height": 1280,
+    "fps": 23.98
+  },
+  "summary": "A calm Hollyland Lark M3 gear talk. Gold heavy condensed caps sit in a band above the head, one word at a time, with a red dry-brush script word laid over or under them (CONTENT + CREATION, GOOD + AFFORDABLE, ABSOLUTE + BIGGEST, NAME + KALYL). Mid-reel product close-ups carry a small gold 20% OFF TODAY!! - LINK IN BIO CTA. A torn-paper circular reveal brings in a comedic clone in a yellow beanie, then the same wipe takes him out. It works because the type is big, held, and never touches the face, and the gold sentence-case subtitles keep running when the hero type is off.",
+  "topics": [
+    "talking head",
+    "gear review",
+    "product pitch",
+    "cinematic dark room",
+    "one word at a time",
+    "sponsor"
+  ],
+  "pacing": {
+    "cuts": 13,
+    "cuts_per_sec": 0.25,
+    "avg_shot_s": 3.78,
+    "longest_hold_s": 14.81,
+    "text_beats_per_10s": 9.8,
+    "notes": "Low cut density in the talking-head stretches, with pace from a word-per-word opening and close, a punch-in jump cut at 29.03 s (out at 29.9 s), and product B-roll cuts at 14.85-18.10 s. 52 typography events across 53.0 s, 9.8 text beats per 10 s. The previous 4.0 figure counted only the hero bursts and treated long subtitle stretches as empty; the dense read finds 17 gold subtitle phrases plus the 20% OFF CTA, and the word AFFORDABLE (not a scribble strike) over GOOD. The 0.25 s grid missed YOU'RE in the open and NAME / FOR / MORE in the close; those were counted on 0.1 s strips."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps (Anton / Bebas Neue Bold like), gold, in the top band; a second hero voice is red dry-brush script (Kaushan Script / Permanent Marker like)",
+      "weight": "heavy",
+      "style": "upright gold caps; red italic script laid over the bottom of a gold word or standing alone",
+      "case": "ALL CAPS",
+      "color_hex": "#F2B33D",
+      "size_pct_of_frame_height": 9,
+      "placement": "top band above the head, centred",
+      "entrance": "hard cut on the spoken word, no motion; script appears on its word",
+      "exit": "swap, short fade, or cut with the shot",
+      "hold_s": 1.5
+    },
+    {
+      "role": "support",
+      "font_class": "smaller heavy condensed caps, gold or red, under the hero word (MICROPHONE, SINGLE RECEIVER)",
+      "weight": "heavy",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#E8E4D8",
+      "size_pct_of_frame_height": 4,
+      "placement": "directly under the hero word",
+      "entrance": "cut in a beat after the hero",
+      "exit": "with hero",
+      "hold_s": 1.0
+    },
+    {
+      "role": "caption",
+      "font_class": "small bold sans, sentence case, gold, two lines",
+      "weight": "bold",
+      "style": "upright",
+      "case": "sentence case",
+      "color_hex": "#F2B33D",
+      "size_pct_of_frame_height": 3,
+      "placement": "bottom third",
+      "entrance": "phrase swap",
+      "exit": "phrase swap",
+      "hold_s": 2.0
+    },
+    {
+      "role": "cta",
+      "font_class": "same small bold sans, ALL CAPS, gold",
+      "weight": "bold",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#F2B33D",
+      "size_pct_of_frame_height": 3,
+      "placement": "top line over B-roll",
+      "entrance": "static over the product B-roll",
+      "exit": "with the B-roll",
+      "hold_s": 3.0
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "gold heavy condensed caps at about 9 percent of frame height",
+      "partner": "red dry-brush script, plus small red or gold condensed caps under the hero word",
+      "display_role": "the claim (OKAY, CONTENT, GOOD, LARK M3, ABSOLUTE, 4 MICS, FOLLOW)",
+      "partner_role": "the feeling or the thing being named (CREATION, AFFORDABLE, INTERVIEWS, KALYL) and the qualifier (MICROPHONE, SINGLE RECEIVER, BIGGEST, GAME CHANGER)",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Kaushan Script",
+        "Permanent Marker",
+        "Caveat Brush"
+      ],
+      "why_it_works": "Opposites: tall, rigid, clean gold caps against a loose, slanted red hand. The script is never the same colour as the caps, so the eye reads two voices. Script is used on 1 to 3 words per phrase, never whole lines."
+    }
+  ],
+  "effects_by_word_kind": {
+    "claim word (CONTENT, ABSOLUTE, GOOD)": {
+      "effect": "hard cut in, gold condensed caps, hold 1.5 s or more",
+      "notes": "OKAY starts white on the intro flickers, then turns gold; no motion on entry"
+    },
+    "feeling / category word (CREATION, INTERVIEWS, PODCAST, AFFORDABLE, KALYL)": {
+      "effect": "red brush script, overlaps the claim word or stands alone",
+      "notes": "AFFORDABLE is a readable script word laid over GOOD, not a scribble strike; MICROPHONE then appears in small caps below"
+    },
+    "product / proper name (LARK M3, HOLLYLAND)": {
+      "effect": "gold condensed caps, fade out over 0.4 s",
+      "notes": ""
+    },
+    "number / quantity (4 MICS, ONE, SINGLE RECEIVER)": {
+      "effect": "gold caps for the number, small red caps under for the qualifier",
+      "notes": ""
+    },
+    "offer / CTA": {
+      "effect": "small gold ALL CAPS line at the top of the product B-roll (20% OFF TODAY!! - LINK IN BIO)",
+      "notes": "held for the whole product close-up run"
+    },
+    "name drop / close (MY NAME IS KALYL FOLLOW FOR SOME MORE COOL STUFF)": {
+      "effect": "word-per-word burst about 0.1 s apart; name in red brush; STUFF flickers white then gold",
+      "notes": "closing burst mirrors the opening; faster than a 0.25 s grid"
+    },
+    "filler": {
+      "effect": "left to the bottom gold sentence-case subtitles",
+      "notes": "17 unique phrases; they keep running when the hero type is off"
+    }
+  },
+  "placement": {
+    "vs_face": "text lives entirely in a band above the head, plus gold subtitles in the bottom third; never on the face, shoulders or chest",
+    "layer": "front (one exception: GAME CHANGER on line 3 tucks behind his head)",
+    "safe_areas": "top band about 8 to 22 percent of frame height; subtitles in the bottom third above the platform UI",
+    "avoid": "text on the face; more than two lines in the top band; text on the B-roll product shot except one small CTA line"
+  },
+  "captions": {
+    "style": "two-line small subtitles, gold, sentence case, almost always on when he is talking",
+    "position": "bottom third",
+    "color_hex": "#F2B33D",
+    "lines": 2,
+    "words_on_screen": "whole phrase",
+    "edge": "thin dark edge or soft shadow",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none on the big type; a soft drop shadow on the gold caps only"
+  },
+  "palette": [
+    {
+      "role": "hero gold",
+      "hex": "#F2B33D"
+    },
+    {
+      "role": "accent script",
+      "hex": "#E84028"
+    },
+    {
+      "role": "support",
+      "hex": "#E8E4D8"
+    },
+    {
+      "role": "background",
+      "hex": "#1A2A33"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "flash",
+      "what": "intro: empty chair alternates with a white silhouette of him; OKAY in white heavy caps, turning gold at 0.30 s",
+      "detail": ""
+    },
+    {
+      "t0": 0.04,
+      "t1": 0.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "IF / YOU'RE / NEW / TO / CONTENT, one word per spoken word, gold condensed caps in the top band; CREATION in red brush script lays over the bottom of CONTENT from 1.40 s",
+      "detail": "YOU'RE is only about 0.1 s and is missed on a 0.25 s grid"
+    },
+    {
+      "t0": 2.5,
+      "t1": 5.25,
+      "kind": "text",
+      "what": "INTERVIEWS, then TALKING HEAD, then PODCAST, each in red brush script alone",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "captions start: Whatever it may be, and you need a; then GOOD in gold at 6.25, AFFORDABLE in red brush over it at 6.80, MICROPHONE in small caps under it at 7.40",
+      "detail": "AFFORDABLE is a readable word, not a scribble"
+    },
+    {
+      "t0": 8.25,
+      "t1": 11.25,
+      "kind": "text",
+      "what": "caption This is the...; then LARK M3 / BY / HOLLYLAND in gold caps (8.75-11.25), fading",
+      "detail": ""
+    },
+    {
+      "t0": 11.0,
+      "t1": 14.85,
+      "kind": "text",
+      "what": "caption If follow me, you might have seen me do a video on the; then LARK M2. And just like that one, the M3 right here",
+      "detail": "hero type is off; subtitles only"
+    },
+    {
+      "t0": 14.85,
+      "t1": 14.85,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.85,
+      "t1": 18.1,
+      "kind": "broll",
+      "what": "product close-ups in hand (mic capsule, battery, Hollyland case); top line 20% OFF TODAY!! - LINK IN BIO in small gold caps; caption is just as light, just as compact, as you can see.",
+      "detail": "hard cuts between product shots"
+    },
+    {
+      "t0": 15.5,
+      "t1": 15.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.5,
+      "t1": 16.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.1,
+      "t1": 18.1,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.1,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "back to the talking head; caption From these to the M2 is that this one can record up to...; then ABSOLUTE in gold (19.25), BIGGEST in red caps (20.00), GAME CHANGER in gold on line 3 tucked behind the head (20.50), held to about 22.00 then fade",
+      "detail": "longest held hero stack"
+    },
+    {
+      "t0": 18.94,
+      "t1": 18.94,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 24.25,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "4 MICS in gold, then ONE, then SINGLE RECEIVER in small red caps under ONE",
+      "detail": ""
+    },
+    {
+      "t0": 26.25,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "long subtitle run: so if you're recording multiple people, this right here is golden. / You could also have up to four receivers / for multi-camera setups. / Another cool thing, / the M3 offers isolated tracks, which means I can / turn my audio track all the way up and his... / all the way down. Punch-in jump cut at 29.03 s, back out at 29.90 s",
+      "detail": "hero type off"
+    },
+    {
+      "t0": 29.03,
+      "t1": 29.03,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 29.9,
+      "t1": 29.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 36.54,
+      "t1": 36.54,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 36.54,
+      "t1": 46.8,
+      "kind": "clone",
+      "what": "white/pink flash then a torn-paper circular reveal; a second copy of him in a yellow beanie leans in from the left and stays. Captions: all the way down. / Yep, keep talking. / You won't hear anything. / My God.",
+      "detail": "comedic clone"
+    },
+    {
+      "t0": 46.8,
+      "t1": 46.8,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 46.8,
+      "t1": 48.7,
+      "kind": "transition",
+      "what": "same flash and torn-paper wipe back to a single shot; caption Thank you for Hollyland for sponsoring this video.",
+      "detail": ""
+    },
+    {
+      "t0": 48.8,
+      "t1": 51.7,
+      "kind": "text",
+      "what": "MY / NAME / IS in gold, KALYL in red brush, FOLLOW / FOR / SOME / MORE / COOL / STUFF in gold, about 0.1 s per word; STUFF holds, then flickers white at 51.50 s, with a silhouette flash and an empty chair",
+      "detail": "NAME, FOR and MORE are shorter than 0.25 s"
+    },
+    {
+      "t0": 51.47,
+      "t1": 51.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 51.72,
+      "t1": 52.96,
+      "kind": "card",
+      "what": "black end card with a small white KALYL'S FILMS stacked logo",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.04,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 14.85,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 15.5,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 16.0,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 16.5,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 17.0,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 18.1,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 18.94,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 29.03,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 29.9,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 36.54,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 46.8,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    },
+    {
+      "t": 51.47,
+      "type": "hard cut; punch-in jump cut; torn-paper circular reveal into and out of the clone shot; circular iris / flash to the end card"
+    }
+  ],
+  "confidence": {
+    "level": "read-by-eye",
+    "method": "dense contact sheets at 0.25 s steps plus cut keyframes and text strips, with 0.1 s strips of the opening and close; phrases counted by eye (no OCR file for this seed)",
+    "caveats": "fonts are closest free matches, not exact IDs; 0.25 s sheets miss words held for about one frame (YOU'RE, NAME, FOR, MORE), so those were counted on 0.1 s strips; caption colour is gold sampled from frames; views on the original seed meta may still be empty if the listing did not carry them",
+    "frames_read": "all 18 dense contact sheets at 0.25 s steps (0.00 to 52.75 s, every sampled frame) plus the cut keyframe sheet, top/mid/cap text strips, and 0.1 s single-frame strips of the opening burst (0.00 to 2.60 s) and the close (48.50 to 51.80 s)"
+  }
+}

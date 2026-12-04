@@ -1,0 +1,497 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DRUbY-3D7ef",
+  "source": {
+    "account": "nick_saraev",
+    "shortcode": "DRUbY-3D7ef",
+    "url": "https://www.instagram.com/reel/DRUbY-3D7ef/",
+    "views": 752000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 6.71,
+    "account_median_views": 112000.0
+  },
+  "video": {
+    "duration_s": 25.61,
+    "width": 1080,
+    "height": 1920,
+    "fps": 23.97
+  },
+  "summary": "An AI news explainer ('Google just launched Pomelli, a free AI agent that automates your marketing'). After a Google-logo hook and a 'Meet Pomelli' title card, the frame is a vertical stack: product screen or campaign mockups in a 16:9 window, the host's face only at the start and the close, and a small grey rounded caption pill with one phrase at a time just below the window. Key title cards use an italic serif next to or instead of a heavy black sans (Meet Pomelli, Completely Free, Edit Anything, plus a script 'your business').",
+  "topics": [
+    "AI news",
+    "product demo",
+    "screen recording",
+    "explainer",
+    "caption pill"
+  ],
+  "pacing": {
+    "cuts": 7,
+    "cuts_per_sec": 0.27,
+    "avg_shot_s": 3.2,
+    "longest_hold_s": 8.05,
+    "text_beats_per_10s": 24.6,
+    "notes": "63 caption phrase swaps across 25.7 s (24.6 text beats per 10 s), about every 0.4 to 0.5 s for the whole reel. Title cards sit on top of the demo for 1 to 4 s each (Meet Pomelli, Automates Your Marketing, Completely Free, a script 'your / business', and Edit Anything from about 18 to 21.5 s). The close is talking-head only, with the comment-bait word 'Marketing' in the pill."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#D0D0D0",
+      "size_pct_of_frame_height": 3.6,
+      "placement": "median centre 35% down the frame, x 38-60%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 18
+    },
+    {
+      "role": "hero",
+      "font_class": "italic serif display (Playfair Display Italic like) paired with heavy black grotesque (Archivo Black / Inter Black)",
+      "weight": "serif regular italic; sans black",
+      "style": "serif italic and upright bold",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#909070",
+      "size_pct_of_frame_height": 8.6,
+      "placement": "median centre 25% down the frame, x 16-88%",
+      "entrance": "fade up or slide up from the bottom; on 'you / business' the two words curve in along an arc",
+      "exit": "cut with the scene",
+      "hold_s": 1.0,
+      "n_spans": 10
+    },
+    {
+      "role": "caption",
+      "font_class": "white sans, medium weight, on a translucent grey rounded pill",
+      "weight": "medium",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303030",
+      "size_pct_of_frame_height": 3.8,
+      "placement": "median centre 68% down the frame, x 36-64%",
+      "entrance": "phrase swap each half second",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 41
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "italic serif (white on dark, black on white)",
+      "partner": "heavy black sans on white (Automates Your Marketing)",
+      "display_role": "brand or product name and soft words (Meet Pomelli, Completely Free, business)",
+      "partner_role": "the action claim",
+      "closest_free_fonts": [
+        "Playfair Display Italic",
+        "Cormorant Italic",
+        "Archivo Black",
+        "Inter Black"
+      ],
+      "why_it_works": "A thin elegant italic for the name, a heavy sans for the claim, always on a clean background so both stay crisp."
+    }
+  ],
+  "effects_by_word_kind": {
+    "product name (Pomelli)": {
+      "effect": "italic serif title in a rounded white-bordered card, a stray letter fades out to correct the spelling",
+      "notes": ""
+    },
+    "benefit claim (Automates Your Marketing)": {
+      "effect": "heavy black sans stacked in two lines on a white page above the demo window",
+      "notes": ""
+    },
+    "price word (Completely Free)": {
+      "effect": "italic serif on a dark card with a glowing white rounded border",
+      "notes": ""
+    },
+    "action in the demo (add your business URL)": {
+      "effect": "italic serif words curve in on an arc beside the UI card",
+      "notes": ""
+    },
+    "narration": {
+      "effect": "grey caption pill below the demo window, 2 to 4 words",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "the face appears only at the start, in the top half; after that the product window is centred and the caption pill sits just below it; titles above the window",
+    "layer": "front",
+    "safe_areas": "caption pill at 65 to 90 percent down depending on window; title above the window",
+    "avoid": "more than one title and the pill at the same time"
+  },
+  "captions": {
+    "style": "phrase captions in a translucent grey rounded pill, white text",
+    "position": "below the demo window, lower middle",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "2 to 4 words",
+    "edge": "grey pill background",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none on text; white rounded border on the product window cards"
+  },
+  "palette": [
+    {
+      "role": "text on dark",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "text on white",
+      "hex": "#111111"
+    },
+    {
+      "role": "pill grey",
+      "hex": "#8A8A8A"
+    },
+    {
+      "role": "demo olive green",
+      "hex": "#4A5028"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: Google just",
+      "detail": "4.2% tall, #FDFEFF, box [33, 48, 67, 52]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 1.0,
+      "kind": "card",
+      "what": "Google logo draws on black with sparkles; captions Google just / launched / Pomelli over the host",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: Pomelli",
+      "detail": "3.4% tall, #FFFFFF, box [39, 48, 61, 52]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: It's their",
+      "detail": "3.3% tall, #FEFEFE, box [39, 48, 62, 52]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: Meet",
+      "detail": "4.1% tall, #FBFCF4, box [21, 18, 38, 22]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: Pomell i",
+      "detail": "16.4% tall, #F3F4E9, box [21, 17, 92, 33]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 2.2,
+      "kind": "text",
+      "what": "Meet Pomelli title card, italic serif Meet plus heavy/italic Pomelli on a soft green-gold window; captions It's their / New AI agent",
+      "detail": ""
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: New Al agent",
+      "detail": "3.8% tall, #FFFFFF, box [30, 48, 70, 52]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "hero: Pomelli",
+      "detail": "8.6% tall, #FEFEF8, box [27, 21, 74, 30]"
+    },
+    {
+      "t0": 2.17,
+      "t1": 2.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.25,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "white card with heavy sans 'Automates' then 'Automates Your Marketing' over a product window; captions automates / your entire / marketing / stack, / and it's",
+      "detail": ""
+    },
+    {
+      "t0": 2.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: Automates",
+      "detail": "8.0% tall, None, box [11, 14, 89, 22]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: Your Marketing",
+      "detail": "8.5% tall, None, box [7, 21, 94, 29]"
+    },
+    {
+      "t0": 3.96,
+      "t1": 3.96,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "hero: Completely Free",
+      "detail": "8.0% tall, #FEFFFD, box [16, 13, 86, 21]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "italic serif 'Completely Free' over the product window; captions completely / free",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "hero: business",
+      "detail": "10.4% tall, #FDFDF8, box [42, 41, 90, 51]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "script 'your' plus italic 'business' over an Add Business URL field; captions you just / paste in / your website / links and the",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "hero: vour",
+      "detail": "6.8% tall, #83847E, box [11, 23, 41, 30]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: Banza",
+      "detail": "4.0% tall, #EAC9AA, box [50, 32, 60, 36]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: GLUTEN FREE",
+      "detail": "3.5% tall, #D8D4C4, box [51, 34, 60, 37]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "product walk-through (scan, brand kit, generated campaign cards, Banza packaging); caption pills continue without a pause",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: Banza",
+      "detail": "2.7% tall, #020100, box [23, 27, 31, 28]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "support: Banzg",
+      "detail": "2.8% tall, #030300, box [2, 31, 17, 34]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: Campaign",
+      "detail": "2.7% tall, #DBDBDA, box [42, 23, 60, 26]"
+    },
+    {
+      "t0": 12.01,
+      "t1": 12.01,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.27,
+      "t1": 14.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: Banza",
+      "detail": "5.9% tall, #EAE1D7, box [36, 29, 72, 35]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: UPGRAGETO",
+      "detail": "2.5% tall, #DDE8EE, box [49, 32, 63, 35]"
+    },
+    {
+      "t0": 15.64,
+      "t1": 15.64,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.0,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: Banza",
+      "detail": "4.1% tall, #FFEEE3, box [42, 39, 53, 43]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: UPGRADETO",
+      "detail": "2.7% tall, #AFD2DD, box [37, 29, 52, 32]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: CHICKPEA",
+      "detail": "2.5% tall, #B6D6DE, box [39, 31, 52, 34]"
+    },
+    {
+      "t0": 17.85,
+      "t1": 17.85,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "hero: Edit Anytbing",
+      "detail": "12.4% tall, #FFFFFD, box [10, 12, 90, 25]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "italic serif title 'Edit Anything' over the editor UI; captions plus all / the assets / are easily / editable / so you can / tweak the / campaigns / however",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 25.7,
+      "kind": "text",
+      "what": "tight talking-head close; captions you want / So want / to give it / a try / for yourself? / Just comment / 'Marketing' / down below / and I'll / DM you the / link directly",
+      "detail": "Marketing is the comment-bait word"
+    },
+    {
+      "t0": 21.52,
+      "t1": 21.52,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: a try",
+      "detail": "6.2% tall, #FFFEFC, box [39, 75, 60, 81]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: for yourself?",
+      "detail": "5.8% tall, #372A24, box [23, 75, 77, 81]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "hero: “\"Marketing”",
+      "detail": "9.6% tall, #35393F, box [16, 73, 83, 83]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: DM you the",
+      "detail": "5.8% tall, #352823, box [26, 75, 75, 81]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "hero: link directly",
+      "detail": "6.6% tall, #FFFEFE, box [25, 75, 74, 81]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 2.17,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 3.96,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 12.01,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 14.27,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 15.64,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 17.85,
+      "type": "title card / demo window cut"
+    },
+    {
+      "t": 21.52,
+      "type": "title card / demo window cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 9 dense contact sheets at 0.25 s steps (0.00 to 25.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s)",
+    "frames_read": "all 9 dense contact sheets at 0.25 s steps (0.00 to 25.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

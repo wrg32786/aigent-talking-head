@@ -1,0 +1,873 @@
+{
+  "schema": 1,
+  "id": "sebintel/DPjCiM0D687",
+  "source": {
+    "account": "sebintel",
+    "shortcode": "DPjCiM0D687",
+    "url": "https://www.instagram.com/reel/DPjCiM0D687/",
+    "views": 306000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 18.21,
+    "account_median_views": 16800.0
+  },
+  "video": {
+    "duration_s": 23.8,
+    "width": 1080,
+    "height": 1920,
+    "fps": 25.0
+  },
+  "summary": "A web-design tool demo ('Building websites doesn't have to be hard anymore'). Magenta-to-purple gradient background, a generated website or component gallery in a large rounded card (or full-bleed later), the host in the lower band at the start and end, and a grey caption pill with one to three words swapping about every 0.4 to 0.5 s even while the demo is full-bleed. Logo cards for Cursor and Lovable flash on white. The close writes the word Design while Comment / and I'll pills run.",
+  "topics": [
+    "AI tools",
+    "web design demo",
+    "free tool",
+    "camera bubble",
+    "caption pill",
+    "logo cards"
+  ],
+  "pacing": {
+    "cuts": 12,
+    "cuts_per_sec": 0.5,
+    "avg_shot_s": 1.83,
+    "longest_hold_s": 4.76,
+    "text_beats_per_10s": 23.5,
+    "notes": "A new demo picture every 0.5 to 1.5 s; 56 caption (and logo) typography events, 23.5 text beats per 10 s. Captions keep swapping over the component-gallery and code sections, not only over the talking-head. Cursor holds about 0.8 s on white, Lovable about 0.5 to 0.8 s. Hook is the generated site (PLAY BEYOND ORDINARY, then a DEADPOOL / DIRECTED BY SHAWN LEVY page) in the first 4 s."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "UI and brand text from the tool being shown (Growspace wordmark, Hera logo)",
+      "weight": "bold",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#707070",
+      "size_pct_of_frame_height": 2.7,
+      "placement": "median centre 49% down the frame, x 40-58%",
+      "entrance": "from the product's own animation",
+      "exit": "with the product screen",
+      "hold_s": 0.5,
+      "n_spans": 64
+    },
+    {
+      "role": "hero",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303030",
+      "size_pct_of_frame_height": 10.1,
+      "placement": "median centre 42% down the frame, x 28-78%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 11
+    },
+    {
+      "role": "caption",
+      "font_class": "small white sans on a translucent grey rounded pill",
+      "weight": "medium",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#707070",
+      "color_hex_2": "#D0D0D0",
+      "size_pct_of_frame_height": 2.7,
+      "placement": "median centre 78% down the frame, x 15-32%",
+      "entrance": "phrase swap each 0.5 s",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 14
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "none designed by the creator: the generated graphics supply the type",
+      "partner": "white sans in a grey pill",
+      "display_role": "brand or product text inside the demo",
+      "partner_role": "narration",
+      "closest_free_fonts": [
+        "Inter",
+        "Poppins Medium"
+      ],
+      "why_it_works": "All the visual interest is in the demo, so the caption stays the same small pill throughout."
+    }
+  ],
+  "effects_by_word_kind": {
+    "narration": {
+      "effect": "grey pill with one to three words between the demo card and the host bubble",
+      "notes": ""
+    },
+    "tool name (Cursor, Lovable)": {
+      "effect": "full card logo on white inside the rounded demo card",
+      "notes": ""
+    },
+    "code or UI step": {
+      "effect": "screen recording inside the rounded card; blue selection highlight on the lines being discussed",
+      "notes": ""
+    },
+    "host": {
+      "effect": "rounded camera bubble at the bottom with a feathered gradient above it; a soft blur-in on the first frame",
+      "notes": ""
+    },
+    "closer word (Design)": {
+      "effect": "the word Design is written on screen over the host while the caption pill says Comment, then and I'll",
+      "notes": "comment-bait"
+    }
+  },
+  "placement": {
+    "vs_face": "host bubble in the bottom 30 percent, caption pill immediately above the bubble, content above; nothing covers the face",
+    "layer": "front",
+    "safe_areas": "bottom 30 percent for the host, caption at 60 percent down",
+    "avoid": "caption over the host's face; covering the demo with large type"
+  },
+  "captions": {
+    "style": "phrase captions in a translucent grey rounded pill",
+    "position": "just above the host bubble",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "2 to 3 words",
+    "edge": "grey pill",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "pill grey",
+      "hex": "#8A8A8E"
+    },
+    {
+      "role": "background magenta",
+      "hex": "#C0208A"
+    },
+    {
+      "role": "background purple",
+      "hex": "#6A2BD9"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: Building",
+      "detail": "4.4% tall, #E6D9E9, box [38, 59, 62, 63]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: ONDINALT",
+      "detail": "4.0% tall, #A45385, box [30, 28, 67, 32]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 4.7,
+      "kind": "text",
+      "what": "talking head under a rounded site preview; caption pills start at Building / websites / doesn't / have / to be / hard / anymore and continue because / this / free site / basically / hands / everything. Hook sites: PLAY BEYOND ORDINARY, then DEADPOOL with DIRECTED BY SHAWN LEVY",
+      "detail": "captions are 1-3 words in a grey pill"
+    },
+    {
+      "t0": 0.04,
+      "t1": 0.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: BEYOND",
+      "detail": "3.0% tall, #7E2B62, box [38, 29, 61, 32]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: ORDINARY",
+      "detail": "2.8% tall, #6B2151, box [35, 32, 63, 35]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: PLAY",
+      "detail": "3.3% tall, #FEFDFF, box [41, 26, 57, 29]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: to be",
+      "detail": "2.6% tall, #FFF8FF, box [44, 57, 56, 60]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: DEA",
+      "detail": "16.8% tall, #FFFFFF, box [1, 22, 57, 39]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: POOL",
+      "detail": "17.4% tall, None, box [41, 22, 97, 40]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: this",
+      "detail": "2.6% tall, #FEFAFF, box [46, 57, 54, 60]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: basically",
+      "detail": "2.7% tall, #FFFAFF, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "hero: DEA",
+      "detail": "15.7% tall, None, box [2, 14, 43, 30]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: BY",
+      "detail": "2.6% tall, #020202, box [43, 42, 48, 44]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: DIRECTED",
+      "detail": "5.3% tall, #252325, box [7, 39, 44, 45]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: everything.",
+      "detail": "2.7% tall, #FFFAFF, box [39, 57, 61, 60]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: SHAWN LE",
+      "detail": "5.5% tall, #3B393A, box [49, 42, 93, 47]"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: SHAWN LEVY",
+      "detail": "5.4% tall, #030203, box [48, 40, 95, 46]"
+    },
+    {
+      "t0": 4.75,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "full-bleed component gallery and code walk-through; grey caption pills keep swapping over the UI (it's packed with premium, animated components, buttons, navbars, landing sections, designed to look super professional, instead of coding scratch, you just grab the one you like, drop it into your project.)",
+      "detail": "do not count the product UI labels as typography beats"
+    },
+    {
+      "t0": 4.8,
+      "t1": 4.8,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: Background",
+      "detail": "2.6% tall, #6E6D73, box [16, 47, 41, 50]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: Borders",
+      "detail": "2.6% tall, #6F6E75, box [15, 53, 32, 56]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: Community",
+      "detail": "2.7% tall, #6D6B70, box [15, 24, 40, 27]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: Createnew",
+      "detail": "2.5% tall, #6D6B72, box [15, 18, 40, 20]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Home",
+      "detail": "2.8% tall, #D8D7D8, box [27, 8, 40, 11]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: Marketing Blocks",
+      "detail": "2.6% tall, #CDCDD0, box [15, 34, 52, 37]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: packed",
+      "detail": "3.2% tall, #FEFEFF, box [42, 49, 58, 52]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Ma",
+      "detail": "2.7% tall, #D9DBDF, box [90, 8, 98, 11]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: premium,",
+      "detail": "2.5% tall, #FEFEFF, box [40, 49, 59, 52]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Borders",
+      "detail": "2.6% tall, #6E6E73, box [16, 30, 32, 33]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Clients",
+      "detail": "2.7% tall, #6F6D73, box [15, 43, 31, 46]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Compariso animated",
+      "detail": "3.1% tall, #F0F0F1, box [16, 49, 60, 52]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Docks",
+      "detail": "2.6% tall, #6F6E73, box [15, 55, 29, 58]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Comparisons",
+      "detail": "2.6% tall, #6E6D73, box [16, 25, 44, 28]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Docks",
+      "detail": "2.6% tall, #6E6D73, box [15, 32, 29, 34]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Footers",
+      "detail": "2.5% tall, #6D6C72, box [15, 44, 32, 47]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Hooks",
+      "detail": "2.7% tall, #6D6C71, box [15, 56, 29, 59]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: buttons,",
+      "detail": "2.5% tall, #FBFDFF, box [41, 49, 58, 51]"
+    },
+    {
+      "t0": 7.6,
+      "t1": 7.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 8.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: Acme",
+      "detail": "2.7% tall, #FEFEFF, box [68, 24, 83, 26]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: landing Animations",
+      "detail": "4.3% tall, #FFFFFF, box [42, 49, 91, 53]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: Paths",
+      "detail": "2.6% tall, #F1F0F0, box [20, 51, 32, 53]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: Scroll",
+      "detail": "2.7% tall, #000000, box [66, 46, 83, 49]"
+    },
+    {
+      "t0": 8.2,
+      "t1": 8.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: all",
+      "detail": "2.7% tall, #FDFDFD, box [47, 49, 53, 51]"
+    },
+    {
+      "t0": 9.2,
+      "t1": 9.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 10.0,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "support: Badge",
+      "detail": "2.5% tall, #FAFAFC, box [70, 25, 82, 27]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "support: professional",
+      "detail": "2.7% tall, #FEFEFF, box [37, 49, 62, 51]"
+    },
+    {
+      "t0": 11.2,
+      "t1": 11.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "hero: Design is",
+      "detail": "10.1% tall, #CBCBCD, box [59, 33, 78, 36]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: of coding",
+      "detail": "2.8% tall, #FEFEFF, box [40, 49, 60, 52]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "hero: rything",
+      "detail": "10.0% tall, #030204, box [33, 37, 88, 47]"
+    },
+    {
+      "t0": 12.04,
+      "t1": 12.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: you just",
+      "detail": "2.7% tall, #FEFDFD, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: and",
+      "detail": "2.5% tall, #FEFEFE, box [46, 57, 54, 59]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: into",
+      "detail": "2.6% tall, #FDFDFD, box [45, 57, 54, 59]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: project.",
+      "detail": "2.7% tall, #FEFDFF, box [42, 57, 58, 60]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: if you're",
+      "detail": "2.8% tall, #FDFDFD, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Magic Ul",
+      "detail": "3.6% tall, #030202, box [61, 49, 86, 53]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.4,
+      "kind": "card",
+      "what": "generated-site title 'Your complete platform for the Design.' plus caption And / if you're / using / Design. / builders",
+      "detail": ""
+    },
+    {
+      "t0": 15.08,
+      "t1": 15.08,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: Design!",
+      "detail": "4.6% tall, #6B6B6D, box [23, 58, 43, 62]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: using",
+      "detail": "2.8% tall, #FEFEFD, box [44, 57, 56, 60]"
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: Youreomplet",
+      "detail": "4.2% tall, #696E72, box [15, 51, 50, 55]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "hero: Design.",
+      "detail": "7.8% tall, #E6E5E8, box [29, 48, 71, 56]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: for the",
+      "detail": "6.2% tall, #F1F1F3, box [55, 41, 95, 47]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "hero: platform",
+      "detail": "7.7% tall, #F1F1F3, box [5, 40, 56, 48]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "hero: Your complete",
+      "detail": "7.3% tall, #E7E7E9, box [9, 33, 91, 41]"
+    },
+    {
+      "t0": 16.08,
+      "t1": 16.08,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "hero: CURSOR",
+      "detail": "6.8% tall, None, box [28, 39, 96, 46]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "support: Cursor",
+      "detail": "2.7% tall, #FEFDFF, box [43, 57, 58, 60]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.4,
+      "kind": "card",
+      "what": "CURSOR logo card on white, caption Cursor",
+      "detail": ""
+    },
+    {
+      "t0": 16.6,
+      "t1": 16.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: Lovable",
+      "detail": "10.1% tall, #252523, box [24, 37, 97, 47]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 17.9,
+      "kind": "card",
+      "what": "Lovable logo card on cream, caption Lovable",
+      "detail": ""
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: Build somothing",
+      "detail": "4.8% tall, #E3E2E8, box [22, 12, 73, 17]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: Lovah",
+      "detail": "3.8% tall, #CFCED4, box [80, 12, 98, 16]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 21.7,
+      "kind": "text",
+      "what": "back on the host; captions it even / gives / you / the exact / prompts / to / generate / entire / designs / instantly",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: Build something",
+      "detail": "4.5% tall, #F8F8FC, box [15, 10, 67, 15]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: Lovable",
+      "detail": "3.3% tall, #FCFBFF, box [75, 11, 98, 14]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: ild something",
+      "detail": "4.8% tall, #F7F7FA, box [2, 10, 46, 15]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: generate",
+      "detail": "2.8% tall, #FFF7FF, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: something",
+      "detail": "4.3% tall, #FFF8FD, box [2, 10, 38, 15]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: Design",
+      "detail": "4.1% tall, #47251B, box [38, 29, 61, 33]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: Your complete platform for",
+      "detail": "4.4% tall, #090810, box [6, 25, 94, 29]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: Design.",
+      "detail": "4.2% tall, #060210, box [38, 29, 62, 33]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "support: designs",
+      "detail": "2.6% tall, #FFFBFF, box [42, 57, 58, 60]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: instantly.",
+      "detail": "2.7% tall, #FFFBFF, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: instantly",
+      "detail": "2.7% tall, #FFFBFF, box [41, 57, 59, 60]"
+    },
+    {
+      "t0": 21.75,
+      "t1": 23.8,
+      "kind": "text",
+      "what": "Comment pill, then the word Design writes itself on his shirt area, then and I'll; Design holds to the end",
+      "detail": ""
+    },
+    {
+      "t0": 21.76,
+      "t1": 21.76,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.0,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: Comment",
+      "detail": "2.6% tall, #FFFDFD, box [40, 60, 60, 62]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "hero: Design",
+      "detail": "10.2% tall, #282F2E, box [29, 63, 71, 70]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.04,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 4.8,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 7.6,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 8.2,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 9.2,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 11.2,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 12.04,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 15.08,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 16.08,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 16.6,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 18.0,
+      "type": "demo card / logo card cut"
+    },
+    {
+      "t": 21.76,
+      "type": "demo card / logo card cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 8 dense contact sheets at 0.25 s steps (0.00 to 23.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s)",
+    "frames_read": "all 8 dense contact sheets at 0.25 s steps (0.00 to 23.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}
