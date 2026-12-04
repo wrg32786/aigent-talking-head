@@ -424,9 +424,9 @@ const mixc=(a,b,q)=>{const p=x=>/^#[0-9a-f]{6}$/i.test(x)?parseInt(x.slice(1),16
 // the face of the italic word: the accent font chosen for this reel (captions.js "fontRoles"), else a heavy serif italic
 const OVF=FP&&FP.accent?`${ital(FP.accent)}${FP.accent.weight||400} SZpx ${fam(FP.accent)}, cursive`:'italic 900 SZpx "ATH Gfx Over", Georgia, serif';
 // "keyFont": "accent" sets the key word in the reel's accent face ("fontRoles".accent), where the reference has it in script or italic
-const keyF=o=>o.keyFont==='accent'?OVF:G;
-const roleF=(c,r)=>c.st?wfont((TRO.fonts||{})[r]):null,overF=c=>roleF(c,'accent')||OVF;
-function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=roleF(c,'hero')||keyF(o),OVF=overF(c);if((c.PL=c.PL||{})[ck])return c.PL[ck];
+// (three words at most: a sentence in script takes too long to read)
+const keyF=o=>o.keyFont==='accent'&&String(o.key||'').trim().split(/\s+/).length<4?OVF:G;
+function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{})[ck])return c.PL[ck];
  const L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S,P0=o.size?{...LKP.T,max:o.size}:LKP.T,sp=pl?placeSpec(pl,P0,'T'):null,P=sp?sp.P:P0;
  let rows=String(c[2]).split('|').map(l=>l.split(/\s+/).filter(Boolean)).filter(l=>l.length),oi=-1;const flat=rows.flat(),[h0,h1]=heroOf(flat.map(w=>[0,0,w]),{...o,hero:o.key!==undefined?o.key:o.hero});
  if(c.st&&h1-h0+1<flat.length){const A=flat.slice(0,h0),Z=flat.slice(h1+1),aft=Z.length>0,src=aft?Z:A,at=i=>aft?src.slice(0,i):src.slice(-i);let n=1;while(n<Math.min(3,src.length)&&at(n).join('').length<5)n++; // a short word takes its neighbour
@@ -439,9 +439,10 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=roleF(c,'hero')||keyF(o),
   toks.push({i,li,key,ov:li===oi,e:(o.each||[]).find(e=>i>=e.i&&i<e.i+(e.n||1))||{},txt:tx(w,key),a:W?+W[i][0]:null})}));
  // the capitals of its reel, a face and a colour for the line under the brush word, and a tight shadow under the brush word itself: the wide one is in the
  // key word's colours already, they were read with it on
- if(c.st){const line=Math.max(oi,toks.find(k=>k.key).li),sub=(TRO.fonts||{}).sub||(LOOK.fontRoles||{}).sub;for(const k of toks){const r=k.key?'hero':k.ov?'accent':k.li>line?'sub':'small',own=(o.each||[]).includes(k.e);
+ const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf;
+ if(c.st){const line=Math.max(oi,toks.find(k=>k.key).li);for(const k of toks){const r=k.key?'hero':k.ov?'accent':k.li>line?'sub':'small',own=(o.each||[]).includes(k.e);
   if((TRO.caps||[]).includes(r))k.txt=k.txt.toUpperCase();if(r==='accent'&&PAIR.over){k.sh=.4;if(!own)k.e={color:o.stackColor}}
-  if(r==='sub'&&!own&&wfont(sub)){k.ov=true;k.e={font:sub,size:70,color:PAIR.sub||colOf(L.partnerColor)}}}}
+  if(r==='sub'){k.sub=k.ov=true;if(!own)k.e={font:SUB,color:PAIR.sub||colOf(L.partnerColor)}}}}
  // the word that changes: the count's key, or for a swap the last key word (the last word of the title when no key is named)
  const tg=fx==='count-up'?toks.find(k=>k.key):fx==='slot-roll'&&Array.isArray(o.swap)&&o.swap.length?(o.key!==undefined||o.hero!==undefined?[...toks].reverse().find(k=>k.key):toks[toks.length-1]):null;
  if(tg&&fx==='slot-roll'){const sw=o.swap.map(s=>tx(String(s),tg.key));tg.seq=normW(sw[0])===normW(tg.txt)?sw:[tg.txt,...sw]}
@@ -452,21 +453,23 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=roleF(c,'hero')||keyF(o),
  // partner lines sit at the pairing's scale of it, and a key word inside a partner line is half as big again. A changing
  // word keeps the room of its widest text, so the rest of the line never moves.
  const LT=rows.map((_,li)=>toks.filter(k=>k.li===li)),kl=LT.map(r=>r.every(k=>k.key)),alts=k=>k.seq||[k.txt],tw=(k,f,s,tr)=>Math.max(...alts(k).map(x=>meas(f,s,tr,x).w));
- const kmax=Math.min(P.max,300),ks=kl.some(Boolean)?Math.max(60,Math.min(kmax,...LT.filter((_,li)=>kl[li]).map(r=>Math.floor(kmax*P.target*.9/Math.max(1,r.reduce((a,k)=>a+tw(k,G,kmax,TRK*kmax),0)+(r.length-1)*kmax*.24))))):kmax;
+ const kmax=Math.min(P.max,c.st?360:300),ks=kl.some(Boolean)?Math.max(60,Math.min(kmax,...LT.filter((_,li)=>kl[li]).map(r=>Math.floor(kmax*P.target*.9/Math.max(1,r.reduce((a,k)=>a+tw(k,G,kmax,TRK*kmax),0)+(r.length-1)*kmax*.24))))):kmax;
  // "Comment" over the word they write is part of the ask: its letters are over a third as tall, never caption size
  const ask=(o.cta||ASK(c))&&kl.some(Boolean)?Math.ceil(.38*ks*meas(G,100,0,'H').asc/meas(pf,100,0,'C').asc):0;
  const p0=ask||kl.some(Boolean)?Math.max(ask,Math.min(96,Math.max(62,P.pmin,Math.round(ks*L.scale*(script?L.scriptBoost||1:1))))):92; // partner lines stay one readable size from title to title
- // the italic word is as wide as the key word it lies on, never taller than most of it
- const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),ow=oi<0?0:meas(OVF,100,0,LT[oi].map(k=>k.txt).join(' ')).w,os=oi<0?0:Math.max(p0,Math.min(PAIR.over?meas(G,ks,0,'H').asc*86/meas(OVF,100,0,'H').asc:ks*.72,kw*1.04/Math.max(1,ow)*100));
+ // Role sizes (kit/fonts/faces.json "sizes"): the word laid over the key word stands half to 70 percent as tall as its capitals, the line under it a quarter
+ // to 35, each as wide as it may be in that. A long one makes the whole title smaller, never itself thin or the key word small beside it
+ const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),three=oi>0&&kl[oi-1]&&!!LT[oi+1],role=(f,li,lo,hi,w)=>{const t=LT[li].map(k=>k.txt).join(' '),m=meas(f,100,0,t),caps=/\p{Lu}/u.test(t),h=m.asc+(caps?Math.max(0,m.desc):0),tall=meas(G,ks,0,'H').asc;return 100*Math.max(lo*tall/(caps?h:Math.max(h,meas(f,100,0,'H').asc)),Math.min(hi*tall/h,w/Math.max(1,m.w)))},
+  os=oi<0?0:role(OVF,oi,.54,three?.56:.7,kw*1.04),us=three?role(SF,oi+1,.27,.34,kw*.6):0;
  const build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;let wmax=0;
-  const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.e.size?wpx(k.e.size)*f:k.ov?os*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
+  const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.sub?us*f:k.ov?os*f:k.e.size&&!c.st?wpx(k.e.size)*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.sub?SF:k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.ov||(k.key&&r[j+1].key)?s*.24:gap):0)});
    wmax=Math.max(wmax,x);return{w:x,asc,desc}});return{ls,wmax,pz}};
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
  // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
  // make the phrase smaller rather than push the key word down where the head hides it
- const trio=i=>{const K=B.ls[oi-1],O=B.ls[oi],S=B.ls[oi+1];if(oi<1||!kl[oi-1]||!S||O.asc>K.asc*.6)return null;return i===oi-1?-(K.asc*.46+O.asc*.5+K.desc):i===oi?K.asc*.46-S.asc*.4-O.asc*.5-O.desc:null}; // with a line under it the brush word crosses the middle of the key word, and the line sits on its foot
- const gp=i=>trio(i)??(oi<0||i+1>=B.ls.length||!((i===oi&&kl[i+1])||(i+1===oi&&kl[i]))?B.pz*.4:-B.ls[oi].asc*.62); // the room under a line; the italic word overlaps its key word
+ const trio=i=>{const K=B.ls[oi-1],O=B.ls[oi],S=B.ls[oi+1];if(oi<1||!kl[oi-1]||!S)return null;return i===oi-1?-(K.asc*.43+O.asc*.5+K.desc):i===oi?K.asc*.43-S.asc*.4-O.asc*.5-O.desc:null}; // with a line under it the brush word crosses the middle of the key word, and the line sits on its foot
+ const gp=i=>trio(i)??(oi<0||i+1>=B.ls.length||!((i===oi&&kl[i+1])||(i+1===oi&&kl[i]))?B.pz*.4:-B.ls[i].desc-B.ls[i===oi?i+1:i].asc*.54); // the room under a line; the italic word reaches over the middle of its key word
  let tuck=null;if(c.layer==='behind'&&pl==='above'&&!o.y){const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
   if(crown){const s0=((CAP.exportFrame||{}).safe||{}).top||70,kl0=toks.find(k=>k.key).li,foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+gp(i):0),0),to=()=>crown-B.ls[kl0].asc*.12;
    for(let i=0;i<4&&foot()>to()-s0&&f>.5;i++){f=Math.max(.5,f*Math.max(.6,(to()-s0)/foot()));B=build(f)}tuck=Math.max(s0,to()-foot())}}

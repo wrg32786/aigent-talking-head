@@ -36,14 +36,16 @@ try {
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'anton', keepCase: ['AIgent'], fontRoles: { hero: 'oswald', accent: 'knewave', small: 'inter-tight' }, flips: [
       T(0, 'AIgent Academy', 'Academy', over), T(2, 'Łódź trip', 'trip', over), T(4, 'Mike and I go', 'go', { build: 'arc' }), T(6, 'Mike and O go', 'go', { build: 'arc' }), T(8, 'our AI is go', 'go', { build: 'arc' }),
-      T(10, IDS.map(() => 'AIgent').join(' '), 'AIgent', { each: IDS.map((font, i) => ({ i, n: 1, font })) })] }) + ';\n'); // every font, so all of them are loaded
+      T(10, 'AIgent', 'AIgent', {})] }) + ';\n');
     const log = execFileSync(process.execPath, [join(KIT, 'render.mjs'), '12', '1,3'], { cwd: d, encoding: 'utf8', env: { ...process.env, THEME: 'neutral', FRAMECHECK: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     assert.ok(log.includes('titles'), log); assert.deepStrictEqual(JSON.parse(readFileSync(join(d, 'framecheck.json'), 'utf8')).map(f => f.letters.length), [0, 1], 'only the title that lacks a letter');
     const { chromium } = await import('playwright-core'), b = await chromium.launch({ executablePath: chrome });
     try {
       const p = await b.newPage(); await p.goto(pathToFileURL(join(d, 'overlay.html')).href); await p.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
+      // every font, so all of them can be asked (a title has two and an accent)
+      await p.evaluate(l => Promise.all(l.map(async f => { const x = new FontFace(f.family, `url("${f.url}")`, { weight: f.vf ? '100 900' : String(f.weight), style: f.style }); document.fonts.add(x); await x.load(); Object.assign(x, f.as || {}); })), IDS.map(oneFace));
       // the two short serifs go on an I that is a plain bar, and on no other
-      const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka');
+      const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka');
       assert.deepStrictEqual(IDS.filter((_, i) => serifs[i].some(Boolean)), plain); assert.ok(serifs.every(s => s[0] === s[1]), 'drawn whole or letter by letter');
       const rects = await p.evaluate(ts => ts.map(at => { const P = CanvasRenderingContext2D.prototype, f = P.fillRect; let k = 0; P.fillRect = function (...a) { k++; return f.apply(this, a); }; window.seek(at); P.fillRect = f; return k; }), [5.8, 7.8, 9.8]);
       assert.strictEqual(rects[0], rects[1], 'the I of "Mike and I" has no serifs'); assert.strictEqual(rects[2], rects[1] + 2, 'the one of "AI" has');

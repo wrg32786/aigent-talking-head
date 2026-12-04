@@ -12,6 +12,9 @@ Third-party files keep their own terms:
   dedicated CC0). Credits in THIRD_PARTY.md and kit/sfx/sfx.json.
 - kit/fonts/*.ttf: Google Fonts under the SIL Open Font License 1.1 (kit/fonts/OFL-*.txt), except Chewy-Regular.ttf,
   PermanentMarker-Regular.ttf and RockSalt-Regular.ttf, Apache-2.0 (kit/fonts/LICENSE-*.txt).
+- kit/font-pairs.mjs and skills/aigent-studio/topics/font-pairing.md take ideas from wondelai/skills (MIT, Copyright (c) 2025
+  Wondel.ai sp. z o.o.), sliday/google-fonts-skill (MIT, Copyright (c) 2026 Stas Kulesh), ubuwaits/beautiful-web-type (MIT,
+  Copyright (c) 2019 Chad Mazzola) and bilioveloso/font-pairing-skill. No text, code or data was copied. Details in THIRD_PARTY.md.
 - kit/transitions.json adapts motion-pack's xfade name map (MIT). The hormozi and karaoke caption looks follow
   Capite (https://github.com/muneebkhan08/Capite), MIT, Copyright (c) 2026 Capite Contributors. Title entrances
   use nexu-io/motion-anything (Apache-2.0) as a reference only. Details in THIRD_PARTY.md.

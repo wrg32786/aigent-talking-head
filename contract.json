@@ -768,7 +768,7 @@
       "flags": [
         { "name": "check", "type": "boolean", "default": false, "description": "only say what is out of date" }
       ],
-      "outputs": ["skills/aigent-studio/effects/*.md", "skills/aigent-studio/SKILL-INDEX.md"],
+      "outputs": ["skills/aigent-studio/effects/*.md", "skills/aigent-studio/SKILL-INDEX.md", "skills/aigent-studio/topics/font-pairing.md"],
       "success": "exit 0",
       "failures": [{ "message": "an effect has no complete use block, or a file is out of date", "fix": "edit the use block in effects/catalog.json or kit/spoken-fx.json, then run npm run effects:skills" }]
     },
@@ -781,6 +781,16 @@
       "outputs": ["kit/fonts/examples/"],
       "success": "exit 0",
       "failures": []
+    },
+    {
+      "name": "fonts:library",
+      "script": "kit/font-pairs.mjs",
+      "summary": "Measure the title fonts again after changing kit/fonts/faces.json: traits, license and the faces each goes with (maintainers).",
+      "positional": [],
+      "flags": [],
+      "outputs": ["kit/fonts/faces.json"],
+      "success": "exit 0",
+      "failures": [{ "message": "the picture tools are missing", "fix": "pip install -r requirements.txt" }]
     },
     {
       "name": "reels",

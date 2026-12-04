@@ -15,7 +15,7 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f =
 const write = (f, o) => { writeFileSync(f + '.tmp', typeof o === 'string' ? o : JSON.stringify(o, null, 1)); renameSync(f + '.tmp', f); };
 export const KEEP = 40, JOB = ['word-edits.json', 'card-edits.json', 'spoken-fx.json', 'motion.json', 'choices.json', 'cleanup.json'], BUILD = ['cut.json', 'captions.js', 'look.json', 'theme.js', 'fonts.js', 'plan.json', 'fxzones.js'];
 // what of the session belongs to the edit. The words of the chat, the footage and the references never go back
-const KEYS = [...C.LOOK_KEYS, 'noBroll', 'keepEnds', 'point', 'myStyle'];
+const KEYS = [...C.LOOK_KEYS, 'fontPair', 'noBroll', 'keepEnds', 'point', 'myStyle'];
 const jobDir = job => join(C.ROOT, 'jobs', job), dirOf = job => join(jobDir(job), 'versions'), index = job => read(join(dirOf(job), 'index.json')) || { at: 0, list: [] };
 
 // ---------- the edit in plain words ----------
@@ -27,7 +27,7 @@ export function facts(s, board) {
     cards: board.cards.map(c => { const at = x => r1(x.at - c.start); return { n: c.n, start: c.start, end: c.end, words: c.said, titles: c.titles.map(x => [x.text, look(x), at(x)]), graphics: c.graphics.map(x => [x.kind, x.text || '', at(x)]), broll: c.broll.map(x => [x.name, x.place, at(x), x.seconds]), cuts: c.cuts.map(x => [x.kind, x.transition, at(x)]), effects: [...c.effects.map(x => [x.id, at(x), x.seconds]), ...c.extras.map(x => [x.kind, x.text || '', at(x)])], captions: c.captions.map(x => [x.text]) }; }),
     // asked for on a word, and on screen after the next draft
     asked: Object.fromEntries(WE.KINDS.map(k => [k, (e[k] || []).map(x => [x.say + (x.nth > 1 ? ` (time ${x.nth})` : ''), JSON.stringify(x)])])), density: e.density || 'normal',
-    settings: { Music: [s.music.bed, s.music.energy, s.music.upload || ''], Sounds: [s.sound.sfx, s.sound.cap], Pace: [s.pace.tighten, s.pace.energy || '', s.pace.punch, s.pace.motion || ''], Colors: r.colors && r.mode !== 'off' ? [r.colors.key, r.colors.small, ...(r.pair ? [r.pair.use] : [])] : [], Fonts: [JSON.stringify(s.fontRoles || {}), ((s.picks.font || {}).allow || []).join()], Look: [s.pack || '', s.styleLook || '', JSON.stringify(Object.fromEntries(Object.entries(s.picks || {}).filter(([k]) => k !== 'font').map(([k, v]) => [k, v.allow, v.deny])))], Sizes: [(s.sizes || []).join()] },
+    settings: { Music: [s.music.bed, s.music.energy, s.music.upload || ''], Sounds: [s.sound.sfx, s.sound.cap], Pace: [s.pace.tighten, s.pace.energy || '', s.pace.punch, s.pace.motion || ''], Colors: r.colors && r.mode !== 'off' ? [r.colors.key, r.colors.small] : [], Fonts: [C.fontRolesArg(s), ((s.picks.font || {}).allow || []).join()], Look: [s.pack || '', s.styleLook || '', JSON.stringify(Object.fromEntries(Object.entries(s.picks || {}).filter(([k]) => k !== 'font').map(([k, v]) => [k, v.allow, v.deny])))], Sizes: [(s.sizes || []).join()] },
   };
 }
 // the same but for a moment that moved a little (a render puts things on the beat)

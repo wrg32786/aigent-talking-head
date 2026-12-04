@@ -49,7 +49,7 @@ function toolsOf(b) {
 const say2 = t => String(t).replace(/[,.](?!\d)|(?<!\d)[,.]|[^\p{L}\p{N}'$%+\s,.-]/gu, ' ').replace(/\s+/g, ' ').trim();
 // the words a title or graphic sits on: the two side by side that say the most (a number and what it counts)
 const SMALL = /^(i|a|an|the|to|of|in|on|at|for|and|or|but|so|is|it|my|we|you|your|this|that|with|from|be|was|are|as|by|if|just)$/i;
-function phrase(said) {
+export function phrase(said) {
   const ws = say2(said).split(' ').filter(Boolean); if (ws.length < 3) return ws.join(' ');
   const n = ws.findIndex(w => /\d/.test(w)); if (n >= 0) return ws.slice(n, n + 2).join(' ');
   const worth = w => (SMALL.test(w) ? 0 : Math.min(8, w.length)); let b = 0; for (let i = 1; i + 1 < ws.length; i++) if (worth(ws[i]) + worth(ws[i + 1]) > worth(ws[b]) + worth(ws[b + 1])) b = i;
@@ -161,7 +161,7 @@ export function editsOf(plan) {
 // ---------- in plain words ----------
 export function sayPlan(plan, s) {
   const { items } = shelf(s), L = [];
-  if (plan.whole) L.push(plan.whole, '');
+  if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
   plan.beats.forEach((b, i) => {
     if (b.plain && !b.broll) return;
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
@@ -186,6 +186,8 @@ export function plan(s, beats, o = {}) {
   const key = keyOf(beats), base = suggest(s, beats), on = o.beats && saved && saved.for === key ? saved : null, P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`); for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; b.fires = b.fires || []; }
   const gone = tidy(P.beats);
+  // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
+  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses, and the ones that belong to the whole video (fonts, grade, captions)
@@ -195,7 +197,7 @@ export function plan(s, beats, o = {}) {
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
-  return { plan: { beats: P.beats }, tellThem: P.say, ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(toDo.length ? { toDo, read: [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) } : {}), ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
+  return { plan: { beats: P.beats }, tellThem: P.say, ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
     next: 'Read the lessons. Do what toDo lists, without asking. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, and wait. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.' };
 }

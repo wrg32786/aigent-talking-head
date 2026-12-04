@@ -1,6 +1,6 @@
-# Title fonts and colors
+# Match the fonts and colors of a reel
 
-Read this when a reference is broken down, and when they say a font or a title color is wrong.
+Read this when a reference is broken down, and when they say a font or a title color is wrong. Which fonts go together and why is [font-pairing.md](font-pairing.md).
 
 Nobody names a font. You see the words in the frames, Studio measures them, and you decide. Do it for every reference of every video, before the first draft.
 
@@ -30,20 +30,15 @@ Then **Read the picture in `look`**. Each row has the reel's word and our four n
 - Smooth or rough. A dry brush has torn ends and streaks. A smooth round marker is never a match for it.
 - Upright or slanted.
 
-Another one is closer: `pick: { accent: "kristi-bold" }`. Say honestly how near it is: `matched` is the same or nearly, `close` is the same kind, `guess` is not near.
+Another one is closer: `pick: { accent: "kristi-bold" }`. None of ours is near: name two or three open fonts of Google Fonts that look like it, `fetch: ["Mansalva"]`. Studio gets them with their license and compares them too. Say honestly how near it is: `matched` is the same or nearly, `close` is the same kind, `guess` is not near.
 
-## 3. Set it and show it
+## 3. Show it
 
-1. `studio_set_selections` with `use`. It holds for the whole video. Put a font in `wordFonts` on single words, with `words` in `set_word_edits`.
-2. `studio_reply { text, picture }`: the reel's words next to theirs, with one line on what you matched. The same picture is on the storyboard.
+The pair is in the next draft by itself, in every title of the video. `leftOut` lists what else the reel has: a video has two fonts and one accent.
 
-When two reels are copied, the brush over bold titles keep the fonts of the reel they come from. You set nothing for that.
+When every reel is matched, call `studio_color_pick` with nothing. It puts one question in the chat: the reel's title next to theirs, why the pair works, other pairs to swap it for, and the colors to choose from. Wait for the click or the answer. The same picture is on the storyboard.
 
-## 4. Whose colors, asked once
-
-The answer has `ask` when their title colors are others than the reel's. Ask it in the same message as the picture: the reel's colors on its bold and brush titles, or theirs? Then `studio_set_selections { reference: { pair: "reel" or "mine", message } }`. Their other titles keep their own colors either way.
-
-There is no question when they said to match the reel ("make it look like these"). Those titles get the reel's colors. Say so in one line.
+Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to.
 
 ## When they say a font is off
 

@@ -9,6 +9,7 @@ covers the other. Nothing leaves the machine and every face is free to ship.
 
     python kit/title_fonts.py --json items.json [--pictures folder] [--pick '{"accent": "kristi-bold"}']
     items: [{"image": "frame.png", "box": [x, y, w, h] in fractions of it (or none), "text": "GOOD", "fill": "#fbc03e", "role": "hero"}]
+    python kit/title_fonts.py --lockups spec.json      the same title in several pairs of fonts, as the video sets it (kit/studio/font-match.mjs)
 """
 import argparse, json, math, os, sys
 
@@ -22,7 +23,11 @@ MATCHED, CLOSE = 0.75, 2.35  # how far apart two words are (apart) for the same 
 
 
 def faces():
-    f = json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["faces"]
+    """Our faces (kit/fonts/faces.json), with the ones fetched on this computer (kit/font-fetch.mjs)."""
+    f = {}
+    for n in ("faces.json", os.path.join("local", "faces.json")):
+        if os.path.exists(os.path.join(FONTS, n)):
+            f.update(json.load(open(os.path.join(FONTS, n), encoding="utf8"))["faces"])
     return {k: {**v, "id": k, "file": os.path.join(FONTS, v["file"])} for k, v in f.items()}
 
 
@@ -57,6 +62,15 @@ def shape(m):
     down = np.array([x.mean() for x in np.array_split(row, 16)])
     return {"stroke": stroke_ratio(a) or 0.01, "width": m.shape[1] / m.shape[0], "slant": slant(a), "rough": min(1.0, max(0.0, (ragged(a) - 0.045) / 0.04)),
             "xheight": (band[-1] - band[0] + 1) / H if len(band) else 1.0, "ink": float(a.mean()), "way": way / max(1e-6, way.sum()), "down": down / max(1e-6, down.sum())}
+
+
+def traits(face):
+    """What a face measures in capitals ("traits" in faces.json): how heavy its strokes and how wide its letters are against their height,
+    how far it slants and how ragged its edges are."""
+    import numpy as np
+    t = [shape(render_mask(face, w, 200)) for w in ("HAMBURG", "CREATION")]
+    t = [(s["stroke"], s["width"] / n, s["slant"], s["rough"]) for s, n in zip(t, (7, 8))]
+    return {k: round(float(v), 2) for k, v in zip(("weight", "width", "slant", "rough"), np.mean(t, axis=0))}
 
 
 def apart(a, b, cover):
@@ -177,16 +191,101 @@ def read(it, items):
     return {"role": role, "text": it["text"], "pic": pic, "m": seen, "hid": hid, "px": len(m) * tall / len(pic), "shape": dict(shape(seen), width=m.shape[1] / m.shape[0]), "ink": colour}
 
 
+def fit(im, h, w):
+    import cv2
+    k = min(h / im.shape[0], w / im.shape[1])
+    return cv2.resize(im, (max(2, int(im.shape[1] * k)), max(2, int(im.shape[0] * k))), interpolation=cv2.INTER_AREA)
+
+
+def label():
+    return _font({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
+
+
+def lockup(F, pair, words, fill, H, W):
+    """A title in a pair of fonts, as the video sets it (kit/overlay.html phLay): the accent over the middle of the big word, the line under them
+    on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
+    import cv2, numpy as np
+    sizes = json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["sizes"]
+    K, put, top = 300, [], 0.0
+    three = all(words.get(r) and pair.get(r) for r in ("accent", "sub"))
+    for role in ("hero", "accent", "sub"):
+        if not (words.get(role) and pair.get(role)):
+            continue
+        face, text = F[pair[role]], words[role]
+        text = text.upper() if role in pair.get("caps", ()) else text.lower() if text.isupper() else text
+        m = render_mask(face, text, 400)
+        x0, up, x1, down = _font(face, 400).getbbox(text, anchor="ls")
+        rise = len(m) * -up / max(1, down - up)  # how much of the word stands over its line
+        if role == "hero":
+            k, y = K / rise, 0
+        else:
+            lo, hi = sizes[role]
+            wide = put[0][0].shape[1] * (1.04 if role == "accent" else 0.6) / m.shape[1]
+            k = max((lo + 0.02) * K / rise, min((0.56 if three and role == "accent" else hi - 0.01) * K / rise, wide))
+            y = K - 0.4 * k * len(m) if role == "sub" else (0.57 * K - k * rise / 2 if three else 0.46 * K)
+        m = cv2.resize(m * 255, (max(2, round(m.shape[1] * k)), max(2, round(len(m) * k))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        put.append((m, y, fill.get(role) or ["#ffffff"]))
+        top = min(top, y)
+    w, h = int(max(m.shape[1] for m, _, _ in put)) + 40, int(max(y + len(m) for m, y, _ in put) - top) + 40
+    im = np.full((h, w, 3), 24, np.float32)
+    for m, y, stops in put:
+        a, b = int(y - top) + 20, (w - m.shape[1]) // 2
+        edge = np.zeros((h, w), np.float32)
+        edge[a:a + len(m), b:b + m.shape[1]] = m
+        dark = cv2.GaussianBlur(cv2.dilate(edge, np.ones((7, 7), np.uint8)), (0, 0), 2)[..., None]
+        c = np.array([_bgr(c) for c in stops], np.float32)
+        run = np.stack([np.interp(np.linspace(0, len(c) - 1, len(m)), range(len(c)), c[:, j]) for j in range(3)], 1)
+        col = np.zeros((h, 1, 3), np.float32)
+        col[a:a + len(m), 0] = run
+        im = im * (1 - 0.75 * dark) * (1 - edge[..., None]) + col * edge[..., None]
+    k, out = fit(im, H - 12, W - 12), np.full((H, W, 3), 24, np.uint8)
+    y, x = (H - len(k)) // 2, (W - k.shape[1]) // 2
+    out[y:y + len(k), x:x + k.shape[1]] = k.clip(0, 255)
+    return out
+
+
+def lockups(q):
+    """q: { words, fill, pairs: { id: { hero, accent, sub, caps } }, out: folder, crop: { image, box }, main: id, as: file }. Writes pair-<id>.jpg for
+    each pair, and the main one beside the reel's own title with the colours under them."""
+    import cv2, numpy as np
+    from PIL import Image, ImageDraw
+    F, done = faces(), {}
+    for k, p in q["pairs"].items():
+        done[k] = os.path.join(q["out"], "pair-%s.jpg" % k)
+        cv2.imwrite(done[k], lockup(F, p, q["words"], q["fill"], 210, 420), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    H, W, p, half = 300, 560, q["pairs"][q["main"]], []
+    if q.get("crop"):
+        im = cv2.imread(q["crop"]["image"])
+        (h, w), (x, y, bw, bh), g = im.shape[:2], q["crop"]["box"], 0.012
+        half.append((fit(im[max(0, int((y - g) * h)):int((y + bh + g) * h), max(0, int((x - g) * w)):int((x + bw + g) * w)], H, W), "The reel"))
+    half.append((lockup(F, p, q["words"], q["fill"], H, W), "Yours: " + " + ".join(dict.fromkeys(F[p[r]]["family"] for r in ("hero", "accent", "sub") if p.get(r)))))
+    sheet = np.full((H + 76, W * len(half), 3), 14, np.uint8)
+    for i, (im, _) in enumerate(half):
+        y, x = (H - im.shape[0]) // 2, i * W + (W - im.shape[1]) // 2
+        sheet[y:y + im.shape[0], x:x + im.shape[1]] = im
+    pil = Image.fromarray(sheet[:, :, ::-1].copy())
+    d, x = ImageDraw.Draw(pil), 12
+    for i, (_, says) in enumerate(half):
+        d.text((i * W + 12, H + 6), says, font=label(), fill=(225, 228, 234))
+    for role in ("hero", "accent", "sub"):  # the colours of each role, running as the letters do
+        c = q["fill"].get(role)
+        if c and q["words"].get(role):
+            rgb = [_bgr(v)[::-1] for v in c]
+            for j in range(28):
+                d.line([(x, H + 40 + j), (x + 28, H + 40 + j)], fill=tuple(int(np.interp(j / 27 * (len(c) - 1), range(len(c)), [v[n] for v in rgb])) for n in range(3)))
+            says = ROLES[role] + "  " + (c[0] if len(c) == 1 else c[0] + " to " + c[-1])
+            d.text((x + 38, H + 44), says, font=label(), fill=(190, 195, 205))
+            x += 62 + int(d.textlength(says, font=label()))
+    pil.save(q["as"], quality=90)
+    return {"pairs": done, "picture": q["as"]}
+
+
 def pictures(folder, rows):
-    """match.jpg: the reference's word beside ours, a row for each role. rank.jpg: the next faces too, for whoever chooses by eye."""
+    """rank.jpg: the reference's word beside the four nearest of ours, a row for each role, for whoever chooses by eye."""
     import cv2, numpy as np
     from PIL import Image, ImageDraw
     H, W, P = 150, 520, 16
-    type_ = _font({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
-
-    def fit(im, h, w):
-        k = min(h / im.shape[0], w / im.shape[1])
-        return cv2.resize(im, (max(2, int(im.shape[1] * k)), max(2, int(im.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    type_ = label()
 
     def ours(face, text, fill):
         m = fit(render_mask(face, text, 300) * 255, H - 2 * P, W - 2 * P).astype(np.float32)[..., None] / 255
@@ -205,14 +304,12 @@ def pictures(folder, rows):
         ImageDraw.Draw(pil).text((10, H + 5), says, font=type_, fill=(225, 228, 234))
         return np.asarray(pil)[:, :, ::-1]
 
-    for name, n in (("match.jpg", 1), ("rank.jpg", 4)):
-        sheet = []
-        for r in rows:
-            line = [cell(fit(r["word"]["pic"], H, W), 14, "The reel: " + ROLES.get(r["role"], r["role"].replace("-", " ")))]
-            for i, (f, score) in enumerate(r["near"][:n]):
-                line.append(cell(*ours(f, r["word"]["text"], r["fill"]), f"Yours: {f['family']}" if n == 1 else f"{i + 1}. {f['id']}  {score}"))
-            sheet.append(np.hstack(line))
-        cv2.imwrite(os.path.join(folder, name), np.vstack(sheet), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    sheet = []
+    for r in rows:
+        line = [cell(fit(r["word"]["pic"], H, W), 14, "The reel: " + ROLES.get(r["role"], r["role"].replace("-", " ")))]
+        line += [cell(*ours(f, r["word"]["text"], r["fill"]), f"{i + 1}. {f['id']}  {score}") for i, (f, score) in enumerate(r["near"])]
+        sheet.append(np.hstack(line))
+    cv2.imwrite(os.path.join(folder, "rank.jpg"), np.vstack(sheet), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 def styles(items, folder=None, pick=None):
@@ -239,7 +336,7 @@ def styles(items, folder=None, pick=None):
         fill = ["#%02x%02x%02x" % tuple(int(round(min(255, max(0, v)))) for v in c[::-1]) for c in fill]
         say = lambda s: {k: round(float(s[k]), 2) for k in ("stroke", "width", "xheight", "slant", "rough")}
         odd = [w["text"] for w in ws if min(w["far"].values()) + 0.8 < w["far"][best]] if len(ws) > 1 else []  # words of two faces under one role come out as neither
-        out.append({"role": role, "words": len(ws), "best": row(best), "match": "matched" if mean[best] < MATCHED else "close" if mean[best] < CLOSE else "guess", "next": [row(k) for k in order[1:5]],
+        out.append({"role": role, "words": len(ws), "far": {k: round(v, 2) for k, v in mean.items()}, "best": row(best), "match": "matched" if mean[best] < MATCHED else "close" if mean[best] < CLOSE else "guess", "next": [row(k) for k in order[1:5]],
                     "fill": fill, "caps": all(w["text"] == w["text"].upper() for w in ws), "over": any(w["hid"] is not None for w in ws), "shape": {"reel": say(lead["shape"]), "ours": say(far(F[best], lead)[1] or lead["shape"])}, **({"odd": odd} if odd else {})})
         rows.append({"role": role, "word": lead, "near": [(F[k], row(k)["score"]) for k in order[:4]], "fill": fill})
     if folder and rows:
@@ -249,6 +346,6 @@ def styles(items, folder=None, pick=None):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--json", required=True); a.add_argument("--pictures"); a.add_argument("--pick", default="{}")
+    a.add_argument("--json"); a.add_argument("--pictures"); a.add_argument("--pick", default="{}"); a.add_argument("--measure", help="all, or one face, { file, weight }: its traits"); a.add_argument("--lockups")
     a = a.parse_args()
-    print(json.dumps(styles(json.load(open(a.json, encoding="utf8")), a.pictures, json.loads(a.pick))))
+    print(json.dumps(lockups(json.load(open(a.lockups, encoding="utf8"))) if a.lockups else {k: traits(f) for k, f in faces().items()} if a.measure == "all" else traits(json.loads(a.measure)) if a.measure else styles(json.load(open(a.json, encoding="utf8")), a.pictures, json.loads(a.pick))))

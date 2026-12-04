@@ -68,7 +68,7 @@ function fontRoles(dir, recipe) {
   // nobody compared its letters yet: the nearest kind we ship
   const a = !out.accent && (recipe.titles || []).find(t => isAccent(t.font)), caps = a && typeof a.key === 'string' && a.key === a.key.toUpperCase();
   if (a) out.accent = /serif/.test(a.font) ? 'playfair-italic' : /sans/.test(a.font) ? 'poppins-italic' : caps || a.font === 'brush' ? 'protest-revolution-bold' : 'kaushan-script';
-  return out;
+  return R.fontRules(out).roles;
 }
 
 // ---------- colours ----------

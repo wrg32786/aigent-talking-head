@@ -419,7 +419,7 @@ async function txView(s, path) {
 function writeLookChoices(s) {
   const f = join(ROOT, 'jobs', s.job, 'look-choices.json'); if (!C.copiesStyle(s.reference)) { rmSync(f, { force: true }); return; }
   const c = C.confirmedColors(s.reference), e = RFX.chosen(s), b = sbSummary(s); mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true });
-  writeFileSync(f, JSON.stringify({ reference: s.reference.out || null, colors: c ? { key: c.key, small: c.small, accent: c.accent, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
+  writeFileSync(f, JSON.stringify({ reference: s.reference.out || null, colors: c ? { key: c.key, small: c.small, accent: c.accent, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || FMT.pairOf(s) ? C.fontsNow(s) : null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
 }
 function draftSteps0(s) {
   if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
@@ -518,7 +518,7 @@ function renderSteps(s) {
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
-  if (s.fontRoles) args.push('--font-roles', C.fontRolesArg(s)); // fonts per title role, also when they were changed after the draft
+  if (s.fontRoles || FMT.pairOf(s)) args.push('--font-roles', C.fontRolesArg(s)); // fonts per title role, also when they were changed after the draft
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright

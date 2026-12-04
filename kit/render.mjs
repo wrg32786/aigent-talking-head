@@ -27,11 +27,11 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 // (none = the theme's own fonts). Several names ("literata,bricolage,michroma") cycle: the first is the base and
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
-  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts({ flips: [...(CAP.flips || []), { each: [(W.fontRoles || {}).sub, ...Object.values((W.titleRoles || {}).fonts || {})].map(font => ({ font })) }] }); // the faces only a brush over bold title has are loaded too
+  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts({ flips: [...(CAP.flips || []), { each: [{ font: (W.fontRoles || {}).sub }] }] }); // the face only a brush over bold title has is loaded too
   writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
   if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);
-    writeFileSync(join(ROOT, 'fonts.js'), text);
+    const { sets, fp, kept, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);
+    writeFileSync(join(ROOT, 'fonts.js'), text); for (const x of kept) console.warn('WARNING: ' + x);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);
     if (sets.length > 1) console.log('font cycle', sets.map(s => s.name).join(' > '));

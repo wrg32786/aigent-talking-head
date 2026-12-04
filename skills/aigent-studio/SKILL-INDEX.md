@@ -17,6 +17,7 @@ Made by `npm run effects:skills`. People never name effects, tools or skills. Yo
 - "too much", "too fast", "not that", any pushback: studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again
 - "can it do that thing from the other video?": studio_memory_get { kind: "effects" }, then studio_use_library_item
 - "what did you do and why?": studio_run_report
+- "which font?", "that font is ugly", "other fonts", "other colors": topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for
 - "more text", "busy like those edits", a reference full of words: set_word_edits: density dense, whole sentences in titleBuild:pile
 - a draft is ready: studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard
 - a reel just finished rendering: studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them

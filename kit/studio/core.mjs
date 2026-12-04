@@ -221,7 +221,10 @@ export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 // and makes the one change it needs (the page's one click switch on a greyed option).
 //   useReferenceLook: true sets the board from the reference alone (kit/studio/reference.mjs useReferenceLook): an
 //   earlier look that was in use is set aside, your picks since the reference go. The same one Undo puts it back.
-export const fontRolesArg = s => Object.entries(s.fontRoles || {}).map(x => x.join('=')).join(',') || 'none';
+// what the titles are set in: the pair of this video (kit/studio/font-match.mjs), with the faces that were picked one by one
+// A font listed among a reel's effects never goes over the pair: with two reels it would be half of one and half of the other
+export const fontsNow = s => { const p = FMT.pairOf(s), fx = ((s.reference || {}).effects || {}).fonts || {}; return R.fontRules({ ...(p || {}).roles, ...Object.fromEntries(Object.entries(s.fontRoles || {}).filter(([k, f]) => !p || fx[k] !== f)) }).roles; };
+export const fontRolesArg = s => Object.entries(fontsNow(s)).map(x => x.join('=')).join(',') || 'none';
 const SETTLE_KEYS = ['pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'reference', 'switchFor', 'keyWords', 'titles', 'transitionsWhen', 'finishWhen'];
 const lookSnap = s => JSON.parse(JSON.stringify({ styleLook: s.styleLook || null, pack: s.pack || null, lookAuto: !!s.lookAuto, picks: s.picks || {}, music: s.music, sound: s.sound, pace: s.pace,
   reference: s.reference ? { mode: s.reference.mode, added: s.reference.added, prev: s.reference.prev, auto: s.reference.auto, applied: s.reference.applied, lookFor: s.reference.lookFor || null, prevLook: s.reference.prevLook || null, fontFor: s.reference.fontFor || null, prevFont: s.reference.prevFont || null, copyMode: s.reference.copyMode || null } : null, entranceLock: !!s.entranceLock, fontLock: !!s.fontLock, boost: s.boost ?? null, titles: s.titles || 'auto', keyWords: s.keyWords || 'off', transitionsWhen: s.transitionsWhen || 'every-cut', finishWhen: s.finishWhen || 'none' }));
@@ -233,7 +236,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -315,7 +318,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     if (how === 'deny') { if (it.mode === 'one') { errs.push(`${ref}: pick another one instead of forbidding this`); continue; } slot.deny.push(it.id); }
     log.push(`${how === 'clear' ? 'cleared' : how === 'allow' ? 'picked' : 'forbade'} ${it.kind} ${it.id}`);
     // a font you pick yourself holds over a reference's font from here on (the lock); taking your last one back hands it back
-    if (it.kind === 'font' && !nested) s.fontLock = slot.allow.length > 0;
+    if (it.kind === 'font' && !nested) { s.fontLock = slot.allow.length > 0; delete s.fontPair; }
     // an entrance you pick yourself is a lock; the ones a reference read never are (kit/studio/reference.mjs)
     if (it.kind === 'entrance' && !nested) s.entranceLock = slot.allow.length > 0 || slot.deny.length > 0;
     // and any pick you change while a reference's style is copied is yours for this video, not your saved look
@@ -340,7 +343,9 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // how big the strongest word of a kinetic caption line gets (reel.cjs --key-words); off is the size it always had
   if (p.keyWords !== undefined) { if (!['off', 'subtle', 'strong', 'dramatic'].includes(p.keyWords)) errs.push('keyWords: off, subtle, strong or dramatic'); else if (p.keyWords !== (s.keyWords || 'off')) { s.keyWords = p.keyWords; log.push(`key words ${p.keyWords}`); } }
   // the font of each title role (reel.cjs --font-roles, kit/fonts/faces.json); null goes back to the pairing's own
-  if (p.fontRoles !== undefined) { const e = p.fontRoles === null ? [] : R.fontRoleErrs(p.fontRoles); if (e.length) errs.push('fontRoles: ' + e.join('; ')); else if (p.fontRoles || s.fontRoles) { s.fontRoles = { ...(p.fontRoles || {}) }; log.push(`title fonts ${fontRolesArg(s)}`); } }
+  // fontPair: a named pair (kit/fonts/faces.json "pairs"), or the one of a reel; null: Studio chooses again
+  if (p.fontPair !== undefined) { if (p.fontPair === null) { delete s.fontPair; log.push('title fonts: Studio chooses'); } else { const r = FMT.choose(s, p.fontPair, p.from === 'ui' ? 'you' : 'agent'); errs.push(...r.errs); log.push(...r.log); if (!r.errs.length) clearFontPick(s); } }
+  if (p.fontRoles !== undefined) { const e = p.fontRoles === null ? [] : R.fontRoleErrs(p.fontRoles), r = R.fontRules(e.length ? {} : p.fontRoles); if (e.length) errs.push('fontRoles: ' + e.join('; ')); else if (p.fontRoles || s.fontRoles) { s.fontRoles = r.roles; log.push(`title fonts ${fontRolesArg(s)}`, ...r.log); } }
   // which seams keep a named transition (reel.cjs --transitions-when, kit/sections.cjs); every-cut is how it always was
   if (p.transitionsWhen !== undefined) { if (!['every-cut', 'topic', 'hook-cta'].includes(p.transitionsWhen)) errs.push('transitionsWhen: every-cut, topic or hook-cta'); else if (p.transitionsWhen !== (s.transitionsWhen || 'every-cut')) { s.transitionsWhen = p.transitionsWhen; log.push(`transitions ${p.transitionsWhen === 'every-cut' ? 'on every cut' : p.transitionsWhen === 'topic' ? 'on topic changes only' : 'on the hook and CTA only'}`); } }
   // where the filters show (reel.cjs --finish-when): on their own pieces of the video; none is how it always was
@@ -370,8 +375,6 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
   if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
-  // whose colors a reel's brush over bold titles get, when the person's own are others (kit/studio/font-match.mjs)
-  if (p.reference && p.reference.pair !== undefined) { const r = FMT.choosePair(s, p.reference.pair, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...r.log); }
   if (p.reference && p.reference.parts !== undefined) {
     const q = p.reference.parts || {}, bad = Object.keys(q).filter(k => !REF_PARTS.some(x => x.id === k) || typeof q[k] !== 'boolean');
     if (bad.length) errs.push(`reference.parts: { ${REF_PARTS.map(x => x.id).join(', ')} } each true or false`);
@@ -505,7 +508,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
-  if (s.fontRoles && Object.keys(s.fontRoles).length) args.push('--font-roles', fontRolesArg(s));
+  if (fontRolesArg(s) !== 'none') args.push('--font-roles', fontRolesArg(s));
   if (s.transitionsWhen && s.transitionsWhen !== 'every-cut') args.push('--transitions-when', s.transitionsWhen);
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not

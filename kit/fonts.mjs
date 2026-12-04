@@ -3,7 +3,8 @@
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join, isAbsolute, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-const FONTS = join(dirname(fileURLToPath(import.meta.url)), 'fonts'), FACES = () => JSON.parse(readFileSync(join(FONTS, 'faces.json'), 'utf8')).faces;
+import { createRequire } from 'module';
+const FONTS = join(dirname(fileURLToPath(import.meta.url)), 'fonts'), FACES = createRequire(import.meta.url)('./rules.cjs').fontFaces;
 export function listPairings() {
   const read = f => (existsSync(f) ? Object.entries(JSON.parse(readFileSync(f, 'utf8')).pairings || {}).map(([k, v]) => [k, v, dirname(f)]) : []);
   return Object.fromEntries([...read(join(FONTS, 'pairings.json')), ...read(join(FONTS, 'local', 'pairings.json'))].map(([k, v, d]) => [k, { ...(v || {}), _dir: d, _null: v === null }]));

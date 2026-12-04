@@ -59,7 +59,7 @@ The agent asks one thing at a time. Skip anything you like.
 
 1. **The take.** Drop your recording into the chat, or press Record and read your script off the teleprompter. The agent reads it and tells you what it heard.
 2. **A repo link.** Paste a GitHub link and the README pictures become B-roll.
-3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too. Then two questions come, and the first draft waits for your answers: which of its effects you want ("all you can do", or the numbers), and which colors, shown as swatches to click.
+3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too. Then two questions come, and the first draft waits for your answers: which of its effects you want ("all you can do", or the numbers), and your title fonts and colors. You see the fonts as a picture next to the reel's own title, with one line on why they work together, and others you can swap them for with a click. The colors are swatches to click.
 4. **A template.** Name one, or say "like last time".
 5. **The cut.** The agent picks the lines that fit your point and length, and tells you the hook.
 6. **B-roll.** The agent says where it would put B-roll and asks before it fills it.

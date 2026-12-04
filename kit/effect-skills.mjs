@@ -2,12 +2,14 @@
 // (kit/spoken-fx.json), and the skill index the chat agent reads to know what fires when. Made from the catalogs and their
 // "use" blocks, so edit those and run this again.
 //   npm run effects:skills             writes skills/aigent-studio/effects/*.md, beats/*.md (kit/beat-hints.json: what fires by itself
-//                                      on each kind of line), SKILL-INDEX.md and the table of beats in the short main file, SKILL.md
+//                                      on each kind of line), SKILL-INDEX.md, the table of beats in the short main file, SKILL.md, and the
+//                                      font pairs of topics/font-pairing.md (kit/fonts/faces.json)
 //   npm run effects:skills -- --check  says what is out of date (npm run check does the same)
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { library, nameOf } from './font-pairs.mjs';
 const USE = createRequire(import.meta.url)('./effect-use.cjs');
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT), OUT = join(ROOT, 'skills', 'aigent-studio'), json = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const title = n => n.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -38,7 +40,18 @@ const TABLE = /<!-- beats -->[\s\S]*?<!-- \/beats -->/, table = () => `<!-- beat
 | The line is | It fires by itself | Read when you plan it |
 | --- | --- | --- |
 ${Object.entries(BEATS).map(([id, b]) => `| **${b.label}**: ${b.spot} | ${b.does} | [beats/${id}.md](beats/${id}.md) |`).join('\n')}
-<!-- /beats -->`, mainFile = () => readFileSync(join(OUT, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n').replace(TABLE, table);
+<!-- /beats -->`, own = (f, part, now) => readFileSync(join(OUT, f), 'utf8').replace(/\r\n/g, '\n').replace(part, now), mainFile = () => own('SKILL.md', TABLE, table);
+// the named font pairs, each with why it works
+const fontFile = () => { const { pairs, faces } = library(), name = id => nameOf(faces[id]); return own('topics/font-pairing.md', /<!-- pairs -->[\s\S]*?<!-- \/pairs -->/, () => `<!-- pairs -->
+${Object.entries(pairs).map(([id, p]) => `### ${p.name}: \`${id}\`
+
+${name(p.hero)} with ${name(p.accent)} over it${p.sub === p.small || name(p.sub) === name(p.hero) ? `, and ${name(p.small)} for the rest` : `, ${name(p.sub)} under it and ${name(p.small)} for the rest`}. ${p.moods.map((m, i) => (i ? m : m[0].toUpperCase() + m.slice(1))).join(', ')}.
+
+- **Why:** ${p.why}
+- **When:** ${p.when}
+- **Where:** ${p.where}
+- **Avoid:** ${p.avoid}`).join('\n\n')}
+<!-- /pairs -->`); };
 
 // what the memory's index lists as built in
 export function builtIn() {
@@ -63,6 +76,7 @@ const INTENTS = [
   ['"too much", "too fast", "not that", any pushback', 'studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
+  ['"which font?", "that font is ugly", "other fonts", "other colors"', 'topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for'],
   ['"more text", "busy like those edits", a reference full of words', 'set_word_edits: density dense, whole sentences in titleBuild:pile'],
   ['a draft is ready', 'studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard'],
   ['a reel just finished rendering', 'studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them'],
@@ -87,7 +101,7 @@ ${x.facts}
 `;
 export function files() {
   const all = builtIn(), by = m => all.filter(x => x.use.moments.includes(m)).map(x => x.name), rest = USE.restByMoment();
-  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'SKILL-INDEX.md': `# Skill index
+  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'topics/font-pairing.md': fontFile(), 'SKILL-INDEX.md': `# Skill index
 
 Made by \`npm run effects:skills\`. People never name effects, tools or skills. You know what fits from what they say and from what happens in the script, and you use it without being asked.
 

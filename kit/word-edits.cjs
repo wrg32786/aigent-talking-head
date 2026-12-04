@@ -131,7 +131,7 @@ function applyCaptions(caps, edits, words, log = []) {
   rows.forEach(({ e, w }, i) => {
     const said = words.slice(w.i, w.i + w.n), text = e.text ? e.text.trim() : said.map(x => clean(x.word)).join(' '), toks = flat(text), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
     // each word's own look: one with a place makes the title a pile round the person
-    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
+    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
     if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring'].includes(look.build)))) look.build = 'pile';
     const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase

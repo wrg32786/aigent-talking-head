@@ -31,6 +31,7 @@
     "music": "node kit/music/add.mjs",
     "music:add": "node kit/music/add.mjs",
     "fonts:examples": "node kit/fonts/examples.mjs",
+    "fonts:library": "node kit/font-pairs.mjs",
     "reelmd": "node kit/reelmd.cjs",
     "teardown": "node kit/teardown.mjs",
     "capture": "node kit/capture.mjs",

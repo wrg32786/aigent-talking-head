@@ -23,13 +23,18 @@
 | `anton` | Anton caps (condensed), white | Inter Tight 600, white | `stack` | the real pair: Anton + Inter Tight; the condensed pairing a reference with tall narrow type is matched to |
 | `dmserif` | DM Serif Display, white | Manrope 600, white, with one word in DM Serif Display Italic | `stack`, `accent: script` | the real pair: a high-contrast serif with a rounded sans |
 
-## One face per title role
+## Title fonts: pairs, and why they work
 
-`faces.json` lists single faces by kind (condensed, condensed italic, heavy sans, italic sans, wide, brush, rough brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`), the word laid over or set in script (`accent`) and the line under that word (`sub`): `--font-roles hero=anton,accent=caveat-brush`.
+`faces.json` is the library for titles: single faces and the pairs they make. A video has one pair, two fonts and one accent: the key words (`hero`), the word laid over them or set in script (`accent`), the line under that word (`sub`) and the words you read (`small`). `--font-roles hero=anton,accent=permanent-marker` sets them.
+
+- **Faces** have their roles, moods, license, the faces they go with, and what their letters measure in capitals: `weight` and `width` against their height, `slant`, and how ragged the edges are (`rough`). `npm run fonts:library` measures them again.
+- **Pairs** have a reason in one line, with when, where and what to avoid. The rules and all 14 pairs: [font-pairing.md](../../skills/aigent-studio/topics/font-pairing.md). Studio takes the pair from the reel that is copied, else from what is said and its mood (`kit/font-pairs.mjs`).
+- **A draft holds to the rules**: the accent is 50 to 70 percent as tall as the key word and crosses its middle, the line under it 25 to 35, a script is never more than three words, and a font too many gives way to one of the pair, which the log says.
+- **More open fonts**: `node kit/font-fetch.mjs "Finger Paint"` takes one from Google Fonts with its license (SIL OFL 1.1 or Apache 2.0 only) into `kit/fonts/local/`, which is never committed. In Studio the agent does it with `studio_match_font { fetch }`.
 
 A face can also say how the browser should draw its file: `width` (one point of a variable width), `lean` (slanted), `thick` (a heavier stroke) and `size` (percent, for a face with small capitals). Two faces can share one file.
 
-`python kit/title_fonts.py --json items.json --pictures out/` puts the faces in order for words cut out of a reference's frames, reads the colors of their letters from top to foot, and draws the reel's words next to ours. In Studio that is `studio_match_font`, and the agent does it by itself ([the steps](../../skills/aigent-studio/topics/fonts.md)). It compares stroke weight, width, x-height, slant, how ragged the edges are and how well one word covers the other, with the letters as big and as soft as the frame has them. Where a word is laid over another, only what shows of the lower one counts.
+`python kit/title_fonts.py --json items.json --pictures out/` puts the faces in order for words cut out of a reference's frames, reads the colors of their letters from top to foot, and draws the reel's words next to ours. With `--lockups` it draws the same title in several pairs. In Studio that is `studio_match_font`, and the agent does it by itself ([the steps](../../skills/aigent-studio/topics/fonts.md)). It compares stroke weight, width, x-height, slant, how ragged the edges are and how well one word covers the other, with the letters as big and as soft as the frame has them. Where a word is laid over another, only what shows of the lower one counts.
 
 ## Examples
 
