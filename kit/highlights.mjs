@@ -39,6 +39,19 @@ export function options(p = {}) {
   return { n: Math.max(1, Math.min(MAX_N, n || DEFAULT_N)), min: min || DEFAULT_MIN, max: max || DEFAULT_MAX, goal: p.goal === 'ad' ? 'ad' : 'organic', point: p.point || '', auto: p.auto != null ? !!p.auto : auto, errs };
 }
 
+// Whether a find request should size itself from the length of the talk. MCP sets auto when n, min and max are all
+// left out. The page sends the plain defaults on an untouched first find (no report yet for this source); a later find
+// uses whatever the person set. A find that is still transcribing has no report, so a retry stays auto.
+export function requestAuto(body = {}, current, rel) {
+  if (body.auto != null) return !!body.auto;
+  const fresh = !(current && current.source === rel && current.report);
+  const plain = (v, d) => v == null || +v === d;
+  const pageDefaults = body.n != null && body.min != null && body.max != null
+    && plain(body.n, DEFAULT_N) && plain(body.min, DEFAULT_MIN) && plain(body.max, DEFAULT_MAX);
+  if (pageDefaults) return fresh;
+  return body.n == null && body.min == null && body.max == null;
+}
+
 // snap a [start, end] onto whole sentences: never start or end mid-sentence or mid-word.
 // null when the range is entirely outside the talk, or is not a real interval (so a bad time is not the whole take)
 export function snapToSentences(start, end, S, dur) {
@@ -154,7 +167,8 @@ export function applyScores(current, scores, { duration, words } = {}) {
       // a pick by sentence number (startRow and endRow, the numbers get_highlights lists) can only land on a sentence edge.
       // With an id it moves that clip to those rows, exactly as sent: that is how an agent undoes a finishing step.
       let rs = +Math.max(0, S[byRows.first].start - 0.12).toFixed(2), re = +Math.min(dur == null ? Infinity : dur, S[byRows.last].end + 0.12).toFixed(2);
-      if (!base && raw.exact !== true) {
+      const known = (current.candidates || []).some(c => c.start === rs && c.end === re);
+      if (!base && !known && raw.exact !== true) {
         const done = M.completeThought(S, rs, re, { minSec, maxSec, dur });
         const fits = done.end - done.start >= minSec && done.end - done.start <= maxSec;
         if (done.ops.length && fits) { rs = done.start; re = done.end; finished = done.ops; }
@@ -175,19 +189,26 @@ export function applyScores(current, scores, { duration, words } = {}) {
     } else { skipped++; continue; }
     // a clip sent back by its times or rows is that clip: it keeps its id and the user's tick
     if (!base) { const same = (current.candidates || []).find(c => c.start === start && c.end === end); if (same) { base = same; id = same.id; finished = same.finished || finished; } }
-    const score = Math.max(0, Math.min(100, Math.round(+raw.score || 0)));
+    const score = Math.max(0, Math.min(100, Math.round(raw.score != null ? +raw.score : (base && base.score) || 0)));
     const reason = String(raw.reason || (base && base.reason) || 'Scored by your agent').replace(/\u2014/g, ', ').slice(0, 200);
     const moved = base && (base.start !== start || base.end !== end);
+    const far = moved && overlapShare(base, start, end) < 0.5;
     const text = (base && !moved && base.text) || textIn(words, [[start, end]]);
     const seconds = +(end - start).toFixed(2);
-    if (seconds < 0.5) { skipped++; continue; }
-    if ((!base || moved) && (seconds < minSec || seconds > maxSec)) { skipped++; continue; }
-    const entry = { id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base ? !!base.keep && !(moved && overlapShare(base, start, end) < 0.5) : false, from: base && !moved ? base.from : undefined, to: base && !moved ? base.to : undefined, ...(finished ? { finished } : {}) };
-    // the same moment scored twice in one call (by id and by rows, say) is one clip: keep the higher score and any tick
+    if (seconds < 0.5 || ((!base || moved) && (seconds < minSec || seconds > maxSec))) {
+      // a move that does not fit is ignored: the original clip stays, with the new score if one was sent
+      if (base && !out.some(x => x.id === base.id || (x.start === base.start && x.end === base.end))) {
+        out.push({ ...base, score: raw.score != null ? score : base.score, reason: raw.reason ? reason : base.reason });
+      } else skipped++;
+      continue;
+    }
+    // a ticked clip moved to a different moment keeps its own id and tick; the new range is a new clip
+    if (far && base.keep) id = null;
+    const entry = { id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base && !far ? !!base.keep : false, from: base && !moved ? base.from : undefined, to: base && !moved ? base.to : undefined, ...(finished ? { finished } : {}) };
+    // the same moment scored twice in one call (by id and by rows, say) is one clip: the later entry is the correction
     const sameId = entry.id && out.find(x => x.id === entry.id);
     if (sameId) {
-      // the same id twice in one call: the later entry is the correction, and a tick on either stays
-      Object.assign(sameId, { ...entry, keep: sameId.keep || entry.keep });
+      Object.assign(sameId, entry);
       continue;
     }
     const twin = out.find(x => x.start === start && x.end === end);
@@ -207,7 +228,7 @@ export function applyScores(current, scores, { duration, words } = {}) {
   }
   out.sort((a, b) => b.score - a.score || a.start - b.start);
   // ids the agent or the page already knows keep their number; a new moment takes the first number nobody holds
-  const held = new Set(out.map(c => c.id).filter(Boolean)), used = new Set();
+  const held = new Set([...out.map(c => c.id).filter(Boolean), ...Object.keys(byId)]), used = new Set();
   const candidates = out.map((c, k) => {
     let id = c.id && !used.has(c.id) ? c.id : null;
     if (!id) { let n = 1; while (used.has('h' + n) || held.has('h' + n)) n++; id = 'h' + n; }

@@ -132,10 +132,13 @@ t('completeThought keeps a question that has a finished answer after it, even a 
   assert.ok(!pod.ops.some(o => /next topic/.test(o)), 'a finished answer after the question is a real answer');
 });
 
-t('completeThought leaves a question that is the very last sentence, and a question that repeats the opening', () => {
+t('completeThought drops a question that is the last sentence of the clip, unless it repeats the opening or the clip would be too short', () => {
   const S = sentences(wordsOf(POD));
   const last = M.completeThought(S, S[3].start, S[10].end, { minSec: 10, maxSec: 90 });
-  assert.ok(!last.ops.some(o => /next topic/.test(o)), 'a final question could be a hook, so it stays');
+  assert.ok(last.ops.some(o => /next topic/.test(o)), 'the pricing question is the next topic, even with no stub after it: ' + JSON.stringify(last));
+  assert.ok(last.end < S[10].start + 0.5);
+  const tight = M.completeThought(S, S[9].start, S[10].end, { minSec: 10, maxSec: 90 });
+  assert.ok(!tight.ops.some(o => /next topic/.test(o)), 'dropping it would make the clip too short, so it stays');
   const loop = sentences(wordsOf([
     [0, 'Why does the last line matter so much?'], [6, 'Because it points back to the start of the story.'], [12, 'People rewatch when the end meets the beginning.'],
     [18, 'It is the cheapest trick in short video.'], [24, 'Why does the last line matter so much?'], [30, 'Try it on your next'],
@@ -335,7 +338,10 @@ t('a ticked clip moved to a different moment loses its tick; a small nudge keeps
   const nudge = H.applyScores(kept, [{ id: c.id, startRow: 4, endRow: 6, score: 70, reason: 'one' }], { words, duration: dur });
   assert.ok(nudge.candidates.find(x => x.id === c.id).keep, 'mostly the same moment');
   const far = H.applyScores(kept, [{ id: c.id, startRow: 11, endRow: 14, score: 70, reason: 'elsewhere' }], { words, duration: dur });
-  assert.ok(!far.candidates.find(x => x.id === c.id).keep, 'a different moment is not the one they ticked');
+  const orig = far.candidates.find(x => x.id === c.id);
+  assert.ok(orig && orig.keep && orig.reason === 'one', 'the ticked moment stays where it was');
+  const moved = far.candidates.find(x => x.reason === 'elsewhere');
+  assert.ok(moved && moved.id !== c.id && !moved.keep, 'the new range is a new unticked clip');
 });
 
 t('rules candidates come back finished once, and sending them back changes nothing', () => {
@@ -349,6 +355,50 @@ t('rules candidates come back finished once, and sending them back changes nothi
   }
   const next = H.applyScores(found, found.candidates.map(c => ({ start: c.start, end: c.end, score: c.score, reason: c.reason })), { words, duration: dur });
   assert.deepStrictEqual(next.candidates.map(c => [c.start, c.end]).sort(), found.candidates.map(c => [c.start, c.end]).sort());
+});
+
+t('requestAuto is true only when sizes were not asked, or the first find has no report yet', () => {
+  assert.strictEqual(H.requestAuto({}, null, 'a.mp4'), true);
+  assert.strictEqual(H.requestAuto({ n: 10, min: 20, max: 60, auto: true }, null, 'a.mp4'), true, 'MCP sets auto when the agent left the sizes out');
+  assert.strictEqual(H.requestAuto({ n: 10 }, null, 'a.mp4'), false, 'an agent who asks for 10 gets 10');
+  assert.strictEqual(H.requestAuto({ n: 10, min: 20, max: 60 }, { source: 'a.mp4' }, 'a.mp4'), true, 'no report yet, even if n was saved during a failed transcription');
+  assert.strictEqual(H.requestAuto({ n: 10, min: 20, max: 60 }, { source: 'a.mp4', report: { picked: 4 } }, 'a.mp4'), false, 'after a successful find, the page size is honoured');
+});
+
+t('leaving score off keeps the last one, and a later window of get_highlights is only the rows', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [
+    { startRow: 3, endRow: 6, score: 88, reason: 'The twice rule' },
+    { startRow: 11, endRow: 14, score: 70, reason: 'Pricing' },
+  ], { words, duration: dur });
+  const a = first.candidates.find(x => x.reason === 'The twice rule');
+  const next = H.applyScores(first, [{ id: a.id, startRow: 3, endRow: 6, reason: 'as sent' }, { startRow: 11, endRow: 14, score: 70, reason: 'Pricing' }], { words, duration: dur });
+  assert.strictEqual(next.candidates.find(x => x.id === a.id).score, 88, 'score left off keeps 88');
+  assert.ok(next.candidates.some(x => x.reason === 'Pricing'), 'the other pick was resent and stayed');
+
+  const long = { sentences: Array.from({ length: 800 }, (_, i) => ({ i, start: i * 10, end: i * 10 + 9, text: 'word '.repeat(20).trim() })), candidates: [{ id: 'h1', start: 0, end: 20, seconds: 20, score: 80, reason: 'x', text: 'x', keep: false }], brief: 'Please score...'.repeat(50), source: 'talk.mp4', duration: 8000, n: 10, min: 20, max: 75 };
+  const firstWin = M.toolView(long, 0), later = M.toolView(long, 1);
+  assert.ok(firstWin.candidates && firstWin.brief && firstWin.rows);
+  assert.ok(later.rows && later.window === 1);
+  assert.strictEqual(later.candidates, undefined);
+  assert.strictEqual(later.brief, undefined);
+  assert.ok(!('source' in later) && !('duration' in later), 'later windows omit the talk facts already sent');
+});
+
+t('a move that does not fit keeps the original clip, and a new pick does not reuse a dropped id', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 15, max: 30, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 80, reason: 'keep me' }], { words, duration: dur });
+  const c = first.candidates.find(x => x.reason === 'keep me');
+  // rows 0 to 1 are about 12 s, under min 15 * 0.9
+  const bad = H.applyScores(first, [{ id: c.id, startRow: 0, endRow: 1, score: 90, reason: 'too short' }], { words, duration: dur });
+  const kept = bad.candidates.find(x => x.id === c.id);
+  assert.ok(kept && kept.start === c.start && kept.end === c.end, 'the original range stays');
+  assert.strictEqual(kept.score, 90, 'the new score is applied');
+
+  const dropped = H.applyScores(found, [{ startRow: 11, endRow: 14, score: 70, reason: 'only this' }], { words, duration: dur });
+  assert.ok(!dropped.candidates.some(x => x.id === 'h1' && x.reason === 'only this'), 'a new pick does not take the old h1 number: ' + dropped.candidates.map(x => x.id + ':' + x.reason).join(','));
 });
 
 t('the skill, the chat prompt and the video-editor agent all point at pick-moments', () => {

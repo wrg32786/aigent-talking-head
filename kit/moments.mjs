@@ -84,9 +84,9 @@ const TAG = /(?:^|,\s*)(?:right|okay|ok|yeah|yes|no|you know|isn't it|aren't the
 // Finish a clip as one whole thought. a and b are the clip's start and end in seconds, already on sentence edges.
 //  - leading question: a question right before the start frames the answer, so it comes in (a clip that opens on the
 //    answer alone has no context). A tag question ("right?") does not count.
-//  - trailing question: a question near the end followed only by the unfinished start of an answer is the NEXT topic
-//    opening, so the clip ends before it. A question that repeats the clip's own opening is a deliberate loop, and a
-//    question that is the very last sentence, or has a finished answer after it, is left alone.
+//  - trailing question: a question at the end, or near the end with only the unfinished start of an answer after it,
+//    is the NEXT topic opening, so the clip ends before it. A tag, a question that repeats the clip's own opening, a
+//    question with a finished answer after it, or a drop that would make the clip too short, is left alone.
 //  - dangling end: a last sentence with no end mark runs on to the sentence that finishes it
 // Every change is checked against minSec and maxSec and thrown away if it would break them. A side that does not move keeps
 // its original time (so a trimmed edge stays trimmed). It repeats until nothing more changes (three passes at most), so a
@@ -113,10 +113,12 @@ function finishOnce(S, a, b, { minSec = 15, maxSec = 90, pad = 0.12, lead = 20, 
 
   // the answer to the question at k is finished just past the clip's end (a pause mid-answer): keep the question
   const answeredSoon = k => j + 1 < S.length && finished(j + 1) && !QUESTION.test(S[j + 1].text) && S[j + 1].end - S[k].end <= stub + 2;
-  // a question near the end with only the unfinished start of an answer after it: that is the next topic
-  for (let k = j - 1; k > i; k--) {
+  // a question that is the last sentence, or near the end with only the unfinished start of an answer after it
+  for (let k = j; k > i; k--) {
     if (S[k].start < S[j].end - trailing) break;
-    if (QUESTION.test(S[k].text) && !finished(j) && !answeredSoon(k) && S[j].end - S[k].end <= stub && !echoes(S[k].text, S[i].text) && span(i, k - 1) >= minSec) { j = k - 1; ops.push("dropped the next topic's question"); break; }
+    if (!QUESTION.test(S[k].text) || TAG.test(S[k].text) || echoes(S[k].text, S[i].text)) continue;
+    if (k < j && (finished(j) || answeredSoon(k) || S[j].end - S[k].end > stub)) continue;
+    if (span(i, k - 1) >= minSec) { j = k - 1; ops.push("dropped the next topic's question"); break; }
   }
   // a question just before the start frames the answer
   if (i > 0 && QUESTION.test(S[i - 1].text) && !TAG.test(S[i - 1].text) && !QUESTION.test(S[i].text) && S[i].start - S[i - 1].end <= 1.5 && S[i].start - S[i - 1].start <= lead && span(i - 1, j) <= maxSec) {
@@ -165,5 +167,21 @@ export function report({ candidates = [], dropped = [], skipped = 0, duration = 
     picked: candidates.length, skipped, deduped: dropped.length, finished: candidates.filter(c => c.finished && c.finished.length).length,
     seconds: lens.length ? { min: +Math.min(...lens).toFixed(1), max: +Math.max(...lens).toFixed(1), mean: +(total / lens.length).toFixed(1) } : null,
     coverage: duration > 0 ? +Math.min(1, total / duration).toFixed(3) : null,
+  };
+}
+
+// What get_highlights returns. The first window includes the candidates, the brief and the talk facts; later
+// windows are only the rows for that stretch, so a long talk is not sent twice.
+export function toolView(h, windowArg) {
+  const wins = windows(h.sentences || []);
+  const idx = windowArg == null || windowArg === '' ? 0 : Math.max(0, Math.min(Math.max(0, wins.length - 1), Math.round(+windowArg) || 0));
+  const w = wins[idx];
+  const slice = { window: w ? idx : undefined, windows: wins.length > 1 ? wins : undefined, rows: w ? rowsText(h.sentences, w) : undefined };
+  if (idx > 0) return slice;
+  return {
+    source: h.source, duration: h.duration, long: h.long, n: h.n, min: h.min, max: h.max, tier: h.tier,
+    scoredBy: h.scoredBy, pending: h.pending, tx: h.tx, usedAsTake: h.usedAsTake, report: h.report,
+    candidates: (h.candidates || []).map(c => ({ id: c.id, start: c.start, end: c.end, seconds: c.seconds, score: c.score, reason: c.reason, text: c.text, keep: c.keep, recommended: c.recommended, overlaps: c.overlaps, finished: c.finished })),
+    brief: h.brief, ...slice
   };
 }
