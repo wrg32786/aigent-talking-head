@@ -498,6 +498,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('captionStyle')) args.push('--style', one('captionStyle'));
   if (one('look')) args.push('--look', one('look'));
   if (one('theme')) args.push('--theme', one('theme'));
+  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
   { const c = confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); }
   { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
@@ -505,7 +506,6 @@ export function compose(s, { refPack = null } = {}) {
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
   if (s.fontRoles && Object.keys(s.fontRoles).length) args.push('--font-roles', fontRolesArg(s));
-  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   if (s.transitionsWhen && s.transitionsWhen !== 'every-cut') args.push('--transitions-when', s.transitionsWhen);
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not

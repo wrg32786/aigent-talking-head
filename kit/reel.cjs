@@ -191,11 +191,10 @@ function coverWords(build) { WC.applyToBuild(build).forEach(l => console.log(l))
 // its title roles (--title-roles), kept in captions.js
 function fontRolesInto(build) {
   if (opt('font-roles') == null && opt('title-roles') == null) return;
-  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), was = JSON.stringify(caps);
+  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
   if (TROLES) caps.titleRoles = TROLES; else if (opt('title-roles') != null) delete caps.titleRoles;
-  if (TROLES && TROLES.pair) for (const f of caps.flips || []) delete f.stackColor; // the accent a title style brought (--title-mix): the reel's own brush color was read
   if (ROLES && Object.keys(ROLES).length) caps.fontRoles = ROLES; else if (ROLES) { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
-  if (JSON.stringify(caps) !== was) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // the title colours you confirmed (--title-colors) and the place of titles behind you, in captions.js and theme.js: on a
 // draft, and again before a render, so neither can lose them
@@ -368,9 +367,7 @@ const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? 
 const TROLES = (() => {
   const v = opt('title-roles'); if (v == null || v === 'none') return null;
   let r; try { r = JSON.parse(v); } catch { die('--title-roles: JSON, or none'); }
-  const colors = [...Object.entries(r.fills || {}).flat(2), ...Object.values(r.pair || {})], bad = colors.find(c => !/^#[0-9a-f]{6}$/i.test(c)); // the page cannot draw any other
-  { const e = r.fonts ? R.fontRoleErrs(r.fonts) : []; if (e.length) die('--title-roles: ' + e.join('; ')); }
-  if (bad !== undefined || Object.values(r.fills || {}).some(f => !Array.isArray(f) || f.length < 2)) die(`--title-roles: a color is #rrggbb${bad !== undefined ? `, not ${bad}` : ', and a run has two or three'}`);
+  if (Object.entries(r.fills || {}).some(([k, f]) => !Array.isArray(f) || f.length < 2 || [k, ...f].some(c => !/^#[0-9a-f]{6}$/i.test(c)))) die('--title-roles: fills are { "#rrggbb": ["#rrggbb", "#rrggbb"] }');
   return r;
 })();
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
@@ -384,6 +381,7 @@ const REFSCREEN = (() => {
   return t && t.from ? RS.ofBank(t.from, PY) : null;
 })();
 const REFCAP = REFSCREEN && REFSCREEN.captions;
+{ const P = TROLES || {}, errs = [...(P.fonts ? R.fontRoleErrs(P.fonts) : []), ...Object.values(P.pair || {}).filter(c => !/^#[0-9a-f]{6}$/i.test(c)).map(c => `${c} is not #rrggbb`)]; if (errs.length) die('--title-roles: ' + errs.join('; ')); }
 // The look of this draft, frozen. Who decides it is in one place, kit/look.cjs: your flags, what you said yes to, the reference,
 // and a pack, preset or theme of ours only when there is no reference
 const picks = { look: opt('look'), style: opt('style'), fonts: opt('fonts'), theme: opt('theme'), finish: opt('finish'), cards: opt('cards'), punch: !flag('no-punch'), titles: flag('no-titles') ? false : flag('titles') || undefined,

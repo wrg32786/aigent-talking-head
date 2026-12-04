@@ -92,7 +92,7 @@ const TFX=['type','slot-roll','count-up','stack-fade','decode','split-flap'],TEX
 for(const c of TITLES){const o=c[4];c.fx=TFX.includes(o.effect)?o.effect:o.swap?'slot-roll':o.count?'count-up':o.effect==null&&TFX.includes(LOOK.titleEffect)?LOOK.titleEffect:null;
  c.exit=TEX[o.exit]?o.exit:o.exit==null&&TEX[LOOK.titleExit]?LOOK.titleExit:null;c.st=o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.phrase||o.build||c.fx||c.exit||c.st||c.sl)}
 // A brush over bold title as its reel has it (look "titleRoles", kit/studio/font-match.mjs): its colours, its capitals, and its faces when another reel leads
-const TRO=LOOK.titleRoles||{},PAIR=TRO.pair||{};if(PAIR.key)for(const c of TITLES)if(c.st){const o=c[4];o.color=o.color||PAIR.key;o.stackColor=o.stackColor||PAIR.over}
+const TRO=LOOK.titleRoles||{},PAIR=TRO.pair||{};if(PAIR.key)for(const c of TITLES)if(c.st){const o=c[4];o.color=o.color||PAIR.key;o.stackColor=PAIR.over}
 {const used=new Set(TITLES.map(c=>c[4].entrance).filter(Boolean)),free=ENTR.filter(e=>!used.has(e));const dflt=ENTR.includes(LOOK.titleEntrance)||LOOK.titleEntrance==='none'?LOOK.titleEntrance:null; // "titleEntrance": the entrance of every title that names none (it may repeat)
  TITLES.forEach((c,i)=>{c.entr=c[4].entrance||c.fx||dflt||free.shift()||ENTR[i%ENTR.length];c.flick=(i===0||i===TITLES.length-1)&&(c[4].flicker??LOOK.titleFlicker)!==false&&!c.fx&&!OWNP(c)&&c.entr!=='typewriter'})} // a typewriter title has its caret instead of the flicker
 // Title layer: front (default, whole title in front of the person), behind (hero word behind the head), or auto

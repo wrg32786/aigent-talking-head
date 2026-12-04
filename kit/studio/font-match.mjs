@@ -56,7 +56,7 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, 
 // the reel whose brush over bold titles this video copies: the first in use that lays a brush word on its big one, else the lead
 const lead = s => { try { return RFX.target(s).dir; } catch { return null; } };
 function pairRef(s) {
-  const first = lead(s), all = RFX.refsOf(s).map(t => ({ t, f: saved(t.dir).roles || {} })).filter(x => x.f.hero && x.f.accent && (x.f.hero.fill || []).length && (x.f.accent.fill || []).length).sort((a, b) => (b.t.dir === first) - (a.t.dir === first));
+  const first = lead(s), all = RFX.references(s).map(t => ({ t, f: saved(t.dir).roles || {} })).filter(x => x.f.hero && x.f.accent && (x.f.hero.fill || []).length && (x.f.accent.fill || []).length).sort((a, b) => (b.t.dir === first) - (a.t.dir === first));
   return all.find(x => x.f.hero.over) || all[0] || null;
 }
 // "make it match the reel" is an answer to whose colors those titles get
@@ -71,10 +71,11 @@ function pairOf(s) {
 // The whole of it for --title-roles: which roles are in capitals, a color that runs down its letters, and the colors of a brush over bold title.
 // fonts: the brush over bold titles keep the faces of the reel they come from when another one leads. null: no match, or no reference look in use
 export function titleRoles(s) {
-  const q = pairOf(s); if (!q) return null;
+  const run = (confirmedColors(s.reference) || {}).fills, q = pairOf(s); if (!q) return run ? { fills: run } : null; // run: colors they picked that run down the letters too
   const { p, c, own, use } = q, f = p.f, mine = own && use === 'mine', fills = {}, caps = Object.keys(f).filter(k => f[k].caps);
   if (!mine) for (const r of [f.hero, f.accent, f.sub]) if (r && r.fill.length > 1) fills[r.fill[0]] = r.fill;
   if (c && !own && f.hero.fill.length > 1) fills[c.key] = f.hero.fill; // the key word keeps the color they said yes to, with the reel's run
+  Object.assign(fills, run);
   const fonts = lead(s) === p.t.dir ? null : Object.fromEntries(['hero', 'accent', 'sub'].filter(k => f[k]).map(k => [k, f[k].font]));
   return { caps, ...(fonts ? { fonts } : {}), ...(Object.keys(fills).length ? { fills } : {}), ...(mine ? {} : { pair: { key: f.hero.fill[0], over: f.accent.fill[0], ...(f.sub ? { sub: f.sub.fill[0] } : {}) } }) };
 }
@@ -98,5 +99,5 @@ export function choosePair(s, v, { from, message } = {}) {
 }
 
 // ---------- the storyboard, and what the agent still has to do ----------
-export const board = s => (copiesStyle(s.reference) ? RFX.refsOf(s) : []).map(t => ({ t, f: saved(t.dir) })).filter(x => x.f.picture).map(({ t, f }) => ({ title: t.title, picture: f.picture, fonts: Object.entries(f.roles || {}).map(([role, x]) => ({ role, font: (R.fontFaces()[x.font] || {}).family || x.font, match: x.match })) }));
-export const toDo = s => (copiesStyle(s.reference) ? RFX.refsOf(s).filter(t => !saved(t.dir).roles).map(t => ({ tool: 'studio_match_font', for: `the fonts and colors of the titles in ${t.title} (skills/aigent-studio/topics/fonts.md)` })) : []);
+export const board = s => (copiesStyle(s.reference) ? RFX.references(s) : []).map(t => ({ t, f: saved(t.dir) })).filter(x => x.f.picture).map(({ t, f }) => ({ title: t.title, picture: f.picture, fonts: Object.entries(f.roles || {}).map(([role, x]) => ({ role, font: (R.fontFaces()[x.font] || {}).family || x.font, match: x.match })) }));
+export const toDo = s => (copiesStyle(s.reference) ? RFX.references(s).filter(t => !saved(t.dir).roles).map(t => ({ tool: 'studio_match_font', for: `the fonts and colors of the titles in ${t.title} (skills/aigent-studio/topics/fonts.md)` })) : []);

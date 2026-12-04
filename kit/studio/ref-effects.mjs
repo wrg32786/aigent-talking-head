@@ -138,7 +138,7 @@ export async function transitions(t) {
   return { ref: t.key, cuts: d.cuts.map(c => ({ ...c, ...landsOn(c.t, sp), studio: TX_TYPES[c.likely[0]] || null, look: [c.from - 0.1, c.to + 0.35].map(x => +Math.max(0, x).toFixed(2)) })), words: sp.words.length ? undefined : 'No transcript of this reference, so a cut can only be matched to the beat.',
     note: 'Measured from small frames. Read the frames of each "look" stretch at 24 a second and log what you see.' };
 }
-export { refsOf }; // every reference in use; their title fonts are matched in kit/studio/font-match.mjs
+export { refsOf as references }; // all in use; their title fonts are matched in kit/studio/font-match.mjs
 
 // ---------- what Studio has ----------
 const OWN = [

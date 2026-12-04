@@ -487,13 +487,13 @@ function renderSteps(s) {
   // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
+  { const r = FMT.rolesArg(s, true); if (r) args.push('--title-roles', r); } // the reel's title colors, chosen or taken back since
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
   { const c = C.confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); } // colours switched after the draft
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
   if (s.fontRoles) args.push('--font-roles', C.fontRolesArg(s)); // fonts per title role, also when they were changed after the draft
-  { const r = FMT.rolesArg(s, true); if (r) args.push('--title-roles', r); } // and the reel's title colors, chosen or taken back since
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
