@@ -103,12 +103,13 @@ try {
   await t('a bold and a script in the reference: both are in the draft and on the overlay', () => {
     const titles = ['#01 0-1.9 | layer front | role hook | lines 2 | key CREATION | build word | band top | font script | over on | text CONTENT / CREATION', '#02 3-4.5 | layer front | role line | lines 1 | key PODCAST | build word | band top | font script | text PODCAST', '#03 6-8 | layer front | role line | lines 1 | key GOOD | build word | band top | font sans | text GOOD'].join('\n');
     const dir = makeRef('pair', { titles }), recipe = require('../kit/reelmd.cjs').load(join(dir, 'Reel.md'));
-    assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'anton', accent: 'knewave' }, 'a face for each role');
+    assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'anton', accent: 'protest-revolution-bold' }, 'a face for each role');
     put(join(dir, 'fonts.json'), { roles: { hero: { font: 'oswald', match: 'matched' }, accent: { font: 'damion', match: 'close' } } });
     assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'oswald', accent: 'damion' }, 'what studio_match_font found goes first');
     for (const f of Object.values(R.fontFaces())) assert.ok(existsSync(join(KIT, 'fonts', f.file)), f.file);
     if (!FF) return skip('no ffmpeg for the draft with a font pair');
-    SL.save(SL.fromTeardown(dir), 'pair'); const d = draft('pair', 'pair', ['--pack', 'magazine']);
+    SL.save(SL.fromTeardown(dir), 'pair'); const roles = { caps: ['hero', 'accent'], fills: { '#ffc141': ['#ffc141', '#c49332'] }, pair: { key: '#ffc141', over: '#ed4729' } }, d = draft('pair', 'pair', ['--pack', 'magazine', '--title-roles', JSON.stringify(roles)]);
+    assert.deepStrictEqual([d.caps.titleRoles, d.look.captions.titleRoles], [roles, roles], 'the reel\'s title colors are in the draft and in the look that is kept, so no later step takes them off');
     assert.deepStrictEqual(d.caps.fontRoles, { hero: 'oswald', accent: 'damion' }, 'our own pairing does not go over it');
     const ts = d.caps.flips.filter(f => f.mode === 7); assert.ok(ts.some(f => f.stack === 'italic-over') && ts.some(f => f.keyFont === 'accent') && ts.some(f => !f.stack && !f.keyFont), JSON.stringify(ts.map(f => [f.text, f.stack, f.keyFont])));
     assert.strictEqual(d.caps.lockup.accentColor, '#ed3d0d');

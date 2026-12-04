@@ -16,6 +16,7 @@ import * as SZ from './sizes.mjs';
 import { brainOn } from './settings.mjs';
 import { dropFilled } from './brain-defaults.mjs';
 import * as RFX from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
 import * as NOTES from './notes.mjs';
 
 const require = createRequire(import.meta.url);
@@ -369,6 +370,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
   if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
+  // whose colors a reel's brush over bold titles get, when the person's own are others (kit/studio/font-match.mjs)
+  if (p.reference && p.reference.pair !== undefined) { const r = FMT.choosePair(s, p.reference.pair, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...r.log); }
   if (p.reference && p.reference.parts !== undefined) {
     const q = p.reference.parts || {}, bad = Object.keys(q).filter(k => !REF_PARTS.some(x => x.id === k) || typeof q[k] !== 'boolean');
     if (bad.length) errs.push(`reference.parts: { ${REF_PARTS.map(x => x.id).join(', ')} } each true or false`);
@@ -502,6 +505,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
   if (s.fontRoles && Object.keys(s.fontRoles).length) args.push('--font-roles', fontRolesArg(s));
+  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   if (s.transitionsWhen && s.transitionsWhen !== 'every-cut') args.push('--transitions-when', s.transitionsWhen);
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not

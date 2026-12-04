@@ -50,6 +50,7 @@ import { mount as mountPublish } from './publish-api.mjs';
 import * as SIZES from './sizes.mjs';
 import { mount as mountRefTitles } from './ref-titles.mjs';
 import * as RFX from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
 import { mount as mountPlan, planOf } from './wizard/api.mjs';
 import * as VP from './wizard/plan.mjs';
 import * as PREVIEWS from './previews.mjs';
@@ -492,6 +493,7 @@ function renderSteps(s) {
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
   if (s.fontRoles) args.push('--font-roles', C.fontRolesArg(s)); // fonts per title role, also when they were changed after the draft
+  { const r = FMT.rolesArg(s, true); if (r) args.push('--title-roles', r); } // and the reel's title colors, chosen or taken back since
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
@@ -2090,7 +2092,7 @@ async function api(req, res, u) {
     if (!b || !b.ready) return json(res, 200, b);
     keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
     b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
-    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++;
+    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
     const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });

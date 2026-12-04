@@ -57,7 +57,7 @@ These looks have ids of their own, so do not map them to something close:
 | something you built before | `learned:...` |
 | whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
 
-**Fonts.** Titles are set in a pair: a heavy bold face for the key words and an italic, script or brush face for the words the reference sets that way. Match each role, `hero`, `small` and `accent`, even when you think you know it. Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`. The match is kept with the reference, and the next draft uses it.
+**Fonts.** Match every kind of title word with `studio_match_font`, even when you think you know the font: the big word, the brush or script word, the line under it, the small words. Read the picture it draws and choose with your own eyes ([topics/fonts.md](topics/fonts.md) has the steps). `guess` is not near: call it `partial`. The match is kept with the reference, and the next draft uses its fonts and its title colors.
 
 Then map each one to the catalog, honestly:
 

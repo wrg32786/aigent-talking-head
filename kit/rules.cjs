@@ -158,10 +158,10 @@ const scenesBehind = CAP => ((CAP || {}).flips || []).filter(f => f.mode === 39 
 // a curved title runs along the outline of the person (kit/outline.py); a word that sits on a shoulder needs it too
 const needsOutline = f => f.build === 'arc' || (f.each || []).some(e => /shoulder/.test(String(e.place)));
 
-// fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script }, ids in kit/fonts/faces.json
-const FONT_ROLES = ['hero', 'small', 'accent'];
+// fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script, sub: the line under that word }, ids in kit/fonts/faces.json
+const FONT_ROLES = ['hero', 'small', 'accent', 'sub'];
 const fontFaces = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).faces;
-const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent }']);
+const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent, sub }']);
 
 // A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
 // it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.

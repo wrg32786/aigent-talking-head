@@ -84,7 +84,7 @@ f=np.zeros((480,270),bool);f[120:,100:170]=True;f[260:,30:240]=True;print(json.d
     for (const f of Object.values(R.fontFaces())) assert.ok(existsSync(join(KIT, 'fonts', f.file)), f.file);
     if (!CV) return skip('no Python with OpenCV for the font match');
     const items = [['Anton-Regular.ttf', 'GOOD', 'hero', 'condensed'], ['KaushanScript-Regular.ttf', 'affordable', 'accent', 'brush'], ['Fredoka-VF.ttf', 'business', 'small', 'rounded']].map(([f, text, role], i) => { const image = join(work, `w${i}.png`); py('fontmatch.py', 'crop', '--file', join(KIT, 'fonts', f), '--weight', '700', '--text', text, '--out', image); return { image, text, role }; });
-    writeFileSync(join(work, 'items.json'), JSON.stringify(items)); const r = JSON.parse(py('fontmatch.py', 'styles', '--json', join(work, 'items.json')));
+    writeFileSync(join(work, 'items.json'), JSON.stringify(items)); const r = JSON.parse(py('title_fonts.py', '--json', join(work, 'items.json')));
     assert.deepStrictEqual(r.map(x => [x.role, x.best.font, x.match]), [['hero', 'anton', 'matched'], ['accent', 'kaushan-script', 'matched'], ['small', 'fredoka', 'matched']]);
   });
 

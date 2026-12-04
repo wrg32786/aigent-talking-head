@@ -5,7 +5,7 @@
 //   agent reads -> status seen      (studio_wait_for_message long-polls; studio_get_pending checks without waiting)
 //   agent reply -> status answered  (studio_reply with replyTo)
 // Presence lives in agent.json next to the session: who is connected, when it was last seen, whether it is waiting.
-import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
@@ -57,8 +57,10 @@ export function take(limit = 20) {
 // suggest: a change the user applies with one click (Apply on the answer), never made now: { patch, combo: { ids,
 // reasons }, step, label }. The patch is checked on a copy first, so a bad one is refused before the user sees it.
 // changes: what is different since the last answer (kit/studio/versions.mjs since), read from the edit and shown under it
-export function reply({ text, replyTo, patch, suggest, agent, changes } = {}) {
+// picture: one a tool made, as the page asks for it (a path in the kit)
+export function reply({ text, replyTo, patch, suggest, picture, agent, changes } = {}) {
   const s = C.load();
+  if (picture && !(/^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(picture) && !picture.includes('..') && existsSync(join(C.ROOT, picture)))) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false, told = null;
   if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
@@ -71,7 +73,7 @@ export function reply({ text, replyTo, patch, suggest, agent, changes } = {}) {
       ...(suggest.step ? { step: String(suggest.step) } : {}), label: String(suggest.label || 'Apply').replace(/\u2014/g, ', ').slice(0, 40) };
     if (!sg.patch && !sg.combo) sg = null;
   }
-  if (text) { C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
+  if (text) { C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
   // the page shows it too, so the user is never told about a change that did not happen
   if (noChange) C.applyPatch(s, { reply: 'Studio: that change did nothing (it was already set that way).', from: 'Studio', kind: 'action' });
   const at = new Date().toISOString();

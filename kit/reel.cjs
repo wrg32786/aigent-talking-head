@@ -74,6 +74,7 @@
 //          --title-colors #rrggbb,#rrggbb  the key word and the small words of titles and kinetic captions (over a recipe's)
 //          --font-roles hero=anton,accent=caveat-brush  fonts per title role: hero, small, accent (kit/fonts/faces.json)
 //          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
+//          --title-roles '<json>' | none  a reference's capitals, colors that run down the letters and brush over bold colors (kit/studio/font-match.mjs)
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
 //          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  --caption-size small|medium|large  the one-word look
 //          --caption-plate dark|light  --caption-words 1..5  --caption-at 0.65  --caption-split-at 0.49  the pill captions' plate, words at once and height (a recreation takes them from the reference)
@@ -148,7 +149,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['motion-track', 'font-roles', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['motion-track', 'font-roles', 'title-roles', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -186,12 +187,15 @@ function sectionsPass(build, cut, { always = false } = {}) {
 function wordEdits(build) { try { const l = WE.applyToBuild(build); if (l.length) l.concat(PINS.applyToBuild(build)).forEach(x => (/^WARNING/.test(x) ? console.warn : console.log)(x)); return l.length; } catch (e) { die(e.message); } }
 // every word you say is on screen as you say it (kit/word-cover.cjs)
 function coverWords(build) { WC.applyToBuild(build).forEach(l => console.log(l)); }
-// the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json), kept in captions.js
+// the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json) and the rest of how a reference sets
+// its title roles (--title-roles), kept in captions.js
 function fontRolesInto(build) {
-  if (opt('font-roles') == null) return;
-  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
-  if (Object.keys(ROLES).length) caps.fontRoles = ROLES; else { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
-  fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  if (opt('font-roles') == null && opt('title-roles') == null) return;
+  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), was = JSON.stringify(caps);
+  if (TROLES) caps.titleRoles = TROLES; else if (opt('title-roles') != null) delete caps.titleRoles;
+  if (TROLES && TROLES.pair) for (const f of caps.flips || []) delete f.stackColor; // the accent a title style brought (--title-mix): the reel's own brush color was read
+  if (ROLES && Object.keys(ROLES).length) caps.fontRoles = ROLES; else if (ROLES) { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
+  if (JSON.stringify(caps) !== was) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // the title colours you confirmed (--title-colors) and the place of titles behind you, in captions.js and theme.js: on a
 // draft, and again before a render, so neither can lose them
@@ -361,6 +365,14 @@ const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().spl
 if (TCOL && (TCOL.length > 2 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, then the small word colour, each #rrggbb');
 const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
 { const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
+const TROLES = (() => {
+  const v = opt('title-roles'); if (v == null || v === 'none') return null;
+  let r; try { r = JSON.parse(v); } catch { die('--title-roles: JSON, or none'); }
+  const colors = [...Object.entries(r.fills || {}).flat(2), ...Object.values(r.pair || {})], bad = colors.find(c => !/^#[0-9a-f]{6}$/i.test(c)); // the page cannot draw any other
+  { const e = r.fonts ? R.fontRoleErrs(r.fonts) : []; if (e.length) die('--title-roles: ' + e.join('; ')); }
+  if (bad !== undefined || Object.values(r.fills || {}).some(f => !Array.isArray(f) || f.length < 2)) die(`--title-roles: a color is #rrggbb${bad !== undefined ? `, not ${bad}` : ', and a run has two or three'}`);
+  return r;
+})();
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
 // was made from. Its caption chunks, place and plate, and how it frames the speaker in split shots, are copied.
 const RS = require('./ref-screen.cjs');

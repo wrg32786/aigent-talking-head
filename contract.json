@@ -112,6 +112,7 @@
         { "name": "caption-position", "type": "enum", "values": ["top", "middle", "bottom"], "values_from": "kit/reelmd.cjs CAPTION_POSITIONS", "default": null },
         { "name": "title-colors", "type": "string", "default": null, "description": "the key word colour, then the small word colour of titles and kinetic captions: #rrggbb,#rrggbb" },
         { "name": "font-roles", "type": "string", "default": null, "description": "one font per title role over the pairing, e.g. hero=anton,small=oswald,accent=caveat-brush (kit/fonts/faces.json); none goes back to the pairing" },
+        { "name": "title-roles", "type": "string", "default": null, "description": "JSON, or none: how a copied reel sets its titles (capitals, colors that run down the letters, brush over bold colors and fonts). Studio writes it from studio_match_font" },
         { "name": "title-mix", "type": "string", "default": null, "description": "title styles chosen from references, comma separated and used in turns: italic-over (an italic word over the bold key word; italic-over=#rrggbb sets its colour), cluster, word, letter, line, arc (curved round the head), slash; behind, shadow-soft and shadow-strong go on every title; no-cluster sets a reference's word clusters as plain phrases" },
         { "name": "caption-color", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "default": null },
         { "name": "caption-outline", "type": "enum", "values": ["none", "thin", "thick"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },

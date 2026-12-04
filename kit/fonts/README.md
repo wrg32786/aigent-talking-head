@@ -25,7 +25,11 @@
 
 ## One face per title role
 
-`faces.json` lists single faces by kind (condensed, condensed italic, heavy sans, italic sans, wide, brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`) and the word laid over or set in script (`accent`): `--font-roles hero=anton,accent=caveat-brush`. `python kit/fontmatch.py styles --json items.json` finds the closest ones for words cut out of a frame.
+`faces.json` lists single faces by kind (condensed, condensed italic, heavy sans, italic sans, wide, brush, rough brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`), the word laid over or set in script (`accent`) and the line under that word (`sub`): `--font-roles hero=anton,accent=caveat-brush`.
+
+A face can also say how the browser should draw its file: `width` (one point of a variable width), `lean` (slanted), `thick` (a heavier stroke) and `size` (percent, for a face with small capitals). Two faces can share one file.
+
+`python kit/title_fonts.py --json items.json --pictures out/` puts the faces in order for words cut out of a reference's frames, reads the colors of their letters from top to foot, and draws the reel's words next to ours. In Studio that is `studio_match_font`, and the agent does it by itself ([the steps](../../skills/aigent-studio/topics/fonts.md)). It compares stroke weight, width, x-height, slant, how ragged the edges are and how well one word covers the other, with the letters as big and as soft as the frame has them. Where a word is laid over another, only what shows of the lower one counts.
 
 ## Examples
 
@@ -70,7 +74,7 @@ List several, comma-separated, and the reel cycles them: `--fonts literata,brico
 
 ![The same four beats as stills](examples/cycle.jpg)
 
-All files here are fonts from Google Fonts (github.com/google/fonts, checked Nov 10, 2026), committed unmodified. All are SIL Open Font License 1.1, each with its `OFL-<name>.txt`, except Chewy, which is Apache-2.0 (`LICENSE-chewy.txt`). Variable fonts are saved as `<Name>-VF.ttf`. The first six new pairings use the exact fonts from Will's list (Nov 10, 2026); the last five are free stand-ins for commercial pairs, and "The Editorial Method + Collidge" has no close free pair, so it isn't here. Marcellus has the Reserved Font Name "Marcellus": don't ship a modified copy under that name. Druk, Helvetica, Optitimes, Sloop, Vanguard and Athelas are commercial and are not included.
+All files here are fonts from Google Fonts (github.com/google/fonts, checked Nov 10, 2026), committed unmodified. All are SIL Open Font License 1.1, each with its `OFL-<name>.txt`, except Chewy, Permanent Marker and Rock Salt, which are Apache-2.0 (`LICENSE-<name>.txt`). Variable fonts are saved as `<Name>-VF.ttf`. The first six new pairings use the exact fonts from Will's list (Nov 10, 2026); the last five are free stand-ins for commercial pairs, and "The Editorial Method + Collidge" has no close free pair, so it isn't here. Marcellus has the Reserved Font Name "Marcellus": don't ship a modified copy under that name. Druk, Helvetica, Optitimes, Sloop, Vanguard and Athelas are commercial and are not included.
 
 ## Your own licensed fonts
 
