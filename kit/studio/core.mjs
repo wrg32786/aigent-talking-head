@@ -131,7 +131,8 @@ export function catalog({ fresh = false } = {}) {
 
 // ---------- state ----------
 // the longest chat message Studio keeps. /api/chat and an AG-UI run refuse a longer one with a clear message instead of
-// cutting it, so nothing a person typed is dropped without them knowing (chatTooLong).
+// cutting it, so nothing a person typed is dropped without them knowing (chatTooLong). The saved line keeps 400 more,
+// for the step or card label Studio puts in front.
 export const CHAT_MAX = 12000;
 export const chatTooLong = text => String(text || '').length > CHAT_MAX ? `That message is ${String(text).length.toLocaleString('en-US')} characters. Studio's chat takes up to ${CHAT_MAX.toLocaleString('en-US')} at once, so send it in two parts.` : null;
 export const stateDir = () => resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio'));
@@ -409,7 +410,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const at = new Date().toISOString();
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
-  if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
+  if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
   if (p.reply) line({ role: 'assistant', text: String(p.reply).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
   let off = [];
   if (touches) {

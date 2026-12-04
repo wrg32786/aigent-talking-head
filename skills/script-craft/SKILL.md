@@ -61,7 +61,7 @@ If you do not have the number, the date, the tool, or the result, ask them. Neve
 
 ## Say it for a stranger
 
-The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one owns a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels).
+The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one owns a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels). If they ask for the names on purpose, use them: their pick wins.
 
 ## Prove the claim
 
@@ -73,7 +73,7 @@ If people set the direction or check the work (a partner, a co-founder, a team),
 
 ## Scenes, order and the call to action
 
-The usual order is the claim, then the proof, then how it works, then the pitch and the call to action together at the very end. The call to action should land right after the pitch, never before the proof.
+When the video asks for something (comment a word, join, buy), the order is the claim, then the proof, then how it works, then the pitch and the call to action together at the end. The ask lands right after the pitch, never before the proof. An organic reel with no ask can still end on a loop, as above.
 
 When the video has several scenes or places (takes made in different locations, a background swap per scene, separate pastes into an avatar tool):
 

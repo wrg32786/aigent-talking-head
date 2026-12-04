@@ -51,7 +51,14 @@ t('a long chat message is refused with its length, not cut', () => {
   assert.ok(m && /two parts/.test(m) && m.includes((CHAT_MAX + 1).toLocaleString('en-US')), m);
   const core = read('kit/studio/core.mjs'), server = read('kit/studio/server.mjs');
   assert.ok(!/String\(p\.say\)\.slice\(0, 2000\)/.test(core), 'core no longer cuts at 2000');
-  assert.ok(/chatTooLong\(text\)/.test(server), '/api/chat and AG-UI check the length');
+  const at = (re, from) => server.indexOf(re, server.indexOf(from));
+  const chatRoute = server.indexOf("p === '/api/chat' && M === 'POST'"), aguiRoute = server.indexOf('async function aguiRun');
+  assert.ok(chatRoute > 0 && aguiRoute > 0, 'both routes found');
+  assert.ok(at('C.chatTooLong(text)', "p === '/api/chat' && M === 'POST'") - chatRoute < 400, '/api/chat checks the length before it saves');
+  assert.ok(at('C.chatTooLong(text)', 'async function aguiRun') - aguiRoute < 1500, 'AG-UI checks the length');
+  assert.ok(/chatTooLong\(text\); if \(long\) throw/.test(server), 'a card note checks the length');
+  const page = read('kit/studio/web/static/chat.html');
+  assert.ok(page.indexOf("post('/api/chat'") < page.indexOf("post('/api/reference/url'"), 'the chat page sends the message before it starts a teardown');
   assert.ok(!/chatTurn\(text\.slice\(0, 4000\)/.test(server), 'AG-UI no longer cuts at 4000');
 });
 
@@ -59,8 +66,19 @@ t('a teardown that failed on a missing Python module says so and offers the pyth
   const lines = ['$ node kit/teardown.mjs ref.mp4', 'Traceback (most recent call last):', "ModuleNotFoundError: No module named 'cv2'", 'Error: Command failed: python3 kit/teardown.py analyze ref.mp4', ' at checkExecSyncError (node:child_process:943:11)', ' at execSync (node:child_process:1015:15)', 'Node.js v22.11.0'];
   const f = refFailure(lines);
   assert.strictEqual(f.fix, 'python');
-  assert.ok(/Python tools/.test(f.error) && /cv2/.test(f.error), f.error);
+  assert.ok(/Python tools/.test(f.error) && /cv2/.test(f.error) && /Try again/.test(f.error), f.error);
   assert.ok(!/checkExecSyncError|npm run|node:/.test(f.error), 'no stack line or command');
+});
+
+t('only the last Python exception counts', () => {
+  // rea-video missing (a fallback that worked), then the built-in reader failed on the video itself
+  const f = refFailure(["ModuleNotFoundError: No module named 'rea_video'", 'falling back to the built-in analyzer', 'ValueError: the video has no frames', 'Error: Command failed: python3 kit/teardown.py analyze ref.mp4', ' at checkExecSyncError (node:child_process:943:11)']);
+  assert.strictEqual(f.error, 'ValueError: the video has no frames');
+  assert.notStrictEqual(f.fix, 'python');
+});
+
+t('a missing Python on Windows (py) offers the python fix', () => {
+  assert.strictEqual(refFailure(['Error: spawnSync py ENOENT']).fix, 'python');
 });
 
 t('stack lines are never the reason', () => {

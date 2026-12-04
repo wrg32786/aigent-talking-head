@@ -1989,7 +1989,8 @@ async function api(req, res, u) {
       const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
       if (p.endsWith('/ready')) { SBR.setReady(ROOT, s.job, card, b.ready !== false); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
-      const text = String(b.text || '').trim(); SBR.addNote(ROOT, s.job, card, text);
+      const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
+      SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
       // it goes to the agent in the chat like anything the person types, tagged with the card; the agent answers there
       // a note sent while a card's clip was playing carries the exact moment the person was watching (inside the card)
