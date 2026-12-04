@@ -6,7 +6,7 @@ The vendored file stays upstream's apart from the identity scrub in effects/upda
 stop upstream demo identity from leaking into a teammate's reel; each one has to match upstream exactly, and
 `npm run effects:check` fails loudly if an update breaks one. Fonts and models still load from the vendor folder.
 """
-import os, sys
+import json, os, re, sys
 
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'claude-video-effects', 'scripts', 'fx.py')
 
@@ -133,15 +133,49 @@ def matte_tracker(g):
     return Tracker
 
 
-def load():
+def recolour(src, colours):
+    """The colours of the reel in place of the effects' own: each one written in fx.py becomes the one of theirs, or black, nearest in
+    brightness, so words stay readable on what they are on. White, grey and black stay."""
+    mine = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in colours] + [(17, 17, 17)]
+    lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    def own(m):
+        c = [int(x) for x in m.groups()]
+        # three small numbers in brackets are places or counts, not a colour
+        if not 100 <= max(c) <= 255 or max(c) - min(c) < 0.2 * max(c): return m.group(0)
+        return '(%d, %d, %d' % min(mine, key=lambda x: abs(lum(x) - lum(c)))
+    return re.sub(r'\((\d{1,3}), (\d{1,3}), (\d{1,3})(?=[,)])', own, src)
+
+
+def set_in(g, faces, text):
+    """The faces of the reel for the words an effect sets big. Buttons and messages keep their interface font, and so does everything when a
+    letter of the plan is missing in the reel's face."""
+    from PIL import ImageFont
+    for role, kinds in (('hero', ('bold', 'anton', 'didone', 'didoneb', 'mont', 'monts', 'montb')), ('accent', ('serif', 'didonei', 'hand'))):
+        face = faces.get(role) or faces.get('hero')
+        if not face: continue
+        f = ImageFont.truetype(face['file'], 40); none = bytes(f.getmask('\uffff'))
+        if any(bytes(f.getmask(ch)) == none for ch in set(text) if ch.isalpha()): continue
+        try: axes = [face['weight'] if a['name'] in ('Weight', b'Weight') else a['default'] for a in f.get_variation_axes()]
+        except OSError: axes = None   # one weight
+        for k in kinds:
+            g['FONT'][k] = face['file']; g['WGHT'].pop(k, None)
+            if axes: g['WGHT'][k] = axes
+
+
+def load(plan=None):
+    """plan: kit/look.cjs effectsIn(). With colours or faces of the reel in it, the effects are drawn in those."""
+    look = plan if isinstance(plan, dict) else {}
     src = open(VENDOR, encoding='utf-8').read()
     for old, new in PATCHES:
         if old not in src:
             print(f'warning: runner patch no longer matches upstream, skipped: {old[:60]}', file=sys.stderr)
             continue
         src = src.replace(old, new)
+    if look.get('colors'): src = recolour(src, look['colors'])
     g = {'__name__': 'fx_vendored', '__file__': VENDOR}
     exec(compile(src, VENDOR, 'exec'), g)
+    if look.get('faces'): set_in(g, look['faces'], json.dumps(look['effects'], ensure_ascii=False))
     if os.environ.get('FX_MATTE'): g['Tracker'] = matte_tracker(g)
     else:
         up = g['Tracker']
@@ -203,7 +237,7 @@ def backdrop_letters(g):
 
 if __name__ == '__main__':
     try:
-        load()['main'](); code = 0
+        load(json.load(open(sys.argv[sys.argv.index('--plan') + 1], encoding='utf-8')) if '--plan' in sys.argv else None)['main'](); code = 0
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (print(e.code, file=sys.stderr) or 1)
     # MediaPipe's segmenter can raise a harmless error in __del__ at interpreter shutdown; skip it.

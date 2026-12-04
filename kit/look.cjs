@@ -166,12 +166,12 @@ function facesOf({ fonts, fontRoles = {} }) {
   const of = (id, r) => (all[id] ? { file: path.join(dir, all[id].file), weight: all[id].weight } : r && r.file ? { file: path.resolve(home, r.file), weight: r.weight || 400 } : null);
   return { hero: of(fontRoles.hero, p.display), small: of(fontRoles.small, p.secondary), accent: of(fontRoles.accent, p.script) };
 }
-// colors: the key colour first, then the others they chose. cards: the colours of a card on dark and on light ground
+// colors: the key colour first, then the others of the reference. cards: the colours of a card on dark and on light ground
 function paintOf(w) {
-  const f = path.join(__dirname, 'themes', `${w.theme.name}.js`), ours = !w.theme.name ? PLAIN.colors : fs.existsSync(f) ? themeOf(fs.readFileSync(f, 'utf8')).colors : null; // a colour a theme of ours came with was chosen by nobody
-  const mine = (c, k) => (HEX.test(c || '') && c !== (ours || {})[k] ? c.toLowerCase() : null), key = mine(w.theme.colors.accent, 'accent'), small = mine(w.theme.colors.text, 'text');
-  const colors = key ? [key, mine((w.lockup || {}).accentColor), small].filter(Boolean) : [], on = g => (key ? { ...g, accent: colors.find(c => contrast(c, g.bg) >= 3) || g.fg, fg: small && contrast(small, g.bg) >= 4.5 ? small : g.fg, lose: g.muted, dots: [g.line, g.line, g.line] } : g);
-  return { colors, faces: ours ? null : facesOf(w), cards: { dark: on(DARK), light: on(LIGHT) } };
+  const { name, chosen, colors: c } = w.theme, ref = name === 'reference', own = (on, v) => (on && HEX.test(v || '') ? v.toLowerCase() : null); // the colours a theme of ours came with were chosen by nobody
+  const key = own(ref || chosen, c.accent), small = own(ref, c.text), colors = [key, own(ref, (w.lockup || {}).accentColor), small].filter(Boolean);
+  const on = g => (key ? { ...g, accent: colors.find(x => contrast(x, g.bg) >= 3) || g.fg, fg: small && contrast(small, g.bg) >= 4.5 ? small : g.fg, lose: g.muted, dots: [g.line, g.line, g.line] } : g);
+  return { colors, faces: ref ? facesOf(w) : null, cards: { dark: on(DARK), light: on(LIGHT) } };
 }
 // of a build, or the plain one while there is no draft
 const paint = build => (build && fs.existsSync(path.join(build, 'cut.json')) ? open(build).look.paint : paintOf(wordsOf({})));

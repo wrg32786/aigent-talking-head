@@ -14,8 +14,8 @@ const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), requi
 const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
-const RENDERERS = { 'assemble.cjs': ['C', 's', String.raw`segs\[[^\]]+\]`], 'xfx.cjs': [], 'autocaption.mjs': ['C', 's'], 'render.mjs': ['C', 'CAP', 'f'], 'overlay-files.mjs': ['C', 's'], 'overlay.html': ['CAP', 'LOCKOVER', String.raw`\(window\.LOCKOVER\|\|\{\}\)`], 'studio/broll-make.mjs': [] };
-const KEYS = { C: LOOK.PICTURE, s: [...LOOK.SHOT, ...LOOK.INSERT], f: [], CAP: LOOK.WORDS, LOCKOVER: ['lockup', 'titleLayer'] };
+const RENDERERS = { 'assemble.cjs': ['C', 's', String.raw`segs\[[^\]]+\]`], 'xfx.cjs': [], 'autocaption.mjs': ['C', 's'], 'render.mjs': ['C', 'CAP', 'f'], 'overlay-files.mjs': ['C', 's'], 'overlay.html': ['CAP', 'LOCKOVER', String.raw`\(window\.LOCKOVER\|\|\{\}\)`], 'studio/broll-make.mjs': [], 'fx.cjs': ['cut', 'caps'] };
+const KEYS = { C: LOOK.PICTURE, cut: LOOK.PICTURE, caps: LOOK.WORDS, s: [...LOOK.SHOT, ...LOOK.INSERT], f: [], CAP: LOOK.WORDS, LOCKOVER: ['lockup', 'titleLayer'] };
 // a file that keeps or decides a style: only kit/look.cjs opens those
 const STORES = /\b(readFileSync|readCaptions|copyFileSync|require|import|from)\b[^;]*['"`/](cut\.json|captions\.js|theme\.js|look\.json|presets|packs|themes|preset\.cjs|packs\.cjs|reelmd\.cjs|stylelook\.cjs|lookplan\.cjs|ref-look\.cjs)\b|process\.env\.(THEME|FONTS)\b|window\.THEME\b|src="theme\.js"/;
 function around(file, text) {
@@ -32,7 +32,7 @@ await t('no renderer reads a style setting from anywhere but the resolved look',
 });
 
 await t('the check finds one that does', () => {
-  for (const [file, line] of [['assemble.cjs', "const G = C.grade === false ? 'null' : x;"], ['assemble.cjs', 'const d = +(s.transitionDur || 0.3);'], ['assemble.cjs', "const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));"], ['render.mjs', "const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');"], ['overlay.html', "const CSTYLE=CAP.captionStyle||'kinetic';"], ['overlay.html', 'const TH=merge(DEF,window.THEME);'], ['autocaption.mjs', "const P = require('./preset.cjs');"], ['studio/broll-make.mjs', "const T = readFileSync(join(KIT, 'themes', 'aigent.js'), 'utf8');"]])
+  for (const [file, line] of [['assemble.cjs', "const G = C.grade === false ? 'null' : x;"], ['assemble.cjs', 'const d = +(s.transitionDur || 0.3);'], ['assemble.cjs', "const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));"], ['render.mjs', "const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');"], ['overlay.html', "const CSTYLE=CAP.captionStyle||'kinetic';"], ['overlay.html', 'const TH=merge(DEF,window.THEME);'], ['autocaption.mjs', "const P = require('./preset.cjs');"], ['studio/broll-make.mjs', "const T = readFileSync(join(KIT, 'themes', 'aigent.js'), 'utf8');"], ['fx.cjs', "const cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));"], ['fx.cjs', 'const c = caps.captionColor;']])
     assert.strictEqual(around(file, line).length > 0, true, `${file}: ${line}`);
 });
 
@@ -40,6 +40,17 @@ await t('a B-roll card has no color or font of its own', () => {
   const src = readFileSync(join(KIT, 'studio', 'broll-make.mjs'), 'utf8').replace(/^\s*\/\/ .*$/gm, '');
   assert.deepStrictEqual(src.match(/#(?!000)[0-9a-f]{3,8}\b/gi), ['#1a1d24'], 'shadows are black, and a scene\'s tile in the menu is on dark; every other color is in the paint it is given (kit/look.cjs)');
   assert.deepStrictEqual(src.match(/font-family:(?!\$\{|look-)[^;}]*/g), null);
+});
+
+await t('a card and an effect have the colors of the reference, or one you chose; a theme of ours is on neither', () => {
+  const d = mkdtempSync(join(tmpdir(), 'paint-')), plain = LOOK.paint(), of = look => { LOOK.writeTheme(d, look); return LOOK.paint(d); }, fx = [{ fx: 'scribble' }, { fx: 'scribble', color: '#123456' }, { fx: 'tap' }];
+  try {
+    writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'druk', fontRoles: { hero: 'oswald' }, lockup: { accentColor: '#ed3d0d' }, flips: [] }));
+    for (const theme of ['aigent', 'magazine', 'neutral']) assert.deepStrictEqual(of({ theme }), plain, theme); assert.deepStrictEqual(LOOK.effectsIn(plain, fx), { effects: fx });
+    const own = of({ theme: 'aigent', accent: '#00aa88' }); assert.deepStrictEqual([own.colors, own.faces, own.cards.dark.accent, own.cards.dark.fg], [['#00aa88'], null, '#00aa88', plain.cards.dark.fg]);
+    const ref = of({ theme: 'neutral', colors: { key: '#1b2a6b', small: '#fff3d6' } }); assert.deepStrictEqual([ref.colors, Object.values(ref.faces).map(f => f && f.file.split(/[\\/]/).pop()), ref.cards.dark.accent, ref.cards.dark.fg, ref.cards.light.accent, ref.cards.light.fg], [['#1b2a6b', '#ed3d0d', '#fff3d6'], ['Oswald-VF.ttf', 'HankenGrotesk-VF.ttf', null], '#ed3d0d', '#fff3d6', '#1b2a6b', '#111'], 'a color nobody can read on the card gives way to the next one');
+    assert.deepStrictEqual(LOOK.effectsIn(ref, fx).effects.map(e => e.color), ['#1b2a6b', '#123456', undefined]); assert.deepStrictEqual([LOOK.inkOn('#ffcc33'), LOOK.inkOn('#1b2a6b'), LOOK.inkOn('#fff')], ['#111', '#fff', '#111']);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 await t('who decides: your picks, then what you said yes to, then the reference; our own style only with no reference', () => {

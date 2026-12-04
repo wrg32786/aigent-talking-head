@@ -11,6 +11,7 @@ const ready = () => fs.existsSync(FXPY), json = f => { try { return JSON.parse(f
 // what goes over it (words, B-roll, shakes, sounds, effects) keeps the picture, the face in it and the cutout
 const PICTURE = ['tail', 'grade', 'vignette', 'finish', 'punch'], PIECE = [...PICTURE, 'segs', 'inserts', 'hits', 'glitch', 'refGlitch']; // and with B-roll and shakes on it
 function pictureSig(cut, build, caps) {
+  cut = cut || json(path.join(build, 'cut.json'));
   // section tags and what a transition timing kept aside are notes, not picture (the transitions they change are)
   const segs = (cut.segs || []).map(({ section, heldTransition, heldFinish, timedFinish, ...x }) => ({ ...x, file: path.resolve(build, x.file) })), f = path.join(build, 'captions.js');
   const files = [...new Set(segs.map(s => s.file))].map(f => { try { const st = fs.statSync(f); return [f, st.size, Math.round(st.mtimeMs)]; } catch { return [f]; } });

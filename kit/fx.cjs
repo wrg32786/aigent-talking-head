@@ -18,6 +18,7 @@
 //                {"fx": "tap", "start": 14, "end": 16, "captions": "off"},
 //                {"fx": "spotlight", "start": 18, "end": 20, "sfx": "24-shimmer-sparkle-b"} ] }
 // Per-entry "captions": "off" hides captions for that window, "on" keeps them even for effects the catalog marks "off".
+// The effects of a job are drawn in the colors and fonts of its reel (kit/look.cjs). "color" on an entry goes over them.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +34,7 @@ const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1
 const VALUED = new Set(['name', 'plan', 'still', 'out', 'jobs', 'captions', 'sfx', 'mask', 'matte']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
-const SFXPLAN = require('./sfx-plan.cjs');
+const SFXPLAN = require('./sfx-plan.cjs'), LK = require('./look.cjs');
 const B = require('./beats.cjs');
 const sh = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
 // Windows only: when Application Control blocks MediaPipe's DLL, run the effects in WSL instead. Set FX_WSL to the
@@ -145,10 +146,9 @@ const name = opt('name'); if (!name) die('Pass --name <job> (a folder in jobs/) 
 const job = path.resolve(opt('jobs') || path.join(ROOT, 'jobs'), name), build = path.join(job, 'build'), dir = path.join(build, 'fx');
 if (!fs.existsSync(path.join(build, 'cut.json'))) die('No ' + path.join(build, 'cut.json') + '. Make the reel first (npm run reel).');
 fs.mkdirSync(dir, { recursive: true });
-const cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
+const { look, cut, caps } = LK.open(build);
 // One or the other (Will, 2026-11-18): a word an effect puts on screen must not also be in the caption at the same time.
-const capSrc = path.join(build, 'captions.js');
-if (cut.overlay && fs.existsSync(capSrc)) for (const w of R.dupWords(plan.filter(d => !hide.includes(d)), R.readCaptions(capSrc), hide.map(d => [+d.start, +d.end]))) console.warn('note:', w);
+if (cut.overlay) for (const w of R.dupWords(plan.filter(d => !hide.includes(d)), { ...caps, captionStyle: look.words.captionStyle }, hide.map(d => [+d.start, +d.end]))) console.warn('note:', w);
 if (!MATTE) MATTE = R.maskSpec(cut).model;   // the job's own mask model, so titles and effects share one cut-out
 if (matteModel(MATTE)) console.log('> person cut-out for the effects:', matteModel(MATTE));
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
@@ -163,11 +163,11 @@ if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
   if (cut.overlay) { console.log('> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
 }
 const pf = path.join(dir, 'plan.resolved.json');
-fs.writeFileSync(pf, JSON.stringify({ effects: clean }, null, 1));
+fs.writeFileSync(pf, JSON.stringify(LK.effectsIn(look.paint, clean), null, 1));
 const base = path.join(dir, 'base.mp4');
 // the picture the render made is the one the effects go on: it is only made again when it changed (kit/placing.cjs)
 { const b = path.join(build, 'base.mp4'), f = path.join(build, 'base.sig'); fs.rmSync(base, { force: true });
-  if (fs.existsSync(b) && fs.existsSync(f) && fs.readFileSync(f, 'utf8') === require('./placing.cjs').pictureSig(cut, build)) { console.log('> the picture is unchanged, reused for the effects'); try { fs.linkSync(b, base); } catch { fs.copyFileSync(b, base); } }
+  if (fs.existsSync(b) && fs.existsSync(f) && fs.readFileSync(f, 'utf8') === require('./placing.cjs').pictureSig(null, build)) { console.log('> the picture is unchanged, reused for the effects'); try { fs.linkSync(b, base); } catch { fs.copyFileSync(b, base); } }
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
@@ -190,15 +190,13 @@ const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX;
 let sfxHits = [];
 if (!sfxOff) {
   sfxHits = SFXPLAN.planHits(plan);
-  const cutNow = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
   const beatPy = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-    const grid = B.loadGrid(build) || (B.wantBeatSync(cutNow) && cutNow.bed ? B.analyseBed(cutNow, build, { python: beatPy }) : null);
+    const grid = B.loadGrid(build) || (B.wantBeatSync(cut) && cut.bed ? B.analyseBed(cut, build, { python: beatPy }) : null);
   if (grid) {
-    const win = B.windowOf(cutNow), times = B.anchors(grid);
+    const win = B.windowOf(cut), times = B.anchors(grid);
     sfxHits = sfxHits.map(h => ({ ...h, t: B.snap(+h.t, times, win).t }));
   }
-  cutNow.sfxHits = sfxHits;
-  fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cutNow, null, 1));
+  SFXPLAN.keepHits(build, sfxHits);
   fs.writeFileSync(path.join(dir, 'sfx-hits.json'), JSON.stringify({ note: 'Auto-picked by kit/fx.cjs from kit/sfx/sfx.json. Override a line in fx.json with "sfx": "<id>" or "sfx": false, then re-run. Times snap to the bed beat grid when beat-sync is on.', hits: sfxHits }, null, 1));
   sfxHits.forEach(h => console.log(`  sfx  ${h.t.toFixed(2).padStart(6)}s  ${h.fx.padEnd(24)} ${h.id.padEnd(28)} ${h.role}`));
 }
