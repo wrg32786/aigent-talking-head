@@ -8,6 +8,7 @@
 import assert from 'assert';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import { join, dirname } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
@@ -54,6 +55,12 @@ await t('every kind draws from a good spec in both themes: no script, nothing lo
   assert.ok(MAKE.html({ kind: 'mockup', frame: 'browser', title: 'app', lines: ['Open it'] }).includes('class="win"')); assert.ok(MAKE.html({ kind: 'diagram', nodes: ['a', 'b', 'c'], shape: 'fork' }).includes('class="fr"'));
   for (const frame of ['phone', 'chat']) MAKE.html({ kind: 'mockup', frame, lines: ['Hi', 'Hello'] });
   for (const count of [1, 3]) assert.strictEqual((MAKE.html({ kind: 'emoji', emoji: 'heart', count }).match(/<img/g) || []).length, count);
+});
+
+await t('a card nobody chose colors or fonts for is drawn the way it always was', () => {
+  const OLD = { chart: { title: 'Views', bars: [{ label: 'May', value: 12 }, { label: 'June', value: 30 }], unit: 'k' }, counter: { to: 1500, prefix: '$', label: 'a month' }, quote: { text: 'It runs itself.', author: 'Ann' }, code: { code: 'a = 1\nb = 2', lang: 'py' }, terminal: { lines: ['$ npm i', 'added 12'] }, html: { html: '<h1>Hi</h1>', css: 'h1{font-size:9vmin}' } }, FRAMES = ['browser', 'phone', 'chat'].map(frame => ({ frame, title: 'app', lines: ['Open it', 'Press go', 'Done'] }));
+  const pages = Object.fromEntries(Object.entries({ ...OLD, ...GOOD }).filter(([k]) => k !== 'still').map(([k, s]) => [k, createHash('sha1').update([s, ...(k === 'mockup' ? FRAMES : [])].flatMap(x => ['dark', 'light'].map(theme => MAKE.html({ kind: k, ...x, theme }))).join('\n')).digest('hex').slice(0, 8)]));
+  assert.deepStrictEqual(pages, { chart: '3ec7372d', counter: '6057e97c', quote: '64ce8e92', code: '8b3e697a', terminal: 'b637c938', html: '25bcf150', kinetic: 'c4cbd6b1', list: 'd5260b54', icon: '019b5faa', diagram: 'b9edef3e', versus: 'c9ba34e8', mockup: '81b29361', emoji: 'b4646477', headline: '40c7803c' });
 });
 
 await t('a bad spec is refused with what is wrong', () => {

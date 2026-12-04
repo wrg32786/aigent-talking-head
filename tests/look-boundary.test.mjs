@@ -6,8 +6,11 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { findChrome } from '../kit/chrome.mjs';
+import * as LIVE from '../kit/studio/preview.mjs';
+import { JOBS } from './fixtures/titles.mjs';
 const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), LOOK = createRequire(import.meta.url)('../kit/look.cjs');
-const t = (name, fn) => { fn(); console.log('ok ' + name); };
+const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
 const RENDERERS = { 'assemble.cjs': ['C', 's', String.raw`segs\[[^\]]+\]`], 'xfx.cjs': [], 'autocaption.mjs': ['C', 's'], 'render.mjs': ['C', 'CAP', 'f'], 'overlay-files.mjs': ['C', 's'], 'overlay.html': ['CAP', 'LOCKOVER', String.raw`\(window\.LOCKOVER\|\|\{\}\)`] };
@@ -22,17 +25,17 @@ function around(file, text) {
   return out;
 }
 
-t('no renderer reads a style setting from anywhere but the resolved look', () => {
+await t('no renderer reads a style setting from anywhere but the resolved look', () => {
   const found = Object.keys(RENDERERS).flatMap(f => around(f, readFileSync(join(KIT, f), 'utf8')));
   assert.deepStrictEqual(found, [], 'take it from kit/look.cjs open() instead (LOOK-PATH.md)\n' + found.join('\n'));
 });
 
-t('the check finds one that does', () => {
+await t('the check finds one that does', () => {
   for (const [file, line] of [['assemble.cjs', "const G = C.grade === false ? 'null' : x;"], ['assemble.cjs', 'const d = +(s.transitionDur || 0.3);'], ['assemble.cjs', "const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));"], ['render.mjs', "const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');"], ['overlay.html', "const CSTYLE=CAP.captionStyle||'kinetic';"], ['overlay.html', 'const TH=merge(DEF,window.THEME);'], ['autocaption.mjs', "const P = require('./preset.cjs');"]])
     assert.strictEqual(around(file, line).length > 0, true, `${file}: ${line}`);
 });
 
-t('who decides: your picks, then what you said yes to, then the reference; our own style only with no reference', () => {
+await t('who decides: your picks, then what you said yes to, then the reference; our own style only with no reference', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ref-')), recipe = { file: join(dir, 'Reel.md'), card: { generator: { name: 'aigent-talking-head teardown' } }, brand: { colors: '#111111, #ed3d0d' }, style: { 'title-key-color': '#ffcc00', 'title-partner-color': '#ffffff', captions: 'hormozi' }, shots: [], titles: [], music: {} };
   const house = createRequire(import.meta.url)('../kit/preset.cjs').load('magazine'), yes = { reference: dir, colors: { key: '#00aa00', small: '#eeeeee' } }, ref = { look: null, recut: true };
   try {
@@ -46,7 +49,7 @@ t('who decides: your picks, then what you said yes to, then the reference; our o
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-t('what a renderer gets: a frozen look, and an edit with no style left in it', () => {
+await t('what a renderer gets: a frozen look, and an edit with no style left in it', () => {
   const d = mkdtempSync(join(tmpdir(), 'look-')), all = keys => Object.fromEntries(keys.map(k => [k, 1]));
   try {
     writeFileSync(join(d, 'cut.json'), JSON.stringify({ ...all(LOOK.PICTURE), hits: [[1, 2]], dropHits: [], bed: 'x', segs: [{ ...all(LOOK.SHOT), file: 'a', in: 0, out: 1 }], inserts: [{ ...all(LOOK.INSERT), file: 'b', at: 0 }] }));
@@ -57,4 +60,19 @@ t('what a renderer gets: a frozen look, and an edit with no style left in it', (
     assert.strictEqual(cut.segs[0].look, look.shots[0]);
     writeFileSync(join(d, 'theme.js'), 'window.THEME={'); assert.strictEqual(LOOK.open(d).look.words.theme.colors.accent, '#ffd400', 'a typo in theme.js draws in the neutral theme, as before');
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+// ---------- titles ----------
+let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }
+if (chrome) await t('what each title does on screen: its entrance, effect, exit, flicker and layer', async () => {
+  const br = await (await import('playwright-core')).chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
+  try {
+    const pg = await br.newPage(); let job;
+    await pg.route('**/*', r => { const name = new URL(r.request().url()).pathname.slice(1), js = body => r.fulfill({ contentType: 'text/javascript', body }), f = LIVE.file(LIVE.keyOf({}), name);
+      return name === 'captions.js' ? js('window.CAPTIONS=' + JSON.stringify(job.caps) + ';') : name === 'look.js' ? js(LIVE.lookJs(job.caps, {}, job.cut)) : f ? r.fulfill({ contentType: f.type, body: f.body }) : r.fulfill({ status: 404 }); });
+    for (job of JOBS) {
+      await pg.goto('https://titles.local/overlay.html'); await pg.waitForFunction(() => window.__ready === true);
+      assert.deepStrictEqual(await pg.evaluate(() => window.__titles.map(x => [x.entrance, x.effect, x.exit, x.flicker, x.layer])), job.does, job.name);
+    }
+  } finally { await br.close(); }
 });
