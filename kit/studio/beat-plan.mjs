@@ -13,6 +13,7 @@ import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
 import { categoryOf, contentWords } from './pieces.mjs';
 import { logosToFetch } from './td-bank.mjs';
+import { BEATS } from '../effect-skills.mjs';
 
 const require = createRequire(import.meta.url);
 const USE = require('../effect-use.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs');
@@ -22,7 +23,7 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { code }), clock = t 
 
 // ---------- what each beat is ----------
 const NUM = /[$£€]?\d[\d,.]*\s?(k|m|x|%)?|\b(percent|hundred|thousand|million|billion|doubled|tripled)\b/i, TURN = /\b(here('?s| is) (the|what|how|why)|turns? out|the (truth|secret|trick|thing|reason) (is|was)|that'?s when|and then)\b/i;
-const BUT = /^(but|no|stop|don'?t|never)\b|\b(but|don'?t|never|wrong|mistakes?|instead of|nobody|myth)\b/i;
+const BUT = /^(but|no|stop|don'?t|never)\b|\b(but|don'?t|never|wrong|mistakes?|instead of|nobody|myth|versus|vs|rather than|used to|most people|everyone else)\b/i;
 const named = t => logosToFetch(String(t).split(/\s+/).map(w => [0, 0, w]))[0] || null; // a product or brand in the line
 const SOFT = { tip: 'claim', story: 'story', list: 'list', proof: 'proof', cta: 'cta', hook: 'claim' };
 export function momentsOf(said, i, n) {
@@ -32,6 +33,16 @@ export function momentsOf(said, i, n) {
   if (cat === 'list') out.push('list'); if (TURN.test(t)) out.push('reveal'); if (BUT.test(t)) out.push('objection');
   if (cat !== 'cta' && named(t)) out.push('name'); if (SOFT[cat]) out.push(SOFT[cat]);
   return [...new Set(out.length ? out : ['story'])];
+}
+// which of the six kinds of line it is (kit/beat-hints.json): what fires on it by itself, and what the agent fetches for it
+const ORDER = ['cta', 'hook', 'number', 'name', 'proof', 'contrast'];
+export const typesOf = moments => ORDER.filter(id => BEATS[id].moments.some(m => moments.includes(m)));
+export const typeOf = moments => typesOf(moments)[0] || null;
+function toolsOf(b) {
+  const who = named(b.said), T = typesOf(b.moments), out = [];
+  if (who && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
+  if (T.includes('proof')) out.push(who ? { tool: 'fetch_screenshots', for: who, why: 'show the real thing while it is said' } : { tool: 'search_vault', for: phrase(b.said), why: 'something they own that shows it' });
+  return out;
 }
 // a line as the words that are said, without its punctuation (10,000 stays one number)
 const say2 = t => String(t).replace(/[,.](?!\d)|(?<!\d)[,.]|[^\p{L}\p{N}'$%+\s,.-]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -65,6 +76,8 @@ function shelf(s) {
   const items = new Map(RFX.guide({ kind: null, ids: RFX.effectCatalog().map(x => x.id) }).filter(x => x.use && !forbid.has(x.id) && !(s.titles === 'off' && isTitle(x.id)) && (x.learned || USE.PIN.includes(kindOf(x.id)) || (kindOf(x.id) === 'effect' && fxOk))).map(x => [x.id, { ...x, bonus: x.learned ? 3 : 0, from: x.learned ? { why: 'I built this for you before', when: x.learned.from } : null }]));
   // what the references of this video do: their own effects come first, the lead one's before the others
   const refs = refsOf(s); for (const r of refs) for (const e of r.effects) { const it = items.get(e.studio_effect); if (it && e.status !== 'missing' && !(it.from && it.from.ref)) Object.assign(it, { bonus: r.lead ? 6 : 5, opens: e.times.some(x => x.start < 3), closes: e.times.some(x => x.start > 0.8 * Math.max(...r.effects.flatMap(q => q.times.map(y => y.end)))), from: { ref: r.ref, id: e.id, why: `${r.name} does this at ${e.times.slice(0, 2).map(t => clock(t.start)).join(' and ')}` } }); }
+  // "make it like <a style>" (style-memory.mjs use): what that style fires comes next
+  const st = s.myStyle && MEM.get('styles', s.myStyle); for (const x of st ? (st.on || {}).effects || [] : []) { const it = items.get(String(x).replace(/ \(\d+ times\)$/, '')); if (it && !it.from) Object.assign(it, { bonus: 4, from: { why: `your style "${st.title}" does this` } }); }
   return { items, refs };
 }
 export function refsOf(s) {
@@ -74,16 +87,16 @@ export function refsOf(s) {
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats) {
   const { items, refs } = shelf(s), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
-  const pick = (b, ok, must = null) => { let best = null;
+  const pick = (b, ok, must = null) => { let best = null; const first = typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first); // what the hints say to try first on this kind of line
     for (const it of items.values()) {
-      const m = it.use.moments, hit = b.moments.findIndex(x => m.includes(x)); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(it.from || ALONE.includes(it.id))) continue;
-      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - 4 * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
+      const m = it.use.moments, hit = b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(it.from || ALONE.includes(it.id) || f >= 0)) continue;
+      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - 4 * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
     } return best && best.it; };
   const fire = (b, it, say = phrase(b.said)) => { used[it.id] = (used[it.id] || 0) + 1; const f = fxOf(it.id), g = nameOf(it.id), m = b.moments.find(x => it.use.moments.includes(x)), name = named(b.said);
     if (g === 'app-label' && name) say = name; const num = say.split(' ');
     b.fires.push({ id: it.id, say, why: it.from ? it.from.why : WHY[m] || WHY.story, ...(f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
-  const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] }));
+  const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] })); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b); if (x.length) b.tools = x; }
   out.forEach((b, i) => {
     const strong = b.moments.some(m => ['hook', 'number', 'proof', 'name', 'reveal', 'objection', 'cta', 'list'].includes(m));
     // one thing that puts words on screen, so no word is there twice; then maybe a move that puts none
@@ -167,9 +180,10 @@ export function plan(s, beats, o = {}) {
   P.use = base.refs.flatMap(r => r.effects.filter(e => e.status !== 'missing' && (fired.has(e.studio_effect) || !(USE.PIN.includes(kindOf(e.studio_effect || '')) || /^(effect|learned|spoken)$/.test(kindOf(e.studio_effect || ''))))).map(e => ({ ref: r.ref, id: e.id })));
   P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P);
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
-  return { plan: { beats: P.beats }, tellThem: P.say, ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
+  const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
+  return { plan: { beats: P.beats }, tellThem: P.say, ...(toDo.length ? { toDo, read: [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) } : {}), ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
-    next: 'Read the lessons. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, and wait. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.' };
+    next: 'Read the lessons. Do what toDo lists, without asking. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, and wait. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.' };
 }
 // what the whole video looks like, in one line
 function wholeOf(s) {

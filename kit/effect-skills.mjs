@@ -1,7 +1,8 @@
 // The effect skills: one small markdown file for each of the 51 effects (effects/catalog.json) and the 20 spoken effects
 // (kit/spoken-fx.json), and the skill index the chat agent reads to know what fires when. Made from the catalogs and their
 // "use" blocks, so edit those and run this again.
-//   npm run effects:skills             writes skills/aigent-studio/effects/*.md and skills/aigent-studio/SKILL-INDEX.md
+//   npm run effects:skills             writes skills/aigent-studio/effects/*.md, beats/*.md (kit/beat-hints.json: what fires by itself
+//                                      on each kind of line), SKILL-INDEX.md and the table of beats in the short main file, SKILL.md
 //   npm run effects:skills -- --check  says what is out of date (npm run check does the same)
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -10,6 +11,34 @@ import { createRequire } from 'module';
 const USE = createRequire(import.meta.url)('./effect-use.cjs');
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT), OUT = join(ROOT, 'skills', 'aigent-studio'), json = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const title = n => n.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+export const BEATS = json('kit/beat-hints.json').beats;
+const beatMd = (id, b, all) => `# ${b.label}
+
+Made by \`npm run effects:skills\` from kit/beat-hints.json. It fires by itself: nobody has to ask for it.
+
+**It is:** ${b.spot}
+**What happens:** ${b.does}
+**When:** ${b.when}
+**Where:** ${b.where}
+**Avoid:** ${b.avoid}
+
+## Call these without being asked
+
+${b.tools.map(x => `- \`${x.tool}\`: ${x.for}`).join('\n')}
+
+## Try these first
+
+${b.first.map(id => { const u = USE.useOf(id); return `- \`${id}\`: ${u.when}\n  - Where: ${u.where}\n  - Avoid: ${u.avoid}`; }).join('\n')}
+
+## Also fits
+
+${[...new Set(b.moments.flatMap(m => [...all.filter(x => x.use.moments.includes(m)).map(x => (x.kind === 'spoken' ? 'spoken:' : 'effect:') + x.name), ...(USE.restByMoment()[m] || [])]))].filter(x => !b.first.includes(x)).join(', ')}
+`;
+const TABLE = /<!-- beats -->[\s\S]*?<!-- \/beats -->/, table = () => `<!-- beats -->
+| The line is | It fires by itself | Read when you plan it |
+| --- | --- | --- |
+${Object.entries(BEATS).map(([id, b]) => `| **${b.label}**: ${b.spot} | ${b.does} | [beats/${id}.md](beats/${id}.md) |`).join('\n')}
+<!-- /beats -->`, mainFile = () => readFileSync(join(OUT, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n').replace(TABLE, table);
 
 // what the memory's index lists as built in
 export function builtIn() {
@@ -25,13 +54,18 @@ const INTENTS = [
   ['"make it good", "you decide", a take with no wishes', 'studio_memory_index, then studio_plan_video: you choose, they push back'],
   ['"like last time", "my usual style"', 'studio_memory_get { kind: "styles" }, then studio_use_style'],
   ['"I like this, keep it", "use this look again"', 'studio_save_style: show them the summary first, save after their yes'],
+  ['"make a style from this reel", a link they want as a style', 'studio_create_style, then its effects and fonts, then save it'],
+  ['"make it like <a style>"', 'studio_use_style, then studio_plan_video'],
+  ['"undo that", "go back to how it was", "which one was better?"', 'studio_versions: undo, redo, compare, or go back to one'],
+  ['a message that starts with [Point', 'the thing they clicked is in it: edit that and nothing else'],
+  ['"quick", "rough", "best quality", "take your time"', 'studio_set_selections effort: quick, normal or best'],
   ['"looks good" about the storyboard, all of it or some cards', 'approve_storyboard { message, cards }'],
   ['"too much", "too fast", "not that", any pushback', 'studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
   ['"more text", "busy like those edits", a reference full of words', 'set_word_edits: density dense, whole sentences in titleBuild:pile'],
-  ['a draft that follows a reference is ready', 'studio_review_draft, read the sheets, fix, draft again, then show the storyboard'],
-  ['a reel just finished rendering', 'studio_review_render, read the sheets, studio_judge_render, then tell them'],
+  ['a draft is ready', 'studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard'],
+  ['a reel just finished rendering', 'studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them'],
 ];
 const md = x => `---
 name: ${x.name}
@@ -53,7 +87,7 @@ ${x.facts}
 `;
 export function files() {
   const all = builtIn(), by = m => all.filter(x => x.use.moments.includes(m)).map(x => x.name), rest = USE.restByMoment();
-  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), 'SKILL-INDEX.md': `# Skill index
+  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'SKILL-INDEX.md': `# Skill index
 
 Made by \`npm run effects:skills\`. People never name effects, tools or skills. You know what fits from what they say and from what happens in the script, and you use it without being asked.
 
@@ -78,12 +112,12 @@ export function checkSkills() {
   const errs = [], all = builtIn(), miss = all.filter(x => USE.useErrs(x.use).length); if (miss.length) return miss.map(x => `${x.kind} ${x.name}: ${USE.useErrs(x.use).join('; ')}`);
   if (new Set(all.map(x => x.name)).size !== all.length) errs.push('two effects share a name');
   const F = files(); for (const [f, t] of Object.entries(F)) if (!existsSync(join(OUT, f)) || readFileSync(join(OUT, f), 'utf8').replace(/\r\n/g, '\n') !== t) errs.push(`skills/aigent-studio/${f} is out of date; run npm run effects:skills`);
-  for (const f of existsSync(join(OUT, 'effects')) ? readdirSync(join(OUT, 'effects')) : []) if (!F['effects/' + f]) errs.push(`skills/aigent-studio/effects/${f} is for an effect that is gone; run npm run effects:skills`);
+  for (const [d, what] of [['effects', 'an effect'], ['beats', 'a kind of line']]) for (const f of existsSync(join(OUT, d)) ? readdirSync(join(OUT, d)) : []) if (!F[`${d}/${f}`]) errs.push(`skills/aigent-studio/${d}/${f} is for ${what} that is gone; run npm run effects:skills`);
   return errs.length > 6 ? [...errs.slice(0, 6), `and ${errs.length - 6} more`] : errs;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (process.argv.includes('--check')) { const e = checkSkills(); e.forEach(x => console.log('  error: ' + x)); console.log(e.length ? 'out of date' : 'SKILLS OK'); process.exit(e.length ? 1 : 0); }
-  rmSync(join(OUT, 'effects'), { recursive: true, force: true }); mkdirSync(join(OUT, 'effects'), { recursive: true });
+  for (const d of ['effects', 'beats']) { rmSync(join(OUT, d), { recursive: true, force: true }); mkdirSync(join(OUT, d), { recursive: true }); }
   const F = files(); for (const [f, t] of Object.entries(F)) writeFileSync(join(OUT, f), t);
   console.log(`wrote ${Object.keys(F).length} files in skills/aigent-studio`);
 }

@@ -8,13 +8,18 @@ Made by `npm run effects:skills`. People never name effects, tools or skills. Yo
 - "make it good", "you decide", a take with no wishes: studio_memory_index, then studio_plan_video: you choose, they push back
 - "like last time", "my usual style": studio_memory_get { kind: "styles" }, then studio_use_style
 - "I like this, keep it", "use this look again": studio_save_style: show them the summary first, save after their yes
+- "make a style from this reel", a link they want as a style: studio_create_style, then its effects and fonts, then save it
+- "make it like <a style>": studio_use_style, then studio_plan_video
+- "undo that", "go back to how it was", "which one was better?": studio_versions: undo, redo, compare, or go back to one
+- a message that starts with [Point: the thing they clicked is in it: edit that and nothing else
+- "quick", "rough", "best quality", "take your time": studio_set_selections effort: quick, normal or best
 - "looks good" about the storyboard, all of it or some cards: approve_storyboard { message, cards }
 - "too much", "too fast", "not that", any pushback: studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again
 - "can it do that thing from the other video?": studio_memory_get { kind: "effects" }, then studio_use_library_item
 - "what did you do and why?": studio_run_report
 - "more text", "busy like those edits", a reference full of words: set_word_edits: density dense, whole sentences in titleBuild:pile
-- a draft that follows a reference is ready: studio_review_draft, read the sheets, fix, draft again, then show the storyboard
-- a reel just finished rendering: studio_review_render, read the sheets, studio_judge_render, then tell them
+- a draft is ready: studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard
+- a reel just finished rendering: studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them
 
 ## What fits each moment
 

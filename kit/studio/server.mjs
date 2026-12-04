@@ -57,6 +57,14 @@ import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf, linesOf as spokenLines } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as BP from './board-preview.mjs';
+import { keepLane } from './as-rendered.mjs';
+import * as JUDGE from './judge.mjs';
+import * as QR from './quick-render.mjs';
+import * as EST from './estimate.mjs';
+import * as RSTYLE from './reel-style.mjs';
+import * as MEM from './memory.mjs';
+import * as VER from './versions.mjs';
+import * as PT from './point-at.mjs';
 import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
@@ -187,8 +195,8 @@ function view(s) {
   let edit = null; try { edit = editOf(s, { combo, cut, broll }); } catch (e) { edit = { error: e.message }; }
   let look = null; try { look = lookSources(s); } catch {}
   const outputs = C.outputsOf(s), currentOutputs = currentOutputsOf(s);
-  const memory = s.job ? MC.renderCheck(join(ROOT, 'jobs', s.job, 'build')) : MC.preflight();
-  return { seq: ++viewSeq, boot: BOOT, scenes: C.catalog().scenesSig || '', state: s, look, compose: comp, outputs, currentOutputs, sizes: SIZES.viewOf(s, outputs, ROOT), refFont: C.refFontOf(s, SLK.fontOf(s.styleLook)), boost: C.boostOf(s), motion: C.motionOf(s), savedLook: (() => { try { return C.savedLookOf(s); } catch { return null; } })(), draftPreview: draftPreviewOf(s), match: matchOf(s), styleLooks: SLK.listView(), reopenable, scripts, cut, broll, highlights: HL ? HL.view(s) : null, publish: (() => { try { return PUB ? PUB.view(s) : null; } catch { return null; } })(), refTitles: RTI.view(s), pieces: (() => { try { return piecesOf(s); } catch { return null; } })(), combo: { ...combo, from: draftFrom(s, combo) }, edit, env: env(), memory, swap: noTimeline(s) ? null : swapOf(s), cleanupReady: !!(s.job && existsSync(clipsJsonPath(s))), task: task && { id: task.id, kind: task.kind, status: task.status, ...(task.cancel && task.status === 'running' ? { cancelling: true } : {}), ...(task.fix ? { fix: task.fix } : {}), startedAt: task.startedAt, endedAt: task.endedAt, lines: task.lines.slice(-12), result: task.result || null } };
+  const memory = s.job ? MC.renderCheck(join(ROOT, 'jobs', s.job, 'build'), C.effortOf(s).mask ? { model: C.effortOf(s).mask } : {}) : MC.preflight();
+  return { seq: ++viewSeq, boot: BOOT, scenes: C.catalog().scenesSig || '', state: s, look, compose: comp, outputs, currentOutputs, judged: JUDGE.labels(s, outputs), sizes: SIZES.viewOf(s, outputs, ROOT), refFont: C.refFontOf(s, SLK.fontOf(s.styleLook)), boost: C.boostOf(s), motion: C.motionOf(s), savedLook: (() => { try { return C.savedLookOf(s); } catch { return null; } })(), draftPreview: draftPreviewOf(s), match: matchOf(s), styleLooks: SLK.listView(), reopenable, scripts, cut, broll, highlights: HL ? HL.view(s) : null, publish: (() => { try { return PUB ? PUB.view(s) : null; } catch { return null; } })(), refTitles: RTI.view(s), pieces: (() => { try { return piecesOf(s); } catch { return null; } })(), combo: { ...combo, from: draftFrom(s, combo) }, edit, env: env(), memory, swap: noTimeline(s) ? null : swapOf(s), cleanupReady: !!(s.job && existsSync(clipsJsonPath(s))), task: task && { id: task.id, kind: task.kind, status: task.status, ...(task.cancel && task.status === 'running' ? { cancelling: true } : {}), ...(task.fix ? { fix: task.fix } : {}), startedAt: task.startedAt, endedAt: task.endedAt, lines: task.lines.slice(-12), result: task.result || null } };
 }
 
 // Copy the look (kit/studio/stylelooks.mjs): the reference's timeline is not used, so no "what to swap" and no spots from it
@@ -240,7 +248,7 @@ function runTask(kind, steps, done, hooks = {}) {
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); } setImmediate(pump); setImmediate(readOnLand); });
+  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
@@ -356,7 +364,12 @@ function beatsNow(s) {
   if (draftFrom(s, combo) === 'pieces') for (const x of combo.pieces) add(CUT.clipWords(wordsOf(x.source || combo.source) || [], x.ranges), x.seconds); else for (const f of s.footage) add(wordsOf(f), durOf(f));
   return spokenLines(words).map((l, i) => ({ n: i + 1, start: l.start, end: l.end, said: l.words.map(w => w.word).join(' ').trim() })).filter(x => x.said);
 }
-function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
+// the B-roll a render would add, kept beside the draft for the storyboard, its pictures and the judge (kit/studio/as-rendered.mjs)
+function laneNow(s) { if (s.job && !(task && task.status === 'running')) try { keepLane(join(ROOT, 'jobs', s.job, 'build'), BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); } }
+function boardNow(s) { laneNow(s); try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
+const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
+// every change after the first draft is a version (kit/studio/versions.mjs); asked again when nothing changed, it keeps nothing
+const keepVersion = (by, s = C.load(), b = boardNow(s)) => { if (task && task.status === 'running') return null; /* its files are being made */ try { return VER.snap(s, b, { by }); } catch (e) { console.error('versions: ' + e.message); return null; } };
 function previewsNow(s, b) { const { status, why } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}) }; }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
@@ -460,7 +473,8 @@ function renderSteps(s) {
   txGateErr(s, { render: true });
   sbGateErr(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
-  const args = ['--rebuild', '--name', s.job, '--json'];
+  const args = ['--rebuild', '--name', s.job, '--json'], EF = C.effortOf(s);
+  if (EF.mask) args.push('--mask', EF.mask);
   // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
@@ -483,7 +497,7 @@ function renderSteps(s) {
   // (with no plan any more, it still runs when cut.json holds repo spots, to take them out)
   const hasRepo = () => { try { const c = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')); return (c.inserts || []).some(x => x.repo) || !!c.repoTakeovers; } catch { return false; } };
   if (s.videoPlan || hasRepo()) { writePlanFile(s); steps.push(repoStep(s)); }
-  const reel = [process.env.STUDIO_REEL || 'kit/reel.cjs', args, { STUDIO_DRAFT_KEY: draftKey(s), STUDIO_FOOTAGE_KEY: C.footageKey(s) }];
+  const reel = [process.env.STUDIO_REEL || 'kit/reel.cjs', args, { STUDIO_DRAFT_KEY: draftKey(s), STUDIO_FOOTAGE_KEY: C.footageKey(s), REEL_EFFORT: EF.id }];
   steps.push(reel);
   let fx = null;
   // effects pinned to a word (set_word_edits effects, the plan): where they are said, before the ones Studio spreads itself
@@ -499,12 +513,16 @@ function renderSteps(s) {
     }
     fx = C.fxPlan(ch, comp.effects, when);
     if (pinned.length) fx.plan.effects = [...pinned, ...fx.plan.effects.filter(e => !pinned.some(p => p.start < e.end && e.start < p.end))].sort((a, b) => a.start - b.start);
-    if (fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p]]); }
+    if (fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
   }
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
+  if (judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel
   return { steps, reel, fx, effects: [...new Set([...pinned.map(p => p.fx), ...comp.effects])] };
 }
+// every render and quick render is judged right away (kit/studio/judge.mjs); not with a stand-in engine (the tests) or when it is turned off
+const judges = () => !process.env.STUDIO_REEL && process.env.STUDIO_JUDGE !== 'off';
+const judgedNote = (s, file) => { const l = judges() && file && JUDGE.labelOf(s, file); if (l) update(st => { C.applyPatch(st, { reply: `${/quick\.mp4$/.test(file) ? 'The quick render' : basename(file)}: ${JUDGE.inWords(l)}.`, from: 'studio', kind: 'action' }); }); };
 const choicesPath = s => join(ROOT, 'jobs', s.job || '-', 'choices.json');
 // ---------- review: what to swap, the clean-up pass, comments on the preview (kit/studio/review.mjs) ----------
 let swapCache = { key: '', val: null };
@@ -1153,9 +1171,9 @@ function showAlone(st, x) {
 function enqueue(st, item) { const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
 // an uploaded file joins the same queue as a link, with nothing to download. From Teardowns (alone) the open video keeps
 // its reference; else the newest file is the video's reference, and the one before stays in the queue
-function addLocalRef(relp, name, { alone = false } = {}) {
+function addLocalRef(relp, name, { alone = false, style = null } = {}) {
   const st = update(x => {
-    const it = enqueue(x, { url: null, local: true, ...(alone ? { alone: true } : {}), file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', error: null });
+    const it = enqueue(x, { url: null, local: true, ...(alone ? { alone: true } : {}), ...(style ? { style: { name: style } } : {}), file: relp, title: name.replace(/\.[^.]+$/, ''), site: null, status: 'queued', error: null });
     if (alone) return;
     x.reference = { ...x.reference, active: it.id, file: relp, url: null, status: 'queued', extracted: null, out: null, contact: null, applied: false, stages: null };
     C.undoReferenceLook(x); x.reference.lookFor = null; x.reference.fontFor = null; // another file is another reference: what you picked under the last one does not ride into it
@@ -1163,20 +1181,30 @@ function addLocalRef(relp, name, { alone = false } = {}) {
   });
   setImmediate(pump); return st;
 }
-function addLinks(urls, { alone = false } = {}) {
+function addLinks(urls, { alone = false, style = null } = {}) {
   const list = [...new Set(urls.map(u => String(u || '').trim()).filter(Boolean))].slice(0, 20);
   if (!list.length) throw Object.assign(new Error('paste one or more links'), { code: 400 });
   const added = [];
   update(st => {
     for (const url of list) {
       const c = F.classify(url), miss = c.ok ? F.missingFor(c) : null;
-      added.push(enqueue(st, { ...(alone ? { alone: true } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null }));
+      added.push(enqueue(st, { ...(alone ? { alone: true } : {}), ...(style ? { style: { name: style } } : {}), url: c.url || url, site: c.site || null, via: c.via || null, status: c.ok && !miss ? 'queued' : 'failed', error: c.ok ? miss : c.error, hint: miss || null, fix: miss ? F.fixOf(miss) : null }));
     }
     C.syncRefFont(st); // Recreate or Copy the look with a link on its way: the older look is set aside now, so what you pick while it is read is yours
   });
   setImmediate(pump);
   return added;
 }
+// "Create from a reel": the reel is broken down by itself (alone), then its style is kept under the name the person gave it
+async function styleFrom(it) {
+  if (!it.style) return; const set = o => setItem(it.id, x => { if (x.style) Object.assign(x.style, o); });
+  try {
+    const { entry, tasks } = await RSTYLE.make(C.load(), it.id, it.style.name || it.title, { say: what => set({ doing: what }) }); set({ saved: entry.name, doing: null });
+    update(x => { C.applyPatch(x, { reply: `"${entry.title}" is under My styles now. ${entry.needs.length ? 'Your agent can still go through its effects and fonts. ' : ''}${tasks.length ? `${tasks.length} of its effects are on the build list. ` : ''}To use it, say: make it like ${entry.title}.`, from: 'studio', kind: 'action' }); });
+  } catch (e) { set({ error: e.message, doing: null }); update(x => { C.applyPatch(x, { reply: `The style could not be made: ${e.message}`, from: 'studio', kind: 'action' }); }); }
+}
+const stylesView = s => ({ styles: MEM.list('styles').map(e => ({ name: e.name, title: e.title, when: e.when, summary: e.summary || [], needs: e.needs || [], from: e.from || null, updated: e.updated, pictures: MEM.get('styles', e.name).files.filter(f => /\.jpg$/i.test(f)).map(f => `/api/memory/file/styles/${e.name}/${basename(f)}`).sort((a, b) => /sheet/.test(b) - /sheet/.test(a)) })),
+  making: (s.reference.queue || []).filter(q => q.style && !q.style.saved).map(q => ({ id: q.id, name: q.style.name, url: q.url, status: q.style.error ? 'failed' : q.status === 'ready' ? 'reading' : q.status, doing: q.style.doing || (q.stages && q.stages.line) || null, error: q.style.error || q.error || null })), using: s.myStyle || null });
 function pump() {
   if (refTask && refTask.status === 'running') return;
   const s = C.load(), it = (s.reference.queue || []).find(x => x.status === 'queued');
@@ -1200,7 +1228,7 @@ function pump() {
         if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))
           // a link pasted after an uploaded file is the newer ask, so it takes over from that file
           || (!x.local && x.id > st.reference.active && (st.reference.queue || []).some(q => q.id === st.reference.active && q.local))) useItem(st, x); });
-      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message));
+      const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {}).then(() => REFMEM.remember(C.load(), done.id)).catch(e => console.error('reference memory: ' + e.message)).then(() => styleFrom(done));
       return { extracted: ex };
     }, {
       step: i => { if (i === 1 && !it.local) { STG.feed(run, 'stage cuts', Date.now()); setItem(it.id, x => { x.status = 'tearing'; x.progress = 100; x.stages = stages(); }); } },
@@ -1386,7 +1414,7 @@ async function api(req, res, u) {
     if (kind === 'reference') for (let i = 2; existsSync(join(ROOT, relp)); i++) relp = join(dir, `${name.slice(0, name.length - ext.length)}-${i}${ext}`).split(sep).join('/');
     renameSync(tmp, join(ROOT, relp));
     // from the Teardowns tab (alone=1): broken down by itself, and the open video keeps its reference and its picks
-    if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name, { alone: true })) });
+    if (kind === 'reference' && u.searchParams.get('alone') === '1') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name, { alone: true, style: String(u.searchParams.get('style') || '').trim().slice(0, 60) || null })) });
     if (kind === 'reference') return json(res, 200, { ok: true, path: relp, ...view(addLocalRef(relp, name)) });
     let radd = null;
     const s = update(st => {
@@ -1740,12 +1768,12 @@ async function api(req, res, u) {
     const s = s0; neededErr(s);
     const r = renderSteps(s), xs = exportSteps(s, combo, fin);
     // memory for the person mask (kit/memcheck.cjs): short, the page says so and offers titles in front or the lighter mask
-    const mem = MC.renderCheck(join(ROOT, 'jobs', s.job, 'build'));
+    const mem = MC.renderCheck(join(ROOT, 'jobs', s.job, 'build'), C.effortOf(s).mask ? { model: C.effortOf(s).mask } : {});
     if (mem.needed && !mem.ok && !['front', 'light', 'anyway'].includes(b.memory)) return json(res, 409, { error: mem.message, memory: mem });
     const miss = needFor('render'); if (miss) return json(res, 400, miss);
     // on the reel step itself (the b-roll lane and repo steps can run before it)
     if (b.memory === 'front') r.reel[1].push('--no-mask');
-    if (b.memory === 'light') r.reel[1].push('--mask', 'mediapipe');
+    if (b.memory === 'light') { const a = r.reel[1], i = a.indexOf('--mask'); if (i >= 0) a[i + 1] = 'mediapipe'; else a.push('--mask', 'mediapipe'); }
     if (b.memory === 'anyway') r.reel[2] = { ...(r.reel[2] || {}), MASK_FORCE: '1' };
     // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
     const notes = (() => { try {
@@ -1753,9 +1781,37 @@ async function api(req, res, u) {
       const cut = (sp.effects || []).map(e => cat.find(c => c.id === e.id)).filter(c => c && (c.uses || []).includes('cut-out')).map(c => c.name);
       return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, cutoutFx: cut, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } catch { return RN.maskNotes({ mem: MC.preflight(), choice: b.memory, hasMaskTitles: mem.needed, installed: RN.fullMaskInstalled() }); } })();
     if (notes.length) update(st => { C.applyPatch(st, { reply: notes.join(' '), from: 'assistant', kind: 'action' }); });
-    runTask('render', () => [...r.steps, ...xs.steps], () => { const st = C.load(), outputs = C.outputsOf(st); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. Not reviewed yet.` }); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects }; }, { notes });
+    const est = estimateNow(s), began = Date.now();
+    runTask('render', () => [...r.steps, ...xs.steps], () => { if (est && !xs.steps.length) EST.learn(est.planned, (Date.now() - began) / 1000); const st = C.load(), outputs = C.outputsOf(st); saveSettings(st); NOTES.log(st.job, { kind: 'render', text: `Rendered ${basename(outputs[0] || '')}. ${JUDGE.inWords(JUDGE.labelOf(st, outputs[0] || 'x')).replace(/^./, c => c.toUpperCase())}.` }); judgedNote(st, outputs[0]); const cuts = xs.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })); return { outputs, cuts, plain: xs.plain || [], copiedTo: copyRenders([...outputs, ...cuts.flatMap(y => y.outputs.slice(0, 1))]), fx: r.fx, effects: r.effects }; }, { notes });
     return json(res, 202, { ...view(C.load()), exports: fin, plan: xs.plan, notes, fx: r.fx, effectsUnplaced: r.fx && r.fx.unplaced.length ? `Not placed, there was no room in the part of the video you chose: ${r.fx.unplaced.map(x => x.replace(/-/g, ' ')).join(', ')}.` : null, effectsSkipped: r.effects.length && !r.fx ? 'Effects are not set up on this computer, so this reel renders without them.' : null, ...(r.effects.length && !r.fx ? { fix: ['effects'] } : {}) });
   }
+  // the quick render: the whole draft small and rough, then judged, before the real render (kit/studio/quick-render.mjs). It needs no
+  // storyboard sign-off, because it is made to look at
+  if (p === '/api/quick' && M === 'POST') {
+    const s = C.load(); if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) return json(res, 409, { error: 'make a draft first' });
+    txGateErr(s, { render: true }); const miss = needFor('render'); if (miss) return json(res, 400, miss); laneNow(s);
+    runTask('quick render', () => [['kit/studio/quick-render.mjs', ['--name', s.job]], ...(judges() ? [['kit/studio/judge.mjs', ['--name', s.job, '--on', 'quick']]] : [])], () => { const st = C.load(), f = slash(QR.fileOf(st.job).slice(ROOT.length + 1)); judgedNote(st, f); return { quick: f, judged: JUDGE.labelOf(st, f) }; });
+    return json(res, 202, view(C.load()));
+  }
+  // point and say: what is at a spot of the draft (GET), and what the person wants there (POST), which goes to the agent with both
+  if (p === '/api/point') {
+    const q = M === 'POST' ? await readBody(req) : Object.fromEntries(u.searchParams), s = C.load(), b = boardNow(s), at = { t: +q.t, x: +q.x, y: +q.y }; if (!b.ready) return json(res, 409, { error: 'there is no storyboard yet: draft first' });
+    if (![at.t, at.x, at.y].every(Number.isFinite) || at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1 || at.t < 0 || at.t > b.seconds + 5) return json(res, 400, { error: 't (seconds), x and y (0 to 1)' });
+    const w = PT.whatIsAt(s, b, at); if (M === 'GET') return json(res, 200, w); const text = String(q.text || '').trim(), long = C.chatTooLong(text); if (!text) return json(res, 400, { error: 'say what should change there' }); if (long) return json(res, 400, { error: long });
+    const pic = (b.cards.find(c => c.n === w.card) || { previews: [] }).previews.filter(x => !x.transition).sort((x, y) => Math.abs(x.at - at.t) - Math.abs(y.at - at.t))[0];
+    return json(res, 200, await chatTurn(PT.lineOf(w, text), false, { kind: 'point', ...w, note: text, ...(pic ? { picture: join(ROOT, pic.file) } : {}), scope: PT.SCOPE }));
+  }
+  // the versions of the edit: list, undo, redo, go to one, compare two. An agent cannot go back over a card the person locked
+  if (p === '/api/versions' && M === 'GET') { const s = C.load(); return json(res, 200, s.job ? VER.list(s.job) : { at: 0, versions: [], undo: null, redo: null }); }
+  if (p === '/api/versions' && M === 'POST') {
+    const b = await readBody(req), s = C.load(), agent = req.headers['x-studio-page'] !== '1'; if (!s.job) return json(res, 400, { error: 'name the job first' });
+    if (b.action === 'snap') return json(res, 200, { kept: keepVersion(b.by || null) });
+    if (b.action === 'compare') { const L = VER.list(s.job), to = b.b || L.at, from = b.a || (L.versions.find(v => v.n === +to) || {}).from; if (!from) return json(res, 409, { error: 'there is only one version yet' }); const c = VER.compare(s.job, from, to), url = f => f && `/api/versions/file/${f.split(sep).slice(-2).join('/')}`; return json(res, 200, agent ? c : { ...c, cards: c.cards.map(x => ({ ...x, before: url(x.before), after: url(x.after) })) }); }
+    if (!['undo', 'redo', 'go'].includes(b.action)) return json(res, 400, { error: 'action: undo, redo, go, compare or snap' });
+    keepVersion(agent ? b.by || null : 'you'); let v; const st = update(x => { v = b.action === 'go' ? VER.go(x, b.n, { agent }) : VER.step(x, b.action, { agent }); C.applyPatch(x, { reply: `Back to version ${v.n}${v.changed.length ? ` (${v.changed[0]})` : ''}. ${b.action === 'undo' ? 'Redo brings the change back.' : 'Nothing was deleted.'}`, from: 'studio', kind: 'action' }); });
+    return json(res, 200, { version: v, ...VER.list(st.job), ...(agent ? {} : view(st)) });
+  }
+  { const m = p.match(/^\/api\/versions\/file\/(\d+)\/(card-\d+\.jpg)$/); if (m && M === 'GET') { const f = VER.pictureOf(C.load().job, m[1], m[2]); return f ? serveFile(req, res, f) : json(res, 404, { error: 'not found' }); } }
   // Edit this reel: the build behind a finished reel back into build/ (kit/snapshots.cjs); the build it replaces is saved
   if (p === '/api/reopen' && M === 'POST') {
     const b = await readBody(req), s = C.load();
@@ -1837,6 +1893,13 @@ async function api(req, res, u) {
     return json(res, 200, await chatTurn(line, false, { kind: 'comment', t: +t.toFixed(2), ...(end != null ? { end } : {}), region: rg, video: video || source, frame, note: text }));
   }
   // saved style looks (kit/studio/stylelooks.mjs): the list, and Save this look from the current reference
+  // My styles: the saved ones and those being made from a reel (a link here; a file comes in with /api/upload?kind=reference&alone=1&style=<name>)
+  if (p === '/api/styles' && M === 'GET') return json(res, 200, stylesView(C.load()));
+  if (p === '/api/styles/from-reel' && M === 'POST') {
+    const b = await readBody(req), name = String(b.name || '').trim().slice(0, 60), url = String(b.url || '').trim(); if (!url) return json(res, 400, { error: 'Paste the link of a reel, or drop a file.' }); if (!name) return json(res, 400, { error: 'Give the style a name.' });
+    if (MEM.get('styles', MEM.slug(name))) return json(res, 409, { error: `You have a style called ${name} already. Choose another name.` });
+    const [it] = addLinks([url], { alone: true, style: name }); return json(res, it && it.status === 'failed' ? 400 : 202, it && it.status === 'failed' ? { error: it.error, id: it.id } : { id: it && it.id, ...stylesView(C.load()) });
+  }
   if (p === '/api/style-looks' && M === 'GET') return json(res, 200, { looks: SLK.listView() });
   if (p === '/api/style-looks/save' && M === 'POST') {
     const b = await readBody(req).catch(() => ({})); let r;
@@ -2015,8 +2078,10 @@ async function api(req, res, u) {
     } catch (e) { return json(res, e.code || 500, { error: e.message }); }
   }
   if (p === '/api/storyboard' && M === 'GET') {
-    const s = C.load(), b = storyboardOf(ROOT, s, C.catalog());
+    const s = C.load(); laneNow(s); const b = storyboardOf(ROOT, s, C.catalog());
     if (!b || !b.ready) return json(res, 200, b);
+    keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
+    b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
     b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++;
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it

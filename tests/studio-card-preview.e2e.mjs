@@ -1,5 +1,6 @@
 // Card playback and protected hand tweaks on the Storyboard, in a real Chrome against a throwaway Studio:
-//  - hovering a card plays just that line of the draft (looping, silent); a click plays it with sound until clicked again
+//  - hovering a card plays just that line of the draft (looping, silent); Play plays it with sound until clicked again
+//  - a click on the picture itself is pointing: a box that says what is there, for what should change
 //  - a clip that plays is not wiped by a board redraw (the PR #148 guard), and neither is a card being edited by hand
 //  - a draft older than the edits says so on the card
 //  - a note sent from a playing card carries the card, its times and the moment being watched
@@ -71,14 +72,19 @@ try {
     await pg.waitForTimeout(1500);
     assert.ok(await pg.evaluate(() => window.__v === document.querySelector('.card[data-cardn="2"] video.cardvid') && !window.__v.paused), 'same playing element');
   });
-  await t('click plays it with sound until clicked again; moving away stops a hover but not a click', async () => {
-    await pg.click(`${card2} .thumbbox`);
+  await t('Play plays it with sound until clicked again; moving away stops a hover but not that', async () => {
+    await pg.click(`${card2} .thumbbox .pl`);
     assert.strictEqual((await cur()).muted, false);
     await pg.mouse.move(5, 5); await pg.waitForTimeout(500);
     assert.strictEqual((await cur()).paused, false, 'pinned: keeps playing');
-    await pg.click(`${card2} .thumbbox`);
+    await pg.click(`${card2} .thumbbox .pl`);
     await pg.waitForTimeout(300);
     const c = await cur(); assert.ok(!c || c.paused, 'second click stops it');
+  });
+  await t('a click on the picture asks what should change there, and Escape closes it', async () => {
+    await pg.hover(`${card2} .thumbbox`); await pg.waitForTimeout(600); await pg.click(`${card2} .thumbbox`);
+    await pg.waitForFunction(() => /card 2: /.test((document.querySelector('#pt .what') || {}).textContent || ''), null, { timeout: 8000 });
+    await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#pt').count(), 0); await pg.mouse.move(5, 5); await pg.waitForTimeout(400);
   });
   await t('a note from a playing card sends the card, its times and the moment being watched', async () => {
     await pg.hover(`${card2} .thumbbox`); await pg.waitForTimeout(900);

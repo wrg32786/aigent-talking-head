@@ -61,6 +61,8 @@ const out = process.argv[2] || 'out.mp4';
 // fast and skips the caption pass (the page draws the words). Unset, nothing here changes.
 const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST;
 if (SF) delete C.overlay;
+// the finished video: smaller and quicker, or finer and slower (Studio's Effort switch, kit/studio/core.mjs)
+const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14', '-preset', 'slow'] }[process.env.REEL_EFFORT] || ['-crf', '17', '-preset', 'medium'];
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
@@ -103,12 +105,27 @@ const slide = clear => (FR && !BASEONLY ? `,crop=1080:${FR.h}:0:'${FR.expr}':exa
 const args = ['-v', 'error', '-y'];
 const f = [];
 let idx = 0;
-const inp = (...a) => { args.push(...a); return idx++; };
+// a file read from its start is opened once, however many places use it
+const opened = {};
+const inp = (...a) => { const file = a.length === 2 && a[1]; if (file in opened) return opened[file]; args.push(...a); if (file) opened[file] = idx; return idx++; };
+// only the part of a clip that is used, from the whole second before it, so the frames picked are the same as from a read
+// from the start. A file with no index (a camcorder .ts) gives no picture after a seek, so it is read from the start.
+const part = (file, a, b) => {
+  const seek = /\.(mov|mp4|m4v|mkv|webm|avi|ogv)$/i.test(file), s = seek ? Math.floor(a) : 0;
+  return { open: seek ? ['-ss', String(s), '-t', (b - s + 0.5).toFixed(3), '-i', file] : ['-i', file], cut: `${+(a - s).toFixed(6)}:${+(b - s).toFixed(6)}` };
+};
+// The picture is made one piece at a time and joined in one lossless file. With all of them in one graph each piece kept its
+// decoder and its frames to the end, so 21 pieces took 8.8 GB (2026-12-04).
+const PD = out.replace(/(\.[^.\\/]+)?$/, '.pieces'), ALL = `${PD}/all.h264`, RAW = ['-r', '24', '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', '-f', 'h264'];
+const own = !BASE && !SF; // a step sample has few pieces and joins them in the one graph, which is quicker
+if (own) { fs.mkdirSync(PD, { recursive: true }); process.on('exit', () => { try { fs.rmSync(PD, { recursive: true, force: true }); } catch {} }); }
+const all = own && fs.openSync(ALL, 'w'), seen = {}, outs = [];
+// a clip from another camera takes the first one's colours, as it did when they shared a graph
+const colours = f => (seen[f] ??= (() => { try { return execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_range,color_space', '-of', 'csv=p=0', f]).toString().trim().split('\n')[0]; } catch { return 'unknown'; } })());
+const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', smpte170m: 'smpte170m', bt470bg: 'bt470', bt2020nc: 'bt2020' }[a.split(',')[1]]; return colours(f) === a || !m || /unknown/.test(a + colours(f)) ? '' : `,scale=out_range=${a.split(',')[0]}:out_color_matrix=${m}`; };
 
 segs.forEach((s, i) => {
-  // a step sample seeks on the input (fast on a long take), then trims from 0
-  const n = SF ? inp('-ss', String(s.in), '-t', (s.out - s.in + 0.5).toFixed(3), '-i', s.file) : inp('-i', s.file), i0 = SF ? 0 : s.in, i1 = SF ? +(s.out - s.in).toFixed(4) : s.out;
-  const last = i === segs.length - 1;
+  const clip = part(s.file, s.in, s.out), n = SF ? inp(...clip.open) : 0, last = i === segs.length - 1;
   const cx = s.cropX ?? 0.5, cy = s.cropY ?? 0.5;
   const fit = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*${cx}:(ih-1920)*${cy},setsar=1`;
   const tp = [];
@@ -145,7 +162,19 @@ segs.forEach((s, i) => {
   const segFinish = s.finish ? `,${B.finishChain(s.finish)}` : '';
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
   const lut = s.lut && fs.existsSync(s.lut) ? `,lut3d=file='${String(s.lut).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
-  if (!BASE) f.push(`[${n}:v]trim=${i0}:${i1},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}[v${i}]`);
+  if (!BASE) {
+    // a named transition: the shot before holds its last frame for the blend, so this one still starts on its own output time
+    // (captions and sfx stay put). lead (a title's exit): that much of the blend plays before the cut, over this shot's first
+    // frame held for as long.
+    const tr = trans[i], next = trans[i + 1], early = t => (t ? Math.round(t.lead * 24) : 0), total = early(tr) + from - at + N + hold;
+    const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
+    let v = `v${i}`;
+    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m)}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
+    // the end the next shot blends from: its last frame, or the frames that blend takes over before the cut
+    if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - Math.max(1, early(next))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
+    if (SF) { f.push(...g); outs.push(`[${v}]`); }
+    else execFileSync('ffmpeg', ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])], { stdio: ['ignore', all, 'inherit'] });
+  }
   const d = s.out - s.in;
   const delay = s.pad ? `,adelay=${Math.round(s.pad * 1000)}|${Math.round(s.pad * 1000)}` : '';
   const long = (segLen(s) + (last ? tail : 0)).toFixed(6);
@@ -153,7 +182,8 @@ segs.forEach((s, i) => {
   const on = (a, b) => a && b && a.file === b.file && !b.pad && !a.norm && !b.norm && Math.abs(b.in - a.out) < 0.0005, aIn = on(segs[i - 1], s) ? '' : ',afade=t=in:d=0.03', more = on(s, segs[i + 1]), aOut = more ? '' : `,afade=t=out:st=${Math.max(0, d - 0.05).toFixed(3)}:d=0.05`;
   // sound that ends early is filled up to its piece, so what follows stays in sync; never where the voice runs on
   if (hasAudio(s.file)) { // resampled before it is cut, so a 44.1 kHz voice has no tick at the joins
-    f.push(`[${n}:a]aresample=48000,atrim=${i0}:${i1},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
+    // read once from its start, so the voice runs on over its pieces; a step sample seeks (fast on a long take)
+    f.push(`[${SF ? n : inp('-i', s.file)}:a]aresample=48000,atrim=${SF ? clip.cut : `${s.in}:${s.out}`},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
   } else {
     f.push(`anullsrc=r=48000:cl=stereo,atrim=0:${long},${A}[a${i}]`);
   }
@@ -163,25 +193,10 @@ f.push(`${segs.map((_, i) => `[a${i}]`).join('')}concat=n=${segs.length}:v=0:a=1
 if (BASE) {
   const b = inp('-i', BASE);
   f.push(`[${b}:v]${V},scale=1080:1920,setsar=1${slide()},tpad=stop_duration=1:stop_mode=clone[g]`);
-} else {
-  if (trans.some(Boolean)) {
-    // named transitions: the outgoing shot holds its last frame for the blend, so every segment still starts on the
-    // same output time (captions and sfx stay put) and picture stays in sync with the voice
-    let cur = 'v0';
-    segs.forEach((s, i) => {
-      if (!i) return;
-      const tr = trans[i], o = `x${i}`;
-      // lead (a title's exit): that much of the blend plays before the cut, into the incoming shot's first frame held
-      // for as long, so the next segment still starts on its own output time
-      if (tr) { const hold = +(tr.d - tr.lead).toFixed(3); f.push(`[${cur}]${hold > 0 ? `tpad=stop_duration=${hold}:stop_mode=clone,` : ''}fps=24,settb=AVTB[p${i}]`, `[v${i}]${tr.lead > 0 ? `tpad=start_duration=${tr.lead}:start_mode=clone,` : ''}fps=24,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m)}:duration=${tr.d}:offset=${(Math.round(TL.segs[i].start * 24) / 24 - tr.lead).toFixed(4)}[${o}]`); }
-      else f.push(`[${cur}][v${i}]concat=n=2:v=1:a=0,fps=24,settb=AVTB[${o}]`);
-      cur = o;
-    });
-    f.push(`[${cur}]${G}${Gfin}[g]`);
-  } else {
-    f.push(`${segs.map((_, i) => `[v${i}]`).join('')}concat=n=${segs.length}:v=1:a=0[cv]`);
-    f.push(`[cv]${G}${Gfin}[g]`);
-  }
+} else if (SF) f.push(`${outs.join('')}concat=n=${outs.length}:v=1:a=0,${G}${Gfin}[g]`);
+else {
+  fs.closeSync(all);
+  f.push(`[${inp('-r', '24', '-reinit_filter', '0', '-i', ALL)}:v]${V},${G}${Gfin}[g]`);
 }
 let vcur = 'g';
 if (BASEONLY) {
@@ -287,11 +302,11 @@ const chromeFile = g => {
   const pw = Math.round((+s.pipW || 460) / 2) * 2, ph = Math.round(pw * 9 / 32) * 2;
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
-  const n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp('-i', s.file);
+  const clip = part(s.file, i0, i0 + d), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
-    : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+    : `crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
   const exact = IG.padFilter(d);
-  const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${i0}:${(i0 + d).toFixed(3)},${V},${exact}`;
+  const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${clip.cut},${V},${exact}`;
   let src = `${head},${fit}`;
   // a wide clip in the split panel is shown whole (kit/split.cjs fitOf): sharp and flush on the seam, over a blurred,
   // slightly darker copy of itself that fills the rest of the panel. A still gets its slow push in from the seam.
@@ -309,10 +324,13 @@ const chromeFile = g => {
   } else if (place !== 'top' && FRUN.fitFor({ ...s, place }, s.fit || place !== 'frame' ? null : FRUN.sizeOf(s.file), W, H) === 'whole') {
     // a still keeps its slow push in: it is made a little small and grows to fill its room, never cropped
     const [w2, h2] = still ? [Math.round(W * 1.1 / 2) * 2, Math.round(H * 1.1 / 2) * 2] : [W, H];
-    f.push(`[${n}:v]${still ? '' : `trim=${i0}:${(i0 + d).toFixed(3)},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
+    f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
   const on = IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
+  // blank frames up to its start, never drawn: an overlay waits for a frame from both sides, so without them every frame of the
+  // reel before a split or framed b-roll was held in memory, 6 GB for one at 10 s
+  const lead = `setpts=PTS-STARTPTS,fps=24,tpad=start=${Math.round(a0 * 24)}`;
   // "fx" (a reference B-roll slot's treatment, kit/broll-slots.cjs): motion push | pull | drift with zoom, shake, a
   // glitch on the way in, colour bw | muted | vivid | warm | cool, and in / out: fade, flash, zoom, glitch, slide-*
   // or cut. All of it is drawn on the insert's own picture, on its own clock (0 at its first frame).
@@ -340,25 +358,25 @@ const chromeFile = g => {
     const m = { x: { 'slide-left': 1, 'slide-right': -1 }, y: { 'slide-up': 1, 'slide-down': -1 } }[axis], i = m[X.in] || 0, o = m[X.out] || 0;
     return `${v}${i ? `${i > 0 ? '+' : '-'}${span}*${sq(tin)}` : ''}${o ? `${o > 0 ? '-' : '+'}${span}*${sq(tout)}` : ''}`; };
   const slides = /^slide-/.test(X.in || '') || /^slide-/.test(X.out || '');
-  f.push(`${src},setsar=1${s.bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},${EDGE.length ? `setpts=PTS-STARTPTS[iq${k}]` : `setpts=PTS+${a0}/TB[ins${k}]`}`);
-  if (EDGE.length) { f.push(`[iq${k}]split=${EDGE.length + 1}[is${k}]${EDGE.map(e => `[ie${e.side}${k}]`).join('')}`, `[is${k}]setpts=PTS+${a0}/TB[ins${k}]`, `[${vcur}]split=${EDGE.length + 1}[ue${k}]${EDGE.map(e => `[u${e.side}${k}]`).join('')}`); vcur = `ue${k}`; }
+  f.push(`${src},setsar=1${s.bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},${EDGE.length ? `setpts=PTS-STARTPTS[iq${k}]` : `${lead}[ins${k}]`}`);
+  if (EDGE.length) { f.push(`[iq${k}]split=${EDGE.length + 1}[is${k}]${EDGE.map(e => `[ie${e.side}${k}]`).join('')}`, `[is${k}]${lead}[ins${k}]`, `[${vcur}]split=${EDGE.length + 1}[ue${k}]${EDGE.map(e => `[u${e.side}${k}]`).join('')}`); vcur = `ue${k}`; }
   // the top of your head over the panel (or the card's top edge): rows y0..y1 of your picture, moved like it
   const band = (cur, scale) => {
     if (!g.band || !bands.length) return cur;
     const lbl = bands.shift(), sy0 = Math.max(0, Math.round((g.band.y0 - g.dy) / g.s)), sy1 = Math.min(1920, Math.round((g.band.y1 - g.dy) / g.s));
     if (sy1 - sy0 < 8) { f.push(`[${lbl}]nullsink`); return cur; }
     const hgt = Math.round((sy1 - sy0) * g.s / 2) * 2, oy = Math.round(sy0 * g.s + g.dy);
-    f.push(`[${lbl}]${win},crop=1080:${sy1 - sy0}:0:${sy0}${scale ? `,scale=${g.sw}:${hgt}` : ''}[hb${k}]`, `[${cur}][hb${k}]overlay=${g.dx}:${oy}:format=auto:eof_action=pass:${on}[hv${k}]`);
+    f.push(`[${lbl}]${win},crop=1080:${sy1 - sy0}:0:${sy0}${scale ? `,scale=${g.sw}:${hgt}` : ''},${lead}[hb${k}]`, `[${cur}][hb${k}]overlay=${g.dx}:${oy}:format=auto:eof_action=pass:${on}[hv${k}]`);
     return `hv${k}`;
   };
   if (g && place === 'top') {
     const seam = g.seam, y = seam - g.dy, sh = `color=c=black:s=1080x${SPL.SHADOW_H}:r=24:d=${(d + 0.1).toFixed(3)},format=rgba,${SPL.shadowGeq()},setpts=PTS+${a0}/TB[shd${k}]`;
-    const wide = g.s !== 1 ? SPL.speakerFilters(g, `vs${k}b`, `spw${k}`, win).concat(`[spw${k}]setpts=PTS-STARTPTS+${a0}/TB[spk${k}]`) : [`[vs${k}b]crop=1080:${g.panel.h}:0:${y}[spk${k}]`];
+    const wide = g.s !== 1 ? SPL.speakerFilters(g, `vs${k}b`, `spw${k}`, win).concat(`[spw${k}]${lead}[spk${k}]`) : [`[vs${k}b]crop=1080:${g.panel.h}:0:${y}[spk${k}]`];
     f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, ...wide, `[vs${k}a][spk${k}]overlay=0:${seam}:eof_action=pass:${on}[vt${k}]`, `[vt${k}][ins${k}]overlay=0:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, sh, `[vp${k}][shd${k}]overlay=0:${seam}:format=auto:eof_action=pass:${on}[vq${k}]`);
     vcur = band(`vq${k}`, g.s !== 1);
   } else if (g && place === 'frame') {
     const ch = inp('-loop', '1', '-framerate', '24', '-t', (d + 0.1).toFixed(3), '-i', chromeFile(g));
-    f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, `[vs${k}b]${win},scale=${g.sw}:${g.sh}[spk${k}]`, `[vs${k}a][spk${k}]overlay=${g.dx}:${g.dy}:eof_action=pass:${on}[vt${k}]`,
+    f.push(`[${vcur}]split[vs${k}a][vs${k}b]`, `[vs${k}b]${win},scale=${g.sw}:${g.sh},${lead}[spk${k}]`, `[vs${k}a][spk${k}]overlay=${g.dx}:${g.dy}:eof_action=pass:${on}[vt${k}]`,
       `[vt${k}][ins${k}]overlay=${g.panel.x}:${g.panel.y}:eof_action=pass:${on}[vp${k}]`, `[${ch}:v]format=rgba,setpts=PTS+${a0}/TB${g.box ? `,split[chr${k}][chs${k}]` : `[chr${k}]`}`, `[vp${k}][chr${k}]overlay=0:0:format=auto:eof_action=pass:${on}[vq${k}]`);
     vcur = band(`vq${k}`, true);
     // head over box: the backdrop beside the box (and its side outline and handles) goes back over the person, so only
@@ -467,12 +485,12 @@ f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atri
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
 // a picture sample (kit/studio/board-preview.mjs) has no sound: a fraction of a second of silence has no loudness to set
 if (process.env.SAMPLE_MUTE) f.push('[ao]anullsink');
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);

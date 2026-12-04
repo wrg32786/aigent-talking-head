@@ -129,7 +129,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     const cut = { segs: [{ file: 'a.mp4', in: 0, out: 1 }, { file: 'a.mp4', in: 1, out: 2, transition: 'whip-pan' }], inserts: [{ file: 'b.mp4', at: 1.2, dur: 0.8, cutIn: { transition: 'torn-paper' } }], vignette: false }; writeFileSync(join(build, 'cut.json'), JSON.stringify(cut));
     const cuts = BP.cutsOf(cut, words); assert.deepStrictEqual(cuts.map(c => [c.kind, c.transition]).slice(0, 2), [['scene', 'whip-pan'], ['broll in', 'torn-paper']]);
     writeFileSync(join(build, 'storyboard', 'cards.json'), JSON.stringify([{ n: 1, ...card, cuts }])); execFileSync(process.execPath, [join(KIT, 'studio', 'board-preview.mjs'), build], { stdio: 'pipe' });
-    const p = BP.saved(build); assert.strictEqual(p.shots.length, 2); const px = (f, x, y) => JSON.parse(py('-c', `import sys,json
+    const p = BP.saved(build); assert.deepStrictEqual(p.shots.map(x => x.transition || null), [null, null, 'whip-pan', 'torn-paper'], 'two moments, and one picture in the middle of each drawn cut'); const px = (f, x, y) => JSON.parse(py('-c', `import sys,json
 from PIL import Image
 print(json.dumps(Image.open(sys.argv[1]).convert('RGB').getpixel((int(sys.argv[2]),int(sys.argv[3])))))`, f, String(x), String(y)));
     const count = +py('-c', `import sys

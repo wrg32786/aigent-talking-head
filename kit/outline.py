@@ -3,6 +3,7 @@
 
     python kit/outline.py path clip.mp4 1.2-3.4 [5.0-6.1 ...]   -> one JSON list: [[x, y], ...] or null for each stretch
     python kit/outline.py look stills.json, and compose jobs.json                     -> storyboard previews (kit/studio/board-preview.mjs)
+    python kit/outline.py mask base.mp4 mask.mkv 1.2-3.4 [...]                        -> a rough cutout for a quick render (kit/studio/quick-render.mjs)
 
 The person is cut out of a few frames of the stretch with the small MediaPipe model and the cut-outs are added up, so the
 line stays off them however they move. It never climbs steeper than about 55 degrees, so every letter stays readable.
@@ -76,12 +77,34 @@ def main():
         return look(json.load(open(sys.argv[2], encoding="utf8")))
     if sys.argv[1] == "compose":
         return compose(json.load(open(sys.argv[2], encoding="utf8")))
+    if sys.argv[1] == "mask":
+        return mask(sys.argv[2], sys.argv[3], [tuple(map(float, r.split("-"))) for r in sys.argv[4:]])
     clip, out, fn = sys.argv[2], [], best_person()
     for r in sys.argv[3:]:
         a, b = map(float, r.split("-"))
         ms = [small(blob(fn(f))) for f in (frame(clip, a + (b - a) * q) for q in (0.1, 0.5, 0.9)) if f is not None]
         out.append(line_of(np.any(ms, axis=0)) if ms else None)
     print(json.dumps(out))
+
+
+def mask(clip, out, windows):
+    """The person on every frame of the windows, black on the others: small, with the small model, good enough to judge layers by."""
+    import cv2
+    fn, cap, i = person(), cv2.VideoCapture(clip), 0
+    fps, w, h = cap.get(cv2.CAP_PROP_FPS) or 24, int(cap.get(3)), int(cap.get(4))
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+    while True:
+        ok, im = cap.read()
+        if not ok:
+            break
+        m = np.zeros((h, w), np.uint8)
+        if any(a <= i / fps <= b for a, b in windows):
+            m = cv2.GaussianBlur(cv2.resize(fn(cv2.resize(im, (540, 960))).astype(np.uint8) * 255, (w, h)), (0, 0), 1.2)
+        enc.stdin.write(m.tobytes())
+        i += 1
+    enc.stdin.close()
+    if enc.wait():
+        raise SystemExit("the cutout could not be written")
 
 
 def look(files):

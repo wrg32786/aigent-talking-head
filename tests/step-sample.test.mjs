@@ -182,18 +182,43 @@ if (POSIX) await ok('the build runs beside the server and a hung ffmpeg is stopp
   process.env.PATH = realPath;
 });
 
-if (POSIX) await ok('with the sample options unset the assembler runs ffmpeg exactly as before; set, only the seek, the size and the encode change', () => {
-  const dir = join(TMP, 'asm'); mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 3, out: 5 }], tail: 0.3, punch: true, hits: [[2, 10]] }));
-  const run = env => { stub(0); const e = { ...process.env, ...env }; if (!env.SAMPLE_FAST) { delete e.SAMPLE_FAST; delete e.SAMPLE_SCALE; }
-    execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: e, stdio: 'pipe' });
-    return readFileSync(LOG, 'utf8').split('\n').filter(l => l.startsWith('ffmpeg '))[0]; };
-  const plain = run({}), small = run({ SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1' });
-  assert.ok(plain.includes('-crf 17 -preset medium') && !plain.includes('scale=360') && plain.includes('trim=0:4.3[vo]'), 'the full size encode: ' + plain.slice(-200));
-  assert.ok(small.includes('trim=0:4.3,scale=360:640[vo]') && small.includes('-crf 30 -preset veryfast'));
-  assert.ok(small.includes('-ss 3 -t 2.500 -i a.mp4') && small.includes('[1:v]trim=0:2,') && plain.includes('[1:v]trim=3:5,') && !plain.includes('-ss '), 'a sample seeks on the input: ' + small.slice(0, 200));
-  assert.strictEqual(small.replace(/-ss \S+ -t \S+ /g, '').replace('[1:v]trim=0:2,', '[1:v]trim=3:5,').replace(',scale=360:640[vo]', '[vo]').replace('-crf 30 -preset veryfast', '-crf 17 -preset medium'), plain, 'nothing else differs');
-  process.env.PATH = realPath;
+// the ffmpeg calls of a run of the assembler, with the stand-in ffmpeg
+const assemble = (dir, cut, env = {}) => { stub(0); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut)); const e = { ...process.env, ...env }; if (!env.SAMPLE_FAST) { delete e.SAMPLE_FAST; delete e.SAMPLE_SCALE; }
+  execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, env: e, stdio: 'pipe' }); process.env.PATH = realPath;
+  return readFileSync(LOG, 'utf8').split('\n').filter(l => l.startsWith('ffmpeg ')); };
+if (POSIX) await ok('a sample is one small fast call; a full render makes each shot in its own call, with the same filters', () => {
+  const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'a.mp4', in: 3, out: 5 }], tail: 0.3, punch: true, hits: [[2, 10]] };
+  const full = assemble(join(TMP, 'asm'), cut), small = assemble(join(TMP, 'asm'), cut, { SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1' });
+  assert.deepStrictEqual([full.length, small.length], [3, 1]);
+  assert.ok(full[2].includes('-crf 17 -preset medium') && !full[2].includes('scale=360') && full[2].includes('trim=0:4.3[vo]'), 'the full size encode: ' + full[2].slice(-200));
+  for (const [effort, enc] of [['quick', '-crf 21 -preset veryfast'], ['normal', '-crf 17 -preset medium'], ['best', '-crf 14 -preset slow']]) assert.ok(assemble(join(TMP, 'asm'), cut, { REEL_EFFORT: effort }).at(-1).includes(enc), effort + ' effort');
+  assert.ok(small[0].includes('trim=0:4.3,scale=360:640[vo]') && small[0].includes('-crf 30 -preset veryfast'));
+  assert.ok(full[1].includes('-ss 3 -t 2.500 -i a.mp4') && small[0].includes('-ss 3 -t 2.500 -i a.mp4'), 'both seek: ' + full[1].slice(0, 200));
+  const shot = (l, i) => l.match(new RegExp(`:v\\](trim=[^;]*?)\\[v${i}\\]`))[1]; for (const i of [0, 1]) assert.strictEqual(shot(full[i], i), shot(small[0], i), 'shot ' + i);
+});
+if (POSIX) await ok('25 pieces are opened one at a time, and no call reads the same file from its start twice', () => {
+  const dir = join(TMP, 'many'); mkdirSync(join(dir, 'ovlt'), { recursive: true }); for (const f of ['ovlt/0001.png', 'mask.mkv']) writeFileSync(join(dir, f), '');
+  // what a call opens; a still that is repeated (-loop) is one small picture
+  const inputs = l => l.split(' -i ').slice(1).map((x, i) => ({ file: x.split(' ')[0], cold: !/ -(ss|loop) /.test(' ' + l.split(' -i ')[i] + ' ') }));
+  const run = n => assemble(dir, { segs: Array.from({ length: n }, (_, i) => ({ file: 'a.mp4', in: i * 1.2, out: (i + 1) * 1.2, ...(i % 5 === 4 ? { transition: 'crossfade' } : {}) })), titles: 'ovlt/%04d.png', mask: 'mask.mkv', sfx: { whoosh: [1, 3, 5] },
+    inserts: [{ file: 'b.mp4', at: 1, dur: 1, in: 3 }, { file: 'b.mp4', at: 3, dur: 1, in: 8, place: 'frame' }] }).map(inputs);
+  const few = run(5), many = run(25);
+  for (const c of many) { const cold = c.filter(x => x.cold).map(x => x.file); assert.deepStrictEqual(cold, [...new Set(cold)], 'read from the start twice'); }
+  const shots = many.filter(c => c.some(x => x.file === 'a.mp4' && !x.cold)); assert.strictEqual(shots.length, 25); assert.ok(shots.every(c => c.length <= 2), 'a shot opens its clip, and the end of the shot before it for a blend');
+  assert.strictEqual(many.at(-1).length, few.at(-1).length, 'the last call opens no more for 25 pieces than for 5');
+});
+if (hasFfmpeg) await ok('25 pieces out of order, off the frame grid, some with a transition: picture and sound stay together', () => {
+  const dir = join(TMP, 'sync'); mkdirSync(dir);
+  // a white frame and a beep together every half second; a piece is 0.38 s with one of them 0.18 s in
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=black:s=270x480:r=24:d=14,drawbox=t=fill:color=white:enable='eq(mod(n,12),0)'", '-f', 'lavfi', '-i', "aevalsrc='if(lt(mod(t,0.5),0.02),sin(2*PI*1000*t),0)':s=48000:d=14", '-pix_fmt', 'yuv420p', '-g', '250', join(dir, 'take.mp4')]);
+  writeFileSync(join(dir, 'cut.json'), JSON.stringify({ segs: Array.from({ length: 25 }, (_, i) => { const a = 0.32 + 0.5 * ((i * 7) % 25); return { file: 'take.mp4', in: +a.toFixed(2), out: +(a + 0.38).toFixed(2), fadeIn: 0, ...(i % 4 === 3 ? { transition: 'crossfade', transitionDur: 0.1 } : {}) }; }), tail: 0, hits: [] }));
+  execFileSync(process.execPath, [join(ROOT, 'kit', 'assemble.cjs'), 'out.mp4'], { cwd: dir, stdio: 'pipe', timeout: 240000 });
+  const raw = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-i', join(dir, 'out.mp4'), ...a, '-'], { maxBuffer: 1 << 28 }), due = Array.from({ length: 25 }, (_, i) => i * 0.38 + 0.18);
+  const v = raw('-vf', 'scale=1:1:flags=area,format=gray', '-f', 'rawvideo'), flash = [...v.keys()].filter(i => v[i] > 100).map(i => i / 24);
+  const s = raw('-ac', '1', '-ar', '48000', '-f', 's16le'), pcm = new Int16Array(s.buffer, s.byteOffset, s.length >> 1), top = pcm.reduce((m, x) => Math.max(m, Math.abs(x)), 0), beep = [];
+  pcm.forEach((x, i) => { if (Math.abs(x) > top * 0.3 && i / 48000 - (beep.at(-1) ?? -1) > 0.1) beep.push(i / 48000); });
+  assert.deepStrictEqual([v.length, flash.length, beep.length], [Math.round(9.5 * 24), 25, 25], 'every piece, once');
+  due.forEach((t, i) => { assert.ok(Math.abs(beep[i] - t) < 0.02, `sound ${i}: ${beep[i]} is not ${t}`); assert.ok(Math.abs(flash[i] - t) < 0.07, `picture ${i}: ${flash[i]} is not ${t}`); });
 });
 
 if (hasFfmpeg) await ok('a real 6 s sample of a test clip is made small, with sound, in under 25 s', async () => {

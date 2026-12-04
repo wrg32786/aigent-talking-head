@@ -178,6 +178,12 @@ if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.
 }
 // FRAMECHECK=1 with stills: what each of them shows (framecheck.json), for the look at a draft (kit/studio/render-review.mjs)
 if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify(await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)) + '\n');
+// every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
+if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
+  const t0 = Date.now(), sh = await p.evaluate(([d, f]) => window.__shown(d, f), [DUR, +(process.env.SHOWN_FPS || FPS)]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);
+  if (process.env.SHOWN === 'only') { await b.close(); process.exit(0); }
+}
 // Behind-head titles (mode 7, layer behind) get their own layer, ovlt/, so assemble.cjs can draw them behind the person; ovl/ then
 // holds front titles, partner words and captions. Stills always show every layer together.
 const titles = await p.evaluate(() => window.__titles || []);

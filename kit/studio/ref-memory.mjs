@@ -12,7 +12,7 @@ import * as MEM from './memory.mjs';
 import * as RFX from './ref-effects.mjs';
 import { momentsOf } from './beat-plan.mjs';
 import { linesOf } from './storyboard.mjs';
-import { ROOT } from './core.mjs';
+import { ROOT, effortOf } from './core.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const run = promisify(execFile), SP = createRequire(import.meta.url)('../spoken.cjs');
@@ -27,9 +27,9 @@ export function asSaid(text, words, t0, t1) {
   return text;
 }
 // every text on screen, read once and kept beside the breakdown
-export async function screenText(t) {
+export async function screenText(t, fps = 3) {
   const f = join(t.dir, 'screen-text.json'), old = read(f); if (old) return old; if (!t.video || !existsSync(t.video)) return null;
-  let d; try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'ref_text.py'), t.video], { maxBuffer: 1 << 26, timeout: 20 * 60e3 })).stdout.trim().split('\n').pop()); } catch { return null; } // no Python with OpenCV: the rest is kept
+  let d; try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'ref_text.py'), t.video, '--fps', String(fps)], { maxBuffer: 1 << 26, timeout: 20 * 60e3 })).stdout.trim().split('\n').pop()); } catch { return null; } // no Python with OpenCV: the rest is kept
   const { words } = RFX.speech(t); for (const x of d.texts) x.text = asSaid(x.text, words, x.t0, x.t1);
   writeFileSync(f, JSON.stringify(d)); return d;
 }
@@ -45,7 +45,7 @@ export function keyTimes(words, texts, seconds, max = MEM.CAPS.frames) {
 export async function remember(s, ref, { light = false } = {}) {
   if (!light && process.env.CI && process.env.STUDIO_REF_MEMORY !== '1') return null; // the checks do not wait for the reader
   const t = RFX.target(s, ref), q = ((s.reference || {}).queue || []).find(x => x.out && t.dir.endsWith(x.out.replace(/^\.\//, ''))) || {}, name = MEM.slug(t.key), old = MEM.get('references', name); if (light && !old) return null;
-  const H = RFX.hints(t), fx = RFX.get(t), { words } = RFX.speech(t), text = light ? read(join(t.dir, 'screen-text.json')) : await screenText(t), texts = (text && text.texts) || [], secs = H.seconds || q.seconds || (words.length ? words[words.length - 1].end : 0), files = {};
+  const H = RFX.hints(t), fx = RFX.get(t), { words } = RFX.speech(t), text = light ? read(join(t.dir, 'screen-text.json')) : await screenText(t, effortOf(s).text), texts = (text && text.texts) || [], secs = H.seconds || q.seconds || (words.length ? words[words.length - 1].end : 0), files = {};
   const say = f => { try { return readFileSync(join(t.dir, f), 'utf8').slice(0, 60000); } catch { return null; } };
   let frames = (old && old.frames) || [];
   if (!light && t.video && existsSync(t.video)) {
