@@ -170,7 +170,7 @@ function placeBehind(CAP, cut) {
   for (const t of resolveTitles(CAP, cut)) {
     if (t.layer !== 'behind' || t.place !== 'chest') continue;
     const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
-    if (f) { f.place = 'above'; out.push(f); }
+    if (f && !f.lock) { f.place = 'above'; out.push(f); }
   }
   return out;
 }

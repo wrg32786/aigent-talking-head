@@ -4,6 +4,9 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **No more text you cannot read.** Every frame is checked for letters on other letters, words on words, stretched fonts, words in the wrong order, text on your face and text cut off by the edge, also inside the cards your agent makes. Each one is listed with its time and a plain reason.
+- **Words find free room.** A pile of words goes round the captions, reads in the order you say it, and a word with no free spot is left out, never drawn over another.
+- **Locked titles.** A title or a single word can be locked to a spot and a size. Nothing moves it after that.
 - **A strict judge with numbers.** Every render, and every quick render of a draft, is measured frame by frame against your references: words you say that never show or are covered, how late they come up, how long the key words stay, how much text there is, stretches with none, pace, cuts, transitions, colors and size. A video with open flags says so, and your agent fixes every flag before it shows you anything.
 - **A quick render.** The whole draft, small and rough, in one to three minutes, with every cut, word and B-roll shot in it.
 - **The storyboard draws everything.** Full frame and split B-roll, scenes your agent made, and the middle of every drawn cut. It also says how long the render takes and what it costs.

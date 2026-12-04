@@ -2,7 +2,9 @@
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
 //   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds }],   a title on those words
 //       hero: the big word (key is the older name). words: each word's own look and place, [{ word, place, size, angle, curve, font,
-//       color, layer, delay, stay }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
+//       color, layer, delay, stay, at }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
+//       lock: { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is. at on a word: the same for that word.
+//       What is locked no later step moves, shrinks or hides. Where that makes it unreadable the text check says so (kit/text-check.cjs)
 //     graphics: [{ say, nth, graphic, fields, layer, seconds }],                             a graphic (kit/graphics.json)
 //     effects: [{ say, nth, effect, fields, seconds }],                                      one of the 51 effects (effects/catalog.json), drawn by the render
 //     cuts: [{ say, nth, edge, transition, seconds, on }],                                   a cut at the start or end of the word
@@ -19,12 +21,13 @@ const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'u
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
 // where one word sits against the head and shoulders, and how big it is (kit/overlay.html spotOf, WSIZE)
-const PLACES = ['above', 'above-left', 'above-right', 'left', 'right', 'left-shoulder', 'right-shoulder', 'chest', 'low', 'head'], SIZES = ['small', 'medium', 'big', 'huge'], WORD = ['word', 'place', 'size', 'angle', 'curve', 'font', 'color', 'layer', 'delay', 'stay'];
+const PLACES = ['above', 'above-left', 'above-right', 'left', 'right', 'left-shoulder', 'right-shoulder', 'chest', 'low', 'head'], SIZES = ['small', 'medium', 'big', 'huge'], WORD = ['word', 'place', 'size', 'angle', 'curve', 'font', 'color', 'layer', 'delay', 'stay', 'at'];
+const spot = v => Array.isArray(v) && v.length === 2 && v.every(q => typeof q === 'number' && q >= 0 && q <= 1);
 const r3 = x => +(+x).toFixed(3), clean = w => String(w).replace(/^[^\p{L}\p{N}$#@]+|[.,;:!?"”)]+$/gu, '');
 const norm = s => String(s || '').toLowerCase().replace(/[’']/g, '').split(/[^\p{L}\p{N}$%]+/u).filter(Boolean);
 
@@ -54,6 +57,7 @@ function wordErrs(w, toks) {
   if (w.size !== undefined && !SIZES.includes(w.size) && !(typeof w.size === 'number' && w.size >= 30 && w.size <= 520)) errs.push(`size is ${SIZES.join(', ')}, or 30 to 520 pixels`);
   if (w.font !== undefined && !R.fontFaces()[w.font]) errs.push(`no font ${w.font} (fontFace ids in studio_effect_catalog)`);
   if (w.color !== undefined && !/^#[0-9a-f]{6}$/i.test(w.color)) errs.push('color is #rrggbb'); if (w.layer !== undefined && !LAYERS.includes(w.layer)) errs.push(`layer is ${LAYERS.join(' or ')}`);
+  if (w.at !== undefined && !spot(w.at)) errs.push('at is [x, y], the middle of the word as shares of the frame (0 to 1)');
   num('angle', -180, 180); num('curve', -300, 300); num('delay', 0, 10); num('stay', 0.3, 30); return errs;
 }
 
@@ -78,6 +82,7 @@ function validate(x) {
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
         const toks = flat(e.text || e.say); if (e.hero !== undefined && !known(toks, e.hero)) no(`hero: "${e.hero}" is not in the title`);
         if (e.words !== undefined) { if (Array.isArray(e.words) && e.words.length) e.words.forEach((w, k) => wordErrs(w, toks).forEach(m => no(`words[${k}]: ${m}`))); else no('words: a list, one entry for each word you set'); }
+        if (e.lock !== undefined && !(e.lock && typeof e.lock === 'object' && Object.keys(e.lock).length && Object.keys(e.lock).every(k => ['at', 'width'].includes(k)) && (e.lock.at === undefined || spot(e.lock.at)) && (e.lock.width === undefined || (e.lock.width >= 0.05 && e.lock.width <= 1)))) no('lock is { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is (0.05 to 1)');
         if (e.follow !== undefined && typeof e.follow !== 'boolean') no('follow is true or false'); num('rings', 1, 3); if (e.spin !== undefined && !(typeof e.spin === 'number' && Math.abs(e.spin) >= 1 && Math.abs(e.spin) <= 60)) no('spin is the seconds of one turn, 1 to 60 (minus turns the other way)');
       }
       if (kind === 'effects') { const f = FXC.find(q => q.name === e.effect), has = k => (e.fields || {})[k] !== undefined && (e.fields || {})[k] !== '', need = f && [...f.required, ...(f.fromProfile || []), ...Object.entries(f.requiredIf || {}).flatMap(([k, m]) => m[(e.fields || {})[k]] || [])].filter(k => !has(k));
@@ -127,7 +132,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const said = words.slice(w.i, w.i + w.n), text = e.text ? e.text.trim() : said.map(x => clean(x.word)).join(' '), toks = flat(text), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
     // each word's own look: one with a place makes the title a pile round the person
     let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
-    if (each.length && (look.build === 'cluster' || (each.some(x => x.place) && !['arc', 'ring'].includes(look.build)))) look.build = 'pile';
+    if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring'].includes(look.build)))) look.build = 'pile';
     const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
@@ -142,7 +147,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {

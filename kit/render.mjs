@@ -54,7 +54,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
         const XF = CAP.exportFrame && CAP.exportFrame.reframed ? CAP.exportFrame : null, fullScene = (+f.w || 1) >= 0.98 && (+f.h || 1) >= 0.98;
         const page = SC.page(f, f.text), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
-        const done = existsSync(join(dir, 'done')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
+        const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
         keys.push([f.mode + '@' + f.start, dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir });
       }
       if (jobs.length) {
@@ -63,7 +63,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
         for (const j of jobs) writeFileSync(join(j.dir, 'done'), '');
         console.log(`scenes: ${jobs.length} drawn in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
       }
-      for (const [key, dir] of keys) assets[key] = { fps: 24, scene: true, frames: readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => url(join(dir, x))) };
+      for (const [key, dir] of keys) assets[key] = { fps: 24, scene: true, words: JSON.parse(readFileSync(join(dir, 'words.json'), 'utf8')), frames: readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => url(join(dir, x))) };
     }
     for (const f of CAP.flips || []) {
       if (f.mode !== 10 && f.mode !== 11 && f.mode !== 19 && f.mode !== 26) continue;
@@ -186,7 +186,12 @@ for (const x of odd) console.warn(`WARNING: ${x.what}`);
 if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
 // every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
-  const t0 = Date.now(), sh = await p.evaluate(([d, f]) => window.__shown(d, f), [DUR, +(process.env.SHOWN_FPS || FPS)]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  // and the text check on the same frames (kit/text-check.cjs): textflags.json
+  let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
+  await p.addScriptTag({ path: join(KIT, 'text-check.cjs') });
+  const t0 = Date.now(), [sh, flags] = await p.evaluate(([d, f, said]) => { const T = window.TextCheck.start({ fps: f, said, ...window.__textTools }), sh = window.__shown(d, f, T.frame); return [sh, T.end()]; }, [DUR, +(process.env.SHOWN_FPS || FPS), said]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
+  for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
   console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);
   if (process.env.SHOWN === 'only') { await b.close(); process.exit(0); }
 }

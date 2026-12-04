@@ -1289,6 +1289,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
             if (r <= max) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }
+            if (f.lock) { console.warn(`WARNING: "${t.text}" is locked behind the head, which covers ${Math.round(r * 100)}% of it: unlock it, or lock it somewhere free`); return; }
             const wasFace = f.place === 'face';
             f.layer = 'front'; if (wasFace) f.place = 'above'; moved++;
             console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered (over ${Math.round(max * 100)}%), moved in front${wasFace ? ', above the head' : ''}`);
