@@ -11,7 +11,7 @@ const R = require('./rules.cjs'), P = require('./preset.cjs'), RM = require('./r
 // the style settings of each file. Everything else in it is the edit
 const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'hits', 'dropHits', 'lockup', 'titleLayer']; // cut.json
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
-const INSERT = ['fx', 'bw', 'cutIn', 'cutOut']; // cut.json inserts (B-roll)
+const INSERT = ['fx', 'bw', 'cutIn', 'cutOut', 'frameColor', 'frameBg']; // cut.json inserts (B-roll)
 const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
   'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
 
@@ -175,6 +175,11 @@ function paintOf(w) {
   const on = g => (key ? { ...g, accent: colors.find(x => contrast(x, g.bg) >= 3) || g.fg, fg: small && contrast(small, g.bg) >= 4.5 ? small : g.fg, lose: g.muted, dots: [g.line, g.line, g.line] } : g);
   return { colors, faces: ref ? facesOf(w) : null, cards: { dark: on(DARK), light: on(LIGHT) } };
 }
+// the frame round a B-roll clip (split.cjs) when there are colours: a plain backdrop, with the first of them that shows on it
+function frameOf(s, { colors }) {
+  const frameBg = s.frameBg || [LIGHT.bg, LIGHT.bg];
+  return s.place === 'frame' && colors.length ? { frameBg, frameColor: colors.find(c => contrast(c, frameBg[0]) >= 3) || (inkOn(frameBg[0]) === '#111' ? '#111111' : '#ffffff') } : {};
+}
 // of a build, or the plain one while there is no draft
 const paint = build => (build && fs.existsSync(path.join(build, 'cut.json')) ? open(build).look.paint : paintOf(wordsOf({})));
 // the plan of the effects pass in that paint. An effect takes the first colour of the reel that can be read where it draws, unless the plan names one: most draw
@@ -191,14 +196,14 @@ function open(dir = '.', none = false) {
   const cutF = path.join(dir, 'cut.json'), capF = path.join(dir, 'captions.js'), said = !none && fs.existsSync(capF), caps = said ? R.readCaptions(capF) : { flips: [] };
   const cut = said && !fs.existsSync(cutF) ? {} : JSON.parse(fs.readFileSync(cutF, 'utf8')); // captions alone are drawn too
   const cuts = cutsOf(cut, caps), segs = cut.segs || [], inserts = cut.inserts || [], hits = [...(cut.hits || []), ...(cut.dropHits || [])], th = path.join(dir, 'theme.js');
-  const words = wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {});
+  const words = wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {}), paint = paintOf(words);
   const look = freeze({
     grade: cut.grade !== false, vignette: cut.vignette !== false, finish: cut.finish || null, punch: cut.punch === true ? R.PUNCH.zoom : +cut.punch || 0,
     // glitch: B-roll may. bars: the hits that split the colours; the others only move the picture
     glitch: cut.glitch !== false || !!cut.refGlitch, hits, bars: hits.filter(([t]) => R.glitchAt(cut, t)),
-    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i], fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => pick(s || {}, INSERT)),
-    words, paint: paintOf(words),
+    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i], fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => ({ ...frameOf(s || {}, paint), ...pick(s || {}, INSERT) })),
+    words, paint,
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
 }
-module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, themeOf, themeInto, paint, inkOn, effectsIn, open };
+module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, themeOf, themeInto, paint, frameOf, inkOn, effectsIn, open };

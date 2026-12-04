@@ -118,6 +118,17 @@ await t('choices.json (the Render page and explain) has the layer each title is 
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+await t('B-roll in a frame: its border and backdrop are in the colors of the reel, in the previews too, and what is set on the clip stays', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'frame-')), SPL = require('../kit/split.cjs'), { sampleCut } = await import('../kit/studio/step-sample.mjs'), clip = { file: 'a.mp4', at: 0, dur: 1, place: 'frame' }, dark = { frameBg: ['#000000', '#000000'] };
+  const cut = { segs: [{ file: 'take.mp4', in: 0, out: 5 }], inserts: [clip, { ...clip, frameColor: '#123456', ...dark }, { ...clip, ...dark }] }, of = l => l.map(s => { const g = SPL.layout({ ...s }, null); return [g.color, g.bg[0], SPL.lightBg(s)]; });
+  try {
+    writeFileSync(join(d, 'cut.json'), JSON.stringify(cut)); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [], lockup: { accentColor: '#ed3d0d' } }));
+    for (const [look, want] of [[{ theme: 'aigent' }, [['#3d8bff', '#f4ede3', true], ['#123456', '#000000', false], ['#3d8bff', '#000000', false]]], // ours with no reference
+      [{ theme: 'neutral', colors: { key: '#ffcc00', small: '#ffffff' } }, [['#ed3d0d', '#f6f4ef', true], ['#123456', '#000000', false], ['#ffcc00', '#000000', false]]]]) { // its first color that shows on the backdrop
+      LOOK.writeTheme(d, look); assert.deepStrictEqual([of(LOOK.open(d).cut.inserts), of(sampleCut(cut, [{ t0: 0, dur: 2 }], d).inserts)], [want, want]);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
 let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }
 if (chrome) await t('what each title does on screen: its entrance, effect, exit, flicker and layer', async () => {
   const br = await (await import('playwright-core')).chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
