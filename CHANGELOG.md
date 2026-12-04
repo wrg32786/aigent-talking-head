@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Proof that the text moves like the reference.** After a render that recreates a reel, the judge compares, frame by frame, when each piece of text comes in and goes out against the reference, within 0.08 s, and saves a side by side sheet when one is off. It looks at the text, not at your face or your room. A recipe can also carry a `motion_timeline`: for each piece of text, when it starts, how long it takes and which easing it uses.
 - **Pick your colors from swatches.** Studio shows two to four palettes from the reels you like and from your own styles, with names, next to the fonts your agent matched, and you click one. Gradients come along, as the reel's letters have them.
 - **You pick the effects.** Before anything is planned, Studio lists what each of your reels does, in plain words, and asks which you want. "All you can do" is an answer. No draft starts without one.
 - **The storyboard is the video.** Its pictures have the B-roll, the effects, the black and white and the colors in them, and every word is where the render puts it, inside the safe area of the app you post to. A change only makes its own part again.
