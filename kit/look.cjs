@@ -146,7 +146,7 @@ function themeInto(dir, name = process.env.THEME || 'aigent') {
 }
 function wordsOf(caps, cut = {}, theme = {}) {
   const th = merge(merge(PLAIN, theme), caps.theme), fonts = process.env.FONTS || caps.fonts; // FONTS=<pairing or .json> for one run
-  return { ...pick(caps, WORDS), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
+  return { ...pick(caps, WORDS), titleSizes: R.titleSizes(), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
 }
 
 // none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)

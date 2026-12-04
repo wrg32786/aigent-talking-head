@@ -64,6 +64,13 @@ try {
     Object.assign(s, { fontRoles: { accent: 'kristi', small: 'inter-tight' }, fontPair: { id: 'rugged', by: 'you' } }); s.reference.effects = { fonts: { accent: 'kristi' } }; assert.deepStrictEqual([C.fontsNow(s).accent, C.fontsNow(s).small], ['rock-salt-bold', 'inter-tight']);
   });
 
+  await t('whatever the words are, the sizes stay in their range, and only the line that lies on another one has no room', () => {
+    const LU = require('../kit/lockup.cjs'), S = R.titleSizes(), word = (w, o) => ({ w, asc: 72, desc: 2, cap: 72, caps: true, ...o });
+    for (const w of [60, 300, 900, 2400]) for (const tall of [90, 250]) { const z = LU.fit(S, { tall, wide: 700, over: word(w), under: word(w) }), k = (z.over * 74) / 100 / tall, u = (z.under * 74) / 100 / tall; assert.ok(k >= S.accent[0] && k <= S.accent[1] && u >= S.sub[0] && u <= S.sub[1], `${w} ${tall}: ${k} ${u}`); }
+    const l = (asc, desc = 0) => ({ asc, desc }), at = (ls, key, over, apart = true) => ls.map((_, i) => LU.room(S, ls, key, over, i, apart)); assert.deepStrictEqual(at([l(70), l(200)], [false, true], -1), [null, null], 'a title with no word laid over it');
+    const [a] = at([l(200), l(120)], [true, false], 1); assert.ok(a === -200 * S.reach && a < -100, 'over the middle of the key word'); const three = at([l(200), l(104), l(60)], [true, false, false], 1), same = at([l(200), l(104), l(60)], [true, false, false], 1, false); assert.ok(three[0] < 0 && same[1] > three[1], 'a line in the color of the key word stands clear of it'); assert.deepStrictEqual(at([l(50), l(120), l(200)], [false, false, true], 1), [null, -200 * S.reach, null], 'said before the key word');
+  });
+
   await t('on the video: the accent is 50 to 70 percent as tall as the big word and crosses its middle, the line under it 25 to 35, and no letter is stretched', () => {
     if (!CHROME) return skip('no Chrome to draw the titles'); const T = (start, text, o) => ({ start, end: start + 1.5, mode: 7, phrase: true, text, key: text.split('|')[0], stack: 'italic-over', ...o }), [a0, a1] = L.sizes.accent, [b0, b1] = L.sizes.sub;
     for (const id of ['torn-brush', 'team-shirt', 'magazine']) {

@@ -162,6 +162,8 @@ const needsOutline = f => f.build === 'arc' || (f.each || []).some(e => /shoulde
 const FONT_ROLES = ['hero', 'small', 'accent', 'sub'];
 // the ones we ship, and the ones fetched on this computer (kit/font-fetch.mjs)
 const fontFaces = () => Object.assign({}, ...['faces.json', 'local/faces.json'].map(f => path.join(KIT, 'fonts', f)).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8')).faces));
+// how tall the parts of a title are against its big word, and how they sit on it (kit/lockup.cjs)
+const titleSizes = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).sizes;
 const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent, sub }']);
 // Two fonts and one accent in a video, and a script is for one to three words, so it is only ever the accent (skills/aigent-studio/topics/font-pairing.md).
 // Returns the roles that hold to it, with a line for each font that gives way
@@ -388,4 +390,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

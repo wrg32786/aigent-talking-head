@@ -41,8 +41,9 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
   return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')), sans: url(join(F, 'InterTight-VF.ttf')), over: url(join(F, 'PlayfairDisplay-Italic-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
 }
 
-// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them
-export const lookDoc = words => `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
+// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them.
+// kit/lockup.cjs, which sets a brush over bold title by it, comes along
+export const lookDoc = words => readFileSync(join(KIT, 'lockup.cjs'), 'utf8') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
