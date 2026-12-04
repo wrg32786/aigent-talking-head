@@ -28,12 +28,13 @@ export function applyLane({ cut, caps, rplan, plan, build }, log = () => {}) {
     if (sl) state[sl.n] = { state: 'filled', file: x.file, clip: x.clip };
     if (x.place === 'card') {
       if (!caps) { log(`b-roll: beat ${x.beat}: no captions.js to draw the panel in, skipped`); continue; }
-      const f = BS.flipOf({ ...(sl || { n: 100 + (+x.beat || 0), kind: 'panel', fx: BS.fxOf({ in: 'pop', out: 'fade' }) }), ...(x.border ? { border: x.border } : {}), start: +x.at, end: +(+x.at + +x.dur).toFixed(3), file: x.file, in: x.image ? 0 : +x.in || 0 });
+      const f = BS.flipOf({ ...(sl || { n: 100 + (+x.beat || 0), kind: 'panel', fx: BS.fxOf({ in: 'pop', out: 'fade' }) }), ...(x.border ? { border: x.border } : {}), ...(x.box ? { box: x.box } : {}), start: +x.at, end: +(+x.at + +x.dur).toFixed(3), file: x.file, in: x.image ? 0 : +x.in || 0 });
       // behind the head needs the title layer and the person mask of the draft; without them the panel goes in front
       if (f.layer === 'behind' && !(cut.titles && cut.mask)) f.layer = 'front';
       cards.push(f); continue;
     }
-    add.push({ ...x, file: relative(build, x.file).split(sep).join('/'), studio: true });
+    const { box, ...y } = x, w = box && Math.round(box.w * 540) * 2, h = box && Math.round(w * 9 / 32) * 2; // where they put a picture in picture
+    add.push({ ...y, ...(box && x.place === 'pip' ? { pipW: w, pipX: Math.round(box.x * 1080 - (w + 8) / 2), pipY: Math.round(box.y * 1920 - (h + 8) / 2) } : {}), file: relative(build, x.file).split(sep).join('/'), studio: true });
   }
   // a slot the recipe filled with its own file keeps its clip (a full, split or pip slot is a cut.json insert the draft
   // wrote with "slot": n), unless Studio placed another clip on that slot

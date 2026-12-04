@@ -71,7 +71,7 @@
 //          --clip <file>  the video to use (same as passing the path; reads well with --recipe)
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
-//          --title-colors #rrggbb,#rrggbb  the key word and the small words of titles and kinetic captions (over a recipe's)
+//          --title-colors #rrggbb,#rrggbb[,#rrggbb]  the key word, the small words and the accent of titles and kinetic captions (over a recipe's)
 //          --font-roles hero=anton,accent=caveat-brush  fonts per title role: hero, small, accent (kit/fonts/faces.json)
 //          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
 //          --title-roles '<json>' | none  a reference's capitals, colors that run down the letters and brush over bold colors (kit/studio/font-match.mjs)
@@ -132,7 +132,7 @@ const CARDS = require('./cards.cjs');
 const SFXMAP = require('./sfx-map.cjs');
 const RC = require('./recreate.cjs');
 const SHP = require('./shotplan.cjs');
-const IG = require('./insert-gaps.cjs');
+const PL = require('./placing.cjs');
 const SL = require('./stylelook.cjs');
 const LK = require('./lookplan.cjs');
 const PT = require('./phrase-titles.cjs');
@@ -200,17 +200,16 @@ function fontRolesInto(build) {
 // draft, and again before a render, so neither can lose them
 function titlesInto(build) {
   const capF = path.join(build, 'captions.js'), th = path.join(build, 'theme.js'); if (!fs.existsSync(capF)) return;
-  const caps = R.readCaptions(capF), cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), moved = R.placeBehind(caps, cut);
+  const caps = R.readCaptions(capF), cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), { moved, changed } = PL.behind(caps, cut);
   if (moved.length) console.log(`behind the head: ${moved.length} title${moved.length > 1 ? 's' : ''} placed above the head, not across the chest, so the words stay readable`);
   if (TCOL) {
-    caps.lockup = { ...(caps.lockup || {}), heroColor: TCOL[0], ...(TCOL[1] ? { partnerColor: TCOL[1] } : {}) };
+    caps.lockup = { ...(caps.lockup || {}), heroColor: TCOL[0], ...(TCOL[1] ? { partnerColor: TCOL[1] } : {}), accentColor: TCOL[2] };
+    // a colour of the reference you left out, or switched after the draft, is in no graphic either
+    const held = LOOKS.kept(build); if (held) caps.flips = RL.dress(caps.flips || [], TCOL, recipe ? RL.ownColors(recipe.style) : Object.values(held.colors));
     if (fs.existsSync(th) && !fs.readFileSync(th, 'utf8').trimEnd().endsWith(`accent = '${TCOL[0]}';`)) RC.writeAccent(build, TCOL[0]);
-    console.log(`title colors: key words ${TCOL[0]}${TCOL[1] ? `, small words ${TCOL[1]}` : ''}`);
+    console.log(`title colors: key words ${TCOL[0]}${TCOL[1] ? `, small words ${TCOL[1]}` : ''}${TCOL[2] ? `, accent ${TCOL[2]}` : ''}`);
   }
-  // while B-roll covers you, a title or caption behind your head draws in front (kit/overlay.html coverAt)
-  const cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), covered = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
-  if (cover.length) caps.cover = cover; else delete caps.cover;
-  if (moved.length || TCOL || covered) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  if (TCOL || changed) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // a title set behind you by any route (a style, a card, a word) gets the title layer and the person mask; with no mask to
 // be had it is drawn in front, and the log says which titles
@@ -224,11 +223,8 @@ function behindMask(build, cut) {
 // the line each arc title runs along, read off the person while it is up (kit/outline.py)
 function arcsInto(build) {
   const capF = path.join(build, 'captions.js'); if (!fs.existsSync(capF)) return;
-  const caps = R.readCaptions(capF), arcs = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE && R.needsOutline(f)); if (!arcs.length) return;
-  const py = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'); let got = [];
-  try { ensureBase(); got = JSON.parse(execFileSync(fs.existsSync(py) ? py : PY, [path.join(KIT, 'outline.py'), 'path', 'base.mp4', ...arcs.map(f => `${f.start}-${f.end > 90 ? f.start + 4 : f.end}`)], { cwd: build, env: { ...process.env, PYTHONUTF8: '1' } }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
-  arcs.forEach((f, i) => { if (got[i]) f.arc = got[i]; else delete f.arc; });
-  const no = arcs.filter(f => !f.arc && f.build === 'arc'); if (no.length) console.warn(`WARNING: no outline of you to follow, so ${no.length} curved title${no.length > 1 ? 's bend' : ' bends'} over where your face is instead`);
+  const caps = R.readCaptions(capF); if (!(caps.flips || []).some(f => f.mode === R.TITLE_MODE && R.needsOutline(f))) return;
+  const no = PL.lines(caps, build, baseSig(), build, 'base.mp4', ensureBase, PY, m => console.warn('note: ' + m)); if (no.length) console.warn(`WARNING: no outline of you to follow, so ${no.length} curved title${no.length > 1 ? 's bend' : ' bends'} over where your face is instead`);
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // captions.js keyWords from --key-words (off removes it, so the captions are what they always were)
@@ -359,9 +355,10 @@ const name = opt('name') || (src ? path.basename(src).replace(/\.[^.]+$/, '') : 
 const job = path.resolve(opt('jobs', path.join(ROOT, 'jobs')), name), build = path.join(job, 'build');
 fs.mkdirSync(build, { recursive: true });
 console.log('job:', job);
-// --title-colors key[,small]: the colours you confirmed for the key word and the small words
+// --title-colors key[,small[,accent]]: the colours you confirmed for the key word, the small words and the accent word. With no accent, a
+// word laid over the key word has the small words' colour
 const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().split(',').map(x => x.trim()) : null;
-if (TCOL && (TCOL.length > 2 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, then the small word colour, each #rrggbb');
+if (TCOL && (TCOL.length > 3 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, the small word colour, then the accent, each #rrggbb');
 const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
 { const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
 const TROLES = (() => {
@@ -1171,16 +1168,12 @@ coverWords(build);
 // copy lint and title/sound rules: printed, not blocking (npm run check -- <name> and npm run verify fail on errors)
 try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], build); } catch {}
 
-// base.mp4 (the graded picture alone, BASEONLY) is made once per picture: the face zone and the person mask both read it,
-// and a rebuild that only changes captions, titles, sounds or layers reuses it (base.sig: the cut without those keys)
-const LAYER_KEYS = new Set(['overlay', 'titles', 'mask', 'maskModel', 'person', 'panels', 'headMask', 'sfx', 'sfxHits', 'sfxMap', 'sfxCap', 'sfxClicks', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'export', 'behindMax', 'maskClear']);
-const baseSig = () => { const c = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); const pic = Object.fromEntries(Object.entries(c).filter(([k]) => !LAYER_KEYS.has(k) && !['transitionsWhen', 'heldHits', 'heldFinish', 'finishWhen', 'finishIds'].includes(k)));
-  // section tags and what a transition timing kept aside are notes, not picture (the transitions they change are)
-  if (Array.isArray(pic.segs)) pic.segs = pic.segs.map(({ section, heldTransition, heldFinish, timedFinish, ...x }) => x);
-  const files = [...new Set([...(c.segs || []), ...(c.inserts || [])].map(s => s.file).filter(Boolean))].map(f => { try { const st = fs.statSync(path.resolve(build, f)); return [f, st.size, Math.round(st.mtimeMs)]; } catch { return [f]; } });
-  return require('crypto').createHash('sha1').update(JSON.stringify([pic, files])).digest('hex'); };
-const ensureBase = () => { const bf = path.join(build, 'base.mp4'), sf = path.join(build, 'base.sig'), sig = baseSig();
-  if (fs.existsSync(bf) && fs.existsSync(sf) && fs.readFileSync(sf, 'utf8') === sig) { console.log('base.mp4: picture unchanged, reused'); return; }
+// base.mp4 (the graded picture alone, BASEONLY) is made once per picture: the face zone and the person mask both read it, and a rebuild
+// that only changes captions, titles, B-roll, sounds or layers reuses it (base.sig: the cut without those, kit/placing.cjs)
+const baseSig = () => PL.pictureSig(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), build);
+const baseFresh = () => { const sf = path.join(build, 'base.sig'); return fs.existsSync(path.join(build, 'base.mp4')) && fs.existsSync(sf) && fs.readFileSync(sf, 'utf8') === baseSig(); };
+const ensureBase = () => { const sf = path.join(build, 'base.sig'), sig = baseSig();
+  if (baseFresh()) { console.log('base.mp4: picture unchanged, reused'); return; }
   sh(process.execPath, [path.join(KIT, 'assemble.cjs'), 'base.mp4'], build, { BASEONLY: '1' }); fs.writeFileSync(sf, sig); };
 // split and framed b-roll (kit/split.cjs) move your picture for their spans, so the face zone moves with it there and
 // the captions keep clear of where your face is on screen; they also need the person mask over those spans to put the
@@ -1194,14 +1187,6 @@ if (REFSCREEN && REFSCREEN.shots.length) {
   if (todo.some(x => x.speaker)) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); console.log(`split shots: you are framed as the speaker in the reference (${todo.length})`); }
 }
 const fxReady = () => fs.existsSync(path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'));
-function splitZones(fz) {
-  const mask = !flag('no-mask') && fxReady(), zones = SPL.coverZones(fz.zones, fz.fps, cut.inserts);
-  for (const s of splitIns()) {
-    const g = SPL.layout(s, SPL.faceOver(fz, +s.at, +s.dur), { mask });
-    for (let i = Math.max(0, Math.floor(+s.at * fz.fps)); i < Math.min(zones.length, Math.ceil((+s.at + +s.dur) * fz.fps)); i++) zones[i] = SPL.mapZone(zones[i], g);
-  }
-  return zones;
-}
 if (splitIns().length && !cut.mask && !flag('no-mask') && fxReady()) { cut.mask = 'mask.mkv'; fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
 // the head-over-box look (kit/split.cjs frameStyle box) shows the cutout's edge on the backdrop all round, so it takes the
 // edge-cleaned person layer (kit/mask.py --person: no halo of the room around the hair)
@@ -1211,15 +1196,10 @@ if (splitIns().some(x => x.place === 'frame' && x.frameStyle === 'box') && cut.m
 // keeps the zone for the check (facecheck.json) but does not move anything.
 { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF) && !flag('no-face-zone')) {
-    const fxPyF = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
     try {
-      ensureBase();
-      execFileSync(fs.existsSync(fxPyF) ? fxPyF : PY, [path.join(KIT, 'facezone.py'), 'base.mp4', 'facezone.json'], { cwd: build, stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
-      const fz = JSON.parse(fs.readFileSync(path.join(build, 'facezone.json'), 'utf8')), caps = R.readCaptions(capF);
-      caps.faceTrack = { fps: fz.fps, zones: splitZones(fz) };
+      const fz = PL.face(build, baseSig(), build, 'base.mp4', ensureBase, PY), caps = R.readCaptions(capF), was = JSON.stringify(cut.inserts || []), notes = PL.faceInto(caps, cut, fz, { mask: !flag('no-mask') && fxReady() });
+      notes.forEach(x => console.log('b-roll: ' + x)); if (JSON.stringify(cut.inserts || []) !== was) fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
       if (flag('no-face-safe')) caps.faceSafe = false;
-      // a B-roll panel never sits on your face: it moves down under your chin, smaller when the frame runs out (kit/broll-slots.cjs)
-      { const n = require('./broll-slots.cjs').clearFaces(caps.flips || [], fz); if (n) console.log(`b-roll: ${n} panel${n === 1 ? '' : 's'} moved under your chin`); }
       fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
     } catch (e) { console.warn('note: face zone skipped (' + String(e.message).split('\n')[0] + '); captions are not kept off the face this run'); }
   } }
@@ -1277,7 +1257,8 @@ if ((cut.titles || splitIns().length) && cut.mask) {
     else {
       ensureBase(); // BASEONLY drops sfx and bed; reused when the picture has not changed
       const win = behind.map(t => [Math.max(0, t.start - 0.1), Math.min(LEN, t.end + 0.1)]).sort((p, q) => p[0] - q[0]).reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else m.push(w); return m; }, []).map(w => w.map(x => x.toFixed(2)).join('-')).join(','); // an overlay over several titles: each frame is cut out once
-      const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
+      fs.writeFileSync(path.join(build, 'frame-ids.json'), JSON.stringify(PL.frameIds(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')), build)));
+      const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', '--ids', 'frame-ids.json', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
       // when only split b-roll wants the mask, a mask that cannot run (memory, a missing model) does not stop the reel:
       // the head stays under the panel (kit/split.cjs) instead
       if (splits.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so on the split b-roll your head stays under the panel this render'); } }
@@ -1296,6 +1277,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
             if (r <= max) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }
+            if (f.lock) { console.warn(`WARNING: "${t.text}" is locked behind the head, which covers ${Math.round(r * 100)}% of it: unlock it, or lock it somewhere free`); return; }
             const wasFace = f.place === 'face';
             f.layer = 'front'; if (wasFace) f.place = 'above'; moved++;
             console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered (over ${Math.round(max * 100)}%), moved in front${wasFace ? ', above the head' : ''}`);
@@ -1311,7 +1293,10 @@ if ((cut.titles || splitIns().length) && cut.mask) {
 }
 let v = 1; while (fs.existsSync(path.join(job, `reel-v${v}.mp4`))) v++;
 const out = path.join(job, `reel-v${v}.mp4`);
-sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx') || opt('sfx') === 'off') ? { NOSFX: '1' } : {});
+// the picture that was made for the face and the cutout is the picture of the reel: the shots are not cut and graded again for a change on top of
+// them. Effort best makes them fresh, with one encode less
+const PIC = () => ({ ...(flag('no-sfx') || opt('sfx') === 'off' ? { NOSFX: '1' } : {}), ...(process.env.REEL_EFFORT !== 'best' && baseFresh() ? { BASE: 'base.mp4' } : {}) });
+sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
 // is every caption word readable against what's behind it (kit/legibility.py)? Under 3:1 the moment gets a dense
 // tight halo (captions.js "boost", kit/overlay.html shadow) and the reel is drawn and assembled once more, then measured
 // again. Printed, not blocking
@@ -1330,7 +1315,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
         console.log(`legibility: soft shadow added behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')})${caps.captionShadow === 'none' ? ', though the style has no shadow' : ''}; drawing again`);
         sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
-        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx') || opt('sfx') === 'off') ? { NOSFX: '1' } : {});
+        sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         spans = legib();
       }
     }

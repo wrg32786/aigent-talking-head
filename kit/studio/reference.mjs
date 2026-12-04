@@ -31,22 +31,23 @@ function planOf(r) {
 }
 const HEX = /^#[0-9a-f]{6}$/i;
 // The title colours a reference uses, for the person to keep or switch before a draft: the key word's, the small words'
-// and the accent (shown, not drawn on titles). An older breakdown has no measured key colour: the brand kit's accent stands in.
+// and the accent (a word laid over the key word). An older breakdown has no measured key colour: the brand kit's accent stands in.
 export function colorsOf(r) {
   const st = r.style || {}, off = v => /^(off|no|false)$/i.test(String(v || ''));
   // only titles and kinetic captions draw them
   if (!(r.titles || []).length && (off(st['running-captions']) || !/^kinetic$/i.test(st.captions || 'kinetic'))) return [];
   const brand = String((r.brand || {}).colors || '').split(',').map(x => x.trim().toLowerCase()).filter(x => HEX.test(x));
   const key = HEX.test(st['title-key-color'] || '') ? st['title-key-color'].toLowerCase() : require('../recreate.cjs').accentFor({ colors: brand });
-  const small = [st['title-partner-color'], st['caption-color']].find(x => HEX.test(x || '')), accent = key && brand.find(c => c !== key && c !== (small || '').toLowerCase());
+  const small = [st['title-partner-color'], st['caption-color']].find(x => HEX.test(x || '')), accent = key && brand.find(c => c !== key && c !== (small || '').toLowerCase() && Math.max(...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))) > 90); /* the dark of its room is no letter color */
   return [key && { hex: key, role: 'key words' }, key && { hex: (small || '#ffffff').toLowerCase(), role: 'small words' }, accent && { hex: accent, role: 'accent' }].filter(Boolean);
 }
 // the breakdown and the colours found in it: an answer holds for these only (the same rule as colBanner in web/static/chat.html)
 export const colorSig = r => [r.out || '', ...((r.extracted || {}).colors || []).map(c => c.hex)].join('|');
 // when these colours were first there: an answer from before that is about something else
 export function sawColors(r) { const sig = colorSig(r); if (!r.colorsSeen || r.colorsSeen.for !== sig) r.colorsSeen = { for: sig, at: Date.now() }; }
-// the confirmed colours { key, small } of the reference in use, or null
+// the confirmed colours { key, small, accent } of the reference in use, or null. No accent: the person left it out
 export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && copiesStyle(r) ? r.colors : null);
+export const titleColors = r => { const c = confirmedColors(r); return c && [c.key, c.small, c.accent].filter(Boolean).join(','); }; // kit/reel.cjs --title-colors
 // a reference whose style is copied has colours the person has not said yes to yet
 export const needsColorOk = r => copiesStyle(r) && !!((r.extracted || {}).colors || []).length && !confirmedColors(r);
 // what the breakdown could not read, in plain words for the chat

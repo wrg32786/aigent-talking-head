@@ -42,8 +42,8 @@ const KEY_WORDS = ['off', 'subtle', 'strong', 'dramatic'];
 // A title's exit that is also the transition at the cut it ends on: "exit" on a flip, Reel.md "| exit polaroid".
 const TITLE_EXITS = tableIds('exit');
 // How a phrase title builds when it has no effect: word by word as said, letter by letter, or line by line.
-const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster', 'arc', 'pile', 'ring'];
-const FREE_BUILDS = ['cluster', 'arc', 'pile', 'ring']; // their words find their own spots round the person
+const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster', 'arc', 'pile', 'ring', 'card'];
+const FREE_BUILDS = ['cluster', 'arc', 'pile', 'ring', 'card']; // their words find their own spots round the person
 const TITLE_MODE = 7;
 // front (default): the whole title sits in front of the person.
 // behind: the hero word goes behind the head (partner words stay in front).
@@ -170,7 +170,7 @@ function placeBehind(CAP, cut) {
   for (const t of resolveTitles(CAP, cut)) {
     if (t.layer !== 'behind' || t.place !== 'chest') continue;
     const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
-    if (f) { f.place = 'above'; out.push(f); }
+    if (f && !f.lock) { f.place = 'above'; out.push(f); }
   }
   return out;
 }

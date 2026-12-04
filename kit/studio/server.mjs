@@ -58,7 +58,7 @@ import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf, linesOf as spokenLines } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as BP from './board-preview.mjs';
-import { keepLane } from './as-rendered.mjs';
+import { keepAhead, keepLane } from './as-rendered.mjs';
 import * as JUDGE from './judge.mjs';
 import * as QR from './quick-render.mjs';
 import * as EST from './estimate.mjs';
@@ -348,12 +348,13 @@ function pinView(job, b) {
 // the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
 function colorGateErr(s) {
   if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
-  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Show the person these colors and ask keep or switch, then save the answer with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or colors: { key: "#rrggbb", small: "#rrggbb" }), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
+  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Call studio_color_pick: it shows them palettes as swatches and asks which. Their answer goes in with the same tool, and a click on a swatch saves itself. When they already said which in the chat, save it with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or only the ones they want: colors: { key: "#rrggbb", small: "#rrggbb" }, with accent when they want a third), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
 }
 // the effects of a reference look, same switch: listed by the agent, then chosen by the person. Only the agent can list
 // them, so a chat that runs on a plain model or on keywords does not wait
+const effectsWait = s => TXR.gateOn() && S.load().chat.backend === 'agent' && RFX.waiting(s);
 function effectsGateErr(s) {
-  const why = TXR.gateOn() && S.load().chat.backend === 'agent' && RFX.waiting(s);
+  const why = effectsWait(s);
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
@@ -366,12 +367,17 @@ function beatsNow(s) {
   return spokenLines(words).map((l, i) => ({ n: i + 1, start: l.start, end: l.end, said: l.words.map(w => w.word).join(' ').trim() })).filter(x => x.said);
 }
 // the B-roll a render would add, kept beside the draft for the storyboard, its pictures and the judge (kit/studio/as-rendered.mjs)
-function laneNow(s) { if (s.job && !(task && task.status === 'running')) try { keepLane(join(ROOT, 'jobs', s.job, 'build'), BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); } }
+function laneNow(s) {
+  if (!s.job || (task && task.status === 'running')) return; const build = join(ROOT, 'jobs', s.job, 'build');
+  try { keepLane(build, BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); }
+  // and what the render does after the draft: the safe area it lays the words out in, and the effects of its last pass
+  try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [] }); } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
+}
 function boardNow(s) { laneNow(s); try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
 // every change after the first draft is a version (kit/studio/versions.mjs); asked again when nothing changed, it keeps nothing
 const keepVersion = (by, s = C.load(), b = boardNow(s)) => { if (task && task.status === 'running') return null; /* its files are being made */ try { return VER.snap(s, b, { by }); } catch (e) { console.error('versions: ' + e.message); return null; } };
-function previewsNow(s, b) { const { status, why } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}) }; }
+function previewsNow(s, b) { const { status, why, notes } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}), ...(notes ? { notes } : {}) }; } // notes: what Studio had to place elsewhere
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
   if (!SBR.gateOn() || s.clips || !s.job) return;
@@ -413,7 +419,7 @@ async function txView(s, path) {
 function writeLookChoices(s) {
   const f = join(ROOT, 'jobs', s.job, 'look-choices.json'); if (!C.copiesStyle(s.reference)) { rmSync(f, { force: true }); return; }
   const c = C.confirmedColors(s.reference), e = RFX.chosen(s), b = sbSummary(s); mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true });
-  writeFileSync(f, JSON.stringify({ reference: s.reference.out || null, colors: c ? { key: c.key, small: c.small, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
+  writeFileSync(f, JSON.stringify({ reference: s.reference.out || null, colors: c ? { key: c.key, small: c.small, accent: c.accent, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
 }
 function draftSteps0(s) {
   if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
@@ -476,6 +482,25 @@ function writePlanFile(s) {
   if (!s.videoPlan) { try { rmSync(join(ROOT, 'jobs', s.job, 'build', 'video-plan.json'), { force: true }); } catch {} return; }
   try { const d = join(ROOT, 'jobs', s.job, 'build'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1)); } catch (e) { console.error(e.message); }
 }
+// the effects the last pass of a render puts on the picture: { fx, pinned }. fx is null when there are none
+function effectsAhead(s, comp) {
+  let fx = null;
+  // effects pinned to a word (set_word_edits effects, the plan): where they are said, before the ones Studio spreads itself
+  const pinned = (() => { try { return WE.fxFor(join(ROOT, 'jobs', s.job)); } catch { return []; } })();
+  if ((comp.effects.length || pinned.length) && env().effectsReady) {
+    // presenter effect timing from the builder plan (hook, key moments or the whole video)
+    const when = Object.fromEntries(((s.videoPlan && s.videoPlan.presenter) || []).filter(x => x && String(x.id).startsWith('effect:')).map(x => [x.id.slice(7), x.when]));
+    const ch = readChoices(s);
+    // a draft from before sections: tag its beats from the cut as it is now (kit/sections.cjs), so Hook and Key moments work
+    if (Object.values(when).some(w => w !== 'whole') && ch && Array.isArray(ch.beats) && ch.beats.some(b => !b.section)) {
+      try { const SEC = require('../sections.cjs'), SP = require('../spoken.cjs'), b = join(ROOT, 'jobs', s.job, 'build'), cut = JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8'));
+        const tags = SEC.tag(cut, SP.timeline(cut.segs, b)); if (tags.length === ch.beats.length) ch.beats.forEach((x, i) => { x.section = tags[i]; }); } catch (e) { console.error('sections: ' + e.message); }
+    }
+    fx = C.fxPlan(ch, comp.effects, when);
+    if (pinned.length) fx.plan.effects = [...pinned, ...fx.plan.effects.filter(e => !pinned.some(p => p.start < e.end && e.start < p.end))].sort((a, b) => a.start - b.start);
+  }
+  return { fx, pinned };
+}
 function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
   txGateErr(s, { render: true });
@@ -489,7 +514,7 @@ function renderSteps(s) {
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   { const r = FMT.rolesArg(s, true); if (r) args.push('--title-roles', r); } // the reel's title colors, chosen or taken back since
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
-  { const c = C.confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); } // colours switched after the draft
+  { const c = C.titleColors(s.reference); if (c) args.push('--title-colors', c); } // colours switched after the draft
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
@@ -509,22 +534,8 @@ function renderSteps(s) {
   if (s.videoPlan || hasRepo()) { writePlanFile(s); steps.push(repoStep(s)); }
   const reel = [process.env.STUDIO_REEL || 'kit/reel.cjs', args, { STUDIO_DRAFT_KEY: draftKey(s), STUDIO_FOOTAGE_KEY: C.footageKey(s), REEL_EFFORT: EF.id }];
   steps.push(reel);
-  let fx = null;
-  // effects pinned to a word (set_word_edits effects, the plan): where they are said, before the ones Studio spreads itself
-  const pinned = (() => { try { return WE.fxFor(join(ROOT, 'jobs', s.job)); } catch { return []; } })();
-  if ((comp.effects.length || pinned.length) && env().effectsReady) {
-    // presenter effect timing from the builder plan (hook, key moments or the whole video)
-    const when = Object.fromEntries(((s.videoPlan && s.videoPlan.presenter) || []).filter(x => x && String(x.id).startsWith('effect:')).map(x => [x.id.slice(7), x.when]));
-    const ch = readChoices(s);
-    // a draft from before sections: tag its beats from the cut as it is now (kit/sections.cjs), so Hook and Key moments work
-    if (Object.values(when).some(w => w !== 'whole') && ch && Array.isArray(ch.beats) && ch.beats.some(b => !b.section)) {
-      try { const SEC = require('../sections.cjs'), SP = require('../spoken.cjs'), b = join(ROOT, 'jobs', s.job, 'build'), cut = JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8'));
-        const tags = SEC.tag(cut, SP.timeline(cut.segs, b)); if (tags.length === ch.beats.length) ch.beats.forEach((x, i) => { x.section = tags[i]; }); } catch (e) { console.error('sections: ' + e.message); }
-    }
-    fx = C.fxPlan(ch, comp.effects, when);
-    if (pinned.length) fx.plan.effects = [...pinned, ...fx.plan.effects.filter(e => !pinned.some(p => p.start < e.end && e.start < p.end))].sort((a, b) => a.start - b.start);
-    if (fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
-  }
+  const { fx, pinned } = effectsAhead(s, comp);
+  if (fx && fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel
@@ -1305,7 +1316,7 @@ let chromeSeen = null; const chromeOk = () => { if (chromeSeen == null) { try { 
 const sceneApi = mountScenes({ json, readBody, update, chromeOk });
 const FOLDERS = mountFolders({ ROOT, json, readBody, extraFolders: () => { const st = S.load(); return [st.downloads, st.renders, st.broll && st.broll.library, join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')]; },
   ensure: [join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')] });
-const MEMORY = mountMemory({ json, readBody, update, boardNow, beatsNow });
+const MEMORY = mountMemory({ json, readBody, update, boardNow, beatsNow, waitsFor: effectsWait });
 const POSTR = mountPost({ ROOT, C, json, readBody });
 HL = mountHighlights({ ROOT, C, update, json, readBody, view, startTranscribe, okFootage, durOf, runTask, pushState });
 PUB = mountPublish({ ROOT, C, json, readBody, view });
@@ -1833,7 +1844,7 @@ async function api(req, res, u) {
     return json(res, 200, { reopened: r, ...view(C.load()) });
   }
   if (p === '/api/task/log' && M === 'GET') { // every line of the last task (the page shows the last few), and why it failed in one line
-    const x = sbSummary(C.load()), storyboard = x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null;
+    const x = sbSummary(C.load()), storyboard = x ? { gate: SBR.gateOn(), ...(x.text.length ? { fixFirst: SBR.textMessage(x) } : {}), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null;
     if (!task) return json(res, 200, { lines: [], notes: [], storyboard });
     const L = task.lines || [], steps = L.filter(l => /^\$ node /.test(l)), bad = L.filter(l => !/^\s+at /.test(l) && /(error|failed|no such file|killed|out of memory|memoryerror|cannot|could not|could find no|traceback|exception)/i.test(l) && !/^\s*(status|signal|output|pid|stdout|stderr):/.test(l));
     const why = task.status === 'failed' ? (bad.find(l => !/^Error: Command failed/.test(l) && !/^node:/.test(l)) || bad[0] || L[L.length - 1] || null) : null;
@@ -2095,7 +2106,7 @@ async function api(req, res, u) {
     b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
-    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
   }
   if (p === '/api/storyboard/pin' && M === 'POST') {
     // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.
@@ -2131,7 +2142,8 @@ async function api(req, res, u) {
     try {
       const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      if (p.endsWith('/ready')) { SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
+      if (p.endsWith('/ready')) { const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
+        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
@@ -2144,7 +2156,7 @@ async function api(req, res, u) {
   }
   // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
   // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
-  if (/^\/api\/(memory|beat-plan$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
+  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
   if (p === '/api/prompter' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return json(res, 400, { error: 'text: the script to read' });

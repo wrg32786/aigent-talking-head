@@ -60,7 +60,7 @@ if (C.inserts) C.inserts = C.inserts.filter(s => s && s.file && !s.skip);
 const out = process.argv[2] || 'out.mp4';
 // Studio's step samples (kit/studio/step-sample.mjs): SAMPLE_SCALE=360x640 makes a small picture, SAMPLE_FAST=1 encodes
 // fast and skips the caption pass (the page draws the words). Unset, nothing here changes.
-const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST;
+const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST, MUTE = !!process.env.SAMPLE_MUTE;
 if (SF) delete C.overlay;
 // the finished video: smaller and quicker, or finer and slower (Studio's Effort switch, kit/studio/core.mjs)
 const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14', '-preset', 'slow'] }[process.env.REEL_EFFORT] || ['-crf', '17', '-preset', 'medium'];
@@ -176,6 +176,7 @@ segs.forEach((s, i) => {
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
     else execFileSync('ffmpeg', ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])], { stdio: ['ignore', all, 'inherit'] });
   }
+  if (MUTE) return; // a picture sample (kit/studio/board-preview.mjs) has no sound: thrown away in the same graph, it cost the picture frames
   const d = s.out - s.in;
   const delay = s.pad ? `,adelay=${Math.round(s.pad * 1000)}|${Math.round(s.pad * 1000)}` : '';
   const long = (segLen(s) + (last ? tail : 0)).toFixed(6);
@@ -190,7 +191,7 @@ segs.forEach((s, i) => {
   }
 });
 // the sound is joined on its own: joined with the picture, each piece was padded to its last frame, a gap in the voice
-f.push(`${segs.map((_, i) => `[a${i}]`).join('')}concat=n=${segs.length}:v=0:a=1[ca]`);
+if (!MUTE) f.push(`${segs.map((_, i) => `[a${i}]`).join('')}concat=n=${segs.length}:v=0:a=1[ca]`);
 if (BASE) {
   const b = inp('-i', BASE);
   f.push(`[${b}:v]${V},scale=1080:1920,setsar=1${slide()},tpad=stop_duration=1:stop_mode=clone[g]`);
@@ -299,7 +300,7 @@ const chromeFile = g => {
 (C.inserts || []).forEach((s, k) => {
   const a0 = +s.at, d = +s.dur, i0 = +(s.in || 0), place = SPL.PLACES.includes(s.place) ? s.place : 'full';
   const still = s.image === true || /\.(jpe?g|png|webp)$/i.test(String(s.file));
-  const g = SPL.layout({ ...s, place }, SPL.faceOver(FZ, a0, d), { mask: splitMask, frame: FR });
+  const g = SPL.layout({ ...s, place }, SPL.faceOver(FZ, a0, d), { mask: splitMask || !!process.env.SPLIT_AS_MASKED, frame: FR }); // AS_MASKED: a preview puts you where the render will, with no cutout to lay over the panel
   const pw = Math.round((+s.pipW || 460) / 2) * 2, ph = Math.round(pw * 9 / 32) * 2;
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
@@ -482,11 +483,9 @@ if (lbl.length || bed) {
     f.push(`[bed][keyB${lead > 0 ? 'l' : ''}]sidechaincompress=threshold=0.03:ratio=${+(C.bedDuckRatio || 6)}:attack=15:release=${lead > 0 ? 250 + Math.round(lead * 1000) : 250}:makeup=1[bedd]`); mix.push('[bedd]');
   }
 }
-f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000${LN}[ao]`);
+if (!MUTE) f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000${LN}[ao]`);
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
-// a picture sample (kit/studio/board-preview.mjs) has no sound: a fraction of a second of silence has no loudness to set
-if (process.env.SAMPLE_MUTE) f.push('[ao]anullsink');
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');

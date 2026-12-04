@@ -1,24 +1,28 @@
-// The quick render: the whole video small and rough, minutes before the real one, to look at and to judge (kit/studio/judge.mjs).
-// 540 x 960 with the light cutout, and the same cuts, B-roll, words, graphics and sound as the render. The effects the last
-// pass adds are not in it. It changes nothing in the draft.
+// The quick preview: the whole video small and rough, minutes before the real one, to look at, frame by frame, and to judge
+// (kit/studio/judge.mjs). 540 x 960 with the light cutout, and the same cuts, B-roll, effects, words, graphics and sound as the render.
+// It changes nothing in the draft. stage() is the first half of it: the picture, and every word at the place the render will give it
+// (kit/placing.cjs). The storyboard's pictures are made from that too.
+// Every piece is kept by what it is made of (build/quick/keep), so a change makes only its own part again.
 //   node kit/studio/quick-render.mjs --name <job>     -> jobs/<job>/build/quick/quick.mp4, with what the judge reads beside it
+import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { sampleCut } from './step-sample.mjs';
-import { asRendered } from './as-rendered.mjs';
+import { ahead, asRendered } from './as-rendered.mjs';
 import { sigOf } from './board-preview.mjs';
 import { PY } from '../logo-fetch.mjs';
 
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), B = require('../beats.cjs'), SPL = require('../split.cjs');
-const ME = fileURLToPath(import.meta.url), KIT = dirname(dirname(ME)), ROOT = dirname(KIT), FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-export const SIZE = [540, 960], dirOf = job => join(ROOT, 'jobs', job, 'build', 'quick'), fileOf = job => join(dirOf(job), 'quick.mp4');
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), PL = require('../placing.cjs'), SPL = require('../split.cjs');
+const ME = fileURLToPath(import.meta.url), KIT = dirname(dirname(ME)), ROOT = dirname(KIT), { FXPY } = PL;
+export const SIZE = [540, 960], buildOf = job => join(ROOT, 'jobs', job, 'build'), dirOf = job => join(buildOf(job), 'quick'), fileOf = job => join(dirOf(job), 'quick.mp4');
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['ignore', 'ignore', 'pipe'] }), node = (cwd, script, args, env = {}) => execFileSync(process.execPath, [join(KIT, script), ...args], { cwd, stdio: 'pipe', env: { ...process.env, MASK_WARNED: '1', ...env } });
+const key = (...x) => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 20), made = f => { try { const s = statSync(f); return [f, s.size, Math.round(s.mtimeMs)]; } catch { return f; } };
 
-// the quick render there is shows the draft as it is now
-export const isFresh = job => { try { return existsSync(fileOf(job)) && readFileSync(join(dirOf(job), 'quick.sig'), 'utf8') === sigOf(join(ROOT, 'jobs', job, 'build')); } catch { return false; } };
+// the quick preview there is shows the draft as it is now
+export const isFresh = job => { try { return existsSync(fileOf(job)) && readFileSync(join(dirOf(job), 'quick.sig'), 'utf8') === sigOf(buildOf(job)); } catch { return false; } };
 
 // the picture is made a few shots at a time, so memory stays small however many there are; the groups meet only at plain cuts
 export function groupsOf(cut, { seconds = 7, shots = 5 } = {}) {
@@ -32,43 +36,71 @@ export function behindOf(caps, cut, len) {
   return T.map(t => [Math.max(0, t.start - 0.1), Math.min(len, t.end + 0.1)]).sort((a, b) => a[0] - b[0]).reduce((m, w) => { const l = m[m.length - 1]; if (l && w[0] <= l[1] + 0.3) l[1] = Math.max(l[1], w[1]); else m.push(w); return m; }, []);
 }
 
-export function make(job, log = () => {}) {
-  const build = join(ROOT, 'jobs', job, 'build'), dir = dirOf(job), out = fileOf(job), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0);
+// the picture, with B-roll and effects, and every word where the render puts it: { dir, picture, cut, caps, len, behind }. Beside it, what kit/render.mjs reads
+export function stage(build, log = () => {}) {
+  const dir = join(build, 'quick'), home = join(dir, 'keep'), tmp = join(dir, 'parts'), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0), used = new Set();
   if (!existsSync(join(build, 'cut.json'))) throw new Error('make a draft first');
-  const sig = sigOf(build), sf = join(dir, 'quick.sig'); if (isFresh(job)) { log('quick render: nothing changed since the last one'); return out; }
-  rmSync(sf, { force: true }); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'gfx']) rmSync(join(dir, d), { recursive: true, force: true }); mkdirSync(join(dir, 'parts'), { recursive: true });
-  let { cut, caps } = asRendered(build); const abs = f => (typeof f === 'string' && f && !isAbsolute(f) && !/^[a-z]+:/i.test(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
-  // what the render does to the draft before it draws: the cuts and titles move onto the beat, and the closing words are held
-  if (B.wantBeatSync(cut) && cut.bed) try { const grid = B.analyseBed(cut, build, { python: PY }); if (grid) { const x = B.applySync(cut, caps, grid); cut = x.cut; caps = x.captions || caps; } } catch { /* no beat grid: as it is */ }
-  R.placeBehind(caps, cut); R.holdCta(caps, cut); if (cut.glitch === false) delete cut.dropHits;
-  const len = R.timeline(cut).total, S = cut.segs, small = new Map();
-  for (const s of S) { const f = abs(s.file); if (!small.has(f)) { const p = join(dir, 'px', `${Math.round(statSync(f).mtimeMs)}-${basename(f).replace(/\.\w+$/, '')}.mp4`); if (!existsSync(p)) { mkdirSync(dirname(p), { recursive: true }); ff('-i', f, '-vf', `scale=${SIZE[0]}:-2`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'copy', p); } small.set(f, p); } }
-  const px = { ...cut, segs: S.map(s => ({ ...s, file: small.get(abs(s.file)) })) }, G = groupsOf(cut), env = { SAMPLE_SCALE: SIZE.join('x'), SAMPLE_FAST: '1', SPLIT_NO_MASK: '1' }, pre = join(dir, 'parts');
-  // the picture
-  G.forEach((g, i) => { const d = join(pre, 'p' + i); mkdirSync(d); const c = sampleCut(px, [g], build); if (g.last) c.tail = cut.tail; if (i) c.segs[0].fadeIn = 0; delete c.bed; Object.assign(c, { sfx: {}, sfxHits: [] }); writeFileSync(join(d, 'cut.json'), JSON.stringify(c)); node(d, 'assemble.cjs', ['o.mp4'], { ...env, SAMPLE_MUTE: '1' }); });
-  log(`quick render: picture done in ${sec()} s`);
-  // the sound: the same mix as the render, over an empty picture
-  const snd = join(pre, 'sound'); mkdirSync(snd); ff('-f', 'lavfi', '-i', `color=black:s=64x114:r=24:d=${len.toFixed(3)}`, '-pix_fmt', 'yuv420p', join(snd, 'black.mp4'));
-  { const c = { ...px, hits: [], inserts: [] }; for (const k of ['overlay', 'titles', 'panels', 'mask', 'person', 'headMask', 'frame', 'dropHits']) delete c[k]; if (c.bed && !R.isBed(c.bed)) c.bed = abs(c.bed); if (c.sounds) c.sounds = Object.fromEntries(Object.entries(c.sounds).map(([k, s]) => [k, { ...s, file: abs(s.file) }])); writeFileSync(join(snd, 'cut.json'), JSON.stringify(c)); node(snd, 'assemble.cjs', ['o.mp4'], { ...env, SAMPLE_SCALE: '64x114', BASE: 'black.mp4' }); }
-  const total = Math.round(len * 24), N = G.map(g => g.frames); N[N.length - 1] = total - N.slice(0, -1).reduce((a, b) => a + b, 0); // every group has its exact frames, so the picture stays with the sound
-  ff(...G.flatMap((g, i) => ['-i', join(pre, 'p' + i, 'o.mp4')]), '-filter_complex', G.map((g, i) => `[${i}:v]fps=24,tpad=stop=12:stop_mode=clone,trim=end_frame=${N[i]},setpts=PTS-STARTPTS[v${i}]`).join(';') + ';' + G.map((g, i) => `[v${i}]`).join('') + `concat=n=${G.length}:v=1:a=0[v]`, '-map', '[v]', '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', join(dir, 'base.mp4'));
-  // the words: placed against the face and the outline of the person, drawn, and read word by word (shown.json)
-  const py = existsSync(FXPY) ? FXPY : PY, penv = { ...process.env, PYTHONUTF8: '1' }, run = (p, a) => execFileSync(p, a, { cwd: dir, env: penv, stdio: ['ignore', 'pipe', 'pipe'] }).toString(), win = existsSync(FXPY) ? behindOf(caps, cut, len) : [];
-  try { run(py, [join(KIT, 'facezone.py'), 'base.mp4', 'facezone.json']); const fz = JSON.parse(readFileSync(join(dir, 'facezone.json'), 'utf8')), z = SPL.coverZones(fz.zones, fz.fps, cut.inserts); for (const s of (cut.inserts || []).filter(x => !x.skip && SPL.SPLIT.includes(x.place) && +x.dur > 0)) { const g = SPL.layout(s, SPL.faceOver(fz, +s.at, +s.dur), { mask: false }); for (let i = Math.max(0, Math.floor(+s.at * fz.fps)); i < Math.min(z.length, Math.ceil((+s.at + +s.dur) * fz.fps)); i++) z[i] = SPL.mapZone(z[i], g); } caps.faceTrack = { fps: fz.fps, zones: z }; } catch { log('note: no face was found, so words are not kept off it in the quick render'); }
-  const arcs = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE && R.needsOutline(f)); if (arcs.length) try { const got = JSON.parse(run(py, [join(KIT, 'outline.py'), 'path', 'base.mp4', ...arcs.map(f => `${f.start}-${f.end > 90 ? f.start + 4 : f.end}`)]).trim().split('\n').pop()); arcs.forEach((f, i) => { if (got[i]) f.arc = got[i]; else delete f.arc; }); } catch { /* bent over the face zone instead */ }
-  if (win.length) delete caps.personMask; else caps.personMask = false;
+  rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true }); mkdirSync(home, { recursive: true });
+  const abs = f => (typeof f === 'string' && f && !isAbsolute(f) && !/^[a-z]+:/i.test(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
+  let { cut, caps } = asRendered(build); ({ cut, caps } = PL.timed(cut, caps, build, PY)); caps = caps || { flips: [] };
+  // a file made once for what it is made of
+  const once = (k, ext, fn) => { const f = join(home, k + ext); used.add(basename(f)); if (!existsSync(f)) { const t = join(home, 't-' + k + ext); fn(t); renameSync(t, f); } return f; };
+  const len = R.timeline(cut).total, S = cut.segs, small = new Map(), sig = PL.pictureSig(cut, build, caps), G = groupsOf(cut, { seconds: 4, shots: 3 }), total = Math.round(len * 24);
+  for (const s of S) { const f = abs(s.file); if (!small.has(f)) small.set(f, once('px-' + key(made(f)), '.mp4', t => ff('-i', f, '-vf', `scale=${SIZE[0]}:-2`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'copy', t))); }
+  const px = { ...cut, segs: S.map(s => ({ ...s, file: small.get(abs(s.file)) })) }, N = G.map(g => g.frames); N[N.length - 1] = total - N.slice(0, -1).reduce((a, b) => a + b, 0); // every group has its exact frames, so the picture stays with the sound
+  const env = { SAMPLE_SCALE: SIZE.join('x'), SAMPLE_FAST: '1', SAMPLE_MUTE: '1', SPLIT_NO_MASK: '1', ...(PL.ready() ? { SPLIT_AS_MASKED: '1' } : {}) };
+  // the titles that leave on a cut are the transition there (kit/look.cjs), so the titles are part of a piece
+  const exits = JSON.stringify((caps.flips || []).filter(f => f.exit).map(f => [f.start, f.end, f.exit]));
+  const piece = (g, i, full, fz) => { const c = sampleCut(px, [g], build); if (g.last) c.tail = cut.tail; if (i) c.segs[0].fadeIn = 0; delete c.bed; Object.assign(c, { sfx: {}, sfxHits: [], ...(full ? {} : { inserts: [], hits: [] }) });
+    const face = full && fz && c.inserts.some(x => SPL.SPLIT.includes(x.place)) ? { fps: fz.fps, zones: fz.zones.slice(Math.round(g.t0 * fz.fps), Math.ceil((g.t0 + g.dur) * fz.fps) + 1) } : null;
+    return once('pc-' + key(PL.PIECE.map(k => c[k] ?? null), c.inserts.map(x => made(x.file)), face, env, exits), '.mp4', t => { const d = join(tmp, (full ? 'b' : 'h') + i); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify(c)); if (face) writeFileSync(join(d, 'facezone.json'), JSON.stringify(face)); node(d, 'assemble.cjs', ['o.mp4'], env); renameSync(join(d, 'o.mp4'), t); }); };
+  const join2 = (list, name) => once(name + '-' + key(list.map(f => basename(f)), N), '.mp4', t => ff(...list.flatMap(f => ['-i', f]), '-filter_complex', list.map((_, i) => `[${i}:v]fps=24,tpad=stop=12:stop_mode=clone,trim=end_frame=${N[i]},setpts=PTS-STARTPTS[v${i}]`).join(';') + ';' + list.map((_, i) => `[v${i}]`).join('') + `concat=n=${list.length}:v=1:a=0[v]`, '-map', '[v]', '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', t));
+  // you alone, for your face and your outline: kept for the render, which then puts the words in the same places
+  let head = null; const alone = () => { head = head || join2(G.map((g, i) => piece(g, i, false)), 'head'); if (!existsSync(join(dir, 'head.mp4'))) copyFileSync(head, join(dir, 'head.mp4')); };
+  rmSync(join(dir, 'head.mp4'), { force: true }); let fz = null; try { fz = PL.face(build, sig, dir, 'head.mp4', alone, PY); } catch { log('note: no face was found, so words are not kept off it'); }
+  // B-roll boxes find their spots before the picture is made: one with none fills the frame
+  const notes = PL.insets(caps, cut, fz); px.inserts = cut.inserts;
+  const picture0 = join2(G.map((g, i) => piece(g, i, (cut.inserts || []).some(x => !x.skip && +x.at < g.t0 + g.dur && +x.at + +x.dur > g.t0) || (cut.hits || []).concat(cut.dropHits || []).some(h => h[0] >= g.t0 && h[0] < g.t0 + g.dur), fz)), 'all'); log(`the picture, small: ${sec()} s`);
+  // the effects of the render's last pass
+  const fx = ahead(build).effects.map(({ captions, sfx, ...e }) => e); let picture = picture0;
+  if (fx.length && PL.ready()) try { picture = once('fx-' + key(basename(picture0), fx), '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify({ effects: fx })); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
+  // the words
+  writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); const cut2 = { ...cut, segs: S.map(s => ({ ...s, file: abs(s.file) })), inserts: (cut.inserts || []).map(s => ({ ...s, file: abs(s.file) })) }; writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut2));
+  if (fz) PL.faceInto(caps, cut, fz); PL.behind(caps, cut); PL.lines(caps, build, sig, dir, 'head.mp4', alone, PY, log);
+  const behind = PL.ready() ? behindOf(caps, cut, len) : []; if (PL.ready()) delete caps.personMask; else caps.personMask = false;
   for (const f of caps.flips || []) for (const k of ['src', 'icon', 'logo']) if (f[k]) f[k] = abs(f[k]); if (caps.logo) caps.logo = abs(caps.logo);
-  const cut2 = { ...cut, segs: S.map(s => ({ ...s, file: abs(s.file) })), inserts: (cut.inserts || []).map(s => ({ ...s, file: abs(s.file) })) };
-  writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut2)); for (const f of ['theme.js', 'fonts.js', 'fxzones.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(dir, f));
-  node(dir, 'render.mjs', [len.toFixed(2)], { FPS: '12', SHOWN_FPS: '24' }); /* drawn at half the frames, read at all of them */ log(`quick render: words done in ${sec()} s`);
+  writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); for (const f of ['theme.js', 'fonts.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(dir, f));
+  writeFileSync(join(dir, 'fxzones.js'), 'window.FXZONES=' + JSON.stringify(PL.fxZones(ahead(build).effects)) + ';\n');
+  for (const f of readdirSync(home)) if (!used.has(f)) rmSync(join(home, f), { force: true }); rmSync(tmp, { recursive: true, force: true }); rmSync(join(dir, 'head.mp4'), { force: true });
+  return { dir, picture, cut: px, real: cut2, caps, len, behind, env, notes };
+}
+
+export function make(job, log = () => {}) {
+  const build = buildOf(job), dir = dirOf(job), out = fileOf(job), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0), sig = existsSync(join(build, 'cut.json')) ? sigOf(build) : null, sf = join(dir, 'quick.sig');
+  if (isFresh(job)) { log('quick preview: nothing changed since the last one'); return out; } rmSync(sf, { force: true });
+  const { picture, cut: px, real: cut, len, behind, env } = stage(build, log), abs = f => (typeof f === 'string' && f && !isAbsolute(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
+  // the sound: the same mix as the render, over an empty picture
+  const snd = join(dir, 'parts', 'sound'); mkdirSync(snd, { recursive: true }); ff('-f', 'lavfi', '-i', `color=black:s=64x114:r=24:d=${len.toFixed(3)}`, '-pix_fmt', 'yuv420p', join(snd, 'black.mp4'));
+  { const c = { ...px, hits: [], inserts: [] }; for (const k of ['overlay', 'titles', 'panels', 'mask', 'person', 'headMask', 'frame', 'dropHits']) delete c[k]; if (c.bed && !R.isBed(c.bed)) c.bed = abs(c.bed); if (c.sounds) c.sounds = Object.fromEntries(Object.entries(c.sounds).map(([k, s]) => [k, { ...s, file: abs(s.file) }])); writeFileSync(join(snd, 'cut.json'), JSON.stringify(c)); node(snd, 'assemble.cjs', ['o.mp4'], { ...env, SAMPLE_MUTE: '', SAMPLE_SCALE: '64x114', BASE: 'black.mp4' }); }
+  for (const d of ['ovl', 'ovlt', 'ovlp']) rmSync(join(dir, d), { recursive: true, force: true });
+  node(dir, 'render.mjs', [len.toFixed(2)], { FPS: '12', SHOWN_FPS: '24' }); /* drawn at half the frames, read at all of them */ log(`quick preview: words done in ${sec()} s`);
   // the light cutout, only where something sits behind the person
-  let mask = null; if (win.length && existsSync(join(dir, 'ovlt'))) try { run(FXPY, [join(KIT, 'outline.py'), 'mask', 'base.mp4', 'mask.mkv', ...win.map(w => w.map(x => x.toFixed(2)).join('-'))]); mask = join(dir, 'mask.mkv'); } catch { log('note: the light cutout did not run, so words behind the person are drawn in front'); }
-  const [w, h] = SIZE, sc = `scale=${w}:${h}`, layer = existsSync(join(dir, 'ovlt')), a = ['-i', join(dir, 'base.mp4'), '-framerate', '12', '-i', join(dir, 'ovl', '%04d.png'), ...(layer ? ['-framerate', '12', '-i', join(dir, 'ovlt', '%04d.png')] : []), ...(layer && mask ? ['-i', mask] : []), '-i', join(snd, 'o.mp4')], si = 2 + layer + (layer && mask ? 1 : 0);
+  let mask = null; if (behind.length && existsSync(join(dir, 'ovlt'))) try { execFileSync(FXPY, [join(KIT, 'outline.py'), 'mask', picture, 'mask.mkv', ...behind.map(w => w.map(x => x.toFixed(2)).join('-'))], { cwd: dir, env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'] }); mask = join(dir, 'mask.mkv'); } catch { log('note: the light cutout did not run, so words behind the person are drawn in front'); }
+  const [w, h] = SIZE, sc = `scale=${w}:${h}`, layer = existsSync(join(dir, 'ovlt')), cards = existsSync(join(dir, 'ovlp')), a = ['-i', picture, '-framerate', '12', '-i', join(dir, 'ovl', '%04d.png'), ...(layer ? ['-framerate', '12', '-i', join(dir, 'ovlt', '%04d.png')] : []), ...(layer && mask ? ['-i', mask] : []), ...(cards ? ['-framerate', '12', '-i', join(dir, 'ovlp', '%04d.png')] : []), '-i', join(snd, 'o.mp4')], si = 2 + layer + (layer && mask ? 1 : 0) + cards;
   // full frame B-roll covers the words behind the person, as in the render
   const full = (cut.inserts || []).filter(x => !x.skip && +x.dur > 0 && (!x.place || x.place === 'full')).map(x => `between(t,${(+x.at).toFixed(3)},${(+x.at + +x.dur - 0.01).toFixed(3)})`), on = full.length ? `:enable='not(${full.join('+')})'` : '';
   const under = layer ? `[2:v]${sc}[t];` + (mask ? `[0:v]split[b][p];[b][t]overlay=eof_action=pass${on}[bt];[3:v]format=gray,${sc},fps=24[m];[p][m]alphamerge[pp];[bt][pp]overlay=eof_action=pass[g];` : `[0:v][t]overlay=eof_action=pass${on}[g];`) : '[0:v]null[g];';
-  ff(...a, '-filter_complex', `${under}[1:v]${sc}[o];[g][o]overlay=eof_action=pass,format=yuv420p[v]`, '-map', '[v]', '-map', `${si}:a`, '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.part.mp4');
-  renameSync(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'gfx', 'base.mp4', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
-  log(`quick render: ${len.toFixed(1)} s of video in ${sec()} s`); return out;
+  const over = cards ? `[${si - 1}:v]${sc}[c];[g][c]overlay=eof_action=pass[gc];` : ''; // screen cards, over the picture and under the words
+  ff(...a, '-filter_complex', `${under}${over}[1:v]${sc}[o];[${cards ? 'gc' : 'g'}][o]overlay=eof_action=pass,format=yuv420p[v]`, '-map', '[v]', '-map', `${si}:a`, '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.part.mp4');
+  renameSync(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
+  log(`quick preview: ${len.toFixed(1)} s of video in ${sec()} s`); return out;
+}
+// every frame from a to b of the quick preview, 48 a sheet, at most 4 sheets at a time
+export function watch(job, a = 0, b = Infinity) {
+  const dir = dirOf(job), shown = JSON.parse(readFileSync(join(dir, 'shown.json'), 'utf8')), flags = JSON.parse(readFileSync(join(dir, 'textflags.json'), 'utf8')).flags, f0 = Math.max(0, Math.round(a * 24)), f1 = Math.min(shown.frames - 1, Math.round(b * 24) - 1), out = join(dir, 'watch'), sheets = [];
+  if (!(f1 > f0)) throw new Error(`nothing there: the draft is ${(shown.frames / 24).toFixed(1)} s long`); rmSync(out, { recursive: true, force: true }); mkdirSync(out);
+  for (let f = f0; f <= f1 && sheets.length < 4; f += 48) { const z = Math.min(f1, f + 47), file = join(out, `frames-${String(f).padStart(5, '0')}-${z}.jpg`); execFileSync(PY, [join(KIT, 'frames_log.py'), 'sheet', fileOf(job), file, '--frames', `${f}-${z}`], { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'] }); sheets.push({ file, from: +(f / 24).toFixed(2), to: +((z + 1) / 24).toFixed(2) }); }
+  const last = sheets[sheets.length - 1].to;
+  return { sheets, text: flags.filter(x => x.at < last && x.end > f0 / 24), next: `Read every sheet, frame by frame.${last < (f1 + 1) / 24 - 0.03 ? ` Then go on with from: ${last}.` : ''} Fix what is wrong, draft again and watch that card again.` };
 }
 if (process.argv[1] && resolve(process.argv[1]) === ME) { const i = process.argv.indexOf('--name'); try { console.log('wrote ' + make(process.argv[i + 1], x => console.log(x)).slice(ROOT.length + 1) + ' len quick'); } catch (e) { console.error(String(e.stderr || e.message).trim().split('\n').slice(-6).join('\n')); process.exit(1); } }

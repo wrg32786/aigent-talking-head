@@ -42,7 +42,8 @@ These looks have ids of their own, so do not map them to something close:
 | In the reference | `studio_effect` |
 | --- | --- |
 | many words of mixed sizes on screen together, building one by one, clearing together | `titleBuild:pile` |
-| a ring of words that turns round the head | `titleBuild:ring` |
+| rings of heavy words that turn round the head and fly past the camera | `titleBuild:ring` |
+| a full color card with tall words that snaps down to a strip on black | `titleBuild:card` |
 | words on screen nearly all the time | `titleDensity:dense` |
 | one word much bigger than the rest, in its own color | `titleStyle:hero-word` |
 | the frame closes to a circle and opens on a word | `graphic:iris` |
@@ -55,7 +56,7 @@ These looks have ids of their own, so do not map them to something close:
 | a soft or a dense shadow behind the words | `titleShadow:soft`, `titleShadow:strong` |
 | a font | `fontFace:...`, the best id from `studio_match_font` |
 | something you built before | `learned:...` |
-| whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
+| whip, zoom punch, torn paper, film burn, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `film-burn`, `shake`, `glitch-slice`, `match-cut` |
 
 **Fonts.** Match every kind of title word with `studio_match_font`, even when you think you know the font: the big word, the brush or script word, the line under it, the small words. Read the picture it draws and choose with your own eyes ([topics/fonts.md](topics/fonts.md) has the steps). `guess` is not near: call it `partial`. The match is kept with the reference, and the next draft uses its fonts and its title colors.
 
@@ -69,9 +70,15 @@ When you are not sure between two, take the lower one. Never leave an effect out
 
 Before you save, go over your notes once more: every line must be in an entry. Then call `studio_save_effect_inventory`. It says what to fix if an entry is wrong, and `missed` lists what the frame log has and your list does not: look at those frames again, add what is there and save once more.
 
-## 4. Choose, and show them the plan
+## 4. Ask which ones they want
 
-People do not pick effects from a list. "Make it look like these" is the whole request, and you know what fits. List every reference first, then plan once: `studio_plan_video`. It goes through the script part by part (opening, proof, number, closing ask) and says what fires there and why, from what the references do at the same moment. Change what you know better. `studio_get_effect_inventory` with no `ref` gives every reference listed so far, earlier videos too, so effects can be mixed.
+This is a hard stop, like the transcript: Studio refuses a plan and a draft (409) until they answered. List every reference first. Then call `studio_effect_pick` with nothing. It posts the numbered list of every reference in the chat, in plain words, with what Studio cannot do yet marked. Add nothing to it and wait.
+
+Their answer can be "all you can do", some numbers, or words you can match to the list. Record it with `studio_effect_pick`, `use` (`"all"`, `"none"`, or the numbers) and `message`, the id of their chat message. Never answer for them. A new reference, or a new effect on a list, asks again.
+
+## 4b. Plan with those, and show them the plan
+
+They picked what may happen. You know where it fits, and they never have to say so: `studio_plan_video` goes through the script part by part (opening, proof, number, closing ask) and says what fires there and why, from what the references do at the same moment, with only what they picked. Change what you know better. Fewer, cleaner effects: leave one out before two things touch. `studio_get_effect_inventory` with no `ref` gives every reference listed so far, earlier videos too.
 
 Tell them the plan in plain words, with no tool or effect names:
 
@@ -79,7 +86,7 @@ Tell them the plan in plain words, with no tool or effect names:
 >
 > Anything you want different?
 
-Wait for the answer. A yes: `studio_plan_video` with `message`, the id of their chat message; that is also their choice from the references. A pushback: `studio_job_notes`, `studio_memory_lesson`, plan again. When they do ask for the list, show it, grouped by reference, with times and what Studio has. What they pick from it goes in `studio_set_selections`: `reference: { effects: { use: [{ ref, id }, ...] }, message }`.
+Wait for the answer. A yes: `studio_plan_video` with `message`, the id of their chat message. A pushback: `studio_job_notes`, `studio_memory_lesson`, plan again.
 
 Effects from several references all go into one draft. The lead reference sets the pace and the base look. `studio_use_reference` makes another one the lead, with nothing read again, and the chosen effects stay on.
 

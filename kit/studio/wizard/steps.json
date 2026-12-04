@@ -266,6 +266,7 @@
   "transition:zoom-punch": {"step": "transitions", "zone": "seam"},
   "transition:shake": {"step": "transitions", "zone": "seam"},
   "transition:torn-paper": {"step": "transitions", "zone": "seam"},
+  "transition:film-burn": {"step": "transitions", "zone": "seam"},
   "transition:glitch-slice": {"step": "transitions", "zone": "seam"},
   "transition:match-cut": {"step": "transitions", "zone": "seam"},
   "transition:checkerboard": {"step": "transitions", "zone": "seam"},

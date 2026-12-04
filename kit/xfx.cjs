@@ -51,6 +51,19 @@ const CUSTOM = {
     const u = '(X/W)', l = `(1.32*(1-P)-0.12+0.018*sin(${u}*31)+0.011*sin(${u}*77+1)+0.005*sin(${u}*190))`, in_ = `(${l}-0.05-0.012*sin(${u}*53+2)-0.005*sin(${u}*143))`;
     return `if(lt(Y/H,${in_}),B,if(lt(Y/H,${l}),${plane(yuv('#f4f1ea'))},A))`;
   },
+  // a film burn: the frame flares purple and pink with grain, then tears open in a rough round hole with the new shot behind it. Four frames at
+  // 24 a second, as a reference has it. The one transition with a color of its own: the burn is what it is
+  'film-burn': () => {
+    const q = '(1-P)', y = '(Y/H)', c = h => yuv(h), lerp = (a, b, t0, t1) => `(${a}+(${b - a})*clip((${y}-${t0})/${(t1 - t0).toFixed(3)},0,1))`;
+    // a color that runs down the frame: [[where, #color], ...]. One expression a plane
+    const down = S => { const g = k => S.slice(1).reduceRight((rest, [t1, hex], i) => { const [t0, was] = S[i], e = lerp(c(was)[k], c(hex)[k], t0, t1); return rest ? `if(lt(${y},${t1}),${e},${rest})` : e; }, ''); return `if(eq(PLANE,0),${g(0)},if(eq(PLANE,1),${g(1)},${g(2)}))`; };
+    const burn = `if(lt(${q},0.2),${down([[0, '#fffdf8'], [0.12, '#fff3fb'], [0.2, '#ee74ee'], [0.5, '#a03cf5'], [1, '#7d4af0']])},if(lt(${q},0.45),${down([[0, '#a9b6ea'], [0.22, '#3f74d8'], [0.32, '#efb9e6'], [1, '#f6c3ee']])},${down([[0, '#8a55a8'], [0.45, '#b065d8'], [1, '#62b4f2']])}))`;
+    const grain = `(if(eq(PLANE,0),22*(mod(abs(sin(floor(X*540/W)*12.9898+floor(Y*960/H)*78.233+floor(${q}*9)*37.7)*43758.5453),1)-0.5),0))`;
+    // the hole: it comes in from the left, sits in the middle, and opens over the frame. Its edge is torn, with a bright rim. The edge costs the most, so it is only worked out near it
+    const dx = `(X/W-(0.5-0.46*lt(${q},0.45)))`, dy = `((Y/H-(0.52-0.25*lt(${q},0.45)))*H/W)`, a = `atan2(${dy},${dx})`, d = `sqrt(${dx}*${dx}+${dy}*${dy})`, r0 = `if(lt(${q},0.2),0,if(lt(${q},0.45),0.4,0.455+2.1*max(0,${q}-0.5)))`;
+    const tear = (n, k) => `${k}*(mod(abs(sin(floor((${a}+4)*${n})*12.9898+${n})*43758.5453),1)-0.5)`, r = `(${r0})*(1+0.05*sin(${a}*3+1)+0.03*sin(${a}*7+2)+${tear(26, 0.045)}+${tear(90, 0.03)})`, light = `clip(${burn}+${grain},0,255)`;
+    return `if(lt(${d},(${r0})*0.87),B,if(gt(${d},(${r0})*1.13+0.02)+lt(${q},0.2),${light},if(lt(${d},${r}),B,if(lt(${d},${r}+0.008),${plane(yuv('#ffe6f7'))},${light}))))`;
+  },
   // a diagonal broadcast ribbon (red and white stripes between a white and a dark edge) sweeps up across the frame and
   // leaves the new shot behind it; no text, no marks
   'news-ribbon': o => {

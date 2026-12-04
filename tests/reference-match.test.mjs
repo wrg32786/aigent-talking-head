@@ -70,7 +70,10 @@ try {
   await t('keep or switch reaches the draft, and belongs to that reference only', () => {
     assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: 'keep' }, from: 'ui' }).errs, []);
     const arg = () => { const a = C.compose(s).args; return a[a.indexOf('--title-colors') + 1]; };
-    assert.strictEqual(arg(), `${KEY},${SMALL}`); assert.strictEqual(C.needsColorOk(s.reference), false);
+    assert.strictEqual(arg(), `${KEY},${SMALL},#ed3d0d`, 'keep is every color shown'); assert.strictEqual(C.needsColorOk(s.reference), false);
+    // "lime and white": the red is left out, and the agent can name another third color
+    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: { key: KEY, small: SMALL } }, from: 'ui' }).errs, []); assert.strictEqual(arg(), `${KEY},${SMALL}`);
+    assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: { key: KEY, small: SMALL, accent: '#00AAFF' } }, from: 'ui' }).errs, []); assert.strictEqual(arg(), `${KEY},${SMALL},#00aaff`);
     assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: { key: '#FF8800' } }, from: 'ui' }).errs, []);
     assert.strictEqual(arg(), `#ff8800,${SMALL}`);
     assert.ok(C.applyPatch(s, { reference: { colors: { key: 'lime' } }, from: 'ui' }).errs.length);
@@ -85,6 +88,7 @@ try {
     const { name } = SLK.saveFrom(dir, 'switched', { colors: C.confirmedColors(s.reference) }), L = JSON.parse(readFileSync(join(work, 'looks', name, 'look.json'), 'utf8'));
     assert.deepStrictEqual([L.style['title-key-color'], L.style['title-partner-color'], L.brand.colors[0], L.captions.accent], ['#ff8800', SMALL, '#ff8800', '#ff8800']);
     assert.ok(!L.brand.colors.includes(KEY), L.brand.colors.join());
+    assert.ok(readFileSync(recipe, 'utf8').includes('#ed3d0d') && !JSON.stringify(L).includes('#ed3d0d'), 'a color they left out does not come back with the saved look');
   });
   await t('the agent needs the message where the person answered', () => {
     const q = JSON.parse(JSON.stringify(s)), at = q.reference.colorsSeen, say = (id, role, from, ms) => ({ id, role, from, text: 'keep', at: new Date(ms).toISOString() });

@@ -355,18 +355,18 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Just my footage" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
     // Recreate or Influence sets the Look from the reference; Just my footage takes it back out (your own picks stay)
     if (was !== s.reference.mode || (s.reference.mode !== 'off' && s.reference.extracted && !s.reference.auto)) { const a = setReferenceLook(s, cat); if (a) log.push(`set the look from the reference (${a.n} change${a.n === 1 ? '' : 's'})`); else if (was !== 'off' && s.reference.mode === 'off') log.push('back to your own look'); } } }
-  // the reference's title colours, confirmed: "keep", or { key, small } to switch one or both
+  // the reference's title colours, confirmed: "keep" for every one shown, or the ones to use as { key, small, accent }. An accent that is not named is left out
   if (p.reference && p.reference.colors !== undefined) {
     const found = Object.fromEntries((((s.reference || {}).extracted || {}).colors || []).map(c => [c.role, c.hex])), c = p.reference.colors === 'keep' ? {} : p.reference.colors;
-    const bad = !c || typeof c !== 'object' || Array.isArray(c) || Object.entries(c).some(([k, v]) => !['key', 'small'].includes(k) || !/^#[0-9a-f]{6}$/i.test(v));
+    const bad = !c || typeof c !== 'object' || Array.isArray(c) || Object.entries(c).some(([k, v]) => !['key', 'small', 'accent'].includes(k) || !/^#[0-9a-f]{6}$/i.test(v));
     // the agent answers for the person only with the message they sent about these colours, like approve_transcript. The page is the person
     const id = p.reference.message, m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), seen = (s.reference.colorsSeen || {}).at || 0;
-    const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']);
-    if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }');
+    const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']), accent = !bad && (p.reference.colors === 'keep' ? found.accent : c.accent);
+    if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }, with accent: "#rrggbb" when they want a third color');
     else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
     else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they press Keep these on the page)");
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
-    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(m ? { message: m.id } : {}) }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
+    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(accent ? { accent: accent.toLowerCase() } : {}), ...(m ? { message: m.id } : {}) }; log.push(`title colors: ${NOTES.colorWords(s.reference.colors)}`); }
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
   if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
@@ -500,7 +500,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('theme')) args.push('--theme', one('theme'));
   { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
-  { const c = confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); }
+  { const c = titleColors(s.reference); if (c) args.push('--title-colors', c); }
   { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
@@ -579,7 +579,7 @@ export function motionOf(s) {
     options: [{ id: 'subtle', label: 'Subtle' }, { id: 'medium', label: 'Medium' }, { id: 'strong', label: 'Strong' }] };
 }
 import * as VP from './wizard/plan.mjs';
-import { colorSig, confirmedColors, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
+import { colorSig, titleColors, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
 
 // is a reference's look being copied: Recreate, Copy the look, or a saved look with no reference in use
 export const copiesLook = s => copiesStyle(s.reference) || (!!s.styleLook && !(s.reference && s.reference.mode !== 'off' && s.reference.extracted));

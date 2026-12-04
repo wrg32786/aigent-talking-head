@@ -212,7 +212,7 @@ Optional: a HeyGen account with Cinematic Avatar if you generate takes, and `FRE
 | What | How many | Where to look |
 |---|---|---|
 | Overlay graphics (stat callout, checklist, lower third, CTA, code card, data chart, terminal, number pop and more) | 30 | [Graphics](#graphics), [kit/graphics.json](kit/graphics.json) |
-| Transitions, eleven of them drawn by the kit | 62 | [Effects menu](docs/effects.md#transitions) (animated previews) |
+| Transitions, twelve of them drawn by the kit | 63 | [Effects menu](docs/effects.md#transitions) (animated previews) |
 | Effects, sorted by moment (hook, claim, list, proof, CTA) | 51 | [Effects catalog](effects/CATALOG.md), [effects menu](docs/effects.md#effects) |
 | Caption styles, plus 9 letter-by-letter entrances for hero words | 7 | [Effects menu](docs/effects.md#caption-entrances) (animated previews) |
 | Title entrances, in front of or behind your head | 9 | [Effects menu](docs/effects.md#title-entrances) (animated previews) |

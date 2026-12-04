@@ -82,6 +82,10 @@
   "torn-paper": {
    "custom": "torn-paper"
   },
+  "film-burn": {
+   "custom": "film-burn",
+   "seconds": 0.167
+  },
   "glitch-slice": {
    "custom": "glitch-slice"
   },
@@ -148,6 +152,7 @@
   "zoom-punch": "a hard cut that lands zoomed in and snaps back to the full frame",
   "shake": "a hard cut that shakes the new shot and settles",
   "torn-paper": "the old shot tears away like paper, with a rough white edge",
+  "film-burn": "a purple and pink film burn with grain, torn open in a round hole on the new shot",
   "glitch-slice": "the old shot breaks into bands that tear out sideways",
   "match-cut": "a plain hard cut with the same framing on both sides, so the two shots line up"
  }

@@ -6,7 +6,7 @@ Read this when the person gives a reel to copy, a link, or wants something real 
 
 `studio_add_reference_url { urls, mode }` downloads each link (YouTube, Shorts, TikTok, X, Vimeo through yt-dlp, a direct video file, or one public Instagram post fetched anonymously with instaloader) into the user's download folder, then tears it down. Read the result with `studio_get_reference_teardown`: cuts, pacing, BPM and beats, energy, caption style, detected effects, and suggestions as menu refs. "Use the transitions from this reference but calmer" means: allow the reference's transitions, then lower the energy and forbid the harsh ones. Only use videos the user has the rights to use as a reference. Never log in to Instagram.
 
-Before you draft from a reference look, show its title `colors` with hex codes, ask keep or switch, wait, and save the answer with `studio_set_selections` `reference.colors` and `reference.message` (the id of the chat message where they said it; it is refused without one). Tell the user every line in `warnings`.
+Before you draft from a reference look, ask which colors the titles get: `studio_color_pick` posts named palettes as swatches in the chat, one from each reel and the colors they used before. Wait for a click or an answer. Then ask which effects they want: `studio_effect_pick`. Studio refuses a draft until both are answered. Tell the user every line in `warnings`.
 
 Effects: before a draft that copies a reference, go through it frame by frame and save every effect ([EFFECT-INVENTORY.md](../EFFECT-INVENTORY.md)). Then plan from those lists with `studio_plan_video` and show the plan in plain words: people never pick effects from a list.
 

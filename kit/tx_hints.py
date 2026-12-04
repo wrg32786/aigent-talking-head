@@ -114,6 +114,19 @@ def cuts_of(F, fps):
     return cuts
 
 
+def burns(f, fps, cuts):
+    """A film burn is purple and pink for a few frames, where neither shot is: only color tells it from a flash."""
+    b = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-vf", f"fps={fps},scale=18:32:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    C = np.frombuffer(b, np.uint8)[: len(b) // 1728 * 1728].reshape(-1, 32, 18, 3).astype(int)
+    pink = ((C[..., 0] > C[..., 1] + 25) & (C[..., 2] > C[..., 1] + 25)).mean(axis=(1, 2)) if len(C) else np.zeros(0)
+    for c in cuts:
+        a, z = int(c["from"] * fps), int(c["to"] * fps)
+        mid, out = pink[max(0, a - 1):z + 3], np.r_[pink[max(0, a - 8):max(0, a - 3)], pink[z + 6:z + 12]]
+        if len(mid) and len(out) and mid.max() > 0.5 and np.median(out) < 0.25:
+            c["likely"] = ["film burn"] + [k for k in c["likely"] if k != "film burn"]
+    return cuts
+
+
 if __name__ == "__main__":
     F, rate = frames(sys.argv[1])
-    print(json.dumps({"fps": round(rate, 3), "cuts": cuts_of(F, rate)}))
+    print(json.dumps({"fps": round(rate, 3), "cuts": burns(sys.argv[1], rate, cuts_of(F, rate))}))

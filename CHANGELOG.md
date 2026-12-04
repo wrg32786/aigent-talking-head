@@ -4,14 +4,25 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Pick your colors from swatches.** Studio shows two to four palettes from the reels you like and from your own styles, with names, and you click one. Gradients come along, as the reel's letters have them.
+- **You pick the effects.** Before anything is planned, Studio lists what each of your reels does, in plain words, and asks which you want. "All you can do" is an answer. No draft starts without one.
+- **The storyboard is the video.** Its pictures have the B-roll, the effects, the black and white and the colors in them, and every word is where the render puts it, inside the safe area of the app you post to. A change only makes its own part again.
+- **No more text you cannot read.** Every frame is checked for letters on other letters, words on words, stretched fonts, words in the wrong order, text on your face and text cut off by the edge, also inside the cards your agent makes. Each one is listed with its time and a plain reason. Your agent fixes them all before you see the storyboard.
+- **Words find free room.** A pile of words goes round the captions, reads in the order you say it, and a word with no free spot is left out, never drawn over another.
+- **A picture in a box never covers your face.** You say where it goes and how big. It stays inside the app's safe area, moves to the nearest free spot when your face is there, and fills the screen when there is none.
+- **Film burns, rings of words and color cards.** Three effects from the reels people send: a purple film burn that tears open on the next shot, big rings of words that fly past the camera, and a color card that snaps down to a strip.
+- **A change costs only its own part.** The cutout is kept shot by shot, and the picture is not cut and graded again for new words, B-roll or sounds.
+- **Locked titles.** A title or a single word can be locked to a spot and a size. Nothing moves it after that.
 - **A strict judge with numbers.** Every render, and every quick render of a draft, is measured frame by frame against your references: words you say that never show or are covered, how late they come up, how long the key words stay, how much text there is, stretches with none, pace, cuts, transitions, colors and size. A video with open flags says so, and your agent fixes every flag before it shows you anything.
-- **A quick render.** The whole draft, small and rough, in one to three minutes, with every cut, word and B-roll shot in it.
+- **A quick preview that moves.** The whole draft, small and rough, in one to three minutes, with every cut, word, effect and B-roll shot in it. Your agent watches every card in it frame by frame before a render.
 - **The storyboard draws everything.** Full frame and split B-roll, scenes your agent made, and the middle of every drawn cut. It also says how long the render takes and what it costs.
 - **Point and say.** Click the thing you mean on a card or in the player and say what should change. Your agent changes only that.
 - **Undo, redo, before and after.** Every change after the first draft is a version, and each answer shows what changed and what was left alone.
 - **Create from a reel.** Paste a link, give it a name, and Studio keeps its fonts, colors, text, pace, cuts and effects under My styles. Later: "make it like that". What a reel does and Studio cannot yet goes on your agent's build list, with the frames.
 - **Skills fire on their own.** Your agent reads one short file, and knows what belongs on a hook, a proof, a number, a name, a contrast and a call to action, with the real logo and the real page fetched without being asked.
 - **Effort: quick, normal or best.** One switch for the cutout, how closely references are read, and the render.
+- **A color you leave out stays out.** Say which of a reference's colors you want and only those are used, in titles, brush words, graphics and captions, also in a look you save. A brush word over a bold one takes your small words' color unless you pick a third color.
+- **Every letter of a title can be read.** A capital I in a brush, script or serif font no longer turns into a block ("AIgent"). A letter a font does not have comes from the nearest font that has it, and your agent is told.
 - **Text as dense as the reels you like.** Whole sentences pile up round you in mixed sizes, one word at a time, and clear together. Rings of words can turn round your head. Your agent can set every word's place, size, tilt, curve, font, color and layer. When the reference is full of text, your video never sits without any.
 - **"Comment X" reads at a glance.** X is the big word in your accent color, and it stays up two seconds with nothing over it.
 - **Glitch off means off.** No bars, colour split or sliced cuts when a reference does not glitch.

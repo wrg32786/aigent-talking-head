@@ -69,6 +69,18 @@ try {
     const none = { flips: [T(1, 2, 'hello there'), { mode: 0, start: words[4].start, end: words[5].end, text: 'Comment SKOOL' }] }; assert.strictEqual(R.heroCta(none, words).text, 'Comment|SKOOL', 'no title says it: one is made'); assert.ok(!none.flips.some(f => f.mode === 0), 'and the caption does not say it again'); assert.strictEqual(R.heroCta({ flips: [] }, words), null, 'a reel without titles gets none'); assert.strictEqual(PT.keyIndex(say('Comment SKOOL and everything else')), 1);
   });
 
+  await t('a reference that is never without text: the last words stay up until the next ones, through a pause too', () => {
+    const WC = require('../kit/word-cover.cjs'), T = (start, end, text) => ({ mode: 7, start, end, text }), caps = { full: true, runningCaptions: false, flips: [T(0, 1, 'one'), T(1.7, 2.5, 'two'), { mode: 0, start: 2.6, end: 3, text: 'not drawn' }, T(4.2, 5, 'three'), T(9, 10, 'four')] };
+    WC.stay(caps); const up = caps.flips.filter(f => f.mode === 7).map(f => [f.start, f.end]); assert.deepStrictEqual(up, [[0, 1.68], [1.7, 4.18], [4.2, 5], [9, 10]], 'a pause of four seconds is a pause'); const was = JSON.stringify(caps); WC.stay(caps); assert.strictEqual(JSON.stringify(caps), was, 'twice is the same');
+    caps.flips[1].start = 1.2; WC.stay(caps); assert.strictEqual(caps.flips[0].end, 1.18, 'and it follows when the next words move'); delete caps.full; WC.stay(caps); assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.end), [1, 2.5, 5, 10]);
+  });
+
+  await t('"Comment" over the word they write is at least a third as tall, also in the safe area of a Reel', () => {
+    if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the ask');
+    const X = require('../kit/exports.cjs'), f = { start: 0, end: 4, mode: 7, phrase: true, build: 'word', text: 'Comment|FREEDOM', key: 'FREEDOM', cta: true, ask: 0.3, words: [[0, 0.3, 'Comment'], [0.3, 0.8, 'FREEDOM']] };
+    for (const [k, caps] of [['ask', {}], ['ask-reels', { exportFrame: X.frameOf('reels') }], ['ask-anton', { fonts: 'anton' }]]) { const d = stills(k, { ...caps, flips: [f] }, [2]), w = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, a = w.find(x => x.w === 'Comment' || x.w === 'COMMENT'), b = w.find(x => x.w === 'FREEDOM'); assert.ok(a && b && a.px >= b.px / 3 && a.px < b.px && a.box[1] < b.box[1], `${k}: ${a && a.px} over ${b && b.px}`); }
+  });
+
   await t('density: no stretch of talk without words when the style is dense, and no titles where the person wants none', () => {
     const words = say('I left my job in March. It took two years to build this thing and nobody believed in it. Then one video changed everything for us and we never looked back at all'), end = words.at(-1).end, T = { start: words[6].start, end: words[6].start + 2, mode: 7, phrase: true, text: 'It took two years', words: words.slice(6, 10).map(w => [w.start, w.end, w.word]) };
     const caps = { runningCaptions: false, flips: [{ ...T }, { mode: 0, start: 0, end, text: 'not drawn' }] }, log = []; WE.fillGaps(caps, words, log); const up = caps.flips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start); let at = 0;
@@ -80,12 +92,21 @@ try {
     assert.strictEqual(WE.merge({ ...WE.EMPTY(), density: 'dense' }, WE.EMPTY()).density, 'dense'); assert.ok(WE.validate({ density: 'lots' }).errs.length);
   });
 
-  await t('rings: the words turn round the head, the far side under the person, the near side under the chin', () => {
+  await t('rings: big heavy letters round the whole head, under the person, never on the face; they turn, and grow past the camera at the end', () => {
     if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the rings test');
-    const f = { start: 0, end: 4, mode: 7, phrase: true, text: 'every single day', key: 'single', build: 'ring', rings: 2 }; assert.deepStrictEqual([R.resolveTitles({ flips: [f] }, {})[0].layer, R.resolveTitles({ flips: [f], personMask: false }, {})[0].layer], ['behind', 'front']);
-    const d = stills('ring', { flips: [f] }, [1, 2.5]), far = png(d, 'titles', 1), near = png(d, 'front', 1); assert.ok(ink(far, [0, 300, 1080, 700]) > 1500 && ink(near, [0, 960, 1080, 1300]) > 3000, 'both sides are drawn'); assert.strictEqual(ink(far, [300, 1000, 780, 1300]), 0);
-    for (const x of [1, 2.5]) assert.ok(ink(png(d, 'front', x), face) < 60, 'the near side stays off the face'); assert.notStrictEqual(readFileSync(near, 'base64'), readFileSync(png(d, 'front', 2.5), 'base64'), 'it turns');
-    const m = stills('ring-no-mask', { personMask: false, flips: [f] }, [1]); assert.ok(ink(png(m, 'titles', 1), [0, 0, 1080, 1920]) === 0 && ink(png(m, 'front', 1), face) < 60, 'no cut-out of you: nothing crosses your face');
+    const f = { start: 0, end: 4, mode: 7, phrase: true, text: 'every single day', key: 'single', build: 'ring', rings: 2, color: '#00ff00' }; assert.deepStrictEqual([R.resolveTitles({ flips: [f] }, {})[0].layer, R.resolveTitles({ flips: [f], personMask: false }, {})[0].layer], ['behind', 'front']);
+    const d = stills('ring', { flips: [f] }, [1, 2.5, 3.95]), L = png(d, 'titles', 1), b = box(L, '#00ff00'), head = face[2] - face[0]; assert.ok(b && b[2] - b[0] >= head * 1.6 && b[3] - b[1] >= head * 1.6, `the inner ring is ${b && [b[2] - b[0], b[3] - b[1]]}, the head ${head} wide`); assert.ok(ink(L, [0, 0, 1080, 1920]) > 90000, 'heavy letters: ' + ink(L, [0, 0, 1080, 1920]));
+    assert.strictEqual(ink(L, face), 0, 'not on the face, also under the person'); assert.strictEqual(ink(png(d, 'front', 1), [0, 0, 1080, 1920]), 0, 'all of it under the person'); assert.notStrictEqual(readFileSync(L, 'base64'), readFileSync(png(d, 'titles', 2.5), 'base64'), 'it turns');
+    const z = box(png(d, 'titles', 3.95), '#00ff00'); assert.ok(!z || z[0] < 20 || z[1] < 20, `out past the camera: ${z}`);
+    const m = stills('ring-no-mask', { personMask: false, flips: [f] }, [1]); assert.ok(ink(png(m, 'titles', 1), [0, 0, 1080, 1920]) === 0 && ink(png(m, 'front', 1), face) === 0, 'no cut-out of you: nothing crosses your face');
+  });
+
+  await t('card: the words fill a card as tall as the frame, it snaps to a strip on black for the rest, and no letter is ever on another', () => {
+    if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the card test');
+    const f = { start: 0, end: 3, mode: 7, phrase: true, text: 'kept running|the whole time', key: 'running', build: 'card', words: [[0, 0.25, 'kept'], [0.3, 0.7, 'running'], [1.2, 1.3, 'the'], [1.35, 1.6, 'whole'], [1.65, 2, 'time']] };
+    const d = stills('card', { fonts: 'anton', lockup: { heroColor: '#cfff00' }, flips: [f] }, [0.9, 2.4]), [tall, strip] = [0.9, 2.4].map(x => box(png(d, 'front', x), '#cfff00')), size = b => [b[2] - b[0], b[3] - b[1]];
+    assert.ok(size(tall)[0] > 900 && size(tall)[1] > 1500, `a full card: ${size(tall)}`); assert.ok(size(strip)[0] > 900 && size(strip)[1] > 400 && size(strip)[1] < 620, `a strip: ${size(strip)}`); assert.ok(box(png(d, 'front', 2.4), '#000000')[3] > 1900, 'on black');
+    assert.deepStrictEqual(JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags, [], 'on no frame, also while the letters stretch in');
   });
 
   await t('overlays: an iris on a word, a soft drifting light, and none of them ever hides a title; a scene can sit behind the person', () => {

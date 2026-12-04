@@ -17,7 +17,7 @@
 // Every kind also takes seconds (1 to 8, default 3), aspect (9:16, 16:9, 1:1), theme (dark, light) and accent (#hex).
 // The page runs with JavaScript off and every request blocked except data: URLs, so a scene cannot reach anything.
 // Each frame sets every CSS animation to its time and takes a screenshot, so motion is exact at 24 fps.
-import { mkdirSync, rmSync, readFileSync, existsSync, statSync } from 'fs';
+import { mkdirSync, rmSync, readFileSync, existsSync, statSync, writeFileSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { join, dirname, extname } from 'path';
 import { fileURLToPath } from 'url';
@@ -25,6 +25,7 @@ import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
+import { pageWords } from '../scene-words.mjs';
 
 const require = createRequire(import.meta.url);
 export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
@@ -251,13 +252,15 @@ export async function sceneFrames(jobs, { fps = 24 } = {}) {
         const page = await ctx.newPage();
         await page.setContent(j.page, { waitUntil: 'load' });
         mkdirSync(j.dir, { recursive: true });
-        const n = Math.max(1, Math.round(Math.max(0.4, Math.min(8, +j.seconds || 2)) * fps)), files = [];
+        const n = Math.max(1, Math.round(Math.max(0.4, Math.min(8, +j.seconds || 2)) * fps)), files = [], sets = [], at = [];
         for (let i = 0; i < n; i++) {
           await page.evaluate(ms => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } }, (i * 1000) / fps);
           const f = join(j.dir, `${String(i).padStart(4, '0')}.png`);
           await page.screenshot({ path: f, type: 'png', omitBackground: true });
           files.push(f);
+          const words = JSON.stringify(await page.evaluate(pageWords)), k = sets.indexOf(words); at.push(k < 0 ? sets.push(words) - 1 : k);
         }
+        writeFileSync(join(j.dir, 'words.json'), `{"at":${JSON.stringify(at)},"sets":[${sets.join()}]}`); // its words, frame by frame, for the text check (at: which set each frame has)
         out.push(files);
       } finally { await ctx.close(); }
     }

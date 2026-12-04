@@ -4,7 +4,7 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { resolveFonts, oneFace } from './fonts.mjs';
+import { resolveFonts, oneFace, spareFor } from './fonts.mjs';
 import { createRequire } from 'module';
 const SPL = createRequire(import.meta.url)('./split.cjs'), RULES = createRequire(import.meta.url)('./rules.cjs');
 
@@ -14,12 +14,15 @@ const KIT = dirname(fileURLToPath(import.meta.url));
 // roles (captions.js "fontRoles"): one face for the key words (hero), the small words (small) or the accent word (accent), over the pairing's own
 // words: the faces single words ask for ("font" in a title's "each"), as window.WORDFONTS
 export const wordFonts = caps => [...new Set((caps.flips || []).flatMap(f => (f.each || []).map(e => e.font)))].filter(id => RULES.fontFaces()[id]);
-export function fontsDoc(want, roles, words = []) {
+// caps: captions.js. A face that lacks a letter of what it has to write comes with a spare face that has it
+export function fontsDoc(want, roles, words = [], caps = {}) {
   const names = (Array.isArray(want) ? want : String(want || 'theme').split(',')).map(s => String(s).trim()).filter(Boolean);
   const R = roles && Object.keys(roles).length && !RULES.fontRoleErrs(roles).length ? Object.fromEntries(Object.entries(roles).map(([k, id]) => [k, oneFace(id)])) : null;
   const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: (p && p.display || {}).tracking } } : {}), ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
-  const sets = names.map(n => dress(resolveFonts(n)) || { name: 'theme' }), fp = dress(resolveFonts(names[0]));
-  return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') + (words.length ? 'window.WORDFONTS=' + JSON.stringify(Object.fromEntries(words.map(id => [id, oneFace(id)]))) + ';\n' : '') };
+  const said = (caps.flips || []).filter(f => f.mode === 0 || f.mode === RULES.TITLE_MODE), text = l => { const t = JSON.stringify(l); return t + t.toUpperCase(); };
+  const lend = p => { for (const [role, r] of Object.entries(p || {})) { const spare = said.length && r && r.url && spareFor(r, text(role === 'accent' ? said.filter(f => f.stack || f.keyFont) : said)); if (spare) r.spare = spare; } return p; };
+  const sets = names.map(n => lend(dress(resolveFonts(n))) || { name: 'theme' }), fp = lend(dress(resolveFonts(names[0])));
+  return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') + (words.length ? 'window.WORDFONTS=' + JSON.stringify(lend(Object.fromEntries(words.map(id => [id, oneFace(id)])))) + ';\n' : '') };
 }
 
 // gfx.js: the graphic fonts, each graphic's default place and layer rule (kit/graphics.json), and the assets

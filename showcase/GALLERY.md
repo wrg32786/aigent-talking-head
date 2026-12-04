@@ -100,7 +100,7 @@ Stills use an AI-generated fictional presenter (Apache-2.0 with the repo). Rebui
 | ![blinds](../docs/menu/transitions/blinds.webp)<br>`blinds` | ![wind](../docs/menu/transitions/wind.webp)<br>`wind` | ![warp](../docs/menu/transitions/warp.webp)<br>`warp` | ![diagonal](../docs/menu/transitions/diagonal.webp)<br>`diagonal` | ![distance](../docs/menu/transitions/distance.webp)<br>`distance` |
 | ![slats](../docs/menu/transitions/slats.webp)<br>`slats` | ![checkerboard](../docs/menu/transitions/checkerboard.webp)<br>`checkerboard` | ![light-leak](../docs/menu/transitions/light-leak.webp)<br>`light-leak` | ![zoom-blur](../docs/menu/transitions/zoom-blur.webp)<br>`zoom-blur` | ![news-ribbon](../docs/menu/transitions/news-ribbon.webp)<br>`news-ribbon` |
 | ![breaking-news](../docs/menu/transitions/breaking-news.webp)<br>`breaking-news` | ![whip-pan](../docs/menu/transitions/whip-pan.webp)<br>`whip-pan` | ![zoom-punch](../docs/menu/transitions/zoom-punch.webp)<br>`zoom-punch` | ![shake](../docs/menu/transitions/shake.webp)<br>`shake` | ![torn-paper](../docs/menu/transitions/torn-paper.webp)<br>`torn-paper` |
-| ![glitch-slice](../docs/menu/transitions/glitch-slice.webp)<br>`glitch-slice` | ![match-cut](../docs/menu/transitions/match-cut.webp)<br>`match-cut` |  |  |  |
+| ![film-burn](../docs/menu/transitions/film-burn.webp)<br>`film-burn` | ![glitch-slice](../docs/menu/transitions/glitch-slice.webp)<br>`glitch-slice` | ![match-cut](../docs/menu/transitions/match-cut.webp)<br>`match-cut` |  |  |
 
 ## Music beds
 

@@ -95,6 +95,8 @@ try {
   await t('a chat that never names an effect: the plan fits the opening, the number and the ask, and the person only says yes or pushes back', async () => {
     open(A); assert.strictEqual((await post('/api/draft', {})).status, 409); await assert.rejects(call('studio_run', { action: 'draft' }), /Waiting for/);
     await say('make it look like these'); const first = await call('studio_wait_for_message', { timeout_s: 2 }); assert.strictEqual(first.messages.at(-1).text, 'make it look like these'); assert.ok(first.context.notes.file.endsWith('NOTES.md'));
+    // the list of what the references do comes first, and their answer to it
+    await assert.rejects(call('studio_plan_video'), /have not said which effects/); const L = await call('studio_effect_pick'); assert.ok(L.posted && L.items.length); await new Promise(r => setTimeout(r, 30)); const all = await say('all you can do'); assert.strictEqual((await call('studio_effect_pick', { use: 'all', message: all })).all, true);
     const P = await call('studio_plan_video'), beats = P.plan.beats, useOf = id => USE.useOf(id) || (MEM.learnedBy(id) || {}).use;
     for (const m of ['hook', 'number', 'cta']) { const b = beats.find(x => x.moments.includes(m)); assert.ok(b && b.fires.some(f => useOf(f.id).moments.some(x => b.moments.includes(x))), `${m}: ${JSON.stringify(b)}`); assert.ok(b.fires.every(f => f.why.length > 5)); }
     assert.ok(beats.find(b => b.moments.includes('hook')).fires.some(f => f.id === 'titleBuild:cluster'), 'the opening follows the reference'); assert.ok(/0:00/.test(P.tellThem) && /pencil drawing/.test(P.tellThem), 'what cannot be done is said'); assert.ok(!/studio_|title[A-Z]\w+:|effect:|learned:|transition:/.test(P.tellThem), P.tellThem);
