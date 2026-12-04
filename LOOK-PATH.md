@@ -19,6 +19,8 @@ One module decides the look of a reel: `kit/look.cjs`. Everything that draws ask
 | `kit/ref-look.cjs` | What a reference's breakdown says: its cuts, fonts, colors, which words it shows | The breakdown only |
 | `kit/assemble.cjs` | The picture and the sound | `open()` |
 | `kit/xfx.cjs` | Drawing a transition | The cut it is handed |
+| `kit/text-ink.cjs` | What goes round letters: a soft shadow, and an outline or a glow only when the look has one | What the overlay hands it from the look |
+| `kit/brush-title.cjs` | How a brush over bold title is put together | The same |
 | `kit/overlay.html`, `kit/render.mjs` | Captions, titles and graphics on screen | `look.js`, which `open()` fills |
 | `kit/autocaption.mjs` | Grouping the words into captions | Times from `open()`, its style as arguments |
 

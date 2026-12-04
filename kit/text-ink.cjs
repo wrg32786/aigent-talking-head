@@ -11,8 +11,8 @@
   const none = c => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
   // the outline under a text that is drawn next. With one there is no shadow
   function edge(c, how, size, text, x, y, color) { const w = outline(how, size); if (!w || [...hands].some(f => c.font.includes(f))) return; none(c); const was = [c.strokeStyle, c.lineWidth, c.lineJoin]; c.strokeStyle = color || '#000'; c.lineWidth = w * 2; c.lineJoin = 'round'; c.strokeText(text, x, y); [c.strokeStyle, c.lineWidth, c.lineJoin] = was; }
-  // how: none, soft (what every text has), or strong, which somebody asked for
-  function shadow(c, size, how) { none(c); if (how === 'none') return; c.shadowColor = `rgba(0,0,0,${how === 'strong' ? 0.55 : 0.35})`; c.shadowBlur = Math.min(22, size * 0.16); c.shadowOffsetY = Math.min(4, size * 0.025); }
+  // how: none, soft (what every text has), or strong, a wide one that somebody asked for
+  function shadow(c, size, how) { none(c); if (how === 'none') return; const strong = how === 'strong'; c.shadowColor = `rgba(0,0,0,${strong ? 0.6 : 0.35})`; c.shadowBlur = strong ? Math.min(72, size * 0.24) : Math.min(22, size * 0.16); c.shadowOffsetY = Math.min(4, size * 0.025); }
   // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1
   function shade(c, [x0, y0, x1, y1], k, ink) { c.save(); none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 56, y0 - 56, x1 - x0 + 112, y1 - y0 + 112); c.restore(); }
   // a glow in a color, how strong it is from 0 to 1
@@ -21,8 +21,8 @@
   const INK = {}, passes = font => (INK[font = font.replace(/[\d.]+px/, '40px')] ??= (() => {
     const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.font = font; c.fillText('HOan', 10, 60); const m = c.measureText('HOan'), w = Math.ceil(m.width), h = Math.ceil(m.actualBoundingBoxAscent);
     const d = c.getImageData(10, 60 - h, w, h).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] / 255; return Math.max(1, Math.min(4, Math.round((0.45 * w * h) / Math.max(1, n)))); })());
-  // a text with what goes round it
-  function text(c, how, size, s, x, y, color) { edge(c, how, size, s, x, y, color); for (let n = c.shadowBlur > size * 0.25 ? passes(c.font) : 1; n > 0; n--) c.fillText(s, x, y); }
+  // a text with what goes round it. A shadow is black, a glow is not
+  function text(c, how, size, s, x, y, color) { edge(c, how, size, s, x, y, color); for (let n = /^(rgba?\(|#)(?!0, 0, 0|000000)/.test(c.shadowColor) ? passes(c.font) : 1; n > 0; n--) c.fillText(s, x, y); }
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';

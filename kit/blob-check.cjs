@@ -40,7 +40,8 @@
     for (let p = W; p < N - W; p++) { drawn += F[p]; if (M[p]) { ink++; if (inside(p, solid) || inside(p - 1, solid) || inside(p + 1, solid) || inside(p - W, solid) || inside(p + W, solid)) kept++; } if (G[p]) { gap++; if (inside(p, free)) { room++; if (inside(p, open)) left++; } } }
     return { px: Math.round(px), fat: r2(drawn / Math.max(1, ink)), open: r2(room ? left / room : 1), joined: r2(joined(d, z, R, px, mask)), room: r2(gap > px * px * 0.02 ? room / gap : 1), thin: r2(1 - kept / Math.max(1, ink)) };
   }
-  // every second letter on a canvas of its own, a pixel bigger all round: where the two meet, letters touch. Once as they are set, once as the font sets them
+  // every second letter on a canvas of its own, a pixel bigger all round: where the two meet, letters touch. Once as they are set, once as the font sets them.
+  // shortcut: words on a curve are drawn letter by letter with no spacing written down, so tight ones pass there. Write it down (overlay.html bend) when that shows
   function joined(d, z, R, px, mask) {
     const [k, own] = canvases(), L = []; let i = 0;
     for (const q of d) {
@@ -62,7 +63,7 @@
     const seen = new Map();
     function frame(f, t, L) {
       for (const q of L) {
-        if (!['title', 'caption', 'scene'].includes(q.kind) || q.ring || q.part || !(q.d || []).length) continue;
+        if (!['title', 'caption', 'scene'].includes(q.kind) || q.ring || q.part || !(q.d || []).length || (q.kind === 'scene' && q.box.px < 40)) continue; // the small print of a scene is part of its picture
         const id = q.el + '|' + q.d.map(d => d.s).join('|'); let s = seen.get(id); if (!s) seen.set(id, s = { q, at: t, words: new Set() }); s.to = t; s.words.add(q.w);
         if (q.alpha > 0.94) { if (Math.abs((s.px || 0) - q.box.px) <= 1) s.still = q; s.px = q.box.px; }
       }

@@ -42,7 +42,7 @@ try {
     const scene = (start, css, text = 'GOOD GEAR') => ({ start, end: start + 1, mode: 39, scene: 'ref-x' + start, html: `<div>${text}</div>`, css: `div{position:absolute;left:0;right:0;top:300px;text-align:center;font:900 170px Arial;color:#f2b632;${css}}`, seconds: 1, x: 0, y: 0, w: 1, h: 1, layer: 'front' });
     const { flags } = draw({ flips: [scene(0, 'text-shadow:0 4px 18px rgba(0,0,0,.35)'), scene(1, '-webkit-text-stroke:22px #000;paint-order:stroke fill'), scene(2, '-webkit-text-stroke:8px #f2b632'), scene(3, 'letter-spacing:-22px')] }, 4);
     assert.deepStrictEqual(flags.map(f => [f.check, Math.floor(f.at), f.words.join(' ')]), [['blob', 1, 'GOOD GEAR'], ['blob', 2, 'GOOD GEAR'], ['blob', 3, 'GOOD GEAR']], JSON.stringify(flags)); assert.match(flags[0].what, /fills their holes/); assert.match(flags[1].what, /thicker than their font/); assert.match(flags[2].what, /run into each other/); assert.ok(flags.every(f => f.fix));
-    const card = { n: 1, start: 0, end: 4, said: 'x', problems: flags }; SB.setReady(work, 'j', card, true); const s = SB.status(work, 'j', [card])[0]; assert.ok(!s.ready && /fills their holes/.test(s.why), JSON.stringify(s));
+    const card = { n: 1, start: 0, end: 4, said: 'x', problems: flags }; SB.setReady(work, 'j', card, true); const s = SB.status(work, 'j', [card])[0]; assert.ok(!s.ready && /fills their holes/.test(s.why), JSON.stringify(s)); assert.match(SB.gateMessage(SB.summary(work, 'j', [card])), /3 places have letters that ran together\. Card 1, 0:01\.0: what is round/);
     assert.ok(SB.status(work, 'j', [{ ...card, problems: [] }])[0].ready, 'and it is, once they are gone');
   });
 

@@ -12,6 +12,7 @@ export function pageWords() {
     up(el, (e, s) => { const q = e.getBoundingClientRect(); if (e !== document.body && e !== document.documentElement && /hidden|clip|auto|scroll/.test(s.overflow + s.overflowX + s.overflowY) && !(e instanceof SVGElement)) cut(q.left, q.top, q.right, q.bottom);
       const m = /^inset\(([^)]*?)(?: round .*)?\)$/.exec(s.clipPath || ''); if (m) { const v = m[1].trim().split(/\s+/), p = (x, n) => (/%$/.test(x) ? parseFloat(x) / 100 * n : parseFloat(x) || 0), [a, b2 = a, c = a, d = b2] = v; cut(q.left + p(d, q.width), q.top + p(a, q.height), q.right - p(b2, q.width), q.bottom - p(c, q.height)); } });
     const all = (b.right - b.left) * (b.bottom - b.top); return all > 0 ? Math.max(0, B.r - B.l) * Math.max(0, B.b - B.t) / all : 0; };
+  // shortcut: shadows and blur made with a CSS filter are not read. Add them when a scene uses one on its words
   const inkOf = (s, ink, svg, z) => {
     const shadows = (s.textShadow === 'none' ? '' : s.textShadow).split(/,(?![^(]*\))/).map(x => /^\s*(\S.*?\)|\S+) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/.exec(x)).filter(Boolean).map(m => [0, ink, m[1], m[4] * z, m[2] * z, m[3] * z, 'none']);
     const w = parseFloat(svg ? s.strokeWidth : s.webkitTextStrokeWidth) || 0, col = svg ? s.stroke : s.webkitTextStrokeColor, line = w && !/^(none|transparent|rgba\(.*, 0\))$/.test(col) ? [[w, col, 'transparent', 0, 0, 0, 'none']] : [], fill = shadows.length ? shadows : [[0, ink, 'transparent', 0, 0, 0, 'none']];

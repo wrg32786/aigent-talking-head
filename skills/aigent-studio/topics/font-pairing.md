@@ -32,7 +32,7 @@ You choose. Nobody names a font. A video has **one pair: two fonts and one accen
 
 ## Clean letters
 
-Good type on video has **no outline and no glow**. Its letters stand on the picture by themselves, because of
+Good type on video has **no outline and no glow**. None of the 27 reels in the creator library has an outline on its letters. They stand on the picture by themselves, because of
 
 1. their color against the picture,
 2. their size and weight,
