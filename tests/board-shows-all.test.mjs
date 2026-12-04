@@ -29,7 +29,7 @@ try {
   });
 
   await t('a picture in the middle of every drawn cut', () => {
-    const m = BP.movesOf(cut, [{ n: 1, cuts: [{ kind: 'scene', at: 3, transition: 'whip-pan' }, { kind: 'scene', at: 5, transition: 'cut' }] }]); assert.deepStrictEqual(m.map(x => [x.tx, x.t]), [['whip-pan', 3.15]], 'a plain cut needs no picture of its own');
+    const m = BP.movesOf(cut, [{ n: 1, cuts: [{ kind: 'scene', at: 3, transition: 'whip-pan' }, { kind: 'scene', at: 5, transition: 'cut' }] }]); assert.deepStrictEqual(m.map(x => [x.tx, x.t]), [['whip-pan', 3.15]], 'a plain cut needs no picture of its own'); assert.deepStrictEqual(BP.movesOf(cut, [{ n: 1, cuts: [{ kind: 'scene', at: 3, transition: 'film-burn' }] }]).map(x => x.t), [3.083], 'the middle of its four frames');
   });
 
   await t('the pictures: full frame and split B-roll, the scene, and the drawn cut half way', () => {

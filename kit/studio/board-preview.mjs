@@ -42,7 +42,7 @@ export function momentsOf(card, flips, inserts) {
 
 // the middle of every transition that draws something: { n, at, t, tx }
 const PLAIN = new Set(['cut', 'match-cut', 'glitch']);
-export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.kind === 'scene' ? +((s && s.s.transitionDur) || 0.3) : 0.35; return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2)), tx: x.transition }; })).slice(0, 24);
+export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.kind === 'scene' ? +((s && s.s.transitionDur) || (R.xfadeMode(x.transition) || {}).seconds || 0.3) : 0.35; return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2)), tx: x.transition }; })).slice(0, 24);
 
 // cards: [{ n, start, end, cuts, effects }]
 async function make(build, cards) {
