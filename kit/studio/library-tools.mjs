@@ -1,6 +1,8 @@
 // The MCP tool of the creator library (kit/mcp.mjs spreads it into its list): find_reference_recipes. The agent calls it
 // before it storyboards, and gets the two or three recipes of real top reels that are closest to the video being made.
 // It only reads library/recipes; it writes nothing and changes nothing in the session.
+// In: what the video is about, its energy and what the person asked for
+// Out: the MCP tool, whose answer is two or three recipe cards
 import * as LIB from '../library/index.mjs';
 import { card, timeline } from '../library/card.mjs';
 

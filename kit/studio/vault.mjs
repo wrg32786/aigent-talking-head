@@ -221,7 +221,7 @@ function addFile(src, m) {
     // a fast run (kit/fastrun.cjs): the clips it was cut from, in order, and the seconds each one plays
     ...(m.run ? { run: m.run } : {}),
     // a made card: the video it was made for (kit/studio/broll-api.mjs autoOk), apart from usedIn, which is renders
-    ...(m.madeFor ? { madeFor: String(m.madeFor) } : {}), usedIn: [] };
+    ...(m.madeFor ? { madeFor: String(m.madeFor) } : {}), ...(m.card ? { card: m.card } : {}) /* what it was drawn from, and in which look */, usedIn: [] };
   const v2 = load(); v2.items.unshift(keep(it)); save(v2); return it;
 }
 export function update(id, p) {

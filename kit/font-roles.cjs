@@ -1,6 +1,8 @@
 // The fonts and colors of titles as a reel is asked for them (--font-roles and --title-roles of kit/reel.cjs): checked, and kept in its captions.js.
+// In: the two flags as they were typed
+// Out: the fonts and colors by title role with what is wrong with them, or the same ones kept in a build through kit/look.cjs
 'use strict';
-const fs = require('fs'), path = require('path'), R = require('./rules.cjs');
+const fs = require('fs'), path = require('path'), R = require('./rules.cjs'), LK = require('./look.cjs');
 
 // fonts: "hero=anton,accent=caveat-brush" (kit/fonts/faces.json), "none" or nothing. titles: JSON (kit/rules.cjs titleRoleErrs), "none" or nothing.
 // { fonts: ids by role, {} for none, null when not asked; titles: null for none, undefined when not asked; errs; said: what gave way to the rules of a pair }
@@ -16,9 +18,8 @@ function read(fonts, titles) {
 // into a build's captions.js: on a draft, and again before a render, so neither can lose them
 function into(build, { fonts, titles }) {
   if (!fonts && titles === undefined) return;
-  const file = path.join(build, 'captions.js'), caps = R.readCaptions(file);
-  if (titles) caps.titleRoles = titles; else if (titles === null) delete caps.titleRoles;
-  if (fonts && Object.keys(fonts).length) caps.fontRoles = fonts; else if (fonts) { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
-  fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  const none = fonts && !Object.keys(fonts).length;
+  LK.setWords(build, { ...(titles !== undefined ? { titleRoles: titles } : {}), ...(fonts ? { fontRoles: none ? null : fonts } : {}) });
+  if (none) fs.rmSync(path.join(build, 'fonts.js'), { force: true });
 }
 module.exports = { read, into };

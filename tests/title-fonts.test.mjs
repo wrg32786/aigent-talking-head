@@ -38,7 +38,7 @@ def frame(path, seed=1):
         nonlocal im
         m = F.render_mask(f[face], text, size); h, w = m.shape; x0 = (W - w) // 2; a = np.zeros((H, W), np.float32); a[top:top + h, x0:x0 + w] = m
         if shade: im = im * (1 - shade * np.clip(cv2.GaussianBlur(a, (0, 0), 26) * 1.7, 0, 1)[..., None])
-        a = cv2.GaussianBlur(a, (0, 0), .8)[..., None]; im = im * (1 - a) + np.array(F._bgr(col), np.float32) * a; box[text] = [x0 / W, top / H, w / W, h / H]
+        a = cv2.GaussianBlur(a, (0, 0), .8)[..., None]; im = im * (1 - a) + np.array(F.bgr(col), np.float32) * a; box[text] = [x0 / W, top / H, w / W, h / H]
     put('alumni-sans', 'GOOD', 330, 150, '#fbc03e'); put('protest-revolution', 'AFFORDABLE', 118, 246, '#ed4729', .6); put('alumni-sans', 'MICROPHONE', 70, 330, '#e6efdc')
     cv2.imwrite(path, im.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88]); return box
 `;
@@ -97,7 +97,7 @@ print(json.dumps(out))`, (writeFileSync(join(work, 'reels.json'), JSON.stringify
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '6', '1.2,2.7,4.2,5.7'], { cwd: d, stdio: 'ignore', env: { ...process.env, STILLS_LAYERS: '1', THEME: 'neutral' } });
     const r = py(`
 out = []; im = lambda k: cv2.imread(sys.argv[1] + '/stills-front/t%.2f.png' % k, -1)
-def near(a, hexa, tol=40): return (a[..., 3] > 250) & (np.abs(a[..., :3].astype(int) - F._bgr(hexa)).max(2) < tol)
+def near(a, hexa, tol=40): return (a[..., 3] > 250) & (np.abs(a[..., :3].astype(int) - F.bgr(hexa)).max(2) < tol)
 def rows(a):
     m = cv2.erode((a[..., 3] > 250).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0; ys = np.where(m.any(1))[0]; y0, y1 = int(ys.min()), int(ys.max()); px = lambda y: ['#%02x%02x%02x' % tuple(int(v) for v in np.median(a[y - 3:y + 3][m[y - 3:y + 3]], axis=0)[:3][::-1])][0]; return [px(y0 + 12), px(y1 - 12)]
 p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red': int(near(p, '#ed4729').sum()), 'mint': int(near(p, '#e1ebda', 12).sum()), 'same': float(np.abs(p.astype(int) - im(5.7).astype(int)).mean())}))`, d);

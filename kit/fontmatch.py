@@ -50,7 +50,7 @@ def library():
     return _lib
 
 
-def _font(face, size):
+def font_at(face, size):
     from PIL import ImageFont
     f = ImageFont.truetype(face["file"], size)
     try:  # a variable font: set its weight, leave the other axes at their defaults
@@ -72,7 +72,7 @@ def render_mask(face, text, size=120, track=0):
     (faces.json) is drawn the way Chrome does it: a shear of 0.25."""
     import cv2, numpy as np
     from PIL import Image, ImageDraw
-    f = _font(face, size)
+    f = font_at(face, size)
     im = Image.new("L", (int(f.getlength(text) + abs(track) * len(text) + size * 2), size * 3), 0)
     d = ImageDraw.Draw(im)
     for ch, x in [(c, f.getlength(text[:i]) + i * track) for i, c in enumerate(text)] if track else [(text, 0)]:
@@ -80,10 +80,10 @@ def render_mask(face, text, size=120, track=0):
     a = np.asarray(im)
     if face.get("lean"):
         a = cv2.warpAffine(a, np.float32([[1, -0.25, 0.25 * a.shape[0]], [0, 1, 0]]), (a.shape[1] + a.shape[0], a.shape[0]))
-    return _tight((a > 110).astype("uint8"))
+    return tight((a > 110).astype("uint8"))
 
 
-def _tight(m):
+def tight(m):
     import numpy as np
     ys, xs = np.where(m > 0)
     if not len(ys):
@@ -95,7 +95,7 @@ def _sat(c):
     return (max(c) - min(c)) / max(1.0, float(max(c)))
 
 
-def _bgr(hexa):
+def bgr(hexa):
     return [int(hexa[k:k + 2], 16) for k in (5, 3, 1)]
 
 
@@ -113,7 +113,7 @@ def letters(img, fill=None, rivals=()):
     f = img.astype(np.float32)
     lum = f.mean(axis=2)
     if fill:
-        c = np.array(_bgr(fill), np.float32)
+        c = np.array(bgr(fill), np.float32)
     else:  # no fill read: the letters are the minority, far from the median brightness
         med = np.median(lum)
         far = f[np.abs(lum - med) > 60]
@@ -152,7 +152,7 @@ def letters(img, fill=None, rivals=()):
 def crop_mask(img, fill=None):
     """The word as a tight letter mask."""
     m = letters(img, fill)
-    return None if m is None else _tight(m)
+    return None if m is None else tight(m)
 
 
 def overlap(a, b, H=48):
@@ -300,7 +300,7 @@ def file_crop(face, text, size=90, bg=3):
     import cv2, numpy as np
     from PIL import Image, ImageDraw
     rng = np.random.default_rng(bg * 7919 + len(text))
-    f = _font(face, size)
+    f = font_at(face, size)
     W, Hh = int(f.getlength(text) + size * 1.2), int(size * 2.1)
     # a soft mid-tone background with a gradient and blobs, like a wall behind a speaker
     yy, xx = np.mgrid[0:Hh, 0:W].astype(np.float32)

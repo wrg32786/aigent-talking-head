@@ -4,6 +4,8 @@
 //   <teardown>/fonts/*.jpg   the reel's title next to ours, for the chat, the storyboard and the agent's own eyes
 // A video has one pair: two fonts and one accent. pairOf() says which: what the person chose, else the reel's, else one that fits what is said
 // (kit/font-pairs.mjs). card() is the question in the chat, titleRoles() what a draft gets: kit/reel.cjs --title-roles, drawn by kit/overlay.html.
+// In: the words an agent sees in the frames of a reel, or what the person picked
+// Out: one pair of fonts for the video, the picture and the reasons for the chat, and what a draft gets of it
 import { execFile } from 'child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join, relative, sep } from 'path';
@@ -98,7 +100,7 @@ async function draw(dir, title, pairs, main) {
   const r = await py(['--lockups', f], 'The title could not be drawn: '); return { picture: shown(r.picture), pairs: Object.fromEntries(Object.entries(r.pairs).map(([k, p]) => [k, shown(p)])) };
 }
 // the key word and the word over it, in the colors of the Look: for a video with no reel to read them from
-const house = s => { const f = join(ROOT, 'kit', 'themes', `${lookOf(s).theme || 'aigent'}.js`), c = LK.themeOf(existsSync(f) ? readFileSync(f, 'utf8') : '').colors || {}; return { hero: [c.accent || '#ffd400'], accent: [c.text || '#ffffff'], sub: [c.text || '#ffffff'] }; };
+const house = s => { const c = LK.themeColors(lookOf(s).theme || undefined); return { hero: [c.accent], accent: [c.text], sub: [c.text] }; };
 // said: the words of the video. title: two of them, as they are said, for a video with no reel
 export async function card(s, { said = '', title = [] } = {}) {
   const on = pairOf(s); if (!on) return null; const L = FP.library().pairs, R0 = reels(s), reel = on.reel ? on : R0[0], others = [on, ...R0, ...(reel ? reel.near : rank(s, said)).map(id => of(id, L[id]))].filter((p, i, l) => l.findIndex(x => x.fonts === p.fonts) === i).slice(1, 4);

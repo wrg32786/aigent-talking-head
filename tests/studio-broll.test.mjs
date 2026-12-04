@@ -195,15 +195,23 @@ try {
     const f2 = join(STATE, 'other-card-2.mp4'); writeFileSync(f2, Buffer.concat([BODY, Buffer.alloc(32, 9)]));
     const card2 = BR.add(f2, { name: 'quote-other-2.mp4', title: 'revenue doubled counter card', source: 'agent', tags: ['counter', 'revenue', 'doubled'], madeFor: 'another-video' });
     assert.deepStrictEqual(card2.usedIn, [], 'made for a video is not used in it until it is rendered');
+    // and one of this video in an earlier look of it: it was drawn again, and it stays in the Vault for Undo
+    const f3 = join(STATE, 'old-look.mp4'); writeFileSync(f3, Buffer.concat([BODY, Buffer.alloc(32, 11)]));
+    const card3 = BR.add(f3, { name: 'quote-old-look.mp4', title: 'revenue doubled quote card', source: 'agent', tags: ['quote', 'revenue', 'doubled'], madeFor: JOB, card: { spec: { kind: 'quote', text: 'Revenue doubled' }, paint: '[["#ff0000"],[]]' } });
     const fill = await req('/api/broll/suggest', { all: true, fill: true }); assert.strictEqual(fill.status, 200, fill.text);
     const on = id => fill.j.broll.beats.some(b => (b.slot && b.slot.clip && b.slot.clip.id === id) || (b.idea && b.idea.clip && b.idea.clip.id === id));
     assert.ok(!on(card2.id), 'an unrendered card from another video is not auto-placed');
+    assert.ok(!on(card3.id), 'a card in another look than the reel has now is not auto-placed');
     assert.ok(!on(card.id), 'the other video\'s card is not auto-placed: ' + JSON.stringify(fill.j.broll.beats.map(b => [b.slot && b.slot.clip && b.slot.clip.id, b.idea && b.idea.clip && b.idea.clip.id])));
     for (const n of [1, 2, 3]) { await req('/api/broll/idea', { beat: n, action: 'dismiss' }); }
     for (const n of [1, 3]) await req('/api/broll/slot', { beat: n, clear: true });
-    const offer = await req('/api/broll/suggest', { all: true }); assert.ok(offer.j.broll.beats.some(b => b.idea && b.idea.clip && [card.id, card2.id].includes(b.idea.clip.id)), 'it is still offered as an idea you approve');
+    const offer = await req('/api/broll/suggest', { all: true }); assert.ok(offer.j.broll.beats.some(b => b.idea && b.idea.clip && [card.id, card2.id, card3.id].includes(b.idea.clip.id)), 'it is still offered as an idea you approve');
     for (const n of [1, 2, 3]) await req('/api/broll/idea', { beat: n, action: 'dismiss' });
-    BR.remove(card.id); BR.remove(card2.id);
+    // one in the look the reel has is, as ever
+    for (const c of [card, card2, card3]) BR.remove(c.id); const f4 = join(STATE, 'this-look.mp4'); writeFileSync(f4, Buffer.concat([BODY, Buffer.alloc(32, 13)]));
+    const card4 = BR.add(f4, { name: 'quote-this-look.mp4', title: 'revenue doubled quote card', source: 'agent', tags: ['quote', 'revenue', 'doubled'], madeFor: JOB, card: { spec: { kind: 'quote', text: 'Revenue doubled' }, paint: '[[],[]]' } });
+    const own = await req('/api/broll/suggest', { all: true, fill: true }); assert.ok(own.j.broll.beats.some(b => b.slot && b.slot.clip && b.slot.clip.id === card4.id), JSON.stringify(own.j.broll.beats.map(b => b.slot && b.slot.clip && b.slot.clip.name)));
+    for (const n of [1, 2, 3]) await req('/api/broll/idea', { beat: n, action: 'dismiss' }); for (const n of [1, 3]) await req('/api/broll/slot', { beat: n, clear: true }); BR.remove(card4.id);
   });
   await t('render plan: broll-run puts the lane into cut.json (paths from build/), keeps other inserts, writes and removes credits.txt', async () => {
     const lib = BR.load().clips, pex = lib.find(c => c.source === 'pexels');
@@ -276,6 +284,21 @@ try {
       const pic = join(STATE, 'pic.png'); if (spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=360x640', '-frames:v', '1', pic]).status !== 0) return; // no ffmpeg: nothing to make a still with
       const st = await make({ kind: 'still', file: pic, seconds: 1 }); assert.strictEqual(st.status, 200, st.text);
     } finally { s2.kill(); }
+  });
+  await t('a render right after a draft has the cards as they are drawn again; one that cannot be drawn leaves the others', async () => {
+    const C = await import('../kit/studio/core.mjs'), { findChrome } = await import('../kit/chrome.mjs'); try { findChrome(); } catch { return console.log('skip: no Chrome for the cards'); }
+    const job = JOB + '-look', take = `inbox/studio/${job}/take.mp4`, dir = join(STATE, 'studio3'); for (const d of [dirname(join(ROOT, take)), dir]) mkdirSync(d, { recursive: true }); writeFileSync(join(ROOT, take), BODY);
+    // two cards from before the reel looked like this. The first cannot be drawn any more
+    const ids = [{ kind: 'icon', icon: 'no-such-icon', label: 'x' }, { kind: 'kinetic', words: ['Stop'] }].map((spec, i) => { const f = join(STATE, `look-${i}.mp4`); writeFileSync(f, Buffer.concat([BODY, Buffer.alloc(32, 20 + i)])); return BR.add(f, { name: `look-${i}.mp4`, title: `card ${i}`, source: 'agent', madeFor: job, card: { spec: { ...spec, seconds: 1 }, paint: '[["#ff0000"],[]]' } }).id; });
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...C.defaultState(), job, footage: [take], asIs: true, broll: { [job]: { slots: { 1: { clip: ids[0], place: 'full' }, 2: { clip: ids[1], place: 'full', cards: { [ids[1]]: 'from the plan' } } } } } }));
+    const s3 = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_DIR: dir, STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' } });
+    try {
+      let out = ''; const u3 = await new Promise((ok, bad) => { s3.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); s3.stderr.on('data', d => { out += d; }); s3.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+      const go = async (p, body = {}) => { const r = await fetch(u3 + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); assert.strictEqual(r.status, 202, await r.text()); };
+      await go('/api/draft'); await until(async () => ((await (await fetch(u3 + '/api/state')).json()).task || {}).status === 'done', 60000); await go('/api/render', { memory: 'anyway' });
+      const used = JSON.parse(readFileSync(join(ROOT, 'jobs', job, 'broll.json'), 'utf8')).inserts.map(x => x.clip); assert.strictEqual(used.length, 2); assert.strictEqual(used[0], ids[0], 'it stays'); assert.notStrictEqual(used[1], ids[1], 'the old card'); assert.strictEqual(BR.get(used[1]).card.paint, '[[],[]]');
+      assert.strictEqual((await (await fetch(u3 + '/api/state')).json()).state.broll[job].slots[2].cards[used[1]], 'from the plan', 'Swap knows which card it is, and does not offer it again');
+    } finally { s3.kill(); for (const x of [join('jobs', job), join('inbox', 'studio', job)]) rmSync(join(ROOT, x), { recursive: true, force: true }); }
   });
 } finally {
   try { await client?.close(); } catch {}

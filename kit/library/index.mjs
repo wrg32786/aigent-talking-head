@@ -6,6 +6,8 @@
 //   styles()                   the creators and their style skills, with how many recipes each has
 //   problems()                 recipe files that were left out, with why (empty when the library is healthy)
 // The brief is described in score.mjs. Retrieval only suggests; it never writes a look or touches a render.
+// In: a brief, or the id of a recipe
+// Out: recipes, or what is wrong with the files that were left out
 import { features } from './derive.mjs';
 import { rank } from './score.mjs';
 import * as store from './store.mjs';

@@ -168,7 +168,7 @@ function convert(b, extras = {}, opts = {}) {
   // the reference's sound effects (rea-video audio_plan.sfx_merged), the loud enough ones
   const sfx = (((b.audio_plan || {}).sfx_merged) || []).filter(x => x && Number.isFinite(+x.t) && x.type && !(x.level_db < -60)).slice(0, 24)
     .map(x => ({ t: r2(x.t), dur: +x.dur || 0.2, type: String(x.type).toLowerCase().replace(/[_\s]+/g, '-').replace(/[^a-z-]/g, ''), on: x.on && x.on.type ? String(x.on.type).replace(/[^a-z_]/g, '') : null }));
-  const { extraG, scenes } = placeScenes({ b, opts, src, shots, graphics, titles });
+  const { extraG, scenes } = placeScenes({ b, opts, src, shots, graphics, titles, colours });
   const ctx = { roles, phrases, tlook, b, extras, opts, src, name, dur, engine, shots, titles, dropped, graphics, extraG, scenes, sfx, lines, speech, cs, look, font, colours, bpm, level, hasMusic, bed, beatEdit, jobFinish, ambient, layerDefault, zoomShots, jumpCuts, avgShot, big };
   return { md: recipeMd(ctx), report: report(ctx), phrases: !!phrases, runningCaptions: cs.running !== false, scenes, titles, shots, font, titleLook: tlook, captionStyle: cs.style, captionPosition: cs.position, captionColor: cs.color, graphics, dropped, jobFinish, bpm, bed };
 }

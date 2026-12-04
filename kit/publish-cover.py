@@ -100,11 +100,11 @@ def detect_zone(im):
 
 def font(size):
     from PIL import ImageFont
-    from fontmatch import _font
+    from fontmatch import font_at
     for p in FONTS:
         if p.is_file():
             try:
-                return _font({"file": str(p), "weight": 800}, size)  # its own heavy weight
+                return font_at({"file": str(p), "weight": 800}, size)  # its own heavy weight
             except Exception:
                 continue
     return ImageFont.load_default()

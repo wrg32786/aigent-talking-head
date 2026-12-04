@@ -642,7 +642,7 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | Screen | Your screen with `getDisplayMedia`, with an optional round webcam bubble, saved as a screen recording. |
 | AI generate | A provider with your own key, off until you allow it (below). |
 
-**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`. Every word is escaped, no script runs and nothing is loaded from anywhere.
+**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`. A card has the colors and fonts of the reel it is made for, so leave `accent` out unless this one has to be different. Every word is escaped, no script runs and nothing is loaded from anywhere.
 
 | Kind | Spec | Draws |
 | --- | --- | --- |

@@ -221,9 +221,9 @@ function accentFor(preset) {
   const accent = hex.find(h => sat(h) > 0.3 && lum(h) > 0.25) || hex.find(h => lum(h) > 0.5);
   return accent ? accent.toLowerCase() : null;
 }
-// write the accent onto the job's theme
-function writeAccent(build, accent) {
-  fs.appendFileSync(path.join(build, 'theme.js'), `\n// the reference's accent (Reel.md brand kit colors), set by kit/reel.cjs\nwindow.THEME.colors.accent = '${accent}';\n`);
+// write the accent onto the job's theme, and when somebody chose it, that too (kit/look.cjs paintOf)
+function writeAccent(build, accent, chosen = true) {
+  fs.appendFileSync(path.join(build, 'theme.js'), `\n// the reference's accent (Reel.md brand kit colors), set by kit/reel.cjs\n${chosen ? 'window.THEME.chosen = true;\n' : ''}window.THEME.colors.accent = '${accent}';\n`);
 }
 
 // build/plan.json: what a recipe draft took from the recipe, on your edit's clock. shots is the re-cut plan (the same

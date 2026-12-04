@@ -1,6 +1,8 @@
 // One more open font, from Google Fonts with its license. github.com/google/fonts keeps every family in a folder named after its license; only
 // SIL OFL 1.1 and Apache 2.0 are taken, the two Studio may pass on. It lands in kit/fonts/local (yours, never committed) with what its letters
 // measure, so the matcher (kit/title_fonts.py) can choose it. Nothing is sent but the name of the font.
+// In: names of fonts on Google Fonts
+// Out: their files in kit/fonts/local and what their letters measure, or why a font was not taken
 //   node kit/font-fetch.mjs "Finger Paint" ["Barlow Condensed 600" ...]      the agent does it with studio_match_font { fetch }
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join, relative } from 'path';

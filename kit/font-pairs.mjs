@@ -1,5 +1,7 @@
 // Which fonts go together, and why. The library is kit/fonts/faces.json: every face with its roles, moods and what its letters measure, and the named
 // pairs, each two fonts and one accent. The rules behind them are skills/aigent-studio/topics/font-pairing.md.
+// In: the words of a video, or how far the letters of a reel are from each of our faces
+// Out: ids of pairs, the best first, and why two faces go together
 //   npm run fonts:library     measures every face again and writes traits, license and the faces it goes with ("pairs")
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';

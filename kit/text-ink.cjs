@@ -2,6 +2,8 @@
 // calm place in the picture. An outline or a glow is there only when the look has one (kit/look.cjs): the reel that is copied shows it in its frames, or the person
 // asked for it. Then it is the only thing round the letters, and thin enough to leave their holes open (kit/blob-check.cjs measures that). A brush or a script never
 // gets an outline. Runs in the overlay's page (kit/overlay-files.mjs brings it) and in a test.
+// In: a canvas, a text with its size and place, and what the look has round its letters
+// Out: the text drawn, with a soft shadow or the outline or glow of the look
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.TextInk = make(); })(this, () => {
   const LINE = { thin: [0.01, 3], thick: [0.015, 4] }; // of the font size, and the most it can be at 1080 wide
   const light = c => { const m = /^#([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return true; const n = parseInt(m[1], 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) > 140; };
@@ -16,7 +18,7 @@
   // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1
   function shade(c, [x0, y0, x1, y1], k, ink) { c.save(); none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 56, y0 - 56, x1 - x0 + 112, y1 - y0 + 112); c.restore(); }
   // a glow in a color, how strong it is from 0 to 1
-  function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffd400; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
+  function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffffff; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
   // how often a glow is drawn: once for heavy letters, whose holes it would fill, more for thin ones, which hardly glow. By how much of their room is ink
   const INK = {}, passes = font => (INK[font = font.replace(/[\d.]+px/, '40px')] ??= (() => {
     const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.font = font; c.fillText('HOan', 10, 60); const m = c.measureText('HOan'), w = Math.ceil(m.width), h = Math.ceil(m.actualBoundingBoxAscent);

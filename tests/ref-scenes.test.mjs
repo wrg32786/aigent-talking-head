@@ -116,6 +116,9 @@ await t('effects and colours: the reference\'s transitions, camera, spin as a sc
   assert.match(r.md, /- transition: flash/, 'the job transition is the one it uses most');
   const fx = r.scenes.filter(x => x.kind === 'effect').map(x => x.name);
   assert.ok(fx.includes('Spin') && fx.includes('Confetti burst'), 'a spin (no kit transition) and the confetti its description names: ' + fx);
+  const paper = r.scenes.find(x => x.name === 'Confetti burst').html, colors = /- colors: (.+)/.exec(r.md)[1].split(', ');
+  assert.deepStrictEqual([...new Set(paper.match(/#[0-9a-f]{6}/g))].sort(), colors.sort(), 'the confetti is in the colors the reference has');
+  assert.ok(/#[0-9a-f]{6}/.test(require('../kit/scenes.cjs').effectScene('confetti').html), 'and in ours when none could be read');
   const at = k => (r.md.match(new RegExp(`(\\d+(?:\\.\\d+)?)-[\\d.]+ \\| type scene \\| scene ${r.scenes.find(x => x.name === k).id}`)) || [])[1];
   assert.strictEqual(+at('Confetti burst'), 8.9, 'on the shot its description names');
   assert.match(r.md, /- theme: magazine/, 'cream and olive: the magazine theme');

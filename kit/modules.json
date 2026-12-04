@@ -1,0 +1,22 @@
+{
+  "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
+  "modules": {
+    "kit/blob-check.cjs": "Finds letters that ran together on screen",
+    "kit/brush-title.cjs": "How a brush over bold title is put together",
+    "kit/font-fetch.mjs": "One more open font from Google Fonts, with its license",
+    "kit/font-pairs.mjs": "Which fonts go together, and why",
+    "kit/font-roles.cjs": "The fonts and colors of titles a reel is asked for, checked and kept",
+    "kit/library/card.mjs": "A recipe of the creator library as a short card",
+    "kit/library/index.mjs": "The creator library: recipes of real top reels, and the closest ones",
+    "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
+    "kit/motion/tools.mjs": "The agent's tools for motion tracks",
+    "kit/studio/font-match.mjs": "The one pair of title fonts of a video, measured from its reel or chosen",
+    "kit/studio/library-tools.mjs": "The agent's tool for the creator library",
+    "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
+    "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",
+    "kit/studio/wizard/plan.mjs": "The builder's plan: one document for every choice in it",
+    "kit/teardown/phrases.cjs": "The phrase titles of a reference",
+    "kit/text-ink.cjs": "What goes round the letters of titles and captions",
+    "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel"
+  }
+}

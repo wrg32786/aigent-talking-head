@@ -4,6 +4,7 @@
 import assert from 'assert';
 import { spawn } from 'child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -20,6 +21,17 @@ await t('a card with text nobody can read is never ready, whoever checked it; th
   cards[0].problems = [{ ...flag, words: ['ELK', 'bow'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
   assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: { why: 'its text is still being checked' } }])[0].why, /still being checked/);
   const no = { unchecked: { why: 'its text could not be checked (no Chrome)', failed: true } }; assert.ok(SBR.status(work, job, [{ ...cards[1], ...no }])[0].ready, 'it cannot run, and the person said it is good'); assert.match(SBR.status(work, job, [{ ...cards[1], n: 9, ...no }])[0].why, /could not be checked/);
+});
+
+await t('what a render works out by itself does not take the sign-off back and is no new version: there is no cutout of you, so no title is behind you', async () => {
+  const { storyboard } = await import('../kit/studio/storyboard.mjs'), V = await import('../kit/studio/versions.mjs'), CH = createRequire(import.meta.url)('../kit/choices.cjs');
+  const s = { ...C.defaultState(), job: 'drawn' }, jd = join(work, 'jobs', s.job), b = join(jd, 'build'), flips = [{ text: 'ONE|thing' }, { text: 'TWO|things', swap: ['a', 'b'] }, { text: 'THREE|things', layer: 'front' }, { text: 'LAST|one' }].map((f, i) => ({ mode: 7, start: 1 + i * 2, end: 2.5 + i * 2, ...f })); mkdirSync(b, { recursive: true });
+  const board = caps => { writeFileSync(join(b, 'cut.json'), JSON.stringify({ titleLayer: 'auto', segs: [{ file: 'take.mp4', in: 0, out: 10 }] })); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips, ...caps })); writeFileSync(join(jd, 'choices.json'), JSON.stringify(CH.explain(b))); return storyboard(work, s, null); };
+  const draft = board({}), layers = x => x.cards.flatMap(c => c.titles.map(q => q.drawn.layer)); for (const c of draft.cards) SBR.setReady(work, s.job, c, true);
+  const rendered = board({ personMask: false }); assert.deepStrictEqual(SBR.status(work, s.job, rendered.cards).map(x => x.why), [null]); assert.deepStrictEqual(V.diff(V.facts(s, draft), V.facts(s, rendered)).changed, []);
+  assert.deepStrictEqual([layers(draft), layers(rendered)], [['behind', 'front', 'front', 'behind'], ['front', 'front', 'front', 'front']], 'and the board still says what is drawn');
+  assert.deepStrictEqual(draft.cards.flatMap(c => c.titles.map(q => [q.effect, q.layer])), flips.map(f => [f.effect, f.layer]), 'what is checked is what each title has itself, as before');
+  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [null, ...flips] })); assert.deepStrictEqual(storyboard(work, s, null).cards[0].titles, draft.cards[0].titles, 'an empty entry in captions.js does not take the board down');
 });
 
 await t('the planner leaves an effect out where two would touch', () => {

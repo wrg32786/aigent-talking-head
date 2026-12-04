@@ -356,6 +356,7 @@ if (target) {
       ['library-retrieval.test.mjs', 'creator library retrieval (tests/library-retrieval.test.mjs: closest() is stable, explains itself, follows style and what the person asked for)'],
       ['library-boundaries.test.mjs', 'creator library boundaries (tests/library-boundaries.test.mjs: files at most 400 lines, kit/library stands alone, the engine files do not mention it, find_reference_recipes is registered)'],
       ['house-look.test.mjs', 'a reel with no reference is drawn as it always was (tests/house-look.test.mjs: the plan, every ffmpeg command and, with Chrome, every word drawn, for four house styles, against a snapshot)'],
+      ['module-boundaries.test.mjs', 'new work is a module of its own (tests/module-boundaries.test.mjs: no module under kit/ uses a private part of another, reads the look by itself or has colors of its own; a new one is in kit/modules.json; what did so before is on a list that only gets shorter; long files are a note)'],
       ['title-letters.test.mjs', 'every letter of a title (tests/title-letters.test.mjs: each font has the letters of an English title, a letter it lacks comes from the nearest font and the agent is told in plain words, no block over a capital I in any font)'],
       ['palettes.test.mjs', 'colors to pick from (tests/palettes.test.mjs: named palettes as swatches in the chat, with the picture of the fonts in the same question, one from each reel with the way its color runs down the letters, the pick sets the color of each title role, no draft before it)'],
       ['placing.test.mjs', 'the storyboard is what the render makes (tests/placing.test.mjs: every word is where the render draws it, in the safe area of the size you render; the face is read once; only the pieces that changed are made again)'],
@@ -375,10 +376,10 @@ if (target) {
       ['teardown-phrases.test.mjs', 'phrases on screen are not one-word captions (tests/teardown-phrases.test.mjs: a fixture breakdown whose text tracks show phrases gives kinetic with the reason, a one-word reel stays one-word, the vision pass off is said in the recipe, teardown.md and on the page)'],
       ['phrase-titles.test.mjs', 'phrase titles from the reference, on your words (tests/phrase-titles.test.mjs: text tracks grouped into one title per phrase with lines, key word, build, effect and exit; the recipe carries them and says no running captions; titles the agent read win and stay; mapped onto your words never before a word is said, never on the face, never a one-word caption)'],
       ['foldin.test.cjs', 'one effect table, look-ahead phrases, the .srt, measured picture checks and joins (tests/foldin.test.cjs: rules, the recipe reader and the overlay name the same entrances, effects and exits; a title exit gives the sound at its seam; an effect whose needs are not met is named in the log; no stranded last word; an .srt from captions.js; a frozen picture and black frames fail outside what the edit does on purpose; joins are notes with stills; Studio has one Effect and one Exit pick)']]) {
-      const e2 = [];
-      try { execFileSync(process.execPath, [join(ROOT, 'tests', f)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+      const e2 = []; let out = '';
+      try { out = execFileSync(process.execPath, [join(ROOT, 'tests', f)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' }, encoding: 'utf8' }); }
       catch (e) { e2.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-      results.push({ label: what, errs: e2, warns: [] });
+      results.push({ label: what, errs: e2, warns: out.split('\n').filter(l => l.startsWith('note: ')).map(l => l.slice(6)) });
     }
     const sperrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-spots.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }

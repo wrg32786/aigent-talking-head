@@ -2,7 +2,7 @@
 // Run: node tests/reference-only.test.mjs   (parts need ffmpeg, Chrome and Python with OpenCV; each says so and skips without them)
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -218,14 +218,81 @@ try {
     edit(join(kit, 'transitions.json'), x => ({ ...x, default: 'whip' })); edit(join(kit, 'title-effects.json'), x => ({ ...x, rows: x.rows.slice().reverse() }));
     return kit;
   };
+  let K2 = null; const kit2 = () => (K2 = K2 || changed());
   await t('each of our old defaults changed: the plan of a reference draft does not move', () => {
     if (!FF) return skip('no ffmpeg for the drafts');
     const all = d => JSON.parse(JSON.stringify([d.cut, d.caps, d.plan, d.theme, { ...d.look, preset: null }]).replaceAll(work, '')), base = all(draft('same', 'pair'));
-    const kit = changed(); assert.deepStrictEqual(all(draft('same', 'pair', [], kit)), base, 'every preset, pack, theme, entrance order and default cut');
+    const kit = kit2(); assert.deepStrictEqual(all(draft('same', 'pair', [], kit)), base, 'every preset, pack, theme, entrance order and default cut');
     for (const flags of [['--pack', 'aigent'], ['--pack', 'hormozi-bold'], ['--preset', 'cinematic'], ['--preset', 'magazine']]) assert.deepStrictEqual(all(draft('same', 'pair', flags, kit)), base, flags.join(' '));
     // the changes are real: the same take with no reference does come out different
     const own = k => { execFileSync(process.execPath, [join(k, 'reel.cjs'), '--clips', join(work, 'take'), '--jobs', join(work, 'jobs'), '--name', 'own', '--preset', 'aigent', '--draft', '--force', '--no-reframe'], { stdio: 'ignore', env: { ...process.env, PYTHON: PY } }); const b = join(work, 'jobs', 'own', 'build'); return JSON.stringify([json(join(b, 'cut.json')), capsOf(b)]); };
     assert.notStrictEqual(own(kit), own(KIT));
+  });
+
+  // the colors with a hue in them, of a card's page
+  const hues = h => [...new Set((h.replace(/base64,[\w+/=]+/g, '').match(/#[0-9a-f]{3,8}\b/gi) || []).map(c => (c.length < 6 ? '#' + [...c.slice(1, 4)].map(x => x + x).join('') : c.slice(0, 7)).toLowerCase()).filter(c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v) > 40; }))].sort();
+  const CARDS = [{ kind: 'chart', title: 'Views', bars: [{ label: 'May', value: 12 }] }, { kind: 'counter', to: 1500, label: 'a month' }, { kind: 'quote', text: 'It runs itself.', author: 'Ann' }, { kind: 'code', code: 'a = 1' }, { kind: 'terminal', lines: ['$ npm i', 'done'] }, { kind: 'html', html: '<h1>Hi</h1>' }, { kind: 'kinetic', words: ['Stop', 'guessing'] }, { kind: 'list', items: ['One', 'Two'], numbered: true }, { kind: 'icon', icon: 'rocket', label: 'Launch' },
+    { kind: 'diagram', nodes: ['A', 'B'] }, { kind: 'versus', left: { label: 'Manual', value: '6 h' }, right: 'Agent', win: 'right' }, ...['browser', 'phone', 'chat', 'search'].map(frame => ({ kind: 'mockup', frame, lines: ['Open it', 'Press go'] })), { kind: 'headline', kicker: 'New', text: 'It ships' }].flatMap(c => [c, { ...c, theme: 'light' }]);
+  await t('its B-roll cards are in its colors and fonts, whatever our own style is', async () => {
+    if (!FF) return skip('no ffmpeg for the drafts');
+    const MAKE = await import('../kit/studio/broll-make.mjs'), kit = kit2(), K = require(join(kit, 'look.cjs')), face = f => readFileSync(join(KIT, 'fonts', f)).toString('base64');
+    const pages = (L, b) => CARDS.map(c => MAKE.html(c, L.open(b).look.paint)), ours = pages(LK, draft('cards', 'pair').b), THEIRS = ['#ed3d0d', '#ffcc00'];
+    for (const [i, h] of ours.entries()) { assert.ok(hues(h).every(c => THEIRS.includes(c)), `${JSON.stringify(CARDS[i])}: ${hues(h)}`); assert.ok(h.includes(face('Oswald-VF.ttf')), 'set in the face of its key words'); }
+    assert.ok(CARDS.every((c, i) => c.theme || ['code', 'html'].includes(c.kind) || hues(ours[i]).includes('#ffcc00')), 'and the key color is on every card');
+    assert.ok(!/ffcc33/i.test(ours.join()), 'not in the yellow they had');
+    // every preset, pack, theme and default of ours changed, and one of them asked for
+    for (const flags of [[], ['--pack', 'hormozi-bold'], ['--preset', 'magazine']]) assert.ok(pages(K, draft('cards', 'pair', flags, kit).b).every((h, i) => h === ours[i]), 'a card moved: ' + flags);
+    // the person's yes goes over it, and with no reference a card is plain
+    const b = draft('cards', 'pair', ['--title-colors', '#2f62ff,#ffffff']).b; assert.deepStrictEqual([...new Set(pages(LK, b).flatMap(hues))], ['#2f62ff']);
+    const own = join(work, 'jobs', 'own', 'build'); assert.deepStrictEqual(pages(LK, own), CARDS.map(c => MAKE.html(c)), 'our own theme is on no card either');
+  });
+
+  await t('a card drawn before the reel had a reference is drawn again in its colors, and one on a locked card stays', async () => {
+    if (!FF || !CHROME) return skip('no ffmpeg or Chrome for the cards');
+    Object.assign(process.env, { STUDIO_VAULT: join(work, 'vault'), STUDIO_BROLL_AUTO: '0' });
+    const API = await import('../kit/studio/broll-api.mjs'), BR = await import('../kit/studio/broll.mjs'), root = join(work, 'root'), jd = join(root, 'jobs', 'reel'), b = join(jd, 'build'), s = { ...C.defaultState(), job: 'reel' }, put3 = from => { for (const f of ['cut.json', 'captions.js', 'theme.js']) cpSync(join(work, 'jobs', from, 'build', f), join(b, f)); };
+    const api = API.mount({ ROOT: root, C: { load: () => s, draftIsCurrent: () => true, applyPatch() {} }, update: fn => { fn(s); return s; }, json() {}, readBody: r => r.body, chromeOk: () => true, CH: { prettyName: x => x } });
+    const make = (beat, word) => api.route('/api/broll/make', 'POST', new URL('http://studio/'), { headers: { 'x-studio-page': '1' }, body: { beat, spec: { kind: 'kinetic', words: [word], seconds: 1 } } }, {}), clip = n => BR.get(s.broll.reel.slots[n].clip);
+    // how much of the last frame is in a color: yellow as our plain cards have it, or the gold of the reference
+    const has = (c, [r, g, bl]) => { const f = execFileSync('ffmpeg', ['-v', 'error', '-sseof', '-0.2', '-i', BR.pathOf(c), '-frames:v', '1', '-vf', 'scale=270:480', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 26 }); let n = 0; for (let i = 0; i < f.length; i += 3) if (Math.abs(f[i] - r) < 14 && Math.abs(f[i + 1] - g) < 14 && Math.abs(f[i + 2] - bl) < 14) n++; return n; };
+    mkdirSync(b, { recursive: true }); put3('own'); await make(1, 'WAIT'); await make(2, 'STOP'); const was = [clip(1).id, clip(2).id]; assert.ok(has(clip(1), [255, 204, 51]) > 10 * has(clip(1), [255, 204, 0]), 'plain, as always');
+    await api.autoPick('reel'); assert.deepStrictEqual([clip(1).id, clip(2).id], was, 'a new draft in the same look leaves them');
+    put3('same'); const two = api.view(s).beats[1]; require('../kit/card-pins.cjs').setLock(jd, 'card', { start: two.start + 0.1, end: two.end - 0.1 }, true);
+    await api.autoPick('reel'); assert.notStrictEqual(clip(1).id, was[0]); assert.strictEqual(clip(2).id, was[1]); assert.ok(has(clip(1), [255, 204, 0]) > 10 * has(clip(1), [255, 204, 51]), 'in the color of the reference');
+    assert.strictEqual(s.broll.reel.slots[1].by, 'you', 'still theirs');
+  });
+
+  // what effects have on screen in the paint of a reel, drawn with no video (tests/fixtures/fx-colors.py)
+  const PIL = CV && spawnSync(PY, ['-c', 'import PIL']).status === 0, EVERY = [...require('../effects/catalog.json').effects.map(e => ({ fx: e.name })), ...[['spotlight', 'sparkle'], ['cover-star', 'editorial'], ['glass-widgets', 'simple'], ['timeline', 'red'], ['comment-box', 'bar'], ['liquid-glass-graph', 'bento']].map(([fx, look]) => ({ fx, look }))];
+  const inColors = (paints, effects) => JSON.parse(execFileSync(PY, [join(ROOT, 'tests', 'fixtures', 'fx-colors.py'), join(ROOT, 'effects'), ...paints.map((p, i) => { const f = join(work, `paint-${i}.json`); put(f, LK.effectsIn(p, effects)); return f; })], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+  await t('its effects are in its colors and fonts, whatever our own style is', () => {
+    if (!FF || process.platform === 'win32') return skip('no ffmpeg for the drafts, or no shell for the stand-in');
+    // fx.cjs as it runs, with a stand-in for the program that draws the effects and the picture already there: what is drawn is in its plan
+    const kit = kit2(), fxd = join(dirname(kit), 'effects'), PLAN = [{ fx: 'scribble', start: 1, end: 3, text: 'look' }, { fx: 'cover-star', start: 4, end: 6, text: 'VIBE', lines: 'One|two', color: '#123456' }, { fx: 'tap', start: 7, end: 9 }, { fx: 'cover-star', look: 'editorial', start: 10, end: 11, text: 'VIBE', lines: 'One|two' }].map(d => ({ ...d, captions: 'on' }));
+    rmSync(fxd); mkdirSync(join(fxd, '.venv', 'bin'), { recursive: true }); for (const f of readdirSync(join(ROOT, 'effects'))) if (f !== '.venv') symlinkSync(join(ROOT, 'effects', f), join(fxd, f)); put(join(fxd, '.venv', 'bin', 'python'), '#!/bin/sh\nexit 0\n'); chmodSync(join(fxd, '.venv', 'bin', 'python'), 0o755);
+    put(join(work, 'fx.json'), { effects: PLAN });
+    const drawn = b => { mkdirSync(join(b, 'ovl'), { recursive: true }); put(join(b, 'fxzones.js'), 'window.FXZONES=[];\n'); put(join(b, 'base.mp4'), ''); put(join(b, 'base.sig'), require(join(kit, 'placing.cjs')).pictureSig(null, b)); execFileSync(process.execPath, [join(kit, 'fx.cjs'), '--name', b.split('/').at(-2), '--jobs', join(work, 'jobs'), '--plan', join(work, 'fx.json'), '--still', '1'], { stdio: 'pipe' }); const p = json(join(b, 'fx', 'plan.resolved.json')); for (const k in p.faces || {}) p.faces[k] = p.faces[k] && p.faces[k].file.split('/').pop(); return p; };
+    for (const flags of [[], ['--pack', 'hormozi-bold']]) { const p = drawn(draft('fx', 'pair', flags, kit).b);
+      assert.deepStrictEqual([p.colors, p.faces, p.effects.map(d => [d.color, d.accent])], [['#ffcc00', '#ed3d0d', '#ffffff'], { hero: 'Oswald-VF.ttf', small: 'InterTight-VF.ttf', accent: 'Damion-Regular.ttf' }, [['#ffcc00', undefined], ['#123456', undefined], ['#ed3d0d', undefined], [undefined, '#ed3d0d']]], 'a color on an effect stays, and white words are not on the yellow'); }
+    const own = drawn(join(work, 'jobs', 'own', 'build')); assert.deepStrictEqual([own.colors, own.faces, own.effects.map(d => [d.color, d.accent])], [undefined, undefined, [[undefined, undefined], ['#123456', undefined], [undefined, undefined], [undefined, undefined]]], 'with no reference they are as they were');
+  });
+
+  await t('every effect there is has only the colors of the reel on it, and its big words are in the reel\'s face', () => {
+    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
+    // a blue reel, because most of the colors of their own are yellow, red and green
+    const face = { file: join(KIT, 'fonts', 'Oswald-VF.ttf'), weight: 700 }, [fx] = inColors([{ colors: ['#2f62ff', '#ffffff'], faces: { hero: face, accent: face } }], EVERY), which = f => Object.keys(fx).filter(k => f(fx[k])).sort();
+    assert.deepStrictEqual(which(x => x.hues.some(h => Math.abs(h - 222) > 24)), ['messages'], 'messages keeps the icon of its app');
+    assert.ok(fx.todo.hues.length, 'a tick on a white card is not white');
+    assert.deepStrictEqual(which(x => x.big[0] > 36 && x.big[1] !== 'Oswald-VF.ttf'), ['glass-widgets', 'glass-widgets/simple', 'led-sign', 'liquid-glass-graph', 'liquid-glass-graph/bento', 'over-the-shoulder-zoom', 'profile-wall'], 'widgets keep their interface font, and a lamp has none');
+    assert.ok(fx['split-headline'].words.every(w => w > 3), 'a word in another face still stands on its box');
+  });
+
+  await t('every word of every effect can be read, whatever color the reel has', () => {
+    assert.deepStrictEqual(LK.effectsIn({ colors: ['#111111'] }, [{ fx: 'led-sign' }]).effects, [{ fx: 'led-sign', color: '#ffffff' }], 'a lamp is not black');
+    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
+    const KEYS = ['#ffffff', '#ffcc00', '#111111'], [own, ...reels] = inColors([[], ...KEYS.map(k => [k, '#ffffff'])].map(colors => ({ colors })), EVERY);
+    const lost = KEYS.flatMap((k, i) => Object.keys(own).flatMap(fx => own[fx].words.map((w, n) => [w, reels[i][fx].words[n]]).filter(([w, now]) => w > 1.5 && !(now > Math.min(3, w) - 0.1)).map(([w, now]) => `${fx} in ${k}: ${now} to 1, and ${w} in its own colors`)));
+    assert.ok(Object.values(own).flatMap(x => x.words).length > 300); assert.deepStrictEqual([...new Set(lost)], []);
   });
 
   await t('a step of ours that changes the look is taken back and said; what the person changes stays', () => {

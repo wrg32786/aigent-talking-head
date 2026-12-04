@@ -1,6 +1,8 @@
 // A brush over bold title (italic-over): which word lies over which, how big each one is and where it sits, and the capitals and colors of its reel. Plain numbers and
 // words in and out, so it runs in the overlay's page (kit/overlay-files.mjs brings it) and in a test. The sizes, S, are "sizes" in kit/fonts/faces.json, the colors and
 // capitals are the look's titleRoles (kit/studio/font-match.mjs). Both come through kit/look.cjs, and kit/title_fonts.py draws its pictures by the same ones.
+// In: the words of a title, which of them is the key word, and the look's titleRoles and sizes
+// Out: its rows, which row lies over the key word, and the size, place and color of each
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushTitle = make(); })(this, () => {
   // the colors of a title that names none: the key word's, and the word's over it. T: the titleRoles
   const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: P.over }); };

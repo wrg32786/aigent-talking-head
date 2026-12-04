@@ -1,5 +1,7 @@
 // A recipe as a short card for an agent to read while it plans a storyboard: what the edit is like, the type and colors,
 // where the words sit, what each kind of word gets, and where to read more. The full recipe is one get(id) away.
+// In: a recipe
+// Out: a short card of it, and its edit moment by moment
 import { features } from './derive.mjs';
 
 const keep = (o, ks) => Object.fromEntries(ks.filter(k => o && o[k] != null && o[k] !== '').map(k => [k, o[k]]));

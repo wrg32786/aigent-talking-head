@@ -7,6 +7,9 @@ every face of kit/fonts/faces.json, as big and as soft as the frame has them, an
 heavy the strokes are, how wide, how slanted and how ragged the letters are, where their ink sits (the x-height) and how well one word
 covers the other. Nothing leaves the machine and every face is free to ship.
 
+    In: words cut out of frames with their role, or pairs of fonts to draw a title in
+    Out: JSON with our faces by how alike they are and the colours of the letters, or the pictures that were drawn
+
     python kit/title_fonts.py --json items.json [--pictures folder] [--pick '{"accent": "kristi"}']
     items: [{"image": "frame.png", "box": [x, y, w, h] in fractions of it (or none), "text": "GOOD", "fill": "#fbc03e", "role": "hero"}]
     python kit/title_fonts.py --lockups spec.json      the same title in several pairs of fonts, as the video sets it (kit/studio/font-match.mjs)
@@ -15,7 +18,7 @@ import argparse, json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from fontmatch import FONTS, _bgr, _font, _tight, letters, render_mask, stroke_ratio
+from fontmatch import FONTS, bgr, font_at, tight, letters, render_mask, stroke_ratio
 from titlelook import slant
 
 ROLES = {"hero": "Big word", "accent": "Brush or script word", "sub": "Line under it", "small": "Small words"}
@@ -94,7 +97,7 @@ def draw(face, text, px, track=0):
     if b is None or px > 100:
         return b
     k = cv2.resize(b * 255, (max(2, round(b.shape[1] * px / len(b))), max(2, round(px))), interpolation=cv2.INTER_AREA)
-    return _tight((cv2.GaussianBlur(cv2.copyMakeBorder(k, 2, 2, 2, 2, cv2.BORDER_CONSTANT), (0, 0), 0.8) > 120).astype(np.uint8))
+    return tight((cv2.GaussianBlur(cv2.copyMakeBorder(k, 2, 2, 2, 2, cv2.BORDER_CONSTANT), (0, 0), 0.8) > 120).astype(np.uint8))
 
 
 def far(face, w):
@@ -143,7 +146,7 @@ def tilt(m):
     """The turn that sets a tilted word in capitals level: the one that makes it least tall."""
     import cv2
     s = (cv2.resize(m * 255, (max(8, round(m.shape[1] * 60 / len(m))), 60), interpolation=cv2.INTER_AREA) > 110).astype(m.dtype)
-    tall = {d: len(_tight(turn(s, d))) for d in range(-14, 15, 2)}
+    tall = {d: len(tight(turn(s, d))) for d in range(-14, 15, 2)}
     d = min(tall, key=lambda d: (tall[d], abs(d)))
     return d if tall[d] < 0.94 * tall[0] else 0
 
@@ -162,7 +165,7 @@ def read(it, items):
         img = img[max(0, int((y - q) * h)):int((y + bh + q) * h), max(0, int((x - q) * w)):int((x + bw + q) * w)]
     tall, k = len(img), min(3.0, max(1.0, 260 / max(1, len(img))))  # a video keeps colour at half its size: cut where it stands, the edges come out in steps
     img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
-    m = letters(img, own, [_bgr(o["fill"]) for o in here])
+    m = letters(img, own, [bgr(o["fill"]) for o in here])
     if m is None:
         return None
     pic = cv2.resize(img, m.shape[::-1], interpolation=cv2.INTER_CUBIC)
@@ -174,7 +177,7 @@ def read(it, items):
     hid, meet = None, lambda a, b: a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
     for o in here:
         if role == "hero" and (o.get("role") or "hero") != "hero" and it.get("box") and o.get("box") and meet(it["box"], o["box"]):
-            q = letters(img, o["fill"], [_bgr(own)] if own else ())
+            q = letters(img, o["fill"], [bgr(own)] if own else ())
             if q is not None:
                 q = cv2.dilate(q, np.ones((5, 5), np.uint8))
                 hid = q if hid is None else hid | q
@@ -203,7 +206,7 @@ def fit(im, h, w):
 
 
 def label():
-    return _font({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
+    return font_at({"file": os.path.join(FONTS, "InterTight-VF.ttf"), "weight": 650}, 17)
 
 
 def lockup(F, pair, words, fill, H, W):
@@ -219,7 +222,7 @@ def lockup(F, pair, words, fill, H, W):
         face, text = F[pair[role]], words[role]
         text = text.upper() if role in pair.get("caps", ()) else text.lower() if text.isupper() else text
         m = render_mask(face, text, 400)
-        x0, up, x1, down = _font(face, 400).getbbox(text, anchor="ls")
+        x0, up, x1, down = font_at(face, 400).getbbox(text, anchor="ls")
         rise = len(m) * -up / max(1, down - up)  # how much of the word stands over its line
         if role == "hero":
             k, y = K / rise, 0
@@ -238,7 +241,7 @@ def lockup(F, pair, words, fill, H, W):
         edge = np.zeros((h, w), np.float32)
         edge[a:a + len(m), b:b + m.shape[1]] = m
         soft = cv2.GaussianBlur(np.roll(edge, 4, 0), (0, 0), 11)[..., None]  # the shadow of kit/text-ink.cjs, and no outline
-        c = np.array([_bgr(c) for c in stops], np.float32)
+        c = np.array([bgr(c) for c in stops], np.float32)
         run = np.stack([np.interp(np.linspace(0, len(c) - 1, len(m)), range(len(c)), c[:, j]) for j in range(3)], 1)
         col = np.zeros((h, 1, 3), np.float32)
         col[a:a + len(m), 0] = run
@@ -275,7 +278,7 @@ def lockups(q):
     for role in ("hero", "accent", "sub"):  # the colours of each role, running as the letters do
         c = q["fill"].get(role)
         if c and q["words"].get(role):
-            rgb = [_bgr(v)[::-1] for v in c]
+            rgb = [bgr(v)[::-1] for v in c]
             for j in range(28):
                 d.line([(x, H + 40 + j), (x + 28, H + 40 + j)], fill=tuple(int(np.interp(j / 27 * (len(c) - 1), range(len(c)), [v[n] for v in rgb])) for n in range(3)))
             says = ROLES[role] + "  " + (c[0] if len(c) == 1 else c[0] + " to " + c[-1])
@@ -294,7 +297,7 @@ def pictures(folder, rows):
 
     def ours(face, text, fill):
         m = fit(render_mask(face, text, 300) * 255, H - 2 * P, W - 2 * P).astype(np.float32)[..., None] / 255
-        stops = np.array([_bgr(c) for c in fill], np.float32)
+        stops = np.array([bgr(c) for c in fill], np.float32)
         down = np.stack([np.interp(np.linspace(0, len(stops) - 1, len(m)), range(len(stops)), stops[:, j]) for j in range(3)], 1)[:, None, :]
         back = 24 if stops.mean() > 70 else 225
         return back * (1 - m) + down * m, back

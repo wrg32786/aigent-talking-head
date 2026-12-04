@@ -83,39 +83,22 @@ const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw
   window.__dropped.push({start:c[0],end:c[1],mode:c[3],text:String(c[2]),why:'the caption says the same word at that moment'});return false})})();
 // a scene with no words on it (drifting lines, a glow) is a decoration: text is drawn over it and never makes room for it
 const DECO=c=>c[3]===39&&!/[\p{L}\p{N}]/u.test(String(c[4].html||'').replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]*>/gi,' ')+String(c[4].text||''));
-// mode 7 = kinetic title (one per beat). Seven entrances, each used once per video, resolved in time order; flicker only
-// on the first title (hook) and the last (payoff). Behind-head hero words render on their own layer
+// mode 7 = kinetic title (one per beat). Behind-head hero words render on their own layer
 // (render.mjs LAYER=titles) so assemble.cjs can put them behind the person mask. Front titles stay on the front layer.
-// Same rules as kit/rules.cjs resolveTitles().
-const ENTR=['stagger-rise','slam','blur-rise','slide-left','elastic','flip','pop-zoom','drop','typewriter'];
 const TITLES=flips.filter(c=>c[3]===7).sort((a,b)=>a[0]-b[0]);
-// Title effects and exits (1.29.0; the names and rules are kit/rules.cjs TITLE_EFFECTS, TITLE_EXITS and resolveTitles()).
-// "effect" on a title, else "swap" (slot-roll) or "count" (count-up), else the job's "titleEffect"; "exit" on a title,
-// else the job's "titleExit" (false on a title leaves it out). TEX is each exit's length in seconds before the title's
-// end. An effect is the title's entrance (it is reported as one), so such a title takes none from the pool and has no flicker. A title with
+// The entrance, effect, exit, flicker and layer of each title come with the look, in this order (LOOK.titles). They are decided in
+// kit/rules.cjs resolveTitles(), never here. TEX is each exit's length in seconds before the title's end. A title with
 // "phrase", "build", an effect or an exit is drawn by phrase() below; every other title keeps title() as it was.
 const OWNP=c=>c[3]===7&&['cluster','arc','pile','ring','card'].includes(c[4].build); // its words found their own free spots
-const TFX=['type','slot-roll','count-up','stack-fade','decode','split-flap'],TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
-for(const c of TITLES){const o=c[4];c.fx=TFX.includes(o.effect)?o.effect:o.swap?'slot-roll':o.count?'count-up':o.effect==null&&TFX.includes(LOOK.titleEffect)?LOOK.titleEffect:null;
- c.exit=TEX[o.exit]?o.exit:o.exit==null&&TEX[LOOK.titleExit]?LOOK.titleExit:null;c.st=o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.phrase||o.build||c.fx||c.exit||c.st||c.sl)}
+const TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
+TITLES.forEach((c,i)=>{const o=c[4],d=(LOOK.titles||[])[i]||{}/* a Studio still running an older kit sends none */;c.entr=d.entrance;c.fx=d.effect;c.exit=d.exit;c.flick=d.flicker;c.layer=d.layer;
+ c.st=o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.phrase||o.build||c.fx||c.exit||c.st||c.sl)});
 for(const c of TITLES)if(c.st)BrushTitle.colors(c[4],LOOK.titleRoles); // a brush over bold title (kit/brush-title.cjs)
-{const used=new Set(TITLES.map(c=>c[4].entrance).filter(Boolean)),free=ENTR.filter(e=>!used.has(e));const dflt=ENTR.includes(LOOK.titleEntrance)||LOOK.titleEntrance==='none'?LOOK.titleEntrance:null; // "titleEntrance": the entrance of every title that names none (it may repeat)
- TITLES.forEach((c,i)=>{c.entr=c[4].entrance||c.fx||dflt||free.shift()||ENTR[i%ENTR.length];c.flick=(i===0||i===TITLES.length-1)&&(c[4].flicker??LOOK.titleFlicker)!==false&&!c.fx&&!OWNP(c)&&c.entr!=='typewriter'})} // a typewriter title has its caret instead of the flicker
-// Title layer: front (default, whole title in front of the person), behind (hero word behind the head), or auto
-// (at most two punch titles behind, never consecutive). Same as kit/rules.cjs resolveTitles(). cut.json titleLayer
-// counts too. Partner words of a behind title still draw in front of the person.
+// Partner words of a title behind the person still draw in front of them.
 // Titles rest high (titleY, centre of the hero word) so most of the word clears the head; only its lower edge tucks
 // behind the hair (default 345, chosen so a ~230 px hero on a typical 9:16 talking-head meets the crown). The slam
 // lands lower (titleSlamY), holds 0.5 s, then rises for 0.35 s to titleY ("titleRise": false on a title, or for the
 // whole job, lands it at titleY). Slam rise runs for behind and front titles.
-const LAYERS=['front','behind','auto'];
-const jobLayer=(()=>{const v=String(LOOK.titleLayer).toLowerCase();return LAYERS.includes(v)?v:'front'})();
-{const raw=TITLES.map(c=>{const v=String((c[4].build==='card'?'front':c[4].place==='face'||c[4].build==='ring'?'behind':c[4].layer!=null?c[4].layer:jobLayer)).toLowerCase();return CAP.personMask===false?'front':LAYERS.includes(v)?v:jobLayer}); // no person mask: every title is in front. A title placed at the face always sits behind the head (titles stay off faces), whatever its layer says
- const behind=new Set();raw.forEach((v,i)=>{if(v==='behind')behind.add(i)});
- const autos=raw.map((v,i)=>v==='auto'?i:-1).filter(i=>i>=0);
- if(autos.length){const scored=autos.map(i=>{const c=TITLES[i];let s=0;if(i===0||i===TITLES.length-1)s+=3;if(c.entr==='slam')s+=2;if(c.flick)s+=1;return{i,s}}).sort((a,b)=>b.s-a.s||a.i-b.i);
-  for(const {i} of scored){if(behind.size>=2)break;if(behind.has(i-1)||behind.has(i+1))continue;behind.add(i)}}
- TITLES.forEach((c,i)=>{c.layer=behind.has(i)?'behind':'front'})}
 // captionPosition (top | middle | bottom) moves the caption band for every caption style; captionColor sets the word
 // colour for one-word, classic, pill and the hormozi highlight. Both come from a Reel.md's Style section or cut.json.
 const CPOS=['top','middle','bottom'].includes(LOOK.captionPosition)?LOOK.captionPosition:null,POSY=+LOOK.captionAt?Math.round(+LOOK.captionAt*1920):{top:300,middle:1000,bottom:1320}[CPOS],CCOL=LOOK.captionColor||null;
@@ -397,7 +380,7 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
 // word(s) ("key", else the usual hero pick) in the pairing's display face and accent colour with the glow, the rest in
 // its partner face. "words" [[start,end,word],...] times each word on the output clock, and no word is ever drawn
 // before its start, whatever the effect. With no effect the words come in as said ("build": "word"), typed
-// ("letter") or a line at a time ("line"), the key word with the title's entrance. Effects (TFX):
+// ("letter") or a line at a time ("line"), the key word with the title's entrance. Effects:
 //   type        letter by letter with a caret, about 12 letters a second, line after line
 //   slot-roll   the key word's digits (its letters when it has none) roll with motion blur and lock left to right; with
 //               "swap": [...] its last word rolls through the list while the rest of the line stays where it is

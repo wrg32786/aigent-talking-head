@@ -1,6 +1,8 @@
 // The blob check: are the letters clean, or did they run together? Every word on screen is drawn once more at its final size, with everything that is round its
 // letters there (outline, shadow, glow, letter spacing), and compared with the letters as their font has them. It runs in the overlay's page next to
 // kit/text-check.cjs (kit/render.mjs), and what it finds is one more flag in textflags.json: a storyboard with one is not ready, and the judge names it.
+// In: the words of a page as they are drawn, with their font, size, outline, shadow and spacing
+// Out: a flag for each word whose letters ran together, with why and what to do
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BlobCheck = make(); })(this, () => {
   // fat: the letters against their font's own. open: how much of the room between their strokes (the hole of an o, the arms of an E) is left by what is round them.
   // joined: how much of a letter's height touches the next one, more than in the font. room: how much of the room between the strokes is 3 pixels wide or more at all.

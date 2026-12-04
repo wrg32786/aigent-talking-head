@@ -96,8 +96,11 @@ export function storyboard(root, s, catalog) {
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
   const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips);
-  // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
-  const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };
+  // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
+  // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
+  const titles = capFlips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start), drawn = R.resolveTitles({ ...caps0, flips: capFlips }, cut);
+  const lookAt = t => { const i = titles.findIndex(f => Math.abs(f.start - t.start) < 0.02), f = titles[i]; if (!f) return {};
+    return { ...Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])), drawn: { effect: drawn[i].effect, layer: drawn[i].layer } }; };
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   const cards = lines.map((L, i) => {
