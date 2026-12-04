@@ -10,6 +10,8 @@
 // Stage 4 (generation) comes in PR 9. Everything outside is passed in (ctx), so tests need no network or Chrome.
 import * as VM from './vault-match.mjs';
 import * as FL from './freelib.mjs';
+import { createRequire } from 'module';
+const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 const FOOTAGE = new Set(['clip', 'photo']);
 export const isFootage = shot => FOOTAGE.has(shot.kind || shot.type) || !!(shot.wantsFootage && (shot.alt || []).some(a => FOOTAGE.has(a.type || a.kind)));
@@ -21,7 +23,7 @@ const withTimeout = (p, ms) => new Promise((ok, no) => { const t = setTimeout(()
 const FOOTAGE_CLS = new Set(['story', 'claim', 'hook', 'question']);
 export function footageFor(slot, line, nounQuery = x => x) {
   const fill = (slot && slot.fill) || {}; if (fill.clip || !FOOTAGE_CLS.has(slot && slot.cls)) return null;
-  const q = String(fill.query || nounQuery(line || '') || '').trim(), n = q.split(/\s+/).filter(Boolean);
+  const q = String(BF.subjectOf(line) || fill.query || nounQuery(line || '') || '').trim(), n = q.split(/\s+/).filter(Boolean);
   if (n.length < 2) return null;
   return { kind: slot.cls === 'story' && slot.layout === 'takeover' ? 'clip' : 'photo', query: n.slice(0, 3).join(' ') };
 }
@@ -29,10 +31,14 @@ export function footageFor(slot, line, nounQuery = x => x) {
 // Studio's own search (stage 2b): providers in the spec's order, the first result over the two-stem bar that
 // passes verify. Returns { item, result } or null.
 export async function studioSearch(shot, ctx) {
-  const kind = (shot.kind || shot.type) === 'clip' ? 'video' : 'photo', q = shot.query; if (!q) return null;
+  const kind = (shot.kind || shot.type) === 'clip' ? 'video' : 'photo', q = shot.query, setting = (shot.brief && shot.brief.setting) || null; if (!q) return null;
   for (const prov of FL.usable(kind, ctx.deps)) {
-    let rs; try { rs = await (ctx.search || FL.search)(prov, q, { kind }, ctx.deps); } catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); continue; }
+    let rs; try { // the place of the take is a search word too, unless the shot names its own
+      const find = x => (ctx.search || FL.search)(prov, x, { kind, subject: q, setting }, ctx.deps);
+      rs = setting && !BF.sceneOf(q) ? [...await find(`${q} ${setting}`), ...await find(q)] : await find(q);
+    } catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); continue; }
     for (const r of rs) {
+      if (BF.fit(r, { subject: q, setting: setting || '' }).clash) continue; // the wrong animal, or snow in a forest story
       // 2 query words in the title or tags, and one of them in the title: tags alone place off-topic pictures
       if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r) || (r.url && !FL.hostOk(prov, r.url, (ctx.deps || {}).env))) continue;
       // a find already on another shot of this video is not shown twice
@@ -89,11 +95,12 @@ export function research(shots, { type = null, deps = {} } = {}) {
   const want = shots.filter(isFootage).slice(0, FL.SRC.budget.beatsPerVideo);
   return {
     contentType: type,
+    setting: (want.find(s => s.brief && s.brief.setting) || { brief: {} }).brief.setting || null,
     beats: want.map(s => ({ beat: s.beat, line: s.line || null, cls: s.cls || null, brief: s.brief || null, query: s.query || null, kind: (s.kind || s.type) === 'clip' ? 'video' : 'photo',
       seconds: s.seconds || null, orientation: s.orientation || 'portrait', avoid: ['people', 'logos', 'brand names', 'text on screen', ...((s.brief && s.brief.avoid) || [])] })),
     providers: { photo: FL.usable('photo', deps), video: FL.usable('video', deps) },
     rules: ['Studio checks every license itself with the provider: only CC0, public domain, CC BY, NASA, Pixabay and Pexels are placed; CC BY gets a credit line.',
-      'Prefer no people and no logos. Pick nothing rather than a weak match: a built-in that fits beats footage that does not.'],
+      'Search for the exact subject and what it does (bull elk bugling, not elk), in the place of the take (setting). Prefer no people and no logos. Pick nothing rather than a weak match: a built-in that fits beats footage that does not.'],
     budget: FL.SRC.budget,
   };
 }

@@ -198,6 +198,18 @@ function withAgent(ocr, agent, shots, unread = []) {
   })].sort((a, z) => a.start - z.start).map((t, i) => ({ ...t, n: i + 1 }));
 }
 
+// Words that come in one by one round the speaker (build "cluster"): the boxes of one phrase's words, each with its own
+// start, reach over more than a third of the frame's height, which no block of lines does. When a third of the word by word
+// titles we could measure do that, it is the reel's style and they all get it. In place; returns how many.
+function clusters(titles, cues) {
+  const mine = titles.filter(t => t.build === 'word'), of = t => (cues || []).filter(c => c.bbox && c.t0 >= t.start - 0.2 && c.t0 < t.end);
+  const read = mine.map(of).filter(cs => cs.length >= 3 && new Set(cs.map(c => c.t0)).size > 1), span = (cs, i) => { const m = cs.map(c => c.bbox[i] + c.bbox[i + 2] / 2); return Math.max(...m) - Math.min(...m); };
+  const round = read.filter(cs => span(cs, 1) >= 0.33 && span(cs, 0) >= 0.15);
+  if (round.length < 2 || round.length < read.length / 3) return 0;
+  for (const t of mine) t.build = 'cluster';
+  return mine.length;
+}
+
 // The fields of a phrase title on its Reel.md title line (read back by kit/reelmd.cjs).
 function lineFields(t) {
   const f = [`lines ${t.lines.length}`];
@@ -216,4 +228,4 @@ function lineFields(t) {
 // "1-365 Days > 1 Year" -> { from, to, unit, final }
 function parseCount(v) { const m = /^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)(?:\s+([^>]+?))?(?:\s*>\s*(.+))?$/.exec(String(v || '').trim()); return m ? { from: +m[1], to: +m[2], ...(m[3] ? { unit: m[3].trim() } : {}), ...(m[4] ? { final: m[4].trim() } : {}) } : null; }
 
-module.exports = { MAX_TITLES, LINE_JOIN, LINE_SPLIT, BIG, samples, phraseTitles, withAgent, cutFlags, lineFields, parseCount, AGENT_FILE, KEY_FONTS, validateAgentTitles, readAgentTitles, writeAgentTitles };
+module.exports = { MAX_TITLES, LINE_JOIN, LINE_SPLIT, BIG, samples, phraseTitles, withAgent, clusters, cutFlags, lineFields, parseCount, AGENT_FILE, KEY_FONTS, validateAgentTitles, readAgentTitles, writeAgentTitles };

@@ -146,8 +146,10 @@ segs.forEach((s, i) => {
   const d = s.out - s.in;
   const delay = s.pad ? `,adelay=${Math.round(s.pad * 1000)}|${Math.round(s.pad * 1000)}` : '';
   const apad = last && tail ? `,apad=pad_dur=${tail}` : '';
+  // a picture-only cut (the next piece goes on where this one stops): no fades, so the voice has no dip on it
+  const on = (a, b) => a && b && a.file === b.file && !b.pad && !a.norm && !b.norm && Math.abs(b.in - a.out) < 0.0005, aIn = on(segs[i - 1], s) ? '' : ',afade=t=in:d=0.03', aOut = on(s, segs[i + 1]) ? '' : `,afade=t=out:st=${Math.max(0, d - 0.05).toFixed(3)}:d=0.05`;
   if (hasAudio(s.file)) {
-    f.push(`[${n}:a]atrim=${i0}:${i1},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A : ''},afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, d - 0.05).toFixed(3)}:d=0.05${delay}${apad}[a${i}]`);
+    f.push(`[${n}:a]atrim=${i0}:${i1},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A : ''}${aIn}${aOut}${delay}${apad}[a${i}]`);
   } else {
     f.push(`anullsrc=r=48000:cl=stereo,atrim=0:${(segLen(s) + (last ? tail : 0)).toFixed(3)},${A}[a${i}]`);
   }

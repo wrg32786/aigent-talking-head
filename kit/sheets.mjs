@@ -204,7 +204,7 @@ export const TITLE_EXIT_SAYS = {
   'glitch-slice': 'the text breaks into shifted slices and is gone',
   'dip-black': 'the picture dips to black with the text',
 };
-const BUILD_SAYS = { word: 'word by word', letter: 'letter by letter', line: 'line by line' };
+const BUILD_SAYS = { word: 'word by word', letter: 'letter by letter', line: 'line by line', cluster: 'word by word, each in its own spot round the head and shoulders' };
 // The ready instruction: plain words, absolute paths, no terminal command. reply 'tool' ends with the MCP tool (an
 // agent), 'json' asks for one JSON object (a vision model Studio calls itself, with the pictures attached).
 export function titlesInstruction(sheets, { ref = null, reply = 'tool' } = {}) {

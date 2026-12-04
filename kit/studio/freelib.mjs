@@ -10,6 +10,8 @@ import { fileURLToPath } from 'url';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { lookup } from 'dns/promises';
+import { createRequire } from 'module';
+const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 export const SRC = JSON.parse(readFileSync(join(ROOT, 'kit', 'brain-sources.json'), 'utf8'));
@@ -145,8 +147,10 @@ const SEEN = new Map();
 export const seen = (provider, extId) => SEEN.get(`${provider}:${extId}`) || null;
 export const forget = () => SEEN.clear();
 
-// search one provider. Answers are cached on disk 24 h (Pixabay asks for it; a restart keeps them).
-export async function search(provider, query, { kind = 'photo', perPage = 8 } = {}, deps = {}) {
+// search one provider. Answers are cached on disk 24 h (Pixabay asks for it; a restart keeps them). The best match comes
+// first (kit/broll-fit.cjs): subject is exactly what to show ("bull elk bugling", the query when left out), setting the
+// place of the take ("forest at night"). A result that shows the wrong thing or the wrong place says so in clash.
+export async function search(provider, query, { kind = 'photo', perPage = 8, subject = null, setting = null } = {}, deps = {}) {
   const env = deps.env || process.env, p = SRC.providers[provider], A = ADAPT[provider];
   if (!p || !A) throw bad(`provider: ${PROVIDERS.join(', ')}`);
   if (!p.media.includes(kind === 'video' ? 'video' : 'photo')) return [];
@@ -157,11 +161,11 @@ export async function search(provider, query, { kind = 'photo', perPage = 8 } = 
   let items = null;
   try { const c = JSON.parse(readFileSync(cf, 'utf8')); if (now - c.at < DAY) items = c.items; } catch {}
   if (!items) {
-    const j = await getJson(A.url(q, kind, perPage, env, key), deps, A.headers ? A.headers(key) : {});
+    const j = await getJson(A.url(q, kind, Math.max(perPage, 20), env, key), deps, A.headers ? A.headers(key) : {});
     items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind) })).filter(x => x.extId);
     try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {}
   }
-  const out = items.slice(0, perPage).map(x => ({ ...x, people: peopleIn(x) }));
+  const out = items.map(x => ({ ...x, people: peopleIn(x), ...BF.fit(x, { subject: subject || q, setting: setting || '' }) })).sort((a, b) => b.score - a.score).slice(0, perPage);
   for (const x of out) SEEN.set(`${provider}:${x.extId}`, { ...x, query: q });
   return out;
 }
@@ -212,8 +216,9 @@ export async function fetchAsset(result, { by = 'studio', query = null, checkedA
 
 // the agent's pick: only a provider and an id that came from search_free_library here; Studio checks the license
 // itself and downloads it. Returns { item, license, credit } or { refused, why }.
-export async function useFound({ provider, extId, query, by = 'studio' }, deps = {}) {
+export async function useFound({ provider, extId, query, subject, setting, by = 'studio' }, deps = {}) {
   const r = seen(provider, extId); if (!r) return { refused: true, why: 'that id did not come from search_free_library; search first, then pick one of its results' };
+  const { clash } = subject || setting ? BF.fit(r, { subject: subject || query || r.query, setting: setting || '' }) : {}; if (clash) return { refused: true, why: `it ${clash}; pick another, or leave out subject and setting to place it anyway` };
   const v = await verify(r, deps); if (!v.ok) return { refused: true, why: v.why };
   try { const item = await fetchAsset(v.result, { by, query: query || r.query }, deps); return { item, license: v.license, credit: creditLine(item) }; }
   catch (e) { return { refused: true, why: e.message }; }

@@ -115,6 +115,7 @@ function convert(b, extras = {}, opts = {}) {
   const phrases = opts.agentTitles ? PH.withAgent(ocrPh, opts.agentTitles, b.shots, opts.agentUnread) : phOn && ocrPh.length >= 2 ? ocrPh : null;
   // no running captions: what looked like one-word captions was the phrases being built, or there are no caption cues at all
   if (phrases && phOn && (cs.was === 'one-word' || !((b.packaging || {}).text_cues || []).some(c => c.kind === 'subtitle' && (c.line_h ?? (c.bbox ? c.bbox[3] : 1)) >= 0.025))) cs.running = false;
+  if (phrases) PH.clusters(phrases, (b.packaging || {}).text_cues);
   let titles = phrases ? phrases.slice(0, PH.MAX_TITLES).map(t => ({ ...t, seenAs: t.build ? `built by ${t.build}` : 'a phrase', layer: 'front' })) : picked.filter(t => !owned(t) && !isCaption(t)).slice(0, 7);
   titles.forEach((t, i) => { t.n = i + 1; });
   // the titles' own pixels (kit/title_roles.py, read off the frames): key and small word colours, front or behind the person

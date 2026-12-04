@@ -128,6 +128,7 @@ const CARDS = require('./cards.cjs');
 const SFXMAP = require('./sfx-map.cjs');
 const RC = require('./recreate.cjs');
 const SHP = require('./shotplan.cjs');
+const IG = require('./insert-gaps.cjs');
 const SL = require('./stylelook.cjs');
 const LK = require('./lookplan.cjs');
 const PT = require('./phrase-titles.cjs');
@@ -186,7 +187,12 @@ function titlesInto(build) {
     if (fs.existsSync(th) && !fs.readFileSync(th, 'utf8').trimEnd().endsWith(`accent = '${TCOL[0]}';`)) RC.writeAccent(build, TCOL[0]);
     console.log(`title colors: key words ${TCOL[0]}${TCOL[1] ? `, small words ${TCOL[1]}` : ''}`);
   }
-  if (moved.length || TCOL) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  // while B-roll covers you, a title or caption behind your head draws in front (kit/overlay.html coverAt)
+  const cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), covered = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
+  if (cover.length) caps.cover = cover; else delete caps.cover;
+  const held = R.holdCta(caps, cut);
+  if (held.length) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); console.log(`call to action: "${held[held.length - 1].text.replace(/\|/g, ' ')}" stays up ${R.CTA_HOLD} s`); }
+  if (moved.length || TCOL || covered || held.length) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // captions.js keyWords from --key-words (off removes it, so the captions are what they always were)
 function keyWordsInto(build) {
@@ -468,7 +474,7 @@ if (!flag('rebuild')) {
     // each shot reframed to the reference's face size and eye line and graded to its colour (kit/reframe.cjs,
     // kit/grade-match.cjs); off with --no-reframe / --no-grade-match or the Style lines "reframe: off", "grade-match: off"
     const off = k => /^(off|no|false|0|none)$/i.test(String((recipe.style || {})[k] || ''));
-    MATCH = RC.matchShots({ recipe, segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), reframe: !flag('no-reframe') && !off('reframe'), grade: !flag('no-grade-match') && !off('grade-match') });
+    MATCH = RC.matchShots({ recipe, segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), punch: wantPunch, reframe: !flag('no-reframe') && !off('reframe'), grade: !flag('no-grade-match') && !off('grade-match') });
   }
   // Copy the look: the cuts come from your own pauses at the look's pace, each shot framed from the look's mix and
   // graded to the look's colour (kit/lookplan.cjs). The look's "recipe" has no shots, so nothing is scaled.
@@ -478,7 +484,7 @@ if (!flag('rebuild')) {
     LOOKPLAN.lines.forEach(l => console.log(l));
     RECUT = LOOKPLAN.rc; SCALE = { len: RC.lengthOf(segs), ref: RC.lengthOf(segs), k: 1 };
     const shotPlan = RECUT.shotOf.map(k => LOOKPLAN.plan[k] || {});
-    MATCH = RC.matchShots({ segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), reframe: !flag('no-reframe'), grade: !flag('no-grade-match'), what: 'the look',
+    MATCH = RC.matchShots({ segs, rc: RECUT, build, python: PY, sources: [].concat(cjAll.src || []), punch: wantPunch, reframe: !flag('no-reframe'), grade: !flag('no-grade-match'), what: 'the look',
       faceTargets: shotPlan.map(p => p.face || null), labTargets: shotPlan.map(() => (LOOK.grade && LOOK.grade.target) || null) });
   }
   // --brain: the B-roll brain (kit/brain.cjs) plans graphics, B-roll slots and punch-ins from
@@ -631,7 +637,7 @@ if (!flag('rebuild')) {
       console.log(m.line); m.fallbacks.forEach(l => console.log('  ' + l));
       if (opt('title-layer')) m.flips.forEach(f => delete f.layer); // the layer you asked for wins over the reference's
       if (m.flips.length) { caps.flips = (caps.flips || []).filter(f => f.mode !== 7).concat(m.flips).sort((a, b) => a.start - b.start);
-        if (preset && preset.runningCaptions === false) { caps.runningCaptions = false; console.log('captions: none drawn, the reference has phrase titles and no running captions'); } }
+        if ((preset && preset.runningCaptions === false) || m.all) { caps.runningCaptions = false; console.log('captions: none drawn, the ' + (m.all ? 'titles show every word you say' : 'reference has phrase titles and no running captions')); } }
     } else {
       const mine = (caps.flips || []).filter(f => f.mode === 7).sort((a, b) => a.start - b.start), used = new Set();
       const set = new Set();
@@ -653,7 +659,7 @@ if (!flag('rebuild')) {
     const pm = shapes.length ? PT.mapPhrases(shapes, S.timeline(segs, build), { k: len / (+((LOOK.from || {}).duration) || len), len, cuts: seams }) : null;
     if (pm && opt('title-layer')) pm.flips.forEach(f => delete f.layer);
     if (pm && pm.flips.length) { caps.flips = (caps.flips || []).filter(f => f.mode !== 7).concat(pm.flips).sort((a, b) => a.start - b.start); console.log(pm.line); pm.fallbacks.forEach(l => console.log('  ' + l));
-      if (LOOK.captions && LOOK.captions.running === false) { caps.runningCaptions = false; console.log('captions: none drawn, the look has phrase titles and no running captions'); } }
+      if ((LOOK.captions && LOOK.captions.running === false) || pm.all) { caps.runningCaptions = false; console.log('captions: none drawn, the ' + (pm.all ? 'titles show every word you say' : 'look has phrase titles and no running captions')); } }
     else { const tt = LK.titles(LOOK, caps.flips || [], len); caps.flips = tt.flips; console.log(tt.line); }
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   }
@@ -988,6 +994,7 @@ if (flag('no-vignette')) { try {
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 // 5. beat-sync (optional), then render + assemble
+if (flag('rebuild')) titlesInto(build); // before the length is read: the closing title can make the reel longer
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
 // A draft and a --rebuild both call it: the track is rendered again to the take's words, or taken out when the choice is off.

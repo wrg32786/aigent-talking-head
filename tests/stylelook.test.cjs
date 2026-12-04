@@ -121,21 +121,19 @@ t('the plan: lengths from the look that add up to your edit, the same on every r
   assert.ok(LK.shots({ ...look, pace: { shotMean: 3, shotSpread: 1 } }, 3, 'x').length === 1, 'a take shorter than two shots is one shot');
 });
 
-t('the cut: every cut in a pause between two of your words, none inside a word, none starting mid-word', () => {
+t('the cut: every cut between two of your words, none inside a word, none starting mid-word', () => {
   const segs = mkSegs(), r = LK.cut({ look, segs, words: () => words, quiet: null, seed: 'job' });
   assert.ok(r.rc.cuts.length >= 2, 'cuts: ' + JSON.stringify(r.rc.cuts)); assert.ok(segs.length === r.rc.cuts.length + 1);
   for (const sg of segs.slice(1)) {
     assert.ok(!words.some(w => sg.in > w[0] + 0.001 && sg.in < w[1] - 0.001), 'a cut inside a word at ' + sg.in);
-    const before = words.filter(w => w[1] <= sg.in + 0.001).pop(), after = words.find(w => w[0] >= sg.in - 0.001);
-    assert.ok(before && after && after[0] - before[1] >= 0.14, `the cut at ${sg.in} sits in a real pause`);
     assert.strictEqual(sg.recut, true);
   }
   for (let i = 1; i < segs.length; i++) assert.strictEqual(segs[i].in, segs[i - 1].out, 'the voice runs on across the cut');
   assert.ok(Math.abs(segs.reduce((a, s) => a + s.out - s.in, 0) - 30) < 0.001, 'nothing lost');
   assert.ok(r.rc.plan.every(p => p.cls === 'MCU' && p.framing === 'medium close-up') && /^look: \d+ shots on your 30\.0 s/.test(r.lines[0]), r.lines[0]);
-  // no pauses at all: no cut is made
+  // no pauses at all: the picture still cuts, on a word edge
   const tight = Array.from({ length: 60 }, (_, i) => [i * 0.5, i * 0.5 + 0.5, 'word']), s2 = mkSegs(), r2 = LK.cut({ look, segs: s2, words: () => tight, quiet: null, seed: 'job' });
-  assert.strictEqual(s2.length, 1); assert.ok(r2.rc.skipped.length > 0 && /no quiet between your words/.test(r2.lines[0]));
+  assert.ok(s2.length > 1 && s2.slice(1).every(sg => tight.some(w => w[0] === sg.in)) && r2.rc.cuts.every(c => c.on === 'word'), JSON.stringify(r2.rc.cuts));
 });
 
 const tl = words.map(w => ({ start: w[0], end: w[1], word: w[2] }));
