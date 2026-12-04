@@ -93,9 +93,9 @@ await t('each title is decided in one place, kit/rules.cjs, and the page is told
   for (const job of JOBS) assert.deepStrictEqual(R.resolveTitles(job.caps, job.cut).map(does), job.does, job.name);
   assert.deepStrictEqual(readFileSync(join(KIT, 'overlay.html'), 'utf8').match(/LOOK\.title(Entrance|Flicker|Effect|Exit|Layer)\b/g), null, 'the page does not work out any of it again');
 });
-await t('the previews, the quick preview and the storyboard say of each title what the render draws', async () => {
+await t('the live previews and the storyboard say of each title what the render draws', async () => { // the quick preview: tests/judge.test.mjs
   const root = mkdtempSync(join(tmpdir(), 'titles-')), dir = join(root, 'jobs', 'reel'), b = join(dir, 'build'), s = { job: 'reel' }; mkdirSync(b, { recursive: true }); process.env.STUDIO_DIR = join(root, 'studio');
-  const SS = await import('../kit/studio/step-sample.mjs'), AR = await import('../kit/studio/as-rendered.mjs'), { storyboard } = await import('../kit/studio/storyboard.mjs'), CH = require('../kit/choices.cjs');
+  const SS = await import('../kit/studio/step-sample.mjs'), { storyboard } = await import('../kit/studio/storyboard.mjs'), CH = require('../kit/choices.cjs');
   const told = js => { const g = {}; new Function('window', js)(g); return g.LOOK.titles.map(does); };
   try {
     for (const { name, caps, cut, does: want } of JOBS) {
@@ -103,7 +103,6 @@ await t('the previews, the quick preview and the storyboard say of each title wh
       assert.deepStrictEqual(told(OF.lookDoc(LOOK.open(b).look.words)), want, `the render: ${name}`);
       assert.deepStrictEqual(told(LIVE.lookJs(caps, {}, cut)), want, `the live preview: ${name}`);
       let js; await SS.route({ ROOT: root, C: { load: () => s, draftIsCurrent: () => true } }, '/api/sample/overlay/look.js', 'GET', null, {}, { writeHead() {}, end(x) { js = x; } }); assert.deepStrictEqual(told(js), want, `your video so far: ${name}`);
-      const q = AR.asRendered(b); assert.deepStrictEqual(R.resolveTitles(q.caps, q.cut).map(does), want, `the quick preview and the storyboard's pictures: ${name}`);
       const cards = storyboard(root, s, null).cards.flatMap(c => c.titles); assert.deepStrictEqual(cards.map(x => [x.drawn.effect, x.drawn.layer]), want.map(x => [x[1], x[4]]), `the storyboard's cards: ${name}`); assert.ok(cards.every((x, i) => !x.entrance || x.entrance === want[i][0]), name);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }

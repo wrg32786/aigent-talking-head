@@ -33,7 +33,7 @@ A reference's look stays in `build/look.json`. `keep()` writes it at the end of 
 
 ## How it is checked
 
-- `tests/look-boundary.test.mjs` fails when a renderer reads a style setting from anywhere but the resolved look. The B-roll cards and the effects pass are renderers too, and a card may not have a color or font of its own. It also checks who wins, and that the live preview, "your video so far", the quick preview and the storyboard say the same of each title as the render and the page. The titles it uses are in `tests/fixtures/titles.mjs`.
+- `tests/look-boundary.test.mjs` fails when a renderer reads a style setting from anywhere but the resolved look. The B-roll cards and the effects pass are renderers too, and a card may not have a color or font of its own. It also checks who wins, and that the live preview, "your video so far", the storyboard and `choices.json` say the same of each title as the render and the page. The titles it uses are in `tests/fixtures/titles.mjs`. `tests/judge.test.mjs` checks a real quick preview.
 - `tests/house-look.test.mjs` compares four house-style reels with a snapshot: the plan, every ffmpeg command, and every word drawn. `UPDATE_SNAPSHOTS=1` rewrites it when a change is meant.
 - `tests/reference-only.test.mjs` changes every preset, pack, theme and default of ours, and expects a reference draft not to move, its B-roll cards and effects included. Every color with a hue on them has to be the reference's.
 - `tests/broll-make.test.mjs` knows every kind of plain card, byte for byte.
