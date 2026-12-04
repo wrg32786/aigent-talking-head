@@ -113,6 +113,14 @@ export function suggest(s, beats) {
 }
 const WORD = { hook: 'opening', claim: 'bold line', proof: 'line that proves it', number: 'number', name: 'name', list: 'list', reveal: 'turn in the story', objection: '"but" line', story: 'story line', cta: 'closing ask', transition: 'change of part' };
 
+// Fewer, cleaner effects: where the words of a title take the room round the person, nothing else on that line writes words. It is left out, never put
+// on top. Returns what went: [{ beat, id }]
+const FILLS = /^titleBuild:(pile|ring|card|cluster|arc)$/;
+export function tidy(beats) {
+  const gone = []; for (const b of beats) if (b.fires.some(f => FILLS.test(f.id))) b.fires = b.fires.filter(f => isTitle(f.id) || !writes(f.id) || (gone.push({ beat: b.n, id: f.id }), false));
+  return gone;
+}
+
 // ---------- the agent's version, checked ----------
 const MUST = ['hook', 'proof', 'number', 'cta'];
 export function check(plan, s) {
@@ -176,6 +184,7 @@ export function plan(s, beats, o = {}) {
   // a change to some beats is made on the plan there is, so the others stay as they were agreed
   const key = keyOf(beats), base = suggest(s, beats), on = o.beats && saved && saved.for === key ? saved : null, P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`); for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; b.fires = b.fires || []; }
+  const gone = tidy(P.beats);
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses, and the ones that belong to the whole video (fonts, grade, captions)
@@ -184,7 +193,7 @@ export function plan(s, beats, o = {}) {
   P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P);
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
-  return { plan: { beats: P.beats }, tellThem: P.say, ...(toDo.length ? { toDo, read: [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) } : {}), ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
+  return { plan: { beats: P.beats }, tellThem: P.say, ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(toDo.length ? { toDo, read: [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) } : {}), ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
     next: 'Read the lessons. Do what toDo lists, without asking. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, and wait. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.' };
 }

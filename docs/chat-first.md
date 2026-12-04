@@ -59,7 +59,7 @@ The agent asks one thing at a time. Skip anything you like.
 
 1. **The take.** Drop your recording into the chat, or press Record and read your script off the teleprompter. The agent reads it and tells you what it heard.
 2. **A repo link.** Paste a GitHub link and the README pictures become B-roll.
-3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too.
+3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too. Then two questions come, and the first draft waits for your answers: which of its effects you want ("all you can do", or the numbers), and which colors, shown as swatches to click.
 4. **A template.** Name one, or say "like last time".
 5. **The cut.** The agent picks the lines that fit your point and length, and tells you the hook.
 6. **B-roll.** The agent says where it would put B-roll and asks before it fills it.
@@ -129,6 +129,8 @@ Until you approve, Studio refuses to draft or render and says why. Any later cha
 ## The storyboard is a required stop
 
 Under every storyboard card there is a **Looks good** box and a text box with its own **Send** button. Typing alone sends nothing; your note goes to the agent as `[Card N, m:ss to m:ss, "line"] your note`, and it answers about that card or changes only that card.
+
+Studio reads every frame of the draft for text nobody can read: letters or words on top of each other, a stretched font, words in the wrong order, text on the face or cut off. A card like that says what is wrong and when, and you can't check it until it is fixed. **It's fine like this** keeps it as it is.
 
 Studio will not render until every card is checked. A card unchecks itself when it changes or when you write under it, so check it again after. Only you can check a box; the agent cannot. The agent reads what is still open with `get_storyboard` (`ready`, `readyWhy`, `signoff`) and `get_task_log` (`storyboard.open`, `notes`).
 

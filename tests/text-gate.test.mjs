@@ -8,7 +8,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'textgate-')); Object.assign(process.env, { STUDIO_DIR: join(work, 'studio'), STUDIO_TX_SIGNOFF: '1', STUDIO_PREVIEWS: 'off' });
-const C = await import('../kit/studio/core.mjs'), BP = await import('../kit/studio/board-preview.mjs'), SBR = await import('../kit/studio/sb-ready.mjs');
+const C = await import('../kit/studio/core.mjs'), BP = await import('../kit/studio/board-preview.mjs'), SBR = await import('../kit/studio/sb-ready.mjs'), BEATS = await import('../kit/studio/beat-plan.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const flag = { check: 'text on text', at: 2.2, end: 2.7, words: ['PHONE', 'weeks'], what: 'the title "PHONE" sits on the small caption "weeks"', fix: 'Move one of them.', start: 0 };
 
@@ -19,6 +19,11 @@ await t('a card with text nobody can read is never ready, whoever checked it; th
   SBR.textOk(work, job, [cards[0]], { by: 'page' }); assert.strictEqual(SBR.summary(work, job, cards).allReady, true);
   cards[0].problems = [{ ...flag, words: ['ELK', 'bow'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
   assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: 'its text is still being checked' }])[0].why, /still being checked/);
+});
+
+await t('the planner leaves an effect out where two would touch', () => {
+  const f = (id, say) => ({ id, say, why: 'x' }), beats = [{ n: 1, fires: [f('titleBuild:pile', 'two weeks'), f('graphic:app-label', 'Claude'), f('effect:lean-in', 'two')] }, { n: 2, fires: [f('titleBuild:word', 'hello'), f('graphic:app-label', 'Claude')] }];
+  assert.deepStrictEqual(BEATS.tidy(beats), [{ beat: 1, id: 'graphic:app-label' }]); assert.deepStrictEqual(beats.map(b => b.fires.map(x => x.id)), [['titleBuild:pile', 'effect:lean-in'], ['titleBuild:word', 'graphic:app-label']]);
 });
 
 await t('Studio: the board says what is wrong and where, refuses the sign-off and the render, and lets go when it is fixed', async () => {
