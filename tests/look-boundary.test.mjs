@@ -105,6 +105,19 @@ await t('the previews, the quick preview and the storyboard say of each title wh
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+await t('choices.json (the Render page and explain) has the layer each title is drawn on, and applying it changes only what you edited', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'choices-')), b = join(dir, 'build'), CH = require('../kit/choices.cjs'); mkdirSync(b);
+  const draft = caps => writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'), flips = () => R.readCaptions(join(b, 'captions.js')).flips;
+  try {
+    for (const { name, caps, cut, does: want } of JOBS) {
+      writeFileSync(join(b, 'cut.json'), JSON.stringify(cut)); draft(caps); const now = CH.explain(b); assert.deepStrictEqual(now.titles.map(x => x.layer), want.map(x => x[4]), name);
+      // nobody edited anything: not since a render found no cutout of you, and not in a file of an older kit, which had the setting in it
+      const older = { titles: now.titles.map(({ drawn, ...x }, i) => ({ ...x, layer: caps.flips[i].layer || caps.titleLayer || 'front' })) };
+      for (const [file, c] of [[now, caps], [now, { ...caps, personMask: false }], [older, caps]]) { draft(c); assert.deepStrictEqual([CH.apply(b, file), flips()], [[], caps.flips], name); }
+      const layer = want[0][4] === 'front' ? 'behind' : 'front'; CH.apply(b, { titles: [{ ...now.titles[0], layer }] }); assert.strictEqual(flips()[0].layer, layer, 'what you edit is');
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }
 if (chrome) await t('what each title does on screen: its entrance, effect, exit, flicker and layer', async () => {
   const br = await (await import('playwright-core')).chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });

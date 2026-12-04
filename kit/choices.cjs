@@ -77,7 +77,7 @@ function explain(b) {
       row.entrance = f.entrance;
       row.entranceWhy = (you.titles || []).includes(r3(f.start)) ? 'you' : locks.titles && locks.titles.includes(f.entrance) ? 'locked (' + locks.titles.join(', ') + ')' : (ps.entranceOrder || []).includes(f.entrance) ? (sn || 'style') + ' entrance order' : cut.recipe ? 'recipe' : 'set in captions.js';
     } else { const { entrance, effect } = drawn[i]; row.entrance = null; row.entranceWhy = entrance === 'none' ? 'there when it is said' : effect ? `it comes in by its effect, ${effect}` : `engine picks at render: ${entrance} (next unused, fixed order)`; }
-    row.place = f.place || 'center'; row.layer = f.layer || caps.titleLayer || 'front';
+    row.place = f.place || 'center'; row.layer = row.drawn = drawn[i].layer; // drawn stays as it is, so apply() knows a layer you edited
     return row;
   });
   const G = new Map(L.graphics().map(g => [g.mode, g]));
@@ -151,7 +151,7 @@ function apply(b, edited) {
       else { if (row.entrance) f.entrance = row.entrance; else delete f.entrance; mark('titles', r3(f.start)); log.push(`title at ${row.start}s: entrance ${row.entrance || '(engine picks)'}`); }
     }
     if (row.place && row.place !== (f.place || 'center')) { if (!['left', 'right', 'above', 'chest', 'face', 'center'].includes(row.place)) errs.push(`title at ${row.start}s: place "${row.place}"`); else { if (row.place === 'center') delete f.place; else f.place = row.place; log.push(`title at ${row.start}s: place ${row.place}`); } }
-    if (row.layer && row.layer !== (f.layer || caps.titleLayer || 'front')) { if (!R.TITLE_LAYERS.includes(row.layer)) errs.push(`title at ${row.start}s: layer "${row.layer}"`); else { f.layer = row.layer; log.push(`title at ${row.start}s: layer ${row.layer}`); } }
+    if (row.layer && row.layer !== (row.drawn || f.layer || caps.titleLayer || 'front')) { if (!R.TITLE_LAYERS.includes(row.layer)) errs.push(`title at ${row.start}s: layer "${row.layer}"`); else { f.layer = row.layer; log.push(`title at ${row.start}s: layer ${row.layer}`); } }
   }
   const G = new Map(L.graphics().map(g => [g.id, g]));
   let out = flips;
