@@ -20,7 +20,7 @@
   // flipped(A, B): does B read before A? (kit/overlay.html has all three.) said: [{ start, end, word }] on the same clock
   function start({ fps = 24, W = 1080, H = 1920, meets = () => true, inFace = () => 1e9, flipped = () => false, said = [] } = {}) {
     const open = new Map(), shut = [], T = [];
-    const hit = (check, key, f, o) => { const k = check + '|' + key; let r = open.get(k); if (r && f - r.z > 2) { shut.push(r); r = null; } if (!r) open.set(k, r = { check, a: f, z: f, n: 0, A: new Map(), B: new Map(), ...o }); r.z = f; r.n++; for (const [m, l] of [['A', o.wa], ['B', o.wb]]) for (const w of l || []) r[m].set(w, 1); if (o.k > (r.k || 0)) { r.k = o.k; r.tall = o.tall; } };
+    const hit = (check, key, f, o) => { const k = check + '|' + key; let r = open.get(k); if (r && f - r.z > 2) { shut.push(r); r = null; } if (!r) open.set(k, r = { check, a: f, z: null, n: 0, A: new Map(), B: new Map(), ...o }); if (r.z !== f) r.n++; r.z = f; for (const [m, l] of [['A', o.wa], ['B', o.wb]]) for (const w of l || []) r[m].set(w, 1); if (o.k > (r.k || 0)) { r.k = o.k; r.tall = o.tall; } };
     const seq = new Map(), near = new Map(); // the words of each element in order; and two words that stand still are only looked at once
     const touch = (a, b, gap) => { const k = [a, b].map(q => `${q.id}@${Math.round(q.box.x)},${Math.round(q.box.y)},${Math.round(q.box.w)}`).join('|'); if (!near.has(k)) near.set(k, !!meets(a, b, gap)); return near.get(k); };
     // which spoken word each word of one element is: the stretch of speech round its time that has most of its words, in the order they are said.
