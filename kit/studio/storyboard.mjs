@@ -96,8 +96,10 @@ export function storyboard(root, s, catalog) {
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
   const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips);
-  // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
-  const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };
+  // how a title is drawn, when it is more than its entrance: its style, build and shadow, with the effect and layer the render gives it (kit/rules.cjs)
+  const drawn = R.resolveTitles(caps0 || {}, cut);
+  const lookAt = t => { const d = drawn.find(q => Math.abs(q.start - t.start) < 0.02), set = d && capFlips.find(q => q.mode === 7 && q.start === d.start && q.text === d.text);
+    return d ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => (k === 'layer' ? set.layer || d.layer === 'behind' : d[k] != null) && !(k === 'build' && d[k] === 'word')).map(k => [k, d[k]])) : {}; };
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   const cards = lines.map((L, i) => {

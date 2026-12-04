@@ -17,7 +17,6 @@ const B = require('./beats.cjs');
 const L = require('./locks.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
-const ENGINE_ORDER = ['stagger-rise', 'slam', 'blur-rise', 'slide-left', 'elastic', 'flip', 'pop-zoom', 'drop', 'typewriter']; // kit/overlay.html ENTR
 const r3 = x => Math.round(+x * 1000) / 1000;
 
 function buildDir(target, jobsDir) {
@@ -70,13 +69,13 @@ function explain(b) {
   });
   const flips = caps.flips || [];
   const titles = flips.filter(f => f.mode === R.TITLE_MODE).sort((a, b2) => a.start - b2.start);
-  const used = new Set(titles.map(f => f.entrance).filter(Boolean)), free = ENGINE_ORDER.filter(e => !used.has(e));
+  const drawn = R.resolveTitles(caps, cut); // what the render does with each of them
   const titleRows = titles.map((f, i) => {
     const row = { n: i + 1, start: r3(f.start), end: r3(f.end), text: String(f.text || '').replace(/\|/g, ' ') };
     if (f.entrance) {
       row.entrance = f.entrance;
       row.entranceWhy = (you.titles || []).includes(r3(f.start)) ? 'you' : locks.titles && locks.titles.includes(f.entrance) ? 'locked (' + locks.titles.join(', ') + ')' : (ps.entranceOrder || []).includes(f.entrance) ? (sn || 'style') + ' entrance order' : cut.recipe ? 'recipe' : 'set in captions.js';
-    } else { row.entrance = null; row.entranceWhy = `engine picks at render: ${free.shift() || ENGINE_ORDER[i % ENGINE_ORDER.length]} (next unused, fixed order)`; }
+    } else { const { entrance, effect } = drawn[i]; row.entrance = null; row.entranceWhy = entrance === 'none' ? 'there when it is said' : effect ? `it comes in by its effect, ${effect}` : `engine picks at render: ${entrance} (next unused, fixed order)`; }
     row.place = f.place || 'center'; row.layer = f.layer || caps.titleLayer || 'front';
     return row;
   });
@@ -220,7 +219,7 @@ function selfTest() {
   return errs;
 }
 
-module.exports = { explain, printTable, apply, lockJob, buildDir, ENGINE_ORDER, selfTest };
+module.exports = { explain, printTable, apply, lockJob, buildDir, selfTest };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);

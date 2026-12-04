@@ -1,6 +1,6 @@
 // Titles of a reel in our own style and of one that copies a reference, and what each of them does on screen:
 // [entrance, effect, exit, flicker, layer]. tests/look-boundary.test.mjs reads them off the page, the previews and the render.
-const job = (name, caps, titles, cut = {}) => ({ name, cut: { segs: [], ...cut }, caps: { ...caps, flips: titles.map(([f], i) => ({ start: 1 + i * 2, end: 2.5 + i * 2, mode: 7, ...f })) }, does: titles.map(t => t[1]) });
+const job = (name, caps, titles, cut = {}) => ({ name, cut: { segs: [{ file: 'take.mp4', in: 0, out: 30 }], ...cut }, caps: { ...caps, flips: titles.map(([f], i) => ({ start: 1 + i * 2, end: 2.5 + i * 2, mode: 7, ...f })) }, does: titles.map(t => t[1]) });
 export const JOBS = [
   job('our own style, with nothing said about most titles', {}, [
     [{ text: 'one' }, ['stagger-rise', null, null, true, 'front']],

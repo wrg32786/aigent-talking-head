@@ -27,8 +27,8 @@ t('one table: rules, the recipe reader and the overlay name the same entrances, 
   assert.deepStrictEqual(R.ENTRANCES, ids('entrance')); assert.deepStrictEqual(R.TITLE_EFFECTS, ids('effect')); assert.deepStrictEqual(R.TITLE_EXITS, ids('exit'));
   assert.strictEqual(new Set(rows.map(r => r.id)).size, rows.length, 'no name twice');
   const html = fs.readFileSync(path.join(KIT, 'overlay.html'), 'utf8'), lit = re => { const m = re.exec(html); assert.ok(m, String(re)); return m[1]; };
-  assert.deepStrictEqual(JSON.parse(lit(/const ENTR=(\[[^\]]*\])/).replace(/'/g, '"')), ids('entrance'), 'overlay ENTR');
-  assert.deepStrictEqual(JSON.parse(lit(/const TFX=(\[[^\]]*\])/).replace(/'/g, '"')), ids('effect'), 'overlay TFX');
+  // the overlay has no list of its own: it draws the one it is told (pop-zoom for a name it does not know)
+  for (const id of [...ids('entrance'), ...ids('effect')]) assert.ok(id === 'pop-zoom' || html.includes(`'${id}'`), 'the overlay draws ' + id);
   const tex = lit(/TEX=\{([^}]*)\}/);
   for (const r of rows.filter(r => r.kind === 'exit')) { const m = new RegExp(`'?${r.id}'?:([0-9.]+)`).exec(tex); assert.ok(m, 'overlay TEX has ' + r.id); assert.strictEqual(+m[1], r.lead, r.id + ': the title leaves over the lead of the picture\'s move'); }
   assert.strictEqual(tex.split(',').length, ids('exit').length);

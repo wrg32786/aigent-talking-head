@@ -1,15 +1,16 @@
 // The renderers read style from one place, the resolved look (kit/look.cjs). This fails when one reads it anywhere else.
 // Run: node tests/look-boundary.test.mjs   (npm run check runs it too)
 import assert from 'assert';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { findChrome } from '../kit/chrome.mjs';
 import * as LIVE from '../kit/studio/preview.mjs';
+import * as OF from '../kit/overlay-files.mjs';
 import { JOBS } from './fixtures/titles.mjs';
-const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), LOOK = createRequire(import.meta.url)('../kit/look.cjs'), R = createRequire(import.meta.url)('../kit/rules.cjs');
+const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), require = createRequire(import.meta.url), LOOK = require('../kit/look.cjs'), R = require('../kit/rules.cjs');
 const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
@@ -37,7 +38,7 @@ await t('the check finds one that does', () => {
 
 await t('who decides: your picks, then what you said yes to, then the reference; our own style only with no reference', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ref-')), recipe = { file: join(dir, 'Reel.md'), card: { generator: { name: 'aigent-talking-head teardown' } }, brand: { colors: '#111111, #ed3d0d' }, style: { 'title-key-color': '#ffcc00', 'title-partner-color': '#ffffff', captions: 'hormozi' }, shots: [], titles: [], music: {} };
-  const house = createRequire(import.meta.url)('../kit/preset.cjs').load('magazine'), yes = { reference: dir, colors: { key: '#00aa00', small: '#eeeeee' } }, ref = { look: null, recut: true };
+  const house = require('../kit/preset.cjs').load('magazine'), yes = { reference: dir, colors: { key: '#00aa00', small: '#eeeeee' } }, ref = { look: null, recut: true };
   try {
     const own = LOOK.resolve({ house }), copy = LOOK.resolve({ house, recipe, reference: ref });
     assert.deepStrictEqual([own.from, own.theme, own.fonts, own.cards, own.fadeIn], ['house', 'magazine', 'playfair', 'auto', 0.25]);
@@ -63,7 +64,26 @@ await t('what a renderer gets: a frozen look, and an edit with no style left in 
 });
 
 // ---------- titles ----------
-await t('each title is decided in one place, kit/rules.cjs', () => { for (const job of JOBS) assert.deepStrictEqual(R.resolveTitles(job.caps, job.cut).map(x => [x.entrance, x.effect, x.exit, x.flicker, x.layer]), job.does, job.name); });
+const does = x => [x.entrance, x.effect, x.exit, x.flicker, x.layer];
+await t('each title is decided in one place, kit/rules.cjs, and the page is told', () => {
+  for (const job of JOBS) assert.deepStrictEqual(R.resolveTitles(job.caps, job.cut).map(does), job.does, job.name);
+  assert.deepStrictEqual(readFileSync(join(KIT, 'overlay.html'), 'utf8').match(/LOOK\.title(Entrance|Flicker|Effect|Exit|Layer)\b/g), null, 'the page does not work out any of it again');
+});
+await t('the previews, the quick preview and the storyboard say of each title what the render draws', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'titles-')), dir = join(root, 'jobs', 'reel'), b = join(dir, 'build'), s = { job: 'reel' }; mkdirSync(b, { recursive: true }); process.env.STUDIO_DIR = join(root, 'studio');
+  const SS = await import('../kit/studio/step-sample.mjs'), AR = await import('../kit/studio/as-rendered.mjs'), { storyboard } = await import('../kit/studio/storyboard.mjs'), CH = require('../kit/choices.cjs');
+  const told = js => { const g = {}; new Function('window', js)(g); return g.LOOK.titles.map(does); };
+  try {
+    for (const { name, caps, cut, does: want } of JOBS) {
+      writeFileSync(join(b, 'cut.json'), JSON.stringify(cut)); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); writeFileSync(join(dir, 'choices.json'), JSON.stringify(CH.explain(b)));
+      assert.deepStrictEqual(told(OF.lookDoc(LOOK.open(b).look.words)), want, `the render: ${name}`);
+      assert.deepStrictEqual(told(LIVE.lookJs(caps, {}, cut)), want, `the live preview: ${name}`);
+      let js; await SS.route({ ROOT: root, C: { load: () => s, draftIsCurrent: () => true } }, '/api/sample/overlay/look.js', 'GET', null, {}, { writeHead() {}, end(x) { js = x; } }); assert.deepStrictEqual(told(js), want, `your video so far: ${name}`);
+      const q = AR.asRendered(b); assert.deepStrictEqual(R.resolveTitles(q.caps, q.cut).map(does), want, `the quick preview and the storyboard's pictures: ${name}`);
+      const cards = storyboard(root, s, null).cards.flatMap(c => c.titles); assert.deepStrictEqual(cards.map(x => [x.effect ?? null, x.layer || 'front']), want.map(x => [x[1], x[4]]), `the storyboard's cards: ${name}`); assert.ok(cards.every((x, i) => !x.entrance || x.entrance === want[i][0]), name);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }
 if (chrome) await t('what each title does on screen: its entrance, effect, exit, flicker and layer', async () => {
   const br = await (await import('playwright-core')).chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });

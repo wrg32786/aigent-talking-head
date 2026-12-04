@@ -144,9 +144,10 @@ function themeInto(dir, name = process.env.THEME || 'aigent') {
   const f = path.join(dir, 'theme.js'), t = path.join(__dirname, 'themes', name + '.js'); if (fs.existsSync(f)) return;
   if (fs.existsSync(t)) { fs.copyFileSync(t, f); console.log('theme.js <-', t); } else console.warn(`no theme.js and no ${t}; using the built-in neutral look`);
 }
+const TITLE = ['entrance', 'effect', 'exit', 'flicker', 'layer']; // what is decided about each title (kit/rules.cjs), in order of their start
 function wordsOf(caps, cut = {}, theme = {}) {
   const th = merge(merge(PLAIN, theme), caps.theme), fonts = process.env.FONTS || caps.fonts; // FONTS=<pairing or .json> for one run
-  return { ...pick(caps, WORDS), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
+  return { ...pick(caps, WORDS), titles: R.resolveTitles(caps, cut).map(t => pick(t, TITLE)), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
 }
 
 // none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)
