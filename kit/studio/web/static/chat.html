@@ -91,8 +91,10 @@ function connect(){const es=new EventSource('/api/events');es.addEventListener('
 // ---- talking
 async function send(text){text=(text||'').trim();if(!text)return;
  const links=text.match(/https?:\/\/(www\.)?(instagram\.com|tiktok\.com|youtube\.com|youtu\.be)\/\S+/gi)||[];
+ // the message first: a refused one (too long) keeps its text in the box and starts no teardown
+ let r;try{r=await post('/api/chat',{text});$('#say').value=''}catch(e){note('Could not send: '+e.message);return}
  if(links.length){try{await post('/api/reference/url',{urls:links});note('Reading the reference: '+links.join(', '))}catch(e){note('Could not start the teardown: '+e.message)}}
- try{const r=await post('/api/chat',{text});$('#say').value='';
+ try{
   if(r.via==='agent'&&!(r.agent&&r.agent.listening))note('Queued for the agent. It is not listening right now; it reads this when it next checks.');
   if(r.reply&&r.via!=='agent')onState(r)}catch(e){note('Could not send: '+e.message)}}
 $('#send').onclick=()=>send($('#say').value);

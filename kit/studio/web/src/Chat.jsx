@@ -29,7 +29,7 @@ export function Chat({ V, s, apply, go, open, setOpen, close, agentState, openCo
   const send = async ev => {
     ev.preventDefault(); const t = text.trim(); if (!t) return;
     setText(''); requestAnimationFrame(() => grow(input.current)); setBusy(true);
-    try { atBottom.current = true; apply(await api('/api/chat', { text: t })); } catch {} finally { setBusy(false); requestAnimationFrame(() => input.current?.focus()); }
+    try { atBottom.current = true; apply(await api('/api/chat', { text: t })); } catch { setText(cur => cur || t); requestAnimationFrame(() => grow(input.current)); } finally { setBusy(false); requestAnimationFrame(() => input.current?.focus()); }
   };
   const waiting = s.chat.filter(m => m.role === 'user' && m.to === 'agent' && m.status !== 'answered');
   const empty = backend === 'agent' && !a.connected
