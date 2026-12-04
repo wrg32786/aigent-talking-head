@@ -351,8 +351,9 @@ function colorGateErr(s) {
 }
 // the effects of a reference look, same switch: listed by the agent, then chosen by the person. Only the agent can list
 // them, so a chat that runs on a plain model or on keywords does not wait
+const effectsWait = s => TXR.gateOn() && S.load().chat.backend === 'agent' && RFX.waiting(s);
 function effectsGateErr(s) {
-  const why = TXR.gateOn() && S.load().chat.backend === 'agent' && RFX.waiting(s);
+  const why = effectsWait(s);
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
@@ -1313,7 +1314,7 @@ let chromeSeen = null; const chromeOk = () => { if (chromeSeen == null) { try { 
 const sceneApi = mountScenes({ json, readBody, update, chromeOk });
 const FOLDERS = mountFolders({ ROOT, json, readBody, extraFolders: () => { const st = S.load(); return [st.downloads, st.renders, st.broll && st.broll.library, join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')]; },
   ensure: [join(ROOT, 'teardown-in', 'studio'), join(ROOT, 'jobs')] });
-const MEMORY = mountMemory({ json, readBody, update, boardNow, beatsNow });
+const MEMORY = mountMemory({ json, readBody, update, boardNow, beatsNow, waitsFor: effectsWait });
 const POSTR = mountPost({ ROOT, C, json, readBody });
 HL = mountHighlights({ ROOT, C, update, json, readBody, view, startTranscribe, okFootage, durOf, runTask, pushState });
 PUB = mountPublish({ ROOT, C, json, readBody, view });
@@ -2153,7 +2154,7 @@ async function api(req, res, u) {
   }
   // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
   // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
-  if (/^\/api\/(memory|beat-plan$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
+  if (/^\/api\/(memory|beat-plan$|effect-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
   if (p === '/api/prompter' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return json(res, 400, { error: 'text: the script to read' });

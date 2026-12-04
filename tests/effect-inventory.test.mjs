@@ -61,7 +61,13 @@ try {
     // every frame first (tests/reference-only.test.mjs has the reading itself)
     if (existsSync(q[0].file)) assert.match(FX.waiting(s), /frames .* looked at/);
     writeFileSync(join(q[0].out, 'frames.json'), JSON.stringify({ frames: 2, fps: 24, seconds: 0.1, events: [], texts: [], per: {} })); writeFileSync(join(q[0].out, 'frames-read.json'), JSON.stringify({ x: { read: [[0, 1]], notes: [] } }));
-    assert.ok(/no effect nope/.test(pick([{ ref: 1, id: 'nope' }], { message: 3 }).errs.join())); assert.ok(FX.waiting(s).includes('not chosen'));
+    assert.ok(/no effect nope/.test(pick([{ ref: 1, id: 'nope' }], { message: 3 }).errs.join())); assert.match(FX.waiting(s), /you have not said which effects/);
+  });
+  await t('Studio writes the list of every reference, numbered and in plain words; an answer counts only after it was shown', () => {
+    const L = FX.pickList(s); assert.deepStrictEqual(L.items.map(x => [x.n, x.ref, x.id]), [[1, T1.key, 'italic-over-bold'], [2, T1.key, 'sketch'], [3, T2.key, 'word-build'], [4, T2.key, 'whip']]); assert.ok(/Reel 1: /.test(L.text) && /Reel 2: /.test(L.text) && /all you can do/.test(L.text) && /pencil sketch.*\(not yet, I can try to build it\)/.test(L.text) && !/titleStyle|transition:/.test(L.text), L.text);
+    assert.throws(() => FX.answer(s, { use: 'all', message: 3 }), /show them the list first/); pick([], { message: 3 }); assert.ok(FX.waiting(s), 'chosen before anybody saw the list is no answer');
+    s.reference.effectAsk = undefined; FX.asked(s); s.reference.effectAsk.at -= 5; assert.throws(() => FX.answer(s, { use: 'all', message: 1 }), /message/); assert.throws(() => FX.answer(s, { use: [9], message: 3 }), /no number 9/); assert.throws(() => FX.answer(s, { use: 'some', message: 3 }), /"all", "none"/);
+    const a = FX.answer(s, { use: 'all', message: 3 }); assert.deepStrictEqual([a.picked.all, a.picked.message, a.picked.use.map(x => x.id)], [true, 3, ['italic-over-bold', 'word-build', 'whip']]); assert.strictEqual(FX.waiting(s), null); FX.answer(s, { use: [1, 4], message: 3 }); assert.deepStrictEqual(FX.chosen(s).use.map(e => e.id), ['italic-over-bold', 'whip']);
   });
   await t('effects mix from two references; a missing one is reported', () => {
     assert.deepStrictEqual(pick([{ ref: T1.key, id: 'italic-over-bold' }, { ref: 1, id: 'sketch' }, { ref: 2, id: 'word-build' }, { ref: T2.key, id: 'whip' }], { message: 3 }).errs, []);
@@ -71,7 +77,7 @@ try {
     assert.ok(c.notes.some(x => /^Not in this draft: the person as a pencil sketch/.test(x)), c.notes.join());
     assert.deepStrictEqual(pick([], { message: 3 }).errs, []); assert.strictEqual(FX.waiting(s), null, 'none is an answer');
     assert.ok(!s.picks.transition || !s.picks.transition.allow.length, 'what is no longer chosen goes off');
-    Object.assign(s.reference, { active: 2, out: q[1].out, file: q[1].file }); assert.ok(FX.waiting(s), 'another reference asks again');
+    Object.assign(s.reference, { active: 2, out: q[1].out, file: q[1].file }); assert.strictEqual(FX.waiting(s), null, 'the answer was for both references'); FX.save(T2, [build, whip, { ...whip, id: 'whip-back' }]); assert.ok(FX.waiting(s), 'something new on a list asks again'); FX.save(T2, [build, whip]); assert.strictEqual(FX.waiting(s), null);
     assert.deepStrictEqual(pick([], { message: 3 }).errs, []); assert.strictEqual(FX.titleMix(s), 'no-cluster', 'clusters nobody chose are not drawn');
   });
 
@@ -120,7 +126,11 @@ d=X.difference(im.convert("RGB"),Image.new("RGB",im.size,c)).split();m=X.lighter
       const req = async (p, body) => { const r = await fetch(url + p, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
       let d = await req('/api/draft', {}); assert.strictEqual(d.status, 409); assert.ok(/frame by frame/.test(d.j.error), d.j.error);
       FX.save(FX.target(C.load()), [over, sketch]);
-      d = await req('/api/draft', {}); assert.strictEqual(d.status, 409); assert.ok(/not chosen/.test(d.j.error), d.j.error);
+      d = await req('/api/draft', {}); assert.strictEqual(d.status, 409); assert.ok(/have not said which effects/.test(d.j.error), d.j.error);
+      // the list is posted in the chat, and nothing is planned before the answer
+      d = await req('/api/beat-plan', {}); assert.strictEqual(d.status, 409, JSON.stringify(d.j).slice(0, 200)); d = await req('/api/effect-pick', {}); assert.ok(d.status === 200 && d.j.items.length === 2, JSON.stringify(d.j)); assert.ok(C.load().chat.some(m => m.role === 'assistant' && /Which of these do you want/.test(m.text)));
+      assert.strictEqual((await req('/api/effect-pick', { use: 'all' })).status, 400, 'an answer needs their message'); await req('/api/chat', { text: 'all you can do' }); const said = C.load().chat.filter(m => m.role === 'user').pop();
+      d = await req('/api/effect-pick', { use: 'all', message: said.id }); assert.ok(d.status === 200 && d.j.all && d.j.message === said.id, JSON.stringify(d.j)); d = await req('/api/draft', {}); assert.ok(!/have not said which effects/.test(d.j.error || ''), JSON.stringify(d.j).slice(0, 300)); for (let i = 0; i < 100 && (C.load().task || {}).status === 'running'; i++) await new Promise(r => setTimeout(r, 100));
       assert.strictEqual((await req('/api/state', { reference: { effects: { use: [] } }, from: 'assistant' })).status, 400, 'not without the person');
       assert.strictEqual((await req('/api/state', { reference: { effects: { use: [{ ref: 1, id: 'sketch' }, { ref: 1, id: 'italic-over-bold' }] } } })).status, 200);
       d = await req('/api/draft', {}); assert.ok(!/Waiting for the effects/.test(d.j.error || ''), JSON.stringify(d.j).slice(0, 300));

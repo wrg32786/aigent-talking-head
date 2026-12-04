@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { basename, join, resolve } from 'path';
 import { promisify } from 'util';
 import { createRequire } from 'module';
-import { applyPatch, catalog, copiesStyle, stateDir, ROOT } from './core.mjs';
+import { applyPatch, catalog, copiesStyle, personSaid, stateDir, ROOT } from './core.mjs';
 import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
@@ -262,26 +262,49 @@ export function choose(s, p, { from, message } = {}) {
     if (Object.keys(was).length || Object.keys(now).length) s.fontRoles = { ...cur, ...now };
     fonts = now; }
   s.reference.effects = { fonts, for: sigOf(s), use: picked.map(({ savedAt, ...e }) => e), picks, notes, message: m ? m.id : null, at: Date.now(), off: !!(list && list.effects.some(e => e.studio_effect === 'titleBuild:cluster')) };
+  // an answer to the list that was posted (the page is the person)
+  const q = s.reference.effectAsk; if (from === 'ui' || (m && q && q.for === pickFor(s) && Date.parse(m.at) >= q.at)) s.reference.effectPick = { for: pickFor(s), at: Date.now(), message: m ? m.id : null, all: false, use: picked.map(({ ref, id }) => ({ ref, id })) };
   return { errs, notes, log: [`effects from references: ${picked.map(e => e.id).join(', ') || 'none'}`] };
 }
 // another reference takes the lead (its pace and base look): the effects chosen from every reference stay on, as long as
 // the list of the new lead was there when the person chose
 export function carry(s) {
   const c = s.reference.effects, l = listOfUse(s); if (!c || !l || l.savedAt > c.at) return;
-  const r = choose(s, { use: c.use.map(({ ref, id }) => ({ ref, id })) }, { from: 'ui' });
+  const was = s.reference.effectPick, r = choose(s, { use: c.use.map(({ ref, id }) => ({ ref, id })) }, { from: 'ui' }); s.reference.effectPick = was; // what they answered stays what they answered
   if (!r.errs.length) Object.assign(s.reference.effects, { message: c.message, at: c.at });
 }
 // every reference of this video that is broken down: the lead and the others in the list
 const refsOf = s => { const r = s.reference || {}, q = (r.queue || []).filter(x => x.out && x.status === 'ready' && !x.alone), u = inUse(s), list = u && !q.some(x => x.out === u.out) ? [u, ...q] : q; return list.map(x => ({ key: keyOf(x), dir: resolve(ROOT, x.out), video: x.file ? resolve(ROOT, x.file) : null, title: x.title || basename(x.file || x.out) })).filter(t => existsSync(join(t.dir, 'Reel.md'))); };
-// why a draft has to wait, or null
+// ---------- the effect pick ----------
+// What each reference does, shown to the person before anything is planned, and their answer: "all you can do", or a list. Studio writes the
+// list and posts it in the chat, so it cannot be skipped. An answer counts for the references and lists it was given for.
+const pickFor = s => refsOf(s).map(t => { const L = get(t); return `${t.key}:${L ? L.effects.map(e => e.id).join() : ''}`; }).join('|');
+export const pickOf = s => { const p = ((s && s.reference) || {}).effectPick; return p && p.for === pickFor(s) ? p : null; };
+// { text, items: [{ n, ref, id, status }] }
+export function pickList(s) {
+  const refs = refsOf(s), items = [], out = []; let n = 0;
+  refs.forEach((t, i) => { const L = get(t); if (!L) throw bad(`the effects of ${t.title} are not listed yet: go through it frame by frame first (skills/aigent-studio/EFFECT-INVENTORY.md)`);
+    out.push(`**${refs.length > 1 ? `Reel ${i + 1}: ` : ''}${t.title}**`); for (const e of L.effects) { items.push({ n: ++n, ref: t.key, id: e.id, status: e.status }); out.push(`${n}. ${e.description.replace(/[.\s]+$/, '')}${e.status === 'missing' ? ' (not yet, I can try to build it)' : e.status === 'partial' ? ' (nearly)' : ''}`); } out.push(''); });
+  return { items, text: `Here is what your ${refs.length > 1 ? 'reels do' : 'reel does'}. Which of these do you want in yours? Say "all you can do", or the numbers.\n\n${out.join('\n').trim()}` };
+}
+// the list was posted: an answer has to come after it
+export function asked(s) { const L = pickList(s); s.reference.effectAsk = { for: pickFor(s), at: Date.now(), items: L.items }; return L; }
+// use: 'all', 'none', or the numbers they said
+export function answer(s, { use, message }) {
+  const q = s.reference.effectAsk; if (!q || q.for !== pickFor(s)) throw bad('show them the list first: call studio_effect_pick with nothing', 409);
+  const m = personSaid(s, message, q.at, 'the list of effects'), all = use === 'all', nums = all || use === 'none' ? [] : [].concat(use).map(Number), miss = nums.filter(k => !q.items.some(x => x.n === k));
+  if (!all && use !== 'none' && (!nums.length || nums.some(k => !(k > 0)))) throw bad('use: "all", "none", or the numbers they said'); if (miss.length) throw bad(`no number ${miss.join(', ')} on the list (1 to ${q.items.length})`);
+  const mine = q.items.filter(x => (all ? x.status !== 'missing' : nums.includes(x.n))), r = choose(s, { use: mine.map(({ ref, id }) => ({ ref, id })) }, { from: 'agent', message: m.id }); if (r.errs.length) throw bad(r.errs.join('; '));
+  s.reference.effectPick = { for: q.for, at: Date.now(), message: m.id, all, use: mine.map(({ ref, id }) => ({ ref, id })) }; return { ...r, picked: s.reference.effectPick };
+}
+
+// why a draft, or a plan, has to wait, or null
 export function waiting(s) {
   if (!copiesStyle(s.reference)) return null;
   for (const t of refsOf(s)) { const c = coverage(t, jobKey(s)), n = c && c.left.length ? c.read.reduce((k, [a, b]) => k + b - a + 1, 0) : null;
     if (n != null) return `Waiting for the frames: ${c.frames ? `${n} of ${c.frames} frames` : 'none of the frames'} of the reference ${t.title} have been looked at in this video. Agent: go on with studio_reference_frames ref: "${t.key}", every: true until it says done. To go on without the reference, set it to Just my footage.`; }
-  if (chosen(s)) return null;
-  return listOfUse(s)
-    ? 'Waiting for the effects: the effects of this reference are listed, and you have not chosen which ones to use yet. Agent: choose them yourself with studio_plan_video, show the person the plan in plain words, and when they say yes call studio_plan_video again with message: <id of their chat message>.'
-    : 'Waiting for the effects: this reference has not been gone through frame by frame yet, so its effects are not listed. Agent: follow skills/aigent-studio/EFFECT-INVENTORY.md, then show the person your plan. To go on without the reference, set it to Just my footage.';
+  const none = refsOf(s).find(t => !get(t)); if (none || !listOfUse(s)) return `Waiting for the effects: ${none ? none.title : 'this reference'} has not been gone through frame by frame yet, so its effects are not listed. Agent: follow skills/aigent-studio/EFFECT-INVENTORY.md, then ask the person which to use. To go on without the reference, set it to Just my footage.`;
+  return pickOf(s) ? null : 'Waiting for your pick: you have not said which effects of your references you want. Agent: call studio_effect_pick. It posts the list of every reference in the chat. Wait for the answer ("all you can do", or some of them), then call it again with use and the id of their message. Plan after that.';
 }
 // a saved effect sits on the words the agent put it on (studio_use_library_item); one that is on none is said
 const notPlaced = (s, c) => { const want = c.use.filter(e => /^learned:/.test(e.studio_effect || '') || (PLACED.has(e.studio_effect) && e.studio_effect !== 'cutaway:phone-page')); if (!want.length) return []; let on = []; try { const E = WE.read(join(ROOT, 'jobs', s.job)) || {}; on = [...WE.KINDS.flatMap(k => E[k] || []).flatMap(e => ['learned:' + e.learned, 'graphic:' + e.graphic, ...(e.hero ? ['titleStyle:hero-word'] : []), ...[].concat(e.effect || [])]), 'titleDensity:' + E.density]; } catch {}

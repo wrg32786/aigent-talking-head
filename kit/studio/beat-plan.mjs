@@ -85,7 +85,7 @@ function shelf(s) {
 }
 export function refsOf(s) {
   const r = s.reference || {}, lib = RFX.library(), on = r.mode && r.mode !== 'off' ? (r.queue || []).filter(q => q.status === 'ready' && !q.alone && q.out) : [];
-  return on.flatMap((q, i) => { let t; try { t = RFX.target(s, q.id); } catch { return []; } const L = lib[t.key]; return L ? [{ ref: t.key, name: on.length > 1 ? `reference ${i + 1}` : 'your reference', lead: q.id === r.active, effects: L.effects }] : []; }).sort((a, b) => b.lead - a.lead);
+  return on.flatMap((q, i) => { let t; try { t = RFX.target(s, q.id); } catch { return []; } const L = lib[t.key]; const p = RFX.pickOf(s), mine = L && L.effects.filter(e => !p || p.all || p.use.some(u => u.ref === t.key && u.id === e.id)); /* only what they picked */ return L ? [{ ref: t.key, name: on.length > 1 ? `reference ${i + 1}` : 'your reference', lead: q.id === r.active, effects: mine }] : []; }).sort((a, b) => b.lead - a.lead);
 }
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats) {
@@ -205,7 +205,8 @@ function apply(job, P) {
 // the person said yes: the references' effects count as chosen with that message, and the notes keep it
 function agree(s, P, message) {
   if (!P) throw bad('there is no plan yet'); const m = C.personSaid(s, message, P.at, 'this plan');
-  if (P.use.length || C.copiesStyle(s.reference)) { const r = C.applyPatch(s, { reference: { effects: { use: P.use }, message: m.id }, from: 'agent' }); if (r.errs.length) throw bad(r.errs.join('; ')); C.save(s); }
+  // what they picked from the references holds; the plan only says where it goes
+  if (!RFX.pickOf(s) && (P.use.length || C.copiesStyle(s.reference))) { const r = C.applyPatch(s, { reference: { effects: { use: P.use }, message: m.id }, from: 'agent' }); if (r.errs.length) throw bad(r.errs.join('; ')); C.save(s); }
   NOTES.setPlan(s.job, { ...P, ok: m.id }); NOTES.add(s.job, { kind: 'signoff', text: 'The plan is fine', message: m.id }, { chat: s.chat });
   return { agreed: m.id, effects: P.use, warnings: RFX.warnings(s), next: 'studio_run draft' };
 }
