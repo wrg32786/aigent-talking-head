@@ -59,7 +59,7 @@ t('no reference: the zoom punch stays on a framed take where the source has room
   const face = { faceH: 0.075, eyeY: 0.45, cx: 0.5 };
   assert.strictEqual(RF.subjectCrop(face, 3).punchRoom, true); assert.strictEqual(RF.subjectCrop(face, 2.1).punchRoom, false, 'no room past what the source holds');
   const asm = fs.readFileSync(path.join(KIT, 'assemble.cjs'), 'utf8').match(/^const zoomOf = .*$/m)[0];
-  const zoomOf = new Function('PZ', asm + ';return zoomOf')(0.1);
+  const own = new Function('PZ', asm + ';return zoomOf')(0.1), zoomOf = (s, i) => own({ look: {}, ...s }, i);
   near(zoomOf({ zoom: 2, punchRoom: true }, 1), 2.2, 1e-9); assert.strictEqual(zoomOf({ zoom: 2, punchRoom: true }, 2), 2);
   assert.strictEqual(zoomOf({ zoom: 2, punchRoom: false }, 1), 2); assert.strictEqual(zoomOf({ zoom: 1.8, reframed: true }, 1), 1.8, 'a reference framing is never punched');
   near(zoomOf({}, 1), 1.1, 1e-9); assert.strictEqual(zoomOf({}, 0), 1);

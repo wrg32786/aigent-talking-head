@@ -11,7 +11,7 @@ import * as FC from './framecap.mjs';
 // Run from the job's build/ folder (holds captions.js):  node <kit>/render.mjs <durationSec> [t1,t2,... for stills only]
 // Writes ovl/%04d.png (and ovlt/%04d.png when captions.js has kinetic titles), or stills/t<sec>.png.
 // STILLS_LAYERS=1 with a stills-only run writes stills-front/ and stills-titles/ so a mask can put titles behind the person.
-// If build/ has no theme.js yet, it is copied from the kit; overlay.html always is (see below). THEME=<name> picks kit/themes/<name>.js
+// If build/ has no theme.js yet, it is made from the kit's (kit/look.cjs); overlay.html is copied every time (see below). THEME=<name> picks kit/themes/<name>.js
 // (default aigent); after that, edit build/theme.js or delete it to switch. Chrome: CHROME_PATH, else auto-detected. THEME=neutral is the unbranded offline look.
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = process.cwd(), FPS = +(process.env.FPS || 24), DUR = +(process.argv[2] || 36.8);
 const only = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
@@ -21,28 +21,23 @@ if (!existsSync(join(ROOT, 'captions.js'))) { console.error('No captions.js here
 { const o = join(ROOT, 'overlay.html'), k = join(KIT, 'overlay.html');
   if (!existsSync(o)) { copyFileSync(k, o); console.log('copied kit/overlay.html'); }
   else if (!process.env.KEEP_OVERLAY && readFileSync(o, 'utf8') !== readFileSync(k, 'utf8')) { copyFileSync(k, o); console.log('overlay.html <- kit (KEEP_OVERLAY=1 keeps your copy)'); } }
-if (!existsSync(join(ROOT, 'theme.js'))) {
-  const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');
-  if (existsSync(t)) { copyFileSync(t, join(ROOT, 'theme.js')); console.log('theme.js <-', t); }
-  else console.warn(`no theme.js and no ${t}; using the built-in neutral look`);
-}
+const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 // Font pairing -> fonts.js: FONTS=<name|path.json> wins, then "fonts" in captions.js, else the fonts.js already here
 // (none = the theme's own fonts). Several names ("literata,bricolage,michroma") cycle: the first is the base and
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
-  const CAP = createRequire(import.meta.url)('./rules.cjs').readCaptions(join(ROOT, 'captions.js'));
-  const want = process.env.FONTS || CAP.fonts, wf = OF.wordFonts(CAP);
-  if (want || CAP.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(want, CAP.fontRoles, wf);
+  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts(CAP);
+  writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
+  if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
+    const { sets, fp, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf);
     writeFileSync(join(ROOT, 'fonts.js'), text);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);
     if (sets.length > 1) console.log('font cycle', sets.map(s => s.name).join(' > '));
     if (fp) console.log('fonts', fp.name, [fp.display, fp.secondary, fp.script].filter(Boolean).map(r => r.family).join(' + '));
   }
-  // font lockup overrides from cut.json ("lockup" for the job, "hero" per flip start) -> lockover.js
-  { let C = {}; try { C = JSON.parse(readFileSync(join(ROOT, 'cut.json'), 'utf8')); } catch {}
-    writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C)) + ';\n'); }
+  // where the B-roll sits, and the hero words set in cut.json -> lockover.js
+  writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C)) + ';\n');
   if (!existsSync(join(ROOT, 'fxzones.js'))) writeFileSync(join(ROOT, 'fxzones.js'), 'window.FXZONES=[];\n');
   // graphics (modes 10, 11, 19 and 26): icon and screen images as file URLs; a screen recording becomes a short frame list
   // (build/gfx/, 12 fps) so the card can play it frame-accurately. Fonts for the ordinal word, the label, the code
@@ -86,13 +81,12 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
         assets[key] = { fps: 12, frames: readdirSync(dir).filter(x => x.endsWith('.jpg')).sort().map(x => url(join(dir, x))) };
       } else assets[key] = f.mode === 11 ? { src: url(abs) } : { icon: url(abs) };
     }
-    // logos (captions.js "logo", a brand plate's "logo", theme.logo.src) go to the page as data URLs, not file URLs: an
+    // logos (the look's, a brand plate's "logo") go to the page as data URLs, not file URLs: an
     // image from a file taints the canvas, and the face check (getImageData) then throws and stops the render
     const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
     const dataUrl = abs => { const m = MIME[(abs.split('.').pop() || '').toLowerCase()]; return m ? `data:${m};base64,${readFileSync(abs).toString('base64')}` : null; };
-    let TH = {}; try { const g = {}; new Function('window', readFileSync(join(ROOT, 'theme.js'), 'utf8'))(g); TH = g.THEME || {}; } catch {}
     const DATAURLS = {};
-    for (const ref of [CAP.logo, CAP.theme && CAP.theme.logo && CAP.theme.logo.src, TH.logo && TH.logo.src, ...(CAP.flips || []).map(f => f && f.logo)]) {
+    for (const ref of [W.logo, ...(CAP.flips || []).map(f => f && f.logo)]) {
       if (typeof ref !== 'string' || !ref || /^(data|https?|file):/i.test(ref) || DATAURLS[ref]) continue;
       const abs = isAbsolute(ref) ? ref : join(ROOT, ref);
       if (!existsSync(abs)) { console.warn(`logo ${ref}: no such file`); continue; }

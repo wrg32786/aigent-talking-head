@@ -15,6 +15,7 @@ import { resolve } from 'path';
 import GW from './goalwords.cjs';
 import PG from './phrase-group.cjs';
 import S from './spoken.cjs';
+import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
@@ -23,7 +24,7 @@ if (!['kinetic', 'oneword', 'classic', 'pill', 'hormozi', 'karaoke', 'one-word']
 const OUT = opt('out', 'captions.draft.js'), MAXW = +opt('words', STYLE === 'pill' ? 5 : 4), MINW = opt('words', null) ? 1 : STYLE === 'kinetic' ? 2 : PILLISH ? 3 : 1, MAXC = +opt('chars', 22), SHIFT = +opt('shift', 0), GAP = +opt('gap', 0.35);
 if (existsSync(OUT) && OUT !== 'captions.draft.js' && !opt('force', false)) { console.error(`${OUT} exists; pass --force to overwrite`); process.exit(1); }
 if (!existsSync('cut.json')) { console.error('No cut.json here. Run from your build/ folder.'); process.exit(1); }
-const C = JSON.parse(readFileSync('cut.json', 'utf8'));
+const { cut: C } = LK.open('.', true); // for its times alone: the style comes as arguments
 // word times as they are heard (kit/spoken.cjs wordsReader); --no-snap keeps Whisper's own
 const wordsFor = S.wordsReader(process.cwd(), { snap: !opt('no-snap', false) });
 

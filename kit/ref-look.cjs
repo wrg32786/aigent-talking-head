@@ -1,10 +1,5 @@
-// The look of a draft that copies a reference, resolved in one place (LOOK-PATH.md says how it got here).
-//   resolve()   the reference's breakdown plus what the person picked or signed off -> one look object, build/look.json
-//   planCuts()  the reference's own transitions on our cuts
-//   seal()      cut.json, captions.js and theme.js put in line with that object, at the end of a draft and before every
-//               render, so the renderers read nothing else. What tried to change it is said in the log and taken back
-// Our own style (a pack, a preset, a theme, glitch cuts, the opening glitch, the house grade) never fills what the reference
-// leaves out: the neutral base below does. The person's own edits (card edits, word edits, pins) are kept.
+// What a reference's breakdown says it looks like: its own cuts, fonts, colours, which words it shows, on a plain neutral base (nothing of
+// ours fills what it leaves out). Who wins over it is decided in kit/look.cjs. planCuts() puts its transitions on our cuts.
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), RM = require('./reelmd.cjs');
@@ -83,69 +78,22 @@ function everyWord(dir, recipe) {
   const said = ((dir && readJson(path.join(dir, 'speech.json'))) || {}).words || [], shown = (recipe.titles || []).reduce((n, t) => n + String(t.text || '').split(/[\s/|]+/).filter(Boolean).length, 0);
   return !/^(off|no|false)$/i.test(String((recipe.style || {})['running-captions'] || '')) || !said.length || !shown || shown >= said.length * 0.6;
 }
-// recipe: the parsed Reel.md, or a style look's (then look is that style look). picks: what the person chose for this video and said yes to
-function resolve({ recipe, look = null, recut = false, picks = {} }) {
+// What the breakdown says the reel looks like, on the neutral base. Who wins over it is decided in kit/look.cjs resolve().
+// recipe: the parsed Reel.md, or a style look's (then look is that style look)
+function breakdown({ recipe, look = null, recut = false }) {
   const dir = recipe.file && !look ? path.dirname(path.resolve(recipe.file)) : null, st = recipe.style || {}, shots = recipe.shots || [];
   const preset = { ...NEUTRAL, ...RM.toPreset({ ...recipe, brand: { ...recipe.brand, preset: 'none', theme: 'none' } }), theme: 'neutral', transition: 'cut', glitch: false };
   if (!preset.fonts || preset.fonts === 'theme') preset.fonts = NEUTRAL.fonts;
   // zoom punches only where the reference has them. An older breakdown wrote our own pair (shot 2 and the last) into every recipe
   const big = shots.filter(s => s.punch === 'big').map(s => shots.indexOf(s) + 1);
   preset.punch = !look && big.length > 0 && !(byTeardown(recipe) && same(big, [2, shots.length]));
-  const cols = preset.colors || [], hex = (...l) => (l.find(x => HEX.test(x || '')) || '#ffffff').toLowerCase(), pc = picks.colors || {};
-  const key = hex(pc.key, st['title-key-color'], require('./recreate.cjs').accentFor({ colors: cols })), small = hex(pc.small, st['title-partner-color'], st['caption-color']);
+  const palette = preset.colors || [], hex = (...l) => l.find(x => HEX.test(x || '')) || null;
   return {
-    version: 1, reference: (look && look.from && look.from.reference) || ((recipe.card || {}).source || {}).file || null, mode: look ? 'look' : recut ? 'recreate' : 'recipe', signedOff: picks.signedOff || {}, preset,
-    colors: { key, small, accent: hex(pc.accent, cols.find(x => ![key, small].includes(String(x).toLowerCase())), key) },
-    fonts: { ...((look && look.fontRoles) || fontRoles(dir, recipe)), ...(picks.fonts || {}) },
+    reference: (look && look.from && look.from.reference) || ((recipe.card || {}).source || {}).file || null, mode: look ? 'look' : recut ? 'recreate' : 'recipe', dir, preset,
+    colors: { key: hex(st['title-key-color'], require('./recreate.cjs').accentFor({ colors: palette })), small: hex(st['title-partner-color'], st['caption-color']), palette },
+    fonts: (look && look.fontRoles) || fontRoles(dir, recipe), own: [...new Set([st.transition, ...shots.map(x => x.transition)].filter(Boolean))],
     log: (look && (look.transitions || {}).log) || txLog(dir, recipe), everyWord: look ? (look.captions || {}).everyWord !== false : everyWord(dir, recipe),
-    refDur: +((look && look.from && look.from.duration) || ((recipe.card || {}).source || {}).duration) || null, shakes: [], absent: Object.keys(SEEN).filter(k => sawNo(dir, k, k === 'glitch' && calm(recipe))),
+    refDur: +((look && look.from && look.from.duration) || ((recipe.card || {}).source || {}).duration) || null, absent: Object.keys(SEEN).filter(k => sawNo(dir, k, k === 'glitch' && calm(recipe))),
   };
 }
-// build/theme.js: the neutral theme (or one the person picked) in the reference's colours
-function writeTheme(build, look) {
-  const c = look.colors;
-  fs.writeFileSync(path.join(build, 'theme.js'), fs.readFileSync(path.join(__dirname, 'themes', (look.theme || 'neutral') + '.js'), 'utf8') + `\n// the reference's colours (kit/ref-look.cjs)\nwindow.THEME.name = 'reference';\nObject.assign(window.THEME.colors, { accent: '${c.key}', text: '${c.small}' });\n`);
-}
-
-const read = build => readJson(path.join(build, 'look.json'));
-const write = (build, look) => { fs.writeFileSync(path.join(build, 'look.json'), JSON.stringify(look, null, 1) + '\n'); return look; };
-const drop = build => fs.rmSync(path.join(build, 'look.json'), { force: true });
-const CUT = ['glitch', 'grade', 'punch', 'finish', 'hits', 'dropHits'];
-const CAPS = ['captionStyle', 'fonts', 'fontRoles', 'lockup', 'titleLayer', 'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'captionPosition', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionAt', 'runningCaptions', 'everyWord', 'glitchAt', 'bursts'];
-const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
-const cutsAt = cut => { let t = 0; return (cut.segs || []).map(s => { const at = r3(t); t += s.out - s.in + (s.pad || 0); return { at, s }; }); };
-// a transition the person or the agent put on a word, or one held back by "transitions on topic changes only"
-const own = s => pinned(s) || 'heldTransition' in s;
-const open = build => ({ look: read(build), cut: readJson(path.join(build, 'cut.json')), caps: fs.existsSync(path.join(build, 'captions.js')) ? R.readCaptions(path.join(build, 'captions.js')) : null });
-const save = (build, cut, caps) => { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); };
-const note = (look, cut, caps) => Object.assign(look, { cut: pick(cut, CUT), captions: pick(caps, CAPS), fadeIn: ((cut.segs || [])[0] || {}).fadeIn, transitions: cutsAt(cut).slice(1).filter(x => !own(x.s)).map(x => ({ t: x.at, name: x.s.transition || 'cut' })) });
-
-// The end of a draft: what the reference does not set goes to the neutral base, and what is left is the look
-function settle(build) {
-  const { look, cut, caps } = open(build); if (!look || !cut || !caps) return;
-  const hits = [...(look.shakes || []), ...((cut.wordHits || {}).added || [])];
-  Object.assign(cut, { glitch: false, grade: false, punch: false, hits: (cut.hits || []).filter(h => hits.some(x => Math.abs(x[0] - h[0]) < 0.15)) }); delete cut.dropHits;
-  if ((cut.segs || [])[0]) cut.segs[0].fadeIn = 0;
-  Object.assign(caps, { titleEntrance: caps.titleEntrance || 'none', titleFlicker: false, glitchAt: [], bursts: [], lockup: { ...(caps.lockup || {}), heroColor: look.colors.key, partnerColor: look.colors.small, accentColor: look.colors.accent } });
-  if (Object.keys(look.fonts).length) caps.fontRoles = look.fonts;
-  if (look.everyWord === false) caps.everyWord = false;
-  save(build, cut, caps); writeTheme(build, look); write(build, note(look, cut, caps));
-}
-// A render starts: what was changed since the draft was changed by hand, so it is part of the look from here on
-function adopt(build) {
-  const { look, cut, caps } = open(build); if (!look || !cut || !caps) return;
-  const lk = caps.lockup || {}; look.colors = { key: lk.heroColor || look.colors.key, small: lk.partnerColor || look.colors.small, accent: lk.accentColor || look.colors.accent }; look.fonts = caps.fontRoles || {}; look.signedOff = readJson(path.join(path.dirname(build), 'look-choices.json')) || look.signedOff;
-  write(build, note(look, cut, caps));
-}
-// Just before anything is drawn: what a step of ours changed since is taken back. Returns a line for each
-function seal(build) {
-  const { look, cut, caps } = open(build), said = []; if (!look || !look.captions || !cut || !caps) return said;
-  const back = (o, k, v, what) => { if (same(o[k], v)) return; said.push(`WARNING: the reference sets the look, so this was taken back: ${what || k} ${JSON.stringify(o[k] ?? null)}`.slice(0, 220)); if (v === undefined) delete o[k]; else o[k] = v; };
-  for (const k of CAPS) back(caps, k, look.captions[k]);
-  for (const k of CUT) back(cut, k, look.cut[k]);
-  if ((cut.segs || [])[0]) back(cut.segs[0], 'fadeIn', look.fadeIn, 'a fade in of');
-  for (const { at, s } of cutsAt(cut).slice(1)) { const x = own(s) ? null : look.transitions.find(q => Math.abs(q.t - at) < 0.02); if (x) back(s, 'transition', x.name, `the cut at ${at}s by`); }
-  if (said.length) save(build, cut, caps);
-  writeTheme(build, look); return said;
-}
-module.exports = { TX_TYPES, NEUTRAL, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, resolve, read, write, drop, settle, adopt, seal };
+module.exports = { TX_TYPES, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, breakdown };

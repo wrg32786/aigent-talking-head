@@ -19,7 +19,7 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 await t('the preview files are the render\'s own, with font files served by Studio', () => {
   const key = LIVE.keyOf({ type: 'kinetic', fonts: 'druk', colors: { theme: 'magazine' } });
   assert.strictEqual(LIVE.file(key, 'overlay.html').body, readFileSync(join(ROOT, 'kit', 'overlay.html'), 'utf8'));
-  assert.strictEqual(LIVE.file(key, 'theme.js').body, readFileSync(join(ROOT, 'kit', 'themes', 'magazine.js'), 'utf8'));
+  const g = {}, th = {}; new Function('window', LIVE.file(key, 'look.js').body)(g); new Function('window', readFileSync(join(ROOT, 'kit', 'themes', 'magazine.js'), 'utf8'))(th); assert.deepStrictEqual(g.LOOK.theme.colors, th.THEME.colors);
   const fonts = LIVE.file(key, 'fonts.js').body;
   assert.ok(!/file:/.test(fonts) && /\/files\/kit\/fonts\//.test(fonts), 'font URLs point at /files/');
   assert.strictEqual(fonts.replace(/\/files\//g, ''), OF.fontsDoc('druk').text.replace(/file:\/\/[^"]*?\/kit\/fonts\//g, 'kit/fonts/'));
@@ -84,6 +84,7 @@ else {
       let doc = null;
       await pg.route('https://raw.local/**', r => { const name = new URL(r.request().url()).pathname.slice(1);
         if (name === 'captions.js') return r.fulfill({ contentType: 'text/javascript', body: 'window.CAPTIONS=' + JSON.stringify(doc) + ';' });
+        if (name === 'look.js') return r.fulfill({ contentType: 'text/javascript', body: LIVE.lookJs(doc) });
         const f = LIVE.file(LIVE.keyOf({}), name); return f ? r.fulfill({ contentType: f.type, body: f.body }) : r.fulfill({ status: 404 }); });
       const size = async kw => { doc = { captionStyle: 'kinetic', flips: [{ start: 0, end: 3, text: 'Build your first agent this weekend', mode: 0, words: [[0, .5, 'Build'], [.5, 1, 'your'], [1, 1.5, 'first'], [1.5, 2, 'agent'], [2, 2.5, 'this'], [2.5, 3, 'weekend']], hero: 'agent' }], ...(kw ? { keyWords: kw } : {}) };
         await pg.goto('https://raw.local/overlay.html'); await pg.waitForFunction(() => window.__ready === true);

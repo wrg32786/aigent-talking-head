@@ -1,0 +1,163 @@
+// The look of a reel, decided in one place (LOOK-PATH.md is the map).
+//   resolve()           a draft: what the person picked, what they said yes to, the reference, and our own style only when there is none
+//   keep, adopt, seal   a draft that copies a reference: its look stays with the build, through hand edits and renders
+//   open(build)         a render: { look, cut, caps }. look is everything that is a matter of style, resolved and frozen. cut and caps are
+//                       the edit (what is said and shown, and when) with no style left in them: a shot or a B-roll clip has its part
+//                       of the look as .look. tests/look-boundary.test.mjs fails when a renderer looks elsewhere
+'use strict';
+const fs = require('fs'), path = require('path');
+const R = require('./rules.cjs'), P = require('./preset.cjs'), RM = require('./reelmd.cjs'), RL = require('./ref-look.cjs');
+
+// the style settings of each file. Everything else in it is the edit
+const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'hits', 'dropHits', 'lockup', 'titleLayer']; // cut.json
+const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
+const INSERT = ['fx', 'bw', 'cutIn', 'cutOut']; // cut.json inserts (B-roll)
+const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
+
+const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
+const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
+
+// ---------- a draft: who decides ----------
+const STYLE_OF = { kinetic: 'kinetic', oneword: 'oneword', muse: 'pill', classic: 'classic', 'one-word': 'one-word' }; // the captions of each --look
+const HEX = /^#[0-9a-f]{6}$/i, hex = (...l) => (l.find(x => HEX.test(x || '')) || '#ffffff').toLowerCase();
+const one = (flag, v, list) => { if (v != null && !list.includes(String(v))) throw new Error(`--${flag} must be ${list.join(', ')}`); return v; };
+// picks      what the person asked for in this run, by flag name (captions flags and look, style, titles, fonts, theme, punch,
+//            'title-colors' as a list, 'font-roles' as an object)
+// confirmed  jobs/<job>/look-choices.json: what they said yes to about a reference, and where; another reference's is not used
+// reference  { look, recut } for a draft that copies a reel (look is a saved style look), else null. recipe is its Reel.md, or your own
+// screen     what that reel had on screen (kit/ref-screen.cjs)
+// house      our pack or preset with your own recipe on it. Never read under a reference: a neutral base fills what it leaves out
+function resolve({ picks: p = {}, confirmed = null, reference = null, recipe = null, screen = null, house = null }) {
+  const ref = reference && RL.breakdown({ recipe, ...reference }), base = ref ? ref.preset : house || {};
+  const yes = (ref && ref.dir && confirmed && confirmed.reference && path.resolve(path.dirname(__dirname), confirmed.reference) === ref.dir && confirmed) || {};
+  // an explicit --look wins over the style: its captions, its titles rule and (oneword) its fonts come with it
+  const name = one('look', p.look || base.look || 'kinetic', P.LOOKS), style = p.look ? {} : base, read = (screen && screen.captions) || null;
+  const plate = !!read && read.plate !== 'none', captionStyle = one('style', p.style || style.captionStyle || (plate && !p.look ? 'pill' : STYLE_OF[name]), P.STYLES);
+  // the font a breakdown matched is part of what is copied, so it holds under an explicit --look too. Only your own --fonts goes over it
+  const matched = recipe && recipe.style && recipe.style['font-match'] && base.fonts && base.fonts !== 'theme' ? base.fonts : null;
+  // how the captions look: your flags, the style's lines, then what the reference had on screen on the style it belongs to
+  const at = p['caption-position'] || base.captionPosition, color = p['caption-color'] || base.captionColor, captions = {};
+  one('caption-position', at, RM.CAPTION_POSITIONS); if (color && !HEX.test(String(color))) throw new Error('--caption-color must be a #rrggbb colour');
+  if (at) captions.captionPosition = String(at); if (color) captions.captionColor = String(color).toLowerCase();
+  const seen = read && captionStyle === 'pill' ? { ...(plate ? { captionPlate: read.plate } : {}), captionWords: String(Math.min(5, read.words)), ...(p['caption-position'] || RM.moved(base.captionPosition, read.y) ? {} : { captionAt: read.y.toFixed(2), ...(read.splitY ? { captionSplitAt: read.splitY.toFixed(2) } : {}) }) } : {};
+  const cleared = p['caption-position'] ? ['captionAt', 'captionSplitAt'] : []; // a place asked for now goes over the recipe's measured height
+  for (const [k, [key, vals]] of Object.entries(RM.CAPTION_LOOK)) { const v = p[k] || (!cleared.includes(key) && base[key]) || seen[key]; if (v != null && v !== false) captions[key] = String(one(k, v, vals)); }
+  // the look of the titles (Reel.md Style title-*; kit/titlelook.py reads them in a teardown). --title-effect and --title-exit go over it
+  const titleLook = base.titleLook && Object.keys(base.titleLook).length ? { ...base.titleLook } : null;
+  if (titleLook) { if (p['title-effect']) delete titleLook.titleEffect; if (p['title-exit']) delete titleLook.titleExit; }
+  const punches = p.punch !== false && base.punch !== false;
+  const look = {
+    from: ref ? 'reference' : 'house', name, captionStyle, titles: p.titles ?? (style.titles !== undefined ? !!style.titles : name !== 'classic'),
+    matched, fonts: p.fonts || matched || style.fonts || (name === 'oneword' ? 'instrument,literata,bricolage' : undefined), captionWords: p['caption-words'] || base.captionWords || seen.captionWords,
+    captions, cleared, titleLook, running: base.runningCaptions !== false,
+    cards: one('cards', p.cards || base.cards || 'off', ['auto', 'off']), palette: base.cardPalette, places: base.titlePlaces || [], entrances: base.entranceOrder || [],
+    theme: p.theme || base.theme || 'aigent', accent: p['title-colors'] ? p['title-colors'][0] : recipe && !p.theme ? require('./recreate.cjs').accentFor(base) : null,
+    // the picture. Ours opens on a fade and a glitch, with one on every cut, a bigger punch after the hook and into the payoff, a few
+    // sounds and our grade. A reference has its own cuts, colours and sounds, so none of that goes on. refGlitch: it glitches itself, so
+    // its own glitch on B-roll and scenes stays
+    punches, punch: ref || !punches ? false : typeof base.punch === 'number' ? base.punch : 0.1, bigPunches: punches && !ref, fadeIn: ref ? 0 : 0.25, hits: ref ? null : { open: 14, cut: 24 },
+    sounds: !ref, glitch: base.glitch !== false, off: ref ? { glitch: false, grade: false, ...(ref.absent.includes('glitch') ? {} : { refGlitch: true }) } : {}, finish: p.finish || (!base.finishPool && base.finish) || undefined, absent: ref ? ref.absent : [],
+  };
+  if (!ref) return freeze(structuredClone(look)); // a copy: the pack or preset it came from stays as it is
+  const [key0, small0] = p['title-colors'] || [], key = hex(key0, (yes.colors || {}).key, ref.colors.key), small = hex(small0, (yes.colors || {}).small, ref.colors.small);
+  // a font pairing picked by name goes over the matched faces, unless faces were picked too
+  const fonts = p.fonts && !p['font-roles'] ? {} : { ...ref.fonts, ...(p['font-roles'] || yes.fonts || {}) };
+  return freeze(structuredClone({ version: 1, ...look, preset: ref.preset, reference: ref.reference, mode: ref.mode, signedOff: confirmed || {}, colors: { key, small, accent: hex(ref.colors.palette.find(x => ![key, small].includes(String(x).toLowerCase())), key) }, fontRoles: fonts,
+    log: ref.log, own: ref.own, refDur: ref.refDur, everyWord: ref.everyWord }));
+}
+
+// build/theme.js: the theme, in the reference's colours or with the accent of your recipe
+const themeFile = build => path.join(build, 'theme.js'), readTheme = build => (fs.existsSync(themeFile(build)) ? fs.readFileSync(themeFile(build), 'utf8') : null);
+const tint = (build, c) => fs.appendFileSync(themeFile(build), `\n// the reference's colours (kit/look.cjs)\nwindow.THEME.name = 'reference';\nObject.assign(window.THEME.colors, { accent: '${c.key}', text: '${c.small}' });\n`);
+function writeTheme(build, look) {
+  const th = path.join(__dirname, 'themes', look.theme + '.js'); if (!fs.existsSync(th)) throw new Error('No theme ' + th);
+  fs.copyFileSync(th, themeFile(build)); if (look.colors) tint(build, look.colors); else if (look.accent) require('./recreate.cjs').writeAccent(build, look.accent);
+}
+
+// ---------- the look of a build ----------
+// A draft that copies a reference keeps its look in build/look.json, and every render follows it. null for any other build
+const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const kept = build => readJson(path.join(build, 'look.json'));
+const store = build => ({ look: kept(build), cut: readJson(path.join(build, 'cut.json')), caps: fs.existsSync(path.join(build, 'captions.js')) ? R.readCaptions(path.join(build, 'captions.js')) : null });
+const save = (build, cut, caps) => { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); };
+const SEALED = PICTURE.filter(k => k !== 'vignette'); // --no-vignette is asked for when it renders
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), r3 = x => +(+x).toFixed(3);
+const starts = cut => { let t = 0; return (cut.segs || []).map(s => { const at = r3(t); t += s.out - s.in + (s.pad || 0); return { at, s }; }); };
+// a transition the person or the agent put on a word, or one held back by "transitions on topic changes only"
+const byHand = s => !!(s.wordWas || s.wordCut || 'heldTransition' in s);
+const note = (build, look, cut, caps) => fs.writeFileSync(path.join(build, 'look.json'), JSON.stringify({ ...look, cut: pick(cut, SEALED), captions: pick(caps, WORDS), themeJs: readTheme(build), fadeIn: ((cut.segs || [])[0] || {}).fadeIn, transitions: starts(cut).slice(1).filter(x => !byHand(x.s)).map(x => ({ t: x.at, name: x.s.transition || 'cut' })) }, null, 1) + '\n');
+
+// The end of a draft: what the reference does not set goes to the neutral base, and what is left is the look.
+// shakes: the reference's own, on this edit
+function keep(build, look, shakes = []) {
+  if (look.from !== 'reference') return fs.rmSync(path.join(build, 'look.json'), { force: true });
+  const { cut, caps } = store(build), hits = [...shakes, ...((cut.wordHits || {}).added || [])];
+  Object.assign(cut, { glitch: false, grade: false, punch: false, hits: (cut.hits || []).filter(h => hits.some(x => Math.abs(x[0] - h[0]) < 0.15)) }); delete cut.dropHits;
+  if ((cut.segs || [])[0]) cut.segs[0].fadeIn = 0;
+  Object.assign(caps, { titleEntrance: caps.titleEntrance || 'none', titleFlicker: false, glitchAt: [], bursts: [], lockup: { ...(caps.lockup || {}), heroColor: look.colors.key, partnerColor: look.colors.small, accentColor: look.colors.accent } });
+  if (Object.keys(look.fontRoles).length) caps.fontRoles = look.fontRoles;
+  if (look.everyWord === false) caps.everyWord = false;
+  save(build, cut, caps); writeTheme(build, look); note(build, look, cut, caps);
+}
+// A render starts: what was changed since the draft was changed by hand, so it is part of the look from here on
+function adopt(build) {
+  const { look, cut, caps } = store(build); if (!look || !cut || !caps) return;
+  const lk = caps.lockup || {}, c = look.colors, colors = { key: lk.heroColor || c.key, small: lk.partnerColor || c.small, accent: lk.accentColor || c.accent };
+  if (!readTheme(build)) writeTheme(build, { ...look, colors }); else if (!same(colors, c)) tint(build, colors);
+  note(build, { ...look, colors, fontRoles: caps.fontRoles || {}, signedOff: readJson(path.join(path.dirname(build), 'look-choices.json')) || look.signedOff }, cut, caps);
+}
+// Just before anything is drawn: what a step of ours changed since is taken back. Returns a line for each
+function seal(build) {
+  const { look, cut, caps } = store(build), said = []; if (!look || !look.captions || !cut || !caps) return said;
+  const back = (o, k, v, what) => { if (same(o[k], v)) return; said.push(`WARNING: the reference sets the look, so this was taken back: ${what || k} ${JSON.stringify(o[k] ?? null)}`.slice(0, 220)); if (v === undefined) delete o[k]; else o[k] = v; };
+  for (const k of WORDS) back(caps, k, look.captions[k]);
+  for (const k of SEALED) back(cut, k, look.cut[k]);
+  if ((cut.segs || [])[0]) back(cut.segs[0], 'fadeIn', look.fadeIn, 'a fade in of');
+  for (const { at, s } of starts(cut).slice(1)) { const x = byHand(s) ? null : look.transitions.find(q => Math.abs(q.t - at) < 0.02); if (x) back(s, 'transition', x.name, `the cut at ${at}s by`); }
+  if (said.length) save(build, cut, caps);
+  if (look.themeJs && readTheme(build) !== look.themeJs) { said.push('WARNING: the reference sets the look, so this was taken back: the colors and fonts in theme.js'); fs.writeFileSync(themeFile(build), look.themeJs); }
+  return said;
+}
+
+// ---------- a render: what is drawn ----------
+// What happens at each cut, by shot: null for a plain hard cut, else { m, d, lead } for kit/xfx.cjs (m is null for a hard cut
+// under a title's own flash, undefined for a name we do not know). A title that leaves on a cut is the transition there.
+function cutsOf(cut, caps) {
+  const exits = R.titleExitSeams(caps || {}, cut);
+  return (cut.segs || []).map((s, i) => exits[i] || (i && s.transition && R.xfadeMode(s.transition) !== null ? { m: R.xfadeMode(s.transition), d: +(s.transitionDur || 0.3), lead: 0 } : null));
+}
+
+// ---------- the words: captions.js on build/theme.js, on this when a build has no theme at all ----------
+const PLAIN = { fontCss: null, colors: { accent: '#ffd400', text: '#ffffff', ink: '#111111', muted: '#bdbdbd', cardBg: 'rgba(17,17,17,.93)', cardStroke: 'rgba(255,255,255,.14)', plate: '#ffffff' },
+  fonts: { caption: { family: '"Helvetica Neue", Arial, "Liberation Sans", sans-serif', weight: 700, size: 76 }, display: { family: '"Arial Narrow", "Liberation Sans Narrow", "Helvetica Neue", Arial, sans-serif', hero: 900, sticker: 800, kicker: 700, tracking: -0.01 } }, logo: null };
+const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const merge = (a, b) => (plain(b) ? Object.entries(b).reduce((o, [k, v]) => ({ ...o, [k]: plain(v) && plain(o[k]) ? merge(o[k], v) : v }), { ...a }) : a);
+// theme.js is our own job file: window.THEME = {...}
+const themeOf = src => { const g = {}; try { new Function('window', src)(g); } catch (e) { console.warn(`WARNING: theme.js does not run (${e.message}), so the words are in the neutral theme`); } return g.THEME || {}; };
+// build/theme.js when there is none yet: THEME=<name> from kit/themes/ (default aigent). After that, edit it, or delete it to switch
+function themeInto(dir, name = process.env.THEME || 'aigent') {
+  const f = path.join(dir, 'theme.js'), t = path.join(__dirname, 'themes', name + '.js'); if (fs.existsSync(f)) return;
+  if (fs.existsSync(t)) { fs.copyFileSync(t, f); console.log('theme.js <-', t); } else console.warn(`no theme.js and no ${t}; using the built-in neutral look`);
+}
+function wordsOf(caps, cut = {}, theme = {}) {
+  const th = merge(merge(PLAIN, theme), caps.theme), fonts = process.env.FONTS || caps.fonts; // FONTS=<pairing or .json> for one run
+  return { ...pick(caps, WORDS), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
+}
+
+// none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)
+function open(dir = '.', none = false) {
+  const cutF = path.join(dir, 'cut.json'), capF = path.join(dir, 'captions.js'), said = !none && fs.existsSync(capF), caps = said ? R.readCaptions(capF) : { flips: [] };
+  const cut = said && !fs.existsSync(cutF) ? {} : JSON.parse(fs.readFileSync(cutF, 'utf8')); // captions alone are drawn too
+  const cuts = cutsOf(cut, caps), segs = cut.segs || [], inserts = cut.inserts || [], hits = [...(cut.hits || []), ...(cut.dropHits || [])], th = path.join(dir, 'theme.js');
+  const look = freeze({
+    grade: cut.grade !== false, vignette: cut.vignette !== false, finish: cut.finish || null, punch: cut.punch === true ? R.PUNCH.zoom : +cut.punch || 0,
+    // glitch: B-roll may. bars: the hits that split the colours; the others only move the picture
+    glitch: cut.glitch !== false || !!cut.refGlitch, hits, bars: hits.filter(([t]) => R.glitchAt(cut, t)),
+    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i], fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => pick(s || {}, INSERT)),
+    words: wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {}),
+  });
+  return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
+}
+module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, themeOf, themeInto, open };
