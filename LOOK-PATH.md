@@ -27,7 +27,7 @@ One module decides the look of a reel: `kit/look.cjs`. Everything that draws ask
 
 `open(build)` is the only door for a renderer. It gives `{ look, cut, caps }`: a frozen look, and the edit (what is said and shown, and when) with every style setting taken out. So a renderer that tries to read style somewhere else finds nothing there.
 
-B-roll cards and effects are drawn outside the overlay's page. `look.paint` is what they are drawn in: the reference's colors and fonts, or a color you chose. A color that cannot be read on a card gives way to the next one. With neither, a card has plain colors and an effect keeps its own look, as before. A theme of ours is never put on either.
+B-roll cards and effects are drawn outside the overlay's page. `look.paint` is what they are drawn in: the reference's colors and fonts, or a color you chose. A color that cannot be read where it is drawn gives way to the next one, and the last ones are black and white. With neither, a card has plain colors and an effect keeps its own look, as before. A theme of ours is never put on either.
 
 A reference's look stays in `build/look.json`. `keep()` writes it at the end of a draft, `adopt()` takes in what you changed by hand before a render, and `seal()` takes back, with a warning, anything one of our own steps changed. `cut.json`, `captions.js` and `theme.js` are still the files you edit. Undo, redo and reopening an earlier reel bring its `look.json` back with them.
 

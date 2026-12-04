@@ -261,6 +261,9 @@ try {
     assert.strictEqual(s.broll.reel.slots[1].by, 'you', 'still theirs');
   });
 
+  // what effects have on screen in the paint of a reel, drawn with no video (tests/fixtures/fx-colors.py)
+  const PIL = CV && spawnSync(PY, ['-c', 'import PIL']).status === 0, EVERY = [...require('../effects/catalog.json').effects.map(e => ({ fx: e.name })), ...[['spotlight', 'sparkle'], ['cover-star', 'editorial'], ['glass-widgets', 'simple'], ['timeline', 'red'], ['comment-box', 'bar'], ['liquid-glass-graph', 'bento']].map(([fx, look]) => ({ fx, look }))];
+  const inColors = (paints, effects) => JSON.parse(execFileSync(PY, [join(ROOT, 'tests', 'fixtures', 'fx-colors.py'), join(ROOT, 'effects'), ...paints.map((p, i) => { const f = join(work, `paint-${i}.json`); put(f, LK.effectsIn(p, effects)); return f; })], { encoding: 'utf8', maxBuffer: 1 << 26 }));
   await t('its effects are in its colors and fonts, whatever our own style is', () => {
     if (!FF || process.platform === 'win32') return skip('no ffmpeg for the drafts, or no shell for the stand-in');
     // fx.cjs as it runs, with a stand-in for the program that draws the effects and the picture already there: what is drawn is in its plan
@@ -269,12 +272,20 @@ try {
     put(join(work, 'fx.json'), { effects: PLAN });
     const drawn = b => { mkdirSync(join(b, 'ovl'), { recursive: true }); put(join(b, 'fxzones.js'), 'window.FXZONES=[];\n'); put(join(b, 'base.mp4'), ''); put(join(b, 'base.sig'), require(join(kit, 'placing.cjs')).pictureSig(null, b)); execFileSync(process.execPath, [join(kit, 'fx.cjs'), '--name', b.split('/').at(-2), '--jobs', join(work, 'jobs'), '--plan', join(work, 'fx.json'), '--still', '1'], { stdio: 'pipe' }); const p = json(join(b, 'fx', 'plan.resolved.json')); for (const k in p.faces || {}) p.faces[k] = p.faces[k] && p.faces[k].file.split('/').pop(); return p; };
     for (const flags of [[], ['--pack', 'hormozi-bold']]) { const p = drawn(draft('fx', 'pair', flags, kit).b);
-      assert.deepStrictEqual([p.colors, p.faces, p.effects.map(d => [d.color, d.accent])], [['#ffcc00', '#ed3d0d', '#ffffff'], { hero: 'Oswald-VF.ttf', small: 'InterTight-VF.ttf', accent: 'Damion-Regular.ttf' }, [['#ffcc00', undefined], ['#123456', undefined], [undefined, undefined], [undefined, '#ffcc00']]], 'a color on an effect stays'); }
+      assert.deepStrictEqual([p.colors, p.faces, p.effects.map(d => [d.color, d.accent])], [['#ffcc00', '#ed3d0d', '#ffffff'], { hero: 'Oswald-VF.ttf', small: 'InterTight-VF.ttf', accent: 'Damion-Regular.ttf' }, [['#ffcc00', undefined], ['#123456', undefined], ['#ed3d0d', undefined], [undefined, '#ed3d0d']]], 'a color on an effect stays, and white words are not on the yellow'); }
     const own = drawn(join(work, 'jobs', 'own', 'build')); assert.deepStrictEqual([own.colors, own.faces, own.effects.map(d => [d.color, d.accent])], [undefined, undefined, [[undefined, undefined], ['#123456', undefined], [undefined, undefined], [undefined, undefined]]], 'with no reference they are as they were');
-    if (!CV || spawnSync(PY, ['-c', 'import PIL']).status) return skip('no Python with OpenCV and Pillow to draw the effects');
+    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
     const some = [{ fx: 'headline-wall', text: 'Views went up::today|We doubled::last week', total: '672K', handle: '@me' }, { fx: 'scribble', text: 'look' }, { fx: 'tier-list', item: 'You', others: 'A|B', title: 'best?' }, { fx: 'split-headline', text: 'This is|the way', hl: 'way' }, { fx: 'tape-label', text: 'STOP' }, { fx: 'tap' }];
-    const hue = paint => { const f = join(work, 'drawn.json'); put(f, LK.effectsIn(paint, some)); return JSON.parse(execFileSync(PY, [join(ROOT, 'tests', 'fixtures', 'fx-colors.py'), join(ROOT, 'effects'), f], { encoding: 'utf8' })); };
+    const hue = paint => Object.values(inColors([paint], some)[0]).flatMap(x => x.hues);
     const ref = hue(LK.open(join(work, 'jobs', 'fx', 'build')).look.paint); assert.ok(ref.length && ref.every(h => h < 60), `drawn in yellow and red-orange, and no other color: ${ref}`); assert.ok(hue(LK.paint()).some(h => h > 60), 'theirs are others');
+  });
+
+  await t('every word of every effect can be read, whatever color the reel has', () => {
+    assert.deepStrictEqual(LK.effectsIn({ colors: ['#111111'] }, [{ fx: 'led-sign' }]).effects, [{ fx: 'led-sign', color: '#ffffff' }], 'a lamp is not black');
+    if (!PIL) return skip('no Python with OpenCV and Pillow to draw the effects');
+    const KEYS = ['#ffffff', '#ffcc00', '#111111'], [own, ...reels] = inColors([[], ...KEYS.map(k => [k, '#ffffff'])].map(colors => ({ colors })), EVERY);
+    const lost = KEYS.flatMap((k, i) => Object.keys(own).flatMap(fx => own[fx].words.map((w, n) => [w, reels[i][fx].words[n]]).filter(([w, now]) => w > 1.5 && !(now > Math.min(3, w) - 0.1)).map(([w, now]) => `${fx} in ${k}: ${now} to 1, and ${w} in its own colors`)));
+    assert.ok(Object.values(own).flatMap(x => x.words).length > 300); assert.deepStrictEqual([...new Set(lost)], []);
   });
 
   await t('a step of ours that changes the look is taken back and said; what the person changes stays', () => {

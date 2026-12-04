@@ -39,6 +39,9 @@ def glass_widgets_v2(c, e):"""),
     ("""hh = (ih * 0.42) * v / 197 * q""", """hh = (ih * 0.42) * v / (max(vals) or 1) * q"""),
     ("""'artifact · views.html'""", """e.o.get('chart_tag', 'artifact · stats.html')"""),
     ("""'sfx · 25.7s'""", """e.o.get('song_sub', 'edit')"""),
+    # glass-widgets: the day on the calendar takes "color". It is on the glass, and the rest of that red is under white words
+    ("""'WED'), font=font('uib', 22 * u), fill=(255, 92, 82, 255)""",
+     """'WED'), font=font('uib', 22 * u), fill=rgb(e.o.get('color'), (255, 92, 82)) + (255,)"""),
     # any effect: "face": 0.7 lays it out as if the tracked face were 70% as wide. The effects size and place
     # themselves from the face width, so a tight shot pushes fans, rings and lines off the frame; under 1 pulls them in.
     # any effect: "drop": 0.4 moves everything it draws behind the person down by 0.4 face widths. Upstream sets
@@ -133,18 +136,30 @@ def matte_tracker(g):
     return Tracker
 
 
-def recolour(src, colours):
-    """The colours of the reel in place of the effects' own: each one written in fx.py becomes the one of theirs, or black, nearest in
-    brightness, so words stay readable on what they are on. White, grey and black stay."""
-    mine = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in colours] + [(17, 17, 17)]
-    lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+# what these draw is on the wall behind you, or on something dark. What the others draw is under white words, or on white
+ON_DARK = ('comment_sheet', 'fx_checklist', 'fx_select_resize', 'fx_wave_trim', 'fx_huge_strike', 'fx_crayon_write')
 
-    def own(m):
-        c = [int(x) for x in m.groups()]
-        # three small numbers in brackets are places or counts, not a colour
-        if not 100 <= max(c) <= 255 or max(c) - min(c) < 0.2 * max(c): return m.group(0)
-        return '(%d, %d, %d' % min(mine, key=lambda x: abs(lum(x) - lum(c)))
-    return re.sub(r'\((\d{1,3}), (\d{1,3}), (\d{1,3})(?=[,)])', own, src)
+
+def recolour(src, colours):
+    """The colours of the reel in place of the effects' own: each one written in fx.py becomes the one of theirs, or black or white, that is nearest
+    in brightness and can be read in the same places. White, grey and black stay."""
+    mine = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in colours] + [(17, 17, 17), (255, 255, 255)]
+    lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    # how bright it is, 0 to 1 (WCAG): white words can be read on it up to 0.32, and it can be read on black from 0.12
+    light = lambda c: lum([x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (v / 255 for v in c)])
+
+    def part(m):   # one function
+        dark, code = m.group(1) in ON_DARK, m.group(0)
+
+        def own(m):
+            c = [int(x) for x in m.groups()]
+            # three small numbers in brackets are places or counts, not a colour
+            if not 100 <= max(c) <= 255 or max(c) - min(c) < 0.2 * max(c): return m.group(0)
+            fits = (lambda x: light(x) >= 0.12) if dark else (lambda x: (light(x) <= 0.32) == (light(c) <= 0.32))
+            return '(%d, %d, %d' % min(filter(fits, mine), key=lambda x: abs(lum(x) - lum(c)))
+        if dark: code = re.sub(r'\b(?:BLUE|RED|CRAYON)\b', '(238, 34, 34)', code)   # a colour that others use too, so it is written out here
+        return re.sub(r'\((\d{1,3}), (\d{1,3}), (\d{1,3})(?=[,)])', own, code)
+    return re.sub(r'(?ms)^(?:def (\w+))?.+?(?=^def |\Z)', part, src)
 
 
 def set_in(g, faces, text):

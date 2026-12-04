@@ -175,9 +175,14 @@ function paintOf(w) {
 }
 // of a build, or the plain one while there is no draft
 const paint = build => (build && fs.existsSync(path.join(build, 'cut.json')) ? open(build).look.paint : paintOf(wordsOf({})));
-// the plan of the effects pass in that paint: an effect takes the key colour unless the plan names one (a tap has white words on it, so it does
-// not). effects/fx_runner.py does the rest of their colours, and the fonts
-const effectsIn = ({ colors, faces }, effects) => (colors.length ? { effects: effects.map(d => (d.fx === 'tap' ? d : { [d.look === 'editorial' ? 'accent' : 'color']: colors[0], ...d })), colors, faces } : { effects });
+// the plan of the effects pass in that paint. An effect takes the first colour of the reel that can be read where it draws, unless the plan names one: most draw
+// on the picture or on something dark, these on white or under white words. effects/fx_runner.py does the rest of their colours, and the fonts
+const ON_WHITE = ['tap', 'split-headline', 'match-cut', 'apple-toggles'];
+function effectsIn({ colors, faces }, effects) {
+  if (!colors.length) return { effects };
+  const on = (ground, or) => colors.find(c => contrast(c, ground) >= 3) || or, light = on('#111', '#ffffff'), dark = on('#fff', '#111111');
+  return { effects: effects.map(d => (d.look === 'editorial' ? { accent: dark, ...d } : { color: ON_WHITE.includes(d.fx) ? dark : light, ...d })), colors, faces };
+}
 
 // none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)
 function open(dir = '.', none = false) {
