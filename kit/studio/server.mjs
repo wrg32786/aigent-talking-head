@@ -49,6 +49,7 @@ import { mount as mountHighlights } from './highlights-api.mjs';
 import { mount as mountPublish } from './publish-api.mjs';
 import * as SIZES from './sizes.mjs';
 import { mount as mountRefTitles } from './ref-titles.mjs';
+import * as RFX from './ref-effects.mjs';
 import { mount as mountPlan, planOf } from './wizard/api.mjs';
 import * as VP from './wizard/plan.mjs';
 import * as PREVIEWS from './previews.mjs';
@@ -334,6 +335,12 @@ function colorGateErr(s) {
   if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
   throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Show the person these colors and ask keep or switch, then save the answer with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or colors: { key: "#rrggbb", small: "#rrggbb" }), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
 }
+// the effects of a reference look, same switch: listed by the agent, then chosen by the person. Only the agent can list
+// them, so a chat that runs on a plain model or on keywords does not wait
+function effectsGateErr(s) {
+  const why = TXR.gateOn() && S.load().chat.backend === 'agent' && RFX.waiting(s);
+  if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
+}
 function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
@@ -379,6 +386,7 @@ function draftSteps0(s) {
   txGateErr(s);
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
+  effectsGateErr(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
@@ -419,6 +427,9 @@ function startDraft(d, done) {
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
   if (sl && sl.note) { tk.lines.push(sl.note); send('log', { id: tk.id, line: sl.note }); }
+  // chosen effects Studio cannot draw are said in the chat and in the task's notes, never left out in silence
+  const gone = RFX.warnings(C.load());
+  if (gone.length) { tk.notes.push(...gone); update(st => { C.applyPatch(st, { reply: 'About the effects you chose. ' + gone.join('. ') + '.', from: 'assistant', kind: 'action' }); }); }
   return tk;
 }
 // the builder plan beside the draft, for the agent and the plan check (docs/specs/studio-builder.md section 10)
@@ -1652,7 +1663,7 @@ async function api(req, res, u) {
     if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
     { const rel = autoTake(s), lost = !!rel && ((s.tx || {})[rel] || {}).status === 'failed'; if (lost || s.draftNote) update(x => { if (lost) x.draftNote = NO_WORDS; else delete x.draftNote; }); } // the read failed earlier: say why this draft is the whole take
     beginDraft(s, d, b && b.auto === true);
-    return json(res, 202, { ...view(C.load()), from: d.from });
+    return json(res, 202, { ...view(C.load()), from: d.from, effectWarnings: RFX.warnings(C.load()) });
   }
   // ---------- pieces and the Combo (kit/studio/pieces.mjs) ----------
   if (p === '/api/pieces' && M === 'GET') { const s = C.load(), rel = cutSource(s, u.searchParams.get('path')); if (!rel) return json(res, 400, { error: 'add footage first' });

@@ -72,6 +72,7 @@
 //            A recipe's graphics (ordinal stickers, app labels, screen cards) land at the recipe's times; icon and src
 //            paths are relative to the recipe, and anything left out is drawn as a neutral placeholder.
 //          --title-colors #rrggbb,#rrggbb  the key word and the small words of titles and kinetic captions (over a recipe's)
+//          --title-mix italic-over,cluster  title styles chosen from references, in turns (kit/title-mix.cjs)
 //          --caption-position top|middle|bottom  --caption-color #rrggbb  where the captions sit and their colour
 //          --caption-outline none|thin|thick  --caption-shadow none|soft  --caption-case upper|lower|as-said  --caption-size small|medium|large  the one-word look
 //          --caption-plate dark|light  --caption-words 1..5  --caption-at 0.65  --caption-split-at 0.49  the pill captions' plate, words at once and height (a recreation takes them from the reference)
@@ -142,7 +143,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['motion-track', 'title-colors', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['motion-track', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -659,6 +660,12 @@ if (!flag('rebuild')) {
     if (pm && pm.flips.length) { caps.flips = (caps.flips || []).filter(f => f.mode !== 7).concat(pm.flips).sort((a, b) => a.start - b.start); console.log(pm.line); pm.fallbacks.forEach(l => console.log('  ' + l));
       if ((LOOK.captions && LOOK.captions.running === false) || pm.all) { caps.runningCaptions = false; console.log('captions: none drawn, the ' + (pm.all ? 'titles show every word you say' : 'look has phrase titles and no running captions')); } }
     else { const tt = LK.titles(LOOK, caps.flips || [], len); caps.flips = tt.flips; console.log(tt.line); }
+    fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  }
+  // --title-mix: the title styles you chose from references (kit/title-mix.cjs)
+  if (opt('title-mix')) {
+    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
+    try { require('./title-mix.cjs').apply(caps, opt('title-mix'), { words: S.timeline(segs, build), len: RC.lengthOf(segs), cuts: seams, off: LOCKS && LOCKS.maxTitles != null && +LOCKS.maxTitles === 0 }).forEach(l => console.log(l)); } catch (e) { die(e.message); }
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   }
   // --title-effect and --title-exit: one effect and one exit for every title that names none (captions.js titleEffect,

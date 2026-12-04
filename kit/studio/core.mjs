@@ -15,6 +15,7 @@ import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
 import { brainOn } from './settings.mjs';
 import { dropFilled } from './brain-defaults.mjs';
+import * as RFX from './ref-effects.mjs';
 
 const require = createRequire(import.meta.url);
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
@@ -346,6 +347,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
     else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase() }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
   }
+  // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
+  if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
   if (p.reference && p.reference.parts !== undefined) {
     const q = p.reference.parts || {}, bad = Object.keys(q).filter(k => !REF_PARTS.some(x => x.id === k) || typeof q[k] !== 'boolean');
     if (bad.length) errs.push(`reference.parts: { ${REF_PARTS.map(x => x.id).join(', ')} } each true or false`);
@@ -473,6 +476,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('theme')) args.push('--theme', one('theme'));
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
   { const c = confirmedColors(s.reference); if (c) args.push('--title-colors', `${c.key},${c.small}`); }
+  { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
