@@ -222,12 +222,13 @@ try {
     const doc = extra => ({ captionStyle: 'one-word', fonts: 'theme', captionPosition: 'top', ...extra, flips: [{ start: 0, end: 2, text: 'Record one', mode: 0, words: [[0, 1, 'Record'], [1, 2, 'one']] }] });
     const still = (name, d) => { const dir = join(work, name); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(d) + ';\n');
       run(node, [join(KIT, 'render.mjs'), '0', '0.50'], dir, { THEME: 'aigent', FONTS: 'theme' }); return readFileSync(join(dir, 'stills', 't0.50.png')); };
-    const thick = still('look-thick', doc({})), none = still('look-none', doc({ captionOutline: 'none', captionShadow: 'none' })), thin = still('look-thin', doc({ captionOutline: 'thin' })), lower = still('look-lower', doc({ captionOutline: 'none', captionShadow: 'none', captionCase: 'lower' }));
+    const thick = still('look-thick', doc({ captionOutline: 'thick' })), plain = still('look-plain', doc({})), none = still('look-none', doc({ captionOutline: 'none', captionShadow: 'none' })), thin = still('look-thin', doc({ captionOutline: 'thin' })), lower = still('look-lower', doc({ captionOutline: 'none', captionShadow: 'none', captionCase: 'lower' }));
     if (!Buffer.compare(thick, none) || !Buffer.compare(thick, thin) || !Buffer.compare(none, lower)) fail('outline, thin outline and case should each change the word');
     // no outline and no shadow: the word is only its fill, so there are no dark pixels round it
     const dark = png => { const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', png, '-vf', 'format=rgba', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 27 }); let n = 0; for (let i = 0; i < raw.length; i += 4) if (raw[i + 3] > 128 && raw[i] + raw[i + 1] + raw[i + 2] < 150) n++; return n; };
     if (dark(join(work, 'look-none', 'stills', 't0.50.png')) > 50) fail('outline none should draw no dark edge');
-    if (dark(join(work, 'look-thick', 'stills', 't0.50.png')) < 500) fail('the default outline should draw a dark edge');
+    if (dark(join(work, 'look-plain', 'stills', 't0.50.png')) > 50) fail('there is no outline by itself');
+    if (dark(join(work, 'look-thick', 'stills', 't0.50.png')) < 500) fail('an outline the look asks for should draw a dark edge');
   });
   step('caption position and colour: top vs bottom band, colour changes the word', () => {
     const doc = extra => ({ captionStyle: 'one-word', fonts: 'theme', captionLayer: 'front', ...extra, flips: [{ start: 0, end: 2, text: 'Record one take', mode: 0, words: [[0, 1, 'Record'], [1, 2, 'one']] }] });

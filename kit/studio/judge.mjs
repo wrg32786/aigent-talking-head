@@ -109,7 +109,12 @@ export function check(ours, refs = []) {
     add('no text', !gaps.length, { ours: gaps.length ? `${gaps.length} stretch${gaps.length > 1 ? 'es' : ''}` : 'none', limit: `${max} s${never ? ', as the text of the reference is almost never off screen' : L ? ', as long as the reference ever goes' : ''}`, at: gaps.slice(0, 12), fix: 'Put what is said there on screen, or turn on density dense.' });
   }
   // the text check of every frame (kit/text-check.cjs): what nobody can read. Without it, the two older checks
-  if (ours.text) add('text you can read', !ours.text.length, { ours: ours.text.length ? `${ours.text.length} place${ours.text.length === 1 ? '' : 's'} nobody can read` : 'all of it, on every frame', at: list(ours.text, x => ({ at: x.at, end: x.end, what: x.what, fix: x.fix }), 20), fix: 'Fix each one: its own "fix" says how. Fewer words are better than words on each other.' });
+  if (ours.text) {
+    const blob = ours.text.filter(x => x.check === 'blob'), rest = ours.text.filter(x => x.check !== 'blob'), at = l => list(l, x => ({ at: x.at, end: x.end, what: x.what, fix: x.fix }), 20);
+    add('text you can read', !rest.length, { ours: rest.length ? `${rest.length} place${rest.length === 1 ? '' : 's'} nobody can read` : 'all of it, on every frame', at: at(rest), fix: 'Fix each one: its own "fix" says how. Fewer words are better than words on each other.' });
+    // and letters that ran together (kit/blob-check.cjs)
+    add('clean letters', !blob.length, { ours: blob.length ? `letters that ran together in ${blob.length} place${blob.length === 1 ? '' : 's'}` : 'all of them', at: at(blob), fix: 'Nothing round the letters, the weight and the spacing their font has, and big enough.' });
+  }
   if (ours.face && !ours.text) add('text on the face', !ours.face.length, { ours: `${ours.face.length} place${ours.face.length === 1 ? '' : 's'}`, at: list(ours.face, e => ({ at: r2(e.start), what: `"${String(e.text || e.kind).replace(/\|/g, ' ')}" is on the face` })), fix: 'Give the words another place (above, chest, left, right), or put them behind the person.' });
   if (ours.overlap && !ours.text) add('text on text', !ours.overlap.length, { ours: `${ours.overlap.length} pair${ours.overlap.length === 1 ? '' : 's'}`, at: list(ours.overlap, x => ({ at: r2(x.from), end: r2(x.to), what: `"${x.a}" and "${x.b}" sit on the same spot` })), fix: 'Move one of them, or end it before the other starts.' });
   // colors, as the frames have them, against what the person said yes to

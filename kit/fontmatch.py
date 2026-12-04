@@ -69,14 +69,14 @@ def _font(face, size):
 
 def render_mask(face, text, size=120, track=0):
     """The word in this face as a tight letter mask (uint8, 0 or 1). track: extra px between the letters. A face that leans
-    or is thickened by the browser (faces.json) is drawn the way Chrome does it: a shear of 0.25 and 1/32 em more stroke."""
+    (faces.json) is drawn the way Chrome does it: a shear of 0.25."""
     import cv2, numpy as np
     from PIL import Image, ImageDraw
     f = _font(face, size)
     im = Image.new("L", (int(f.getlength(text) + abs(track) * len(text) + size * 2), size * 3), 0)
-    d, w = ImageDraw.Draw(im), round(size / 64) if face.get("thick") else 0
+    d = ImageDraw.Draw(im)
     for ch, x in [(c, f.getlength(text[:i]) + i * track) for i, c in enumerate(text)] if track else [(text, 0)]:
-        d.text((size + x, size), ch, font=f, fill=255, stroke_width=w, stroke_fill=255)
+        d.text((size + x, size), ch, font=f, fill=255)
     a = np.asarray(im)
     if face.get("lean"):
         a = cv2.warpAffine(a, np.float32([[1, -0.25, 0.25 * a.shape[0]], [0, 1, 0]]), (a.shape[1] + a.shape[0], a.shape[0]))

@@ -27,7 +27,7 @@
 //   ease: linear, in, out, inout, back, expo, spring, elastic
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const LIB = require('./library.cjs');
+const LIB = require('./library.cjs'), INK = require('../text-ink.cjs');
 const LAYOUT = require('./layout.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -248,6 +248,7 @@ function page(res, { frameUrl = n => n, only = null, transparent = false, assets
   const anim = Object.fromEntries(scenes.map(s => [s.id, s.anim]));
   const runtime = fs.readFileSync(path.join(__dirname, 'runtime.js'), 'utf8'), layoutSrc = fs.readFileSync(path.join(__dirname, 'layout.cjs'), 'utf8');
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
+${INK.css}
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:${transparent ? 'transparent' : th.base}}
 *{box-sizing:border-box}
 #stage{position:absolute;inset:0;overflow:hidden;font-family:${th.font};color:${th.fg};${transparent ? '' : 'background:' + LIB.backdrop(th)}}

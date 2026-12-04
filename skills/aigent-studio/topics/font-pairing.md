@@ -15,7 +15,7 @@ You choose. Nobody names a font. A video has **one pair: two fonts and one accen
 | **Big word** (`hero`) | Heavy letters, capitals, tight, in the strongest color | The one word that carries the claim | The top band over the head, or a full card | Two big words at once, thin letters, stretching |
 | **Accent** (`accent`) | A brush, script or serif italic, slanted, half to 70 percent as tall as the big word | The word that turns it or adds the feeling: never, free, affordable | Across the middle of the big word | Sentences, the color of the big word |
 | **Line under it** (`sub`) | Clean narrow letters, a quarter to 35 percent as tall | The detail after the hook: which one, how much | On the foot of the big word | More than one line |
-| **Words you read** (`small`) | A plain bold sans, white, with a soft shadow | Captions and the small words of a title | The lower middle, or round the shoulders | Script, long lines in wide capitals |
+| **Words you read** (`small`) | A plain bold sans, white | Captions and the small words of a title | The lower middle, or round the shoulders | Script, long lines in wide capitals |
 
 ## Ten rules
 
@@ -25,10 +25,35 @@ You choose. Nobody names a font. A video has **one pair: two fonts and one accen
 4. **Two fonts and one accent.** Every font is a voice, and more than three is a crowd. Studio holds a draft to it and says what it changed.
 5. **Script is for one to three words.** People read it slowly. It carries a mood, a name or one strong word.
 6. **Narrow capitals are for short hooks.** They fill a tall frame with one word. In a long line all the letters look the same.
-7. **A phone comes first.** Thick strokes, open letters, at least 45 pixels high, a soft shadow. Thin lines break up when the app squeezes the video, and footage moves behind them.
+7. **A phone comes first.** Open letters, at least 45 pixels high, with lines of 3 pixels or more. Thinner ones break up when the app squeezes the video, and fat ones run together.
 8. **Never stretch or squeeze letters.** Their thick and thin parts go wrong and everyone sees it. Take a font that has that width.
 9. **Stay in the safe area.** Off the top 12 percent, the bottom 20 percent and the buttons on the right, and never on the face.
 10. **Color follows the order.** The big word has the strongest color, the accent a hot one next to it, the words you read are white. Light at the top of the letters and deeper at their foot looks printed. A flat color looks typed.
+
+## Clean letters
+
+Good type on video has **no outline and no glow**. Its letters stand on the picture by themselves, because of
+
+1. their color against the picture,
+2. their size and weight,
+3. a calm or dark place: sky, a wall, a shirt.
+
+When that is not enough, Studio darkens the picture a little behind the words. Do not add an outline to make words readable. Give them another color or another place.
+
+**An outline is only for a reel that has one.** Studio reads that off the letters in its frames and draws a thin line. With no reel, or a reel without one, there is none.
+
+### AVOID: what turns letters into blobs
+
+| Avoid | What happens | Do this |
+| --- | --- | --- |
+| Bold on a font that has no bold | The browser swells the letters until their holes close | The font as it is, or one with a real bold |
+| A thick outline, a glow, a blur, two shadows | The holes of a, e and o fill up | Nothing. At most one very soft shadow |
+| Letters pushed together in a heavy font | They melt into one bar | The spacing the font has |
+| A heavy font for small words | Their holes are under 3 pixels | A lighter font, or bigger words |
+| Words drawn small and blown up, or a picture of words | Soft, fat edges | Live text at the size it is shown |
+| An outline on a brush or a script | It hides the torn edge, which is the point of it | The brush alone |
+
+Studio draws every word at its final size and measures this before you show the storyboard, in your own scenes too. A card with a blob says which word and what to change, and the storyboard is not ready until it is fixed.
 
 ## Look before you show it
 
@@ -86,12 +111,12 @@ Archivo Black with Caveat Brush over it, and Inter Tight for the rest. Personal,
 
 ### Trail map: `rugged`
 
-Oswald with Rock Salt over it, and Oswald for the rest. Raw, adventurous.
+Oswald with Protest Revolution over it, and Oswald for the rest. Raw, adventurous.
 
-- **Why:** A strong plain headline with a scratchy hand on it, like a note on a trail map: the clean edges make the rough ones look rougher.
+- **Why:** A strong plain headline with a dry brush dragged over it, like a painted trail sign: the clean edges make the torn ones look rougher.
 - **When:** Hunting, fishing, camping, anything with mud on it.
 - **Where:** Top band, against sky or trees.
-- **Avoid:** Small sizes: the scratchy lines are thin.
+- **Avoid:** Small sizes, where the torn edges fill in.
 
 ### One family, two weights: `clean`
 

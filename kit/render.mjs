@@ -186,10 +186,10 @@ for (const x of odd) console.warn(`WARNING: ${x.what}`);
 if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
 // every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
-  // and the text check on the same frames (kit/text-check.cjs): textflags.json
+  // and on the same frames what nobody can read (kit/text-check.cjs) and letters that ran together (kit/blob-check.cjs): textflags.json
   let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
-  await p.addScriptTag({ path: join(KIT, 'text-check.cjs') });
-  const t0 = Date.now(), [sh, flags] = await p.evaluate(([d, f, said]) => { const T = window.TextCheck.start({ fps: f, said, ...window.__textTools }), sh = window.__shown(d, f, T.frame); return [sh, T.end()]; }, [DUR, +(process.env.SHOWN_FPS || FPS), said]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  for (const f of ['text-check.cjs', 'blob-check.cjs']) await p.addScriptTag({ path: join(KIT, f) });
+  const t0 = Date.now(), [sh, flags] = await p.evaluate(([d, f, said]) => { const T = window.TextCheck.start({ fps: f, said, ...window.__textTools }), B = window.BlobCheck.start(), sh = window.__shown(d, f, (...a) => { T.frame(...a); B.frame(...a); }); return [sh, [...T.end(), ...B.end()]]; }, [DUR, +(process.env.SHOWN_FPS || FPS), said]); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
   // words of a pile that had no free spot anywhere were left out, and that is said too
   for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
   writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');

@@ -41,7 +41,7 @@ const box = (b, f = (r, g, bl, a) => a > 100) => { let x0 = W, x1 = -1, y0 = H, 
 // the box of the pixels where two frames differ
 const diff = (a, b) => { let n = 0, x0 = W, x1 = -1, y0 = H, y1 = -1; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) { n++; const p = i / 4, x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { n, x0, x1, y0, y1 }; };
 const at = (b, x, y) => [...b.subarray((y * W + x) * 4, (y * W + x) * 4 + 4)];
-const halo = b => count(b, (r, g, bl, a) => a > 110 && a < 250 && Math.max(r, g, bl) > 30);
+const halo = b => count(b, (r, g, bl, a) => a > 40 && a < 250 && Math.max(r, g, bl) > 120); // colour that is neither clear nor solid: a glow has no dark shadow under it
 
 // ---- rules.cjs and the overlay resolve effects the same way
 { const flips = [{ start: 1, end: 2, text: 'one', mode: 7 }, { start: 3, end: 4, text: 'two words', mode: 7, effect: 'decode' }, { start: 5, end: 6, text: 'three', mode: 7, swap: ['a', 'b'] },

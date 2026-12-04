@@ -570,6 +570,7 @@ def caption_look(video, cues, n=60):
     the text fill), a thin ring just outside them and a far ring of plain background. An outline is a ring much darker
     than the background and than a soft shadow; a shadow is a milder darkening that fades with distance."""
     import cv2, numpy as np
+    from title_roles import lined
     pick = [c for c in cues if c.get("bbox") and len(str(c.get("text", "")).split()) == 1 and (c.get("line_h") or c["bbox"][3]) >= 0.04 and (c.get("conf") or 1) >= 0.8]
     pick = pick[:: max(1, len(pick) // n)][:n]
     out = []
@@ -599,13 +600,16 @@ def caption_look(video, cues, n=60):
             continue
         ln, lm, lf = float(np.median(L[near])), float(np.median(L[mid])), float(np.median(L[far]))
         rec = {"t0": c["t0"], "text": c["text"], "near": round(ln, 1), "mid": round(lm, 1), "far": round(lf, 1), "h": hh}
+        full = np.zeros((H, W), np.uint8)
+        full[py:py + t8.shape[0], px:px + t8.shape[1]] = t8
+        rec["line"] = lined(img, full)  # a dark line that ends at once, not a shadow that fades
         out.append(rec)
     # a hard dark band right at the letters, much darker than the background: an outline (thick when it carries on
     # into the mid ring); a milder darkening: a shadow; else none
     def verdict(m):
         if m["far"] < 70:
             return None  # the background is dark already: nothing to read
-        if m["near"] < 0.45 * m["far"] and m["near"] < 90:
+        if m["near"] < 0.45 * m["far"] and m["near"] < 90 and m["line"] is not False:
             return "thick" if m["mid"] < 0.55 * m["far"] else "thin"
         if m["near"] < 0.85 * m["far"] or m["mid"] < 0.9 * m["far"]:
             return "shadow"

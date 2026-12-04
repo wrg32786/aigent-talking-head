@@ -39,7 +39,7 @@ def frame(path, seed=1):
         m = F.render_mask(f[face], text, size); h, w = m.shape; x0 = (W - w) // 2; a = np.zeros((H, W), np.float32); a[top:top + h, x0:x0 + w] = m
         if shade: im = im * (1 - shade * np.clip(cv2.GaussianBlur(a, (0, 0), 26) * 1.7, 0, 1)[..., None])
         a = cv2.GaussianBlur(a, (0, 0), .8)[..., None]; im = im * (1 - a) + np.array(F._bgr(col), np.float32) * a; box[text] = [x0 / W, top / H, w / W, h / H]
-    put('alumni-sans', 'GOOD', 330, 150, '#fbc03e'); put('protest-revolution-bold', 'AFFORDABLE', 118, 246, '#ed4729', .6); put('alumni-sans', 'MICROPHONE', 70, 330, '#e6efdc')
+    put('alumni-sans', 'GOOD', 330, 150, '#fbc03e'); put('protest-revolution', 'AFFORDABLE', 118, 246, '#ed4729', .6); put('alumni-sans', 'MICROPHONE', 70, 330, '#e6efdc')
     cv2.imwrite(path, im.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88]); return box
 `;
 const WORDS = box => [['GOOD', '#f7bb40', 'hero'], ['AFFORDABLE', '#e8462a', 'accent'], ['MICROPHONE', '#e6efdc', 'sub']].map(([text, color, role]) => ({ t: 0.5, box: box[text].map(v => +v.toFixed(4)), text, color, role }));
@@ -51,7 +51,7 @@ try {
     const got = py(`
 import os
 f, out = T.faces(), []
-for k in ['alumni-sans', 'anton', 'anybody-wide', 'protest-revolution-bold', 'knewave', 'kristi', 'poppins-italic', 'inter-tight']:
+for k in ['alumni-sans', 'anton', 'anybody-wide', 'protest-revolution', 'knewave', 'kristi', 'poppins-italic', 'inter-tight']:
     items = []
     for i, text in enumerate(['GOOD', 'CREATION']):
         m = F.render_mask(f[k], text, 80); h, w = m.shape; p = 26; y, x = np.mgrid[0:h + 2 * p, 0:w + 2 * p].astype(np.float32)
@@ -93,7 +93,7 @@ print(json.dumps(out))`, (writeFileSync(join(work, 'reels.json'), JSON.stringify
   await t('on the video: the color runs down the letters, and a brush title has the capitals, colors and fonts of its reel', () => {
     if (!CHROME || !CV) return skip('no Chrome or Python with OpenCV for the title');
     const roles = { caps: ['hero', 'accent', 'sub'], fills: { '#ffc141': ['#ffc141', '#d19d34', '#8a5a10'] }, pair: { key: '#ffc141', over: '#ed4729', sub: '#e1ebda' } }, d = join(work, 'ov'), T = (start, o) => ({ start, end: start + 1.5, mode: 7, phrase: true, ...o }), pair = s => ({ text: s, key: s.split('|')[0], stack: 'italic-over' }); mkdirSync(d);
-    writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution-bold', sub: 'alumni-sans' }, titleRoles: roles, titleEntrance: 'none', titleFlicker: false, flips: [T(0, { text: 'GOOD', key: 'GOOD', color: '#ffc141' }), T(1.5, { text: 'GOOD', key: 'GOOD', color: '#ffc142' }), T(3, pair('Good|affordable|microphone')), T(4.5, pair('GOOD|AFFORDABLE|MICROPHONE'))] }) + ';\n');
+    writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: roles, titleEntrance: 'none', titleFlicker: false, flips: [T(0, { text: 'GOOD', key: 'GOOD', color: '#ffc141' }), T(1.5, { text: 'GOOD', key: 'GOOD', color: '#ffc142' }), T(3, pair('Good|affordable|microphone')), T(4.5, pair('GOOD|AFFORDABLE|MICROPHONE'))] }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '6', '1.2,2.7,4.2,5.7'], { cwd: d, stdio: 'ignore', env: { ...process.env, STILLS_LAYERS: '1', THEME: 'neutral' } });
     const r = py(`
 out = []; im = lambda k: cv2.imread(sys.argv[1] + '/stills-front/t%.2f.png' % k, -1)
@@ -116,7 +116,7 @@ p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red
     const r = await FM.match(FX.target(s, 2), [...WORDS(box), { ...WORDS(box)[2], role: 'Condensed' }]); assert.deepStrictEqual([r.pair.fonts, r.leftOut.length, r.fix], ['Alumni Sans + Protest Revolution', 1, undefined]); assert.ok(existsSync(r.look) && existsSync(r.picture) && /torn brush/.test(r.pair.why), JSON.stringify(r.pair));
     assert.deepStrictEqual(FM.toDo(s).length, 1); const b = FM.board(s); assert.ok(b.length === 1 && b[0].title === 'reel 2' && b[0].picture === r.picture && b[0].fonts.some(f => f.font === 'Alumni Sans'));
     // one pair for the whole video: the titles of the reel that leads have it too
-    assert.strictEqual(fonts(), 'hero=alumni-sans,small=tiktok-sans,accent=protest-revolution-bold,sub=alumni-sans');
+    assert.strictEqual(fonts(), 'hero=alumni-sans,small=tiktok-sans,accent=protest-revolution,sub=alumni-sans');
     // the agent's eye: another brush, with no words given again
     const p = await FM.match(FX.target(s, 2), [], { accent: 'permanent-marker' }); assert.match(fonts(), /accent=permanent-marker/); assert.notStrictEqual(p.picture, r.picture, 'an answer in the chat keeps its picture'); await FM.match(FX.target(s, 2), WORDS(box).slice(1, 2)); assert.match(fonts(), /accent=protest/, 'new words: measured again');
     // the colors they pick are in every title: the reel's own run down the letters, any other palette goes over them

@@ -32,7 +32,9 @@
 - **A draft holds to the rules**: the accent is 50 to 70 percent as tall as the key word and crosses its middle, the line under it 25 to 35, a script is never more than three words, and a font too many gives way to one of the pair, which the log says.
 - **More open fonts**: `node kit/font-fetch.mjs "Finger Paint"` takes one from Google Fonts with its license (SIL OFL 1.1 or Apache 2.0 only) into `kit/fonts/local/`, which is never committed. In Studio the agent does it with `studio_match_font { fetch }`.
 
-A face can also say how the browser should draw its file: `width` (one point of a variable width), `lean` (slanted), `thick` (a heavier stroke) and `size` (percent, for a face with small capitals). Two faces can share one file.
+A face can also say how the browser should draw its file: `width` (one point of a variable width), `lean` (slanted) and `size` (percent, for a face with small capitals). Two faces can share one file. No face is ever thickened: it has the weight of its file.
+
+Letters have no outline and no glow, only a very soft shadow (`kit/text-ink.cjs`). An outline is drawn when the reference's own letters have one, thin. `kit/blob-check.cjs` draws every word at its final size and flags letters that are thicker than their font, run into each other or have their holes filled in.
 
 `python kit/title_fonts.py --json items.json --pictures out/` puts the faces in order for words cut out of a reference's frames, reads the colors of their letters from top to foot, and draws the reel's words next to ours. With `--lockups` it draws the same title in several pairs. In Studio that is `studio_match_font`, and the agent does it by itself ([the steps](../../skills/aigent-studio/topics/fonts.md)). It compares stroke weight, width, x-height, slant, how ragged the edges are and how well one word covers the other, with the letters as big and as soft as the frame has them. Where a word is laid over another, only what shows of the lower one counts.
 
@@ -49,7 +51,7 @@ One title and one caption line in each pairing. `npm run fonts:examples` rebuild
 
 ## Lockups: the two faces together
 
-Every kinetic title and every kinetic caption line is set as one lockup, not one font per line. The hero word (the longest non-filler word, or a number) goes big in the hero face; the words before and after it go in the partner face at 36 to 70% of that size, placed by the pairing's `lockup` rule in `pairings.json`. Titles size the hero to about 90% of the safe width (880 px) up to 360 px tall, with the partner at the pairing's `scale`. Caption lines are read at speed, so there the partner runs 55 to 65% of the hero (`kineticScale`, default 0.6; a script gets `kineticScriptScale`, default 0.88 by font size, because its x-height is small), never below 46 px for sans or serif and 60 px for script at 1080 wide, with a thin dark outline. The partner words always stay on one line: tracking gives way first, then size. An inline lockup that doesn't fit stacks.
+Every kinetic title and every kinetic caption line is set as one lockup, not one font per line. The hero word (the longest non-filler word, or a number) goes big in the hero face; the words before and after it go in the partner face at 36 to 70% of that size, placed by the pairing's `lockup` rule in `pairings.json`. Titles size the hero to about 90% of the safe width (880 px) up to 360 px tall, with the partner at the pairing's `scale`. Caption lines are read at speed, so there the partner runs 55 to 65% of the hero (`kineticScale`, default 0.6; a script gets `kineticScriptScale`, default 0.88 by font size, because its x-height is small), never below 46 px for sans or serif and 60 px for script at 1080 wide. The partner words always stay on one line: tracking gives way first, then size. An inline lockup that doesn't fit stacks.
 
 Change it per phrase in `captions.js`:
 

@@ -1,7 +1,8 @@
 // The words on a scene's page (kit/scenes.cjs) at one moment, as they are drawn: an agent's scene is a picture to the overlay, so
 // without this nobody saw that its letters were stretched, or lay on other letters. Runs inside the page (kit/studio/broll-make.mjs).
-// [{ w, font, ls, color, a: how solid, d: [[text, a, b, c, d, e, f], ...] }] d: each piece of the word with the transform that
-// puts its left end and baseline on the page, so the text check can draw the same letters again (kit/text-check.cjs)
+// [{ w, font, ls, color, a: how solid, d: [[text, a, b, c, d, e, f], ...], ink }] d: each piece of the word with the transform that
+// puts its left end and baseline on the page, so the text check can draw the same letters again (kit/text-check.cjs). ink: what is
+// round them, as kit/blob-check.cjs reads it: the shadows, the letters, the stroke
 export function pageWords() {
   const out = [], cv = document.createElement('canvas').getContext('2d'), r = v => Math.round(v * 1000) / 1000;
   const up = (el, f) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) f(e, getComputedStyle(e)); };
@@ -11,6 +12,10 @@ export function pageWords() {
     up(el, (e, s) => { const q = e.getBoundingClientRect(); if (e !== document.body && e !== document.documentElement && /hidden|clip|auto|scroll/.test(s.overflow + s.overflowX + s.overflowY) && !(e instanceof SVGElement)) cut(q.left, q.top, q.right, q.bottom);
       const m = /^inset\(([^)]*?)(?: round .*)?\)$/.exec(s.clipPath || ''); if (m) { const v = m[1].trim().split(/\s+/), p = (x, n) => (/%$/.test(x) ? parseFloat(x) / 100 * n : parseFloat(x) || 0), [a, b2 = a, c = a, d = b2] = v; cut(q.left + p(d, q.width), q.top + p(a, q.height), q.right - p(b2, q.width), q.bottom - p(c, q.height)); } });
     const all = (b.right - b.left) * (b.bottom - b.top); return all > 0 ? Math.max(0, B.r - B.l) * Math.max(0, B.b - B.t) / all : 0; };
+  const inkOf = (s, ink, svg, z) => {
+    const shadows = (s.textShadow === 'none' ? '' : s.textShadow).split(/,(?![^(]*\))/).map(x => /^\s*(\S.*?\)|\S+) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/.exec(x)).filter(Boolean).map(m => [0, ink, m[1], m[4] * z, m[2] * z, m[3] * z, 'none']);
+    const w = parseFloat(svg ? s.strokeWidth : s.webkitTextStrokeWidth) || 0, col = svg ? s.stroke : s.webkitTextStrokeColor, line = w && !/^(none|transparent|rgba\(.*, 0\))$/.test(col) ? [[w, col, 'transparent', 0, 0, 0, 'none']] : [], fill = shadows.length ? shadows : [[0, ink, 'transparent', 0, 0, 0, 'none']];
+    return /^stroke/.test(s.paintOrder) ? [...line, ...fill] : [...fill, ...line]; };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const el = n.parentElement; if (!el || !n.data.trim() || /^(style|script|title|desc)$/i.test(el.tagName)) continue;
@@ -33,7 +38,7 @@ export function pageWords() {
         d = [[w, ...[T.a, T.b, T.c, T.d, T.e, T.f].map(r)]];
       }
       const v = clipOf(el, box); if (v < 0.3) continue;
-      out.push({ w, font: cv.font, ls: cv.letterSpacing, color: ink, a: r(a), d });
+      out.push({ w, font: cv.font, ls: cv.letterSpacing, color: ink, a: r(a), d, ink: inkOf(s, ink, svg, Math.hypot(d[0][3], d[0][4])) });
     }
   }
   return out;

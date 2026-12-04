@@ -13,7 +13,7 @@ const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut']; // cut.json inserts (B-roll)
 const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
-  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -146,7 +146,8 @@ function themeInto(dir, name = process.env.THEME || 'aigent') {
 }
 function wordsOf(caps, cut = {}, theme = {}) {
   const th = merge(merge(PLAIN, theme), caps.theme), fonts = process.env.FONTS || caps.fonts; // FONTS=<pairing or .json> for one run
-  return { ...pick(caps, WORDS), titleSizes: R.titleSizes(), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
+  // no outline round letters but one the look has: the reference shows it in its frames, or the person asked for it (kit/text-ink.cjs)
+  return { captionOutline: 'none', titleOutline: 'none', ...pick(caps, WORDS), titleSizes: R.titleSizes(), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
 }
 
 // none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)

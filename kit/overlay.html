@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<style>html,body{margin:0;background:transparent}canvas{display:block}</style></head><body><script src="captions.js"></script><script src="look.js"></script><script src="fonts.js"></script><script src="fxzones.js"></script><script src="lockover.js"></script><script src="gfx.js"></script><canvas id="c" width="1080" height="1920"></canvas><script>
+<style>html,body{margin:0;background:transparent}canvas{display:block;font-synthesis-weight:none}</style></head><body><script src="captions.js"></script><script src="look.js"></script><script src="fonts.js"></script><script src="fxzones.js"></script><script src="lockover.js"></script><script src="gfx.js"></script><canvas id="c" width="1080" height="1920"></canvas><script>
 // Talking-head ad overlay. All timing and copy come from captions.js (window.CAPTIONS); see example/captions.awakening-hero.js.
 // Every style setting comes from look.js (LOOK, frozen; kit/look.cjs decides it), with the files of its fonts in fonts.js. CAP has none
 // left in it: it is what is said and shown, and when. Output-timeline seconds. render.mjs calls window.seek(t) per frame.
@@ -14,7 +14,7 @@ const FP=window.FONTS||null,FACES=[],TF=TH.fonts,SHIPPED=[];
 // a face comes with a spare when it lacks a letter that is on screen (kit/overlay-files.mjs). A word with such a letter is all in the spare
 // (whole): half a word in another face reads as a mistake. shortcut: titles that are no phrase take only the letter from it, add whole() to lockup() when that shows
 const fam=r=>`"${r.family}"${r.spare?`, "${r.spare.family}"`:''}`,whole=(f,txt)=>{const r=SHIPPED.find(r=>r.spare&&f.includes(fam(r)));return r&&[...r.spare.has].some(c=>txt.includes(c))?f.replace(`"${r.family}", `,''):f};
-const face=r=>{if(!r||!r.url)return;face(r.spare);if(SHIPPED.some(x=>x.family===r.family&&x.url===r.url))return;SHIPPED.push(r);const ff=new FontFace(r.family,`url("${r.url}")`,{weight:r.vf?'100 900':String(r.weight||400),style:r.style||'normal'});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',r.family)))};
+const face=r=>{if(!r||!r.url)return;face(r.spare);if(SHIPPED.some(x=>x.family===r.family&&x.url===r.url))return;SHIPPED.push(r);if(r.hand)TextInk.hands.add(r.family);const ff=new FontFace(r.family,`url("${r.url}")`,{weight:r.vf?'100 900':String(r.weight||400),style:r.style||'normal'});document.fonts.add(ff);FACES.push(ff.load().catch(()=>console.warn('font failed',r.family)))};
 const ital=r=>r&&r.style==='italic'?'italic ':'';
 // the theme's fonts with one pairing on top (null = the theme's own)
 function pairFonts(p){const f={...TF};if(!p)return f;face(p.display);face(p.secondary);face(p.script);face(p.accent);
@@ -55,16 +55,14 @@ let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
  // the letter has its shadow: one under the serifs too would fall on its own stem
  const put=(c,r,rect)=>{if(!r)return;const s=c.shadowColor;c.shadowColor='transparent';for(const b of r)c[rect](...b);c.shadowColor=s};
  P.fillText=function(t,x,y,mw){if(DRAWN)DRAWN.push([this.font,String(t)]);if(window.__rec)window.__rec(this,String(t),x,y);F.call(this,t,x,y,mw);if(mw==null)put(this,spots(this,t,x,y,'f'),'fillRect')};
- P.strokeText=function(t,x,y,mw){K.call(this,t,x,y,mw);if(mw==null)put(this,spots(this,t,x,y,'s'),'strokeRect')};
+ P.strokeText=function(t,x,y,mw){if(window.__rec)window.__rec(this,String(t),x,y,true);K.call(this,t,x,y,mw);if(mw==null)put(this,spots(this,t,x,y,'s'),'strokeRect')};
  window.__word=c=>LAST.delete(c); // a new word, drawn letter by letter with no space before it
  window.__serifI=(txt,font)=>{const c=document.createElement('canvas').getContext('2d');c.font=font||'76px sans-serif';let n=0;for(const ch of txt)n+=(spots(c,ch,0,100,'f')||[]).length/2;const c2=document.createElement('canvas').getContext('2d');c2.font=c.font;return[n,(spots(c2,txt,0,100,'f')||[]).length/2]}})();
-// A title colour can run down its letters (look "titleRoles".fills: the colour and its stops, off a reference's own letters): from the top of a capital to
-// its foot, in every title, entrance and letter on a curve. While words are only read (__rec) they keep the one colour they are named by.
-if((LOOK.titleRoles||{}).fills){const P=CanvasRenderingContext2D.prototype,F=P.fillText;P.fillText=function(t,x,y,mw){const was=this.fillStyle,run=!window.__rec&&LOOK.titleRoles.fills[was];
- if(run){const m=this.measureText('H'),g=this.createLinearGradient(0,y-m.actualBoundingBoxAscent,0,y+m.actualBoundingBoxDescent);run.forEach((s,i)=>g.addColorStop(i/(run.length-1),s));this.fillStyle=g}
- F.call(this,t,x,y,mw);if(run)this.fillStyle=was}}
+// a title colour can run down its letters (kit/brush-title.cjs)
+if((LOOK.titleRoles||{}).fills)BrushTitle.runs(CanvasRenderingContext2D.prototype,LOOK.titleRoles.fills,()=>window.__rec);
 let ctx=document.getElementById('c').getContext('2d'); // let: graphics motion blur draws sub-frames on a scratch canvas
-const mk=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;return c};const TC=mk(),MC=mk(),T=TC.getContext('2d'),M=MC.getContext('2d');
+const mk=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;return document.head.appendChild(c)}; // on the page, so no bold is made up on it either (the style above)
+const TC=mk(),MC=mk(),T=TC.getContext('2d'),M=MC.getContext('2d');
 const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure the face per take; text never covers the face.
 // mode 0 caption, 1 spray hero word, 2 sticker, 3 count-up, 4 takeover card, 5 logo plate, 6 CTA sticker (+ optional sub line), 7 kinetic title (see below),
 // 8 type card, 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 the other graphics (kit/graphics.json)
@@ -100,8 +98,7 @@ const OWNP=c=>c[3]===7&&['cluster','arc','pile','ring','card'].includes(c[4].bui
 const TFX=['type','slot-roll','count-up','stack-fade','decode','split-flap'],TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
 for(const c of TITLES){const o=c[4];c.fx=TFX.includes(o.effect)?o.effect:o.swap?'slot-roll':o.count?'count-up':o.effect==null&&TFX.includes(LOOK.titleEffect)?LOOK.titleEffect:null;
  c.exit=TEX[o.exit]?o.exit:o.exit==null&&TEX[LOOK.titleExit]?LOOK.titleExit:null;c.st=o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.phrase||o.build||c.fx||c.exit||c.st||c.sl)}
-// A brush over bold title as its reel has it (look "titleRoles", kit/studio/font-match.mjs): its colours, its capitals, and its faces when another reel leads
-const TRO=LOOK.titleRoles||{},PAIR=TRO.pair||{};if(PAIR.key)for(const c of TITLES)if(c.st){const o=c[4];o.color=o.color||PAIR.key;o.stackColor=PAIR.over}
+for(const c of TITLES)if(c.st)BrushTitle.colors(c[4],LOOK.titleRoles); // a brush over bold title (kit/brush-title.cjs)
 {const used=new Set(TITLES.map(c=>c[4].entrance).filter(Boolean)),free=ENTR.filter(e=>!used.has(e));const dflt=ENTR.includes(LOOK.titleEntrance)||LOOK.titleEntrance==='none'?LOOK.titleEntrance:null; // "titleEntrance": the entrance of every title that names none (it may repeat)
  TITLES.forEach((c,i)=>{c.entr=c[4].entrance||c.fx||dflt||free.shift()||ENTR[i%ENTR.length];c.flick=(i===0||i===TITLES.length-1)&&(c[4].flicker??LOOK.titleFlicker)!==false&&!c.fx&&!OWNP(c)&&c.entr!=='typewriter'})} // a typewriter title has its caret instead of the flicker
 // Title layer: front (default, whole title in front of the person), behind (hero word behind the head), or auto
@@ -144,16 +141,16 @@ let FLAT=false; // true while drawing on a colour card: flat ink, no shadow
 // kit/reel.cjs) nothing sits behind the head: those words draw in front
 const coverAt=t=>(CAP.cover||[]).some(([a,b])=>t>=a-.001&&t<b-.001);
 // BOOST: the reel's legibility pass found this moment under 3:1 (captions.js "boost": [[start, end], ...], written by
-// kit/reel.cjs): the halo turns dense and tight, dark behind light ink and light behind dark ink
-let BOOST=false;
+// kit/reel.cjs): the picture behind its words gets an even shade, dark behind light ink and light behind dark ink
+let BOOST=false;const boosted=t=>(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);
 // "shadow" (none, soft, strong) and "contrast" (0 to 1, a soft patch behind the words) on a title, or for a stretch of the
-// reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. A caption has no patch: it gets the strong shadow.
-let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);return{s:o.shadow??z.shadow??(k&&(!c||c[3]!==7)?'strong':null),k}};
-const inkLight=c=>{const m=/^#([0-9a-f]{6})$/i.exec(String(c.fillStyle||''));if(!m)return true;const n=parseInt(m[1],16);return((n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114)>140};
-function shadow(c,fs){const m=SH&&SH.s;if(FLAT||(m==='none'&&!BOOST)){c.shadowColor='transparent';c.shadowBlur=0;return}if(m==='soft'&&!BOOST){c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=fs*.32;c.shadowOffsetX=0;c.shadowOffsetY=fs*.04;return}if(BOOST||m==='strong'){c.shadowColor=inkLight(c)?'rgba(0,0,0,.92)':'rgba(255,255,255,.92)';c.shadowBlur=Math.max(6,fs*.09);c.shadowOffsetX=0;c.shadowOffsetY=Math.max(1,fs*.012);return}c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=fs*.16;c.shadowOffsetX=fs*.03;c.shadowOffsetY=fs*.05}
-// a title on a moment that read under 3:1 (a bright cutaway, fog): a soft patch behind all of it, under its halo, dark
-// behind light ink and light behind dark ink
-function scrim([x0,y0,x1,y1],ink,a){const k=BOOST?1:SH?SH.k:0;if(!k||ctx===MSX)return;ctx.save();ctx.shadowColor='transparent';ctx.globalAlpha*=.6*k*a;ctx.filter='blur(36px)';ctx.fillStyle=inkLight({fillStyle:ink})?'#000':'#fff';ctx.fillRect(x0-30,y0-30,x1-x0+60,y1-y0+60);ctx.restore()}
+// reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. The patch and the shadows are kit/text-ink.cjs.
+let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);return{s:o.shadow??z.shadow,k}};
+// what goes round the letters is kit/text-ink.cjs: a soft shadow, and an outline or a glow only when the look has one
+const shadow=(c,fs)=>TextInk.shadow(c,fs,FLAT?'none':BOOST?'soft':SH&&SH.s);
+const COUT=LOOK.captionOutline,TOUT=LOOK.titleOutline,letters=(how,fs,s,x,y,col)=>TextInk.text(ctx,FLAT?null:how,fs,s,x,y,col),aura=(o,col,fs)=>{if(glowing(o))TextInk.glow(ctx,fs,LOOK.glowColor||(col&&col!==IV?col:CY),GV);else shadow(ctx,fs)};
+// words on a moment that read under 3:1 (a bright cutaway, fog): one soft patch behind all of them, dark behind light letters and light behind dark ones
+const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink)};
 function glyphs(txt,fs,cx,cy,p,fill,sh,fam=S){ctx.font=fnt(fam,fs);ctx.letterSpacing=fam===S?'0px':(TRK*fs)+'px';ctx.textAlign='left';ctx.textBaseline='middle';const tot=ctx.measureText(txt).width;let x=cx-tot/2;for(let i=0;i<txt.length;i++){const w=ctx.measureText(txt.slice(0,i+1)).width-ctx.measureText(txt.slice(0,i)).width,e=expo(cl((p-i*.035)/.3));ctx.save();ctx.globalAlpha*=e;ctx.translate(x,cy+(1-e)*fs*.42);if(sh)shadow(ctx,fs);ctx.fillStyle=fill;ctx.fillText(txt[i],0,0);ctx.restore();x+=w}}
 // measured with no letter spacing (a title drawn earlier in the frame can leave tracking set, and fixed px tracking never
 // shrinks, which looped forever on a long hormozi or karaoke line under a kinetic title), with a floor
@@ -193,45 +190,44 @@ function logoPlate(dt,c){const o=(c&&c[4])||{},own=!!o.logo,im=own?gimg(o.logo):
 const elastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1;const overshoot=(x,o)=>{const c=o*10.5;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\s|]+/).filter(Boolean)[0]||'':c[2],lines=txt.split('|'),o=c[4],col=o.color||(o.accent===false?IV:CY),fs0=fit(lines,G,o.size||230,960),lh=fs0*.95,y0=(o.y||TY)-(lines.length-1)/2*lh,E=.45,p=cl(dt/E);
  if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([2,4,5,9,11].includes(fr))return}
- const ex=c[1]>90?1:cl((c[1]-t)/.08);ctx.save();ctx.globalAlpha*=ex;ctx.translate(0,riseOff(c,dt));if(glowing(o)&&dt>.3){ctx.save();ctx.font=fnt(G,fs0);ctx.letterSpacing=(TRK*fs0)+'px';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;glowSet(col,fs0);ctx.globalAlpha*=cl((dt-.3)/.2);lines.forEach((l,li)=>ctx.fillText(l,540,y0+li*lh));ctx.restore()}ctx.font=fnt(G,fs0);ctx.letterSpacing=(TRK*fs0)+'px';ctx.textAlign='center';ctx.textBaseline='middle';{const w=Math.max(...lines.map(l=>ctx.measureText(l).width))/2;if(!FLAT)scrim([540-w,y0-lh/2,540+w,y0+(lines.length-.5)*lh],col,cl(dt/.2))}ctx.fillStyle=col;
- const line=(l,li,fn)=>{const y=y0+li*lh;ctx.save();fn(y,li);ctx.fillText(l,0,0);ctx.restore()};
+ const ex=c[1]>90?1:cl((c[1]-t)/.08);ctx.save();ctx.globalAlpha*=ex;ctx.translate(0,riseOff(c,dt));ctx.font=fnt(G,fs0);ctx.letterSpacing=(TRK*fs0)+'px';ctx.textAlign='center';ctx.textBaseline='middle';{const w=Math.max(...lines.map(l=>ctx.measureText(l).width))/2;if(!FLAT)scrim([540-w,y0-lh/2,540+w,y0+(lines.length-.5)*lh],col,cl(dt/.2))}ctx.fillStyle=col;
+ const line=(l,li,fn)=>{const y=y0+li*lh;ctx.save();fn(y,li);letters(TOUT,fs0,l,0,0);ctx.restore()};
  const e=c.entr;
- if(e==='stagger-rise'){lines.forEach((l,li)=>{const w=ctx.measureText(l).width;let x=540-w/2;for(let k=0;k<l.length;k++){const cw=ctx.measureText(l.slice(0,k+1)).width-ctx.measureText(l.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x+cw/2,y0+li*lh+(1-q)*fs0*.55);shadow(ctx,fs0);ctx.fillText(l[k],0,0);ctx.restore();x+=cw}})}
- else if(e==='slam'){const q=cl(dt/.35),sc=q<1?1.7-.7*overshoot(q,.08):1,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.06);ctx.translate(540+sh,y);ctx.scale(sc,sc);shadow(ctx,fs0)}))}
- else if(e==='blur-rise'){const q=expo(p);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=q;ctx.filter=`blur(${((1-q)*22).toFixed(1)}px)`;ctx.translate(540,y+(1-q)*fs0*.9);shadow(ctx,fs0)}))}
- else if(e==='slide-left'){lines.forEach((l,li)=>{const q=expo(cl((dt-li*.06)/.4));line(l,li,y=>{ctx.globalAlpha*=cl(q*3);ctx.translate(540+(1-q)*900,y);ctx.transform(1,0,-(1-q)*.35,1,0,0);shadow(ctx,fs0)})})}
- else if(e==='elastic'){const sc=elastic(cl(dt/.7));lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(sc,sc);shadow(ctx,fs0)}))}
- else if(e==='flip'){lines.forEach((l,li)=>{const q=cl((dt-li*.08)/.4),a=(1-overshoot(q,.12))*Math.PI/2;line(l,li,y=>{ctx.globalAlpha*=cl(q*4);ctx.translate(540,y);ctx.scale(1,Math.max(.02,Math.cos(a)));shadow(ctx,fs0)})})}
- else if(e==='typewriter'){let off=0;lines.forEach((l,li)=>{const w=ctx.measureText(l).width;shadow(ctx,fs0);typeOn(l,540-w/2,y0+li*lh,fs0,dt-off,li===lines.length-1);off+=l.length*TYPE.per+.08});ctx.textAlign='center'}
- else{const sc=overshoot(cl(dt/.32),.19);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(Math.max(.01,sc),Math.max(.01,sc));shadow(ctx,fs0)}))}
+ if(e==='stagger-rise'){lines.forEach((l,li)=>{const w=ctx.measureText(l).width;let x=540-w/2;for(let k=0;k<l.length;k++){const cw=ctx.measureText(l.slice(0,k+1)).width-ctx.measureText(l.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x+cw/2,y0+li*lh+(1-q)*fs0*.55);aura(o,col,fs0);letters(TOUT,fs0,l[k],0,0);ctx.restore();x+=cw}})}
+ else if(e==='slam'){const q=cl(dt/.35),sc=q<1?1.7-.7*overshoot(q,.08):1,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.06);ctx.translate(540+sh,y);ctx.scale(sc,sc);aura(o,col,fs0)}))}
+ else if(e==='blur-rise'){const q=expo(p);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=q;ctx.filter=`blur(${((1-q)*22).toFixed(1)}px)`;ctx.translate(540,y+(1-q)*fs0*.9);aura(o,col,fs0)}))}
+ else if(e==='slide-left'){lines.forEach((l,li)=>{const q=expo(cl((dt-li*.06)/.4));line(l,li,y=>{ctx.globalAlpha*=cl(q*3);ctx.translate(540+(1-q)*900,y);ctx.transform(1,0,-(1-q)*.35,1,0,0);aura(o,col,fs0)})})}
+ else if(e==='elastic'){const sc=elastic(cl(dt/.7));lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(sc,sc);aura(o,col,fs0)}))}
+ else if(e==='flip'){lines.forEach((l,li)=>{const q=cl((dt-li*.08)/.4),a=(1-overshoot(q,.12))*Math.PI/2;line(l,li,y=>{ctx.globalAlpha*=cl(q*4);ctx.translate(540,y);ctx.scale(1,Math.max(.02,Math.cos(a)));aura(o,col,fs0)})})}
+ else if(e==='typewriter'){let off=0;lines.forEach((l,li)=>{const w=ctx.measureText(l).width;aura(o,col,fs0);typeOn(l,540-w/2,y0+li*lh,fs0,dt-off,li===lines.length-1,TOUT);off+=l.length*TYPE.per+.08});ctx.textAlign='center'}
+ else{const sc=overshoot(cl(dt/.32),.19);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(Math.max(.01,sc),Math.max(.01,sc));aura(o,col,fs0)}))}
  ctx.restore()}
 // Caption styles for mode 0 (captions.js "captionStyle", or "style" per flip): classic (the original rise-in glyphs),
 // Pill, plate and hormozi/karaoke cut in and out on the frame (a 50-80 ms fade left a ghost frame at each hard cut).
 // pill (3-5 words in a dark rounded pill in the lower third), hormozi, karaoke, and one-word (one big word at a time).
-// hormozi/karaoke follow the look of the presets in muneebkhan08/Capite (MIT): white heavy caps with a thick dark
-// outline, the spoken word highlighted (hormozi) or a left-to-right colour wipe (karaoke). one-word shows only the
+// hormozi/karaoke follow the look of the presets in muneebkhan08/Capite (MIT): white heavy caps, the spoken word
+// highlighted (hormozi) or a left-to-right colour wipe (karaoke). one-word shows only the
 // current spoken word, large and punchy. Word timing comes from the flip's "words" [[start,end,word],...].
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function wordsOf(c){const o=c[4];if(o.words&&o.words.length)return o.words;const ws=c[2].split(/\s+/).filter(Boolean),d=(Math.min(c[1],c[0]+3)-c[0])/Math.max(1,ws.length);return ws.map((w,i)=>[c[0]+i*d,c[0]+(i+1)*d,w])}
-// captionPlate light (a reference's captions, kit/scene_look.py): heavy white words with a hard dark edge on a small
+// captionPlate light (a reference's captions, kit/scene_look.py): heavy white words on a small
 // see-through grey plate; in a split shot they sit at captionSplitAt, on the seam
 const GXSANS='800 SZpx "ATH Gfx Sans", "Helvetica Neue", Arial, sans-serif';
 function plateCap(c,t,yo){const dt=t-c[0],txt=c[2],fs=fit([txt],GXSANS,Math.round(CSZ*.95),940),sp=yo&&+LOOK.captionSplitAt&&!CAP.exportFrame?Math.round(+LOOK.captionSplitAt*1920):0,y=sp||yo||c[4].y||PY;ctx.save();ctx.font=fnt(GXSANS,fs);ctx.letterSpacing=(-.005*fs).toFixed(1)+'px';
  const w=ctx.measureText(txt).width,ph=fs*1.2,pw=w+fs*.34,s=.94+.06*backOut(cl(dt/.12));ctx.globalAlpha*=dt<0?0:1;ctx.translate(540,y);ctx.scale(s,s);ctx.fillStyle='rgba(74,74,74,.72)';rrect(ctx,-pw/2,-ph/2,pw,ph,fs*.18);ctx.fill();
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=fs*.04;ctx.shadowOffsetX=fs*.035;ctx.shadowOffsetY=fs*.05;ctx.fillStyle=CCOL||'#ffffff';ctx.fillText(txt,0,fs*.04);ctx.restore()}
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=CCOL||'#ffffff';shadow(ctx,fs);letters(COUT,fs,txt,0,fs*.04);ctx.restore()}
 function pill(c,t,yo){if(LOOK.captionPlate==='light')return plateCap(c,t,yo);const dt=t-c[0],txt=c[2],o=c[4];let fs=fit([txt],S,Math.round(CSZ*.86),900);ctx.save();ctx.font=fnt(S,fs);ctx.letterSpacing='0px';const w=ctx.measureText(txt).width,ph=fs*1.55,pw=w+fs*1.1,s=.86+.14*backOut(cl(dt/.16)),y=yo||o.y||PY;
  ctx.globalAlpha*=dt<0?0:1;ctx.translate(540,y);ctx.scale(s,s);ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle=TH.colors.pill||'rgba(12,12,14,.82)';rrect(ctx,-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.shadowColor='transparent';
  ctx.textAlign='left';ctx.textBaseline='middle';let x=-w/2;const ws=wordsOf(c);ws.forEach(([a,,wd],k)=>{const sp=k<ws.length-1?wd+' ':wd;ctx.fillStyle=t>=a?(CCOL||IV):'rgba(255,255,255,.55)';ctx.fillText(sp,x,fs*.04);x+=ctx.measureText(sp).width});ctx.restore()}
 // the spoken word's pop, as extra scale: about a quarter of a space each side at most (a third at the top of its overshoot), so the words beside it stay apart
 const capPop=(sp,ww)=>Math.min(.12,.5*sp/Math.max(1,ww));
 function boldCap(c,t,karaoke,yo){const dt=t-c[0],o=c[4],ws=wordsOf(c).map(([a,b,w])=>[a,b,String(w).toUpperCase()]),txt=ws.map(w=>w[2]).join(' ');const fs=fit([txt],G,Math.round(CSZ*1.25),960),y=yo||o.y||PY,HL=o.highlight||CCOL||CY,y0_=0;
- ctx.save();ctx.font=fnt(G,fs);ctx.letterSpacing='0px';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.miterLimit=2;const sp=ctx.measureText(' ').width,tot=ctx.measureText(txt).width;let x=540-tot/2;
+ ctx.save();ctx.font=fnt(G,fs);ctx.letterSpacing='0px';ctx.textAlign='left';ctx.textBaseline='middle';const sp=ctx.measureText(' ').width,tot=ctx.measureText(txt).width;let x=540-tot/2;
  ctx.globalAlpha*=dt<0?0:1;const pop=.9+.1*backOut(cl(dt/.14));ctx.translate(540,y);ctx.scale(pop,pop);ctx.translate(-540,-y);
  ws.forEach(([a,b,w])=>{const ww=ctx.measureText(w).width,on=t>=a&&t<b+.02;ctx.save();
   if(!karaoke&&on){const q=backOut(cl((t-a)/.12)),sc=1+capPop(sp,ww)*q;ctx.translate(x+ww/2,y);ctx.scale(sc,sc);ctx.translate(-(x+ww/2),-y)}
-  ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=fs*.06;ctx.shadowOffsetY=fs*.05;ctx.lineWidth=Math.max(6,fs*.11);ctx.strokeStyle=o.outline||'#000';ctx.strokeText(w,x,y);ctx.shadowColor='transparent';
-  if(karaoke){ctx.fillStyle=IV;ctx.fillText(w,x,y);const f=cl((t-a)/Math.max(.05,b-a));if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-4,y-fs,(ww+8)*f,fs*2);ctx.clip();ctx.fillStyle=HL;ctx.fillText(w,x,y);ctx.restore()}}
-  else{ctx.fillStyle=on?HL:IV;ctx.fillText(w,x,y)}
+  ctx.fillStyle=!karaoke&&on?HL:IV;shadow(ctx,fs);letters(COUT,fs,w,x,y,o.outline);
+  if(karaoke){ctx.shadowColor='transparent';const f=cl((t-a)/Math.max(.05,b-a));if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-4,y-fs,(ww+8)*f,fs*2);ctx.clip();ctx.fillStyle=HL;ctx.fillText(w,x,y);ctx.restore()}}
   ctx.restore();x+=ww+sp});ctx.restore()}
 // Kinetic type track (the default caption style): every spoken word animates in on its own word time. Body words in
 // the secondary font rise in; the emphasis word ("emph", word indices; auto = the longest non-filler word) slams in
@@ -300,7 +296,7 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
   const piece=arrW=>{if(!arrW.length)return null;const K=P.kind==='K',floor=K?(script?60:46):P.pmin;
    let ps=K?Math.round(s*(script?L.kineticScriptScale??.88:L.kineticScale??.6)):Math.round(s*L.scale*(script?L.scriptBoost||1:1));ps=Math.max(floor,ps);
    let tr=L.partnerTracking*ps,b=build(arrW,ps,tr);while(b.w>P.maxW&&tr>0){tr=Math.max(0,tr-ps*.04);b=build(arrW,ps,tr)}while(b.w>P.maxW&&ps>18){ps=Math.round(ps*.94);b=build(arrW,ps,tr)}
-   if(arr==='stack'&&L.justify&&b.w<Wh*.97){const n=b.toks.reduce((a,t)=>a+t.txt.length,0)+b.toks.length-1;if(n>1)b=build(arrW,ps,b.track+Math.min(ps*.6,(Wh-b.w)/(n-1)))}b.outline=K;return b};
+   if(arr==='stack'&&L.justify&&b.w<Wh*.97){const n=b.toks.reduce((a,t)=>a+t.txt.length,0)+b.toks.length-1;if(n>1)b=build(arrW,ps,b.track+Math.min(ps*.6,(Wh-b.w)/(n-1)))}return b};
   const lead=piece(nz(ws.slice(0,h0))),tail=piece(nz(ws.slice(h1+1))),g=s*.13;let tot=0;
   if(arr==='inline'){tot=(lead?lead.w+g:0)+Wh+(tail?tail.w+g:0);let x=540-tot/2;if(lead){lead.x=x;lead.y=heroes[0].y;x+=lead.w+g}heroes[0].x=x+Wh/2;x+=Wh+g;if(tail){tail.x=x;tail.y=heroes[0].y}}
   else if(arr==='overlap'){const rot=(L.rotate||0)*Math.PI/180,right=540+Wh/2,left=540-Wh/2;
@@ -322,28 +318,27 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
 // partner words: script writes on (a left-to-right wipe), sans and serif rise in; each word on its own time
 function partnerDraw(p,col,dtOf){ctx.save();ctx.font=p.font;ctx.letterSpacing=p.track+'px';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=col;shadow(ctx,p.size*1.4);ctx.translate(p.x+p.w/2,p.y);if(p.rot)ctx.rotate(p.rot);ctx.translate(-p.w/2,0);
  p.toks.forEach((k,i)=>{const dt=dtOf(k,i);if(dt<0)return;ctx.save();if(k.font){ctx.font=k.font;ctx.letterSpacing=k.track+'px'}
-  const ol=(x,y)=>{if(!p.outline)return;ctx.save();ctx.shadowColor='transparent';ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=Math.max(p.thin?2:3,p.size*(p.script?.05:.07)*(p.thin?.5:1));ctx.strokeText(k.txt,x,y);ctx.restore()};
-  if(p.script){const q=expo(cl(dt/.42));ctx.beginPath();ctx.rect(k.dx-p.size*.3,-p.size*1.4,(k.w+p.size*.6)*q,p.size*2.6);ctx.clip();ol(k.dx,0);ctx.fillText(k.txt,k.dx,0)}
-  else{const q=expo(cl(dt/.26)),yy=(1-q)*p.size*.5;ctx.globalAlpha*=q;ol(k.dx,yy);ctx.fillText(k.txt,k.dx,yy)}
+  if(p.script){const q=expo(cl(dt/.42));ctx.beginPath();ctx.rect(k.dx-p.size*.3,-p.size*1.4,(k.w+p.size*.6)*q,p.size*2.6);ctx.clip();letters(p.outline,p.size,k.txt,k.dx,0)}
+  else{const q=expo(cl(dt/.26)),yy=(1-q)*p.size*.5;ctx.globalAlpha*=q;letters(p.outline,p.size,k.txt,k.dx,yy)}
   ctx.restore()});ctx.restore()}
 // typewriter: the letters appear one at a time from the left, no motion, with a block caret that blinks a few times
 // once the word is typed, then goes. TYPE.per is the time per letter (fast enough that a short title is typed in under
 // half a second). Used by the typewriter title entrance and the typewriter caption entrance.
 const TYPE={per:.045,hold:.7};
-function typeOn(txt,x,y,s,dt,caret=true){if(dt<0)return;const n=txt.length,k=Math.min(n,Math.floor(dt/TYPE.per)+1),vis=txt.slice(0,k),al=ctx.textAlign,bl=ctx.textBaseline;ctx.textAlign='left';
- ctx.fillText(vis,x,y);const done=n*TYPE.per;if(caret&&dt<done+TYPE.hold&&(dt<done||Math.floor((dt-done)/.18)%2===0)){const w=ctx.measureText(vis).width,mid=bl==='middle',h=s*.78;ctx.save();ctx.shadowColor='transparent';ctx.globalAlpha*=.9;ctx.fillRect(x+w+s*.05,mid?y-h/2:y-h,Math.max(4,s*.07),h);ctx.restore()}
+function typeOn(txt,x,y,s,dt,caret=true,how){if(dt<0)return;const n=txt.length,k=Math.min(n,Math.floor(dt/TYPE.per)+1),vis=txt.slice(0,k),al=ctx.textAlign,bl=ctx.textBaseline;ctx.textAlign='left';
+ letters(how,s,vis,x,y);const done=n*TYPE.per;if(caret&&dt<done+TYPE.hold&&(dt<done||Math.floor((dt-done)/.18)%2===0)){const w=ctx.measureText(vis).width,mid=bl==='middle',h=s*.78;ctx.save();ctx.shadowColor='transparent';ctx.globalAlpha*=.9;ctx.fillRect(x+w+s*.05,mid?y-h/2:y-h,Math.max(4,s*.07),h);ctx.restore()}
  ctx.textAlign=al}
-function heroEnter(e,h,li,dt){const s=h.size,py=h.y-h.asc/2,ty=h.asc/2,draw=()=>ctx.fillText(h.txt,0,ty);ctx.save();ctx.textAlign='center';
- if(e==='stagger-rise'){ctx.textAlign='left';let x=h.x-h.w/2;for(let k=0;k<h.txt.length;k++){const cw=ctx.measureText(h.txt.slice(0,k+1)).width-ctx.measureText(h.txt.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x,h.y+(1-q)*s*.55);ctx.fillText(h.txt[k],0,0);ctx.restore();x+=cw}}
+function heroEnter(e,h,li,dt){const s=h.size,py=h.y-h.asc/2,ty=h.asc/2,draw=()=>letters(TOUT,s,h.txt,0,ty);ctx.save();ctx.textAlign='center';
+ if(e==='stagger-rise'){ctx.textAlign='left';let x=h.x-h.w/2;for(let k=0;k<h.txt.length;k++){const cw=ctx.measureText(h.txt.slice(0,k+1)).width-ctx.measureText(h.txt.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x,h.y+(1-q)*s*.55);letters(TOUT,s,h.txt[k],0,0);ctx.restore();x+=cw}}
  else if(e==='slam'){const q=cl(dt/.35),sc=q<1?1.7-.7*overshoot(q,.08):1,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;ctx.globalAlpha*=cl(dt/.06);ctx.translate(h.x+sh,py);ctx.scale(sc,sc);draw()}
  else if(e==='blur-rise'){const q=expo(cl(dt/.45));ctx.globalAlpha*=q;ctx.filter=`blur(${((1-q)*22).toFixed(1)}px)`;ctx.translate(h.x,py+(1-q)*s*.9);draw()}
  else if(e==='slide-left'){const q=expo(cl((dt-li*.06)/.4));ctx.globalAlpha*=cl(q*3);ctx.translate(h.x+(1-q)*900,py);ctx.transform(1,0,-(1-q)*.35,1,0,0);draw()}
  else if(e==='elastic'){const sc=elastic(cl(dt/.7));ctx.globalAlpha*=cl(dt/.08);ctx.translate(h.x,py);ctx.scale(sc,sc);draw()}
  else if(e==='flip'){const q=cl((dt-li*.08)/.4),a=(1-overshoot(q,.12))*Math.PI/2;ctx.globalAlpha*=cl(q*4);ctx.translate(h.x,py);ctx.scale(1,Math.max(.02,Math.cos(a)));draw()}
- else if(e==='typewriter'){typeOn(h.txt,h.x-h.w/2,h.y,s,dt-li*(h.txt.length*TYPE.per+.08))}
+ else if(e==='typewriter'){typeOn(h.txt,h.x-h.w/2,h.y,s,dt-li*(h.txt.length*TYPE.per+.08),true,TOUT)}
  else if(e==='drop'){ctx.textAlign='left';let x=h.x-h.w/2;for(let k=0;k<h.txt.length;k++){const cw=ctx.measureText(h.txt.slice(0,k+1)).width-ctx.measureText(h.txt.slice(0,k)).width,tk=dt-k*.035-li*.08,q=Math.min(1.06,spring(tk,2.4,.42));if(tk<=0){x+=cw;continue}
   // drop: each letter falls in from above with a little bounce and settles its tilt (the kinetic-reel dropWord idea, redrawn)
-  ctx.save();ctx.globalAlpha*=cl(tk/.08);ctx.translate(x+cw/2,h.y-(1-q)*s*1.25);ctx.rotate((1-Math.min(1,q))*(k%2?.32:-.32));ctx.fillText(h.txt[k],-cw/2,0);ctx.restore();x+=cw}}
+  ctx.save();ctx.globalAlpha*=cl(tk/.08);ctx.translate(x+cw/2,h.y-(1-q)*s*1.25);ctx.rotate((1-Math.min(1,q))*(k%2?.32:-.32));letters(TOUT,s,h.txt[k],-cw/2,0);ctx.restore();x+=cw}}
  else if(e==='none'){ctx.translate(h.x,py);draw()} // the word is there when it is said
  else{const sc=overshoot(cl(dt/.32),.19);ctx.globalAlpha*=cl(dt/.05);ctx.translate(h.x,py);ctx.scale(Math.max(.01,sc),Math.max(.01,sc));draw()}
  ctx.restore()}
@@ -382,8 +377,7 @@ window.__placeFit=(pl,box)=>{const H=HEADB(),bw=box[2]-box[0],pad=bw*.03,w=bw+2*
 const GNORM=v=>v==='soft'?.5:v==='strong'?1:v===true?.5:Math.max(0,Math.min(1,+v||0)),DNORM=v=>Math.max(0,Math.min(.8,v===true?.35:+v||0));
 const GLOWV=GNORM(LOOK.titleGlow),DIMV=DNORM(LOOK.titleDim);let GV=GLOWV;
 const glowOf=o=>!o||o.glow==null?GLOWV:o.glow===false?0:GNORM(o.glow),dimOf=o=>o.dim==null?DIMV:o.dim===false?0:DNORM(o.dim);
-const glowing=o=>(GV=glowOf(o))>0&&!FLAT&&ctx!==MSX;
-function glowSet(col,size){const m=/^#([0-9a-f]{6})$/i.exec(String(LOOK.glowColor||(col&&col!==IV?col:CY))),n=m?parseInt(m[1],16):0xffd400;ctx.shadowColor=`rgba(${n>>16},${(n>>8)&255},${n&255},${(.55+.4*GV).toFixed(2)})`;ctx.shadowBlur=size*(.14+.3*GV);ctx.shadowOffsetX=0;ctx.shadowOffsetY=0}
+const glowing=o=>(GV=glowOf(o))>0&&!FLAT&&(ctx!==MSX||!!window.__rec);
 function dimDraw(t,layer){if(layer==='panels'||cardAt(t)||cardOn(t)||zoneAt(t)==='hide')return;let a=0;for(const c of TITLES){const dv=dimOf(c[4]);if(!dv||t<c[0]||t>=c[1])continue;const beh=(c.layer||'front')==='behind'&&!coverAt(t);if(layer==='titles'?!beh:layer==='front'?beh:false)continue;
   a=Math.max(a,dv*cl((t-c[0])/.18)*(c[1]>90?1:cl((c[1]-t)/.14)))}
  if(a>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=`rgba(0,0,0,${a.toFixed(3)})`;ctx.fillRect(0,0,1080,1920);ctx.restore()}}
@@ -395,8 +389,8 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
  const cd=cardAt(t),pl=cd?null:placeOf(o),P0=o.size?{...LKP.T,target:1e4,max:o.size}:LKP.T,ps=pl?placeSpec(pl,P0,'T'):null;
  const R=lockup(ws,oo,o.y||(ps&&ps.y)||TY,ps?ps.P:P0),hc=cd?cd.ink:R.hc,pc=cd?cd.ink:R.pc;
  const ex=c[1]>90?1:cl((c[1]-t)/.08),dy=riseOff(c,dt),late=riseEnd(c);ctx.save();ctx.globalAlpha*=ex;ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box);FLAT=!!cd;if(!cd&&part!=='partner')scrim([R.box[0],R.box[1]+dy,R.box[2],R.box[3]+dy],pc,cl(dt/.2));
- if(part!=='partner'){ctx.save();ctx.translate(0,dy);R.heroes.forEach((h,li)=>{if(glowing(o))for(let g=GV>.7?2:1;g>0;g--){ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=hc;glowSet(hc,h.size);heroEnter(c.entr,h,li,dt);ctx.restore()}ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=hc;shadow(ctx,h.size);heroEnter(c.entr,h,li,dt);ctx.restore()});ctx.restore()}
- if(part!=='hero')R.parts.forEach((p,pi)=>partnerDraw(cd||COUT==='none'?{...p,outline:false}:COUT==='thin'?{...p,outline:true,thin:true}:{...p,outline:true},pc,(k,i)=>dt-late-.24-pi*.06-i*.07));FLAT=false;ctx.restore()}
+ if(part!=='partner'){ctx.save();ctx.translate(0,dy);R.heroes.forEach((h,li)=>{ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=hc;aura(o,hc,h.size);heroEnter(c.entr,h,li,dt);ctx.restore()});ctx.restore()}
+ if(part!=='hero')R.parts.forEach((p,pi)=>partnerDraw({...p,outline:TOUT},pc,(k,i)=>dt-late-.24-pi*.06-i*.07));FLAT=false;ctx.restore()}
 // Phrase titles and title effects (1.29.0, from the frame by frame teardown of reference 5: every piece of text in it
 // is a designed phrase, one to three lines, small white partner words and one larger key word in the accent).
 // A title with "phrase", "build", an effect or an exit is drawn here: the lines as given ("|" between them), the key
@@ -429,21 +423,16 @@ const keyF=o=>o.keyFont==='accent'&&String(o.key||'').trim().split(/\s+/).length
 function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{})[ck])return c.PL[ck];
  const L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S,P0=o.size?{...LKP.T,max:o.size}:LKP.T,sp=pl?placeSpec(pl,P0,'T'):null,P=sp?sp.P:P0;
  let rows=String(c[2]).split('|').map(l=>l.split(/\s+/).filter(Boolean)).filter(l=>l.length),oi=-1;const flat=rows.flat(),[h0,h1]=heroOf(flat.map(w=>[0,0,w]),{...o,hero:o.key!==undefined?o.key:o.hero});
- if(c.st&&h1-h0+1<flat.length){const A=flat.slice(0,h0),Z=flat.slice(h1+1),aft=Z.length>0,src=aft?Z:A,at=i=>aft?src.slice(0,i):src.slice(-i);let n=1;while(n<Math.min(3,src.length)&&at(n).join('').length<5)n++; // a short word takes its neighbour
-  const over=at(n),rest=aft?Z.slice(n):A.slice(0,-n),key=flat.slice(h0,h1+1),R0=aft?[A,key,over,rest]:[rest,over,key];rows=R0.filter(l=>l.length);oi=rows.indexOf(over)}
+ if(c.st&&h1-h0+1<flat.length)({rows,over:oi}=BrushTitle.rows(flat,h0,h1));
  const W=Array.isArray(o.words)&&o.words.length===flat.length?o.words:null,end=c[1]>90?c[0]+4:c[1],dur=Math.max(.2,end-c[0]-(TEX[c.exit]||0)),fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null);
  // a phrase is set as written; any other title follows the pairing's rule for capitals
  const tx=(w,k)=>{if(!o.phrase)w=cleanW(w);return(k?(o.keyFont==='accent'?o.keyCaps:DF.upper||(!o.phrase&&L.heroUpper)):!o.phrase&&L.partnerUpper)?w.toUpperCase():w};
  let n=0;const toks=[];rows.forEach((r,li)=>r.forEach(w=>{const i=n++,key=i>=h0&&i<=h1,last=toks[toks.length-1];
   if(fx==='count-up'&&key&&last&&last.key&&last.li===li){last.txt+=' '+tx(w,true);return} // the count takes the whole key ("365 Days")
   toks.push({i,li,key,ov:li===oi,e:(o.each||[]).find(e=>i>=e.i&&i<e.i+(e.n||1))||{},txt:tx(w,key),a:W?+W[i][0]:null})}));
- // the capitals of its reel, a face and a colour for the line under the brush word, and a tight shadow under the brush word itself: the wide one is in the
- // key word's colours already, they were read with it on
  const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
- const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf,sc=PAIR.sub||pc;
- if(c.st){const line=Math.max(oi,toks.find(k=>k.key).li);for(const k of toks){const r=k.key?'hero':k.ov?'accent':k.li>line?'sub':'small',own=(o.each||[]).includes(k.e);
-  if((TRO.caps||[]).includes(r))k.txt=k.txt.toUpperCase();if(r==='accent'&&PAIR.over){k.sh=.4;if(!own)k.e={color:o.stackColor}}
-  if(r==='sub'){k.sub=k.ov=true;if(!own)k.e={font:SUB,color:sc}}}}
+ const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf,sc=((LOOK.titleRoles||{}).pair||{}).sub||pc; // the line under a brush word
+ if(c.st)BrushTitle.dress(toks,oi,LOOK.titleRoles,{title:o,font:SUB,color:sc,own:k=>(o.each||[]).includes(k.e)});
  // the word that changes: the count's key, or for a swap the last key word (the last word of the title when no key is named)
  const tg=fx==='count-up'?toks.find(k=>k.key):fx==='slot-roll'&&Array.isArray(o.swap)&&o.swap.length?(o.key!==undefined||o.hero!==undefined?[...toks].reverse().find(k=>k.key):toks[toks.length-1]):null;
  if(tg&&fx==='slot-roll'){const sw=o.swap.map(s=>tx(String(s),tg.key));tg.seq=normW(sw[0])===normW(tg.txt)?sw:[tg.txt,...sw]}
@@ -458,9 +447,9 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // "Comment" over the word they write is part of the ask: its letters are over a third as tall, never caption size
  const ask=(o.cta||ASK(c))&&kl.some(Boolean)?Math.ceil(.38*ks*meas(G,100,0,'H').asc/meas(pf,100,0,'C').asc):0;
  const p0=ask||kl.some(Boolean)?Math.max(ask,Math.min(96,Math.max(62,P.pmin,Math.round(ks*L.scale*(script?L.scriptBoost||1:1))))):92; // partner lines stay one readable size from title to title
- // the word laid over the key word and the line under it: how big they are and how they sit on it is kit/lockup.cjs
+ // the word laid over the key word and the line under it: how big they are and how they sit on it is kit/brush-title.cjs
  const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),word=(f,li)=>{const t=LT[li].map(k=>k.txt).join(' ');return{...meas(f,100,0,t),cap:meas(f,100,0,'H').asc,caps:/\p{Lu}/u.test(t)}},
-  LU=oi<0?{}:Lockup.fit(LOOK.titleSizes,{tall:meas(G,ks,0,'H').asc,wide:kw,over:word(OVF,oi),under:oi>0&&kl[oi-1]&&LT[oi+1]&&word(SF,oi+1)});
+  LU=oi<0?{}:BrushTitle.fit(LOOK.titleSizes,{tall:meas(G,ks,0,'H').asc,wide:kw,over:word(OVF,oi),under:oi>0&&kl[oi-1]&&LT[oi+1]&&word(SF,oi+1)});
  const build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;let wmax=0;
   const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.sub?LU.under*f:k.ov?LU.over*f:k.e.size&&!c.st?wpx(k.e.size)*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.sub?SF:k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.ov||(k.key&&r[j+1].key)?s*.24:gap):0)});
@@ -468,7 +457,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
  // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
  // make the phrase smaller rather than push the key word down where the head hides it
- const gp=i=>Lockup.room(LOOK.titleSizes,B.ls,kl,oi,i,far(sc))??B.pz*.4; // the room under a line
+ const gp=i=>BrushTitle.room(LOOK.titleSizes,B.ls,kl,oi,i,far(sc))??B.pz*.4; // the room under a line
  let tuck=null;if(c.layer==='behind'&&pl==='above'&&!o.y){const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
   if(crown){const s0=((CAP.exportFrame||{}).safe||{}).top||70,kl0=toks.find(k=>k.key).li,foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+gp(i):0),0),to=()=>crown-B.ls[kl0].asc*.12;
    for(let i=0;i<4&&foot()>to()-s0&&f>.5;i++){f=Math.max(.5,f*Math.max(.6,(to()-s0)/foot()));B=build(f)}tuck=Math.max(s0,to()-foot())}}
@@ -649,10 +638,7 @@ const backK=(c,k)=>k.e.layer?k.e.layer==='behind':k.key||(c[4].build==='arc'&&!!
 let NOBACK=false; // the face check: what is under the person cannot cover the face
 function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:placeOf(o),R=phLay(c,pl),end=c[1]>90?1e9:c[1],meas=ctx===MSX,set=RAW,tt=set?1e6:t,fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null),sd=Math.round(c[0]*100)+17;
  const xd=c.exit&&!meas&&!set?TEX[c.exit]:0,xe=xd?cl((t-(end-xd))/xd):0,kc=cd?cd.ink:R.kc,pc=cd?cd.ink:R.pc;
- // key words take the glow, partner words the caption outline, as in title()
- const ink=(k,s,x,y,col)=>{ctx.fillStyle=col;if(k.key&&glowing(o))for(let g=GV>.7?2:1;g>0;g--){ctx.save();glowSet(col,k.size);ctx.fillText(s,x,y);ctx.restore()}
-  if(!k.key&&!(pl==='pile'&&k.size>110)&&COUT!=='none'&&!cd){ctx.save();ctx.shadowColor='transparent';ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=k.sh?k.size*.018:Math.max(COUT==='thin'?2:3,k.size*.07*(COUT==='thin'?.5:1));ctx.strokeText(s,x,y);ctx.restore()}
-  shadow(ctx,k.key?k.size:k.size*(k.sh||1.4));ctx.fillText(s,x,y)};
+ const ink=(k,s,x,y,col)=>{ctx.fillStyle=col;if(k.key)aura(o,col,k.size);else shadow(ctx,k.size*1.4);letters(TOUT,k.size,s,x,y)};
  const wd=(k,s)=>ctx.measureText(s).width-(s.length?k.track:0),xo=(k,s)=>k.al?k.x+(k.w-wd(k,s))/2:k.x;
  // one text rolls up and out as the next rolls in from below, inside the word's own line, with a smear while it moves
  const roll=(k,a,b,pr,col)=>{if(pr>=1)return ink(k,b,xo(k,b),k.y,col);const e=pr<.5?4*pr*pr*pr:1-Math.pow(-2*pr+2,3)/2,l=R.ls[k.li],H=(l.asc+l.desc)*1.15,sm=Math.sin(Math.PI*pr)*H*.1;
@@ -697,7 +683,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
      ctx.save();ctx.beginPath();ctx.rect(cx-cw,l.top-k.size*.06,cw*3,l.asc+l.desc+k.size*.12);ctx.clip();for(const [g,off] of[[gl(j0),-fr*H],[gl(j0+1),(1-fr)*H]])for(let b=-1;b<=1;b++)put(g,off+b*sm*.5,b?.3:1);ctx.restore()})}
    else if(!fx&&k.key&&dt<1&&!set&&!(OWNP(c)&&pl)){const z=faceAt(t);if(z&&k.y<=z.y0+8){const m=ctx.getTransform(),y=((z.y0-8)*(ctx===MSX?.25:1)-m.f)/m.d;ctx.beginPath();ctx.rect(-2000,-4000,5000,y+4000);ctx.clip()} // a word that comes up from below rises from the brow line, not across the face
     const h={txt:k.txt,size:k.size,x:k.x+k.w/2,y:k.y,w:k.w,asc:k.asc};ctx.fillStyle=col; // the key word comes in with the title's entrance
-    if(glowing(o))for(let g=GV>.7?2:1;g>0;g--){ctx.save();glowSet(col,k.size);heroEnter(c.entr,h,0,dt);ctx.restore()}shadow(ctx,k.size);heroEnter(c.entr,h,0,dt)}
+    aura(o,col,k.size);heroEnter(c.entr,h,0,dt)}
    else rise();
    ctx.restore()}
   if(caret&&tt<R.tend+TYPE.hold&&(tt<R.tend||Math.floor((tt-R.tend)/.18)%2===0)){const [k,nv,col]=caret,h=k.size*.78;ctx.save();ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.fillStyle=col;ctx.globalAlpha*=.9;ctx.fillRect(k.x+ctx.measureText(k.txt.slice(0,nv)).width+k.size*.05,k.y-h,Math.max(4,k.size*.07),h);ctx.restore()}};
@@ -732,15 +718,15 @@ function capEnter(m,h,dt,seed){const txt=h.txt,n=txt.length,s=h.size,W=ctx.measu
   else if(m==='levitate'){const q=EMPH(cl((dt-k*.03)/.5));a=cl(q*2);dy=(1-q)*s*.6+Math.sin(dt*4+k*.7)*s*.035*Math.max(0,1-dt/1.5)}
   else if(m==='undulate'){const q=EMPH(cl((dt-k*.02)/.3));a=cl(q*3);dy=Math.sin(dt*9-k*.8)*s*.14*Math.exp(-dt*2.2)+(1-q)*s*.25}
   if(a<=0){if(m==='compute'&&dt<.08+k*.03)ctx.restore();continue}
-  ctx.save();ctx.globalAlpha*=a;if(bl>.3)ctx.filter=`blur(${bl.toFixed(1)}px)`;ctx.translate(cx+dx,h.y+dy);ctx.rotate(r);ctx.scale(sx,sy);ctx.fillText(g,-ctx.measureText(g).width/2,0);ctx.restore();
+  ctx.save();ctx.globalAlpha*=a;if(bl>.3)ctx.filter=`blur(${bl.toFixed(1)}px)`;ctx.translate(cx+dx,h.y+dy);ctx.rotate(r);ctx.scale(sx,sy);letters(COUT,s,g,-ctx.measureText(g).width/2,0);ctx.restore();
   if(m==='compute'&&dt<.08+k*.03)ctx.restore()}}
 function kinetic(c,t){const o=c[4];if(o.lockup===false)return kineticSolo(c,t);const cd=cardAt(t),pl=cd?null:placeOf(o),ps=pl?placeSpec(pl,LKP.K,'K'):null;
  // on a colour card the words sit mid-card (under the numeral on a chapter card) in the card's ink, flat
  const y=cd?(cd[4].chapter!=null?1290:960):splitY(t)||(zoneAt(t)==='move'?ALTY:(o.y||(ps&&ps.y)||KY));
- const R0=lockup(wordsOf(c),o,y,ps?ps.P:LKP.K),R=cd?{...R0,hc:cd.ink,pc:cd.ink,parts:R0.parts.map(p=>({...p,outline:false}))}:R0;ctx.save();ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box);FLAT=!!cd;
+ const R0=lockup(wordsOf(c),o,y,ps?ps.P:LKP.K),R=cd?{...R0,hc:cd.ink,pc:cd.ink}:R0;ctx.save();ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box);FLAT=!!cd;
  const ce=CENTR.includes(o.entrance)?o.entrance:CENTR.includes(LOOK.captionEntrance)?LOOK.captionEntrance:'pop';
- R.heroes.forEach(h=>{const dt=t-h.a+.04;if(dt<0)return;if(glowing(o)){const q=cl(dt/.22),s=q<1?1.5-.5*overshoot(q,.2):1;ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.textAlign='center';ctx.fillStyle=R.hc;glowSet(R.hc,h.size);ctx.globalAlpha*=cl((dt-.06)/.2);ctx.translate(h.x,h.y-h.asc/2);ctx.scale(s,s);ctx.fillText(h.txt,0,h.asc/2);ctx.restore()}if(ce!=='pop'){ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=R.hc;shadow(ctx,h.size);capEnter(ce,h,dt,Math.round(h.a*100));ctx.restore();return}const q=cl(dt/.22),s=q<1?1.5-.5*overshoot(q,.2):1;ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.textAlign='center';ctx.fillStyle=R.hc;shadow(ctx,h.size);ctx.globalAlpha*=cl(dt/.05);ctx.translate(h.x,h.y-h.asc/2);ctx.scale(s,s);ctx.fillText(h.txt,0,h.asc/2);ctx.restore()});
- R.parts.forEach(p=>partnerDraw(COUT==='none'?{...p,outline:false}:COUT==='thin'?{...p,thin:true}:p,R.pc,k=>t-k.a+.04));FLAT=false;ctx.restore()}   // captionOutline reaches the partners of kinetic captions and of titles alike (report 4 item 19)
+ R.heroes.forEach(h=>{const dt=t-h.a+.04;if(dt<0)return;if(ce!=='pop'){ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=R.hc;aura(o,R.hc,h.size);capEnter(ce,h,dt,Math.round(h.a*100));ctx.restore();return}const q=cl(dt/.22),s=q<1?1.5-.5*overshoot(q,.2):1;ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.textAlign='center';ctx.fillStyle=R.hc;aura(o,R.hc,h.size);ctx.globalAlpha*=cl(dt/.05);ctx.translate(h.x,h.y-h.asc/2);ctx.scale(s,s);letters(COUT,h.size,h.txt,0,h.asc/2);ctx.restore()});
+ R.parts.forEach(p=>partnerDraw({...p,outline:COUT},R.pc,k=>t-k.a+.04));FLAT=false;ctx.restore()}
 // Key words (captions.js "keyWords", reel.cjs --key-words): how big the strongest word of a kinetic caption line gets.
 // subtle, strong or dramatic scale its target width and largest size (dramatic also lets the partner words run smaller
 // beside it); none (off) is the size it always had. The layout
@@ -783,7 +769,7 @@ const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.
 // on the framed layout's light backdrop the captions flip to dark ink (lightness inverted, hue kept), drawn on a scratch
 // canvas so their own filters and halos stay as they are
 const splitLight=t=>INS.some(s=>s.split&&s.light&&t>=s.at&&t<s.at+s.dur);let INKC=null;
-function inked(draw){const keep=ctx;if(!INKC){INKC=document.createElement('canvas');INKC.width=1080;INKC.height=1920}
+function inked(draw){const keep=ctx;if(!INKC){INKC=mk()}
  const x=INKC.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.filter='none';x.clearRect(0,0,1080,1920);ctx=x;
  try{draw()}finally{ctx=keep}ctx.save();ctx.filter='invert(1) hue-rotate(180deg)';ctx.drawImage(INKC,0,0);ctx.restore()}
 {let n=0;flips.forEach(c=>{if(c[3]===0)c.owN=n++})}
@@ -827,19 +813,14 @@ function owAt0(c,t){const ws=wordsOf(c),n=ws.length;let i=-1;for(let k=0;k<n;k++
  // and now and then the key word goes big, near full width
  const big=c.owN%5===2;
  return{y,cd,ink,txt,a:ws[h][0],size:fit([txt],G,Math.round(CSZ*(big?4.2:OW.hero)),big?1000:940),font:G,face:big?'big':'hero',tail:ws.slice(h+1,i+1).map(w=>cleanW(w[2])).join(' ')}}
-// Legibility over footage (Will, 2026-11-11: curved text washed out on the painting): every word on the picture gets a
-// soft dark glow and a thin dark edge, so a light word holds on a busy or bright background. kit/legibility.py measures
-// the result in the finished reel. Cards don't need it: their ink is set against a flat colour.
-function halo(c,z){if(SH&&SH.s)return shadow(c,z);c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=z*.3;c.shadowOffsetX=0;c.shadowOffsetY=z*.03}
-function edged(c,txt,x,y,z){c.save();c.shadowColor='transparent';c.filter='none';c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=Math.max(2,z*.07);c.strokeText(txt,x,y);c.restore();c.fillText(txt,x,y)}
 // Text along a path: each letter sits on the path at the path's angle there. The whole phrase is measured first and
 // centred on the path's middle, so the words don't shift as they build; it shrinks to fit 92% of the path.
 function pathText(s,dt=1){const P=s.arc,seg=[];let L=0;for(let k=1;k<P.length;k++){const dx=P[k][0]-P[k-1][0],dy=P[k][1]-P[k-1][1],l=Math.hypot(dx,dy)||1;seg.push([L,l,P[k-1],dx/l,dy/l]);L+=l}
  if(!seg.length)return;let sz=s.size;ctx.letterSpacing='0px';ctx.font=fnt(s.font,sz);const adv=(str,z)=>[...str].reduce((w,ch)=>w+ctx.measureText(ch).width+(ch===' '?z*.14:z*.012),0);while(sz>30&&adv(s.full,sz)>L*.92){sz-=4;ctx.font=fnt(s.font,sz)}
  const at=d=>{const q=seg.find(z=>d<=z[0]+z[1])||seg[seg.length-1],u=Math.min(d-q[0],q[1]);return[q[2][0]+q[3]*u,q[2][1]+q[4]*u,Math.atan2(q[4],q[3])]};
- let d=(L-adv(s.full,sz))/2;ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=s.ink;halo(ctx,sz);
+ let d=(L-adv(s.full,sz))/2;ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=s.ink;shadow(ctx,sz);
  const from=s.txt.lastIndexOf(' ')+1,q=expo(cl((dt+.02)/.14));let n=0;
- for(const ch of s.txt){const cw=ctx.measureText(ch).width,[x,y,an]=at(d+cw/2);ctx.save();ctx.translate(x,y);ctx.rotate(an);if(n>=from){ctx.globalAlpha*=cl(q*1.6);ctx.translate(0,(1-q)*sz*.3)}edged(ctx,ch,0,0,sz);ctx.restore();d+=cw+(ch===' '?sz*.14:sz*.012);n++}
+ for(const ch of s.txt){const cw=ctx.measureText(ch).width,[x,y,an]=at(d+cw/2);ctx.save();ctx.translate(x,y);ctx.rotate(an);if(n>=from){ctx.globalAlpha*=cl(q*1.6);ctx.translate(0,(1-q)*sz*.3)}letters(COUT,sz,ch,0,0);ctx.restore();d+=cw+(ch===' '?sz*.14:sz*.012);n++}
  ctx.restore()}
 // On a type card the words don't sit dead centre: each lands on its own spot from a set around the middle (picked per
 // card, so two cards differ) and drifts about 22 px a second, so the card keeps moving (Will, 2026-11-11).
@@ -852,26 +833,25 @@ const STK=mk(),SX=STK.getContext('2d');
 function drawStack(s,dt){const bf=`800 SZpx ${TH.fonts.caption.family}`,bs=s.size,x=Math.min(1040,Math.max(40,s.x||540));
  let ts=Math.round(bs*.8);ctx.font=fnt(G,ts);ctx.letterSpacing=(TRK*ts)+'px';while(ts>40&&ctx.measureText(s.top).width>960){ts-=6;ctx.font=fnt(G,ts)}
  const by=s.y+bs*.36,ty=by-bs*.8; // the top word's baseline just above the key word's caps, so only its descenders dip in
- SX.clearRect(0,0,1080,1920);SX.textAlign='center';SX.textBaseline='alphabetic';SX.font=fnt(bf,bs);SX.letterSpacing=(-.035*bs)+'px';SX.fillStyle=s.ink;SX.fillText(s.txt,x,by);
+ SX.clearRect(0,0,1080,1920);SX.textAlign='center';SX.textBaseline='alphabetic';SX.font=fnt(bf,bs);SX.letterSpacing=(-.01*bs)+'px';SX.fillStyle=s.ink;SX.fillText(s.txt,x,by);
  SX.globalCompositeOperation='destination-out';SX.font=fnt(G,ts);SX.letterSpacing=(TRK*ts)+'px';SX.lineJoin='round';SX.lineWidth=ts*.1;SX.strokeText(s.top,x,ty);SX.fillText(s.top,x,ty);SX.globalCompositeOperation='source-over';
- const q=cl((dt+.02)/.16);ctx.save();ctx.globalAlpha*=q;if(!s.cd)halo(ctx,bs);ctx.drawImage(STK,0,0);ctx.restore();
- ctx.save();ctx.globalAlpha*=q;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=fnt(G,ts);ctx.letterSpacing=(TRK*ts)+'px';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.top,x,ty);else{halo(ctx,ts);edged(ctx,s.top,x,ty,ts)}ctx.restore();
- if(s.tail){ctx.save();const z=fit([s.tail],S,Math.round(CSZ*OW.under),900);ctx.font=fnt(S,z);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.tail,x,by+z*1.1);else{halo(ctx,z);edged(ctx,s.tail,x,by+z*1.1,z)}ctx.restore()}}
+ const q=cl((dt+.02)/.16);ctx.save();ctx.globalAlpha*=q;if(!s.cd)shadow(ctx,bs);ctx.drawImage(STK,0,0);ctx.restore();
+ ctx.save();ctx.globalAlpha*=q;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=fnt(G,ts);ctx.letterSpacing=(TRK*ts)+'px';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.top,x,ty);else{shadow(ctx,ts);letters(COUT,ts,s.top,x,ty)}ctx.restore();
+ if(s.tail){ctx.save();const z=fit([s.tail],S,Math.round(CSZ*OW.under),900);ctx.font=fnt(S,z);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.tail,x,by+z*1.1);else{shadow(ctx,z);letters(COUT,z,s.tail,x,by+z*1.1)}ctx.restore()}}
 function oneword(c,t){const s=owAt(c,t);if(s&&s.face==='stack'&&s.txt)return drawStack(s,t-s.a);if(!s||!s.txt)return;if(s.arc)return pathText(s,t-s.a);const dt=t-s.a;ctx.save();ctx.textAlign='center';ctx.textBaseline=s.base?'alphabetic':'middle';ctx.fillStyle=s.ink;
- if(!s.cd)halo(ctx,s.size);
+ if(!s.cd)shadow(ctx,s.size);
  // every word has an entrance: the key word blurs in, the rest rise in quickly (Will, 2026-11-11: no word just appears)
  let rise=0;if(s.face==='hero'||s.face==='big'){const q=cl((dt+.02)/.16);ctx.globalAlpha*=q;if(q<1)ctx.filter=`blur(${((1-q)*14).toFixed(1)}px)`}else{const q=expo(cl((dt+.02)/.12));ctx.globalAlpha*=cl(q*1.6);rise=(1-q)*s.size*.3}
- ctx.font=fnt(s.font,s.size);ctx.letterSpacing=(s.face==='hero'?TRK*s.size:-.015*s.size)+'px';const hw=ctx.measureText(s.txt).width/2,tx=Math.min(1040-hw,Math.max(40+hw,s.x||540));if(s.cd)ctx.fillText(s.txt,tx,s.y+rise);else edged(ctx,s.txt,tx,s.y+rise,s.size);ctx.filter='none';
- if(s.sub){ctx.globalAlpha=1;ctx.filter='none';ctx.textBaseline='middle';ctx.font=fnt(S,s.subSize);ctx.letterSpacing=(-.015*s.subSize)+'px';ctx.fillStyle=IV;halo(ctx,s.subSize);edged(ctx,s.sub,540,s.subY,s.subSize)}
+ ctx.font=fnt(s.font,s.size);ctx.letterSpacing=(s.face==='hero'?TRK*s.size:-.015*s.size)+'px';const hw=ctx.measureText(s.txt).width/2,tx=Math.min(1040-hw,Math.max(40+hw,s.x||540));if(s.cd)ctx.fillText(s.txt,tx,s.y+rise);else letters(COUT,s.size,s.txt,tx,s.y+rise);ctx.filter='none';
+ if(s.sub){ctx.globalAlpha=1;ctx.filter='none';ctx.textBaseline='middle';ctx.font=fnt(S,s.subSize);ctx.letterSpacing=(-.015*s.subSize)+'px';ctx.fillStyle=IV;shadow(ctx,s.subSize);letters(COUT,s.subSize,s.sub,540,s.subY)}
  if(s.tail){const ts=fit([s.tail],S,Math.round(CSZ*OW.under),900),ty=s.y+s.size*.52+ts*.55;ctx.globalAlpha=1;ctx.filter='none';ctx.font=fnt(S,ts);ctx.letterSpacing='0px';ctx.textAlign='left';
-  const cut=s.tail.lastIndexOf(' ')+1,old=s.tail.slice(0,cut),nw=s.tail.slice(cut),x0=tx-ctx.measureText(s.tail).width/2,q=expo(cl((s.tailDt??1)/.12));if(!s.cd)halo(ctx,ts);
-  const put=(w,x,y)=>s.cd?ctx.fillText(w,x,y):edged(ctx,w,x,y,ts);if(old)put(old,x0,ty);ctx.globalAlpha=cl(q*1.6);put(nw,x0+ctx.measureText(old).width,ty+(1-q)*ts*.3)}
+  const cut=s.tail.lastIndexOf(' ')+1,old=s.tail.slice(0,cut),nw=s.tail.slice(cut),x0=tx-ctx.measureText(s.tail).width/2,q=expo(cl((s.tailDt??1)/.12));if(!s.cd)shadow(ctx,ts);
+  const put=(w,x,y)=>s.cd?ctx.fillText(w,x,y):letters(COUT,ts,w,x,y);if(old)put(old,x0,ty);ctx.globalAlpha=cl(q*1.6);put(nw,x0+ctx.measureText(old).width,ty+(1-q)*ts*.3)}
  ctx.restore()}
 // every word state in the job, for render.mjs (build/oneword.json) and the smoke test
 window.__oneword=()=>flips.filter(c=>c[3]===0&&(c[4].style||CSTYLE)==='oneword').flatMap(c=>{use(c.ps);return wordsOf(c).map(w=>{const s=owAt(c,w[0]+.01);return s&&{t:w[0],txt:s.txt,face:s.face,size:s.size,tail:s.tail,card:!!s.cd,ink:s.ink,onLine:!!s.base,x:Math.round(s.x||540),y:Math.round(s.y)}}).filter(Boolean)});
-// captionOutline none|thin|thick (default thick; none also drops the dark stroke on kinetic partner words), captionShadow none|soft (default soft), captionCase upper|lower|as-said
-// (default upper): the one-word caption's look, from a Reel.md's Style (a teardown measures them) or captions.js.
-const COUT=LOOK.captionOutline||'thick',CSHD=LOOK.captionShadow||'soft',CCASE=LOOK.captionCase||'upper';
+// captionShadow none|soft (default soft), captionCase upper|lower|as-said (default upper): the one-word caption's look, from a Reel.md's Style (a teardown measures them) or captions.js.
+const CSHD=LOOK.captionShadow||'soft',CCASE=LOOK.captionCase||'upper';
 // captionSize small|medium|large (default large, the size it always had): small is the plain subtitle-sized word some reels use
 const CSCALE={small:.4,medium:.65,large:1}[LOOK.captionSize]||1;
 function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”]+|[\s.,;:!?"“”]+$/g,'');if(!txt)return;txt=CCASE==='lower'?txt.toLowerCase():CCASE==='upper'?txt.toUpperCase():txt;
@@ -881,9 +861,8 @@ function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”
  // so the hair hides at most the bottom of the letters (and the tails), as in the reels that do this
  if(CAPBEH&&CPOS==='top'&&CAP.headTop>0)y=Math.max(170,Math.min(y,CAP.headTop-.12*fs));
  ctx.save();ctx.font=fnt(CF,fs);ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing=CF===S?'0px':(TRK*fs)+'px';ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(pop,pop);
- const sh=CSHD!=='none'||BOOST;ctx.fillStyle=c[4].highlight||CCOL||CY;if(sh)shadow(ctx,fs);ctx.lineJoin='round'; // BOOST: this moment read under 3:1, so the word gets the shadow whatever the style says
- if(COUT!=='none'){ctx.lineWidth=COUT==='thin'?Math.max(3,fs*.045):Math.max(8,fs*.1);ctx.strokeStyle=c[4].outline||'#000';ctx.strokeText(txt,0,0);if(sh)ctx.shadowColor='transparent'}
- ctx.fillStyle=c[4].highlight||CCOL||CY;ctx.fillText(txt,0,0);ctx.restore()}
+ const sh=CSHD!=='none'||BOOST;ctx.fillStyle=c[4].highlight||CCOL||CY;if(sh)shadow(ctx,fs); // BOOST: this moment read under 3:1, so the word gets the shadow whatever the style says
+ {const w=ctx.measureText(txt).width/2;scrim([-w,-fs*.45,w,fs*.45],ctx.fillStyle,1)}letters(COUT,fs,txt,0,0,c[4].outline);ctx.restore()}
 function oneWord(c,t,yo){const ws=wordsOf(c);let cur=null;for(const w of ws){if(t+0.02>=w[0]&&t<w[1]+0.08)cur=w}if(!cur){for(let i=ws.length-1;i>=0;i--)if(t>=ws[i][0]){cur=ws[i];break}}if(!cur)return;
  oneWordDraw(c,cur[2],cur[0],t,yo||c[4].y||KY)}
 // Every spoken word, back to back (one-word style). All one-word caption words in time order; each shows from its
@@ -942,7 +921,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);ctx.restore()}
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
 const titleUp=t=>!cardOn(t)&&((zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]))); // a top caption also waits for an ordinal word
-function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='pill')return pill(c,t,yo);if(st==='hormozi')return boldCap(c,t,false,yo);if(st==='karaoke')return boldCap(c,t,true,yo);if(st==='one-word')return oneWord(c,t,yo);glyphs(c[2],fit([c[2]],S,CSZ,980),540,yo||CYB,t-c[0],CCOL||IV,true)}
+function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='pill')return pill(c,t,yo);if(st==='hormozi')return boldCap(c,t,false,yo);if(st==='karaoke')return boldCap(c,t,true,yo);if(st==='one-word')return oneWord(c,t,yo);glyphs(c[2],fit([c[2]],S,CSZ,980),540,yo||CYB,t-c[0],CCOL||IV,true)}
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
 // without one the kit draws a neutral glyph or placeholder window.
@@ -995,13 +974,12 @@ function panel(x,y,w,h,r,o={}){r=RAD(r);const P=()=>rr(ctx,x,y,w,h,r),ga=ctx.glo
  ctx.save();rr(ctx,x+1,y+1,w-2,h-2,Math.max(0,r-1));const e=ctx.createLinearGradient(0,y,0,y+h);e.addColorStop(0,'rgba(255,255,255,.22)');e.addColorStop(.45,'rgba(255,255,255,.07)');e.addColorStop(1,'rgba(255,255,255,.04)');ctx.lineWidth=2;ctx.strokeStyle=e;ctx.stroke();
  if(o.accent){const a=ctx.createLinearGradient(x,y,x+w*.8,y+h);a.addColorStop(0,rgba(o.accent,.95));a.addColorStop(.5,rgba(o.accent,.22));a.addColorStop(1,rgba(o.accent,0));ctx.lineWidth=2.5;ctx.strokeStyle=a;ctx.stroke()}ctx.restore()}
 // text with a soft coloured glow under a crisp face
-function glowText(txt,x,y,fill,glow,blur){ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=blur;ctx.fillStyle=fill;ctx.fillText(txt,x,y);ctx.restore();ctx.fillStyle=fill;ctx.fillText(txt,x,y)}
 // digits in equal cells (tabular figures), so a counting number never jitters; returns the width
 function tabW(s){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width));return[...s].reduce((a,ch)=>a+(/\d/.test(ch)?dw:ctx.measureText(ch).width),0)}
 function tabText(s,x,y,align){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width)),ws=[...s].map(ch=>/\d/.test(ch)?dw:ctx.measureText(ch).width),W=ws.reduce((a,b)=>a+b,0);let xx=align==='center'?x-W/2:align==='right'?x-W:x;
  const ta=ctx.textAlign;ctx.textAlign='center';[...s].forEach((ch,i)=>{ctx.fillText(ch,xx+ws[i]/2,y);xx+=ws[i]});ctx.textAlign=ta;return W}
 // motion blur: fast entrances and exits render a few sub-frames across a 1/40 s shutter and average them
-const MBC=[0,1].map(()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;return c}),MBX=MBC.map(c=>c.getContext('2d'));
+const MBC=[mk(),mk()],MBX=MBC.map(c=>c.getContext('2d'));
 const MBLUR=!(window.GFX&&window.GFX.motionBlur===false);
 function blurred(fn,c,t,n=5,sh=1/40){const main=ctx,A=MBX[1],B=MBX[0];A.setTransform(1,0,0,1,0,0);A.globalAlpha=1;A.clearRect(0,0,1080,1920);
  for(let i=0;i<n;i++){const ts=Math.max(c[0]+1e-4,t-sh*i/(n-1));B.setTransform(main.getTransform());B.globalAlpha=1;B.globalCompositeOperation='source-over';B.save();B.setTransform(1,0,0,1,0,0);B.clearRect(0,0,1080,1920);B.restore();ctx=B;try{fn(c,ts)}finally{ctx=main}A.globalAlpha=1/(i+1);A.drawImage(MBC[0],0,0)}
@@ -1611,7 +1589,7 @@ const DRAWS={
   ctx.fillStyle=c[4].color||(lum(DK)<.3?DK:'#0b0b0c');ctx.beginPath();ctx.rect(0,0,1080,1920);ctx.moveTo(x+Math.max(1,r),y);ctx.arc(x,y,Math.max(1,r),0,Math.PI*2);ctx.fill('evenodd');if(r<far-30){ctx.lineWidth=12;ctx.strokeStyle=CY;ctx.beginPath();ctx.arc(x,y,Math.max(1,r),0,7);ctx.stroke()}}};
 // the words on frame i of a scene, handed to whoever asks what is written on screen (recAt): a scene is a picture, so nothing else knows them
 function sceneWords(c,t,i){const W=gxa(c).words;if(!W)return;ctx.save();ctx.globalAlpha*=1-gOut(c,t,.2);if(XFULL(c))ctx.translate(0,+EXPF.y0||0);else ctx.translate(gd(c,'x',0)*1080,gd(c,'y',0)*1920);ctx.textAlign='left';ctx.textBaseline='alphabetic';
- for(const q of W.sets[W.at[Math.min(i,W.at.length-1)]]||[]){for(const[s,...m]of q.d){ctx.save();ctx.font=q.font;ctx.letterSpacing=q.ls;ctx.fillStyle=q.color;ctx.globalAlpha*=q.a;ctx.transform(...m);window.__rec(ctx,s,0,0);ctx.restore()}if(q.d.length>1)window.__rec(ctx,' ',0,0)}ctx.restore()}
+ for(const q of W.sets[W.at[Math.min(i,W.at.length-1)]]||[]){for(const[s,...m]of q.d){ctx.save();ctx.font=q.font;ctx.letterSpacing=q.ls;ctx.fillStyle=q.color;ctx.globalAlpha*=q.a;ctx.transform(...m);window.__rec(ctx,s,0,0,q.ink||[]);ctx.restore()}if(q.d.length>1)window.__rec(ctx,' ',0,0)}ctx.restore()}
 function sceneG(c,t){if(NOROOM(c))return;const o=c[4];if(DRAWS[o.draw])return DRAWS[o.draw](c,t);const a=gxa(c),fr=a.frames||[];if(!fr.length)return;const dt=t-c[0];let i=Math.floor(o.soft?dt/Math.max(.1,gdur(c))*fr.length:dt*(a.fps||24)+1e-6);i=o.loop&&!o.soft?((i%fr.length)+fr.length)%fr.length:Math.min(fr.length-1,Math.max(0,i));
  if(window.__rec)return sceneWords(c,t,i);const im=gimg(fr[i]);if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha*=1-gOut(c,t,.2);if(o.soft){ctx.globalAlpha*=.4*cl(dt/.6);ctx.filter='blur(34px)'}if(XFULL(c))ctx.drawImage(im,0,+EXPF.y0||0,1080,+EXPF.h);else ctx.drawImage(im,gd(c,'x',0)*1080,gd(c,'y',0)*1920,gd(c,'w',1)*1080,gd(c,'h',1)*1920);ctx.restore()}
 // a full-frame scene on a 4:5 or 1:1 version of the reel (exportFrame.reframed): render.mjs drew it at that frame's size
@@ -1847,13 +1825,14 @@ window.__seen=(ix,t0)=>ix.some(i=>{const c=flips.find(c=>c[4]===CAP.flips[i]);re
 // hidden title count as they are. words: { w, a, b: first frame and the one it is gone on, full: [from, to] the frames it stands
 // still and fully in, px: how tall its letters are, color, box: [x, y, w, h] shares of the frame, at: its element's start, mode, kind,
 // behind }; on: how many words are up on each frame.
-const recAt=(c,t)=>{const L=[];let run=null;const near=(p,q)=>Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2),add=(w,b,a,color,o)=>{if(!/[\p{L}\p{N}]/u.test(w))return;const d=L.find(q=>q.w===w&&near(q.box,b)<Math.max(8,b.h*.3));if(d){d.alpha=Math.max(d.alpha,a);d.color=color}else L.push({w,box:b,alpha:a,color,...o})};
+const recAt=(c,t)=>{const L=[],B0=BOOST;let run=null,under=[];const near=(p,q)=>Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2),add=(w,b,a,color,o)=>{if(!/[\p{L}\p{N}]/u.test(w))return;const d=L.find(q=>q.w===w&&near(q.box,b)<Math.max(8,b.h*.3));if(d){d.alpha=Math.max(d.alpha,a);d.color=color;(d.d||[]).forEach((x,i)=>{const y=(o.d||[])[i];if(y&&!x.ink.includes(y.ink[0]))x.ink=x.ink.concat(y.ink)})}else L.push({w,box:b,alpha:a,color,...o})};
  const end=()=>{if(run){add(run.w,run.b,run.a,run.color,run.o);run=null}};
- window.__rec=(k,s,x,y)=>{const a=k.globalAlpha;if(a<.3)return;const e=k.measureText(s),m=k.getTransform(),z=k.canvas===MSX.canvas?4:1,P=[[x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent],[x+e.actualBoundingBoxRight,y-e.actualBoundingBoxAscent],[x-e.actualBoundingBoxLeft,y+e.actualBoundingBoxDescent],[x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent]].map(([u,v])=>[(m.a*u+m.c*v+m.e)*z,(m.b*u+m.d*v+m.f)*z]);
-  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y}],font:k.font.replace(/^.*?px /,'').split(',')[0],st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
+ // ink: every layer a text is drawn in, an outline before its letters (kit/blob-check.cjs). own: the layers of a scene's words, else true for an outline
+ window.__rec=(k,s,x,y,own)=>{const a=k.globalAlpha;if(a<.3)return;if(k.globalCompositeOperation==='source-over'&&!Array.isArray(own))under.push([own?k.lineWidth:0,own?k.strokeStyle:k.fillStyle,k.shadowColor,k.shadowBlur,k.shadowOffsetX,k.shadowOffsetY,k.filter]);if(own===true)return;const ink=Array.isArray(own)?own:under;under=[];const e=k.measureText(s),m=k.getTransform(),z=k.canvas===MSX.canvas?4:1,P=[[x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent],[x+e.actualBoundingBoxRight,y-e.actualBoundingBoxAscent],[x-e.actualBoundingBoxLeft,y+e.actualBoundingBoxDescent],[x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent]].map(([u,v])=>[(m.a*u+m.c*v+m.e)*z,(m.b*u+m.d*v+m.f)*z]);
+  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y,ink}],font:k.font.replace(/^.*?px /,'').split(',')[0],st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
   if(s.length===1){if(!s.trim())return end();if(run&&near(run.last,b)<Math.max(run.last.h,b.h,run.last.w,b.w)*1.9&&b.x-run.last.x-run.last.w<run.b.px*.3){const q=run.b,x1=Math.max(q.x+q.w,b.x+b.w),y1=Math.max(q.y+q.h,b.y+b.h);q.x=Math.min(q.x,b.x);q.y=Math.min(q.y,b.y);q.w=x1-q.x;q.h=y1-q.y;q.px=Math.max(q.px,b.px);run.w+=s;run.last=b;run.a=Math.min(run.a,a);run.o.d.push(o.d[0]);return}end();run={w:s,b:{...b},last:b,a,color,o};return}
   end();let i=0;for(const w of s.split(/(\s+)/)){if(w.trim())add(w,{...b,x:b.x+b.w*i/s.length,w:b.w*w.length/s.length},a,color,o);i+=w.length}};
- const keep=ctx,LY=LAYER;MSX.setTransform(.25,0,0,.25,0,0);MSX.globalAlpha=1;ctx=MSX;LAYER='all';WORDONLY=true;try{flip(t,[c])}catch(e){}finally{ctx=keep;LAYER=LY;WORDONLY=false;end();window.__rec=null}
+ const keep=ctx,LY=LAYER;MSX.setTransform(.25,0,0,.25,0,0);MSX.globalAlpha=1;ctx=MSX;LAYER='all';WORDONLY=true;BOOST=boosted(t);try{flip(t,[c])}catch(e){}finally{ctx=keep;LAYER=LY;WORDONLY=false;BOOST=B0;end();window.__rec=null}
  if(c[3]===39&&!gxa(c).words)for(const w of String(c[2]||'').split(/\s+/).filter(Boolean))L.push({w,box:{x:(+c[4].x||0)*1080,y:(+c[4].y||0)*1920,w:(+c[4].w||1)*1080,h:(+c[4].h||1)*1920,px:0},alpha:1,color:null}); // a scene is a picture: its words come with it
  return L};
 window.__shown=(dur,fps=24,each=null)=>{const live=[],out=[],on=[],N=Math.round(dur*fps),r=v=>+v.toFixed(3);
@@ -1923,7 +1902,7 @@ function burst(dt,seed){if(dt<-.1||dt>.42)return;const r=rng(seed),p=(dt+.1)/.52
 function glitch(t){glitchAt.forEach((h,i)=>{const dt=t-h;if(dt<-.05||dt>.2)return;const r=rng(Math.floor(t*24)*97+i*13+5),a=1-Math.max(0,dt)/.2;ctx.save();for(let k=0;k<16;k++){const y=r()*1920,hh=4+r()*r()*90;ctx.globalAlpha=a*(.12+r()*.5);ctx.fillStyle=k%3===0?CY:IV;ctx.fillRect(r()*200-100,y,r()>.4?1300:200+r()*700,hh)}ctx.fillStyle=IV;for(let k=0;k<2600;k++){ctx.globalAlpha=a*r()*.55;ctx.fillRect(r()*1080,r()*1920,2+r()*3,2)}ctx.restore()})}
 // layer: 'all' (default), 'front' (captions, plus front titles and partner words), 'titles' (behind-head hero words only)
 // or 'panels' (screen cards and graphics 12 to 38 behind the top of the head)
-window.seek=(t,layer)=>{LAYER=layer||'all';BOOST=(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);ctx.clearRect(0,0,1080,1920);dimDraw(t,LAYER);flip(t);if(LAYER==='titles'||LAYER==='panels')return;exitFlash(t);(LOOK.bursts||[]).forEach((h,i)=>burst(t-h,7919*(i+3)));glitch(t)};
+window.seek=(t,layer)=>{LAYER=layer||'all';BOOST=boosted(t);ctx.clearRect(0,0,1080,1920);dimDraw(t,LAYER);flip(t);if(LAYER==='titles'||LAYER==='panels')return;exitFlash(t);(LOOK.bursts||[]).forEach((h,i)=>burst(t-h,7919*(i+3)));glitch(t)};
 window.__titles=TITLES.map(c=>({start:c[0],end:c[1],text:c[2],entrance:c.entr,flicker:c.flick,layer:c.layer||'front',effect:c.fx,exit:c.exit}));
 // A face that is drawn another way than its file is (kit/fonts.mjs "as": slanted, heavier, wider, bigger): the browser is told what the file is
 for(const r of SHIPPED)if(r.as)for(const f of document.fonts)if(f.family.replace(/"/g,'')===r.family)Object.assign(f,r.as);

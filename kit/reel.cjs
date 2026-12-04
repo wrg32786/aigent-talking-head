@@ -187,15 +187,6 @@ function sectionsPass(build, cut, { always = false } = {}) {
 function wordEdits(build) { try { const l = WE.applyToBuild(build); if (l.length) l.concat(PINS.applyToBuild(build)).forEach(x => (/^WARNING/.test(x) ? console.warn : console.log)(x)); return l.length; } catch (e) { die(e.message); } }
 // every word you say is on screen as you say it (kit/word-cover.cjs)
 function coverWords(build) { WC.applyToBuild(build).forEach(l => console.log(l)); }
-// the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json) and the rest of how titles are set
-// (--title-roles), kept in captions.js
-function fontRolesInto(build) {
-  if (opt('font-roles') == null && opt('title-roles') == null) return;
-  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
-  if (TROLES) caps.titleRoles = TROLES; else if (opt('title-roles') != null) delete caps.titleRoles;
-  if (ROLES && Object.keys(ROLES).length) caps.fontRoles = ROLES; else if (ROLES) { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
-  fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
-}
 // the title colours you confirmed (--title-colors) and the place of titles behind you, in captions.js and theme.js: on a
 // draft, and again before a render, so neither can lose them
 function titlesInto(build) {
@@ -359,13 +350,8 @@ console.log('job:', job);
 // word laid over the key word has the small words' colour
 const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().split(',').map(x => x.trim()) : null;
 if (TCOL && (TCOL.length > 3 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, the small word colour, then the accent, each #rrggbb');
-const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
-{ const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
-if (ROLES) { const r = R.fontRules(ROLES); r.log.forEach(x => console.warn('WARNING: fonts: ' + x)); for (const k of R.FONT_ROLES) { if (r.roles[k]) ROLES[k] = r.roles[k]; else delete ROLES[k]; } }
-const TROLES = (() => {
-  const v = opt('title-roles'); if (v == null || v === 'none') return null;
-  let r = null; try { r = JSON.parse(v); } catch {} const errs = R.titleRoleErrs(r); if (errs.length) die('--title-roles: ' + errs.join('; ')); return r;
-})();
+// the fonts of the titles and the rest of how they are set (kit/font-roles.cjs)
+const FR = require('./font-roles.cjs'), TFONTS = FR.read(opt('font-roles'), opt('title-roles')); if (TFONTS.errs.length) die(TFONTS.errs.join('; ')); TFONTS.said.forEach(x => console.warn('WARNING: fonts: ' + x));
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
 // was made from. Its caption chunks, place and plate, and how it frames the speaker in split shots, are copied.
 const RS = require('./ref-screen.cjs');
@@ -380,7 +366,7 @@ const REFCAP = REFSCREEN && REFSCREEN.captions;
 // The look of this draft, frozen. Who decides it is in one place, kit/look.cjs: your flags, what you said yes to, the reference,
 // and a pack, preset or theme of ours only when there is no reference
 const picks = { look: opt('look'), style: opt('style'), fonts: opt('fonts'), theme: opt('theme'), finish: opt('finish'), cards: opt('cards'), punch: !flag('no-punch'), titles: flag('no-titles') ? false : flag('titles') || undefined,
-  'title-effect': opt('title-effect'), 'title-exit': opt('title-exit'), 'title-colors': TCOL, 'font-roles': ROLES, 'caption-position': opt('caption-position'), 'caption-color': opt('caption-color'),
+  'title-effect': opt('title-effect'), 'title-exit': opt('title-exit'), 'title-colors': TCOL, 'font-roles': TFONTS.fonts, 'caption-position': opt('caption-position'), 'caption-color': opt('caption-color'),
   ...Object.fromEntries(Object.entries(RM.CAPTION_LOOK).map(([k]) => [k, opt(k)])) };
 const copies = !flag('rebuild') && RL.uses({ look: LOOK, recipe, recut: flag('recut') });
 let RES; try { RES = LOOKS.resolve({ picks, confirmed: RS.readJson(path.join(job, 'look-choices.json')), reference: copies && { look: LOOK, recut: flag('recut') }, recipe, screen: REFSCREEN, house: preset }); } catch (e) { die(e.message); }
@@ -733,7 +719,7 @@ if (!flag('rebuild')) {
   // --key-words off|subtle|strong|dramatic: how big the strongest word of a kinetic caption line gets (captions.js
   // keyWords, kit/overlay.html). off leaves the field out, so the captions are what they always were.
   if (opt('key-words')) keyWordsInto(build);
-  fontRolesInto(build);
+  FR.into(build, TFONTS);
   if (cut.titleLayer) {
     const capF = path.join(build, 'captions.js');
     const caps = R.readCaptions(capF);
@@ -1096,7 +1082,7 @@ if (flag('rebuild') && opt('motion')) {
 // the motion panel chosen for this video (use_motion_in_video) on a rebuild: rendered to the words now, or taken out when it is off
 if (flag('rebuild') && (opt('motion-track') || fs.existsSync(path.join(job, 'motion.json')))) motionInto(cut, cut.segs, build, job);
 if (flag('rebuild') && fs.existsSync(path.join(build, 'captions.js'))) {
-  fontRolesInto(build);
+  FR.into(build, TFONTS);
   if (wordEdits(build)) { cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); }
   // a reference's look: what you changed since the draft is part of it, and transitions picked since then are placed like the reference's
   const held = LOOKS.kept(build);
@@ -1295,8 +1281,8 @@ const out = path.join(job, `reel-v${v}.mp4`);
 // them. Effort best makes them fresh, with one encode less
 const PIC = () => ({ ...(flag('no-sfx') || opt('sfx') === 'off' ? { NOSFX: '1' } : {}), ...(process.env.REEL_EFFORT !== 'best' && baseFresh() ? { BASE: 'base.mp4' } : {}) });
 sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
-// is every caption word readable against what's behind it (kit/legibility.py)? Under 3:1 the moment gets a dense
-// tight halo (captions.js "boost", kit/overlay.html shadow) and the reel is drawn and assembled once more, then measured
+// is every caption word readable against what's behind it (kit/legibility.py)? Under 3:1 the moment gets one
+// soft patch behind its words (captions.js "boost", kit/text-ink.cjs) and the reel is drawn and assembled once more, then measured
 // again. Printed, not blocking
 { const py = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
   const legib = () => { const jf = path.join(build, 'legibility.json'); try { execFileSync(py, [path.join(KIT, 'legibility.py'), build, out, '--json', jf], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); return []; } catch { try { return JSON.parse(fs.readFileSync(jf, 'utf8')).spans || []; } catch { return []; } } };
@@ -1311,7 +1297,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
-        console.log(`legibility: soft shadow added behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')})${caps.captionShadow === 'none' ? ', though the style has no shadow' : ''}; drawing again`);
+        console.log(`legibility: the picture is darkened a little behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);
         sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
         sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         spans = legib();

@@ -7,7 +7,7 @@ every face of kit/fonts/faces.json, as big and as soft as the frame has them, an
 heavy the strokes are, how wide, how slanted and how ragged the letters are, where their ink sits (the x-height) and how well one word
 covers the other. Nothing leaves the machine and every face is free to ship.
 
-    python kit/title_fonts.py --json items.json [--pictures folder] [--pick '{"accent": "kristi-bold"}']
+    python kit/title_fonts.py --json items.json [--pictures folder] [--pick '{"accent": "kristi"}']
     items: [{"image": "frame.png", "box": [x, y, w, h] in fractions of it (or none), "text": "GOOD", "fill": "#fbc03e", "role": "hero"}]
     python kit/title_fonts.py --lockups spec.json      the same title in several pairs of fonts, as the video sets it (kit/studio/font-match.mjs)
 """
@@ -24,11 +24,16 @@ MATCHED, CLOSE = 0.75, 2.35  # how far apart two words are (apart) for the same 
 
 def faces():
     """Our faces (kit/fonts/faces.json), with the ones fetched on this computer (kit/font-fetch.mjs)."""
-    f = {}
+    f, was = {}, {}
     for n in ("faces.json", os.path.join("local", "faces.json")):
         if os.path.exists(os.path.join(FONTS, n)):
-            f.update(json.load(open(os.path.join(FONTS, n), encoding="utf8"))["faces"])
-    return {k: {**v, "id": k, "file": os.path.join(FONTS, v["file"])} for k, v in f.items()}
+            j = json.load(open(os.path.join(FONTS, n), encoding="utf8"))
+            f.update(j["faces"])
+            was.update(j.get("was", {}))
+
+    class Faces(dict):  # a face by a name it had once
+        __missing__ = lambda self, k: self[was[k]]
+    return Faces({k: {**v, "id": k, "file": os.path.join(FONTS, v["file"])} for k, v in f.items()})
 
 
 def ragged(m):
@@ -202,7 +207,7 @@ def label():
 
 
 def lockup(F, pair, words, fill, H, W):
-    """A title in a pair of fonts, as the video sets it (kit/lockup.cjs): the accent over the middle of the big word, the line under them
+    """A title in a pair of fonts, as the video sets it (kit/brush-title.cjs): the accent over the middle of the big word, the line under them
     on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
     import cv2, numpy as np
     sizes = json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["sizes"]
@@ -232,12 +237,12 @@ def lockup(F, pair, words, fill, H, W):
         a, b = int(y - top) + 20, (w - m.shape[1]) // 2
         edge = np.zeros((h, w), np.float32)
         edge[a:a + len(m), b:b + m.shape[1]] = m
-        dark = cv2.GaussianBlur(cv2.dilate(edge, np.ones((7, 7), np.uint8)), (0, 0), 2)[..., None]
+        soft = cv2.GaussianBlur(np.roll(edge, 4, 0), (0, 0), 11)[..., None]  # the shadow of kit/text-ink.cjs, and no outline
         c = np.array([_bgr(c) for c in stops], np.float32)
         run = np.stack([np.interp(np.linspace(0, len(c) - 1, len(m)), range(len(c)), c[:, j]) for j in range(3)], 1)
         col = np.zeros((h, 1, 3), np.float32)
         col[a:a + len(m), 0] = run
-        im = im * (1 - 0.75 * dark) * (1 - edge[..., None]) + col * edge[..., None]
+        im = im * (1 - 0.35 * soft) * (1 - edge[..., None]) + col * edge[..., None]
     k, out = fit(im, H - 12, W - 12), np.full((H, W, 3), 24, np.uint8)
     y, x = (H - len(k)) // 2, (W - k.shape[1]) // 2
     out[y:y + len(k), x:x + k.shape[1]] = k.clip(0, 255)

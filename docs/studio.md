@@ -117,7 +117,7 @@ You can change your mind at any time. **Just my footage** turns a reference off 
 <a id="look-and-its-9-layers"></a>
 ## The 9 layers and the steps that show them (1.28.0)
 
-The Text layer has one switch, **Make hard-to-read words easier to read**: when a caption word is hard to read against the picture, the build puts a soft shadow behind that word. It is on by default. It starts off when the reference whose style you copy draws its captions with no outline or no shadow, and your own choice always wins (`boost` in `studio_set_selections`: `on`, `off` or null).
+The Text layer has one switch, **Make hard-to-read words easier to read**: when words are hard to read against the picture, the build darkens the picture a little behind them, in one soft patch. It is on until you turn it off (`boost` in `studio_set_selections`: `on`, `off` or null).
 
 ![The Picture step in dark: the reference card with Recreate, Copy the look, Borrow a few parts and Just my footage, then the row of Looks](studio/picture.png)
 

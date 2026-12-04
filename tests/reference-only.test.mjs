@@ -103,7 +103,7 @@ try {
   await t('a bold and a script in the reference: both are in the draft and on the overlay', () => {
     const titles = ['#01 0-1.9 | layer front | role hook | lines 2 | key CREATION | build word | band top | font script | over on | text CONTENT / CREATION', '#02 3-4.5 | layer front | role line | lines 1 | key PODCAST | build word | band top | font script | text PODCAST', '#03 6-8 | layer front | role line | lines 1 | key GOOD | build word | band top | font sans | text GOOD'].join('\n');
     const dir = makeRef('pair', { titles }), recipe = require('../kit/reelmd.cjs').load(join(dir, 'Reel.md'));
-    assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'anton', accent: 'protest-revolution-bold' }, 'a face for each role');
+    assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'anton', accent: 'protest-revolution' }, 'a face for each role');
     put(join(dir, 'fonts.json'), { roles: { hero: { font: 'oswald', match: 'matched' }, accent: { font: 'damion', match: 'close' } } });
     assert.deepStrictEqual(RL.fontRoles(dir, recipe), { hero: 'oswald', accent: 'damion' }, 'what studio_match_font found goes first');
     for (const f of Object.values(R.fontFaces())) assert.ok(existsSync(join(KIT, 'fonts', f.file)), f.file);
