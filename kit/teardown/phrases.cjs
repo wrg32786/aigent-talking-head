@@ -9,15 +9,15 @@ const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS } = require('../rules.cjs');
 const { clean } = require('./util.cjs');
 
 const AGENT_FILE = 'titles.agent.json';
-const KEY_FONTS = ['italic serif', 'serif', 'sans', 'script', 'mono'];
+const KEY_FONTS = ['italic serif', 'serif', 'sans', 'italic sans', 'script', 'brush', 'mono'];
 const MAX_TITLES = 80;   // the most titles an agent may send, and the most a recipe keeps
 // lines sit on one Reel.md line as "LINE / LINE": the spaces are part of the mark, so "24/7" stays one line
 const LINE_JOIN = ' / ', LINE_SPLIT = /\s+\/\s+/;
 const r2 = x => Math.round(x * 100) / 100;
 
 // The titles an agent (or a vision model) read from the sheets: checked, cleaned, in time order.
-// { ok, errs, unread: [{ start, end }], titles: [{ start, end, lines, key, font, glow, effect, exit, build, swap, count }] }
-// A title may come flat or split into how it is set and how it moves ({ start, end, set: { lines, key, font, glow },
+// { ok, errs, unread: [{ start, end }], titles: [{ start, end, lines, key, font, over, glow, effect, exit, build, swap, count }] }
+// A title may come flat or split into how it is set and how it moves ({ start, end, set: { lines, key, font, over, glow },
 // move: { build, effect, exit, swap, count } }). { start, end, unread: true } is a title the agent saw and could not
 // read: its span is kept, so the OCR's read stays for that moment (withAgent) and no words are made up.
 // idea from mojomast/open-higgsfield-skills skills/effect-recipe-read (MIT; forkfield design by marciano71, MIT) and Comfy-Org/comfy-skills technique-consistent-characters (MIT)
@@ -48,6 +48,7 @@ function validateAgentTitles(input) {
       o[k] = t[k];
     }
     if (t.glow != null) o.glow = !!t.glow;
+    if (t.over) o.over = true; // the key word lies across another word
     if (t.swap != null) { if (!Array.isArray(t.swap) || t.swap.length < 2 || t.swap.length > 6 || !t.swap.every(str)) return e('swap is 2 to 6 words that roll one after another'); o.swap = t.swap.map(x => x.trim()); }
     if (t.count != null) {
       const c = t.count;
@@ -193,7 +194,7 @@ function withAgent(ocr, agent, shots, unread = []) {
   return [...kept, ...(agent || []).map((t, i) => {
     const near = (ocr || []).filter(o => o.start < t.end && t.start < o.end).sort((a, z) => (Math.min(z.end, t.end) - Math.max(z.start, t.start)) - (Math.min(a.end, t.end) - Math.max(a.start, t.start)))[0];
     return { n: i + 1, start: t.start, end: t.end, text: t.lines.join(LINE_JOIN), lines: t.lines, key: t.key || null, band: near ? near.band : 'top', y: near ? near.y : null, build: t.build || (near && near.build) || null,
-      effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
+      effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.over ? { over: true } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
       ...cutFlags(t.start, t.end, shots), conf: 1, fill: near ? near.fill : null, source: 'agent', from: 'agent', state: 'fixed' };
   })].sort((a, z) => a.start - z.start).map((t, i) => ({ ...t, n: i + 1 }));
 }
@@ -223,6 +224,8 @@ function lineFields(t) {
   if (t.glow) f.push('glow on');
   if (t.onCut) f.push('on-cut on');
   if (t.acrossCut) f.push('across-cut on');
+  if (t.font) f.push(`font ${t.font}`);
+  if (t.over) f.push('over on');
   return f;
 }
 // "1-365 Days > 1 Year" -> { from, to, unit, final }

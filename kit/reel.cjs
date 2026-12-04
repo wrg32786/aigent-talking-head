@@ -137,6 +137,8 @@ const LK = require('./lookplan.cjs');
 const PT = require('./phrase-titles.cjs');
 const RF = require('./reframe.cjs');
 const FID = require('./fidelity.cjs');
+const RL = require('./ref-look.cjs');
+const WC = require('./word-cover.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 // every Python step we start reads, writes and prints utf-8, whatever the Windows code page (a word outside it in the
@@ -181,12 +183,13 @@ function sectionsPass(build, cut, { always = false } = {}) {
 }
 // effects, graphics and cuts pinned to your words (kit/word-edits.cjs), after the timing passes; your own hand changes stay the last word
 function wordEdits(build) { try { const l = WE.applyToBuild(build); if (l.length) l.concat(PINS.applyToBuild(build)).forEach(x => (/^WARNING/.test(x) ? console.warn : console.log)(x)); return l.length; } catch (e) { die(e.message); } }
+// every word you say is on screen as you say it (kit/word-cover.cjs)
+function coverWords(build) { WC.applyToBuild(build).forEach(l => console.log(l)); }
 // the fonts chosen per title role (--font-roles hero=anton,accent=caveat-brush; kit/fonts/faces.json), kept in captions.js
 function fontRolesInto(build) {
   if (opt('font-roles') == null) return;
-  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), v = opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
-  const errs = R.fontRoleErrs(v); if (errs.length) die('--font-roles: ' + errs.join('; '));
-  if (Object.keys(v).length) caps.fontRoles = v; else { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
+  const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
+  if (Object.keys(ROLES).length) caps.fontRoles = ROLES; else { delete caps.fontRoles; fs.rmSync(path.join(build, 'fonts.js'), { force: true }); }
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // the title colours you confirmed (--title-colors) and the place of titles behind you, in captions.js and theme.js: on a
@@ -347,6 +350,31 @@ const GOAL = String(opt('goal') || '').replace(/\s+/g, ' ').trim().slice(0, 300)
 try { GLOSS = GL.merge(GL.shipped(), GL.parse(preset && preset.glossary), ...many('glossary').map(v => GL.read(v))); } catch (e) { die('--glossary: ' + e.message); }
 try { BRANDS = [...BR.parse(preset && preset.brands, (pack && pack.dir) || ROOT), ...many('brands').flatMap(v => /^\s*\[/.test(v) ? BR.parse(JSON.parse(v)) : BR.read(v))]; } catch (e) { die('--brands: ' + e.message); }
 { const bad = BRANDS.filter(b => !fs.existsSync(b.logo) || !BR.IMG.test(b.logo)); if (bad.length) die('brands: logo file missing or not an image: ' + bad.map(b => b.logo).join(', ')); }
+const name = opt('name') || (src ? path.basename(src).replace(/\.[^.]+$/, '') : path.basename(path.resolve(clipsArg || '.')))
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reel';
+const job = path.resolve(opt('jobs', path.join(ROOT, 'jobs')), name), build = path.join(job, 'build');
+fs.mkdirSync(build, { recursive: true });
+console.log('job:', job);
+// --title-colors key[,small]: the colours you confirmed for the key word and the small words
+const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().split(',').map(x => x.trim()) : null;
+if (TCOL && (TCOL.length > 2 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, then the small word colour, each #rrggbb');
+const ROLES = opt('font-roles') == null ? null : opt('font-roles') === 'none' ? {} : Object.fromEntries(String(opt('font-roles')).split(',').map(x => x.split('=').map(y => y.trim())));
+{ const errs = ROLES ? R.fontRoleErrs(ROLES) : []; if (errs.length) die('--font-roles: ' + errs.join('; ')); }
+// A draft that copies a reference takes its look from the reference and from what you chose, nowhere else (kit/ref-look.cjs):
+// no pack, preset or theme of ours fills what the reference leaves out
+const REF = !flag('rebuild') && RL.uses({ look: LOOK, recipe, recut: flag('recut') }) ? RL.resolve({ recipe, look: LOOK, recut: flag('recut'), picks: { colors: TCOL ? { key: TCOL[0], ...(TCOL[1] ? { small: TCOL[1] } : {}) } : {}, fonts: ROLES || {}, signedOff: (() => { try { return JSON.parse(fs.readFileSync(path.join(job, 'look-choices.json'), 'utf8')); } catch { return {}; } })() } }) : null;
+if (REF) {
+  if (packArg || presetArg) console.warn(`WARNING: the reference sets the look, so ${packArg ? `the pack ${packArg}` : `the preset ${presetArg}`} is not used`);
+  if (pack) { pack = null; LOCKS = L.merge(...lockArgs.map(L.parse)); } // your own locks stay, the pack's go with it
+  if (opt('fonts') && !ROLES) REF.fonts = {}; // a font you picked yourself goes over the matched ones
+  preset = { ...REF.preset, bed: preset.bed }; REF.theme = opt('theme') || 'neutral';
+  console.log(`look: from the reference ${REF.reference || ''} (${REF.mode}); key words ${REF.colors.key}, small words ${REF.colors.small}${Object.keys(REF.fonts).length ? `; fonts ${Object.entries(REF.fonts).map(x => x.join(' ')).join(', ')}` : ''}`);
+}
+// the transitions you picked: the reference's are placed from its log (planCuts), and a lock would put one on every cut.
+// In a Recreate Studio also sends the reference's own types as a lock: those are no pick of yours
+if (REF) REF.own = recipe ? [...new Set([(recipe.style || {}).transition, ...recipe.shots.map(x => x.transition)].filter(Boolean))] : [];
+const HELD = REF || (flag('rebuild') ? RL.read(build) : null), TXPICK = LOCKS.transitions && !(HELD && LOCKS.transitions.every(x => (HELD.own || []).includes(x))) ? LOCKS.transitions : null;
+if (HELD) delete LOCKS.transitions;
 // An explicit --look wins over the preset: its caption style, its titles rule and (oneword) its font cycle come with it.
 const lookFlag = opt('look');
 const look = lookFlag || (preset && preset.look) || 'kinetic';
@@ -354,20 +382,12 @@ if (!P.LOOKS.includes(look)) die('--look must be ' + P.LOOKS.join(', '));
 const LOOK_STYLE = { kinetic: 'kinetic', oneword: 'oneword', muse: 'pill', classic: 'classic', 'one-word': 'one-word' };
 let STYLE = opt('style', (!lookFlag && preset && preset.captionStyle) || LOOK_STYLE[look]);
 if (STYLE && !P.STYLES.includes(STYLE)) die('--style must be ' + P.STYLES.join(', '));
-// --title-colors key[,small]: the colours you confirmed for the key word and the small words
-const TCOL = opt('title-colors') ? String(opt('title-colors')).toLowerCase().split(',').map(x => x.trim()) : null;
-if (TCOL && (TCOL.length > 2 || TCOL.some(c => !/^#[0-9a-f]{6}$/.test(c)))) die('--title-colors: the key word colour, then the small word colour, each #rrggbb');
 const TITLES = flag('no-titles') ? false : (flag('titles') ? true : (!lookFlag && preset && preset.titles !== undefined ? !!preset.titles : look !== 'classic'));
 // The font a teardown read from the reference (Reel.md Style font-match, Brand kit fonts; kit/fontmatch.py) is part of what
 // Recreate and Copy the look copy, so it holds under an explicit --look too. Only --fonts, your own pick, goes over it.
 const REFFONT = recipe && recipe.style && recipe.style['font-match'] && preset && preset.fonts && preset.fonts !== 'theme' ? preset.fonts : null;
 const FONTS = opt('fonts') || REFFONT || (!lookFlag && preset && preset.fonts) || (look === 'oneword' ? 'instrument,literata,bricolage' : undefined);
 if (REFFONT) console.log(opt('fonts') ? `fonts: ${opt('fonts')} (your pick; the reference reads as ${recipe.style.font || 'unknown'}, our ${REFFONT})` : `fonts: ${REFFONT} from the reference (${recipe.style.font || 'kind not read'}, ${recipe.style['font-match']})`);
-const name = opt('name') || (src ? path.basename(src).replace(/\.[^.]+$/, '') : path.basename(path.resolve(clipsArg || '.')))
-  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reel';
-const job = path.resolve(opt('jobs', path.join(ROOT, 'jobs')), name), build = path.join(job, 'build');
-fs.mkdirSync(build, { recursive: true });
-console.log('job:', job);
 // what the reference had on screen (kit/ref-screen.cjs): beside the recipe of a Recreate, or the teardown the motion track
 // was made from. Its caption chunks, place and plate, and how it frames the speaker in split shots, are copied.
 const RS = require('./ref-screen.cjs');
@@ -472,7 +492,7 @@ if (!flag('rebuild')) {
     console.log(`clean-up: ${n} cut${n === 1 ? '' : 's'} inside clips, ${(CLEAN.keep || []).length} retake${(CLEAN.keep || []).length === 1 ? '' : 's'} kept, ${(CLEAN.drop || []).length} clip${(CLEAN.drop || []).length === 1 ? '' : 's'} left out (${(before - after).toFixed(1)} s shorter before pauses)`);
   }
   const segs = [], clipStart = [], segClip = [];
-  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: 0.25 } : {}) })); });
+  keep.forEach((c, ci) => { clipStart.push(segs.length); spansOf(c).forEach(([a, b], k) => segClip.push(c) && segs.push({ file: rel(path.join(clipsDir, path.basename(c.file))), in: a, out: b, ...(k ? { jump: true } : {}), ...(ci === 0 && k === 0 ? { fadeIn: REF ? 0 : 0.25 } : {}) })); });
   if (TIGHT) { const was = keep.reduce((a, c) => a + +c.dur, 0), now = segs.reduce((a, s) => a + s.out - s.in, 0), n = segs.filter(s => s.jump).length; console.log(`no dead air: ${n} pause${n === 1 ? '' : 's'} over ${TIGHT} s cut to jumps (${(was - now).toFixed(1)} s shorter)${TIGHTENED.some(x => x.noise) ? `, ${TIGHTENED.filter(x => x.noise).length} with a short noise inside it cut too` : ''}`); }
   // the two ends of a piece (kit/piece-edges.cjs): the last piece ends with the sentence that holds the closing line
   // (a word or two said after it is left out), and a piece with quiet before its first word starts on the first frame
@@ -491,7 +511,7 @@ if (!flag('rebuild')) {
   }
   // big punch on the cut after the hook and the cut into the payoff (with 3+ clips); a jump inside a line keeps the toggle
   const wantPunch = flag('no-punch') ? false : (preset && preset.punch === false ? false : true);
-  if (wantPunch && keep.length >= 3) { segs[clipStart[1]].bigPunch = true; segs[clipStart[keep.length - 1]].bigPunch = true; }
+  if (wantPunch && !REF && keep.length >= 3) { segs[clipStart[1]].bigPunch = true; segs[clipStart[keep.length - 1]].bigPunch = true; }
   // --recut (Studio's Recreate): your edit re-cut to the recipe's shot plan, on word boundaries, with the reference's
   // framing per shot (kit/shotplan.cjs). The recipe's per-shot settings then go to these shots, not to your clips.
   // motion strength: how big the reference's camera moves are drawn (kit/shotplan.cjs MOTION)
@@ -544,6 +564,8 @@ if (!flag('rebuild')) {
   }
   if (TIGHTENED.length) for (const x of TIGHTENED) console.log(`pause cut: ${x.clip} ${x.at}-${x.resume} s (a ${x.gap} s pause after "${x.after}"; keep it with --keep-pauses ${x.clip}@${x.at})`);
   const cut = { note: `Drafted by kit/reel.cjs from ${keep.length} keep clips (${clips.length - keep.length} retakes skipped). Edit, then: npm run reel -- --rebuild --name ${name}`, segs, tail: 0.3, punch: wantPunch ? (typeof (preset && preset.punch) === 'number' ? preset.punch : 0.1) : false, hits: [[0.02, 14], ...seams.filter(s => !jumpSeams.has(s)).map(s => [s, 24])], sfx, overlay: 'ovl/%04d.png', ...(TIGHTENED.length ? { tightened: TIGHTENED } : {}), ...(EDGES.end || EDGES.starts.length ? { edges: EDGES } : {}) };
+  // under a reference: plain cuts, no sounds, no opening effect and no grade of ours (kit/ref-look.cjs)
+  if (REF) Object.assign(cut, { hits: [], sfx: {}, punch: false, glitch: false, grade: false });
   if (TITLES) {
     if (flag('no-mask')) Object.assign(cut, { titles: 'ovlt/%04d.png' });
     else {
@@ -588,7 +610,7 @@ if (!flag('rebuild')) {
       if (hits.length) { cut.sfx = {}; cut.sfxHits = (cut.sfxHits || []).concat(hits); console.log(`recut: ${hits.length} sound effects from the reference at its times, scaled (${hits.map(h => h.id + '@' + h.t).join(', ')})`); }
     }
     // the reference's handheld or shaking shots: a shake on the cut in, just after the seam (the voice runs on across it)
-    REFSHAKES = RC.refShakes(segs, LOOKPLAN ? LOOKPLAN.shakeAt : shakeAt);
+    REFSHAKES = REF && REF.absent.includes('shake') ? [] : RC.refShakes(segs, LOOKPLAN ? LOOKPLAN.shakeAt : shakeAt);
     if (!RECUT && plan.length !== keep.length) console.log(`recipe: ${plan.length} shots in the recipe, ${keep.length} clips from your takes; per-shot settings applied to the first ${Math.min(plan.length, keep.length)}`);
     if (preset.bedStart != null && opt('bed-start') == null && cut.bed) cut.bedStart = preset.bedStart;
     if (preset.bedVol != null && cut.bed) cut.bedVol = preset.bedVol;
@@ -610,7 +632,7 @@ if (!flag('rebuild')) {
   if (preset && preset.glitch === false) { cut.hits = []; cut.glitch = false; }
   // the reference's handheld or shaking shots: a shake on the cut in, just after the seam (kept with glitch off: the
   // reference shook there)
-  const SHAKES = RC.addShakes(cut, REFSHAKES);
+  const SHAKES = RC.addShakes(cut, REFSHAKES); if (REF) REF.shakes = REFSHAKES;
   if (SHAKES.length) console.log(`recipe: a shake at ${SHAKES.join(', ')} s (the reference's handheld shots)`);
   if (opt('title-layer')) {
     const layer = String(opt('title-layer')).toLowerCase();
@@ -625,6 +647,12 @@ if (!flag('rebuild')) {
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
   if (RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
   if (GOAL) cut.goal = GOAL;
+  // the reference's own transitions, at the matching moments of your edit; every other cut is a plain cut
+  if (REF) {
+    const first = new Map(RECUT && !LOOK ? RECUT.shotStart.map((k, j) => [k, (recipe.shots[RECUT.shotOf[j]] || {}).start]) : []);
+    const tx = RL.planCuts({ segs, log: REF.log, refDur: REF.refDur, only: TXPICK, refAt: first.size ? i => first.get(i) ?? null : null });
+    console.log(`transitions from the reference: ${tx.length ? tx.map(x => `${x.name} at ${x.t}s`).join(', ') + ', ' : ''}${Math.max(0, segs.length - 1 - tx.length)} plain cuts`);
+  }
   if (fs.existsSync(path.join(build, 'cut.json')) && !flag('force')) die('build/cut.json exists. Use --rebuild to render your edits, or --force to redraft.');
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
   console.log(`cut.json: ${segs.length} segments, seams ${JSON.stringify(seams)}`);
@@ -633,7 +661,7 @@ if (!flag('rebuild')) {
   if (READS) fs.writeFileSync(path.join(build, READS), JSON.stringify(REFCAP.reads));
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.hits && cut.hits.length === 0 ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);
@@ -729,7 +757,7 @@ if (!flag('rebuild')) {
     for (const [k, [key, vals]] of Object.entries(RM.CAPTION_LOOK)) { const v = opt(k) || (!placed.includes(key) && preset && preset[key]) || CAPDEF[key]; if (v == null) continue; if (!vals.includes(String(v))) die(`--${k} must be ${vals.join(', ')}`); look[key] = String(v); }
     // --capture-sources: capture the recipe's confirmed screen-card sources (public pages) first (kit/capture.mjs)
     if (recipe && flag('capture-sources')) { try { sh(process.execPath, [path.join(KIT, 'capture.mjs'), '--recipe', recipe.file], ROOT); } catch { console.warn('note: some sources were not captured (listed above); their cards use the placeholder'); } }
-    const gfx = recipe && !LOOK ? RM.graphicFlips(recipe) : [];
+    const gfx = recipe && !LOOK ? RM.graphicFlips(recipe).filter(g => !(g.mode === 9 && REF && REF.absent.includes('sticker'))) : [];
     // Copy the look: the look's sticker on your own key words (ordinals, numbers, the words of your --goal, then names
     // and words you repeat), clear of your titles. Never a generic word: fewer stickers instead.
     if (LOOK) { const st = LK.stickers(LOOK, S.timeline(segs, build), RC.lengthOf(segs), { busy: (R.readCaptions(path.join(build, 'captions.js')).flips || []).filter(f => f.mode === 7), goal: GOAL, names: GLOSS.flatMap(e => GL.tok(e.say)) }); gfx.push(...st.flips); st.lines.forEach(l => console.log(l)); }
@@ -999,6 +1027,9 @@ if (!flag('rebuild')) {
     FID.drop(build);
   } else { RC.dropPlan(build); FID.drop(build); }
   wordEdits(build);
+  // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
+  if (REF) { RL.write(build, REF); RL.settle(build); } else RL.drop(build);
+  coverWords(build);
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1083,6 +1114,10 @@ if (flag('rebuild') && (opt('motion-track') || fs.existsSync(path.join(job, 'mot
 if (flag('rebuild') && fs.existsSync(path.join(build, 'captions.js'))) {
   fontRolesInto(build);
   if (wordEdits(build)) { cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); }
+  // a reference's look: what you changed since the draft is part of it, and transitions picked since then are placed like the reference's
+  const held = RL.read(build);
+  if (held && TXPICK) { RL.planCuts({ segs: cut.segs, log: held.log, refDur: held.refDur, only: TXPICK }); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
+  if (held) { titlesInto(build); RL.adopt(build); }
 }
 if (flag('no-beat-sync')) cut.beatSync = false;
 else if (flag('beat-sync')) cut.beatSync = true;
@@ -1141,6 +1176,9 @@ if ((cut.inserts || []).some(x => Array.isArray(x.run))) {
   try { const lines = FRUN.resolve(cut, build, B.wantBeatSync(cut) && cut.bed ? B.loadGrid(build) : null); lines.forEach(l => console.log(l)); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
   catch (e) { die('fast run: ' + String(e.stderr || e.message).trim().split('\n').slice(-3).join(' ')); }
 }
+coverWords(build);
+// the last word on a reference's look: what a step above changed is taken back, and said (kit/ref-look.cjs)
+{ const l = RL.seal(build); l.forEach(x => console.warn(x)); if (l.length) cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); }
 // copy lint and title/sound rules: printed, not blocking (npm run check -- <name> and npm run verify fail on errors)
 try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], build); } catch {}
 

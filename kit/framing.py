@@ -42,12 +42,18 @@ def detector():
     return cv2.FaceDetectorYN.create(YUNET, '', (AW, AH), 0.6, 0.3, 20)
 
 
+def sure(faces):
+    """The faces nearly as sure as the surest one: folded hands look like a big face, at 0.7 next to the real one at 0.95."""
+    top = max(float(r[14]) for r in faces)
+    return [r for r in faces if float(r[14]) >= top - 0.15]
+
+
 def face_of(det, img):
     """The presenter in one frame: the largest confident face, as shares of the frame. None with no face."""
     _, faces = det.detect(img)
     if faces is None or len(faces) == 0:
         return None
-    f = max(faces, key=lambda r: r[2] * r[3] * float(r[14]))
+    f = max(sure(faces), key=lambda r: r[2] * r[3] * float(r[14]))
     x, y, w, h = [float(v) for v in f[:4]]
     eye = (float(f[5]) + float(f[7])) / 2
     return {'h': h / AH, 'eye_y': eye / AH, 'cx': (x + w / 2) / AW, 'y0': y / AH, 'y1': (y + h) / AH, 'x0': x / AW, 'x1': (x + w) / AW}
@@ -96,7 +102,7 @@ def pose_of(det, img):
     _, faces = det.detect(img)
     if faces is None or len(faces) == 0:
         return None
-    f = max(faces, key=lambda r: r[2] * r[3] * float(r[14]))
+    f = max(sure(faces), key=lambda r: r[2] * r[3] * float(r[14]))
     rx, ry, lx, ly, nx, ny, mrx, mry, mlx, mly = [float(v) for v in f[4:14]]
     ey, ex, my, ed = (ry + ly) / 2, (rx + lx) / 2, (mry + mly) / 2, abs(lx - rx)
     if my - ey < 2 or ed < 2:
@@ -204,7 +210,7 @@ def source_face_cx(video, t, det=None, size=None):
     _, faces = det.detect(img)
     if faces is None or len(faces) == 0:
         return None
-    f = max(faces, key=lambda r: r[2] * r[3] * float(r[14]))
+    f = max(sure(faces), key=lambda r: r[2] * r[3] * float(r[14]))
     return float((f[0] + f[2] / 2) * (w / dw))
 
 

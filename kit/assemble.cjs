@@ -76,7 +76,8 @@ const LN = ',asetpts=N/SR/TB';
 // the trailing fps=24 matters: after setpts the link loses its frame rate and tpad then silently adds nothing
 const V = 'fps=24,format=yuv420p,setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps=24';
 // cut.json "vignette": false leaves the corners alone (the house vignette takes about 15 levels off the picture's average brightness)
-const G = "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
+// "grade": false leaves the picture's own colours alone (a reference sets them, kit/ref-look.cjs)
+const G = C.grade === false ? 'null' : "unsharp=5:5:0.3:3:3:0,eq=contrast=1.03:saturation=0.93:gamma=0.99,curves=all='0/0.02 0.5/0.495 1/0.975',noise=c0s=5:c0f=t+u" + (C.vignette === false ? '' : ',vignette=PI/6');
 const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
 const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
 const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
@@ -392,6 +393,8 @@ function shake(g, src) {
   if (!hits.length) return src;
   const env = hz => hits.map(([h, a]) => `${a}*gte(t,${h})*exp(-8*(t-${h}))*sin(2*PI*${hz}*(t-${h}))`).join('+');
   const win = hits.map(([h]) => `between(t,${(h - .04).toFixed(2)},${(h + .17).toFixed(2)})`).join('+');
+  // with glitch off a hit is the camera shaking: no colour split, no noise
+  if (C.glitch === false) { g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[hv]`); return 'hv'; }
   g.push(`[${src}]split[sa][sb]`, `[sa][sb]overlay=x='${env(17)}':y='${env(23)}':eval=frame[sh]`, `[sh]rgbashift=rh=-16:bh=16:rv=4:bv=-4:enable='${win}',noise=c0s=46:c0f=t+u:enable='${win}'[hv]`);
   return 'hv';
 }

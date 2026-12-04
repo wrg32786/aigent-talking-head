@@ -463,7 +463,7 @@ export function setReferenceLook(s, cat = catalog()) {
 export function influencePack(ex, job, basePack, parts = null) {
   const base = basePack ? K.load(basePack) : null;
   const presets = require('../preset.cjs').list().map(x => x.name);
-  const ext = base ? base.extends : ex.preset && presets.includes(ex.preset) ? ex.preset : 'aigent';
+  const ext = base ? base.extends : ex.preset && presets.includes(ex.preset) ? ex.preset : 'neutral'; // with no Look of yours, a plain base, not ours
   const style = { ...(base ? base.style || {} : {}) }, bl = (base && base.locks) || {};
   const inLock = (key, v) => !bl[key] || bl[key].includes(v);
   if (ex.look) style.look = ex.look;

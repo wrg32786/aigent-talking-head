@@ -214,6 +214,10 @@ else console.warn('note: extras failed (no layer hints, vignette or contact shee
   }
   try { extras.screen = JSON.parse(readFileSync(sf, 'utf8')); } catch {} }
 
+// every frame, as numbers: cuts, words coming and going, moves, where the person is (kit/frames_log.py). The agent reads the
+// frames against it, and a draft waits until it has seen them all (kit/studio/ref-effects.mjs)
+if (!(flag('reuse') && existsSync(join(out, 'frames.json'))) && spawnSync(PY, [join(KIT, 'frames_log.py'), 'read', video, '--out', join(out, 'frames.json')], { stdio: 'inherit' }).status) { rmSync(join(out, 'frames.json'), { force: true }); console.warn('note: the frame by frame log was not made (it needs Python with OpenCV)'); }
+
 stage('recipe');
 // titles your agent read off the sheets (titles.agent.json, kept across re-runs) win over the OCR read
 const agentTitles = require('./teardown/phrases.cjs').readAgentTitles(out);

@@ -91,9 +91,12 @@ def smooth(raw, fps, hold_s=1.0, alpha=0.35, cut_w=0.6):
 
 
 def pick(faces, prev):
-    """The presenter: the largest confident face, preferring one near the last zone."""
+    """The presenter: the largest confident face, preferring one near the last zone. A face is only as good as the surest one
+    there: folded hands on a shirt look like a big face at 0.7 next to the real one at 0.95."""
     if faces is None or len(faces) == 0:
         return None
+    top = max(float(f[14]) for f in faces)
+    faces = [f for f in faces if float(f[14]) >= top - 0.15]
     best, bs = None, -1e9
     for f in faces:
         area = f[2] * f[3]
@@ -110,7 +113,7 @@ def pick(faces, prev):
 def run(src, out, fps=8.0, margin=0.18):
     import cv2
     st = os.stat(src)
-    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 2])
+    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 3])
     if os.path.exists(out):
         try:
             old = json.load(open(out, encoding="utf-8"))

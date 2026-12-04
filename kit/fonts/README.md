@@ -25,7 +25,7 @@
 
 ## One face per title role
 
-`faces.json` lists single faces by kind (condensed, heavy sans, wide, brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`) and the word laid over or set in script (`accent`): `--font-roles hero=anton,accent=caveat-brush`. `python kit/fontmatch.py styles --json items.json` finds the closest ones for words cut out of a frame.
+`faces.json` lists single faces by kind (condensed, condensed italic, heavy sans, italic sans, wide, brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`) and the word laid over or set in script (`accent`): `--font-roles hero=anton,accent=caveat-brush`. `python kit/fontmatch.py styles --json items.json` finds the closest ones for words cut out of a frame.
 
 ## Examples
 

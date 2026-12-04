@@ -382,6 +382,12 @@ async function txView(s, path) {
   const pieces = await Promise.race([takePieces(rel), new Promise(ok => setTimeout(() => ok(null), 25000))]);
   return { ...TXR.view(t, MEDIA.txFile(rel), { pieces, seconds: durOf(rel) || t.duration, source: rel }), piecesReady: !!pieces };
 }
+// what the person said yes to about the reference's look, and where they said it: the draft keeps it with the look (build/look.json)
+function writeLookChoices(s) {
+  const f = join(ROOT, 'jobs', s.job, 'look-choices.json'); if (!C.copiesStyle(s.reference)) { rmSync(f, { force: true }); return; }
+  const c = C.confirmedColors(s.reference), e = RFX.chosen(s), b = sbSummary(s); mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true });
+  writeFileSync(f, JSON.stringify({ colors: c ? { key: c.key, small: c.small, message: c.message ?? null } : null, effects: e ? { use: e.use.map(x => ({ ref: x.ref, id: x.id })), message: e.message, at: e.at } : null, fonts: s.fontRoles || null, storyboard: b ? { ready: b.allReady, at: Date.now() } : null }, null, 1) + '\n');
+}
 function draftSteps0(s) {
   if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
   if (!s.footage.length && !s.clips) throw Object.assign(new Error('add footage first'), { code: 400 });
@@ -390,6 +396,7 @@ function draftSteps0(s) {
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
   effectsGateErr(s);
+  writeLookChoices(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
@@ -446,6 +453,7 @@ function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
   txGateErr(s, { render: true });
   sbGateErr(s);
+  writeLookChoices(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
   const args = ['--rebuild', '--name', s.job, '--json'];
   // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)

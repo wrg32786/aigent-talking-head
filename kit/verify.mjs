@@ -198,6 +198,9 @@ if (stills.length) {
     ok(!tc.clashFrames, `no two words on the same spot on ${tc.frames} frames${tc.clashFrames ? `: ${tc.clashFrames} frames` : ''}${mv ? ` (layout stacked or held back ${mv} to keep them apart)` : ''}`);
     for (const e of tc.pairs || []) lines.push(`      "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'}, up to ${e.maxPx} px`);
   } }
+// 3d2. every word said is on screen as it is said (render.mjs -> wordcheck.json, kit/word-cover.cjs)
+{ let wc = null; try { wc = JSON.parse(readFileSync(join(build, 'wordcheck.json'), 'utf8')); } catch {}
+  if (wc && wc.words) { const m = wc.missing || []; ok(!m.length, `all ${wc.words} words said are on screen as they are said${m.length ? `, but ${m.length}` : ''}`); m.slice(0, 20).forEach(x => lines.push(`      "${x.word}" at ${(+x.at).toFixed(2)}s: ${x.why}`)); } }
 // 3e. round every title, on the drawn frames (kit/titlecheck.mjs): from two frames before a title's start to five after,
 // and the same at its end, no caption word in the bar while the title is up and none of its own words in the bar outside it
 if (!EXN || XBUILD || !X.isReframed(EXN)) { const tc = titleCheck(build, { dur: TL.total, fps: FPS });

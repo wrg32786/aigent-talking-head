@@ -11,10 +11,10 @@
 // Seams get glitchAt entries. --shift adds seconds to every word (Whisper often runs 0.3-0.6 s early on cinematic takes).
 // Hand-tweak the result: change modes, merge or split flips, add a card/countUp/cta block, then render.
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { execFileSync } from 'child_process';
-import { basename, dirname, join } from 'path';
+import { resolve } from 'path';
 import GW from './goalwords.cjs';
 import PG from './phrase-group.cjs';
+import S from './spoken.cjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
@@ -24,33 +24,9 @@ const OUT = opt('out', 'captions.draft.js'), MAXW = +opt('words', STYLE === 'pil
 if (existsSync(OUT) && OUT !== 'captions.draft.js' && !opt('force', false)) { console.error(`${OUT} exists; pass --force to overwrite`); process.exit(1); }
 if (!existsSync('cut.json')) { console.error('No cut.json here. Run from your build/ folder.'); process.exit(1); }
 const C = JSON.parse(readFileSync('cut.json', 'utf8'));
-const W = existsSync('words.json') ? JSON.parse(readFileSync('words.json', 'utf8')) : {};
-const clipsCache = {};
-function wordsFor(file) {
-  const k = basename(file);
-  if (W[k]) return W[k];
-  const cj = join(dirname(file), 'clips.json');
-  if (!(cj in clipsCache)) clipsCache[cj] = existsSync(cj) ? JSON.parse(readFileSync(cj, 'utf8')).clips || [] : [];
-  const c = clipsCache[cj].find(c => basename(c.file) === k);
-  return c ? c.words : [];
-}
+// word times as they are heard (kit/spoken.cjs wordsReader); --no-snap keeps Whisper's own
+const wordsFor = S.wordsReader(process.cwd(), { snap: !opt('no-snap', false) });
 
-// Word starts snap to the sound. Whisper's word times drift (often 0.1 to 0.3 s on these takes), so each start moves
-// to the nearest rise in the voice's loudness within 0.15 s, where the voice comes back after at least 30 ms of quiet.
-// A word with no such rise near it keeps Whisper's time. --no-snap turns it off.
-const onsetCache = {};
-function onsetsFor(file, t0, t1) {
-  const key = `${file}@${t0}-${t1}`; if (onsetCache[key]) return onsetCache[key];
-  let pcm; try { pcm = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t0), '-to', String(t1), '-i', file, '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); } catch { return (onsetCache[key] = []); }
-  const x = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length >> 2), hop = 80, env = [];
-  for (let i = 0; i + hop <= x.length; i += hop) { let s = 0; for (let k = i; k < i + hop; k++) s += x[k] * x[k]; env.push(Math.sqrt(s / hop)); }
-  const sorted = [...env].sort((p, q) => p - q), lo = sorted[Math.floor(sorted.length * 0.2)] || 0, hi = sorted[Math.floor(sorted.length * 0.95)] || 0;
-  const thr = lo + (hi - lo) * 0.18, out = []; let quiet = 0;
-  for (let i = 1; i < env.length; i++) { if (env[i] < thr) quiet++; else { if (quiet >= 3) out.push(t0 + i * 0.01); quiet = 0; } }
-  return (onsetCache[key] = out);
-}
-const snapTo = (on, a) => { let best = null; for (const o of on) if (Math.abs(o - a) <= 0.15 && (best === null || Math.abs(o - a) < Math.abs(best - a))) best = o; return best === null ? a : best - 0.01; };
-const SNAP = !opt('no-snap', false);
 // A Whisper double is one spoken word written twice: the copies overlap, or one is stretched over a second or more of
 // other sound ("backdrop" 8.24-10.30 s then "backdrop," 10.30-10.56 s on the 11-10 demo). It shows once, at the shorter
 // copy's time. A real repeat ("that that", a stutter) is two normal-length words and stays. --no-dedupe keeps every copy.
@@ -64,12 +40,11 @@ const runsOn = (a, b) => !!a && !!b && a.file === b.file && !b.pad && Math.abs(b
 C.segs.forEach((s, i) => {
   const start = t, speech = t + (s.pad || 0), end = speech + (s.out - s.in);
   if (i) seams.push(+start.toFixed(3));
-  const from = runsOn(C.segs[i - 1], s), on2 = runsOn(s, C.segs[i + 1]); if (!from) run = i;
-  const ws = wordsFor(s.file);
+  if (!runsOn(C.segs[i - 1], s)) run = i;
+  const ws = wordsFor(resolve(s.file));
   if (!ws.length) console.warn(`no word times for ${s.file} (run kit/tx.py on it, or use clip.py clips)`);
-  const on = SNAP && ws.length ? onsetsFor(s.file, s.in, s.out) : [];
-  // at a cut the voice runs over, a word belongs to the side its middle is on, so none shows twice or not at all
-  for (const [a0, b, w] of ws) { const m = (a0 + b) / 2; if (!((from ? m >= s.in : a0 >= s.in - 0.05) && (on2 ? m < s.out : b <= s.out + 0.05) && w)) continue; const a = on.length ? Math.min(snapTo(on, a0), b - 0.05) : a0;
+  // a word belongs to the piece its middle is in, so none shows twice or not at all
+  for (const [a, b, w] of ws) { const m = (a + b) / 2; if (!(m >= s.in && m < s.out && w)) continue;
     const prev = words[words.length - 1], nw = x => String(x).toLowerCase().replace(/[^a-z0-9']/g, '');
     const cur = { s: Math.max(start, speech + a - s.in + SHIFT), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run };
     if (DEDUPE && prev && prev.run === run && nw(prev.w) === nw(w) && isDouble(prev, cur)) { if (cur.e - cur.s < prev.e - prev.s) Object.assign(prev, cur); continue; }

@@ -157,7 +157,7 @@ function convert(b, extras = {}, opts = {}) {
   const zoomShots = shots.filter(s => s.move && /zoom|push|punch/i.test(s.move)).length;
   const jumpCuts = shots.filter(s => /jump/.test(s.transitionIn || '')).length;
   const avgShot = shots.length ? dur / shots.length : dur;
-  const big = shots.length >= 3 ? [2, shots.length] : [];
+  const big = shots.filter(s => /punch/i.test(s.move || '')).map(s => s.n); // a punch that was seen, never one of ours
   const RL = (roles && roles.look) || {}, colours = [...new Set([RL.key, RL.accent, ...brandColours(b, titles, graphics).filter(c => ![RL.key, RL.accent].some(k => k && near(k, c)))].filter(Boolean))].slice(0, 5);
   const speech = b.speech || {};
   const words = speech.words || [];

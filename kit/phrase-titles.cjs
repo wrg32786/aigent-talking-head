@@ -8,7 +8,7 @@
 'use strict';
 const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS, titleRow } = require('./rules.cjs');
 const { group } = require('./phrase-group.cjs');
-const r3 = x => Math.round(x * 1000) / 1000;
+const r3 = x => Math.round(x * 1000) / 1000, isAccent = font => /script|brush|italic/.test(String(font || ''));
 const STOP = new Set('a an the and or but of to in on at for with is are was were it its this that these those you your i im we my our be been as by so if do does did just not no dont have has had will would can could they them he she his her me us about into from then than there here what when how why who'.split(' '));
 const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}$%']/gu, '');   // any script, not only Latin
 const shown = w => String(w).replace(/^["“(]+|[,.;:"”)]+$/g, '');   // a title keeps ? and !, drops the comma and the full stop
@@ -20,7 +20,9 @@ function shapeOf(t) {
   const n = Math.max(1, Math.min(3, Array.isArray(t.lines) ? t.lines.length : +t.lines || lines.length || 1));
   const key = typeof t.key === 'string' ? t.key.toLowerCase() : null, keyLine = key ? lines.findIndex(l => l.toLowerCase().includes(key)) : -1;
   const pick = (v, list) => (list.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : null);
-  return { start: +t.start, end: +t.end, lines: n, key: !!key, keyLine, keyAlone: keyLine >= 0 && lines[keyLine].toLowerCase().trim() === key, build: pick(t.build, TITLE_BUILDS), effect: pick(t.effect, TITLE_EFFECTS), exit: pick(t.exit, TITLE_EXITS),
+  return { start: +t.start, end: +t.end, lines: n, count: lines.join(' ').split(/\s+/).filter(Boolean).length, key: !!key, keyLine, keyAlone: keyLine >= 0 && lines[keyLine].toLowerCase().trim() === key, build: pick(t.build, TITLE_BUILDS), effect: pick(t.effect, TITLE_EFFECTS), exit: pick(t.exit, TITLE_EXITS),
+    // its key word in the accent face (italic, script or brush), as written, or laid over the word beside it
+    ...(key && isAccent(t.font) ? { accent: t.over === true || t.over === 'on' ? 'over' : 'key', caps: t.key === t.key.toUpperCase() } : {}),
     band: ['top', 'middle', 'bottom'].includes(t.band) ? t.band : 'top', acrossCut: t.acrossCut === true || t['across-cut'] === true || t['across-cut'] === 'on', glow: t.glow === true || t.glow === 'on', ...(pick(t.layer, ['front', 'behind']) ? { layer: pick(t.layer, ['front', 'behind']) } : {}) };
 }
 
@@ -83,17 +85,26 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   // a named effect is never swapped in silence: when your words cannot carry it, the line says what is drawn instead
   // and why (needs and fallbacks: kit/title-effects.json)
   const fallbacks = [], fell = (id, at, why) => { const r = titleRow(id) || {}; fallbacks.push(`title at ${at}s: ${id} not drawn (${why}); ${r.kind === 'exit' ? 'the title just ends' : 'it comes in by its plain build'}`); };
+  // a reference that sets a word or two sets a word or two here: the ones that matter, the captions have the rest
+  const short = (s, p) => {
+    const ws = p.words, n = Math.max(2, s.count), k = keyIndex(ws); if (all || !(s.count <= 3) || ws.length <= n + 1 || k < 0) return p;
+    const says = a => ws.slice(a, a + n).reduce((t, w) => t + (STOP.has(bare(w.word)) ? 0 : bare(w.word).length), 0), at = ws.map((_, a) => a).filter(a => a <= k && a + n > k && a + n <= ws.length).sort((a, b) => says(b) - says(a) || b - a)[0], part = ws.slice(at, at + n);
+    return { start: part[0].start, end: part[n - 1].end, words: part };
+  };
+  for (const q of picks) q.p = short(q.s, q.p);
   const flips = picks.map(({ s, p }, i) => {
     const ws = p.words, ki = s.key ? keyIndex(ws) : -1, { lines, key } = breakLines(ws, s, ki), next = picks[i + 1], lastEnd = Math.min(p.end, len);
     let end = Math.max(lastEnd + 0.35, p.start + Math.max(0.9, (s.end - s.start) * k));
     // it leaves at a cut of yours unless the reference holds its title across the cut; never before its last word is said
     if (!s.acrossCut) { const c = cuts.find(c => c >= lastEnd - 0.05 && c < end); if (c != null) end = Math.max(c, lastEnd); }
-    if (next) end = Math.min(end, next.p.start - 0.08);
+    if (next) end = Math.min(end, next.p.start); // up to the next phrase: its last word is read while it is said
     end = Math.min(end, len);
     const f = { start: r3(p.start), end: r3(Math.max(end, Math.min(p.start + 0.3, next ? next.p.start : Infinity))), mode: 7, phrase: true, snap: false, text: lines.join('|'), words: ws.map(w => [r3(w.start), r3(w.end), shown(w.word)]), build: s.build || 'word', place: s.band === 'top' ? 'above' : 'chest' };
     if (key) f.key = key;
     if (s.glow) f.glow = true;
     if (s.layer) f.layer = s.layer;
+    if (s.accent === 'over' && ws.length > 1) { f.stack = 'italic-over'; if (['cluster', 'letter', 'arc'].includes(f.build)) f.build = 'word'; }
+    else if (s.accent) { f.keyFont = 'accent'; if (s.caps) f.keyCaps = true; }
     // an effect only where your words can carry it
     let fx = s.effect;
     if (fx === 'count-up') { const n = ki >= 0 && /^\d[\d,]*$/.test(shown(ws[ki].word)) ? +shown(ws[ki].word).replace(/,/g, '') : null; if (n != null && n > 1) { const unit = ws[ki + 1] && !STOP.has(bare(ws[ki + 1].word)) ? shown(ws[ki + 1].word) : null; f.count = { from: n > 20 ? 1 : 0, to: n, ...(unit ? { unit } : {}) }; } else { fell(fx, f.start, 'it needs a number you say'); fx = null; } }
@@ -107,4 +118,4 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   return { flips, all, fallbacks, line: `phrase titles: ${flips.length} from your words on the reference's ${shapes.length} (its timing, lines, build and effects)${flips.length ? ': ' + flips.slice(0, 4).map(f => `"${f.text.replace(/\|/g, ' / ')}" at ${f.start}s`).join(', ') + (flips.length > 4 ? ', ...' : '') : ''}` };
 }
 
-module.exports = { shapeOf, ourPhrases, keyIndex, breakLines, mapPhrases };
+module.exports = { isAccent, shapeOf, ourPhrases, keyIndex, breakLines, mapPhrases };

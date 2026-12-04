@@ -154,6 +154,6 @@ test('reel.cjs and the tools that use the pins still load, and the reel applies 
   const { spawnSync } = await import('node:child_process');
   for (const f of ['kit/reel.cjs', 'kit/mcp.mjs', 'kit/motion/tools.mjs', 'kit/studio/server.mjs']) assert.equal(spawnSync(process.execPath, ['--check', join(import.meta.dirname, '..', f)]).status, 0, f + ' parses');
   const r = readFileSync(join(import.meta.dirname, '..', 'kit/reel.cjs'), 'utf8');
-  assert.equal((r.match(/PINS\.applyToBuild\(build\)/g) || []).length, 3);
+  assert.equal((r.match(/PINS\.applyToBuild\(build\)/g) || []).length, 4); // and after word edits
   assert.match(r, /'--overrides', of/);
 });

@@ -348,7 +348,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
     else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they press Keep these on the page)");
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
-    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase() }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
+    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), message: m ? m.id : null }; log.push(`title colors: key words ${s.reference.colors.key}, small words ${s.reference.colors.small}`); }
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
   if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
