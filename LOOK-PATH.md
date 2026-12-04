@@ -20,19 +20,25 @@ One module decides the look of a reel: `kit/look.cjs`. Everything that draws ask
 | `kit/assemble.cjs` | The picture and the sound | `open()` |
 | `kit/xfx.cjs` | Drawing a transition | The cut it is handed |
 | `kit/overlay.html`, `kit/render.mjs` | Captions, titles and graphics on screen | `look.js`, which `open()` fills |
+| `kit/rules.cjs` | Each title's entrance, effect, exit, flicker and layer, decided once | What the look and the title say |
+| `kit/studio/broll-make.mjs` | Drawing a B-roll card | The colors and fonts it is handed (`paint()`) |
+| `kit/fx.cjs`, `effects/fx_runner.py` | Drawing the effects of the last pass | `open()` |
 | `kit/autocaption.mjs` | Grouping the words into captions | Times from `open()`, its style as arguments |
 
 `open(build)` is the only door for a renderer. It gives `{ look, cut, caps }`: a frozen look, and the edit (what is said and shown, and when) with every style setting taken out. So a renderer that tries to read style somewhere else finds nothing there.
+
+B-roll cards and effects are drawn outside the overlay's page. `look.paint` is what they are drawn in: the reference's colors and fonts, or a color you chose. A color that cannot be read on a card gives way to the next one. With neither, a card has plain colors and an effect keeps its own look, as before. A theme of ours is never put on either.
 
 A reference's look stays in `build/look.json`. `keep()` writes it at the end of a draft, `adopt()` takes in what you changed by hand before a render, and `seal()` takes back, with a warning, anything one of our own steps changed. `cut.json`, `captions.js` and `theme.js` are still the files you edit. Undo, redo and reopening an earlier reel bring its `look.json` back with them.
 
 ## How it is checked
 
-- `tests/look-boundary.test.mjs` fails when a renderer reads a style setting from anywhere but the resolved look. It also checks who wins.
+- `tests/look-boundary.test.mjs` fails when a renderer reads a style setting from anywhere but the resolved look. The B-roll cards and the effects pass are renderers too, and a card may not have a color or font of its own. It also checks who wins, and that the live preview, "your video so far", the quick preview and the storyboard say the same of each title as the render and the page. The titles it uses are in `tests/fixtures/titles.mjs`.
 - `tests/house-look.test.mjs` compares four house-style reels with a snapshot: the plan, every ffmpeg command, and every word drawn. `UPDATE_SNAPSHOTS=1` rewrites it when a change is meant.
-- `tests/reference-only.test.mjs` changes every preset, pack, theme and default of ours, and expects a reference draft not to move.
+- `tests/reference-only.test.mjs` changes every preset, pack, theme and default of ours, and expects a reference draft not to move, its B-roll cards and effects included. Every color with a hue on them has to be the reference's.
+- `tests/broll-make.test.mjs` knows every kind of plain card, byte for byte.
 
-`npm run check` runs all three.
+`npm run check` runs all four.
 
 ## What moved into the module
 
@@ -44,18 +50,22 @@ A reference's look stays in `build/look.json`. `keep()` writes it at the end of 
 | 4 | The draft's decisions: caption style, titles, fonts, theme, opening glitch and fade, sounds on cuts, color cards | `reel.cjs` |
 | 5 | Keeping a reference's look with the build | `ref-look.cjs` |
 | 6 | Deleted: the half of `preset.cjs apply()` that styled captions, the overlay's own theme merging | |
+| 7 | Each title's entrance, effect, exit, flicker and layer. They were worked out three times, and the page now gets the answer with the look | `overlay.html`, `choices.cjs` |
+| 8 | The colors and fonts of B-roll cards. They were a fixed yellow in Inter | `studio/broll-make.mjs` |
+| 9 | The colors and fonts of the effects pass, in the render and in the quick preview | `fx.cjs`, `studio/quick-render.mjs`, `effects/fx_runner.py` |
 
-Two things were wrong before and are fixed. Under a reference, an edit to `build/theme.js` was lost at the next render. And the "your video so far" preview drew a reference reel's captions in our own colors.
+Four things were wrong before and are fixed. Under a reference, an edit to `build/theme.js` was lost at the next render. The "your video so far" preview drew a reference reel's captions in our own colors. The cutout of you was missing for a title set on your face, and made for nothing for a title on a card. And a B-roll card you made before you picked a reference kept its old colors. It is now drawn again after the next draft, unless the storyboard card it is on is locked.
 
 ## What still reads around the boundary
 
-None of these draw captions, titles, cuts or the picture. They are listed so the next step can start here.
+Most of these do not draw captions, titles, cuts or the picture. They are listed so the next step can start here.
 
 - **Steps that plan or edit.** Locks, choices, card and word edits, beat sync, sections, `preset.cjs apply()`, `phrase-titles.cjs` and `title-mix.cjs` write style into `cut.json` and `captions.js`. `open()` reads it from there.
 - **`word-cover.cjs`** reads three caption settings to know which words already show, because it writes captions.
 - **Checks** (`verify.mjs`, `plan-check.mjs`, `check.mjs`, `legibility.py`, `studio/judge.mjs`, `studio/render-review.mjs`) read the two files to judge them. `export-frame.cjs` reads two settings to know if a picture can be reused.
-- **Each title's entrance, effect and layer** are still worked out twice, in `rules.cjs resolveTitles()` and in `overlay.html`.
-- **B-roll cards** (`studio/broll-make.mjs`) are drawn in a fixed yellow, and the effects pass (`fx.cjs`) has its own style. Neither follows a reference yet. Graphics on screen do: they use the look's colors.
+- **Spoken effects** (`spoken_fx/`), **repo cards** (`repo-mockups.mjs`) and **motion tracks** (`motion/`) have colors of their own: an amber, a blue and a theme. None of them follows a reference yet.
+- **Three effects** keep what they are: `pastel-word` and `timeline` tint the whole picture, and `messages` has its app's icon.
+- **Colors changed after a draft** are on the titles at the next render. B-roll cards get them after the next draft. A card made before this step has no record of what it was drawn from, so it stays as it is until you make it again.
 - **Studio's previews** (`studio/step-sample.mjs`) read a pack straight away when you pick a new Look, so you see it before the next draft. `studio/conflicts.mjs` has a copy of one rule because the page cannot load the module; `tests/studio-conflicts.test.mjs` compares the two.
 - **Music, sounds and pace** come from the pack or preset in `reel.cjs`. They are not part of the look.
 
