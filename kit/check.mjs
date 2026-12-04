@@ -284,6 +284,10 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-highlights.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { hlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Studio highlight tests (tests/studio-highlights.test.mjs: sentence-safe windows, local scores, agent rescores, keep and the agent brief)', errs: hlerrs, warns: [] });
+    const mmerrs = [];
+    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'moments.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+    catch (e) { mmerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
+    results.push({ label: 'Moment picking tests (tests/moments.test.mjs: talk-length sizes, whole-thought clips, row picks, windows, duplicate marks, the recommended few, the pick-moments skill wiring)', errs: mmerrs, warns: [] });
     const fderrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-folders.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
     catch (e) { fderrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

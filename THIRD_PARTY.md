@@ -130,6 +130,10 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 
 - **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): the idea of finding highlight moments in a long talk, then packing a cover, post copy and a ZIP publish kit with the finished reel. Our scoring, covers, copy and ZIP are written here; no AutoClip code is included.
 
+## Ideas from (unreleased, no code copied)
+
+- **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT, Copyright (c) 2024 AutoClip Team): ideas only, read from its clip finder and its research note on what drives views. `kit/moments.mjs`, the changes to `kit/highlights.mjs` and `skills/pick-moments` carry them: size the job by the length of the source, let the model choose whole rows instead of times, a clip is a complete question and answer (the question that frames the answer in, the next topic's question out), a floor and a cap on how many picks to offer, duplicate picks marked, windows with overlap for a long transcript, and pick the moment rather than the effect. No file or code of theirs is in this kit.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.
