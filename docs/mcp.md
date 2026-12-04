@@ -45,7 +45,7 @@
 | `get_cuts` | reads the Cut step | the take, its length, the choice and summary, the transcript as numbered sentences with times, and the candidates with ranges, score, reason and keep; `find: true` runs the rules first |
 | `find_highlights` | finds moments in a long talk | transcribes locally if needed, then up to `n` complete moments (`n`, `min` and `max` follow the length of the talk unless you pass them) with a score, reason and start time; poll `get_highlights` while it transcribes |
 | `get_highlights` | reads the Highlights view | the source talk, transcript status, the brief, and the candidates |
-| `score_highlights` | sends your scores | `{ scores: [{ id, or start and end, score, reason }] }`; times snap to sentence ends |
+| `score_highlights` | sends your scores | `{ scores: [{ id, or startRow and endRow, or start and end, score, reason, exact? }] }`; rows land on sentence edges and, sent with an id, move that clip exactly; times snap to sentence ends; `exact: true` skips the whole-thought finishing step |
 | `pick_highlights` | uses moments as the take | extracts the ticked ids (or `ids`) as trimmed files and moves on to Cut; the original talk stays on disk |
 | `set_cuts` | replaces the candidates | your picks, `[{ kind, ranges: [[start, end]], score, reason, label }]`, labelled as scored by you |
 | `render_cuts` | renders | every kept candidate (or `ids`) as its own video, one after another; `file: true` only saves each as a plain clip |

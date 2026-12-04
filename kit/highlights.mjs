@@ -35,9 +35,7 @@ export function options(p = {}) {
   if (!(max >= 5 && max <= 7200)) errs.push('max: 5 to 7200 seconds');
   if (!errs.length && max < min) errs.push('max must be at least min');
   // auto: nothing about the size was asked for, so the length of the talk sets n, min and max (kit/moments.mjs profileFor)
-  // (the Studio page sends the plain defaults when nobody touched the size, and that counts as not asked)
-  const isDefault = (v, d) => v == null || +v === d;
-  const auto = isDefault(p.n, DEFAULT_N) && isDefault(p.min, DEFAULT_MIN) && isDefault(p.max, DEFAULT_MAX);
+  const auto = p.n == null && p.min == null && p.max == null;
   return { n: Math.max(1, Math.min(MAX_N, n || DEFAULT_N)), min: min || DEFAULT_MIN, max: max || DEFAULT_MAX, goal: p.goal === 'ad' ? 'ad' : 'organic', point: p.point || '', auto: p.auto != null ? !!p.auto : auto, errs };
 }
 
@@ -136,6 +134,9 @@ function mark(list, profile) {
   }) };
 }
 
+// how much of the shorter of two ranges the overlap covers, 0 to 1
+const overlapShare = (a, start, end) => Math.max(0, Math.min(a.end, end) - Math.max(a.start, start)) / Math.max(0.01, Math.min(a.end - a.start, end - start));
+
 export function applyScores(current, scores, { duration, words } = {}) {
   if (!Array.isArray(scores) || !scores.length) throw Object.assign(new Error('scores: [{ id or start and end, score, reason }, ...]'), { code: 400 });
   const S = current.sentences || sentences(words);
@@ -181,8 +182,14 @@ export function applyScores(current, scores, { duration, words } = {}) {
     const seconds = +(end - start).toFixed(2);
     if (seconds < 0.5) { skipped++; continue; }
     if ((!base || moved) && (seconds < minSec || seconds > maxSec)) { skipped++; continue; }
-    const entry = { id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base ? !!base.keep : false, from: base && !moved ? base.from : undefined, to: base && !moved ? base.to : undefined, ...(finished ? { finished } : {}) };
+    const entry = { id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base ? !!base.keep && !(moved && overlapShare(base, start, end) < 0.5) : false, from: base && !moved ? base.from : undefined, to: base && !moved ? base.to : undefined, ...(finished ? { finished } : {}) };
     // the same moment scored twice in one call (by id and by rows, say) is one clip: keep the higher score and any tick
+    const sameId = entry.id && out.find(x => x.id === entry.id);
+    if (sameId) {
+      // the same id twice in one call: the later entry is the correction, and a tick on either stays
+      Object.assign(sameId, { ...entry, keep: sameId.keep || entry.keep });
+      continue;
+    }
     const twin = out.find(x => x.start === start && x.end === end);
     if (twin) {
       if (score > twin.score) Object.assign(twin, { score, reason });

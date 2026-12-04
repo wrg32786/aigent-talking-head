@@ -56,7 +56,7 @@ t('options marks a request with no size as auto, and a stated size as not', () =
   assert.strictEqual(H.options({}).auto, true);
   assert.strictEqual(H.options({ n: 5 }).auto, false);
   assert.strictEqual(H.options({ min: 30, max: 90 }).auto, false);
-  assert.strictEqual(H.options({ n: 10, min: 20, max: 60 }).auto, true, 'the page sends the plain defaults when nobody touched the size');
+  assert.strictEqual(H.options({ n: 10, min: 20, max: 60 }).auto, false, 'a stated 10, 20 and 60 is honoured');
 });
 
 t('fromWords sizes by talk length when nothing was asked, and honours a stated size', () => {
@@ -150,6 +150,26 @@ t('a tag question before the start does not frame the answer', () => {
   ]));
   const done = M.completeThought(S, S[1].start, S[3].end, { minSec: 10, maxSec: 90 });
   assert.ok(!done.ops.some(o => /frames the answer/.test(o)), JSON.stringify(done));
+});
+
+t('a question that only looks like a tag still frames the answer', () => {
+  const S = sentences(wordsOf([
+    [0, 'What trends do you see?'], [6, 'More small teams are shipping with agents every week.'], [12, 'They skip the meetings and keep the roadmap short.'], [18, 'That is the whole shift.'],
+  ]));
+  const done = M.completeThought(S, S[1].start, S[3].end, { minSec: 10, maxSec: 90 });
+  assert.ok(done.ops.some(o => /frames the answer/.test(o)), JSON.stringify(done));
+});
+
+t('a pause mid-answer does not cost the punchline, and a transcript with no end marks is not stretched', () => {
+  const S = sentences(wordsOf([
+    [0, 'We asked forty customers about the old product.'], [6, 'You know what every single one of them said?'], [12, 'It was'], [20, 'too slow.'], [26, 'So we rewrote it.'],
+  ]));
+  const done = M.completeThought(S, S[0].start, S[2].end, { minSec: 10, maxSec: 90, stub: 8 });
+  assert.ok(!done.ops.some(o => /next topic/.test(o)), 'the question stays: its answer finishes just past the end: ' + JSON.stringify(done));
+  assert.ok(done.end >= S[3].end, 'and the clip runs on to the end of the answer');
+  const flat = sentences(wordsOf(Array.from({ length: 20 }, (_, k) => [k * 8, 'and then we went on to talk about the next part of it'])));
+  const same = M.completeThought(flat, flat[2].start, flat[5].end, { minSec: 10, maxSec: 200 });
+  assert.ok(same.end - same.start < 40, 'no end marks anywhere: the clip is left near its size, not grown to the maximum: ' + (same.end - same.start));
 });
 
 t('completeThought brings in the question that frames the answer, within the lead window', () => {
@@ -291,6 +311,31 @@ t('a pick that finishing would stretch past the longest allowed is kept as picke
   const c = next.candidates.find(x => x.reason === 'near the limit');
   assert.ok(c, 'the pick was not skipped'); assert.strictEqual(next.skipped, 0);
   assert.ok(!c.finished, 'and it was not stretched');
+});
+
+t('the same id twice in one call is one clip, the later entry wins, and a tick stays', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 70, reason: 'one' }], { words, duration: dur });
+  const c = first.candidates.find(x => x.reason === 'one');
+  const kept = H.setKeep(first, [c.id], true);
+  const next = H.applyScores(kept, [{ id: c.id, score: 60, reason: 'first look' }, { id: c.id, startRow: 4, endRow: 6, score: 90, reason: 'corrected rows' }], { words, duration: dur });
+  assert.strictEqual(next.candidates.filter(x => x.id === c.id).length, 1);
+  const m = next.candidates.find(x => x.id === c.id);
+  assert.strictEqual(m.reason, 'corrected rows'); assert.ok(m.keep);
+  assert.strictEqual(next.candidates.filter(x => x.keep).length, 1, 'only one ticked clip, so only one extraction');
+});
+
+t('a ticked clip moved to a different moment loses its tick; a small nudge keeps it', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 70, reason: 'one' }], { words, duration: dur });
+  const c = first.candidates.find(x => x.reason === 'one');
+  const kept = H.setKeep(first, [c.id], true);
+  const nudge = H.applyScores(kept, [{ id: c.id, startRow: 4, endRow: 6, score: 70, reason: 'one' }], { words, duration: dur });
+  assert.ok(nudge.candidates.find(x => x.id === c.id).keep, 'mostly the same moment');
+  const far = H.applyScores(kept, [{ id: c.id, startRow: 11, endRow: 14, score: 70, reason: 'elsewhere' }], { words, duration: dur });
+  assert.ok(!far.candidates.find(x => x.id === c.id).keep, 'a different moment is not the one they ticked');
 });
 
 t('rules candidates come back finished once, and sending them back changes nothing', () => {
