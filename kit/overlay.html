@@ -93,7 +93,7 @@ const TITLES=flips.filter(c=>c[3]===7).sort((a,b)=>a[0]-b[0]);
 // "phrase", "build", an effect or an exit is drawn by phrase() below; every other title keeps title() as it was.
 const OWNP=c=>c[3]===7&&['cluster','arc','pile','ring','card'].includes(c[4].build); // its words found their own free spots
 const TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
-TITLES.forEach((c,i)=>{const o=c[4],d=LOOK.titles[i]||{};c.entr=d.entrance;c.fx=d.effect;c.exit=d.exit;c.flick=d.flicker;c.layer=d.layer;
+TITLES.forEach((c,i)=>{const o=c[4],d=(LOOK.titles||[])[i]||{}/* a Studio still running an older kit sends none */;c.entr=d.entrance;c.fx=d.effect;c.exit=d.exit;c.flick=d.flicker;c.layer=d.layer;
  c.st=o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.phrase||o.build||c.fx||c.exit||c.st||c.sl)});
 // Partner words of a title behind the person still draw in front of them.
 // Titles rest high (titleY, centre of the hero word) so most of the word clears the head; only its lower edge tucks

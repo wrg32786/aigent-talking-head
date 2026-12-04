@@ -8,7 +8,8 @@
 // What you can edit in choices.json: a beat's "transition" (null = the glitch seam default), "finish" and "bigPunch";
 // a title's "entrance", "place" and "layer"; a graphic's "layer", or "keep": false to drop it; captions "entrance".
 // Reasons: "locked" (a lock you set), "pack <name>" or "preset <name>" (its style), "recipe", "you" (set by hand or
-// by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order).
+// by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order). A title can also come in by
+// its effect, or be there when it is said.
 'use strict';
 const fs = require('fs');
 const path = require('path');
