@@ -7,6 +7,7 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 1. **After every draft:** `studio_judge`. When the draft changed it first makes a quick render: small, rough, one to three minutes.
 2. **Fix every flag.** Each one has `at` (when), `ours`, `theirs` and `fix`. Most are fixed with `set_word_edits`:
    - **text you can read**: nothing else matters until this one passes. Each place has its own fix. Leave a word or an effect out before you let two things touch.
+   - **names**: a name that is not written the way they write it. Type it letter for letter: [words.md](words.md).
    - **clean letters**: a word whose letters ran together, with what to change. Why: [font-pairing.md](font-pairing.md), Clean letters.
    - **missing words**: put them on screen, or take away what covers them. `"covered"` means a graphic or B-roll card lies on top.
    - **word timing**: pin the title to the word it says.

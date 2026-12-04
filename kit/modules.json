@@ -10,13 +10,16 @@
     "kit/library/index.mjs": "The creator library: recipes of real top reels, and the closest ones",
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
+    "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
     "kit/studio/font-match.mjs": "The one pair of title fonts of a video, measured from its reel or chosen",
     "kit/studio/library-tools.mjs": "The agent's tool for the creator library",
+    "kit/studio/names.mjs": "Finds the names of a video in what the person wrote",
     "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
     "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",
     "kit/studio/wizard/plan.mjs": "The builder's plan: one document for every choice in it",
     "kit/teardown/phrases.cjs": "The phrase titles of a reference",
     "kit/text-ink.cjs": "What goes round the letters of titles and captions",
-    "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel"
+    "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
+    "kit/word-checks.mjs": "Runs every check that looks at the words on every frame"
   }
 }

@@ -110,8 +110,10 @@ export function check(ours, refs = []) {
   }
   // the text check of every frame (kit/text-check.cjs): what nobody can read. Without it, the two older checks
   if (ours.text) {
-    const blob = ours.text.filter(x => x.check === 'blob'), rest = ours.text.filter(x => x.check !== 'blob'), at = l => list(l, x => ({ at: x.at, end: x.end, what: x.what, fix: x.fix }), 20);
+    const blob = ours.text.filter(x => x.check === 'blob'), names = ours.text.filter(x => x.check === 'name'), rest = ours.text.filter(x => !['blob', 'name'].includes(x.check)), at = l => list(l, x => ({ at: x.at, end: x.end, what: x.what, fix: x.fix }), 20);
     add('text you can read', !rest.length, { ours: rest.length ? `${rest.length} place${rest.length === 1 ? '' : 's'} nobody can read` : 'all of it, on every frame', at: at(rest), fix: 'Fix each one: its own "fix" says how. Fewer words are better than words on each other.' });
+    // names, letter for letter as the person writes them (kit/names.cjs)
+    add('names', !names.length, { ours: names.length ? `${names.length} written another way` : 'all as they write them', at: at(names), fix: 'Type each one letter for letter.' });
     // and letters that ran together (kit/blob-check.cjs)
     add('clean letters', !blob.length, { ours: blob.length ? `letters that ran together in ${blob.length} place${blob.length === 1 ? '' : 's'}` : 'all of them', at: at(blob), fix: 'Nothing round the letters, the weight and the spacing their font has, and big enough.' });
   }

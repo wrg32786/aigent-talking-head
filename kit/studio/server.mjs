@@ -69,6 +69,7 @@ import * as PT from './point-at.mjs';
 import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
+import * as NAMES from './names.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
 import * as BEATS from './beat-plan.mjs';
@@ -429,7 +430,7 @@ function draftSteps0(s) {
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
   effectsGateErr(s);
-  writeLookChoices(s);
+  writeLookChoices(s); NAMES.save(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
@@ -505,7 +506,7 @@ function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
   txGateErr(s, { render: true });
   sbGateErr(s);
-  writeLookChoices(s);
+  writeLookChoices(s); NAMES.save(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
   const args = ['--rebuild', '--name', s.job, '--json'], EF = C.effortOf(s);
   if (EF.mask) args.push('--mask', EF.mask);

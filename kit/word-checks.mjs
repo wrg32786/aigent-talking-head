@@ -1,0 +1,19 @@
+// Everything that looks at the words on every frame, in one place. Each check is a module of its own with start(), frame() and end(). They run in the overlay's page
+// on the words as they are really drawn (kit/render.mjs), so the storyboard, the quick preview and the render are held to the same. What they find is textflags.json:
+// a storyboard with a flag is not ready (kit/studio/sb-ready.mjs) and the judge names it.
+// In: the page with the overlay, how long the video is, and what is said with its times
+// Out: every word on screen with its frames (shown.json), and the flags
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+
+const KIT = dirname(fileURLToPath(import.meta.url));
+// text-check: text nobody can read. blob-check: letters that ran together. names: a name that is not written the way the person writes it
+export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs' };
+
+export async function checkWords(page, { seconds, fps, said = [] }) {
+  for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
+  return page.evaluate(([seconds, fps, said, all]) => {
+    const on = all.map(n => window[n].start({ fps, said, names: window.CAPTIONS.names, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
+    return { shown, flags: on.flatMap(c => c.end()) };
+  }, [seconds, fps, said, Object.keys(CHECKS)]);
+}

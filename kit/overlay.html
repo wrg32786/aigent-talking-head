@@ -4,9 +4,7 @@
 // Every style setting comes from look.js (LOOK, frozen; kit/look.cjs decides it), with the files of its fonts in fonts.js. CAP has none
 // left in it: it is what is said and shown, and when. Output-timeline seconds. render.mjs calls window.seek(t) per frame.
 const CAP=window.CAPTIONS||{flips:[]},LOOK=window.LOOK;
-// keepCase (kit/glossary.cjs): words with their own casing ("AIgent", "ChatGPT", "claude.ai") stay as written when a
-// caps display face or a title sets the rest in capitals
-{const KC=(CAP.keepCase||[]).filter(w=>typeof w==='string'&&w.trim());if(KC.length){const up=String.prototype.toUpperCase,esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),RX=KC.map(w=>[new RegExp('(^|[^\\p{L}\\p{N}])'+esc(up.call(w))+'(?=[^\\p{L}\\p{N}]|$)','gu'),w]);String.prototype.toUpperCase=function(){let x=up.call(this);for(const [r,w] of RX)x=x.replace(r,(m,a)=>a+w);return x}}}
+Names.capitals(CAP.keepCase); // names stay as the person writes them where the rest is set in capitals (kit/names.cjs)
 const TH={...LOOK.theme};
 // Font pairing (kit/fonts/pairings.json; render.mjs writes fonts.js): display -> hero words, titles, stickers;
 // secondary -> body words, captions, pills; script -> the accent word. Missing roles keep the theme's fonts.
@@ -258,8 +256,8 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
  const L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S;
  if(!script&&L.partner==='script'){L.partnerUpper=false;L.partnerTracking=0;L.justify=false}
  const nz=a=>a.filter(w=>cleanW(w[2]));const caps=allCaps(ws.map(w=>w[2]).join(' '));const [h0,h1]=heroOf(ws,o);
- const ht=w=>{w=cleanW(w);return DF.upper||L.heroUpper?w.toUpperCase():(caps?w.toLowerCase():w).replace(/^./,c=>c.toUpperCase())};
- const pt=w=>{w=cleanW(w);return L.partnerUpper?w.toUpperCase():caps?w.toLowerCase():w};
+ const ht=w=>{w=cleanW(w);return Names.kept(w)?w:DF.upper||L.heroUpper?w.toUpperCase():(caps?w.toLowerCase():w).replace(/^./,c=>c.toUpperCase())};
+ const pt=w=>{w=cleanW(w);return Names.kept(w)?w:L.partnerUpper?w.toUpperCase():caps?w.toLowerCase():w};
  const hw=nz(ws.slice(h0,h1+1)).length?nz(ws.slice(h0,h1+1)):nz(ws).slice(0,1),line=l=>l.map(w=>ht(w[2])).join(' ');
  // three faces in one phrase (lockup "accent": "script", the serif pairings): the hero in the display serif, the rest in
  // the sans, and one key partner word in the italic serif (the pairing's script role). "accent" on the flip picks it
@@ -837,7 +835,7 @@ window.__oneword=()=>flips.filter(c=>c[3]===0&&(c[4].style||CSTYLE)==='oneword')
 const CSHD=LOOK.captionShadow||'soft',CCASE=LOOK.captionCase||'upper';
 // captionSize small|medium|large (default large, the size it always had): small is the plain subtitle-sized word some reels use
 const CSCALE={small:.4,medium:.65,large:1}[LOOK.captionSize]||1;
-function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”]+|[\s.,;:!?"“”]+$/g,'');if(!txt)return;txt=CCASE==='lower'?txt.toLowerCase():CCASE==='upper'?txt.toUpperCase():txt;
+function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”]+|[\s.,;:!?"“”]+$/g,'');if(!txt)return;Names.on(c[4]);txt=Names.kept(txt)?txt:CCASE==='lower'?txt.toLowerCase():CCASE==='upper'?txt.toUpperCase():txt;
  // "captionFace": "secondary" sets the one-word captions in the pairing's partner face (a sans under an italic serif title)
  const CF=LOOK.captionFace==='secondary'?S:G,fs=fit([txt],CF,Math.round(CSZ*(CF===S?2:2.4)*CSCALE),1000),dt=t-a,pop=.86+.14*backOut(cl(dt/.12));
  // behind the head at the top (headTop, measured by reel.cjs): the word's middle sits a little above the highest the head goes,
@@ -1861,7 +1859,7 @@ window.__titleFrames=(fps=24,dur=1e9)=>{if(!OWSEQ)return null;let band=null;for(
 window.__textCheck=(dur,fps=24)=>{const clashes=[];let n=0,busy=0;for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].id===bs[j].id?0:interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
