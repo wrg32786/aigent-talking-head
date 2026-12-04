@@ -8,6 +8,7 @@ import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import * as BP from './board-preview.mjs';
+import { placeLane } from './as-rendered.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
 
@@ -71,7 +72,8 @@ export function storyboard(root, s, catalog) {
   // the job is a folder name under jobs/: anything else could send thumbnails outside it
   if (typeof s.job !== 'string' || basename(s.job) !== s.job || s.job.startsWith('.')) return { ready: false, why: 'no video open yet' };
   const jd = join(root, 'jobs', s.job), build = join(jd, 'build'), cut = rd(join(build, 'cut.json'));
-  if (cut) cut.segs = arr(cut.segs).filter(x => typeof x.file === 'string' && x.file && +x.out > (+x.in || 0));
+  let caps0 = null; try { caps0 = R.readCaptions(join(build, 'captions.js')); } catch {}
+  if (cut) { cut.segs = arr(cut.segs).filter(x => typeof x.file === 'string' && x.file && +x.out > (+x.in || 0)); try { placeLane(build, cut, caps0); } catch {} } // with the B-roll a render would add
   if (!cut || !cut.segs.length) return { ready: false, job: s.job, why: 'not drafted yet: the storyboard appears after the first draft (Make a draft / studio_run draft)' };
   const ch = rd(join(jd, 'choices.json')) || {};
   let words = []; try { words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((x, y) => x.start - y.start); } catch {} // odd clips.json: no words, the cards still draw
@@ -91,7 +93,7 @@ export function storyboard(root, s, catalog) {
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
   const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
-  let capFlips = []; try { capFlips = arr((R.readCaptions(join(build, 'captions.js')) || {}).flips); } catch {}
+  const capFlips = arr((caps0 || {}).flips);
   // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
   const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };
   let lines = linesOf(words);
@@ -104,7 +106,7 @@ export function storyboard(root, s, catalog) {
       n: i + 1, start: r2(a), end: r2(b), said: L.words.map(w => w.word).join(' ').trim(),
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
-      previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file) })) : [],
+      previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
@@ -118,7 +120,7 @@ export function storyboard(root, s, catalog) {
       // the caption lines whose middle is in this card (kit/rules.cjs readCaptions): what a hand tweak can reword
       captions: capFlips.filter(f => (f.mode === 0 || f.mode === 1) && f.text && (f.start + f.end) / 2 >= a && (f.start + f.end) / 2 < b).slice(0, 12).map(f => ({ text: String(f.text), at: r2(f.start), end: r2(f.end) })),
       graphics: arr(ch.graphics).concat(arr(ch.cards)).filter(x => overlaps(+x.start, +(x.end ?? (+x.start + (+x.dur || 2))), a, b)).map(x => ({ kind: x.kind || x.type || 'graphic', text: x.text || x.title || x.label || null, at: r2(x.start) })),
-      broll: br,
+      broll: br.concat(capFlips.filter(f => f.mode === 11 && f.src && overlaps(+f.start, +f.end, a, b)).map((f, k) => ({ at: r2(f.start), seconds: r2(f.end - f.start), place: 'card', name: basename(String(f.src)), thumb: thumb(root, s.job, `bc${i + 1}-${k}`, resolve(build, f.src), (+f.in || 0) + 0.5) }))), // a panel beside or under the head is drawn with the graphics
       extras: [
         ...(spokenPlan.intro && overlaps(+spokenPlan.intro.start, +spokenPlan.intro.end, a, b) ? [{ kind: 'intro title', text: [spokenPlan.intro.text, spokenPlan.intro.line2].filter(Boolean).join(' / '), at: r2(+spokenPlan.intro.start), seconds: r2(+spokenPlan.intro.end - +spokenPlan.intro.start) }] : []),
         ...(spokenPlan.cta && overlaps(+spokenPlan.cta.start, +spokenPlan.cta.end, a, b) ? [{ kind: 'call to action', text: `${spokenPlan.cta.keyword || ''} comment cards`.trim(), at: r2(+spokenPlan.cta.start), seconds: r2(+spokenPlan.cta.end - +spokenPlan.cta.start) }] : []),
@@ -140,10 +142,10 @@ export function storyboard(root, s, catalog) {
   // person's hand tweaks and locks, spoken effects, the motion pick). Otherwise it shows an older draft than the edits.
   let cutM = 0, edited = ''; for (const [f, name, at] of [[join(build, 'cut.json'), 'the cut'], [join(build, 'captions.js'), 'the captions'], [join(jd, 'card-edits.json'), 'card edits'], [join(jd, 'word-edits.json'), 'what sits on your words'], [join(jd, 'card-pins.json'), 'your hand changes', (rd(join(jd, 'card-pins.json')) || {}).editedAt], [join(jd, 'spoken-fx.json'), 'the effects'], [join(jd, 'motion.json'), 'the motion pick']]) { try { const m = at !== undefined ? +at || 0 : statSync(f).mtimeMs; if (m > cutM) { cutM = m; edited = name; } } catch {} }
   const vids = [];
-  for (const d of [join(build, 'samples'), jd]) { try { for (const f of readdirSync(d)) if (/\.mp4$/.test(f) && f !== 'base.mp4') { const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, sample: d.endsWith('samples') }); } } catch {} }
+  for (const d of [join(build, 'samples'), join(build, 'quick'), jd]) { try { for (const f of readdirSync(d)) if (/\.mp4$/.test(f) && f !== 'base.mp4') { const p = join(d, f); vids.push({ path: rel(root, p), m: statSync(p).mtimeMs, kind: d.endsWith('samples') ? 'draft sample' : d.endsWith('quick') ? 'quick render' : 'render' }); } } catch {} }
   vids.sort((x, y) => y.m - x.m);
-  const v = vids.find(x => vids[0].m - x.m < 120000 && /(^|\/)(reel(-fx)?-v\d+|[0-9a-f]{20})\.mp4$/.test(x.path)) || vids[0] || null;
-  const preview = v ? { file: v.path, kind: v.sample ? 'draft sample' : 'render', current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
+  const v = vids.find(x => vids[0].m - x.m < 120000 && /(^|\/)(reel(-fx)?-v\d+|quick|[0-9a-f]{20})\.mp4$/.test(x.path)) || vids[0] || null;
+  const preview = v ? { file: v.path, kind: v.kind, current: v.m >= cutM - 1000, ...(v.m >= cutM - 1000 ? {} : { olderThan: edited }) } : null;
   // the motion track chosen for this video and its scenes with the plain params a hand tweak can change
   let motion = null;
   try {

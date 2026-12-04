@@ -4,6 +4,14 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **A strict judge with numbers.** Every render, and every quick render of a draft, is measured frame by frame against your references: words you say that never show or are covered, how late they come up, how long the key words stay, how much text there is, stretches with none, pace, cuts, transitions, colors and size. A video with open flags says so, and your agent fixes every flag before it shows you anything.
+- **A quick render.** The whole draft, small and rough, in one to three minutes, with every cut, word and B-roll shot in it.
+- **The storyboard draws everything.** Full frame and split B-roll, scenes your agent made, and the middle of every drawn cut. It also says how long the render takes and what it costs.
+- **Point and say.** Click the thing you mean on a card or in the player and say what should change. Your agent changes only that.
+- **Undo, redo, before and after.** Every change after the first draft is a version, and each answer shows what changed and what was left alone.
+- **Create from a reel.** Paste a link, give it a name, and Studio keeps its fonts, colors, text, pace, cuts and effects under My styles. Later: "make it like that". What a reel does and Studio cannot yet goes on your agent's build list, with the frames.
+- **Skills fire on their own.** Your agent reads one short file, and knows what belongs on a hook, a proof, a number, a name, a contrast and a call to action, with the real logo and the real page fetched without being asked.
+- **Effort: quick, normal or best.** One switch for the cutout, how closely references are read, and the render.
 - **Text as dense as the reels you like.** Whole sentences pile up round you in mixed sizes, one word at a time, and clear together. Rings of words can turn round your head. Your agent can set every word's place, size, tilt, curve, font, color and layer. When the reference is full of text, your video never sits without any.
 - **"Comment X" reads at a glance.** X is the big word in your accent color, and it stays up two seconds with nothing over it.
 - **Glitch off means off.** No bars, colour split or sliced cuts when a reference does not glitch.

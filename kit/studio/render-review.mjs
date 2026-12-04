@@ -16,6 +16,7 @@ import * as RFX from './ref-effects.mjs';
 import { linesOf } from './storyboard.mjs';
 import { momentsOf, refsOf } from './beat-plan.mjs';
 import { PY } from '../logo-fetch.mjs';
+import * as JUDGE from './judge.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs');
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2);
@@ -135,7 +136,7 @@ export function judge(s, a = {}) {
     if (x.score < 7 && !(a.gaps || []).some(g => (g.tags || []).includes(k))) errs.push(`${k} is a ${x.score}: say the gap in gaps, tagged ${k}`); }
   if ((a.scores || []).filter(x => x.score >= 9).length > 2) errs.push('more than two nines or tens is a red flag: look at the sheets again, and score what you see');
   for (const g of a.gaps || []) if (String(g.next || '').trim().length < 8) errs.push('each gap needs next: what to do next time'); if (errs.length) throw bad('Not judged yet: ' + errs.join('; ') + '.');
-  const must = v.findings.filter(f => f.must), low = a.scores.filter(x => x.score < 7), verdict = must.length || low.length ? 'needs work' : 'ready', score = r2(a.scores.reduce((n, x) => n + x.score, 0) / a.scores.length);
+  const num = JUDGE.labelOf(s, reel), must = [...v.findings.filter(f => f.must), ...(num && num.open ? [{ check: 'open flags', must: true, what: JUDGE.inWords(num) + ' (studio_judge)' }] : [])], low = a.scores.filter(x => x.score < 7), verdict = must.length || low.length ? 'needs work' : 'ready', score = r2(a.scores.reduce((n, x) => n + x.score, 0) / a.scores.length);
   const lessons = (a.gaps || []).map(g => MEM.lesson({ lesson: g.next, what: g.what, tags: g.tags || ['render'], job: s.job })).map(x => ({ name: x.entry.name, merged: x.merged }));
   v.judge = { at: new Date().toISOString(), verdict, score, scores: a.scores, gaps: a.gaps || [] }; writeFileSync(fileOf(s, reel), JSON.stringify(v, null, 1));
   NOTES.add(s.job, [{ kind: 'render', text: `${v.reel} judged: ${verdict}, ${score} of 10. ${a.scores.map(x => `${x.area} ${x.score}`).join(', ')}` }, ...(a.gaps || []).map(g => ({ kind: 'gap', text: `${v.reel}: ${g.what || g.next}` }))]);

@@ -721,7 +721,7 @@ Off by default. Turn on **Allow generating** in API keys and providers and add a
 Studio gets better with every video. Your agent keeps what it learned in one folder on this computer, `jobs/.studio/memory` (with the session, so `STUDIO_DIR` moves it), outside any one video. It reads the index at the start of every video and loads only what fits.
 
 - **Lessons**: what you did not like, and what fell short in a render. The same point twice is one lesson with a count.
-- **Styles**: say "keep this style" when you like a video. Your agent shows you the colors, fonts, pace and effects first, and saves only after your yes.
+- **Styles**: say "keep this style" when you like a video. Your agent shows you the colors, fonts, pace and effects first, and saves only after your yes. Or make one from any reel with **Create from a reel** under Looks and templates. Each style is a skill of its own: when to use it, how to make it again, and what to avoid.
 - **References**: each reel you sent, kept as its breakdown: every text on screen with its time, the list of effects, colors, a sheet of small pictures. Never the video.
 - **Effects**: what your agent built for you, with when to use it. Every later video can use it.
 

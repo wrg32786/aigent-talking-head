@@ -24,7 +24,7 @@ One module decides the look of a reel: `kit/look.cjs`. Everything that draws ask
 
 `open(build)` is the only door for a renderer. It gives `{ look, cut, caps }`: a frozen look, and the edit (what is said and shown, and when) with every style setting taken out. So a renderer that tries to read style somewhere else finds nothing there.
 
-A reference's look stays in `build/look.json`. `keep()` writes it at the end of a draft, `adopt()` takes in what you changed by hand before a render, and `seal()` takes back, with a warning, anything one of our own steps changed. `cut.json`, `captions.js` and `theme.js` are still the files you edit.
+A reference's look stays in `build/look.json`. `keep()` writes it at the end of a draft, `adopt()` takes in what you changed by hand before a render, and `seal()` takes back, with a warning, anything one of our own steps changed. `cut.json`, `captions.js` and `theme.js` are still the files you edit. Undo, redo and reopening an earlier reel bring its `look.json` back with them.
 
 ## How it is checked
 
@@ -53,7 +53,7 @@ None of these draw captions, titles, cuts or the picture. They are listed so the
 
 - **Steps that plan or edit.** Locks, choices, card and word edits, beat sync, sections, `preset.cjs apply()`, `phrase-titles.cjs` and `title-mix.cjs` write style into `cut.json` and `captions.js`. `open()` reads it from there.
 - **`word-cover.cjs`** reads three caption settings to know which words already show, because it writes captions.
-- **Checks** (`verify.mjs`, `plan-check.mjs`, `check.mjs`, `legibility.py`) read the two files to judge them. `export-frame.cjs` reads two settings to know if a picture can be reused.
+- **Checks** (`verify.mjs`, `plan-check.mjs`, `check.mjs`, `legibility.py`, `studio/judge.mjs`, `studio/render-review.mjs`) read the two files to judge them. `export-frame.cjs` reads two settings to know if a picture can be reused.
 - **Each title's entrance, effect and layer** are still worked out twice, in `rules.cjs resolveTitles()` and in `overlay.html`.
 - **B-roll cards** (`studio/broll-make.mjs`) are drawn in a fixed yellow, and the effects pass (`fx.cjs`) has its own style. Neither follows a reference yet. Graphics on screen do: they use the look's colors.
 - **Studio's previews** (`studio/step-sample.mjs`) read a pack straight away when you pick a new Look, so you see it before the next draft. `studio/conflicts.mjs` has a copy of one rule because the page cannot load the module; `tests/studio-conflicts.test.mjs` compares the two.

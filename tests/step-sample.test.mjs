@@ -198,6 +198,7 @@ if (POSIX) await ok('a sample is one small fast call; a full render makes each s
   const full = assemble(join(TMP, 'asm'), cut), small = assemble(join(TMP, 'asm'), cut, { SAMPLE_SCALE: '360x640', SAMPLE_FAST: '1' });
   assert.deepStrictEqual([full.length, small.length], [3, 1]);
   assert.ok(full[2].includes('-crf 17 -preset medium') && !full[2].includes('scale=360') && full[2].includes('trim=0:4.3[vo]'), 'the full size encode: ' + full[2].slice(-200));
+  for (const [effort, enc] of [['quick', '-crf 21 -preset veryfast'], ['normal', '-crf 17 -preset medium'], ['best', '-crf 14 -preset slow']]) assert.ok(assemble(join(TMP, 'asm'), cut, { REEL_EFFORT: effort }).at(-1).includes(enc), effort + ' effort');
   assert.ok(small[0].includes('trim=0:4.3,scale=360:640[vo]') && small[0].includes('-crf 30 -preset veryfast'));
   assert.ok(full[1].includes('-ss 3 -t 2.500 -i a.mp4') && small[0].includes('-ss 3 -t 2.500 -i a.mp4'), 'both seek: ' + full[1].slice(0, 200));
   const shot = (l, i) => l.match(new RegExp(`:v\\](trim=[^;]*?)\\[v${i}\\]`))[1]; for (const i of [0, 1]) assert.strictEqual(shot(full[i], i), shot(small[0], i), 'shot ' + i);

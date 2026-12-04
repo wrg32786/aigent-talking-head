@@ -1310,7 +1310,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, (flag('no-sfx
   if (cut.overlay && fs.existsSync(py)) {
     let spans = legib();
     const capF = path.join(build, 'captions.js');
-    if (spans.length && !flag('no-boost') && fs.existsSync(capF)) {
+    if (spans.length && !flag('no-boost') && process.env.REEL_EFFORT !== 'quick' && fs.existsSync(capF)) { // a quick render is drawn once
       const caps = R.readCaptions(capF), have = caps.boost || [];
       const add = spans.map(([a, b]) => [+Math.max(0, a - 0.3).toFixed(2), +Math.min(LEN, b + 0.3).toFixed(2)]).filter(([a, b]) => !have.some(h => h[0] <= a && h[1] >= b));
       if (add.length) {

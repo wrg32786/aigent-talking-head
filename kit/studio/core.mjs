@@ -198,12 +198,20 @@ const ENERGY = ['auto', 'low', 'mid', 'high'];
 //     sound: { sfx: on|off, cap: on|off }, pace: { tighten: null|number, punch: on|off }, export, reference: { mode },
 //     say: "user chat line", reply: "assistant chat line", from: "ui" | "assistant" | "chat",
 //     footage: [paths from state.footage, in the order to use; leave one out to drop it], clips: "<clip.py folder>" | null,
-//     asIs: true | false (the footage is already cut: one clip per file), glossary: [{ say, heard, after? }] | "heard = say; ...",
+//     effort: quick | normal | best (EFFORT), asIs: true | false (the footage is already cut: one clip per file), glossary: [{ say, heard, after? }] | "heard = say; ...",
 //     brands: [{ word, logo }] (logo: a file added in Studio or the kit's kit/example/skool-logo.svg) }
 // Returns { errs, log, noop }: noop is true when the patch asked for a change and nothing changed, so a caller can say so
 // instead of reporting success.
 const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach'];
 const slash = x => String(x).replace(/\\/g, '/').replace(/^\.\//, '');
+// how much work goes into a video (the Effort switch). mask: the cutout of a render (kit/mask.py; none: the fast one). frames: how many
+// pictures a second of a reference are read, by the agent and by the text reader. quick also skips the second drawing for hard-to-read words. The video itself is encoded to match (kit/assemble.cjs)
+export const EFFORT = {
+  quick: { label: 'Quick', mask: 'mediapipe', frames: 3, text: 2, says: 'A rough cutout and a light look at references. The fastest, to try things out.' },
+  normal: { label: 'Normal', mask: null, frames: 5, text: 3, says: 'A clean cutout and every part of a reference read. What most videos need.' },
+  best: { label: 'Best', mask: 'best', frames: 10, text: 5, says: 'The finest cutout and a close read of references. Much slower: for the final render.' },
+};
+export const effortOf = s => ({ id: EFFORT[s && s.effort] ? s.effort : 'normal', ...EFFORT[EFFORT[s && s.effort] ? s.effort : 'normal'] });
 export const brandsDir = () => join(stateDir(), 'brands');
 export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 // Settings that rule out others (kit/studio/conflicts.mjs): after the change, a pick it ruled out is turned off and
@@ -224,7 +232,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
+  const known = ['fontRoles', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -410,6 +418,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
       else if (JSON.stringify(cur) !== JSON.stringify(s.finish)) { s.finish = cur; log.push(`finish ${cur.from}${cur.reel ? ', reel' : ''}${cur.clips ? ', clips' : ''}${cur.plain ? ', plain clips' : ''}`); }
     }
   }
+  if (p.effort !== undefined) { if (!EFFORT[p.effort]) errs.push(`effort: ${Object.keys(EFFORT).join(', ')}`); else if (p.effort !== effortOf(s).id) { s.effort = p.effort; log.push(`effort ${p.effort}`); } }
   if (p.asIs !== undefined) { const v = !!p.asIs; if (v !== !!s.asIs) { s.asIs = v; log.push(v ? 'footage used as it is (already cut)' : 'footage cut into lines'); } }
   // keepEnds: the draft leaves the two ends of the take as filmed (kit/reel.cjs --keep-ends): no trimmed intro or tail
   // noBroll: the person said no B-roll for this video: Studio does not pick or offer any after a draft
@@ -680,7 +689,7 @@ export function outputsOf(s) {
 // connection live in other files and are never touched here.
 export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'titles', 'keyWords', 'fontRoles', 'transitionsWhen', 'finishWhen', 'videoPlan'];
 // prompter: the latest script sent to the recorder's teleprompter (POST /api/prompter); a new video keeps it
-const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter'];
+const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter', 'effort'];
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i;
 export const videosDir = () => join(stateDir(), 'videos');
 const videoPath = job => join(videosDir(), job + '.json');

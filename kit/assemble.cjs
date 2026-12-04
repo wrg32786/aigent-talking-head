@@ -62,6 +62,8 @@ const out = process.argv[2] || 'out.mp4';
 // fast and skips the caption pass (the page draws the words). Unset, nothing here changes.
 const SS = /^\d+x\d+$/.test(process.env.SAMPLE_SCALE || '') ? process.env.SAMPLE_SCALE.replace('x', ':') : null, SF = !!process.env.SAMPLE_FAST;
 if (SF) delete C.overlay;
+// the finished video: smaller and quicker, or finer and slower (Studio's Effort switch, kit/studio/core.mjs)
+const ENC = { quick: ['-crf', '21', '-preset', 'veryfast'], best: ['-crf', '14', '-preset', 'slow'] }[process.env.REEL_EFFORT] || ['-crf', '17', '-preset', 'medium'];
 const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
@@ -484,12 +486,12 @@ f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atri
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
 // a picture sample (kit/studio/board-preview.mjs) has no sound: a fraction of a second of silence has no loudness to set
 if (process.env.SAMPLE_MUTE) f.push('[ao]anullsink');
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ENC), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);

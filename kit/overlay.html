@@ -46,7 +46,7 @@ const CYC=(window.FONTSETS||[]).map(p=>{const s=mkSet(p.display||p.secondary||p.
   if(txt==='I'){if(/[a-z]/.test(prev)||(/[A-Z]/.test(prev)&&!D))return bars(c,txt,0,x,y);return null}
   for(const w of txt.matchAll(/[A-Za-z]+/g)){const word=w[0];if(!/[a-z]/.test(word)&&word.length>3)continue;for(const m of word.matchAll(RX)){if(D&&/[A-Z]/.test(m[0][0]))continue;out.push(w.index+m.index+1)}}
   return out.length?out.flatMap(k=>bars(c,txt,k,x,y)):null};
- P.fillText=function(t,x,y,mw){F.call(this,t,x,y,mw);if(mw!=null)return;const r=spots(this,t,x,y,'f');if(r)for(const b of r)this.fillRect(...b)};
+ P.fillText=function(t,x,y,mw){if(window.__rec)window.__rec(this,String(t),x,y);F.call(this,t,x,y,mw);if(mw!=null)return;const r=spots(this,t,x,y,'f');if(r)for(const b of r)this.fillRect(...b)};
  P.strokeText=function(t,x,y,mw){K.call(this,t,x,y,mw);if(mw!=null)return;const r=spots(this,t,x,y,'s');if(r)for(const b of r)this.strokeRect(...b)};
  window.__serifI=(txt,font)=>{const c=document.createElement('canvas').getContext('2d');c.font=font||'76px sans-serif';let n=0;for(const ch of txt)n+=(spots(c,ch,0,100,'f')||[]).length/2;const c2=document.createElement('canvas').getContext('2d');c2.font=c.font;return[n,(spots(c2,txt,0,100,'f')||[]).length/2]}})();
 let ctx=document.getElementById('c').getContext('2d'); // let: graphics motion blur draws sub-frames on a scratch canvas
@@ -1756,6 +1756,30 @@ window.__frameCheck=t=>{const runs=()=>{const d=MSX.getImageData(0,0,270,480).da
  return{face:((window.__faceInk(t)||{}).hits||[]).filter(h=>h.px>=200).map(h=>h.text),texts:flips.filter(c=>String(c[2]||'').trim()&&c[3]!==39&&t>=c[0]+.05&&t<c[1]).map(c=>{const bs=boxesNow(c,t);boxNow([c],t,false,true);return{kind:kindOf(c),text:String(c[2]).replace(/\|/g,' ').slice(0,60),...(c[4].build==='ring'?{ring:true}:{}),behind:c.layer==='behind',px:!bs.length?0:OWNP(c)&&bs.length>1?Math.max(...bs.map(b=>b.y1-b.y0)):runs(),hidden:c[3]===7&&!bs.length&&t>c[0]+.3}})}};
 // is one of these captions.js flips (by index) drawn within two frames of t? (kit/word-cover.cjs, kit/render.mjs wordcheck.json)
 window.__seen=(ix,t0)=>ix.some(i=>{const c=flips.find(c=>c[4]===CAP.flips[i]);return!!c&&[.04,.085].some(d=>{const t=Math.min(Math.max(t0,c[0])+d,endOf(c)-.03);return!!boxNow([c],t,false,true)&&INK>150})});
+// Every word on screen, frame by frame, as it is really drawn (shown.json: kit/studio/judge.mjs, and what a click on the picture hits).
+// Each text element is drawn alone and the strings it draws are read off the canvas, so a build, an effect, a layout move and a
+// hidden title count as they are. words: { w, a, b: first frame and the one it is gone on, full: [from, to] the frames it stands
+// still and fully in, px: how tall its letters are, color, box: [x, y, w, h] shares of the frame, at: its element's start, mode, kind,
+// behind }; on: how many words are up on each frame.
+const recAt=(c,t)=>{const L=[];let run=null;const near=(p,q)=>Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2),add=(w,b,a,color)=>{if(!/[\p{L}\p{N}]/u.test(w))return;const d=L.find(q=>q.w===w&&near(q.box,b)<Math.max(8,b.h*.3));if(d){d.alpha=Math.max(d.alpha,a);d.color=color}else L.push({w,box:b,alpha:a,color})};
+ const end=()=>{if(run){add(run.w,run.b,run.a,run.color);run=null}};
+ window.__rec=(k,s,x,y)=>{const a=k.globalAlpha;if(a<.3)return;const e=k.measureText(s),m=k.getTransform(),z=k.canvas===MSX.canvas?4:1,P=[[x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent],[x+e.actualBoundingBoxRight,y-e.actualBoundingBoxAscent],[x-e.actualBoundingBoxLeft,y+e.actualBoundingBoxDescent],[x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent]].map(([u,v])=>[(m.a*u+m.c*v+m.e)*z,(m.b*u+m.d*v+m.f)*z]);
+  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null;
+  if(s.length===1){if(!s.trim())return end();if(run&&near(run.last,b)<Math.max(run.last.h,b.h,run.last.w,b.w)*1.9&&b.x-run.last.x-run.last.w<run.b.px*.3){const q=run.b,x1=Math.max(q.x+q.w,b.x+b.w),y1=Math.max(q.y+q.h,b.y+b.h);q.x=Math.min(q.x,b.x);q.y=Math.min(q.y,b.y);q.w=x1-q.x;q.h=y1-q.y;q.px=Math.max(q.px,b.px);run.w+=s;run.last=b;run.a=Math.min(run.a,a);return}end();run={w:s,b:{...b},last:b,a,color};return}
+  end();let i=0;for(const w of s.split(/(\s+)/)){if(w.trim())add(w,{...b,x:b.x+b.w*i/s.length,w:b.w*w.length/s.length},a,color);i+=w.length}};
+ const keep=ctx,LY=LAYER;MSX.setTransform(.25,0,0,.25,0,0);MSX.globalAlpha=1;ctx=MSX;LAYER='all';WORDONLY=true;try{flip(t,[c])}catch(e){}finally{ctx=keep;LAYER=LY;WORDONLY=false;end();window.__rec=null}
+ if(c[3]===39)for(const w of String(c[2]||'').split(/\s+/).filter(Boolean))L.push({w,box:{x:(+c[4].x||0)*1080,y:(+c[4].y||0)*1920,w:(+c[4].w||1)*1080,h:(+c[4].h||1)*1920,px:0},alpha:1,color:null}); // a scene is a picture: its words come with it
+ return L};
+window.__shown=(dur,fps=24)=>{const live=[],out=[],on=[],N=Math.round(dur*fps),r=v=>+v.toFixed(3);
+ const keepOn=(u,q,f)=>{const still=u.box&&Math.abs(u.box.px-q.box.px)<=Math.max(1,q.box.px*.04);if(q.alpha>.94)u.run=u.run&&still?[u.run[0],f]:[f,f];else u.run=null;
+  if(q.w.length>u.w.length){u.w=q.w;u.best=null;u.at=null}if(u.run&&(!u.best||u.run[1]-u.run[0]>=u.best[1]-u.best[0])){u.best=u.run.slice();u.at=q}u.f=f;u.box=q.box;if(!u.at)u.at=q};
+ for(let f=0;f<N;f++){const t=f/fps;let n=0;
+  for(const c of flips){if(!textUp(c,t)&&!(t>=c[0]&&t<c[1]&&String(c[2]||'').trim()))continue;const fresh=[],L=recAt(c,t);n+=L.length;
+   const near=(q,ok)=>{let u=null,d=1e9;for(const x of live)if(x.c===c&&x.f<f&&f-x.f<=4&&ok(x)){const g=Math.hypot(x.box.x-q.box.x,x.box.y-q.box.y);if(g<d){d=g;u=x}}return u};
+   for(const q of L){const u=near(q,x=>x.w===q.w);if(u)keepOn(u,q,f);else fresh.push(q)}
+   for(const q of fresh){let u=near(q,x=>q.w.startsWith(x.w)||x.w.startsWith(q.w));/* typed on or off letter by letter: one word */if(!u){u={c,w:q.w,a:f};live.push(u)}keepOn(u,q,f)}}
+  on.push(n);for(let i=live.length-1;i>=0;i--)if(f-live[i].f>4)out.push(...live.splice(i,1))}
+ return{fps,frames:N,on,words:out.concat(live).sort((p,q)=>p.a-q.a).map(u=>({w:u.w,a:u.a,b:u.f+1,full:u.best?[u.best[0],u.best[1]+1]:null,px:Math.round(u.at.box.px),color:u.at.color,box:[r(u.at.box.x/1080),r(u.at.box.y/1920),r(u.at.box.w/1080),r(u.at.box.h/1920)],at:u.c[0],mode:u.c[3],kind:kindOf(u.c),...(u.c.layer==='behind'||(u.c[3]!==7&&u.c[4].layer==='behind')?{behind:true}:{})}))}};
 // Text clear of text, checked: every text element on screen at t (a caption's current word, a title, a sticker word),
 // each measured alone where it is really drawn, and every pair whose boxes share any area. render.mjs runs it on every
 // frame into textcheck.json; npm run verify and tests/text-overlap.test.mjs fail on any.

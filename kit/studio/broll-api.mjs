@@ -130,13 +130,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       ...(br ? { show: BB.text(br) } : {}), suggest, ...(!top && !sl.run ? { none: 'Nothing in your Vault fits yet.' } : {}),
       stock, ask: BS.agentAsk(slot, { job, spot: bt.n }) } };
   }
-  // the render step's plan: every filled slot as an insert, and the credits
-  function plan(s) {
+  // the render step's plan: every filled slot as an insert, and the credits. dry: only read (the storyboard), nothing is marked as used
+  function plan(s, { dry = false } = {}) {
     const d = draftOf(s.job, s); if (!d) return null; const b = peek(s), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
     const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c));
     // a fast run credits the clips it was cut from too
     const used = [...new Set(ins.flatMap(x => [x.clip, ...(((byId[x.clip] || {}).run || {}).clips || [])]))].map(id => byId[id]).filter(Boolean);
-    for (const c of used) BR.update(c.id, { usedIn: s.job });
+    if (!dry) for (const c of used) BR.update(c.id, { usedIn: s.job });
     // skipped: the plan's slots you chose to leave empty (kit/studio/broll-run.mjs keeps them out of the render)
     const at = {}; for (const x of ins) if (at[x.clip] == null) at[x.clip] = x.at;
     return { inserts: ins, credits: used.length ? BR.credits(used, s.job, { at }) : '', creditsJson: used.length ? BR.creditsJson(used, s.job, { at }) : null, skipped: [...new Set([...Object.keys(b.skips || {}).filter(k => b.skips[k]).map(Number), ...d.beats.filter(bt => bt.ref && bt.ref.slot && removedAt(b, bt.ref.slot, bt.text)).map(bt => bt.ref.slot.n)])] };

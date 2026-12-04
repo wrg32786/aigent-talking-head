@@ -227,6 +227,7 @@ try {
     FX.save(FX.target(s, 1), [{ id: 'bend', kind: 'text', studio_effect: 'titleBuild:arc', status: 'has', description: 'words on a curve', times: [{ start: 0.5, end: 1.5 }] }]);
     const beats = ['I quit my job to film elk', 'But in three months we hit 10,000 followers', 'Here is the thing nobody tells you', 'Comment ELK and I will send you the guide'].map((said, i) => ({ said, start: i * 7, end: i * 7 + 4 })), ids = () => [...new Set(BP.suggest(s, beats).beats.flatMap(b => b.fires.map(f => f.id)))];
     const mine = ids(); assert.ok(mine.includes('titleBuild:arc') && mine.includes('titleStyle:hero-word') && mine.every(id => ['titleBuild:arc', 'titleStyle:hero-word', 'titleBuild:word'].includes(id)), mine.join());
+    (await import('../kit/studio/memory.mjs')).put('styles', 'old-style', { title: 'Old style', when: 'before', tags: [], summary: [], on: { effects: ['graphic:drifting-light (2 times)', 'graphic:iris (1 times)'] }, settings: {} }, {}); s.myStyle = 'old-style'; assert.deepStrictEqual(ids(), mine, 'a saved style from before the reference changes nothing'); delete s.myStyle;
     s.reference.mode = 'off'; assert.ok(ids().some(id => /^(effect|graphic|transition):/.test(id)), 'with no reference it chooses from everything');
   });
 

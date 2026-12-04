@@ -1,5 +1,6 @@
-// Storyboard previews: frames of each card as the render will draw them (picture with its B-roll, words behind and in
-// front of the person, graphics, and a mark that names the cut), so text, colors and layers can be judged before a render.
+// Storyboard previews: frames of each card as the render will draw them (picture with its B-roll, full and split, words behind
+// and in front of the person, graphics, scenes, a picture in the middle of every drawn transition, and a mark that names the
+// cut and any effect the render adds later), so text, colors and layers can be judged before a render.
 //   node kit/studio/board-preview.mjs jobs/<job>/build      writes build/storyboard/previews.json and the JPGs
 // One fast assembler run for the pictures and one Chrome run for the words, whatever the number of cards.
 import { createHash } from 'crypto';
@@ -9,6 +10,7 @@ import { dirname, isAbsolute, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { sampleCut } from './step-sample.mjs';
+import { asRendered, laneFile } from './as-rendered.mjs';
 import { PY } from '../logo-fetch.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
@@ -16,7 +18,7 @@ const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export const sigOf = build => createHash('sha1').update(['captions.js', 'cut.json', 'theme.js'].map(f => read(join(build, f))).join('\0') + '2').digest('hex').slice(0, 16);
+export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build)].map(read).join('\0') + '3').digest('hex').slice(0, 16);
 export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going
@@ -28,29 +30,46 @@ export function cutsOf(cut, words) {
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }
 
-// the moments that show everything on a card, three at most: each title, graphic and B-roll shot once it has settled
+// the moments that show everything on a card, six at most: each title, graphic and B-roll shot once it has settled
 export function momentsOf(card, flips, inserts) {
   const spans = [...flips.filter(f => f.mode !== 0).map(f => { const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length ? f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55; return [Math.min(w, b - 0.15), b - 0.1]; }),
     ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
     .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
   const out = []; for (const [a, b] of spans) if (!out.some(t => t >= a && t <= b)) out.push(b);
-  return (out.length ? out.slice(0, 3) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
+  return (out.length ? out.slice(0, 6) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
 }
 
-// cards: [{ n, start, end, cuts }]
+// the middle of every transition that draws something: { t, part: the stretch to make it from }
+const PLAIN = new Set(['cut', 'match-cut', 'glitch']), F = 1 / 24;
+export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.kind === 'scene' ? +((s && s.s.transitionDur) || 0.3) : 0.35, out = x.kind === 'broll out'; return { n: c.n, at: x.at, t: r3(x.at + (out ? -d / 2 : d / 2)), part: { t0: r3(Math.max(0, Math.round((x.at - (out ? d : 0.2)) * 24) / 24)), dur: Math.round((d + 0.4) * 24) / 24 }, tx: x.transition }; })).slice(0, 24);
+
+// which frame of the sample is the moment of each shot. The sampler (sampleCut) leaves out slivers at a cut, so it is counted from what it keeps
+export function framesOf(cut, shots) {
+  const S = R.timeline(cut).segs; let off = 0;
+  return shots.map(({ t, part: p }) => {
+    const kept = S.map(g => [Math.max(p.t0, g.start), Math.min(p.t0 + p.dur, g.end)]).filter(([a, b]) => b - a >= 0.05), len = kept.reduce((n, [a, b]) => n + b - a, 0); let x = 0, done = false;
+    for (const [a, b] of kept) { if (t < b && !done) { x += Math.max(0, t - a); done = true; } else if (!done) x += b - a; }
+    const n = Math.max(Math.round(off * 24), Math.min(Math.round((off + len) * 24) - 1, Math.round((off + x) * 24))); off += len; return n;
+  });
+}
+
+// cards: [{ n, start, end, cuts, effects }]
 async function make(build, cards) {
-  const cut = JSON.parse(read(join(build, 'cut.json'))), caps = R.readCaptions(join(build, 'captions.js')), sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp');
+  const { cut, caps } = asRendered(build), sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp');
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(join(tmp, 'ovl'), { recursive: true });
   const abs = f => (typeof f === 'string' && f && !isAbsolute(f) && !/^[a-z]+:/i.test(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
-  const shots = cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, mark: k ? null : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`).join('   ') || null })));
-  // the picture: three frames a shot from the fast assembler, the middle one kept
+  const fxAt = (c, t) => (c.effects || []).filter(e => t >= e.at - 0.1 && t < e.at + e.seconds + 0.1).map(e => `+ ${e.label || e.id}`);
+  const shots = [...cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, part: { t0: Math.max(0, r3(t - 0.04)), dur: 3 * F }, mark: [...(k ? [] : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`)), ...fxAt(c, t)].join('   ') || null }))),
+    ...movesOf(cut, cards).map((m, i) => ({ ...m, k: 'x' + i, mark: `${m.tx} ${clock(m.at)}` }))];
+  // the picture: a few frames a shot from the fast assembler, one kept
   for (let i = 0; i < shots.length; i += 12) {
     const part = shots.slice(i, i + 12), wd = join(tmp, 'a' + i); mkdirSync(wd);
-    const c = sampleCut(cut, part.map(s => ({ t0: Math.max(0, r3(s.t - 0.04)), dur: 0.125 })), build);
+    const c = sampleCut(cut, part.map(s => s.part), build);
     for (const k of ['bed', 'sounds', 'glitch']) delete c[k]; Object.assign(c, { sfx: {}, sfxHits: [], hits: [] }); if (c.segs[0]) c.segs[0].fadeIn = 0;
     writeFileSync(join(wd, 'cut.json'), JSON.stringify(c)); if (existsSync(join(build, 'facezone.json'))) copyFileSync(join(build, 'facezone.json'), join(wd, 'facezone.json'));
     execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'o.mp4'], { cwd: wd, stdio: 'pipe', env: { ...process.env, SAMPLE_SCALE: '540x960', SAMPLE_FAST: '1', SAMPLE_MUTE: '1', MASK_WARNED: '1' } });
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'o.mp4', '-vf', "select='eq(mod(n,3),1)'", '-fps_mode', 'passthrough', 'p%03d.png'], { cwd: wd });
+    const at = framesOf(cut, part);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'o.mp4', '-vf', `select='${at.map(n => `eq(n,${n})`).join('+')}'`, '-fps_mode', 'passthrough', 'p%03d.png'], { cwd: wd });
     part.forEach((s, j) => { s.picture = join(wd, `p${String(j + 1).padStart(3, '0')}.png`); });
   }
   // where the face is and the outline of the person, so words are placed as the render places them
@@ -68,11 +87,12 @@ async function make(build, cards) {
   for (const f of ['theme.js', 'fonts.js', 'fxzones.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(od, f));
   execFileSync(process.execPath, [join(KIT, 'render.mjs'), R.timeline(cut).total.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
+  if (existsSync(join(od, 'shown.json'))) { copyFileSync(join(od, 'shown.json'), join(dir, 'shown.json')); copyFileSync(join(od, 'layout.json'), join(dir, 'layout.json')); } // what is where, for a click on a picture (kit/studio/point-at.mjs)
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
-  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, shots: shots.map(({ n, k, t, out }, i) => ({ n, k, t, file: out, shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
   rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -86,7 +106,7 @@ export function ensure(build, cards, { busy = false } = {}) {
   if (busy || process.env.STUDIO_PREVIEWS === 'off') return { status: 'waiting', shots: [], why: busy ? 'a draft or render is running' : 'previews are off' };
   if (child && child.sig !== sig) stop();
   if (!child) {
-    mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts }) => ({ n, start, end, cuts }))));
+    mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts, effects }) => ({ n, start, end, cuts, effects }))));
     const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
     c.stderr.on('data', d => { err = (err + d).slice(0, 4000); }); c.unref();
     c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, (err.split('\n').map(l => l.trim()).filter(l => l && !/^(at |Error: Command failed|throw |node:)/.test(l)).find(l => /error|not found|no such|cannot/i.test(l)) || 'the pictures could not be drawn').slice(0, 300)); console.warn('storyboard previews: ' + failed.get(sig)); } });
