@@ -93,4 +93,12 @@ export function make(job, log = () => {}) {
   renameSync(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
   log(`quick preview: ${len.toFixed(1)} s of video in ${sec()} s`); return out;
 }
+// every frame from a to b of the quick preview, 48 a sheet, at most 4 sheets at a time
+export function watch(job, a = 0, b = Infinity) {
+  const dir = dirOf(job), shown = JSON.parse(readFileSync(join(dir, 'shown.json'), 'utf8')), flags = JSON.parse(readFileSync(join(dir, 'textflags.json'), 'utf8')).flags, f0 = Math.max(0, Math.round(a * 24)), f1 = Math.min(shown.frames - 1, Math.round(b * 24) - 1), out = join(dir, 'watch'), sheets = [];
+  if (!(f1 > f0)) throw new Error(`nothing there: the draft is ${(shown.frames / 24).toFixed(1)} s long`); rmSync(out, { recursive: true, force: true }); mkdirSync(out);
+  for (let f = f0; f <= f1 && sheets.length < 4; f += 48) { const z = Math.min(f1, f + 47), file = join(out, `frames-${String(f).padStart(5, '0')}-${z}.jpg`); execFileSync(PY, [join(KIT, 'frames_log.py'), 'sheet', fileOf(job), file, '--frames', `${f}-${z}`], { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'] }); sheets.push({ file, from: +(f / 24).toFixed(2), to: +((z + 1) / 24).toFixed(2) }); }
+  const last = sheets[sheets.length - 1].to;
+  return { sheets, text: flags.filter(x => x.at < last && x.end > f0 / 24), next: `Read every sheet, frame by frame.${last < (f1 + 1) / 24 - 0.03 ? ` Then go on with from: ${last}.` : ''} Fix what is wrong, draft again and watch that card again.` };
+}
 if (process.argv[1] && resolve(process.argv[1]) === ME) { const i = process.argv.indexOf('--name'); try { console.log('wrote ' + make(process.argv[i + 1], x => console.log(x)).slice(ROOT.length + 1) + ' len quick'); } catch (e) { console.error(String(e.stderr || e.message).trim().split('\n').slice(-6).join('\n')); process.exit(1); } }

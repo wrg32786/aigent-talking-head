@@ -13,9 +13,10 @@ Read this when a draft is ready, when a video has flags, or when they say someth
    - **text density**, **no text**: `density: "dense"`, whole sentences in one `titleBuild:pile`.
    - **title size**, **colors**: set size or color on that word. A title that must stay where it is gets a `lock`.
    - **pace**, **transitions**, **cuts look right**: `cuts` on the words where the reference cuts, with the transition it uses there.
-3. **Draft and judge again** until `verdict` is `pass`. Change only what the flags name: each round is a version, and you can go back.
-4. **Then** show the storyboard, and after the render judge the render too. The numbers go on the video by themselves: one with open flags says so on the page.
-5. **A flag you cannot fix** (the footage, a missing effect): tell them which one, in plain words, and why. Never hide it and never call the video done.
+3. **Watch what moves.** `studio_watch` with a card's number gives every frame of it, before any render: a card that stretches in, words that fly past, a drawn cut. A thing that is wrong for a quarter of a second is on no still. Read the sheets frame by frame.
+4. **Draft and judge again** until `verdict` is `pass`. Change only what the flags name: each round is a version, and you can go back.
+5. **Then** show the storyboard, and after the render judge the render too. The numbers go on the video by themselves: one with open flags says so on the page.
+6. **A flag you cannot fix** (the footage, a missing effect): tell them which one, in plain words, and why. Never hide it and never call the video done.
 
 `checks` with `ok: null` are for your eyes only, such as where each cut of the reference falls on your own words. `studio_review_draft` and `studio_review_render` put your frames next to theirs: read every sheet, because numbers do not see everything.
 

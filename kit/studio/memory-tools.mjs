@@ -45,13 +45,22 @@ async function pictureOf(s, a) {
 }
 
 // the judge on the video that shows this draft: the render when it does, else a quick render, made first when the draft changed
+// the quick preview of the draft as it is now: made when it is not there. Returns null when it is, or what to say while it is still being made
+async function quickNow(a, { studioPost, studioGet }, tool) {
+  if (QR.isFresh(C.load().job)) return null;
+  await studioPost(a, '/api/quick', {}); let t; for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 3000)); t = await studioGet(a, '/api/task/log'); if (t.status !== 'running') break; }
+  if (t.status === 'running') return { running: true, next: `The quick preview is still being made. Call ${tool} again in a minute.` }; if (t.status !== 'done') throw new Error(`the quick preview stopped: ${t.why || t.status} (get_task_log)`); return null;
+}
+// every frame of a card or a stretch of it, as sheets to Read, with what the text check says about it
+async function watchNow(a, io) {
+  const s = C.load(); needJob(s); const w = await quickNow(a, io, 'studio_watch'); if (w) return w; let from = a.from, to = a.to;
+  if (a.card != null) { const b = await io.studioGet(a, '/api/storyboard'), c = (b.cards || []).find(x => x.n === a.card); if (!c) throw new Error(`no card ${a.card}`); from = from ?? c.start; to = to ?? c.end; }
+  return QR.watch(s.job, from, to);
+}
 async function judgeNow(a, { studioPost, studioGet }) {
   const s = C.load(), build = join(needJob(s), 'build'), reel = RR.newest(s), m = f => { try { return statSync(f).mtimeMs; } catch { return 0; } };
   const on = a.on || (reel && m(join(C.ROOT, reel)) > m(join(build, 'captions.js')) - 60e3 && m(join(C.ROOT, reel)) > m(join(needJob(s), 'word-edits.json')) ? 'render' : 'quick');
-  if (on === 'quick' && !QR.isFresh(s.job)) {
-    await studioPost(a, '/api/quick', {}); let t; for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 3000)); t = await studioGet(a, '/api/task/log'); if (t.status !== 'running') break; }
-    if (t.status === 'running') return { running: true, next: 'The quick render is still being made. Call studio_judge again in a minute.' }; if (t.status !== 'done') throw new Error(`the quick render stopped: ${t.why || t.status} (get_task_log)`);
-  }
+  if (on === 'quick') { const w = await quickNow(a, { studioPost, studioGet }, 'studio_judge'); if (w) return w; }
   const v = JUDGE.subject(C.load(), on), file = v.file.slice(C.ROOT.length + 1).split('\\').join('/'); return JUDGE.forAgent(JUDGE.labelOf(s, file) ? JUDGE.saved(s, v.name) : await JUDGE.judge(C.load(), { on }));
 }
 
@@ -97,6 +106,8 @@ export const tools = ({ seen, agentName, studioPost, studioGet }) => [
     direct: async a => { seen(); const { port, ...b } = a; return studioPost(a, '/api/beat-plan', b); } },
   { name: 'approve_storyboard', description: 'Sign off storyboard cards for a person who says so in the chat ("looks good", "cards 1 to 3 are fine"), so they never need the page\'s checkboxes. message: the id of that chat message; it must be newer than the last change to the storyboard, or Studio refuses. cards: the numbers they meant, or left out for all of them. Only what they said, never on your own judgment. Refused while the text check has anything open on those cards (get_storyboard signoff.fixFirst): fix it and draft again. textOk: true only when the person saw that very text and said it is fine as it is.',
     inputSchema: obj({ message: { type: 'number' }, cards: { type: 'array', items: { type: 'number' }, minItems: 1 }, textOk: { type: 'boolean' }, port: { type: 'number' } }, ['message']), direct: async a => { seen(); return studioPost(a, '/api/storyboard/approve', { message: a.message, cards: a.cards || 'all', ...(a.textOk === true ? { textOk: true } : {}) }); } },
+  { name: 'studio_watch', description: 'Watch the draft move before a render: every frame of a card, or of a stretch, from the quick preview (small, with the real cuts, B-roll, effects and words), as sheets to Read. Use it on every card with something that moves (a card that stretches in, words that fly, a drawn cut): what is wrong for a fraction of a second is on no still. card: its number, or from and to in seconds; with neither, the start of the draft. text lists what the text check found there. Makes the quick preview first when the draft changed (the parts that did not change are kept). It returns up to 4 sheets; next says how to go on.',
+    inputSchema: obj({ card: { type: 'number' }, from: { type: 'number' }, to: { type: 'number' }, port: { type: 'number' } }), direct: async a => { seen(); return watchNow(a, { studioPost, studioGet }); } },
   { name: 'studio_judge', description: 'The strict judge: numbers with times, measured on every frame, never an opinion. It looks at the newest render of this draft, or makes a quick render (small and rough, 1 to 3 minutes) when the draft changed since, and at every frame of each reference. Checks: words that are said and never on screen (or covered, or gone too soon), how late each word comes up, how long the key words stand there (the word of a "comment X" ask: 2 s, and the biggest), how much text there is against the reference, stretches with none, text on the face or on text, title size, colors against the confirmed ones, cut pace and the longest shot, cuts missed or extra, transitions the reference does not use, and black or stray frames on a cut. Each flag has what we have, what the reference has, when, and how to fix it. Run it after every draft, fix EVERY flag, run it again, and show the person nothing with open flags. One you cannot fix is said to them in plain words. on: quick or render picks the video.',
     inputSchema: obj({ on: { type: 'string', enum: ['quick', 'render'] }, port: { type: 'number' } }), direct: async a => { seen(); return judgeNow(a, { studioPost, studioGet }); } },
   { name: 'studio_review_draft', description: 'Look over a draft before the person sees it. Puts its storyboard previews next to each reference\'s frames at the same moments of the script, as sheets to Read, and lists what is off: frames and stretches with no text, text on the face, titles that are covered, text smaller than the reference uses, a call to action that goes too fast. Run it after every draft that follows a reference, Read every sheet, fix it (set_word_edits), draft again and look again. Only then show the storyboard. Waits until the previews are made (about a minute).',

@@ -10,7 +10,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Words find free room.** A pile of words goes round the captions, reads in the order you say it, and a word with no free spot is left out, never drawn over another.
 - **Locked titles.** A title or a single word can be locked to a spot and a size. Nothing moves it after that.
 - **A strict judge with numbers.** Every render, and every quick render of a draft, is measured frame by frame against your references: words you say that never show or are covered, how late they come up, how long the key words stay, how much text there is, stretches with none, pace, cuts, transitions, colors and size. A video with open flags says so, and your agent fixes every flag before it shows you anything.
-- **A quick render.** The whole draft, small and rough, in one to three minutes, with every cut, word and B-roll shot in it.
+- **A quick preview that moves.** The whole draft, small and rough, in one to three minutes, with every cut, word, effect and B-roll shot in it. Your agent watches every card in it frame by frame before a render.
 - **The storyboard draws everything.** Full frame and split B-roll, scenes your agent made, and the middle of every drawn cut. It also says how long the render takes and what it costs.
 - **Point and say.** Click the thing you mean on a card or in the player and say what should change. Your agent changes only that.
 - **Undo, redo, before and after.** Every change after the first draft is a version, and each answer shows what changed and what was left alone.
