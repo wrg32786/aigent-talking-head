@@ -48,12 +48,15 @@ t('profileFor sizes the job by the length of the talk', () => {
   assert.ok(long.n >= 10 && long.n <= 20 && long.max >= 60);
   assert.ok(M.profileFor(240).n < M.profileFor(20 * 60).n && M.profileFor(20 * 60).n <= long.n);
   assert.strictEqual(M.profileFor(0).tier, 'short');
+  // the recommended cap sits below the search size, so it really trims
+  for (const sec of [240, 20 * 60, 2 * 3600]) { const p = M.profileFor(sec); assert.ok(p.maxClips < p.n, p.tier + ' cap is below n'); }
 });
 
 t('options marks a request with no size as auto, and a stated size as not', () => {
   assert.strictEqual(H.options({}).auto, true);
   assert.strictEqual(H.options({ n: 5 }).auto, false);
   assert.strictEqual(H.options({ min: 30, max: 90 }).auto, false);
+  assert.strictEqual(H.options({ n: 10, min: 20, max: 60 }).auto, true, 'the page sends the plain defaults when nobody touched the size');
 });
 
 t('fromWords sizes by talk length when nothing was asked, and honours a stated size', () => {
@@ -90,20 +93,43 @@ t('windows cover a long talk, share the overlap, and respect the size', () => {
     if (k) assert.ok(w[k].first <= w[k - 1].last && w[k].first > w[k - 1].first, 'windows share rows and move forward');
   }
   assert.deepStrictEqual(M.windows([]), []);
-  assert.strictEqual(M.windows(S).length, 2, 'an hour plus is two windows at the default size');
+  const dflt = M.windows(S);
+  assert.ok(dflt.length >= 4 && dflt.every(x => x.end - x.start <= 1500 + 9), 'the default window is about 25 minutes');
+  assert.strictEqual(dflt[dflt.length - 1].last, S.length - 1);
   const tight = M.windows(S, { sec: 1e6, overlap: 0, chars: 500 });
   assert.ok(tight.every(x => S.slice(x.first, x.last + 1).reduce((a, s) => a + s.text.length, 0) <= 500 + 60));
 });
 
-t('completeThought drops the next topic\'s question when only a stub of its answer follows', () => {
-  const S = sentences(wordsOf(POD));
-  // rows 3 to 10 end on "What is the biggest pricing mistake you made?" then a short stub row 11
-  const a = S[3].start, b = S[11].end;
-  const done = M.completeThought(S, a, b, { minSec: 10, maxSec: 90, stub: 8 });
+t('a three hour talk read window by window stays inside one reply, and every minute is in some window', () => {
+  const S = Array.from({ length: 3 * 3600 / 5 }, (_, i) => ({ i, start: i * 5, end: i * 5 + 4.5, text: 'a sentence of about thirteen words that a person might say in five seconds ok' }));
+  const w = M.windows(S);
+  for (const x of w) assert.ok(M.rowsText(S, x).length < 40000, 'a window of rows stays small enough to read in one reply');
+  const seen = new Set(); for (const x of w) for (let k = x.first; k <= x.last; k++) seen.add(k);
+  assert.strictEqual(seen.size, S.length, 'no sentence is left out of every window');
+  assert.ok(w.slice(1).every((x, k) => x.first <= w[k].last), 'neighbours overlap');
+});
+
+t('completeThought drops the next topic\'s question when only the cut-off start of its answer follows', () => {
+  const S = sentences(wordsOf([
+    [0, 'We only build what a customer already asked for twice.'], [6, 'That rule saved us from three months of wasted work.'], [12, 'It keeps the roadmap honest and the team calm.'],
+    [18, 'What is the biggest pricing mistake you made?'], [24, 'We priced it far too low for the'],
+  ]));
+  const done = M.completeThought(S, S[0].start, S[4].end, { minSec: 10, maxSec: 90, stub: 8 });
   assert.ok(done.ops.some(o => /next topic/.test(o)), JSON.stringify(done));
-  const strict = M.completeThought(S, a, b, { minSec: 10, maxSec: 90, stub: 2 });
-  assert.ok(!strict.ops.some(o => /next topic/.test(o)), 'a longer answer after the question is a real answer');
-  assert.ok(done.end < S[10].start + 0.5, 'ends before the pricing question: ' + done.end);
+  assert.ok(done.end < S[3].start + 0.5, 'ends before the pricing question: ' + done.end);
+  const exact = M.completeThought(S, S[0].start, S[4].end, { minSec: 10, maxSec: 90, stub: 8, exact: true });
+  assert.deepStrictEqual(exact.ops, [], 'exact: true leaves the range alone');
+});
+
+t('completeThought keeps a question that has a finished answer after it, even a short one', () => {
+  const solo = sentences(wordsOf([
+    [0, 'We asked forty customers about the old product.'], [6, 'You know what every single one of them said?'], [12, 'It was too slow.'], [18, 'So we rewrote the whole thing from scratch.'],
+  ]));
+  const done = M.completeThought(solo, solo[0].start, solo[2].end, { minSec: 10, maxSec: 90, stub: 8 });
+  assert.ok(!done.ops.some(o => /next topic/.test(o)), 'a monologue question with its answer stays: ' + JSON.stringify(done));
+  const S = sentences(wordsOf(POD));
+  const pod = M.completeThought(S, S[3].start, S[11].end, { minSec: 10, maxSec: 90, stub: 8 });
+  assert.ok(!pod.ops.some(o => /next topic/.test(o)), 'a finished answer after the question is a real answer');
 });
 
 t('completeThought leaves a question that is the very last sentence, and a question that repeats the opening', () => {
@@ -112,10 +138,18 @@ t('completeThought leaves a question that is the very last sentence, and a quest
   assert.ok(!last.ops.some(o => /next topic/.test(o)), 'a final question could be a hook, so it stays');
   const loop = sentences(wordsOf([
     [0, 'Why does the last line matter so much?'], [6, 'Because it points back to the start of the story.'], [12, 'People rewatch when the end meets the beginning.'],
-    [18, 'It is the cheapest trick in short video.'], [24, 'Why does the last line matter so much?'], [30, 'Try it on your next clip.'],
+    [18, 'It is the cheapest trick in short video.'], [24, 'Why does the last line matter so much?'], [30, 'Try it on your next'],
   ]));
   const kept = M.completeThought(loop, loop[0].start, loop[5].end, { minSec: 10, maxSec: 90, stub: 8 });
   assert.ok(!kept.ops.some(o => /next topic/.test(o)), 'a repeated opening question is a loop');
+});
+
+t('a tag question before the start does not frame the answer', () => {
+  const S = sentences(wordsOf([
+    [0, 'We hired slowly on purpose, right?'], [6, 'It kept the team small and calm for two years.'], [12, 'Nobody burned out and nobody left.'], [18, 'That is the whole secret.'],
+  ]));
+  const done = M.completeThought(S, S[1].start, S[3].end, { minSec: 10, maxSec: 90 });
+  assert.ok(!done.ops.some(o => /frames the answer/.test(o)), JSON.stringify(done));
 });
 
 t('completeThought brings in the question that frames the answer, within the lead window', () => {
@@ -139,6 +173,19 @@ t('completeThought is idempotent and changes nothing it should not', () => {
   const plain = M.completeThought(S, S[0].start, S[1].end, { minSec: 5, maxSec: 90 });
   assert.deepStrictEqual(plain.ops, []);
   assert.deepStrictEqual(M.completeThought([], 1, 2).ops, []);
+  // run it on many ranges: a second call on the answer never changes it again
+  for (let i = 0; i < S.length - 3; i++) for (let j = i + 1; j < Math.min(S.length, i + 8); j++) {
+    const x = M.completeThought(S, S[i].start, S[j].end, { minSec: 6, maxSec: 90 }), y = M.completeThought(S, x.start, x.end, { minSec: 6, maxSec: 90 });
+    assert.deepStrictEqual([y.start, y.end, y.ops], [x.start, x.end, []], `rows ${i} to ${j}`);
+  }
+});
+
+t('a side that does not move keeps its own time, so a trimmed edge stays trimmed', () => {
+  const S = sentences(wordsOf(POD));
+  const a = S[3].start + 0.4, b = S[6].end - 0.3;
+  const done = M.completeThought(S, a, b, { minSec: 10, maxSec: 90 });
+  assert.ok(done.ops.some(o => /frames the answer/.test(o)));
+  assert.strictEqual(done.end, b, 'the end did not move');
 });
 
 t('a last sentence with no end mark runs on to the sentence that finishes it', () => {
@@ -196,6 +243,54 @@ t('the user\'s tick wins over a higher score when two picks cover the same momen
   const a = next.candidates.find(c => c.id === ticked.id), b = next.candidates.find(c => c.reason === 'Higher but not ticked');
   assert.ok(a.keep, 'the tick stays');
   assert.ok(a.recommended || b.overlaps === a.id, 'the ticked clip is the one kept in the recommended set');
+});
+
+t('one moment scored by id and by rows in one call is one clip, with the higher score', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 70, reason: 'The twice rule' }], { words, duration: dur });
+  const c = first.candidates.find(x => x.reason === 'The twice rule');
+  const kept = H.setKeep(first, [c.id], true);
+  const next = H.applyScores(kept, [{ id: c.id, score: 60, reason: 'by id' }, { startRow: 3, endRow: 6, score: 90, reason: 'by rows' }], { words, duration: dur });
+  const same = next.candidates.filter(x => x.start === c.start && x.end === c.end);
+  assert.strictEqual(same.length, 1, 'one copy, so pick_highlights cannot extract it twice');
+  assert.strictEqual(same[0].score, 90); assert.ok(same[0].keep);
+});
+
+t('rows sent with an id move that clip exactly, which undoes a finishing step', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 80, reason: 'finished' }], { words, duration: dur });
+  const c = first.candidates.find(x => x.reason === 'finished');
+  assert.ok(c.finished && c.finished.length);
+  const S = first.sentences;
+  const next = H.applyScores(first, [{ id: c.id, startRow: 3, endRow: 6, score: 80, reason: 'as sent' }], { words, duration: dur });
+  const m = next.candidates.find(x => x.id === c.id);
+  assert.ok(m.start >= S[3].start - 0.13 && m.start < S[3].start, 'starts on row 3, not on the question before it: ' + m.start);
+  assert.ok(!m.finished);
+  const exact = H.applyScores(first, [{ startRow: 3, endRow: 6, exact: true, score: 80, reason: 'exact' }], { words, duration: dur });
+  assert.ok(!exact.candidates.find(x => x.reason === 'exact').finished, 'exact: true skips the finishing step');
+});
+
+t('report.finished counts finished clips after scoring, and a rescore by id keeps the note', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 60, duration: dur });
+  const first = H.applyScores(found, [{ startRow: 3, endRow: 6, score: 80, reason: 'finished' }], { words, duration: dur });
+  assert.ok(first.report.finished >= 1);
+  const c = first.candidates.find(x => x.reason === 'finished');
+  const again = H.applyScores(first, [{ id: c.id, score: 85, reason: 'finished' }], { words, duration: dur });
+  assert.ok(again.candidates.find(x => x.id === c.id).finished.length, 'the finished note is carried');
+  assert.ok(again.report.finished >= 1);
+});
+
+t('a pick that finishing would stretch past the longest allowed is kept as picked, not skipped', () => {
+  const words = wordsOf(POD), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 10, max: 20, duration: dur });
+  // rows 3 to 5 are 18 s; the framing question would add 6 s, which is over max 20 x 1.1
+  const next = H.applyScores(found, [{ startRow: 3, endRow: 5, score: 75, reason: 'near the limit' }], { words, duration: dur });
+  const c = next.candidates.find(x => x.reason === 'near the limit');
+  assert.ok(c, 'the pick was not skipped'); assert.strictEqual(next.skipped, 0);
+  assert.ok(!c.finished, 'and it was not stretched');
 });
 
 t('rules candidates come back finished once, and sending them back changes nothing', () => {

@@ -4,28 +4,30 @@
 // which picks to offer first. An agent reads the transcript as numbered rows with rowsText and windows.
 //
 // The ideas (pick the moment, not the effect; a clip is a complete question and answer; size the job by the source
-// length; keep a floor of picks and a cap; let the model choose whole rows so cuts land on sentence edges) come from
-// studying zhouxiaoka/autoclip (MIT). Nothing here is copied from it: the code is our own and works on Studio's
-// sentences ({ i, start, end, text }), not on its subtitle rows.
+// length; offer a floor and a cap of picks; let the model choose whole rows so cuts land on sentence edges; read a long
+// talk in overlapping windows) come from studying zhouxiaoka/autoclip (MIT). The code here is a rewrite for Studio's own
+// sentences ({ i, start, end, text }), with our own tiers, numbers and window logic; see THIRD_PARTY.md.
+import { clock as clockOf } from './studio/cut.mjs';
 
 const TERMINAL = /[.?!]["')\]]*$/;
 const QUESTION = /\?["')\]]*\s*$/;
 
-// How big a job fits a talk of this length. Product judgment, not a tested truth: revisit when we have real runs.
-// short: a 3 to 8 minute take; medium: up to 30 minutes; long: anything longer, which scales with the hours.
+// How big a job fits a talk of this length. These numbers are a starting guess, not a measured truth: revisit them
+// after real runs. Three bands by minutes of talk. n is how many moments to look for, min and max the clip length in
+// seconds, minKeep the fewest to offer first, maxClips the most to offer first.
+const BANDS = [
+  { tier: 'short', upTo: 6, n: 4, min: 15, max: 45, minKeep: 2, maxClips: 3 },
+  { tier: 'medium', upTo: 25, n: 8, min: 20, max: 60, minKeep: 3, maxClips: 5 },
+];
 export function profileFor(seconds, { maxN = 20 } = {}) {
-  const sec = Math.max(0, +seconds || 0), hours = sec / 3600;
-  if (sec < 8 * 60) return { tier: 'short', n: 4, min: 15, max: 45, minKeep: 2, maxClips: 6 };
-  if (sec < 30 * 60) return { tier: 'medium', n: 8, min: 20, max: 60, minKeep: 3, maxClips: 10 };
-  return { tier: 'long', n: Math.min(maxN, Math.max(10, Math.round(8 * hours))), min: 20, max: 75, minKeep: 3, maxClips: maxN };
+  const sec = Math.max(0, +seconds || 0), band = BANDS.find(b => sec < b.upTo * 60);
+  if (band) { const { upTo, ...rest } = band; return rest; }
+  const perHour = 9, n = Math.min(maxN, Math.max(10, Math.round(perHour * sec / 3600)));
+  return { tier: 'long', n, min: 20, max: 75, minKeep: 3, maxClips: 8 };
 }
 
-// "m:ss" or "h:mm:ss"
-export const clock = sec => {
-  const s = Math.max(0, Math.floor(+sec || 0));
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-    : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+// "m:ss" or "h:mm:ss", the same clock Studio's Cut step uses
+export const clock = clockOf;
 
 // The transcript as one short line per sentence: `row|m:ss|text`. Fewer tokens than JSON, and the agent can answer with
 // row numbers (startRow, endRow) instead of times, so a cut can only land on a sentence edge.
@@ -35,33 +37,35 @@ export function rowsText(S, { first = 0, last = (S || []).length - 1 } = {}) {
   return out.join('\n');
 }
 
-// Windows over a long transcript so one read stays inside a model's context: about `sec` seconds and `chars`
-// characters each, sharing `overlap` seconds so a moment on a seam is whole in at least one window.
+// Windows over a long transcript so one read fits a model's context. Each window holds at most `sec` seconds and
+// `chars` characters of text (the text is counted twice over in a reply, so keep chars modest), and the next window
+// starts `overlap` seconds before the last one ended, so a moment sitting on a seam is whole in at least one window.
 // Returns [{ first, last, start, end }] as indexes into S.
-export function windows(S, { sec = 3600, overlap = 240, chars = 70000 } = {}) {
-  if (!S || !S.length) return [];
+export function windows(S, { sec = 1500, overlap = 120, chars = 30000 } = {}) {
   const out = [];
-  let first = 0;
-  while (first < S.length) {
-    let last = first, used = S[first].text.length;
-    while (last + 1 < S.length && S[last + 1].end - S[first].start <= sec && used + S[last + 1].text.length <= chars) { last++; used += S[last].text.length; }
-    out.push({ first, last, start: S[first].start, end: S[last].end });
-    if (last + 1 >= S.length) break;
-    let back = last;
-    while (back > first && S[last].end - S[back].start < overlap) back--;
-    first = Math.max(back, first + 1);
+  let from = 0;
+  while (S && from < S.length) {
+    let to = from, size = 0;
+    while (to < S.length && (to === from || (S[to].end - S[from].start <= sec && size + S[to].text.length <= chars))) size += S[to++].text.length;
+    to -= 1;
+    out.push({ first: from, last: to, start: S[from].start, end: S[to].end });
+    if (to >= S.length - 1) break;
+    const seam = S[to].end - overlap;
+    let next = from + 1;
+    while (next < to && S[next].start < seam) next++;
+    from = next;
   }
   return out;
 }
 
-// Row numbers to times. Rows a little outside the talk are pulled in; far outside means the agent misread, so null.
+// Row numbers to times. A row a little outside the talk is pulled in; either end far outside means the agent misread, so null.
 export function rowsToRange(S, startRow, endRow) {
   if (!S || !S.length) return null;
   const a = Math.round(+startRow), b = Math.round(+endRow);
   if (!isFinite(a) || !isFinite(b)) return null;
-  const hi = S.length - 1, lo2 = Math.max(0, Math.min(a, b)), hi2 = Math.min(hi, Math.max(a, b));
-  if (Math.min(a, b) > hi + 2 || Math.max(a, b) < -2) return null;
-  if (lo2 > hi2) return null;
+  const hi = S.length - 1;
+  if (a < -2 || b < -2 || a > hi + 2 || b > hi + 2) return null;
+  const lo2 = Math.max(0, Math.min(a, b)), hi2 = Math.min(hi, Math.max(a, b));
   return { first: lo2, last: hi2, start: S[lo2].start, end: S[hi2].end };
 }
 
@@ -72,36 +76,53 @@ const echoes = (a, b) => { const x = words(a), y = words(b); if (!x.size || !y.s
 const indexAt = (S, t, tol) => { for (let k = 0; k < S.length; k++) if (S[k].end > t + tol) return k; return -1; };
 const lastBefore = (S, t, tol) => { for (let k = S.length - 1; k >= 0; k--) if (S[k].start < t - tol) return k; return -1; };
 
+// A tag question asks nothing new ("right?", "you know?"), so it does not frame an answer.
+const TAG = /(?:^|[,\s])(?:right|okay|ok|yeah|yes|no|you know|isn't it|aren't they|don't you think|see|huh|eh)\s*\?["')\]]*\s*$/i;
+
 // Finish a clip as one whole thought. a and b are the clip's start and end in seconds, already on sentence edges.
-//  - trailing question: a question near the end with only a stub of an answer after it (a few seconds) is the NEXT topic
-//    opening in an interview or podcast, so the clip ends before it. A question that repeats the clip's own opening is a
-//    deliberate loop, and a question that is the very last sentence is left alone: we cannot tell a host from a hook
 //  - leading question: a question right before the start frames the answer, so it comes in (a clip that opens on the
-//    answer alone has no context)
+//    answer alone has no context). A tag question ("right?") does not count.
+//  - trailing question: a question near the end followed only by the unfinished start of an answer is the NEXT topic
+//    opening, so the clip ends before it. A question that repeats the clip's own opening is a deliberate loop, and a
+//    question that is the very last sentence, or has a finished answer after it, is left alone.
 //  - dangling end: a last sentence with no end mark runs on to the sentence that finishes it
-// Every change is checked against minSec and maxSec and thrown away if it would break them. Idempotent.
+// Every change is checked against minSec and maxSec and thrown away if it would break them. A side that does not move keeps
+// its original time (so a trimmed edge stays trimmed). It repeats until nothing more changes (three passes at most), so a
+// second call on its own answer changes nothing. Pass exact: true to leave a range alone.
 // Returns { start, end, ops }; ops names what changed, empty when nothing did.
-export function completeThought(S, a, b, { minSec = 15, maxSec = 90, pad = 0.12, lead = 20, tail = 25, trailing = 20, stub = 6, tol = 0.15, dur } = {}) {
-  if (!S || !S.length) return { start: a, end: b, ops: [] };
-  let i = indexAt(S, a, tol), j = lastBefore(S, b, tol);
-  if (i < 0 || j < i) return { start: a, end: b, ops: [] };
+export function completeThought(S, a, b, o = {}) {
+  let cur = { start: a, end: b, ops: [] };
+  if (o.exact || !S || !S.length) return cur;
+  for (let pass = 0; pass < 3; pass++) {
+    const next = finishOnce(S, cur.start, cur.end, o);
+    if (!next.ops.length) break;
+    cur = { start: next.start, end: next.end, ops: [...new Set([...cur.ops, ...next.ops])] };
+  }
+  return cur;
+}
+
+function finishOnce(S, a, b, { minSec = 15, maxSec = 90, pad = 0.12, lead = 20, tail = 25, trailing = 20, stub = 6, tol = 0.15, dur } = {}) {
+  const i0 = indexAt(S, a, tol), j0 = lastBefore(S, b, tol);
+  if (i0 < 0 || j0 < i0) return { start: a, end: b, ops: [] };
+  let i = i0, j = j0;
   const ops = [];
   const span = (x, y) => S[y].end - S[x].start;
-  const rangeOf = (x, y) => [+Math.max(0, S[x].start - pad).toFixed(2), +Math.min(dur == null ? Infinity : dur, S[y].end + pad).toFixed(2)];
+  const finished = k => TERMINAL.test(S[k].text.trim());
 
-  // a question near the end, followed by only the start of an answer: that is the next topic
+  // a question near the end with only the unfinished start of an answer after it: that is the next topic
   for (let k = j - 1; k > i; k--) {
     if (S[k].start < S[j].end - trailing) break;
-    if (QUESTION.test(S[k].text) && S[j].end - S[k].end <= stub && !echoes(S[k].text, S[i].text) && span(i, k - 1) >= minSec) { j = k - 1; ops.push('dropped the next topic\'s question'); break; }
+    if (QUESTION.test(S[k].text) && !finished(j) && S[j].end - S[k].end <= stub && !echoes(S[k].text, S[i].text) && span(i, k - 1) >= minSec) { j = k - 1; ops.push("dropped the next topic's question"); break; }
   }
   // a question just before the start frames the answer
-  if (i > 0 && QUESTION.test(S[i - 1].text) && !QUESTION.test(S[i].text) && S[i].start - S[i - 1].end <= 1.5 && S[i].start - S[i - 1].start <= lead && span(i - 1, j) <= maxSec) {
+  if (i > 0 && QUESTION.test(S[i - 1].text) && !TAG.test(S[i - 1].text) && !QUESTION.test(S[i].text) && S[i].start - S[i - 1].end <= 1.5 && S[i].start - S[i - 1].start <= lead && span(i - 1, j) <= maxSec) {
     i -= 1; ops.push('added the question that frames the answer');
   }
   // an end with no end mark runs on to the sentence that finishes it
-  while (j + 1 < S.length && !TERMINAL.test(S[j].text.trim()) && S[j + 1].end - S[j].end <= tail && span(i, j + 1) <= maxSec) { j++; if (!ops.includes('finished the last sentence')) ops.push('finished the last sentence'); }
+  while (j + 1 < S.length && !finished(j) && S[j + 1].end - S[j].end <= tail && span(i, j + 1) <= maxSec) { j++; if (!ops.includes('finished the last sentence')) ops.push('finished the last sentence'); }
   if (!ops.length) return { start: a, end: b, ops };
-  const [start, end] = rangeOf(i, j);
+  const start = i === i0 ? a : +Math.max(0, S[i].start - pad).toFixed(2);
+  const end = j === j0 ? b : +Math.min(dur == null ? Infinity : dur, S[j].end + pad).toFixed(2);
   return { start, end, ops };
 }
 
@@ -117,23 +138,21 @@ export function dedupe(items, ratio = 0.5) {
   return { kept, dropped };
 }
 
-// Which picks to offer first: everything at or over the threshold, topped up to minKeep from the best of the rest, and
-// capped at maxClips. Returns the ids as a Set. A floor means a talk with no standout still gets a few offered;
-// a cap means a long talk does not get a wall of them.
+// Which picks to offer first. Rank by score; offer every pick at or over the threshold, but never fewer than minKeep
+// (so a talk with no standout still gets a few) and never more than maxClips (so a long talk gets no wall of them).
+// Returns the ids as a Set.
 export function recommend(items, { threshold = 70, minKeep = 2, maxClips = 10 } = {}) {
   const ranked = [...(items || [])].sort((x, y) => (y.score || 0) - (x.score || 0) || x.start - y.start);
-  let chosen = ranked.filter(c => (c.score || 0) >= threshold);
-  if (chosen.length < minKeep) for (const c of ranked) { if (chosen.length >= minKeep) break; if (!chosen.includes(c)) chosen.push(c); }
-  if (chosen.length > maxClips) chosen = chosen.slice(0, maxClips);
-  return new Set(chosen.map(c => c.id));
+  const over = ranked.filter(c => (c.score || 0) >= threshold).length;
+  return new Set(ranked.slice(0, Math.min(maxClips, Math.max(minKeep, over))).map(c => c.id));
 }
 
 // One small record of what was done, so a run can be checked and a regression seen.
-export function report({ candidates = [], ops = [], dropped = [], skipped = 0, duration = 0 } = {}) {
+export function report({ candidates = [], dropped = [], skipped = 0, duration = 0 } = {}) {
   const lens = candidates.map(c => c.seconds != null ? c.seconds : c.end - c.start).filter(x => x > 0);
   const total = lens.reduce((x, y) => x + y, 0);
   return {
-    picked: candidates.length, skipped, deduped: dropped.length, finished: ops.filter(o => o.ops && o.ops.length).length,
+    picked: candidates.length, skipped, deduped: dropped.length, finished: candidates.filter(c => c.finished && c.finished.length).length,
     seconds: lens.length ? { min: +Math.min(...lens).toFixed(1), max: +Math.max(...lens).toFixed(1), mean: +(total / lens.length).toFixed(1) } : null,
     coverage: duration > 0 ? +Math.min(1, total / duration).toFixed(3) : null,
   };

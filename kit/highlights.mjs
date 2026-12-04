@@ -1,5 +1,5 @@
 // Highlight moments in a long talk or podcast. Pure helpers plus a CLI:
-//   npm run highlights -- <video> [--n 10] [--min 20] [--max 60] [--words words.json] [--json]
+//   npm run highlights -- <video> [--n 10] [--min 20] [--max 60] [--words words.json] [--json]  (left out, the length of the talk sets them)
 // Transcribes locally with the kit's Whisper (.venv), splits on sentence ends (never mid-word or mid-sentence),
 // and scores up to N complete moments with a reason and start time. An agent can replace those scores (applyScores);
 // the local rules are the fallback. Studio and the MCP tools share this file.
@@ -35,7 +35,9 @@ export function options(p = {}) {
   if (!(max >= 5 && max <= 7200)) errs.push('max: 5 to 7200 seconds');
   if (!errs.length && max < min) errs.push('max must be at least min');
   // auto: nothing about the size was asked for, so the length of the talk sets n, min and max (kit/moments.mjs profileFor)
-  const auto = p.n == null && p.min == null && p.max == null;
+  // (the Studio page sends the plain defaults when nobody touched the size, and that counts as not asked)
+  const isDefault = (v, d) => v == null || +v === d;
+  const auto = isDefault(p.n, DEFAULT_N) && isDefault(p.min, DEFAULT_MIN) && isDefault(p.max, DEFAULT_MAX);
   return { n: Math.max(1, Math.min(MAX_N, n || DEFAULT_N)), min: min || DEFAULT_MIN, max: max || DEFAULT_MAX, goal: p.goal === 'ad' ? 'ad' : 'organic', point: p.point || '', auto: p.auto != null ? !!p.auto : auto, errs };
 }
 
@@ -98,11 +100,11 @@ export function fromWords(words, p = {}) {
     seconds: +(+c.seconds).toFixed(2), score: c.score, reason: c.reason, text: c.text, keep: false,
     ...(c.from != null ? { from: c.from, to: c.to } : {}),
   }));
-  const ops = finishAll(list, S, { min: opt.min, max: opt.max, dur, words });
+  finishAll(list, S, { min: opt.min, max: opt.max, dur, words });
   const marked = mark(list, profile);
   return { duration: +(+dur).toFixed(2), n: opt.n, min: opt.min, max: opt.max, goal: opt.goal, tier: profile.tier,
     sentences: S.map(s => ({ i: s.i, start: s.start, end: s.end, text: s.text })), candidates: marked.list, scoredBy: 'rules',
-    report: M.report({ candidates: marked.list, ops, dropped: marked.dropped, duration: dur }) };
+    report: M.report({ candidates: marked.list, dropped: marked.dropped, duration: dur }) };
 }
 
 // Finish each clip as one whole thought (kit/moments.mjs completeThought): the question that frames an answer comes in,
@@ -127,7 +129,7 @@ function finishAll(list, S, { min, max, dur, words }) {
 function mark(list, profile) {
   const { kept, dropped } = M.dedupe(list.map(c => ({ ...c, score: c.keep ? 1000 + (c.score || 0) : c.score })));
   const winner = new Map(dropped.map(d => [d.id, d.sameAs]));
-  const rec = M.recommend(kept.map(c => ({ ...c, score: c.score > 1000 ? c.score - 1000 : c.score })), { minKeep: profile.minKeep, maxClips: profile.maxClips });
+  const rec = M.recommend(kept.map(c => ({ ...c, score: c.score >= 1000 ? c.score - 1000 : c.score })), { minKeep: profile.minKeep, maxClips: profile.maxClips });
   return { dropped, list: list.map(c => {
     const { overlaps, recommended, ...rest } = c;
     return { ...rest, recommended: rec.has(c.id), ...(winner.has(c.id) ? { overlaps: winner.get(c.id) } : {}) };
@@ -144,31 +146,51 @@ export function applyScores(current, scores, { duration, words } = {}) {
   let skipped = 0;
   for (let raw of scores) {
     if (!raw || typeof raw !== 'object') { skipped++; continue; }
-    let start, end, id = raw.id ? String(raw.id) : null, base = id && byId[id], finished = null;
-    // a pick by sentence number (startRow and endRow, the numbers get_highlights lists) can only land on a sentence edge
-    if (!base && raw.startRow != null && raw.endRow != null) {
-      const r = M.rowsToRange(S, raw.startRow, raw.endRow);
-      if (!r) { skipped++; continue; }
-      raw = { ...raw, start: r.start, end: r.end };
-    }
-    if (base) { start = base.start; end = base.end; }
+    let start, end, id = raw.id ? String(raw.id) : null, base = id && byId[id], finished = base && base.finished || null;
+    const byRows = raw.startRow != null && raw.endRow != null ? M.rowsToRange(S, raw.startRow, raw.endRow) : null;
+    if (raw.startRow != null && raw.endRow != null && !byRows) { skipped++; continue; }
+    if (byRows) {
+      // a pick by sentence number (startRow and endRow, the numbers get_highlights lists) can only land on a sentence edge.
+      // With an id it moves that clip to those rows, exactly as sent: that is how an agent undoes a finishing step.
+      let rs = +Math.max(0, S[byRows.first].start - 0.12).toFixed(2), re = +Math.min(dur == null ? Infinity : dur, S[byRows.last].end + 0.12).toFixed(2);
+      if (!base && raw.exact !== true) {
+        const done = M.completeThought(S, rs, re, { minSec, maxSec, dur });
+        const fits = done.end - done.start >= minSec && done.end - done.start <= maxSec;
+        if (done.ops.length && fits) { rs = done.start; re = done.end; finished = done.ops; }
+      }
+      [start, end] = [rs, re];
+      if (base) finished = null;
+    } else if (base) { start = base.start; end = base.end; }
     else if (raw.start != null && raw.end != null) {
       const snap = snapToSentences(raw.start, raw.end, S, dur);
       if (!snap) { skipped++; continue; }
       [start, end] = snap;
-      const done = M.completeThought(S, start, end, { minSec: minSec, maxSec: maxSec, dur });
-      if (done.ops.length && !(current.candidates || []).some(c => c.start === start && c.end === end)) { [start, end] = [done.start, done.end]; finished = done.ops; }
-      // a clip sent back by its times is that clip: it keeps its id and the user's tick
-      const same = (current.candidates || []).find(c => c.start === start && c.end === end);
-      if (same) { base = same; id = same.id; }
+      const known = (current.candidates || []).some(c => c.start === start && c.end === end);
+      if (!known && raw.exact !== true) {
+        const done = M.completeThought(S, start, end, { minSec, maxSec, dur });
+        const fits = done.end - done.start >= minSec && done.end - done.start <= maxSec;
+        if (done.ops.length && fits) { [start, end] = [done.start, done.end]; finished = done.ops; }
+      }
     } else { skipped++; continue; }
+    // a clip sent back by its times or rows is that clip: it keeps its id and the user's tick
+    if (!base) { const same = (current.candidates || []).find(c => c.start === start && c.end === end); if (same) { base = same; id = same.id; finished = same.finished || finished; } }
     const score = Math.max(0, Math.min(100, Math.round(+raw.score || 0)));
     const reason = String(raw.reason || (base && base.reason) || 'Scored by your agent').replace(/\u2014/g, ', ').slice(0, 200);
-    const text = (base && base.text) || textIn(words, [[start, end]]);
+    const moved = base && (base.start !== start || base.end !== end);
+    const text = (base && !moved && base.text) || textIn(words, [[start, end]]);
     const seconds = +(end - start).toFixed(2);
     if (seconds < 0.5) { skipped++; continue; }
-    if (!base && (seconds < minSec || seconds > maxSec)) { skipped++; continue; }
-    out.push({ id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base ? !!base.keep : false, from: base && base.from, to: base && base.to, ...(finished ? { finished } : {}) });
+    if ((!base || moved) && (seconds < minSec || seconds > maxSec)) { skipped++; continue; }
+    const entry = { id: id && byId[id] ? id : null, kind: 'highlight', label: null, start, end, ranges: [[start, end]], seconds, score, reason, text, keep: base ? !!base.keep : false, from: base && !moved ? base.from : undefined, to: base && !moved ? base.to : undefined, ...(finished ? { finished } : {}) };
+    // the same moment scored twice in one call (by id and by rows, say) is one clip: keep the higher score and any tick
+    const twin = out.find(x => x.start === start && x.end === end);
+    if (twin) {
+      if (score > twin.score) Object.assign(twin, { score, reason });
+      twin.keep = twin.keep || entry.keep;
+      twin.id = twin.id || entry.id;
+      continue;
+    }
+    out.push(entry);
   }
   // ticks the user already made stay if the agent did not mention those clips
   for (const c of current.candidates || []) {

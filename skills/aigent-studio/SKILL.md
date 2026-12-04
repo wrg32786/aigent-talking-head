@@ -15,7 +15,7 @@ Studio is a page on the user's computer (http://127.0.0.1:4757) where they make 
 - Edits are shared: whatever you change (picks, pack, music, references, drafts) updates the page live, whichever channel asked. When the terminal asked for it, call `studio_set_selections` with `origin: "terminal"`; Studio then shows a one-line action note (if the user keeps action notes on), never the conversation.
 - Some picks rule out others (kit/studio/conflicts.mjs): caption entrances only move Kinetic captions, title entrances need titles, Beat sync needs music. When `studio_set_selections` refuses a pick, say the reason in one line and offer the switch (`switchFor`); when it returns `turnedOff`, tell the user its `note` in one line.
 
-Skills that fire on their own while you run this loop (the person never names them): `skills/script-craft/SKILL.md` when a script is written or checked, and `skills/pick-moments/SKILL.md` when the take is long or they want clips, highlights or moments from a long recording.
+Skills that fire on their own while you run this loop (the person never names them): `skills/script-craft/SKILL.md` when a script is written or checked, and `skills/pick-moments/SKILL.md` when they want clips, highlights or moments from a long recording.
 
 ## The loop
 
