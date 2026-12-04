@@ -1841,7 +1841,7 @@ async function api(req, res, u) {
     return json(res, 200, { reopened: r, ...view(C.load()) });
   }
   if (p === '/api/task/log' && M === 'GET') { // every line of the last task (the page shows the last few), and why it failed in one line
-    const x = sbSummary(C.load()), storyboard = x ? { gate: SBR.gateOn(), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null;
+    const x = sbSummary(C.load()), storyboard = x ? { gate: SBR.gateOn(), ...(x.text.length ? { fixFirst: SBR.textMessage(x) } : {}), allReady: x.allReady, readyCount: x.readyCount, total: x.total, open: x.open } : null;
     if (!task) return json(res, 200, { lines: [], notes: [], storyboard });
     const L = task.lines || [], steps = L.filter(l => /^\$ node /.test(l)), bad = L.filter(l => !/^\s+at /.test(l) && /(error|failed|no such file|killed|out of memory|memoryerror|cannot|could not|could find no|traceback|exception)/i.test(l) && !/^\s*(status|signal|output|pid|stdout|stderr):/.test(l));
     const why = task.status === 'failed' ? (bad.find(l => !/^Error: Command failed/.test(l) && !/^node:/.test(l)) || bad[0] || L[L.length - 1] || null) : null;
@@ -2103,7 +2103,7 @@ async function api(req, res, u) {
     b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++;
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
-    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
+    const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, text: sum.text, ...(sum.text.length ? { fixFirst: SBR.textMessage(sum) } : {}), note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });
   }
   if (p === '/api/storyboard/pin' && M === 'POST') {
     // the person's page only (the page header): lock or unlock a card or the motion track, set or clear a hand tweak. No MCP tool calls this.
@@ -2139,7 +2139,8 @@ async function api(req, res, u) {
     try {
       const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      if (p.endsWith('/ready')) { SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
+      if (p.endsWith('/ready')) { const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
+        SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);
       const m = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;

@@ -22,7 +22,9 @@ export function mount({ json, readBody, update, boardNow, beatsNow }) {
     if (p === '/api/storyboard/approve' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       const all = b.cards === undefined || b.cards === 'all', want = all ? board.cards : [].concat(b.cards).map(n => board.cards.find(c => c.n === +n) || (() => { throw bad(`no card ${n}`, 404); })());
-      const m = C.personSaid(s, b.message, board.changedAt, 'the last change to the storyboard');
+      const m = C.personSaid(s, b.message, board.changedAt, 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
+      // text nobody can read is fixed first, unless the person saw it and wants it like that
+      if (before.text.length) { if (b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
       for (const c of want) SBR.setReady(C.ROOT, s.job, c, true, Date.now(), { by: 'chat', message: m.id });
       const say = all ? 'every storyboard card' : `storyboard card${want.length === 1 ? '' : 's'} ${want.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });

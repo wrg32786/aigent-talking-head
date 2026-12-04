@@ -93,6 +93,8 @@ export function storyboard(root, s, catalog) {
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
   const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
+  // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
+  const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? `its text could not be checked (${bad})` : 'its text is still being checked';
   const capFlips = arr((caps0 || {}).flips);
   // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
   const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };
@@ -107,6 +109,7 @@ export function storyboard(root, s, catalog) {
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
       previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
+      problems: flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, at, end, words, what, fix }) => ({ check, at, end, words, what, fix })), ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card

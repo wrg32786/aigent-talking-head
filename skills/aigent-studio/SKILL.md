@@ -29,7 +29,7 @@ When they copy a reference, it alone sets the look: a line gets what the referen
 1. **Remember.** `studio_memory_index`, then `studio_memory_get` for what fits. Lessons always apply.
 2. **Read their take and their references.** The transcript is signed off first. Every reference is read frame by frame.
 3. **Plan, then draft.** `studio_plan_video`, their yes, `studio_run` draft.
-4. **Judge it yourself.** `studio_judge` measures the draft against the reference, frame by frame. Fix every flag and run it again. They see nothing with open flags.
+4. **Judge it yourself.** First `get_storyboard`: `signoff.fixFirst` is text nobody can read, and the storyboard is not ready while there is any. Then `studio_judge` measures the draft against the reference, frame by frame. Fix every flag and run it again. They see nothing with open flags.
 5. **Storyboard.** They look, point and say what is off. You change just that.
 6. **Render, judge the render, then tell them.** Say plainly what still falls short.
 7. **Keep it.** A lesson after every render and pushback. What you built goes in the library. A style they like becomes a skill: `studio_save_style`.

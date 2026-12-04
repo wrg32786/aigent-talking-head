@@ -73,6 +73,7 @@ export const whyOf = err => { const L = err.split('\n');
 
 // ---------- Studio: one at a time, beside the server, never while a draft or render runs ----------
 let child = null; const failed = new Map();
+export const failedWhy = build => failed.get(sigOf(build)) || null;
 export const stop = () => { if (child) { const c = child; child = null; try { process.platform === 'win32' ? c.kill() : process.kill(-c.pid, 'SIGKILL'); } catch {} } };
 // -> { status: ready | building | failed | waiting, shots, why }
 export function ensure(build, cards, { busy = false } = {}) {
