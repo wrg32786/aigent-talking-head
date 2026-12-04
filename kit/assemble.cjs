@@ -300,7 +300,7 @@ const chromeFile = g => {
 (C.inserts || []).forEach((s, k) => {
   const a0 = +s.at, d = +s.dur, i0 = +(s.in || 0), place = SPL.PLACES.includes(s.place) ? s.place : 'full';
   const still = s.image === true || /\.(jpe?g|png|webp)$/i.test(String(s.file));
-  const g = SPL.layout({ ...s, place }, SPL.faceOver(FZ, a0, d), { mask: splitMask, frame: FR });
+  const g = SPL.layout({ ...s, place }, SPL.faceOver(FZ, a0, d), { mask: splitMask || !!process.env.SPLIT_AS_MASKED, frame: FR }); // AS_MASKED: a preview puts you where the render will, with no cutout to lay over the panel
   const pw = Math.round((+s.pipW || 460) / 2) * 2, ph = Math.round(pw * 9 / 32) * 2;
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];

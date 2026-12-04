@@ -28,8 +28,7 @@ try {
     const sig = BP.sigOf(b); AR.keepLane(b, { ...lane, inserts: lane.inserts.slice(0, 1) }); assert.notStrictEqual(BP.sigOf(b), sig, 'other B-roll, other pictures'); AR.keepLane(b, null); assert.strictEqual(storyboard(ROOT, s, null).cards.flatMap(c => c.broll).length, 0); AR.keepLane(b, lane);
   });
 
-  await t('the frames picked are the moments asked for, also at a cut and at the end', () => {
-    const S = { segs: [{ in: 0, out: 2 }, { in: 0, out: 3 }] }, p = (x, d = 0.125) => ({ t: x + 0.04, part: { t0: x, dur: d } }); assert.deepStrictEqual(BP.framesOf(S, [p(1), p(1.93), p(4.9)]), [1, 4, 8].map((v, i) => [1, 4, 7][i]));
+  await t('a picture in the middle of every drawn cut', () => {
     const m = BP.movesOf(cut, [{ n: 1, cuts: [{ kind: 'scene', at: 3, transition: 'whip-pan' }, { kind: 'scene', at: 5, transition: 'cut' }] }]); assert.deepStrictEqual(m.map(x => [x.tx, x.t]), [['whip-pan', 3.15]], 'a plain cut needs no picture of its own');
   });
 

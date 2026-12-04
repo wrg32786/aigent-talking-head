@@ -57,7 +57,7 @@ import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf, linesOf as spokenLines } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
 import * as BP from './board-preview.mjs';
-import { keepLane } from './as-rendered.mjs';
+import { keepAhead, keepLane } from './as-rendered.mjs';
 import * as JUDGE from './judge.mjs';
 import * as QR from './quick-render.mjs';
 import * as EST from './estimate.mjs';
@@ -365,7 +365,12 @@ function beatsNow(s) {
   return spokenLines(words).map((l, i) => ({ n: i + 1, start: l.start, end: l.end, said: l.words.map(w => w.word).join(' ').trim() })).filter(x => x.said);
 }
 // the B-roll a render would add, kept beside the draft for the storyboard, its pictures and the judge (kit/studio/as-rendered.mjs)
-function laneNow(s) { if (s.job && !(task && task.status === 'running')) try { keepLane(join(ROOT, 'jobs', s.job, 'build'), BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); } }
+function laneNow(s) {
+  if (!s.job || (task && task.status === 'running')) return; const build = join(ROOT, 'jobs', s.job, 'build');
+  try { keepLane(build, BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); }
+  // and what the render does after the draft: the safe area it lays the words out in, and the effects of its last pass
+  try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [] }); } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
+}
 function boardNow(s) { laneNow(s); try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
 // every change after the first draft is a version (kit/studio/versions.mjs); asked again when nothing changed, it keeps nothing
@@ -475,6 +480,25 @@ function writePlanFile(s) {
   if (!s.videoPlan) { try { rmSync(join(ROOT, 'jobs', s.job, 'build', 'video-plan.json'), { force: true }); } catch {} return; }
   try { const d = join(ROOT, 'jobs', s.job, 'build'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1)); } catch (e) { console.error(e.message); }
 }
+// the effects the last pass of a render puts on the picture: { fx, pinned }. fx is null when there are none
+function effectsAhead(s, comp) {
+  let fx = null;
+  // effects pinned to a word (set_word_edits effects, the plan): where they are said, before the ones Studio spreads itself
+  const pinned = (() => { try { return WE.fxFor(join(ROOT, 'jobs', s.job)); } catch { return []; } })();
+  if ((comp.effects.length || pinned.length) && env().effectsReady) {
+    // presenter effect timing from the builder plan (hook, key moments or the whole video)
+    const when = Object.fromEntries(((s.videoPlan && s.videoPlan.presenter) || []).filter(x => x && String(x.id).startsWith('effect:')).map(x => [x.id.slice(7), x.when]));
+    const ch = readChoices(s);
+    // a draft from before sections: tag its beats from the cut as it is now (kit/sections.cjs), so Hook and Key moments work
+    if (Object.values(when).some(w => w !== 'whole') && ch && Array.isArray(ch.beats) && ch.beats.some(b => !b.section)) {
+      try { const SEC = require('../sections.cjs'), SP = require('../spoken.cjs'), b = join(ROOT, 'jobs', s.job, 'build'), cut = JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8'));
+        const tags = SEC.tag(cut, SP.timeline(cut.segs, b)); if (tags.length === ch.beats.length) ch.beats.forEach((x, i) => { x.section = tags[i]; }); } catch (e) { console.error('sections: ' + e.message); }
+    }
+    fx = C.fxPlan(ch, comp.effects, when);
+    if (pinned.length) fx.plan.effects = [...pinned, ...fx.plan.effects.filter(e => !pinned.some(p => p.start < e.end && e.start < p.end))].sort((a, b) => a.start - b.start);
+  }
+  return { fx, pinned };
+}
 function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
   txGateErr(s, { render: true });
@@ -507,22 +531,8 @@ function renderSteps(s) {
   if (s.videoPlan || hasRepo()) { writePlanFile(s); steps.push(repoStep(s)); }
   const reel = [process.env.STUDIO_REEL || 'kit/reel.cjs', args, { STUDIO_DRAFT_KEY: draftKey(s), STUDIO_FOOTAGE_KEY: C.footageKey(s), REEL_EFFORT: EF.id }];
   steps.push(reel);
-  let fx = null;
-  // effects pinned to a word (set_word_edits effects, the plan): where they are said, before the ones Studio spreads itself
-  const pinned = (() => { try { return WE.fxFor(join(ROOT, 'jobs', s.job)); } catch { return []; } })();
-  if ((comp.effects.length || pinned.length) && env().effectsReady) {
-    // presenter effect timing from the builder plan (hook, key moments or the whole video)
-    const when = Object.fromEntries(((s.videoPlan && s.videoPlan.presenter) || []).filter(x => x && String(x.id).startsWith('effect:')).map(x => [x.id.slice(7), x.when]));
-    const ch = readChoices(s);
-    // a draft from before sections: tag its beats from the cut as it is now (kit/sections.cjs), so Hook and Key moments work
-    if (Object.values(when).some(w => w !== 'whole') && ch && Array.isArray(ch.beats) && ch.beats.some(b => !b.section)) {
-      try { const SEC = require('../sections.cjs'), SP = require('../spoken.cjs'), b = join(ROOT, 'jobs', s.job, 'build'), cut = JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8'));
-        const tags = SEC.tag(cut, SP.timeline(cut.segs, b)); if (tags.length === ch.beats.length) ch.beats.forEach((x, i) => { x.section = tags[i]; }); } catch (e) { console.error('sections: ' + e.message); }
-    }
-    fx = C.fxPlan(ch, comp.effects, when);
-    if (pinned.length) fx.plan.effects = [...pinned, ...fx.plan.effects.filter(e => !pinned.some(p => p.start < e.end && e.start < p.end))].sort((a, b) => a.start - b.start);
-    if (fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
-  }
+  const { fx, pinned } = effectsAhead(s, comp);
+  if (fx && fx.plan.effects.length) { const p = join('jobs', s.job, 'fx.json'); writeFileSync(join(ROOT, p), JSON.stringify(fx.plan, null, 2)); steps.push(['kit/fx.cjs', ['--name', s.job, '--plan', p], { REEL_EFFORT: EF.id }]); }
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel

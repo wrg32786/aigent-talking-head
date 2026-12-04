@@ -156,10 +156,7 @@ if (cut.overlay && !fs.existsSync(path.join(build, 'ovl'))) sh(process.execPath,
 // Caption zones: effects the catalog marks "off" hide the caption track and the kinetic titles for their window;
 // "check" effects (they can reach the caption band) move the caption track up to captions.js altY instead, unless
 // the entry says "captions": "on". fxzones.js tells overlay.html; the overlay is re-rendered when the zones change.
-const zones = plan.filter(d => byName[d.fx]).map(d => {
-  const c = capsMode || d.captions || byName[d.fx].captions;
-  return c === 'off' ? { start: +d.start, end: +d.end, act: 'hide', fx: d.fx } : (c === 'check' || c === 'move') ? { start: +d.start, end: +d.end, act: 'move', fx: d.fx } : null;
-}).filter(Boolean);
+const zones = require('./placing.cjs').fxZones(plan, capsMode);
 const zf = path.join(build, 'fxzones.js'), zsrc = 'window.FXZONES=' + JSON.stringify(zones) + ';\n';
 if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
   fs.writeFileSync(zf, zsrc);
@@ -168,8 +165,10 @@ if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
 const pf = path.join(dir, 'plan.resolved.json');
 fs.writeFileSync(pf, JSON.stringify({ effects: clean }, null, 1));
 const base = path.join(dir, 'base.mp4');
-console.log('> base cut (no captions) for the effects');
-sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' });
+// the picture the render made is the one the effects go on: it is only made again when it changed (kit/placing.cjs)
+{ const b = path.join(build, 'base.mp4'), f = path.join(build, 'base.sig'); fs.rmSync(base, { force: true });
+  if (fs.existsSync(b) && fs.existsSync(f) && fs.readFileSync(f, 'utf8') === require('./placing.cjs').pictureSig(cut, build)) { console.log('> the picture is unchanged, reused for the effects'); try { fs.linkSync(b, base); } catch { fs.copyFileSync(b, base); } }
+  else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
   runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still]);

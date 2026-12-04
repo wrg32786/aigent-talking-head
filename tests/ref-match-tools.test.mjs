@@ -9,7 +9,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 const work = mkdtempSync(join(tmpdir(), 'refmatch-')); process.env.STUDIO_DIR = join(work, 'studio'); process.env.LOOKS_DIR = join(work, 'looks');
-const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/studio/ref-effects.mjs'), BP = await import('../kit/studio/board-preview.mjs'), WE = require('../kit/word-edits.cjs'), CE = require('../kit/card-edits.cjs'), R = require('../kit/rules.cjs'), XFX = require('../kit/xfx.cjs'), TM = require('../kit/title-mix.cjs');
+const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/studio/ref-effects.mjs'), BP = await import('../kit/studio/board-preview.mjs'), PL = require('../kit/placing.cjs'), WE = require('../kit/word-edits.cjs'), CE = require('../kit/card-edits.cjs'), R = require('../kit/rules.cjs'), XFX = require('../kit/xfx.cjs'), TM = require('../kit/title-mix.cjs');
 const { findChrome } = await import('../kit/chrome.mjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
 const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
@@ -125,7 +125,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     if (!FF || !CHROME || !CV) return skip('no ffmpeg, Chrome or Python with OpenCV for the previews test');
     const build = join(work, 'jobs', 'p', 'build'); mkdirSync(join(build, 'storyboard'), { recursive: true });
     for (const [f, c] of [['a', 'gray'], ['b', 'blue']]) ff('-f', 'lavfi', '-i', `color=c=${c}:s=270x480:r=24:d=3`, '-pix_fmt', 'yuv420p', join(build, f + '.mp4'));
-    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0, end: 0.9, text: 'GOOD', phrase: true, key: 'GOOD', color: '#ffcc00' }] }) + ';\n');
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0, end: 0.45, text: 'GOOD', phrase: true, key: 'GOOD', color: '#ffcc00' }] }) + ';\n');
     const cut = { segs: [{ file: 'a.mp4', in: 0, out: 1 }, { file: 'a.mp4', in: 1, out: 2, transition: 'whip-pan' }], inserts: [{ file: 'b.mp4', at: 1.2, dur: 0.8, cutIn: { transition: 'torn-paper' } }], vignette: false }; writeFileSync(join(build, 'cut.json'), JSON.stringify(cut));
     const cuts = BP.cutsOf(cut, words); assert.deepStrictEqual(cuts.map(c => [c.kind, c.transition]).slice(0, 2), [['scene', 'whip-pan'], ['broll in', 'torn-paper']]);
     writeFileSync(join(build, 'storyboard', 'cards.json'), JSON.stringify([{ n: 1, ...card, cuts }])); execFileSync(process.execPath, [join(KIT, 'studio', 'board-preview.mjs'), build], { stdio: 'pipe' });
@@ -159,8 +159,9 @@ print(sum(1 for r,g,b in zip(*[iter(Image.open(sys.argv[1]).convert('RGB').tobyt
     for (const [f, c] of [['take', 'gray'], ['blue', 'blue'], ['red', 'red']]) one(f + '.mp4', c, '-pix_fmt', 'yuv420p'); one('card.png', 'cyan', '-frames:v', '1');
     // the picture of card 1 sits just before a cut and the last one at the very end of the reel; card 2 talks between two B-roll shots; card 3's fades in and out;
     // card 6 is split screen, with you where your face is then (a stripe on the take shows where that is)
-    const zone = (y, h) => [400, y, 680, y + 360, h]; writeFileSync(join(build, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array.from({ length: 64 }, (_, i) => (i < 44 ? zone(300, 180) : zone(900, 780))) }));
+    const zone = (y, h) => [400, y, 680, y + 360, h]; const track = { fps: 8, zones: Array.from({ length: 64 }, (_, i) => (i < 44 ? zone(300, 180) : zone(900, 780))) };
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 1 }, { file: 'take.mp4', in: 1, out: 6.6 }], vignette: false, inserts: [{ file: 'blue.mp4', at: 0.285, dur: 1 }, { file: 'red.mp4', at: 2.6, dur: 0.8, fx: { in: 'fade', out: 'slide-left' } }, { file: 'blue.mp4', at: 5.6, dur: 0.8, place: 'top' }] }));
+    writeFileSync(join(build, 'placing.json'), JSON.stringify({ sig: PL.pictureSig(JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), build), face: track })); // read off this picture before, so it is not read again
     const scene = { mode: 39, scene: 'ref-x', layer: 'front', html: '<div></div>', css: 'div{height:100vh;background:#ffdc00}', seconds: 1, x: 0, y: 0, w: 1, h: 1 };
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, flips: [{ ...scene, start: 3.6, end: 4.4 }, { mode: 11, start: 4.6, end: 5.4, src: 'card.png', text: 'App' }] }) + ';\n');
     writeFileSync(join(build, 'storyboard', 'cards.json'), JSON.stringify([[0, 1.5], [1.5, 2.5], [2.5, 3.5], [3.5, 4.5], [4.5, 5.5], [5.5, 6.5], [6.5, 6.6]].map(([start, end], i) => ({ n: i + 1, start, end, cuts: [] }))));
@@ -173,7 +174,7 @@ for f in sys.argv[1:]:
 print(json.dumps(o))`, ...shots.map(s => s.file)));
     const is = (i, want) => seen[i][0].forEach((v, k) => assert.ok(Math.abs(v - want[k]) < 30, `card ${i + 1} is ${seen[i][0]}, want ${want}`));
     is(0, [0, 0, 255]); is(1, [128, 128, 128]); is(2, [255, 0, 0]); is(3, [255, 220, 0]); is(5, [0, 0, 255]); is(6, [128, 128, 128]); assert.ok(seen[4][1] > 5000, 'the screen card on card 5: ' + seen[4][1]);
-    assert.ok(Math.abs(seen[5][2] - 721) < 12, 'you on the split screen: the stripe is at ' + seen[5][2]);
+    const want = PL.ready() ? 630 : 721; assert.ok(Math.abs(seen[5][2] - want) < 12, `you on the split screen, where the render puts you: the stripe is at ${seen[5][2]}, want ${want}`); // with the cutout your head comes over the panel, so you sit higher
   });
   console.log(`\n${n} reference match tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
