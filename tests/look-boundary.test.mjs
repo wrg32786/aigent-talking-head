@@ -1,7 +1,7 @@
 // The renderers read style from one place, the resolved look (kit/look.cjs). This fails when one reads it anywhere else.
 // Run: node tests/look-boundary.test.mjs   (npm run check runs it too)
 import assert from 'assert';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -10,7 +10,7 @@ import { findChrome } from '../kit/chrome.mjs';
 import * as LIVE from '../kit/studio/preview.mjs';
 import * as OF from '../kit/overlay-files.mjs';
 import { JOBS } from './fixtures/titles.mjs';
-const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), require = createRequire(import.meta.url), LOOK = require('../kit/look.cjs'), R = require('../kit/rules.cjs');
+const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), RECIPES = join(dirname(KIT), 'examples', 'recipes'), require = createRequire(import.meta.url), LOOK = require('../kit/look.cjs'), R = require('../kit/rules.cjs');
 const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
@@ -47,6 +47,10 @@ await t('a card and an effect have the colors of the reference, or one you chose
   try {
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'druk', fontRoles: { hero: 'oswald' }, lockup: { accentColor: '#ed3d0d' }, flips: [] }));
     for (const theme of ['aigent', 'magazine', 'neutral']) assert.deepStrictEqual(of({ theme }), plain, theme); assert.deepStrictEqual(LOOK.effectsIn(plain, fx), { effects: fx });
+    // the colors in a recipe are somebody's choice, but not when it is one of ours
+    const RM = require('../kit/reelmd.cjs'), mine = join(d, 'mine.Reel.md'), made = file => { const recipe = RM.load(file); return of(LOOK.resolve({ recipe, house: { ...require('../kit/preset.cjs').load(recipe.brand.preset), ...RM.toPreset(recipe) } })); };
+    for (const f of readdirSync(RECIPES)) assert.deepStrictEqual(made(join(RECIPES, f)), plain, `a reel from our ${f} has plain cards`);
+    writeFileSync(mine, readFileSync(join(RECIPES, 'cinematic.Reel.md'))); assert.deepStrictEqual(made(mine).colors, ['#e0a458'], 'a recipe of your own has colors you chose');
     const own = of({ theme: 'aigent', accent: '#00aa88' }); assert.deepStrictEqual([own.colors, own.faces, own.cards.dark.accent, own.cards.dark.fg], [['#00aa88'], null, '#00aa88', plain.cards.dark.fg]);
     const ref = of({ theme: 'neutral', colors: { key: '#1b2a6b', small: '#fff3d6' } }); assert.deepStrictEqual([ref.colors, Object.values(ref.faces).map(f => f && f.file.split(/[\\/]/).pop()), ref.cards.dark.accent, ref.cards.dark.fg, ref.cards.light.accent, ref.cards.light.fg], [['#1b2a6b', '#ed3d0d', '#fff3d6'], ['Oswald-VF.ttf', 'HankenGrotesk-VF.ttf', null], '#ed3d0d', '#fff3d6', '#1b2a6b', '#111'], 'a color nobody can read on the card gives way to the next one');
     assert.deepStrictEqual(LOOK.effectsIn(ref, fx).effects.map(e => e.color), ['#ed3d0d', '#123456', '#1b2a6b'], 'the first that can be read there: on the picture, or under white words'); assert.deepStrictEqual([LOOK.inkOn('#ffcc33'), LOOK.inkOn('#1b2a6b'), LOOK.inkOn('#fff')], ['#111', '#fff', '#111']);

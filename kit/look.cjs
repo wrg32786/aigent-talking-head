@@ -22,6 +22,7 @@ const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { O
 // ---------- a draft: who decides ----------
 const STYLE_OF = { kinetic: 'kinetic', oneword: 'oneword', muse: 'pill', classic: 'classic', 'one-word': 'one-word' }; // the captions of each --look
 const HEX = /^#[0-9a-f]{6}$/i, hex = (...l) => (l.find(x => HEX.test(x || '')) || '#ffffff').toLowerCase();
+const OURS = path.join(path.dirname(__dirname), 'examples', 'recipes');
 const one = (flag, v, list) => { if (v != null && !list.includes(String(v))) throw new Error(`--${flag} must be ${list.join(', ')}`); return v; };
 // picks      what the person asked for in this run, by flag name (captions flags and look, style, titles, fonts, theme, punch,
 //            'title-colors' as a list, 'font-roles' as an object)
@@ -54,6 +55,7 @@ function resolve({ picks: p = {}, confirmed = null, reference = null, recipe = n
     captions, cleared, titleLook, running: base.runningCaptions !== false,
     cards: one('cards', p.cards || base.cards || 'off', ['auto', 'off']), palette: base.cardPalette, places: base.titlePlaces || [], entrances: base.entranceOrder || [],
     theme: p.theme || base.theme || 'aigent', accent: p['title-colors'] ? p['title-colors'][0] : recipe && !p.theme ? require('./recreate.cjs').accentFor(base) : null,
+    chosen: !!p['title-colors'] || !!recipe && path.dirname(path.resolve(recipe.file || '')) !== OURS, // somebody picked that accent, so cards and effects have it too
     // the picture. Ours opens on a fade and a glitch, with one on every cut, a bigger punch after the hook and into the payoff, a few
     // sounds and our grade. A reference has its own cuts, colours and sounds, so none of that goes on. refGlitch: it glitches itself, so
     // its own glitch on B-roll and scenes stays
@@ -76,7 +78,7 @@ const themeFile = build => path.join(build, 'theme.js'), readTheme = build => (f
 const tint = (build, c) => fs.appendFileSync(themeFile(build), `\n// the reference's colours (kit/look.cjs)\nwindow.THEME.name = 'reference';\nObject.assign(window.THEME.colors, { accent: '${c.key}', text: '${c.small}' });\n`);
 function writeTheme(build, look) {
   const th = path.join(__dirname, 'themes', look.theme + '.js'); if (!fs.existsSync(th)) throw new Error('No theme ' + th);
-  fs.copyFileSync(th, themeFile(build)); if (look.colors) tint(build, look.colors); else if (look.accent) require('./recreate.cjs').writeAccent(build, look.accent);
+  fs.copyFileSync(th, themeFile(build)); if (look.colors) tint(build, look.colors); else if (look.accent) require('./recreate.cjs').writeAccent(build, look.accent, look.chosen);
 }
 
 // ---------- the look of a build ----------
