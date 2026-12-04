@@ -120,7 +120,8 @@ function readCaptions(file) {
   return g.CAPTIONS || { flips: [] };
 }
 
-// Titles in order with their entrance, flicker and layer resolved the same way overlay.html resolves them.
+// Titles in order of their start, with the entrance, effect, exit, flicker and layer of each. They are decided here and nowhere else: the page and
+// every preview are told (look.js, kit/look.cjs wordsOf).
 // layer is always 'front' or 'behind' after this (auto is resolved). Job default: CAP.titleLayer or cut.titleLayer, else front.
 function resolveTitles(CAP, cut) {
   const ts = (CAP.flips || []).filter(f => f.mode === TITLE_MODE).sort((a, b) => a.start - b.start);
@@ -131,7 +132,8 @@ function resolveTitles(CAP, cut) {
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
     const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
-  const raw = out.map(t => (CAP.personMask === false ? 'front' : t.build === 'ring' ? 'behind' : normalizeLayer(t.layer, job) || job)); // no person mask: nothing sits behind you. A ring is half behind you
+  // no person mask: nothing sits behind you. A card is always in front. A ring is half behind you, and a title placed at your face is behind your head, whatever its layer says
+  const raw = out.map(t => (CAP.personMask === false || t.build === 'card' ? 'front' : t.place === 'face' || t.build === 'ring' ? 'behind' : normalizeLayer(t.layer, job) || job));
   const behind = new Set();
   raw.forEach((v, i) => { if (v === 'behind') behind.add(i); });
   const autos = raw.map((v, i) => v === 'auto' ? i : -1).filter(i => i >= 0);

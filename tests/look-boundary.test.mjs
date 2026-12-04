@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import { findChrome } from '../kit/chrome.mjs';
 import * as LIVE from '../kit/studio/preview.mjs';
 import { JOBS } from './fixtures/titles.mjs';
-const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), LOOK = createRequire(import.meta.url)('../kit/look.cjs');
+const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), LOOK = createRequire(import.meta.url)('../kit/look.cjs'), R = createRequire(import.meta.url)('../kit/rules.cjs');
 const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
@@ -63,6 +63,7 @@ await t('what a renderer gets: a frozen look, and an edit with no style left in 
 });
 
 // ---------- titles ----------
+await t('each title is decided in one place, kit/rules.cjs', () => { for (const job of JOBS) assert.deepStrictEqual(R.resolveTitles(job.caps, job.cut).map(x => [x.entrance, x.effect, x.exit, x.flicker, x.layer]), job.does, job.name); });
 let chrome = null; try { chrome = findChrome(); } catch { console.log('skip: no Chrome to read the titles off the page'); }
 if (chrome) await t('what each title does on screen: its entrance, effect, exit, flicker and layer', async () => {
   const br = await (await import('playwright-core')).chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
