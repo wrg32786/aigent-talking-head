@@ -7,7 +7,7 @@ const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } c
 const HEX = /^#[0-9a-f]{6}$/i, same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), r3 = x => +(+x).toFixed(3);
 
 // what a transition of a reference can be, and the Studio transition that makes it
-const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
+const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', 'film burn': 'film-burn', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
 const PLAIN = ['cut', 'match-cut'];
 const asDrawn = n => (n === 'glitch' ? 'glitch-slice' : n); // ours is a hit on a hard cut, theirs is drawn
 // the base under a reference: plain hard cuts, white words, nothing of ours

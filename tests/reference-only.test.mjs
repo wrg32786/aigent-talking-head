@@ -86,7 +86,7 @@ try {
     if (!FF) return skip('no ffmpeg for the color test');
     const W = 54, H = 96, pic = k => `color=c=0x1fb5c8:s=${W}x${H}:r=24:d=0.8,format=yuv420p,geq=lum='clip(lum(X\\,Y)+40*sin(X/${4 + k})*cos(Y/${5 + k})\\,16\\,235)':cb='cb(X\\,Y)':cr='cr(X\\,Y)'`;
     for (const name of Object.keys(R.TRANSITIONS.names)) {
-      const m = R.xfadeMode(name); if (!m || /news/.test(name)) continue; // the news ribbon is a red and white graphic of its own
+      const m = R.xfadeMode(name); if (!m || /news|film-burn/.test(name)) continue; // the news ribbon is a red and white graphic of its own, and a film burn is its colors
       const b = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', pic(0), '-f', 'lavfi', '-i', pic(3), '-filter_complex', `[0]settb=AVTB[a];[1]settb=AVTB[b];[a][b]xfade=${XFX.xfadeOpts(m)}:duration=0.4:offset=0.3,fps=24`, '-f', 'rawvideo', '-pix_fmt', 'yuv444p', '-'], { maxBuffer: 1 << 28 }), one = W * H;
       const mean = f => [1, 2].map(p => { let x = 0; for (let i = 0; i < one; i++) x += b[(f * 3 + p) * one + i] - 128; return x / one; }), [u0, v0] = mean(0), L = Math.hypot(u0, v0);
       for (let f = 0; f < b.length / one / 3; f++) { const [u, v] = mean(f), along = (u * u0 + v * v0) / L, off = Math.abs(v * u0 - u * v0) / L; assert.ok(off < 2.5 && along < L + 2.5 && along > -2.5, `${name}: two cyan shots, frame ${f} is off the color by ${off.toFixed(1)}`); }

@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs');
-const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), r2 = x => +(+x).toFixed(2);
+const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), r2 = x => +(+x).toFixed(2), r3 = x => +(+x).toFixed(3);
 const textOf = f => [f.text, f.sub, f.title, f.label, f.kicker, ...[].concat(f.items || []), f.html && String(f.html).replace(/<[^>]*>/g, ' ')].filter(v => typeof v === 'string').join(' ');
 
 // the words that belong on screen. words: [{ start, end, word }] on the reel's clock; off: ranges the person hid
@@ -37,6 +37,15 @@ function fill(caps, words, off) {
   if (added.length) caps.flips = [...(caps.flips || []), ...added].sort((a, b) => a.start - b.start || a.mode - b.mode);
   return miss;
 }
+// Text that is never off screen for long ("full": the reference's is not, or you asked for dense text): what was said last stays up until the
+// next words come, through a pause too. NEVER: the longest stretch with none (kit/studio/judge.mjs holds a video to the same)
+const NEVER = 0.4, LINGER = 2.5;
+function stay(caps) {
+  for (const f of caps.flips || []) if (f.was != null) { f.end = f.was; delete f.was; }
+  if (!caps.full) return []; const up = (caps.flips || []).filter(f => textOf(f).trim() && (f.mode !== 0 || caps.runningCaptions !== false || f.fill)).sort((a, b) => a.start - b.start), held = []; let last = null;
+  for (const f of up) { const gap = last ? f.start - last.end : 0; if (gap > 0.06 && gap <= LINGER && [0, 7, 39].includes(last.mode) && !last.exit) { last.was = last.end; last.end = r3(f.start - 0.02); held.push(last); } if (!last || f.end > last.end) last = f; }
+  return held;
+}
 const read = build => {
   const job = path.dirname(build), ed = CE.read(job);
   return { caps: R.readCaptions(path.join(build, 'captions.js')), words: S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
@@ -48,8 +57,8 @@ function applyToBuild(build) {
   if (!['captions.js', 'cut.json'].every(f => fs.existsSync(path.join(build, f)))) return [];
   const { caps, words, off } = read(build), was = JSON.stringify(caps);
   caps.flips = (caps.flips || []).filter(f => !(f.fill && f.mode === 0)); // a title with "fill" is a word pile of kit/word-edits.cjs
-  const miss = fill(caps, words, off);
+  const miss = fill(caps, words, off), held = stay(caps);
   if (JSON.stringify(caps) !== was) fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
-  return miss.length ? [`captions: ${miss.length} word${miss.length === 1 ? '' : 's'} had nothing on screen and got a caption: ${miss.slice(0, 12).map(w => `"${w.word}" at ${w.start.toFixed(2)}s`).join(', ')}${miss.length > 12 ? ', ...' : ''}`] : [];
+  return [...(held.length ? [`text: ${held.length} time${held.length === 1 ? '' : 's'} the last words stay up until the next ones, so it is never off screen`] : []), ...(miss.length ? [`captions: ${miss.length} word${miss.length === 1 ? '' : 's'} had nothing on screen and got a caption: ${miss.slice(0, 12).map(w => `"${w.word}" at ${w.start.toFixed(2)}s`).join(', ')}${miss.length > 12 ? ', ...' : ''}`] : [])];
 }
-module.exports = { wanted, shows, missing, fill, plan, applyToBuild };
+module.exports = { NEVER, stay, wanted, shows, missing, fill, plan, applyToBuild };

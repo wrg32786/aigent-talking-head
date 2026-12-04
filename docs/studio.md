@@ -205,7 +205,7 @@ Tiles are for picking. An option that only an agent can set (it has no preview: 
 
 | Category | Items | What is in it |
 | --- | ---: | --- |
-| Transitions | 62 | all 62 seams (51 stock, 11 drawn) |
+| Transitions | 63 | all 63 seams (51 stock, 12 drawn) |
 | Kinetic text and title entrances | 42 | 9 title entrances, the font pairings, title placement (left, right, above, chest, face), text graphics and effects |
 | Captions | 22 | caption entrances, 7 caption styles, 5 looks |
 | Motion graphics | 30 | every graphic in `kit/graphics.json` |

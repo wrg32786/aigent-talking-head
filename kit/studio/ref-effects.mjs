@@ -164,7 +164,8 @@ const OWN = [
   ['titleShadow:strong', 'a dense dark edge round the words, for one title or one shot'],
   ['titleStyle:hero-word', 'one word of the title marked as the hero: alone on its line, the biggest, in the accent color'],
   ['titleBuild:pile', 'a dense pile: many words of mixed sizes, several big ones at once, build one by one round the head, shoulders and chest and clear together; each word can have its own time, place, size, angle, curve, font, color and layer'],
-  ['titleBuild:ring', 'one to three rings of words that turn round the head: the far side goes behind it, the near side passes under the chin'],
+  ['titleBuild:ring', 'one to three big rings of heavy words that turn round the head, under the person, and grow out past the camera at the end'],
+  ['titleBuild:card', 'a full card in the accent color with tall words that stretch in, then the card snaps down to a strip on black with the next words on it'],
   ['titleDensity:dense', 'words on screen all the time: wherever somebody talks and nothing is written, what they say piles up round them'],
   ...Object.values(SCN.BUILT).map(x => ['graphic:' + x.id, x.what]),
   ['cutaway:phone-page', 'a web page or app as a phone shows it, scrolled to the part you mean, so the cutaway fills the upright frame'],
@@ -185,7 +186,7 @@ export function guide({ kind, moment, ids } = {}) {
   return full && out.length > 90 ? out.map(x => (x.use ? { ...x, use: { moments: x.use.moments, when: x.use.when } } : x)) : out; // an answer has room for about 90 whole blocks: narrow it down for the rest
 }
 // these sit on the words (or the clip) they are for, so choosing one switches nothing on in the menu: the agent places it
-const PLACED = new Set(['titleStyle:hero-word', 'titleBuild:ring', 'titleDensity:dense', 'cutaway:phone-page', ...Object.keys(SCN.BUILT).map(x => 'graphic:' + x)]);
+const PLACED = new Set(['titleStyle:hero-word', 'titleBuild:ring', 'titleBuild:card', 'titleDensity:dense', 'cutaway:phone-page', ...Object.keys(SCN.BUILT).map(x => 'graphic:' + x)]);
 const MIX = id => (PLACED.has(id) ? null : /^titleStyle:/.test(id || '') ? id.slice(11) : /^titleShadow:/.test(id || '') ? 'shadow-' + id.slice(12) : id === 'titleLayer:behind' ? 'behind' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
 
 // ---------- the lists ----------

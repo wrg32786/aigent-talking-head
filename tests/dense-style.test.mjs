@@ -80,12 +80,13 @@ try {
     assert.strictEqual(WE.merge({ ...WE.EMPTY(), density: 'dense' }, WE.EMPTY()).density, 'dense'); assert.ok(WE.validate({ density: 'lots' }).errs.length);
   });
 
-  await t('rings: the words turn round the head, the far side under the person, the near side under the chin', () => {
+  await t('rings: big heavy letters round the whole head, under the person, never on the face; they turn, and grow past the camera at the end', () => {
     if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the rings test');
-    const f = { start: 0, end: 4, mode: 7, phrase: true, text: 'every single day', key: 'single', build: 'ring', rings: 2 }; assert.deepStrictEqual([R.resolveTitles({ flips: [f] }, {})[0].layer, R.resolveTitles({ flips: [f], personMask: false }, {})[0].layer], ['behind', 'front']);
-    const d = stills('ring', { flips: [f] }, [1, 2.5]), far = png(d, 'titles', 1), near = png(d, 'front', 1); assert.ok(ink(far, [0, 300, 1080, 700]) > 1500 && ink(near, [0, 960, 1080, 1300]) > 3000, 'both sides are drawn'); assert.strictEqual(ink(far, [300, 1000, 780, 1300]), 0);
-    for (const x of [1, 2.5]) assert.ok(ink(png(d, 'front', x), face) < 60, 'the near side stays off the face'); assert.notStrictEqual(readFileSync(near, 'base64'), readFileSync(png(d, 'front', 2.5), 'base64'), 'it turns');
-    const m = stills('ring-no-mask', { personMask: false, flips: [f] }, [1]); assert.ok(ink(png(m, 'titles', 1), [0, 0, 1080, 1920]) === 0 && ink(png(m, 'front', 1), face) < 60, 'no cut-out of you: nothing crosses your face');
+    const f = { start: 0, end: 4, mode: 7, phrase: true, text: 'every single day', key: 'single', build: 'ring', rings: 2, color: '#00ff00' }; assert.deepStrictEqual([R.resolveTitles({ flips: [f] }, {})[0].layer, R.resolveTitles({ flips: [f], personMask: false }, {})[0].layer], ['behind', 'front']);
+    const d = stills('ring', { flips: [f] }, [1, 2.5, 3.95]), L = png(d, 'titles', 1), b = box(L, '#00ff00'), head = face[2] - face[0]; assert.ok(b && b[2] - b[0] >= head * 1.6 && b[3] - b[1] >= head * 1.6, `the inner ring is ${b && [b[2] - b[0], b[3] - b[1]]}, the head ${head} wide`); assert.ok(ink(L, [0, 0, 1080, 1920]) > 90000, 'heavy letters: ' + ink(L, [0, 0, 1080, 1920]));
+    assert.strictEqual(ink(L, face), 0, 'not on the face, also under the person'); assert.strictEqual(ink(png(d, 'front', 1), [0, 0, 1080, 1920]), 0, 'all of it under the person'); assert.notStrictEqual(readFileSync(L, 'base64'), readFileSync(png(d, 'titles', 2.5), 'base64'), 'it turns');
+    const z = box(png(d, 'titles', 3.95), '#00ff00'); assert.ok(!z || z[0] < 20 || z[1] < 20, `out past the camera: ${z}`);
+    const m = stills('ring-no-mask', { personMask: false, flips: [f] }, [1]); assert.ok(ink(png(m, 'titles', 1), [0, 0, 1080, 1920]) === 0 && ink(png(m, 'front', 1), face) === 0, 'no cut-out of you: nothing crosses your face');
   });
 
   await t('overlays: an iris on a word, a soft drifting light, and none of them ever hides a title; a scene can sit behind the person', () => {

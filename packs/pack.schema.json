@@ -184,6 +184,7 @@
             "zoom-punch",
             "shake",
             "torn-paper",
+            "film-burn",
             "glitch-slice",
             "match-cut"
           ]
@@ -423,6 +424,7 @@
               "zoom-punch",
               "shake",
               "torn-paper",
+              "film-burn",
               "glitch-slice",
               "match-cut"
             ]
@@ -643,6 +645,7 @@
               "zoom-punch",
               "shake",
               "torn-paper",
+              "film-burn",
               "glitch-slice",
               "match-cut"
             ]

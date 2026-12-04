@@ -251,7 +251,7 @@ function applyToBuild(build) {
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled'; if (want && max != null) log.push(`WARNING: dense text left out: you set at most ${max} titles`);
-  if (want && max == null) fillGaps(caps, words, log, { merge: dense === 'dense' }); else caps.flips = (caps.flips || []).filter(f => !made(f));
+  if (want && max == null) { fillGaps(caps, words, log, { merge: dense === 'dense' }); caps.full = true; } else { caps.flips = (caps.flips || []).filter(f => !made(f)); delete caps.full; } // full: text is never off screen for long (kit/word-cover.cjs stay)
   if (!edits && JSON.stringify(caps) === was) return [];
   if (!cut.titles && caps.flips.some(f => f.mode === R.TITLE_MODE)) cut.titles = 'ovlt/%04d.png';
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));

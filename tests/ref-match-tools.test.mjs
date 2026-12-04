@@ -89,7 +89,7 @@ f=np.zeros((480,270),bool);f[120:,100:170]=True;f[260:,30:240]=True;print(json.d
   });
 
   await t('transitions: each type is made, and found again in a reference with the word it lands on', async () => {
-    const TX = { cut: 'hard cut', flash: 'flash', blur: 'blur', 'whip-pan': 'whip', 'zoom-punch': 'zoom punch', 'torn-paper': 'torn paper' };
+    const TX = { cut: 'hard cut', flash: 'flash', blur: 'blur', 'whip-pan': 'whip', 'zoom-punch': 'zoom punch', 'torn-paper': 'torn paper', 'film-burn': 'film burn' };
     for (const n of Object.values(FX.TX_TYPES).filter(Boolean)) assert.notStrictEqual(R.xfadeMode(n), undefined, n);
     if (!FF || !CV) return skip('no ffmpeg or no Python with OpenCV for the transitions test');
     // two still pictures with detail, so only the cut moves
@@ -115,7 +115,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     assert.throws(() => FX.save(FX.target(s, 1), [e('whip', 'transition', 'transition:whip-pan')]), /type.*lands on/s);
     FX.save(FX.target(s, 1), [e('curve', 'text', 'titleBuild:arc'), e('brush', 'text', 'fontFace:caveat-brush')]); FX.save(FX.target(s, 2), [e('whip', 'transition', 'transition:whip-pan', { type: 'whip', on: 'the beat' })]);
     assert.deepStrictEqual(C.applyPatch(s, { reference: { effects: { use: [{ ref: 1, id: 'curve' }, { ref: 1, id: 'brush' }, { ref: 2, id: 'whip' }] } }, from: 'ui' }).errs, []);
-    assert.deepStrictEqual(s.fontRoles, { accent: 'caveat-brush' }); lead(q[1]); assert.ok(FX.waiting(s)); FX.carry(s); assert.strictEqual(FX.waiting(s), null);
+    assert.deepStrictEqual(s.fontRoles, { accent: 'caveat-brush' }); lead(q[1]); assert.strictEqual(FX.waiting(s), null, 'they answered for both references'); FX.carry(s); assert.deepStrictEqual(FX.chosen(s).use.map(x => x.id), ['curve', 'brush', 'whip']);
     const a = C.compose(s).args; assert.strictEqual(a[a.indexOf('--title-mix') + 1], 'arc'); assert.deepStrictEqual(s.picks.transition.allow, ['whip-pan']); assert.deepStrictEqual(s.fontRoles, { accent: 'caveat-brush' });
   });
 

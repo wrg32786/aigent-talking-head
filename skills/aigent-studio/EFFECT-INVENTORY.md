@@ -42,7 +42,8 @@ These looks have ids of their own, so do not map them to something close:
 | In the reference | `studio_effect` |
 | --- | --- |
 | many words of mixed sizes on screen together, building one by one, clearing together | `titleBuild:pile` |
-| a ring of words that turns round the head | `titleBuild:ring` |
+| rings of heavy words that turn round the head and fly past the camera | `titleBuild:ring` |
+| a full color card with tall words that snaps down to a strip on black | `titleBuild:card` |
 | words on screen nearly all the time | `titleDensity:dense` |
 | one word much bigger than the rest, in its own color | `titleStyle:hero-word` |
 | the frame closes to a circle and opens on a word | `graphic:iris` |
@@ -55,7 +56,7 @@ These looks have ids of their own, so do not map them to something close:
 | a soft or a dense shadow behind the words | `titleShadow:soft`, `titleShadow:strong` |
 | a font | `fontFace:...`, the best id from `studio_match_font` |
 | something you built before | `learned:...` |
-| whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
+| whip, zoom punch, torn paper, film burn, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `film-burn`, `shake`, `glitch-slice`, `match-cut` |
 
 **Fonts.** Titles are set in a pair: a heavy bold face for the key words and an italic, script or brush face for the words the reference sets that way. Match each role, `hero`, `small` and `accent`, even when you think you know it. Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`. The match is kept with the reference, and the next draft uses it.
 
