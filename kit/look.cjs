@@ -150,18 +150,48 @@ function wordsOf(caps, cut = {}, theme = {}) {
   return { ...pick(caps, WORDS), titles: R.resolveTitles(caps, cut).map(t => pick(t, TITLE)), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
 }
 
+// ---------- the paint: B-roll cards (studio/broll-make.mjs) and the effects pass (fx.cjs), drawn outside the overlay's page ----------
+// They have the colours and fonts of the reference, or a colour you chose. With neither, a card is plain and an effect keeps its own look: no theme of
+// ours is ever put on one
+const CARD = { accent: '#ffcc33', lose: '#ff5a4d', dots: ['#ff5f56', '#ffbd2e', '#27c93f'], code: '#15181d', codeText: '#e6e6e6', nums: '#5c6370', term: '#0b0d10', termText: '#cfd3d8', font: "Inter,'Helvetica Neue',Arial,sans-serif", serif: "Georgia,'Times New Roman',serif" };
+const DARK = { ...CARD, bg: '#0d0f12', fg: '#f5f5f2', muted: '#9aa0a8', track: '#1d2127', panel: '#171a1f', line: '#2a2f36', bar: '#1e2228', field: '#0d0f12', edge: '#3a4048', row: '#22262d', bubble: '#262b33' };
+const LIGHT = { ...CARD, bg: '#f6f4ef', fg: '#111', muted: '#5a5f66', track: '#e4e1da', panel: '#ffffff', line: '#dcd8cf', bar: '#ece9e2', field: '#fff', edge: '#1b1d21', row: '#f1eee8', bubble: '#e7e3db' };
+// how well one colour reads on another, 1 to 21 (WCAG)
+const bright = h => { const x = h.slice(1), v = (x.length < 6 ? [...x].map(c => c + c) : x.match(/../g)).slice(0, 3).map(c => parseInt(c, 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05), inkOn = c => (contrast(c, '#111') >= contrast(c, '#fff') ? '#111' : '#fff');
+// the font files of the reel's words: the face of each title role, else of the pairing
+function facesOf({ fonts, fontRoles = {} }) {
+  const dir = path.join(__dirname, 'fonts'), name = String(fonts || '').split(',')[0], pair = d => ((readJson(path.join(d, 'pairings.json')) || {}).pairings || {})[name], all = R.fontFaces();
+  const home = [path.join(dir, 'local'), dir].find(pair) || dir, p = pair(home) || {}; // a pairing of your own goes before ours of the same name
+  const of = (id, r) => (all[id] ? { file: path.join(dir, all[id].file), weight: all[id].weight } : r && r.file ? { file: path.resolve(home, r.file), weight: r.weight || 400 } : null);
+  return { hero: of(fontRoles.hero, p.display), small: of(fontRoles.small, p.secondary), accent: of(fontRoles.accent, p.script) };
+}
+// colors: the key colour first, then the others they chose. cards: the colours of a card on dark and on light ground
+function paintOf(w) {
+  const f = path.join(__dirname, 'themes', `${w.theme.name}.js`), ours = !w.theme.name ? PLAIN.colors : fs.existsSync(f) ? themeOf(fs.readFileSync(f, 'utf8')).colors : null; // a colour a theme of ours came with was chosen by nobody
+  const mine = (c, k) => (HEX.test(c || '') && c !== (ours || {})[k] ? c.toLowerCase() : null), key = mine(w.theme.colors.accent, 'accent'), small = mine(w.theme.colors.text, 'text');
+  const colors = key ? [key, mine((w.lockup || {}).accentColor), small].filter(Boolean) : [], on = g => (key ? { ...g, accent: colors.find(c => contrast(c, g.bg) >= 3) || g.fg, fg: small && contrast(small, g.bg) >= 4.5 ? small : g.fg, lose: g.muted, dots: [g.line, g.line, g.line] } : g);
+  return { colors, faces: ours ? null : facesOf(w), cards: { dark: on(DARK), light: on(LIGHT) } };
+}
+// of a build, or the plain one while there is no draft
+const paint = build => (build && fs.existsSync(path.join(build, 'cut.json')) ? open(build).look.paint : paintOf(wordsOf({})));
+// the plan of the effects pass in that paint: an effect takes the key colour unless the plan names one (a tap has white words on it, so it does
+// not). effects/fx_runner.py does the rest of their colours, and the fonts
+const effectsIn = ({ colors, faces }, effects) => (colors.length ? { effects: effects.map(d => (d.fx === 'tap' ? d : { [d.look === 'editorial' ? 'accent' : 'color']: colors[0], ...d })), colors, faces } : { effects });
+
 // none: there are no captions yet, so an old captions.js is not read (kit/autocaption.mjs)
 function open(dir = '.', none = false) {
   const cutF = path.join(dir, 'cut.json'), capF = path.join(dir, 'captions.js'), said = !none && fs.existsSync(capF), caps = said ? R.readCaptions(capF) : { flips: [] };
   const cut = said && !fs.existsSync(cutF) ? {} : JSON.parse(fs.readFileSync(cutF, 'utf8')); // captions alone are drawn too
   const cuts = cutsOf(cut, caps), segs = cut.segs || [], inserts = cut.inserts || [], hits = [...(cut.hits || []), ...(cut.dropHits || [])], th = path.join(dir, 'theme.js');
+  const words = wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {});
   const look = freeze({
     grade: cut.grade !== false, vignette: cut.vignette !== false, finish: cut.finish || null, punch: cut.punch === true ? R.PUNCH.zoom : +cut.punch || 0,
     // glitch: B-roll may. bars: the hits that split the colours; the others only move the picture
     glitch: cut.glitch !== false || !!cut.refGlitch, hits, bars: hits.filter(([t]) => R.glitchAt(cut, t)),
     shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i], fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => pick(s || {}, INSERT)),
-    words: wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {}),
+    words, paint: paintOf(words),
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
 }
-module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, themeOf, themeInto, open };
+module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, themeOf, themeInto, paint, inkOn, effectsIn, open };

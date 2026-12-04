@@ -7,7 +7,7 @@
 // a spot a beat (beat: n), so agents that know fill_slot keep working. Library clips live in kit/studio/broll.mjs.
 import { createWriteStream, existsSync, readFileSync, rmSync, renameSync, copyFileSync, writeFileSync } from 'fs';
 import { spawnSync } from 'child_process';
-import { join } from 'path';
+import { basename, join } from 'path';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import * as KEYS from './keys.mjs';
@@ -34,6 +34,7 @@ const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
 const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 const PINS = createRequire(import.meta.url)('../card-pins.cjs');
+const LK = createRequire(import.meta.url)('../look.cjs');
 
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
 const clean = t => String(t == null ? '' : t).replace(/\u2014/g, ', ').slice(0, 300);
@@ -232,10 +233,22 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   const researchShots = s => { const d = draftOf(s.job, s), j = peek(s); if (!d) return [];
     return Object.entries(j.slots).filter(([, x]) => x.footage && x.stage === 'builtin').map(([n, x]) => { const bt = d.beats.find(b => b.n === +n) || {};
       return { beat: +n, kind: x.footage.kind, query: x.footage.query, line: bt.text || null, cls: (bt.ref && bt.ref.slot && bt.ref.slot.cls) || null, brief: bt.ref && bt.ref.slot ? briefFor(s, bt) : null, seconds: x.dur || bt.seconds || null }; }); };
+  // A card has the look of its reel, and it is a finished clip. One drawn before the reel looked like this (another reference, other colors) is drawn
+  // again on its spot. One on a card they locked stays
+  const paintFor = job => LK.paint(join(ROOT, 'jobs', String(job || '-'), 'build')), inPaint = p => JSON.stringify([p.colors, Object.values(p.faces || {}).map(f => f && basename(f.file))]);
+  async function repaint(job) {
+    const d = draftOf(job); if (!d || C.load().noBroll) return; const now = inPaint(paintFor(job));
+    for (const [n, sl] of Object.entries(peek(C.load(), job).slots)) {
+      const c = BR.get(sl.clip), bt = d.beats.find(x => x.n === +n); if (!c || !c.card || c.card.paint === now || !bt || PINS.lockedIn(join(ROOT, 'jobs', job), bt.start, bt.end).length) continue;
+      if (C.load().job !== job) return; // they opened another video
+      const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) q.clip = x.id; });
+    }
+  }
   let autoRun = Promise.resolve();
   // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
   let flLeft = 0, flUntil = 0;
   function autoPick(job) {
+    autoRun = autoRun.then(() => repaint(job)).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message));
     if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {
       const s = C.load(); if (s.job !== job || s.noBroll || !draftOf(job, s)) return;
@@ -256,8 +269,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   async function makeCard(spec, extra = {}) {
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
-    const job = C.load().job, r = await MAKE.make(spec); // the video it is made for, read before the render
-    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
+    const job = C.load().job, paint = paintFor(job), r = await MAKE.make(spec, { paint }); // the video it is made for, read before the render
+    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...(spec.kind === 'still' ? {} : { card: { spec, paint: inPaint(paint) } }), ...extra });
   }
   // ---------- fast run: N library clips cut on the beat, as one clip ----------
   // the pace the job's bed gives: seconds for a beat and half a beat (build/beat-grid.json after a render with a bed,

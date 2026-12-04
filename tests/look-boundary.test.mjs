@@ -14,7 +14,7 @@ const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), requi
 const t = async (name, fn) => { await fn(); console.log('ok ' + name); };
 
 // each renderer, and the names it gives the edit: a style setting read off one of these is not the resolved look
-const RENDERERS = { 'assemble.cjs': ['C', 's', String.raw`segs\[[^\]]+\]`], 'xfx.cjs': [], 'autocaption.mjs': ['C', 's'], 'render.mjs': ['C', 'CAP', 'f'], 'overlay-files.mjs': ['C', 's'], 'overlay.html': ['CAP', 'LOCKOVER', String.raw`\(window\.LOCKOVER\|\|\{\}\)`] };
+const RENDERERS = { 'assemble.cjs': ['C', 's', String.raw`segs\[[^\]]+\]`], 'xfx.cjs': [], 'autocaption.mjs': ['C', 's'], 'render.mjs': ['C', 'CAP', 'f'], 'overlay-files.mjs': ['C', 's'], 'overlay.html': ['CAP', 'LOCKOVER', String.raw`\(window\.LOCKOVER\|\|\{\}\)`], 'studio/broll-make.mjs': [] };
 const KEYS = { C: LOOK.PICTURE, s: [...LOOK.SHOT, ...LOOK.INSERT], f: [], CAP: LOOK.WORDS, LOCKOVER: ['lockup', 'titleLayer'] };
 // a file that keeps or decides a style: only kit/look.cjs opens those
 const STORES = /\b(readFileSync|readCaptions|copyFileSync|require|import|from)\b[^;]*['"`/](cut\.json|captions\.js|theme\.js|look\.json|presets|packs|themes|preset\.cjs|packs\.cjs|reelmd\.cjs|stylelook\.cjs|lookplan\.cjs|ref-look\.cjs)\b|process\.env\.(THEME|FONTS)\b|window\.THEME\b|src="theme\.js"/;
@@ -32,8 +32,14 @@ await t('no renderer reads a style setting from anywhere but the resolved look',
 });
 
 await t('the check finds one that does', () => {
-  for (const [file, line] of [['assemble.cjs', "const G = C.grade === false ? 'null' : x;"], ['assemble.cjs', 'const d = +(s.transitionDur || 0.3);'], ['assemble.cjs', "const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));"], ['render.mjs', "const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');"], ['overlay.html', "const CSTYLE=CAP.captionStyle||'kinetic';"], ['overlay.html', 'const TH=merge(DEF,window.THEME);'], ['autocaption.mjs', "const P = require('./preset.cjs');"]])
+  for (const [file, line] of [['assemble.cjs', "const G = C.grade === false ? 'null' : x;"], ['assemble.cjs', 'const d = +(s.transitionDur || 0.3);'], ['assemble.cjs', "const C = JSON.parse(fs.readFileSync('cut.json', 'utf8'));"], ['render.mjs', "const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');"], ['overlay.html', "const CSTYLE=CAP.captionStyle||'kinetic';"], ['overlay.html', 'const TH=merge(DEF,window.THEME);'], ['autocaption.mjs', "const P = require('./preset.cjs');"], ['studio/broll-make.mjs', "const T = readFileSync(join(KIT, 'themes', 'aigent.js'), 'utf8');"]])
     assert.strictEqual(around(file, line).length > 0, true, `${file}: ${line}`);
+});
+
+await t('a B-roll card has no color or font of its own', () => {
+  const src = readFileSync(join(KIT, 'studio', 'broll-make.mjs'), 'utf8').replace(/^\s*\/\/ .*$/gm, '');
+  assert.deepStrictEqual(src.match(/#(?!000)[0-9a-f]{3,8}\b/gi), ['#1a1d24'], 'shadows are black, and a scene\'s tile in the menu is on dark; every other color is in the paint it is given (kit/look.cjs)');
+  assert.deepStrictEqual(src.match(/font-family:(?!\$\{|look-)[^;}]*/g), null);
 });
 
 await t('who decides: your picks, then what you said yes to, then the reference; our own style only with no reference', () => {

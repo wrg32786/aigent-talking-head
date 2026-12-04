@@ -217,14 +217,48 @@ try {
     edit(join(kit, 'transitions.json'), x => ({ ...x, default: 'whip' })); edit(join(kit, 'title-effects.json'), x => ({ ...x, rows: x.rows.slice().reverse() }));
     return kit;
   };
+  let K2 = null; const kit2 = () => (K2 = K2 || changed());
   await t('each of our old defaults changed: the plan of a reference draft does not move', () => {
     if (!FF) return skip('no ffmpeg for the drafts');
     const all = d => JSON.parse(JSON.stringify([d.cut, d.caps, d.plan, d.theme, { ...d.look, preset: null }]).replaceAll(work, '')), base = all(draft('same', 'pair'));
-    const kit = changed(); assert.deepStrictEqual(all(draft('same', 'pair', [], kit)), base, 'every preset, pack, theme, entrance order and default cut');
+    const kit = kit2(); assert.deepStrictEqual(all(draft('same', 'pair', [], kit)), base, 'every preset, pack, theme, entrance order and default cut');
     for (const flags of [['--pack', 'aigent'], ['--pack', 'hormozi-bold'], ['--preset', 'cinematic'], ['--preset', 'magazine']]) assert.deepStrictEqual(all(draft('same', 'pair', flags, kit)), base, flags.join(' '));
     // the changes are real: the same take with no reference does come out different
     const own = k => { execFileSync(process.execPath, [join(k, 'reel.cjs'), '--clips', join(work, 'take'), '--jobs', join(work, 'jobs'), '--name', 'own', '--preset', 'aigent', '--draft', '--force', '--no-reframe'], { stdio: 'ignore', env: { ...process.env, PYTHON: PY } }); const b = join(work, 'jobs', 'own', 'build'); return JSON.stringify([json(join(b, 'cut.json')), capsOf(b)]); };
     assert.notStrictEqual(own(kit), own(KIT));
+  });
+
+  // the colors with a hue in them, of a card's page
+  const hues = h => [...new Set((h.replace(/base64,[\w+/=]+/g, '').match(/#[0-9a-f]{3,8}\b/gi) || []).map(c => (c.length < 6 ? '#' + [...c.slice(1, 4)].map(x => x + x).join('') : c.slice(0, 7)).toLowerCase()).filter(c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v) > 40; }))].sort();
+  const CARDS = [{ kind: 'chart', title: 'Views', bars: [{ label: 'May', value: 12 }] }, { kind: 'counter', to: 1500, label: 'a month' }, { kind: 'quote', text: 'It runs itself.', author: 'Ann' }, { kind: 'code', code: 'a = 1' }, { kind: 'terminal', lines: ['$ npm i', 'done'] }, { kind: 'html', html: '<h1>Hi</h1>' }, { kind: 'kinetic', words: ['Stop', 'guessing'] }, { kind: 'list', items: ['One', 'Two'], numbered: true }, { kind: 'icon', icon: 'rocket', label: 'Launch' },
+    { kind: 'diagram', nodes: ['A', 'B'] }, { kind: 'versus', left: { label: 'Manual', value: '6 h' }, right: 'Agent', win: 'right' }, ...['browser', 'phone', 'chat', 'search'].map(frame => ({ kind: 'mockup', frame, lines: ['Open it', 'Press go'] })), { kind: 'headline', kicker: 'New', text: 'It ships' }].flatMap(c => [c, { ...c, theme: 'light' }]);
+  await t('its B-roll cards are in its colors and fonts, whatever our own style is', async () => {
+    if (!FF) return skip('no ffmpeg for the drafts');
+    const MAKE = await import('../kit/studio/broll-make.mjs'), kit = kit2(), K = require(join(kit, 'look.cjs')), face = f => readFileSync(join(KIT, 'fonts', f)).toString('base64');
+    const pages = (L, b) => CARDS.map(c => MAKE.html(c, L.open(b).look.paint)), ours = pages(LK, draft('cards', 'pair').b), THEIRS = ['#ed3d0d', '#ffcc00'];
+    for (const [i, h] of ours.entries()) { assert.ok(hues(h).every(c => THEIRS.includes(c)), `${JSON.stringify(CARDS[i])}: ${hues(h)}`); assert.ok(h.includes(face('Oswald-VF.ttf')), 'set in the face of its key words'); }
+    assert.ok(CARDS.every((c, i) => c.theme || ['code', 'html'].includes(c.kind) || hues(ours[i]).includes('#ffcc00')), 'and the key color is on every card');
+    assert.ok(!/ffcc33/i.test(ours.join()), 'not in the yellow they had');
+    // every preset, pack, theme and default of ours changed, and one of them asked for
+    for (const flags of [[], ['--pack', 'hormozi-bold'], ['--preset', 'magazine']]) assert.ok(pages(K, draft('cards', 'pair', flags, kit).b).every((h, i) => h === ours[i]), 'a card moved: ' + flags);
+    // the person's yes goes over it, and with no reference a card is plain
+    const b = draft('cards', 'pair', ['--title-colors', '#2f62ff,#ffffff']).b; assert.deepStrictEqual([...new Set(pages(LK, b).flatMap(hues))], ['#2f62ff']);
+    const own = join(work, 'jobs', 'own', 'build'); assert.deepStrictEqual(pages(LK, own), CARDS.map(c => MAKE.html(c)), 'our own theme is on no card either');
+  });
+
+  await t('a card drawn before the reel had a reference is drawn again in its colors, and one on a locked card stays', async () => {
+    if (!FF || !CHROME) return skip('no ffmpeg or Chrome for the cards');
+    Object.assign(process.env, { STUDIO_VAULT: join(work, 'vault'), STUDIO_BROLL_AUTO: '0' });
+    const API = await import('../kit/studio/broll-api.mjs'), BR = await import('../kit/studio/broll.mjs'), root = join(work, 'root'), jd = join(root, 'jobs', 'reel'), b = join(jd, 'build'), s = { ...C.defaultState(), job: 'reel' }, put3 = from => { for (const f of ['cut.json', 'captions.js', 'theme.js']) cpSync(join(work, 'jobs', from, 'build', f), join(b, f)); };
+    const api = API.mount({ ROOT: root, C: { load: () => s, draftIsCurrent: () => true, applyPatch() {} }, update: fn => { fn(s); return s; }, json() {}, readBody: r => r.body, chromeOk: () => true, CH: { prettyName: x => x } });
+    const make = (beat, word) => api.route('/api/broll/make', 'POST', new URL('http://studio/'), { headers: { 'x-studio-page': '1' }, body: { beat, spec: { kind: 'kinetic', words: [word], seconds: 1 } } }, {}), clip = n => BR.get(s.broll.reel.slots[n].clip);
+    // how much of the last frame is in a color: yellow as our plain cards have it, or the gold of the reference
+    const has = (c, [r, g, bl]) => { const f = execFileSync('ffmpeg', ['-v', 'error', '-sseof', '-0.2', '-i', BR.pathOf(c), '-frames:v', '1', '-vf', 'scale=270:480', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 26 }); let n = 0; for (let i = 0; i < f.length; i += 3) if (Math.abs(f[i] - r) < 14 && Math.abs(f[i + 1] - g) < 14 && Math.abs(f[i + 2] - bl) < 14) n++; return n; };
+    mkdirSync(b, { recursive: true }); put3('own'); await make(1, 'WAIT'); await make(2, 'STOP'); const was = [clip(1).id, clip(2).id]; assert.ok(has(clip(1), [255, 204, 51]) > 10 * has(clip(1), [255, 204, 0]), 'plain, as always');
+    await api.autoPick('reel'); assert.deepStrictEqual([clip(1).id, clip(2).id], was, 'a new draft in the same look leaves them');
+    put3('same'); const two = api.view(s).beats[1]; require('../kit/card-pins.cjs').setLock(jd, 'card', { start: two.start + 0.1, end: two.end - 0.1 }, true);
+    await api.autoPick('reel'); assert.notStrictEqual(clip(1).id, was[0]); assert.strictEqual(clip(2).id, was[1]); assert.ok(has(clip(1), [255, 204, 0]) > 10 * has(clip(1), [255, 204, 51]), 'in the color of the reference');
+    assert.strictEqual(s.broll.reel.slots[1].by, 'you', 'still theirs');
   });
 
   await t('a step of ours that changes the look is taken back and said; what the person changes stays', () => {
