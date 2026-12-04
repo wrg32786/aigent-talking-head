@@ -347,7 +347,7 @@ function pinView(job, b) {
 // the colours of a reference look, same switch as the transcript sign-off: no draft until the person said keep or switch
 function colorGateErr(s) {
   if (!TXR.gateOn() || !C.needsColorOk(s.reference)) return;
-  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Show the person these colors and ask keep or switch, then save the answer with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or only the ones they want: colors: { key: "#rrggbb", small: "#rrggbb" }, with accent when they want a third), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
+  throw Object.assign(new Error(`Waiting for the colors: this reference uses ${s.reference.extracted.colors.map(c => `${c.hex} for ${c.role}`).join(', ')}. Call studio_color_pick: it shows them palettes as swatches and asks which. Their answer goes in with the same tool, and a click on a swatch saves itself. When they already said which in the chat, save it with studio_set_selections reference: { colors: "keep", message: <id of their chat message> } (or only the ones they want: colors: { key: "#rrggbb", small: "#rrggbb" }, with accent when they want a third), and draft again. They can also press Keep these on the page.`), { code: 409, colors: s.reference.extracted.colors });
 }
 // the effects of a reference look, same switch: listed by the agent, then chosen by the person. Only the agent can list
 // them, so a chat that runs on a plain model or on keywords does not wait
@@ -513,6 +513,7 @@ function renderSteps(s) {
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
   if (C.MOTIONS.includes(s.pace && s.pace.motion)) args.push('--motion', s.pace.motion);
   { const c = C.titleColors(s.reference); if (c) args.push('--title-colors', c); } // colours switched after the draft
+  { const f = C.titleFills(s.reference); if (f) args.push('--title-roles', JSON.stringify({ fills: f })); }
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
@@ -2154,7 +2155,7 @@ async function api(req, res, u) {
   }
   // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
   // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
-  if (/^\/api\/(memory|beat-plan$|effect-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
+  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
   if (p === '/api/prompter' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return json(res, 400, { error: 'text: the script to read' });

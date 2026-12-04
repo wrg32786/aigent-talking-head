@@ -13,7 +13,7 @@ const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut']; // cut.json inserts (B-roll)
 const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
-  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));

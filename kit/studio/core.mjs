@@ -497,6 +497,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('theme')) args.push('--theme', one('theme'));
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
   { const c = titleColors(s.reference); if (c) args.push('--title-colors', c); }
+  { const f = titleFills(s.reference); if (f) args.push('--title-roles', JSON.stringify({ fills: f })); }
   { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
@@ -575,7 +576,7 @@ export function motionOf(s) {
     options: [{ id: 'subtle', label: 'Subtle' }, { id: 'medium', label: 'Medium' }, { id: 'strong', label: 'Strong' }] };
 }
 import * as VP from './wizard/plan.mjs';
-import { colorSig, titleColors, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
+import { colorSig, titleColors, titleFills, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
 
 // is a reference's look being copied: Recreate, Copy the look, or a saved look with no reference in use
 export const copiesLook = s => copiesStyle(s.reference) || (!!s.styleLook && !(s.reference && s.reference.mode !== 'off' && s.reference.extracted));

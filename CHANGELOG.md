@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Pick your colors from swatches.** Studio shows two to four palettes from the reels you like and from your own styles, with names, and you click one. Gradients come along, as the reel's letters have them.
 - **You pick the effects.** Before anything is planned, Studio lists what each of your reels does, in plain words, and asks which you want. "All you can do" is an answer. No draft starts without one.
 - **The storyboard is the video.** Its pictures have the B-roll, the effects, the black and white and the colors in them, and every word is where the render puts it, inside the safe area of the app you post to. A change only makes its own part again.
 - **No more text you cannot read.** Every frame is checked for letters on other letters, words on words, stretched fonts, words in the wrong order, text on your face and text cut off by the edge, also inside the cards your agent makes. Each one is listed with its time and a plain reason. Your agent fixes them all before you see the storyboard.

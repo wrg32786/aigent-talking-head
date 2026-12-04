@@ -23,6 +23,11 @@ function pairFonts(p){const f={...TF};if(!p)return f;face(p.display);face(p.seco
  if(p.script)f.script={family:`${fam(p.script)}, cursive`,weight:ital(p.script)+(p.script.weight||400),scale:p.script.scale||1.4};return f}
 const ZONES=window.FXZONES||[];const zoneAt=t=>{const z=ZONES.find(z=>t>=z.start&&t<=z.end);return z?z.act:null};
 const CY=TH.colors.accent,IV=TH.colors.text,DK=TH.colors.ink,MU=TH.colors.muted,CSZ=TF.caption.size||76,fnt=(f,s)=>f.replace('SZ',s);
+// A title colour can run down its letters (look "titleRoles".fills: the colour and its stops, off a reference's own letters): from the top of a capital to
+// its foot, in every title, entrance and letter on a curve. While words are only read (__rec) they keep the one colour they are named by.
+if((LOOK.titleRoles||{}).fills){const P=CanvasRenderingContext2D.prototype,F=P.fillText;P.fillText=function(t,x,y,mw){const was=this.fillStyle,run=!window.__rec&&LOOK.titleRoles.fills[was];
+ if(run){const m=this.measureText('H'),g=this.createLinearGradient(0,y-m.actualBoundingBoxAscent,0,y+m.actualBoundingBoxDescent);run.forEach((s,i)=>g.addColorStop(i/(run.length-1),s));this.fillStyle=g}
+ F.call(this,t,x,y,mw);if(run)this.fillStyle=was}}
 // The active pairing. A job has one pairing, or several to cycle ("fonts":"a,b,c" -> window.FONTSETS, the first is
 // the base). use() swaps the whole set at once (display face, partner face, script, tracking, lockup rule), so a
 // phrase is always set in one complete pair and two combos never mix.

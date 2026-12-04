@@ -275,7 +275,7 @@ export function carry(s) {
   if (!r.errs.length) Object.assign(s.reference.effects, { message: c.message, at: c.at });
 }
 // every reference of this video that is broken down: the lead and the others in the list
-const refsOf = s => { const r = s.reference || {}, q = (r.queue || []).filter(x => x.out && x.status === 'ready' && !x.alone), u = inUse(s), list = u && !q.some(x => x.out === u.out) ? [u, ...q] : q; return list.map(x => ({ key: keyOf(x), dir: resolve(ROOT, x.out), video: x.file ? resolve(ROOT, x.file) : null, title: x.title || basename(x.file || x.out) })).filter(t => existsSync(join(t.dir, 'Reel.md'))); };
+export const refsOf = s => { const r = s.reference || {}, q = (r.queue || []).filter(x => x.out && x.status === 'ready' && !x.alone), u = inUse(s), list = u && !q.some(x => x.out === u.out) ? [u, ...q] : q; return list.map(x => ({ key: keyOf(x), dir: resolve(ROOT, x.out), video: x.file ? resolve(ROOT, x.file) : null, title: x.title || basename(x.file || x.out) })).filter(t => existsSync(join(t.dir, 'Reel.md'))); };
 // ---------- the effect pick ----------
 // What each reference does, shown to the person before anything is planned, and their answer: "all you can do", or a list. Studio writes the
 // list and posts it in the chat, so it cannot be skipped. An answer counts for the references and lists it was given for.
@@ -285,7 +285,7 @@ export const pickOf = s => { const p = ((s && s.reference) || {}).effectPick; re
 export function pickList(s) {
   const refs = refsOf(s), items = [], out = []; let n = 0;
   refs.forEach((t, i) => { const L = get(t); if (!L) throw bad(`the effects of ${t.title} are not listed yet: go through it frame by frame first (skills/aigent-studio/EFFECT-INVENTORY.md)`);
-    out.push(`**${refs.length > 1 ? `Reel ${i + 1}: ` : ''}${t.title}**`); for (const e of L.effects) { items.push({ n: ++n, ref: t.key, id: e.id, status: e.status }); out.push(`${n}. ${e.description.replace(/[.\s]+$/, '')}${e.status === 'missing' ? ' (not yet, I can try to build it)' : e.status === 'partial' ? ' (nearly)' : ''}`); } out.push(''); });
+    out.push(`${refs.length > 1 ? `Reel ${i + 1}: ` : ''}${t.title}`); for (const e of L.effects) { items.push({ n: ++n, ref: t.key, id: e.id, status: e.status }); out.push(`${n}. ${e.description.replace(/[.\s]+$/, '')}${e.status === 'missing' ? ' (not yet, I can try to build it)' : e.status === 'partial' ? ' (nearly)' : ''}`); } out.push(''); });
   return { items, text: `Here is what your ${refs.length > 1 ? 'reels do' : 'reel does'}. Which of these do you want in yours? Say "all you can do", or the numbers.\n\n${out.join('\n').trim()}` };
 }
 // the list was posted: an answer has to come after it
