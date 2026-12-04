@@ -11,3 +11,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** titles, captions, labels, and the cards and scenes you make.
 - **If one is wrong:** `signoff.fixFirst` and the judge's row **names** say which one and how it is written. Type it letter for letter, or leave `text` out of that title. A name Studio did not catch goes in the word list: `studio_set_selections` with `glossary`.
 - **Avoid:** another dash, other capitals or a space to make a name "match" the other big words. When they say a name looks different, change its font or size, never its letters.
+
+## Captions that end where they pause
+
+- **What happens:** a caption ends at a pause or the end of a thought, never on a word that leans on the next one ("with", "with only a", "each one"), never inside a name, and it is there whole, not letter by letter. A title takes the small words along that would be left hanging: a title on "Starlink Mini" becomes "with only a / Starlink Mini". What a title says leaves the captions.
+- **When:** on every draft. With a reference, the captions are where it has them, in its size and plain style: one caption style for the whole reel.
+- **When they want it another way:** "keep these words together" is `set_word_edits` with `together: ["numerous AI agents"]`.
+- **Avoid:** changing the transcript to move a break. No commas for that: they are never drawn, and the person would have to sign off again. Do not turn captions off by hand where a title says the same words, do not make captions out of titles, and pick a caption style only when they ask for one.

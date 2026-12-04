@@ -2,7 +2,7 @@
 // ours fills what it leaves out). Who wins over it is decided in kit/look.cjs. planCuts() puts its transitions on our cuts.
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), RM = require('./reelmd.cjs'), SCN = require('./scenes.cjs'), { lum, satOf } = require('./teardown/palette.cjs');
+const R = require('./rules.cjs'), RM = require('./reelmd.cjs'), SCN = require('./scenes.cjs'), CL = require('./caption-look.cjs'), { lum, satOf } = require('./teardown/palette.cjs');
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const HEX = /^#[0-9a-f]{6}$/i, same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), r3 = x => +(+x).toFixed(3);
 
@@ -90,7 +90,8 @@ function everyWord(dir, recipe) {
 // What the breakdown says the reel looks like, on the neutral base. Who wins over it is decided in kit/look.cjs resolve().
 // recipe: the parsed Reel.md, or a style look's (then look is that style look)
 function breakdown({ recipe, look = null, recut = false }) {
-  const dir = recipe.file && !look ? path.dirname(path.resolve(recipe.file)) : null, st = recipe.style || {}, shots = recipe.shots || [];
+  const dir = recipe.file && !look ? path.dirname(path.resolve(recipe.file)) : null; recipe = { ...recipe, style: { ...recipe.style, ...CL.lines(dir, recipe.style) } };
+  const st = recipe.style, shots = recipe.shots || [];
   const preset = { ...NEUTRAL, ...RM.toPreset({ ...recipe, brand: { ...recipe.brand, preset: 'none', theme: 'none' } }), theme: 'neutral', transition: 'cut', glitch: false };
   if (!preset.fonts || preset.fonts === 'theme') preset.fonts = NEUTRAL.fonts;
   // zoom punches only where the reference has them. An older breakdown wrote our own pair (shot 2 and the last) into every recipe

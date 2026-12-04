@@ -102,6 +102,9 @@ export function correct(t, txFile, changes, { by = 'agent', seconds = null } = {
   if (!Array.isArray(changes) || !changes.length) throw Object.assign(new Error('changes: [{ start, end, text, why }]'), { code: 400 });
   const prev = current(t, txFile); let words = (prev ? prev.words : t.words).map(w => [r2(w[0]), r2(w[1]), w[2]]);
   const log = [...((prev && prev.changes) || [])], at = Date.now(), errs = [];
+  // a fix that only puts a comma in or takes one out: it is never drawn, and the person would have to sign off again for nothing
+  const noComma = x => textOf(x).replace(/[,;:]/g, ''), comma = c => { const old = words.filter(w => (w[0] + w[1]) / 2 >= +c.start && (w[0] + w[1]) / 2 < +c.end), neu = [[0, 0, c.text]]; return textOf(old) !== textOf(neu) && noComma(old) === noComma(neu); };
+  if (changes.every(c => c && typeof c.text === 'string' && comma(c))) throw Object.assign(new Error('Only commas would change, so nothing was saved. Captions do not need them: they break by themselves where the person pauses or a thought ends. When the person wants some words in one caption, use set_word_edits with together: ["the phrase"].'), { code: 400 });
   const sorted = [...changes].sort((a, b) => (a ? a.start : 0) - (b ? b.start : 0));
   sorted.forEach((c, k) => { if (!(c && Number.isFinite(+c.start) && Number.isFinite(+c.end) && +c.end > +c.start)) errs.push(`change ${k}: start < end, in seconds`);
     else if (typeof c.text !== 'string') errs.push(`change ${k}: text (the right words, "" to remove)`);

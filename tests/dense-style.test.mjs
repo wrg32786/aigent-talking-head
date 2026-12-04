@@ -42,7 +42,7 @@ try {
     assert.match(WE.validate({ titles: [{ say: 'buy freedom', hero: 'money' }] }).errs.join(), /hero/);
     const kept = MEM.saveEffect({ name: 'Side and chest', what: 'the first word beside the head, the third on the chest', type: 'title', make: { title: { effect: ['titleBuild:pile'], hero: 3, words: [{ word: 1, place: 'left' }, { word: 3, place: 'chest', size: 'huge' }, { word: 9, place: 'low' }] } }, use: USE.useOf('titleBuild:pile') }), again = { flips: [] };
     WE.applyCaptions(again, { ...WE.EMPTY(), ...MEM.editsOf(kept, { say: 'selling your time' }) }, words); assert.deepStrictEqual([again.flips[0].key, again.flips[0].each.map(e => [e.i, e.place])], ['time', [[0, 'left'], [2, 'chest']]], 'saved with word numbers, it fits other words');
-    const h = { flips: [] }; WE.applyCaptions(h, WE.validate({ titles: [{ say: 'buy freedom', hero: 'buy' }] }).edits, words); assert.deepStrictEqual([h.flips[0].key, h.flips[0].text], ['buy', 'buy|freedom'], 'a marked hero stands on its own line');
+    const h = { flips: [] }; WE.applyCaptions(h, WE.validate({ titles: [{ say: 'buy freedom', hero: 'buy' }] }).edits, words); assert.deepStrictEqual([h.flips[0].key, h.flips[0].text], ['buy', 'and|buy|freedom'], 'a marked hero stands on its own line, and the word that would be left hanging comes along');
   });
 
   await t('a pile drawn: words where they were put, off the face, under and over the person, gone when they should be; the rest place themselves', () => {

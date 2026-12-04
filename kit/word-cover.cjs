@@ -4,7 +4,7 @@
 // words (captions.js "everyWord": false), and the one-word bar while a title is up.
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs');
+const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), CB = require('./caption-breaks.cjs'), WE = require('./word-edits.cjs');
 const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), r2 = x => +(+x).toFixed(2), r3 = x => +(+x).toFixed(3);
 const textOf = f => [f.text, f.sub, f.title, f.label, f.kicker, ...[].concat(f.items || []), f.html && String(f.html).replace(/<[^>]*>/g, ' ')].filter(v => typeof v === 'string').join(' ');
 
@@ -57,8 +57,8 @@ function applyToBuild(build) {
   if (!['captions.js', 'cut.json'].every(f => fs.existsSync(path.join(build, f)))) return [];
   const { caps, words, off } = read(build), was = JSON.stringify(caps);
   caps.flips = (caps.flips || []).filter(f => !(f.fill && f.mode === 0)); // a title with "fill" is a word pile of kit/word-edits.cjs
-  const miss = fill(caps, words, off), held = stay(caps);
+  const miss = fill(caps, words, off), again = CB.regroup(caps.flips, { style: caps.captionStyle, said: words, together: (WE.read(path.dirname(build)) || {}).together }); caps.flips = again.flips; const held = stay(caps);
   if (JSON.stringify(caps) !== was) fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
-  return [...(held.length ? [`text: ${held.length} time${held.length === 1 ? '' : 's'} the last words stay up until the next ones, so it is never off screen`] : []), ...(miss.length ? [`captions: ${miss.length} word${miss.length === 1 ? '' : 's'} had nothing on screen and got a caption: ${miss.slice(0, 12).map(w => `"${w.word}" at ${w.start.toFixed(2)}s`).join(', ')}${miss.length > 12 ? ', ...' : ''}`] : [])];
+  return [...(again.n ? [`captions: ${again.n} grouped again round the titles, each ends where the voice does`] : []), ...(held.length ? [`text: ${held.length} time${held.length === 1 ? '' : 's'} the last words stay up until the next ones, so it is never off screen`] : []), ...(miss.length ? [`captions: ${miss.length} word${miss.length === 1 ? '' : 's'} had nothing on screen and got a caption: ${miss.slice(0, 12).map(w => `"${w.word}" at ${w.start.toFixed(2)}s`).join(', ')}${miss.length > 12 ? ', ...' : ''}`] : [])];
 }
 module.exports = { NEVER, stay, wanted, shows, missing, fill, plan, applyToBuild };

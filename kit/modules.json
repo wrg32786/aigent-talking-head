@@ -3,6 +3,8 @@
   "modules": {
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/brush-title.cjs": "How a brush over bold title is put together",
+    "kit/caption-breaks.cjs": "Where captions break, and which words a title takes along",
+    "kit/caption-look.cjs": "Where a reel keeps its captions and how big they are",
     "kit/font-fetch.mjs": "One more open font from Google Fonts, with its license",
     "kit/font-pairs.mjs": "Which fonts go together, and why",
     "kit/font-roles.cjs": "The fonts and colors of titles a reel is asked for, checked and kept",

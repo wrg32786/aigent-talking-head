@@ -9,14 +9,16 @@
 //     effects: [{ say, nth, effect, fields, seconds }],                                      one of the 51 effects (effects/catalog.json), drawn by the render
 //     cuts: [{ say, nth, edge, transition, seconds, on }],                                   a cut at the start or end of the word
 //     shade: [{ say, nth, shadow, contrast, seconds }],                                      every title and caption from that word on
-//     density: dense | normal }                                                              dense: talk never runs long with no text (fillGaps)
+//     density: dense | normal,                                                               dense: talk never runs long with no text (fillGaps)
+//     together: [phrases] }                                                                  each stays in one caption (kit/caption-breaks.cjs)
+// A title takes the words along that would be left dangling next to it ("with only a" before Starlink Mini), small.
 // A graphic can also be a scene you built (a ref-... id, kit/scenes.cjs) or one of its BUILT overlays. "learned" names the saved effect an edit came from
 // (kit/studio/memory.mjs), "plan" marks what the plan put there (kit/studio/beat-plan.mjs), so a new plan replaces only its own.
 // Applying twice gives the same files: what an earlier pass did is taken back first.
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
-const SCN = require('./scenes.cjs');
+const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
@@ -64,7 +66,8 @@ function wordErrs(w, toks) {
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
-  for (const k of Object.keys(x)) if (!KINDS.includes(k) && k !== 'density') errs.push(`unknown key "${k}" (use ${KINDS.join(', ')}, density)`);
+  for (const k of Object.keys(x)) if (!KINDS.includes(k) && !['density', 'together'].includes(k)) errs.push(`unknown key "${k}" (use ${KINDS.join(', ')}, density, together)`);
+  if (x.together !== undefined) { if (Array.isArray(x.together) && x.together.every(t => norm(t).length > 1)) out.together = x.together.map(t => String(t).trim()); else errs.push('together is a list of phrases of two words or more, each one to keep in one caption'); }
   if (x.density !== undefined) { if (DENSITY.includes(x.density)) out.density = x.density; else errs.push(`density is ${DENSITY.join(' or ')}`); }
   for (const kind of KINDS) {
     const list = x[kind] === undefined ? [] : x[kind]; if (!Array.isArray(list)) { errs.push(`${kind} must be a list`); continue; }
@@ -107,7 +110,7 @@ function read(jobDir) {
 }
 const idOf = e => norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '');
 // a new edit takes the place of a saved one of the same kind on the same words
-const merge = (old, add) => { const d = (add || {}).density || (old || {}).density; return { ...Object.fromEntries(KINDS.map(k => [k, [...((old || {})[k] || []).filter(o => !((add || {})[k] || []).some(n => idOf(n) === idOf(o))), ...((add || {})[k] || [])]])), ...(d ? { density: d } : {}) }; };
+const merge = (old, add) => { const d = (add || {}).density || (old || {}).density, one = [...new Set([...((old || {}).together || []), ...((add || {}).together || [])])]; return { ...Object.fromEntries(KINDS.map(k => [k, [...((old || {})[k] || []).filter(o => !((add || {})[k] || []).some(n => idOf(n) === idOf(o))), ...((add || {})[k] || [])]])), ...(d ? { density: d } : {}), ...(one.length ? { together: one } : {}) }; };
 const flat = t => String(t || '').split(/[\s|]+/).filter(Boolean);
 function write(jobDir, x) {
   const v = validate(x); if (v.errs.length) throw new Error(v.errs.join('; '));
@@ -128,7 +131,15 @@ function applyCaptions(caps, edits, words, log = []) {
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
   const at = (e, what) => { const w = find(words, e.say, e.nth || 1); if (!w) log.push(`WARNING: ${what} on "${e.say}" left out: those words are not said in this cut`); return w; };
   const rows = edits.titles.map(e => ({ e, w: at(e, 'the title') })).filter(x => x.w).sort((a, b) => a.w.start - b.w.start);
-  rows.forEach(({ e, w }, i) => {
+  // the words that would dangle next to a title go along with it, small. Not when its text or its places were made by hand
+  const taken = k => rows.some(x => k >= x.w.i && k < x.w.i + x.w.n), grow = ({ e, w }) => {
+    const l = Object.assign({}, ...effectsOf(e).map(lookOf)), say = (i, n) => words.slice(i, i + n).map(x => clean(x.word)).join(' '), text = say(w.i, w.n), toks = flat(text); if (e.text || e.learned || l.stack === 'slash' || (e.words || []).some(x => x.place || x.at) || ['ring', 'card', 'cluster', 'pile'].includes(l.build)) return { e, w };
+    const g = CB.along(words, w.i, w.n, k => !taken(k)), hero = e.hero || e.key || (l.stack ? toks[Math.max(0, PT.keyIndex(toks.map(word => ({ word }))))] : text);
+    // a brush word stays on the word it lies over
+    if (l.stack === 'italic-over') { const over = t => { const [i, n] = inText(t, hero) || [0, 1], r = t.length > n ? BT.rows(t, i, i + n - 1) : { rows: [], over: 0 }; return String(r.rows[r.over]); }; if (g.lead && over(flat(say(w.i - g.lead, g.lead + w.n))) !== over(toks)) g.lead = 0; }
+    return g.lead || g.tail ? { e: { ...e, text: say(w.i - g.lead, g.lead + w.n + g.tail), hero }, w: { i: w.i - g.lead, n: w.n + g.lead + g.tail, start: words[w.i - g.lead].start, end: words[w.i + w.n + g.tail - 1].end } } : { e, w };
+  };
+  rows.map(grow).forEach(({ e, w }, i, rows) => {
     const said = words.slice(w.i, w.i + w.n), text = e.text ? e.text.trim() : said.map(x => clean(x.word)).join(' '), toks = flat(text), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
     // each word's own look: one with a place makes the title a pile round the person
     let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);

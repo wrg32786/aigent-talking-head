@@ -20,7 +20,7 @@ import * as QR from './quick-render.mjs';
 import * as MEM from './memory.mjs';
 import { PY } from '../logo-fetch.mjs';
 
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), WC = require('../word-cover.cjs'), run = promisify(execFile), ME = fileURLToPath(import.meta.url);
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), WC = require('../word-cover.cjs'), CL = require('../caption-look.cjs'), run = promisify(execFile), ME = fileURLToPath(import.meta.url);
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const r2 = x => +(+x).toFixed(2), clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`, mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), mid = l => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 // late, early: seconds between a word said and the word on screen. cta: seconds the word of the ask stands there. key: the same
@@ -59,7 +59,7 @@ export function measures(F) {
   const T = F.texts, N = F.frames, up = new Array(N).fill(0); for (const x of T) for (let f = x.f0; f <= Math.min(N - 1, x.f1); f++) up[f]++;
   let empty = 0, run = 0; for (const n of up) { run = n ? 0 : run + 1; empty = Math.max(empty, run); } const big = T.filter(x => x.size === 'big');
   return { seconds: F.seconds, onScreen: r2(mean(up)), newPerSecond: r2(T.length / F.seconds), withText: r2(up.filter(Boolean).length / N), longestEmpty: r2(empty / F.fps), bigHeight: big.length ? mid(big.map(x => x.box[3])) : null, bigHold: big.length ? r2(mid(big.map(x => (x.f1 - x.f0 + 1) / F.fps))) : null,
-    cuts: F.events.filter(e => e.type === 'cut' || e.type === 'transition').map(e => e.t) };
+    cuts: F.events.filter(e => e.type === 'cut' || e.type === 'transition').map(e => e.t), captions: CL.band(F) };
 }
 // which cut of ours answers which of theirs: in order, as close as can be. Returns { pairs: [[ours, theirs]], missed, extra }
 export function alignCuts(ours, theirs, tol = LIMITS.cut) {
@@ -101,6 +101,8 @@ export function check(ours, refs = []) {
     add('text density', !off(d, LIMITS.density) && !off(b, LIMITS.density), { ours: `${ours.m.newPerSecond} new pieces of text a second, ${ours.m.onScreen} up at once`, theirs: `${L.newPerSecond} and ${L.onScreen}`, ratio: d, limit: `${LIMITS.density[0]} to ${LIMITS.density[1]} of the reference`, at: [], fix: d < 1 ? 'More text: density dense, whole sentences in one titleBuild:pile, words that stay while others join.' : 'Less text at once: fewer titles, and let the last ones leave.' });
     const z = share(ours.m.bigHeight, L.bigHeight); if (L.bigHeight) add('title size', ours.m.bigHeight != null && !off(z, LIMITS.size), { ours: ours.m.bigHeight == null ? 'no big text' : `big words are ${ours.m.bigHeight}% of the frame tall`, theirs: `${L.bigHeight}%`, ratio: z, limit: `${LIMITS.size[0]} to ${LIMITS.size[1]} of the reference`, at: [], fix: 'Set the size of the key words (size big or huge on that word), or give them a line of their own.' });
   }
+  // captions stay where the reference has them, not on the chest or the hands (kit/caption-look.cjs)
+  if (L && L.captions && ours.m && ours.m.captions) { const low = m => `${Math.round(m.captions.at * 100)}% of the way down`; add('caption place', Math.abs(ours.m.captions.at - L.captions.at) <= 0.08, { ours: low(ours.m), theirs: low(L), limit: '8%', at: [], fix: 'Clear the caption style or place that was picked (studio_set_selections picks "clear"): a draft puts captions where the reference has them.' }); }
   if (ours.hasText && all) {
     // a reference whose text is almost never off screen: no stretch of talk longer than that without words, measured on every frame
     const never = !!L && L.withText >= 0.9, max = never ? WC.NEVER : L ? Math.max(1.2, r2(L.longestEmpty + 0.3)) : LIMITS.empty, gaps = [], vis = W.filter(w => !w.why && w.on != null).map(w => [w.on, Math.max(w.on + 0.2, w.on + (w.hold || 0))]).sort((a, b) => a[0] - b[0]); let t = 0;

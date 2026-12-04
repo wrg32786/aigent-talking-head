@@ -29,6 +29,7 @@ const fs = require('fs');
 const isPhrase = t => t.lines != null || t.key != null || t.build != null || t.effect != null || t.exit != null;   // a phrase title line of a Reel.md
 const path = require('path');
 const RM = require('./reelmd.cjs');
+const CL = require('./caption-look.cjs');
 const RF = require('./reframe.cjs');
 const GM = require('./grade-match.cjs');
 const SPL = require('./shotplan.cjs');
@@ -107,7 +108,7 @@ function sfxOf(recipe, dur) {
 function fromTeardown(dir, opts = {}) {
   const d = path.resolve(dir), file = fs.existsSync(d) && fs.statSync(d).isFile() ? d : path.join(d, 'Reel.md'), td = path.dirname(file);
   if (!fs.existsSync(file)) throw new Error('No Reel.md in ' + d + ' (run npm run teardown first)');
-  const recipe = RM.load(file), shots = RM.shotSettings(recipe), st = recipe.style || {}, mu = recipe.music || {}, br = recipe.brand || {};
+  const recipe = RM.load(file), shots = RM.shotSettings(recipe), st = { ...(recipe.style || {}), ...CL.lines(td, recipe.style) }, mu = recipe.music || {}, br = recipe.brand || {};
   const dur = +(recipe.card.source && recipe.card.source.duration) || shots.reduce((a, s) => a + s.dur, 0);
   const b = readJson(path.join(td, 'videomd', 'breakdown.json')) || readJson(path.join(td, 'fallback.json')) || {};
   const speech = (b.speech && b.speech.ok && b.speech) || readJson(path.join(td, 'speech.json')) || {};
