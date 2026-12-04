@@ -3,7 +3,8 @@
 // builds, its effect and its exit. This maps that pattern onto what you say: one title per phrase of your speech at
 // the matching moments, your words, the reference's look and build. Nothing of the reference's text is used.
 // Rules: a title never starts before its first word is said and carries its word times, so no word shows early; it
-// never sits on the face (above the head or across the chest only); one title at a time; never a one-word caption.
+// never sits on the face (above the head or across the chest only); one title at a time; never a one-word caption
+// (clusters show every word you say, so there a lone word stays).
 'use strict';
 const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS, titleRow } = require('./rules.cjs');
 const { group } = require('./phrase-group.cjs');
@@ -24,7 +25,7 @@ function shapeOf(t) {
 }
 
 // Your speech in phrases: a new one after a pause, after . ? ! , ; : or at seven words. words: [{ start, end, word }].
-function ourPhrases(words, { max = 7, gap = 0.4 } = {}) {
+function ourPhrases(words, { max = 7, gap = 0.4, lone = false } = {}) {
   // the split with the fewest phrases of two to eight words (seven, and one more sooner than leave a word alone) inside each stretch (kit/phrase-group.cjs), so the last
   // word of a long stretch is not left alone; a stretch nothing fits (one word, or said too fast to read) comes back
   // as it is and the rules below join or drop it
@@ -35,7 +36,7 @@ function ourPhrases(words, { max = 7, gap = 0.4 } = {}) {
     const w = out[i][0], p = out[i - 1], n = out[i + 1];
     if (p && w.start - p[p.length - 1].end < gap && p.length < max + 1 && !/[.?!]["”)]?$/.test(String(p[p.length - 1].word))) { p.push(w); out.splice(i, 1); }
     else if (n && n[0].start - w.end < gap && n.length < max + 1) { n.unshift(w); out.splice(i, 1); }
-    else if (!isNum(w.word)) out.splice(i, 1);
+    else if (!lone && !isNum(w.word)) out.splice(i, 1);
   }
   return out.map(ws => ({ start: ws[0].start, end: ws[ws.length - 1].end, words: ws }));
 }
@@ -70,7 +71,7 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
   // a reference that sets its words round the speaker shows all of them: short clusters, one after the other, each in
   // the build of the reference's title nearest in time
   const all = shapes.some(s => s.build === 'cluster');
-  const mine = ourPhrases(words, all ? { max: 4 } : {}).filter(p => p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
+  const mine = ourPhrases(words, all ? { max: 4, lone: true } : {}).filter(p => all || p.start < len - 0.3), tol = Math.max(2, len * 0.08), picks = [];
   let from = 0;
   if (all) for (const p of mine) picks.push({ p, s: shapes.reduce((a, s) => (Math.abs(s.start * k - p.start) < Math.abs(a.start * k - p.start) ? s : a)) });
   else for (const s of shapes) {
@@ -89,7 +90,7 @@ function mapPhrases(refs, words, { k = 1, len = Infinity, cuts = [] } = {}) {
     if (!s.acrossCut) { const c = cuts.find(c => c >= lastEnd - 0.05 && c < end); if (c != null) end = Math.max(c, lastEnd); }
     if (next) end = Math.min(end, next.p.start - 0.08);
     end = Math.min(end, len);
-    const f = { start: r3(p.start), end: r3(Math.max(end, p.start + 0.3)), mode: 7, phrase: true, snap: false, text: lines.join('|'), words: ws.map(w => [r3(w.start), r3(w.end), shown(w.word)]), build: s.build || 'word', place: s.band === 'top' ? 'above' : 'chest' };
+    const f = { start: r3(p.start), end: r3(Math.max(end, Math.min(p.start + 0.3, next ? next.p.start : Infinity))), mode: 7, phrase: true, snap: false, text: lines.join('|'), words: ws.map(w => [r3(w.start), r3(w.end), shown(w.word)]), build: s.build || 'word', place: s.band === 'top' ? 'above' : 'chest' };
     if (key) f.key = key;
     if (s.glow) f.glow = true;
     if (s.layer) f.layer = s.layer;

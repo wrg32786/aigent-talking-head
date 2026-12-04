@@ -3,7 +3,7 @@
 // Run: node tests/reference-reel.test.mjs   (parts need Chrome, ffmpeg and Python; each says so and skips without them)
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -66,6 +66,23 @@ for i in range(12):
     const mid = { flips: [{ mode: 7, start: 5, end: 5.6, text: 'x', cta: true }, { mode: 7, start: 6.5, end: 20, text: 'y' }] }, c2 = { segs: [{ in: 0, out: 30 }], tail: 0.3 };
     R.holdCta(mid, c2); assert.deepStrictEqual([mid.flips[0].end, c2.tail], [6.5, 0.3], 'one marked cta holds up to the next title');
   });
+  await t('the closing title makes room for an end card or a caption, also one added after a render', () => {
+    const cut = () => ({ segs: [{ in: 0, out: 30 }], tail: 0.3 }), title = { mode: 7, start: 28, end: 28.8, text: 'Comment|FREEDOM', words: [[28, 28.3, 'Comment'], [28.4, 28.8, 'FREEDOM']] };
+    for (const mode of [26, 0]) { const c = cut(), caps = { flips: [{ ...title }, { mode, start: 29.4, end: 30, text: 'x' }] }; R.holdCta(caps, c); assert.deepStrictEqual([caps.flips[0].end, c.tail], [29.4, 0.3], `mode ${mode}`); }
+    const c = cut(), caps = { flips: [{ ...title }] }; R.holdCta(caps, c); assert.strictEqual(caps.flips[0].end, 99); // up to the last frame
+    caps.flips.push({ mode: 26, start: 29.4, end: 99 }); assert.strictEqual(R.holdCta(caps, c).length, 1); assert.strictEqual(caps.flips[0].end, 29.4);
+  });
+  await t('a title beat-sync moves is held before the length is read, so it stays up to the last frame', () => {
+    if (process.platform === 'win32') return skip('the stand-in for the beat finder is a shell script');
+    const build = join(work, 'jobs', 'cta', 'build'), py = join(work, 'beats'); mkdirSync(build, { recursive: true });
+    writeFileSync(py, `#!${process.execPath}\nconst a = process.argv, i = a.indexOf('--out'); if (i > 0) require('fs').writeFileSync(a[i + 1], '{"tempo_bpm":120,"beats":[29.1],"onsets":[]}');\n`, { mode: 0o755 });
+    writeFileSync(join(build, 'bed.wav'), ''); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 30 }], tail: 0.3, bed: 'bed.wav', hits: [] }));
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 29, end: 30, text: 'FREEDOM' }] }));
+    // it stops at the render, which has no Chrome here: the length it asked for is what counts
+    const r = spawnSync(process.execPath, [join(KIT, 'reel.cjs'), '--rebuild', '--name', 'cta', '--jobs', join(work, 'jobs'), '--no-face-zone', '--no-mask'], { encoding: 'utf8', env: { ...process.env, PYTHON: py, CHROME_PATH: join(work, 'none') } });
+    const len = +(/render\.mjs ([\d.]+)/.exec(r.stdout) || [])[1], cut = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8'));
+    assert.ok(/beat-sync/.test(r.stdout), r.stdout + r.stderr); assert.strictEqual(len, 31.1, r.stdout); assert.strictEqual(+(30 + cut.tail).toFixed(2), len);
+  });
 
   await t('a 1.4 s reference cuts a 30 s take about every 1.4 s, between words, and every cut shows', () => {
     const look = { name: 'x', pace: { shotMean: 1.44, shotSpread: 0.82, shotMedian: 1.4, shotMin: 0.23, shotMax: 2.93, hook: 2.43, quantiles: [0.23, 0.8, 1.4, 2.2, 2.93] }, framing: { mix: { MS: 1 }, classes: { MS: { faceH: 0.1, eyeY: 0.48 } } } };
@@ -79,18 +96,27 @@ for i in range(12):
     for (const s of segs) assert.ok(s.head[0] * s.zoom - (s.zoom - 1) * s.punchY > 0, 'the head stays in the frame');
   });
 
+  await t('captions run on over a cut the voice runs on over', () => {
+    const d = join(work, 'caps'), words = 'we spent two weeks in the woods and the business kept running fine'.split(' ').map((w, i) => [+(i * 0.3).toFixed(2), +(i * 0.3 + 0.3).toFixed(2), w]); mkdirSync(d); writeFileSync(join(d, 'words.json'), JSON.stringify({ 'take.mp4': words }));
+    const lines = cuts => { writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [0, ...cuts].map((a, i) => ({ file: 'take.mp4', in: a, out: cuts[i] ?? 3.9 })) })); execFileSync(process.execPath, [join(KIT, 'autocaption.mjs')], { cwd: d, stdio: 'pipe' }); return R.readCaptions(join(d, 'captions.draft.js')).flips.map(f => f.text); };
+    assert.deepStrictEqual(lines([0.9, 1.5, 2.7]), lines([]));
+    assert.deepStrictEqual(lines([0.75, 1.65]), lines([]), 'a cut inside a word neither drops nor doubles it');
+  });
+
   // what a search for an elk clip returns
   const hit = (id, title, tags) => ({ id, title, tags: tags.map(name => ({ name })), url: 'https://upload.wikimedia.org/' + id + '.jpg', license: 'cc0', creator: 'x' });
   const found = list => async (q, o = {}) => FL.search('openverse', q, { kind: 'photo', ...o }, { fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ results: list }) }), cacheDir: join(work, 'c' + Math.random()) });
   await t('"bowhunting elk" finds the bull bugling, not a cow grazing or a herd from above', async () => {
     const q = FILL.footageFor({ cls: 'story', fill: { query: 'was out' } }, 'I was out bowhunting elk with only a Starlink', LANE.nounQuery).query; assert.strictEqual(q, 'bull elk bugling');
     assert.strictEqual(BF.subjectOf('a cow elk was grazing'), 'cow elk grazing', 'what the line says wins');
+    for (const l of ['What does elk meat cost', 'Turkey while house hunting', 'I paid ten bucks for deer jerky', 'We were eating turkey']) assert.strictEqual(BF.subjectOf(l), null, l);
+    assert.strictEqual(BF.subjectOf('That turkey was huge', 'my first turkey hunt'), 'tom turkey strutting');
     const search = found([hit('1', 'Cow elk grazing in a meadow', ['elk', 'grass']), hit('2', 'Elk herd aerial', ['elk', 'drone']), hit('3', 'Elk', ['wildlife']), hit('4', 'Bull elk bugling', ['antlers', 'rut'])]);
     const rs = await search('elk', { subject: q }); assert.deepStrictEqual(rs.map(r => r.extId), ['4', '3', '2', '1']); assert.ok(/not bull elk/.test(rs[3].clash));
     const no = await FL.useFound({ provider: 'openverse', extId: '1', subject: q }); assert.ok(no.refused && /cow/.test(no.why), JSON.stringify(no));
   });
   await t('a forest take gets a forest camp, not a tent on a snowy mountain', async () => {
-    const setting = BF.sceneOf('I spent two weeks in the woods', 'camp.mp4'); assert.strictEqual(setting, 'forest');
+    const setting = BF.sceneOf('I spent two weeks in the woods, deep in the forest camp.mp4', 2); assert.strictEqual(setting, 'forest');
     const search = found([hit('5', 'Camping on Flattop. Chugach State Park, Alaska', ['tent', 'camping', 'tentinmountains', 'wintercamping']), hit('6', 'Desert camping tent', ['dune']), hit('7', 'Camping tent in the woods', ['night'])]);
     const rs = await search('camping tent', { setting: 'Pacific Northwest forest at night' }); assert.strictEqual(rs[0].extId, '7'); assert.ok(rs[1].clash && rs[2].clash && !rs[0].clash);
     const seen = [], r = await FILL.studioSearch({ kind: 'photo', query: 'camping tent', brief: { setting } }, { search: async (p, q, o) => { seen.push(q); return p === 'openverse' ? search(q, o) : []; }, verify: async x => ({ ok: true, result: x }), fetchAsset: async x => ({ id: x.extId }), deps: { env: {} } });
@@ -98,16 +124,25 @@ for i in range(12):
     assert.strictEqual(BF.fit({ title: 'New York street', tags: [] }, { subject: 'city street', setting }).clash, null, 'a line that names its own place keeps it');
   });
 
-  await t('B-roll sound is never in the mix, and the voice has no dip on a picture-only cut', () => {
+  await t('one stray word is not a place, and a bridge is not a ridge', () => {
+    for (const l of ['we hit peak revenue', 'put it on ice', 'the peaks, then one more peak']) assert.strictEqual(BF.sceneOf(l, 2), null, l);
+    assert.strictEqual(BF.fit({ title: 'Office revenue chart', tags: ['city'] }, { subject: 'the peak and the revenue' }).clash, null);
+    for (const x of ['Bridge at dawn', 'Open fridge']) assert.strictEqual(BF.fit({ title: x, tags: [] }, { subject: 'x', setting: 'forest' }).clash, null, x);
+  });
+
+  await t('B-roll sound is never in the mix, and 20 picture-only cuts off the frame grid leave the voice whole and in sync', () => {
     if (!HAS_FF) return skip('no ffmpeg for the sound test');
     const d = join(work, 'mix'); mkdirSync(d);
-    ff('-f', 'lavfi', '-i', 'color=gray:s=270x480:r=24:d=2', '-f', 'lavfi', '-i', 'sine=300:d=2', '-pix_fmt', 'yuv420p', join(d, 'take.mp4'));
+    ff('-f', 'lavfi', '-i', 'color=gray:s=270x480:r=24:d=8', '-f', 'lavfi', '-i', 'sine=300:d=6.5,apad=whole_dur=8', '-ar', '44100', '-pix_fmt', 'yuv420p', join(d, 'take.mp4'));
     ff('-f', 'lavfi', '-i', 'color=green:s=270x480:r=24:d=2', '-f', 'lavfi', '-i', 'sine=4000:d=2', '-pix_fmt', 'yuv420p', join(d, 'elk.mp4'));
-    writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 1 }, { file: 'take.mp4', in: 1, out: 2, zoom: 1.12 }], tail: 0, hits: [], inserts: [{ file: 'elk.mp4', at: 0.3, dur: 1, in: 0, place: 'full' }] }));
+    writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: Array.from({ length: 20 }, (_, i) => ({ file: 'take.mp4', in: +(i * 0.36).toFixed(3), out: +((i + 1) * 0.36).toFixed(3), fadeIn: 0 })), tail: 0, hits: [], inserts: [{ file: 'elk.mp4', at: 0.3, dur: 1, in: 0, place: 'full' }] }));
     execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'out.mp4'], { cwd: d, stdio: 'pipe' });
-    const level = af => +/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-i', join(d, 'out.mp4'), '-af', af + ',volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)[1];
-    assert.ok(level('highpass=3000:p=2,highpass=3000:p=2') < level('anull') - 35, 'the clip is silent');
-    assert.ok(Math.abs(level('atrim=0.98:1.02') - level('atrim=0.7:0.74')) < 1.5, 'no dip at the cut');
+    const run = (...a) => spawnSync('ffmpeg', ['-i', join(d, 'out.mp4'), ...a, '-f', 'null', '-'], { encoding: 'utf8' }).stderr, level = af => +/mean_volume: (-?[\d.]+)/.exec(run('-af', af + ',volumedetect'))[1];
+    assert.ok(level('highpass=3000:p=2,highpass=3000:p=2') < level('anull') - 30, 'the clip is silent');
+    // the tone stops at 6.5 s in the take: that is the one silence, and it has not moved
+    const quiet = [...run('-af', 'silencedetect=n=-35dB:d=0.004').matchAll(/silence_start: ([\d.]+)/g)].map(m => +m[1]).filter(x => x > 0.05);
+    assert.ok(quiet.length === 1 && Math.abs(quiet[0] - 6.5) < 0.015, 'silences at ' + quiet.join(', '));
+    const frames = +/frame=\s*(\d+)(?![\s\S]*frame=)/.exec(run('-map', '0:v'))[1]; assert.strictEqual(frames, Math.round(7.2 * 24), 'the length of the cut');
   });
   await t('a reference whose words build round the speaker is read as clusters, and every phrase you say becomes one', () => {
     const cue = (t0, x, y) => ({ t0, t1: t0 + 1.5, text: 'w', bbox: [x, y, 0.2, 0.05] }), title = (start, key) => ({ start, end: start + 2, lines: ['i used to', key, 'was born'], key, build: 'word' });
@@ -118,7 +153,11 @@ for i in range(12):
     assert.ok(PH.lineFields(a[0]).includes('build cluster'), 'the recipe carries it');
     const said = 'I spent two weeks in the woods and our business kept running the whole time with only a phone'.split(' ').map((word, i) => ({ start: i * 0.3, end: i * 0.3 + 0.3, word }));
     const { flips } = PT.mapPhrases(a, said, { len: 6 });
-    assert.strictEqual(flips.reduce((n, f) => n + f.words.length, 0), said.length, 'every word is shown'); assert.ok(flips.every(f => f.build === 'cluster' && f.words.length >= 2 && f.words.length <= 5), JSON.stringify(flips.map(f => f.text)));
+    assert.strictEqual(flips.reduce((n, f) => n + f.words.length, 0), said.length, 'every word is shown');
+    // a word alone between two pauses, and one as the voice ends
+    const gaps = [...said, { start: 7, end: 7.4, word: 'Alone.' }, { start: 8.5, end: 8.9, word: 'Then' }, { start: 8.9, end: 9.2, word: 'back.' }, { start: 9.8, end: 10, word: 'Go' }], g = PT.mapPhrases(a, gaps, { len: 10 }).flips;
+    assert.deepStrictEqual(g.flatMap(f => f.words.map(w => w[2])).length, gaps.length, JSON.stringify(g.map(f => f.text))); assert.ok(g.some(f => f.text === 'Alone')); g.slice(1).forEach((f, i) => assert.ok(f.start >= g[i].end, 'one at a time'));
+    assert.ok(flips.every(f => f.build === 'cluster' && f.words.length >= 2 && f.words.length <= 5), JSON.stringify(flips.map(f => f.text)));
   });
   for (const [what, face] of [['an upright take with room above the head', [330, 800, 750, 1250, 700]], ['a close take cut from a wide one', [224, 540, 853, 1222, 413]]]) await t(`a cluster builds word by word in free spots round the face: ${what}`, () => {
     if (!HAS_CHROME || !HAS_PY) return skip('no Chrome or no Python with numpy and Pillow for the cluster test');
@@ -148,6 +187,16 @@ print(json.dumps({'on':on,'spots':out}))`, join(d, `stills-${layer}`, `t${t.toFi
     assert.strictEqual(early.on + full.on, 0, 'none on the face'); assert.ok(key.spots.length === 1 && key.spots[0][1] < face[1], 'the key word is behind, above the head: ' + JSON.stringify(key));
     assert.strictEqual(ink('titles', 1.6).spots.length, 0, 'not before it is said'); assert.strictEqual(ink('front', 6.5).spots.length, 0, 'the cluster clears');
     const xs = full.spots.map(p => p[0]), mid = (face[0] + face[2]) / 2; assert.ok(xs.some(x => x < mid) && xs.some(x => x > mid), 'on both sides');
+  });
+  await t('a cluster keeps inside the safe area, and a sticker may stand between its words', () => {
+    if (!HAS_CHROME) return skip('no Chrome for the cluster layout test');
+    const base = { captionStyle: 'kinetic', captionOutline: 'none', captionShadow: 'none', runningCaptions: false }, flip = text => ({ start: 0, end: 6, mode: 7, phrase: true, text, key: 'AWAY', words: text.split(/[ |]/).map((w, i) => [i * 0.5, i * 0.5 + 0.4, w]), build: 'cluster' });
+    const layout = (d, caps) => { stills(join(work, d), { ...base, ...caps }, [5]); return JSON.parse(readFileSync(join(work, d, 'layout.json'), 'utf8')).elements; };
+    // no room above the head, and the platform's buttons start at 1500
+    const [low] = layout('low', { exportFrame: require('../kit/exports.cjs').frameOf('reels'), faceTrack: { fps: 8, zones: Array(60).fill([250, 170, 830, 1400, 120]) }, flips: [flip('two weeks|AWAY|and back')] });
+    assert.ok(low.final.y1 <= 1540, 'the letters end by 1500, the rest is their soft shadow: ' + low.final.y1);
+    const els = layout('between', { captionY: 1080, faceTrack: { fps: 8, zones: Array(60).fill([440, 700, 640, 950, 640]) }, flips: [flip('two weeks|AWAY|and back at work'), { start: 4, end: 6, mode: 1, text: 'GO' }] });
+    assert.deepStrictEqual(els.map(e => e.action), ['none', 'none']);
   });
   console.log(`\n${n} reference reel tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

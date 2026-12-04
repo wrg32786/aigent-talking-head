@@ -58,23 +58,27 @@ const SNAP = !opt('no-snap', false);
 const DEDUPE = !opt('no-dedupe', false), isDouble = (p, q) => q.s - p.e < 0.8 && (q.s < p.e - 0.02 || p.e - p.s > 1 || q.e - q.s > 1);
 if (isDouble({ s: 1, e: 1.2 }, { s: 1.2, e: 1.4 }) || isDouble({ s: 0, e: 1.2 }, { s: 4, e: 4.3 }) || !isDouble({ s: 8.24, e: 10.3 }, { s: 10.3, e: 10.56 })) throw new Error('autocaption: dedupe self-check failed');
 // segment words on the output clock (same maths as timeline.mjs)
-let t = 0; const seams = [], words = [];
+let t = 0, run = 0; const seams = [], words = [];
+// a picture-only cut: the voice runs on over it (kit/assemble.cjs), and so do the captions
+const runsOn = (a, b) => !!a && !!b && a.file === b.file && !b.pad && Math.abs(b.in - a.out) < 0.0005;
 C.segs.forEach((s, i) => {
   const start = t, speech = t + (s.pad || 0), end = speech + (s.out - s.in);
   if (i) seams.push(+start.toFixed(3));
+  const from = runsOn(C.segs[i - 1], s), on2 = runsOn(s, C.segs[i + 1]); if (!from) run = i;
   const ws = wordsFor(s.file);
   if (!ws.length) console.warn(`no word times for ${s.file} (run kit/tx.py on it, or use clip.py clips)`);
   const on = SNAP && ws.length ? onsetsFor(s.file, s.in, s.out) : [];
-  for (const [a0, b, w] of ws) { if (!(a0 >= s.in - 0.05 && b <= s.out + 0.05 && w)) continue; const a = on.length ? Math.min(snapTo(on, a0), b - 0.05) : a0;
+  // at a cut the voice runs over, a word belongs to the side its middle is on, so none shows twice or not at all
+  for (const [a0, b, w] of ws) { const m = (a0 + b) / 2; if (!((from ? m >= s.in : a0 >= s.in - 0.05) && (on2 ? m < s.out : b <= s.out + 0.05) && w)) continue; const a = on.length ? Math.min(snapTo(on, a0), b - 0.05) : a0;
     const prev = words[words.length - 1], nw = x => String(x).toLowerCase().replace(/[^a-z0-9']/g, '');
-    const cur = { s: Math.max(start, speech + a - s.in + SHIFT), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i };
-    if (DEDUPE && prev && prev.seg === i && nw(prev.w) === nw(w) && isDouble(prev, cur)) { if (cur.e - cur.s < prev.e - prev.s) Object.assign(prev, cur); continue; }
+    const cur = { s: Math.max(start, speech + a - s.in + SHIFT), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run };
+    if (DEDUPE && prev && prev.run === run && nw(prev.w) === nw(w) && isDouble(prev, cur)) { if (cur.e - cur.s < prev.e - prev.s) Object.assign(prev, cur); continue; }
     words.push(cur); }
   t = end;
 });
 const total = +(t + (C.tail ?? 0.3)).toFixed(2);
 
-// group into short phrases: break on sentence/clause punctuation, a pause, a seam, or the word/char limit
+// group into short phrases: break on sentence/clause punctuation, a pause, a seam where the voice stops, or the word/char limit
 const phrases = []; let cur = [];
 const flush = () => { if (cur.length) phrases.push(cur); cur = []; };
 // --reads <json>: the reference's own captions in order; where you say the same words they break where its captions do
@@ -83,8 +87,8 @@ for (const p of READS.length ? PG.follow(words.map(w => w.w), READS) : []) if (p
 words.forEach((w, i) => {
   const prev = cur[cur.length - 1];
   if (cutAt.has(i)) flush();
-  else if (keep.has(i) && prev && w.seg === prev.seg) { cur.push(w); return; }
-  if (prev && cur.length && (w.seg !== prev.seg || w.s - prev.e > GAP || cur.length >= MAXW || (cur.map(x => x.w).join(' ') + ' ' + w.w).length > MAXC)) flush();
+  else if (keep.has(i) && prev && w.run === prev.run) { cur.push(w); return; }
+  if (prev && cur.length && (w.run !== prev.run || w.s - prev.e > GAP || cur.length >= MAXW || (cur.map(x => x.w).join(' ') + ' ' + w.w).length > MAXC)) flush();
   cur.push(w);
   if (/[.?!,;:]$/.test(w.w)) flush();
 });
@@ -93,8 +97,8 @@ flush();
 if (MINW > 1) for (let i = 0; i < phrases.length; i++) {
   const p = phrases[i]; if (p.length >= MINW) continue;
   const prev = phrases[i - 1], next = phrases[i + 1];
-  if (prev && prev[0].seg === p[0].seg && prev.length + p.length <= MAXW) { prev.push(...p); phrases.splice(i--, 1); }
-  else if (next && next[0].seg === p[0].seg && next.length + p.length <= MAXW) { next.unshift(...p); phrases.splice(i--, 1); }
+  if (prev && prev[0].run === p[0].run && prev.length + p.length <= MAXW) { prev.push(...p); phrases.splice(i--, 1); }
+  else if (next && next[0].run === p[0].run && next.length + p.length <= MAXW) { next.unshift(...p); phrases.splice(i--, 1); }
 }
 const STOP = new Set('a an the and or but of to in on at for with is are was it this that you your i we my our be as by so if do just'.split(' '));
 // --goal "<one line>": the point of the video. A word of the goal (kit/goalwords.cjs, by its stem) is the big word of
@@ -102,10 +106,11 @@ const STOP = new Set('a an the and or but of to in on at for with is are was it 
 const GOAL = typeof opt('goal', null) === 'string' ? GW.contentWords(opt('goal', '')) : [];
 const heroIdx = ws => { const lv = ws.map(w => { const x = String(w).toLowerCase().replace(/[^a-z0-9']/g, ''); return /\d/.test(x) ? 99 : STOP.has(x) ? x.length / 10 : (GOAL.length && GW.isGoalWord(GOAL, x) ? 50 : 0) + x.length; }); return lv.indexOf(Math.max(...lv)); };
 const clean = s => s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:]+$/g, '').trim();
+const segOf = p => p[p.length - 1].seg; // a phrase over a cut belongs to the shot it ends in
 const flips = phrases.map((p, i) => {
   const next = phrases[i + 1];
   const end = next ? Math.min(next[0].s, Math.max(p[p.length - 1].e + 0.25, p[0].s + 0.5)) : Math.min(total, p[p.length - 1].e + 0.6);
-  const last = !next || next[0].seg !== p[0].seg;
+  const last = !next || segOf(next) !== segOf(p);
   const hero = opt('hero', false) && !opt('titles', false) && last;
   const text = clean(p.map(x => x.w).join(' '));
   const ws = p.map(x => [+x.s.toFixed(2), +x.e.toFixed(2), x.w.replace(/[,;:]+$/, '')]);
@@ -113,7 +118,7 @@ const flips = phrases.map((p, i) => {
   // word, or a number), the rest in the pairing's partner face (script or secondary). Edit "hero" to change it.
   const kin = {};
   if (STYLE === 'kinetic' || STYLE === 'oneword') kin.hero = [heroIdx(ws.map(w => w[2]))];
-  return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: p[0].seg } : {}), ...(PILLISH ? { words: ws } : {}), ...kin };
+  return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: segOf(p) } : {}), ...(PILLISH ? { words: ws } : {}), ...kin };
 });
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).

@@ -157,20 +157,22 @@ function placeBehind(CAP, cut) {
 
 // The closing title (the call to action) stays up CTA_HOLD seconds after its last word is on screen. Speech usually ends
 // right on it, so the last frame and the music run on for what is missing (cut.json "tail"); the voice is never cut.
-// A title marked "cta" earlier on holds as long, up to the next title. Returns the titles changed.
+// A title marked "cta" earlier on holds as long. Both stop at the next title, graphic or caption (an end card takes over).
+// "held" on a title is [its own end, the held end], so a rebuild measures from its own end again. Returns the titles changed.
 const CTA_HOLD = 2;
 function holdCta(CAP, cut) {
-  const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), ts = (CAP.flips || []).filter(f => f.mode === TITLE_MODE || f.mode === 6).sort((a, b) => a.start - b.start), out = [];
-  ts.forEach((f, i) => {
-    const next = ts[i + 1], last = !next && spoken - f.end < 1.5;
-    if (!last && !f.cta) return;
-    const want = +(Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)) + CTA_HOLD).toFixed(3), tail = cut.tail ?? 0.3;
-    if (next) { const end = Math.min(want, next.start); if (end > f.end) { f.end = end; out.push(f); } return; }
-    if (f.end >= want && f.end < 90) return;
-    if (want > spoken + tail) cut.tail = +(want - spoken).toFixed(3);
-    const end = want >= spoken ? 99 : want;
-    if (f.end !== end && f.end < 90 || cut.tail > tail) { f.end = Math.max(f.end, end); out.push(f); }
-  });
+  const spoken = (cut.segs || []).reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), out = [];
+  const all = (CAP.flips || []).filter(f => f.mode !== 0 || CAP.runningCaptions !== false), ts = all.filter(f => f.mode === TITLE_MODE || f.mode === 6).sort((a, b) => a.start - b.start);
+  const hold = (f, i) => {
+    if (f.held && f.held[1] === f.end) f.end = f.held[0];
+    const own = f.end; if (!f.cta && (ts[i + 1] || spoken - own >= 1.5)) return;
+    const said = Math.max(f.start, ...(f.words || []).map(w => +w[0] || 0)), want = +(said + CTA_HOLD).toFixed(3);
+    // a graphic after its last word, or a caption as it leaves (0.15 s: beat-sync may have moved its end over that start)
+    const next = Math.min(...all.filter(x => x !== f && x.start >= (x.mode ? said + 0.05 : Math.max(said + 0.05, Math.min(own, spoken) - 0.15))).map(x => x.start));
+    if (next === Infinity && want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
+    if (own < Math.min(want, next)) { f.end = next === Infinity && want >= spoken ? 99 : Math.min(want, next); f.held = [own, f.end]; }
+  };
+  ts.forEach((f, i) => { const end = f.end, tail = cut.tail; hold(f, i); if (f.end !== end || cut.tail !== tail) out.push(f); });
   return out;
 }
 

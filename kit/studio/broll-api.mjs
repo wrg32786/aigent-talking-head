@@ -104,7 +104,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // your words, brands and the point), and its candidates from the Vault (kit/studio/vault-match.mjs). An empty slot's
   // best pick is kept for it, so no two slots are offered the same item first; a filled slot gets what Swap can offer.
   // the place the take is set in, from its words, its point and its file names (your agent can say it better: set_broll_brief)
-  const settings = new WeakMap(), settingOf = s => { if (!settings.has(s)) settings.set(s, BF.sceneOf(s.point, ...(s.footage || []).flatMap(f => [f.split('/').pop(), (wordsOf(f) || []).map(w => w.word || w[2]).join(' ')]))); return settings.get(s); };
+  const settings = new WeakMap(), settingOf = s => { if (!settings.has(s)) settings.set(s, BF.sceneOf([s.point, ...(s.footage || []).flatMap(f => [f.split('/').pop(), ...(wordsOf(f) || []).map(w => w.word || w[2])])].join(' '), 2)); return settings.get(s); };
   const briefCtx = s => ({ glossary: s.glossary || [], brands: s.brands || [], point: s.point || '', setting: settingOf(s) });
   const briefFor = (s, bt) => BB.of({ ...bt.ref.slot, line: bt.ref.slot.line || bt.text }, briefCtx(s));
   function slotBriefs(s, d, b, byId) {

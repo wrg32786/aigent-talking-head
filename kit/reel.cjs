@@ -190,9 +190,7 @@ function titlesInto(build) {
   // while B-roll covers you, a title or caption behind your head draws in front (kit/overlay.html coverAt)
   const cover = IG.snapInserts(cut.inserts).filter(IG.covers).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur).toFixed(3)]), covered = JSON.stringify(cover) !== JSON.stringify(caps.cover || []);
   if (cover.length) caps.cover = cover; else delete caps.cover;
-  const held = R.holdCta(caps, cut);
-  if (held.length) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); console.log(`call to action: "${held[held.length - 1].text.replace(/\|/g, ' ')}" stays up ${R.CTA_HOLD} s`); }
-  if (moved.length || TCOL || covered || held.length) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  if (moved.length || TCOL || covered) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
 // captions.js keyWords from --key-words (off removes it, so the captions are what they always were)
 function keyWordsInto(build) {
@@ -994,7 +992,6 @@ if (flag('no-vignette')) { try {
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 // 5. beat-sync (optional), then render + assemble
-if (flag('rebuild')) titlesInto(build); // before the length is read: the closing title can make the reel longer
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
 // A draft and a --rebuild both call it: the track is rendered again to the take's words, or taken out when the choice is off.
@@ -1064,6 +1061,9 @@ if (B.wantBeatSync(cut) && cut.bed) {
   delete cut.dropHits;
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
+// the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut);
+  if (held.length) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
 // the ones you placed stay; the density cap in kit/assemble.cjs thins them out
