@@ -9,6 +9,7 @@ import assert from 'assert';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
+import { createRequire } from 'module';
 import { join, dirname } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
@@ -96,6 +97,13 @@ if (chrome && existsSync(chrome) && ffmpeg) {
       assert.strictEqual(r.seconds, 1); assert.ok(existsSync(r.file), k);
       const count = parseInt(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', r.file]).toString(), 10);
       assert.strictEqual(count, 24, k + ': 24 frames'); assert.notStrictEqual(frame(r.file, 1), frame(r.file, 23), k + ': frame 2 and the last frame differ');
+    }
+  });
+  await t('with Chrome: a scene of your own fills its frame, in a reel with faces of its own too', async () => {
+    const face = { file: join(ROOT, 'kit', 'fonts', 'Oswald-VF.ttf'), weight: 700 }, plain = createRequire(import.meta.url)('../kit/look.cjs').paint();
+    for (const faces of [null, { hero: face, small: face }]) {
+      const r = await MAKE.make({ kind: 'html', html: '<div></div>', css: 'div{width:100vw;height:100vh;background:#f00}', seconds: 1 }, { out: join(TMP, 'full.mp4'), paint: { ...plain, faces } });
+      const [red, green] = execFileSync('ffmpeg', ['-v', 'error', '-i', r.file, '-frames:v', '1', '-vf', 'crop=8:8:iw-8:ih-8,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); assert.ok(red > 200 && green < 60, `the last corner is ${red}, ${green}`);
     }
   });
 } else console.log('skip the render test (needs Chrome and ffmpeg)');

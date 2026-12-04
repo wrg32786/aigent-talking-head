@@ -230,8 +230,9 @@ export async function make(spec, { out, paint = LK.paint() } = {}) {
     await ctx.route('**/*', r => (/^(data|about):/.test(r.request().url()) ? r.continue() : r.abort()));
     const page = await ctx.newPage();
     await page.setContent(page0, { waitUntil: 'load' });
-    // a face of the reel is there before the first frame, and one that runs wider than ours is set smaller, so no word leaves the card
-    if (paint.faces) await page.evaluate(async () => { await document.fonts.ready; for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1e5; } const w = Math.max(...[...document.querySelectorAll('body *')].map(e => e.scrollWidth)); if (w > innerWidth * 0.92) document.body.style.zoom = innerWidth * 0.92 / w; });
+    // a face of the reel is there before the first frame, and one that runs wider than ours is set smaller, so no word leaves the card. A scene of your own
+    // has the size you gave it
+    if (paint.faces && paint.faces.hero) await page.evaluate(async fit => { await document.fonts.ready; if (!fit) return; for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1e5; } const w = Math.max(...[...document.querySelectorAll('body *')].map(e => e.scrollWidth)); if (w > innerWidth * 0.92) document.body.style.zoom = innerWidth * 0.92 / w; }, spec.kind !== 'html');
     const n = Math.round(secs * 24);
     for (let i = 0; i < n; i++) {
       await page.evaluate(ms => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } }, (i * 1000) / 24);
