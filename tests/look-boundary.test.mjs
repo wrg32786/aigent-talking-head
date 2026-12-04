@@ -97,7 +97,7 @@ await t('the previews, the quick preview and the storyboard say of each title wh
       assert.deepStrictEqual(told(LIVE.lookJs(caps, {}, cut)), want, `the live preview: ${name}`);
       let js; await SS.route({ ROOT: root, C: { load: () => s, draftIsCurrent: () => true } }, '/api/sample/overlay/look.js', 'GET', null, {}, { writeHead() {}, end(x) { js = x; } }); assert.deepStrictEqual(told(js), want, `your video so far: ${name}`);
       const q = AR.asRendered(b); assert.deepStrictEqual(R.resolveTitles(q.caps, q.cut).map(does), want, `the quick preview and the storyboard's pictures: ${name}`);
-      const cards = storyboard(root, s, null).cards.flatMap(c => c.titles); assert.deepStrictEqual(cards.map(x => [x.effect ?? null, x.layer || 'front']), want.map(x => [x[1], x[4]]), `the storyboard's cards: ${name}`); assert.ok(cards.every((x, i) => !x.entrance || x.entrance === want[i][0]), name);
+      const cards = storyboard(root, s, null).cards.flatMap(c => c.titles); assert.deepStrictEqual(cards.map(x => [x.drawn.effect, x.drawn.layer]), want.map(x => [x[1], x[4]]), `the storyboard's cards: ${name}`); assert.ok(cards.every((x, i) => !x.entrance || x.entrance === want[i][0]), name);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

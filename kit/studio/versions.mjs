@@ -21,7 +21,7 @@ const jobDir = job => join(C.ROOT, 'jobs', job), dirOf = job => join(jobDir(job)
 // ---------- the edit in plain words ----------
 const PART = { words: 'words', titles: 'titles', graphics: 'graphics', broll: 'B-roll', cuts: 'cuts', effects: 'effects', captions: 'captions' };
 export function facts(s, board) {
-  const e = (() => { try { return WE.read(jobDir(s.job)) || WE.EMPTY(); } catch { return WE.EMPTY(); } })(), r = s.reference || {}, look = x => Object.entries(x).filter(([k, v]) => !['text', 'at', 'end'].includes(k) && v != null).map(([k, v]) => `${k} ${v}`).join(' ');
+  const e = (() => { try { return WE.read(jobDir(s.job)) || WE.EMPTY(); } catch { return WE.EMPTY(); } })(), r = s.reference || {}, look = x => Object.entries(x).filter(([k, v]) => !['text', 'at', 'end', 'drawn'].includes(k) && v != null).map(([k, v]) => `${k} ${v}`).join(' ');
   return {
     // times from the start of their card, so a tighter cut does not look like a change of every card
     cards: board.cards.map(c => { const at = x => r1(x.at - c.start); return { n: c.n, start: c.start, end: c.end, words: c.said, titles: c.titles.map(x => [x.text, look(x), at(x)]), graphics: c.graphics.map(x => [x.kind, x.text || '', at(x)]), broll: c.broll.map(x => [x.name, x.place, at(x), x.seconds]), cuts: c.cuts.map(x => [x.kind, x.transition, at(x)]), effects: [...c.effects.map(x => [x.id, at(x), x.seconds]), ...c.extras.map(x => [x.kind, x.text || '', at(x)])], captions: c.captions.map(x => [x.text]) }; }),
