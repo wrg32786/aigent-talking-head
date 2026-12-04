@@ -28,7 +28,9 @@ t('one table: rules, the recipe reader and the overlay name the same entrances, 
   assert.strictEqual(new Set(rows.map(r => r.id)).size, rows.length, 'no name twice');
   const html = fs.readFileSync(path.join(KIT, 'overlay.html'), 'utf8'), lit = re => { const m = re.exec(html); assert.ok(m, String(re)); return m[1]; };
   // the overlay has no list of its own: it draws the one it is told (pop-zoom for a name it does not know)
-  for (const id of [...ids('entrance'), ...ids('effect')]) assert.ok(id === 'pop-zoom' || html.includes(`'${id}'`), 'the overlay draws ' + id);
+  const hero = lit(/(function heroEnter\([\s\S]*?)\nfunction /);
+  for (const id of ids('entrance')) assert.ok(id === 'pop-zoom' || hero.includes(`e==='${id}'`), 'the overlay draws ' + id);
+  for (const id of ids('effect')) assert.ok(html.includes(`fx==='${id}'`), 'the overlay draws ' + id);
   const tex = lit(/TEX=\{([^}]*)\}/);
   for (const r of rows.filter(r => r.kind === 'exit')) { const m = new RegExp(`'?${r.id}'?:([0-9.]+)`).exec(tex); assert.ok(m, 'overlay TEX has ' + r.id); assert.strictEqual(+m[1], r.lead, r.id + ': the title leaves over the lead of the picture\'s move'); }
   assert.strictEqual(tex.split(',').length, ids('exit').length);
