@@ -23,6 +23,10 @@
 | `anton` | Anton caps (condensed), white | Inter Tight 600, white | `stack` | the real pair: Anton + Inter Tight; the condensed pairing a reference with tall narrow type is matched to |
 | `dmserif` | DM Serif Display, white | Manrope 600, white, with one word in DM Serif Display Italic | `stack`, `accent: script` | the real pair: a high-contrast serif with a rounded sans |
 
+## One face per title role
+
+`faces.json` lists single faces by kind (condensed, heavy sans, wide, brush, script, italic serif, serif, rounded, blackletter). A reel can set one for the key words (`hero`), the small words (`small`) and the word laid over or set in script (`accent`): `--font-roles hero=anton,accent=caveat-brush`. `python kit/fontmatch.py styles --json items.json` finds the closest ones for words cut out of a frame.
+
 ## Examples
 
 One title and one caption line in each pairing. `npm run fonts:examples` rebuilds these from `pairings.json`.

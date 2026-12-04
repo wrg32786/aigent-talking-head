@@ -85,7 +85,7 @@ export function sampleCut(cut, parts, dir = '') {
     }
     for (const s of (C.inserts || []).filter(playable)) {
       const y0 = Math.max(a, +s.at), y1 = Math.min(b, +s.at + +s.dur);
-      if (y1 - y0 >= 0.1) out.inserts.push({ ...s, file: abs(s.file), at: sh(y0), dur: r3(y1 - y0), in: r3(+(s.in || 0) + y0 - s.at) });
+      if (y1 - y0 >= 0.1) out.inserts.push({ ...s, file: abs(s.file), at: sh(y0), dur: r3(y1 - y0), in: r3(+(s.in || 0) + y0 - s.at), ...(y0 > +s.at + 0.01 ? { cutIn: undefined } : {}), ...(y1 < +s.at + +s.dur - 0.01 ? { cutOut: undefined } : {}) });
     }
     for (const h of [...(C.hits || []), ...(C.dropHits || [])]) if (inside(h[0])) out.hits.push([sh(h[0]), h[1]]);
     for (const [k, list] of Object.entries(C.sfx || {})) for (const h of R.sfxHits(list)) if (inside(h.t)) (out.sfx[k] = out.sfx[k] || []).push(h.g != null ? [sh(h.t), h.g] : sh(h.t));

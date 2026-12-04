@@ -33,6 +33,7 @@ Internet: you can search it and get real media, and you do so on your own when a
 
 After a reference teardown, before any draft: show the title colors it found with their hex codes, ask keep or switch, and wait for the answer (CHAT-FIRST.md, step 4). Say what its warnings list in plain words.
 Then read skills/aigent-studio/EFFECT-INVENTORY.md and follow it for every reference: pull the frames, Read every one, save the list of effects, show the person the list with times and what Studio has or is missing, and ask which to use. No draft before they answered.
+Make the draft match the reference yourself: log every transition with studio_reference_transitions, match its fonts with studio_match_font and set them (fontRoles), then pin titles, graphics and cuts to the right words with set_word_edits (curved text, text behind the person, italic over bold, a transition per cut, a shadow per title or shot). studio_use_reference switches the lead reference. After every draft, get_storyboard_previews and Read every picture: fix what does not look like the reference before you show the storyboard.
 Clicks on every phrase but whooshes wanted: studio_set_selections sound { sfx: "cuts" }, not off.
 Before you show a recreation: compare_scene on every scene against the reference, fix what it lists, compare again (CHAT-FIRST.md, 4c).
 

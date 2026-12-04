@@ -83,7 +83,8 @@ function wordsReader(build) {
 function timeline(segs, build) {
   const wordsFor = wordsReader(build);
   const out = []; let off = 0;
-  for (const s of segs || []) {
+  // a cut put on a word is in the middle of a piece: read as one, so no word is heard twice
+  for (const s of require('./card-edits.cjs').joined(segs)) {
     const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
     for (const [ws, we, w] of wordsFor(f)) if (we > a && ws < b) out.push({ start: +(Math.max(ws, a) - a + off).toFixed(3), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w) });
     off += (b - a) + (s.pad || 0);

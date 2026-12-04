@@ -1,6 +1,6 @@
 ---
 name: aigent-talking-head
-description: "Turn a phone clip into a styled 9:16 talking-head reel, locally: kinetic captions, titles in front of or behind the head, 30 overlay graphics planned from what the presenter says, editing principles built in (the magazine preset), 56 transitions, 51 effects, beat-synced music, film finishes, presets, Reel.md recipes, platform exports (TikTok, Reels, Shorts, 4:5, 1:1) and an MCP server. Every command, flag, output and failure is listed in contract.json. Use when someone asks to make a reel from a selfie or talking-head clip, add captions and titles to a vertical video, remake the style of a reel they like, or check a finished reel before posting."
+description: "Turn a phone clip into a styled 9:16 talking-head reel, locally: kinetic captions, titles in front of or behind the head, 30 overlay graphics planned from what the presenter says, editing principles built in (the magazine preset), 62 transitions, 51 effects, beat-synced music, film finishes, presets, Reel.md recipes, platform exports (TikTok, Reels, Shorts, 4:5, 1:1) and an MCP server. Every command, flag, output and failure is listed in contract.json. Use when someone asks to make a reel from a selfie or talking-head clip, add captions and titles to a vertical video, remake the style of a reel they like, or check a finished reel before posting."
 ---
 
 # aigent-talking-head

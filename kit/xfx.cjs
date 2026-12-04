@@ -39,6 +39,20 @@ const CUSTOM = {
     const avg = src => `(${[0, 1, 2, 3, 4].map(j => s(src, j)).join('+')})/5`;
     return `if(lt(${q},0.5),${avg('a')},${avg('b')})`;
   },
+  // a fast camera pan: the old shot smears off to the left and the new one smears in behind it
+  'whip-pan': () => {
+    const q = '(1-P)', e = smooth(q), s = j => { const x = `(X+W*${e}+0.16*W*sin(PI*${q})*${j})`; return `if(lt(${x},W),${at('a', x, 'Y')},${at('b', `${x}-W`, 'Y')})`; };
+    return `(${[-1, -0.6, -0.2, 0.2, 0.6, 1].map(j => s(`(${j})`)).join('+')})/6`;
+  },
+  // a hard cut that lands close and snaps back to the full frame
+  'zoom-punch': () => { const z = '(1+0.38*pow(P,3))'; return at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`); },
+  // a hard cut that hits: the new shot shakes and settles
+  shake: () => { const z = '(1+0.12*P)'; return at('b', `W/2+(X-W/2)/${z}+0.05*W*P*sin((1-P)*38)`, `H/2+(Y-H/2)/${z}+0.028*H*P*cos((1-P)*51)`); },
+  // the old shot tears away from top to bottom, a rough strip of white paper along the edge
+  'torn-paper': () => {
+    const u = '(X/W)', l = `(1.32*(1-P)-0.12+0.018*sin(${u}*31)+0.011*sin(${u}*77+1)+0.005*sin(${u}*190))`, in_ = `(${l}-0.05-0.012*sin(${u}*53+2)-0.005*sin(${u}*143))`;
+    return `if(lt(Y/H,${in_}),B,if(lt(Y/H,${l}),${plane(yuv('#f4f1ea'))},A))`;
+  },
   // a diagonal broadcast ribbon (red and white stripes between a white and a dark edge) sweeps up across the frame and
   // leaves the new shot behind it; no text, no marks
   'news-ribbon': o => {

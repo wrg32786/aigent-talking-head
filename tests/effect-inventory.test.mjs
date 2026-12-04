@@ -20,7 +20,7 @@ const at = (...x) => x.map(([start, end]) => ({ start, end }));
 const over = { id: 'italic-over-bold', times: at([1, 2], [4, 5]), kind: 'text', description: 'a slanted word over a bold one', studio_effect: 'titleStyle:italic-over', status: 'has' };
 const build = { id: 'word-build', times: at([0, 3]), kind: 'kinetic', description: 'words one by one round the head', studio_effect: 'titleBuild:cluster', status: 'has' };
 const sketch = { id: 'sketch', times: at([2, 2.5]), kind: 'visual', description: 'the person as a pencil sketch', status: 'missing', missing_detail: 'Studio has no sketch filter' };
-const whip = { id: 'whip', times: at([3, 3.2]), kind: 'transition', description: 'a whip pan', studio_effect: 'transition:whip', status: 'has' };
+const whip = { id: 'whip', times: [{ start: 3, end: 3.2, on: 'no word' }], kind: 'transition', type: 'whip', description: 'a whip pan', studio_effect: 'transition:whip', status: 'has' };
 try {
   // two references, as the queue has them
   const ref = (id, name) => { const out = join(work, name); mkdirSync(out); writeFileSync(join(out, 'Reel.md'), '# x\n'); return { id, out, file: join(work, name + '.mp4'), status: 'ready', title: name }; };

@@ -7,6 +7,7 @@ import { existsSync, readFileSync, mkdirSync, statSync, readdirSync } from 'fs';
 import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
+import * as BP from './board-preview.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
 
@@ -87,7 +88,10 @@ export function storyboard(root, s, catalog) {
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
+  const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
   let capFlips = []; try { capFlips = arr((R.readCaptions(join(build, 'captions.js')) || {}).flips); } catch {}
+  // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
+  const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   const cards = lines.map((L, i) => {
@@ -97,6 +101,9 @@ export function storyboard(root, s, catalog) {
     return {
       n: i + 1, start: r2(a), end: r2(b), said: L.words.map(w => w.word).join(' ').trim(),
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
+      // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
+      previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file) })) : [],
+      cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
       // and before its first word; at is where the silence starts. beats: null when there is no beat grid.
@@ -105,7 +112,7 @@ export function storyboard(root, s, catalog) {
       deadAir: gaps.filter(g => g.seconds > PAUSE && g.at >= a && g.at < b).map(g => ({ at: r2(g.at), seconds: r2(g.seconds) })),
       beats: beatTimes ? beatTimes.filter(t => t >= a && t < b).map(r2) : null,
       cutIn: (seams.find(x => x.at >= a - 0.05 && x.at < b) || {}).transition || null,
-      titles: arr(ch.titles).filter(x => overlaps(x.start, x.end, a, b)).map(x => ({ text: x.text, at: r2(x.start), end: r2(x.end), entrance: x.entrance || null })),
+      titles: arr(ch.titles).filter(x => overlaps(x.start, x.end, a, b)).map(x => ({ text: x.text, at: r2(x.start), end: r2(x.end), entrance: x.entrance || null, ...lookAt(x) })),
       // the caption lines whose middle is in this card (kit/rules.cjs readCaptions): what a hand tweak can reword
       captions: capFlips.filter(f => (f.mode === 0 || f.mode === 1) && f.text && (f.start + f.end) / 2 >= a && (f.start + f.end) / 2 < b).slice(0, 12).map(f => ({ text: String(f.text), at: r2(f.start), end: r2(f.end) })),
       graphics: arr(ch.graphics).concat(arr(ch.cards)).filter(x => overlaps(+x.start, +(x.end ?? (+x.start + (+x.dur || 2))), a, b)).map(x => ({ kind: x.kind || x.type || 'graphic', text: x.text || x.title || x.label || null, at: r2(x.start) })),
@@ -119,6 +126,7 @@ export function storyboard(root, s, catalog) {
         .concat(spoken.filter(x => overlaps(+x.start, +x.end, a, b)).map(x => ({ id: x.id, at: r2(x.start), seconds: r2(x.end - x.start), label: x.name || null, placed: 'spoken' }))),
     };
   });
+  for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;
   const bedF = bedId ? ((catalog && catalog.beds) || []).find(x => x.id === bedId) : null;

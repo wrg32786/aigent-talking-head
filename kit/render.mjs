@@ -32,8 +32,8 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
 {
   const CAP = createRequire(import.meta.url)('./rules.cjs').readCaptions(join(ROOT, 'captions.js'));
   const want = process.env.FONTS || CAP.fonts;
-  if (want || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(want);
+  if (want || CAP.fontRoles || !existsSync(join(ROOT, 'fonts.js'))) {
+    const { sets, fp, text } = OF.fontsDoc(want, CAP.fontRoles);
     writeFileSync(join(ROOT, 'fonts.js'), text);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);

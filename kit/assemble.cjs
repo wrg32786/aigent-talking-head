@@ -81,7 +81,7 @@ const Gfin = C.finish ? ',' + B.finishChain(C.finish) : '';
 const segs = C.segs, tail = C.tail ?? 0.3, hits = [...(C.hits || []), ...(C.dropHits || [])];
 const PZ = C.punch === true ? R.PUNCH.zoom : (+C.punch || 0);
 // a take framed on its subject (kit/recreate.cjs frameSubject) keeps the punch on top of its framing zoom where there is room
-const zoomOf = (s, i) => { const p = 1 + (PZ && i % 2 === 1 ? PZ : 0); return s.zoom != null ? +s.zoom * (s.punchRoom ? p : 1) : p; };
+const zoomOf = (s, i) => { if (i && s.transition === 'match-cut' && s.zoom == null && segs[i - 1].zoom == null) return zoomOf(segs[i - 1], i - 1); /* the same framing on both sides */ const p = 1 + (PZ && i % 2 === 1 ? PZ : 0); return s.zoom != null ? +s.zoom * (s.punchRoom ? p : 1) : p; };
 const TL = R.timeline(C);
 // a title's exit is the transition at the cut it ends on (captions.js "exit" on a title, kit/rules.cjs titleExitSeams):
 // it wins over the segment's own transition, and most of it plays before the cut, under the title as it leaves
@@ -316,7 +316,10 @@ const chromeFile = g => {
   // "fx" (a reference B-roll slot's treatment, kit/broll-slots.cjs): motion push | pull | drift with zoom, shake, a
   // glitch on the way in, colour bw | muted | vivid | warm | cool, and in / out: fade, flash, zoom, glitch, slide-*
   // or cut. All of it is drawn on the insert's own picture, on its own clock (0 at its first frame).
-  const X = s.fx && typeof s.fx === 'object' ? s.fx : {}, fxl = [], N = Math.max(1, Math.round(d * 24));
+  // "cutIn" and "cutOut": { transition, seconds } (kit/word-edits.cjs), any name in kit/transitions.json, on full-frame B-roll
+  const X = { ...(s.fx && typeof s.fx === 'object' ? s.fx : {}) }, EDGE = [['in', s.cutIn], ['out', s.cutOut]].filter(([, c]) => c).map(([side, c]) => {
+    X[side] = side === 'in' && c.transition === 'glitch' ? 'glitch' : 'cut'; const m = R.xfadeMode(c.transition); if (m === undefined) { console.error(`unknown transition "${c.transition}" on B-roll at ${a0}s`); process.exit(1); }
+    return { side, m, td: Math.max(2, Math.round(Math.min(+c.seconds || 0.3, d / 2) * 24)) / 24 }; }).filter(e => e.m && place === 'full' && !FR), fxl = [], N = Math.max(1, Math.round(d * 24));
   if (!still && (['push', 'pull', 'drift'].includes(X.motion) || X.in === 'zoom')) {
     const z = Math.max(1.03, Math.min(1.4, X.motion === 'pull' ? 2 - (+X.zoom || 0.93) : X.motion === 'push' ? +X.zoom || 1.07 : 1.06)), g0 = (z - 1).toFixed(4);
     const ze = X.motion === 'push' ? `1+${g0}*on/${N}` : X.motion === 'pull' ? `${z.toFixed(4)}-${g0}*on/${N}` : X.motion === 'drift' ? `${z.toFixed(4)}` : '1';
@@ -337,7 +340,8 @@ const chromeFile = g => {
     const m = { x: { 'slide-left': 1, 'slide-right': -1 }, y: { 'slide-up': 1, 'slide-down': -1 } }[axis], i = m[X.in] || 0, o = m[X.out] || 0;
     return `${v}${i ? `${i > 0 ? '+' : '-'}${span}*${sq(tin)}` : ''}${o ? `${o > 0 ? '-' : '+'}${span}*${sq(tout)}` : ''}`; };
   const slides = /^slide-/.test(X.in || '') || /^slide-/.test(X.out || '');
-  f.push(`${src},setsar=1${s.bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},setpts=PTS+${a0}/TB[ins${k}]`);
+  f.push(`${src},setsar=1${s.bw ? ',hue=s=0' : ''}${fxl.length ? ',' + fxl.join(',') : ''}${place === 'pip' ? ',pad=iw+8:ih+8:4:4:white' : ''},${EDGE.length ? `setpts=PTS-STARTPTS[iq${k}]` : `setpts=PTS+${a0}/TB[ins${k}]`}`);
+  if (EDGE.length) { f.push(`[iq${k}]split=${EDGE.length + 1}[is${k}]${EDGE.map(e => `[ie${e.side}${k}]`).join('')}`, `[is${k}]setpts=PTS+${a0}/TB[ins${k}]`, `[${vcur}]split=${EDGE.length + 1}[ue${k}]${EDGE.map(e => `[u${e.side}${k}]`).join('')}`); vcur = `ue${k}`; }
   // the top of your head over the panel (or the card's top edge): rows y0..y1 of your picture, moved like it
   const band = (cur, scale) => {
     if (!g.band || !bands.length) return cur;
@@ -370,6 +374,13 @@ const chromeFile = g => {
     const x = s.pipX != null ? Math.round(+s.pipX) : 1080 - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / 1920 : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
     f.push(`[${vcur}][ins${k}]overlay=${x}:${y}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`;
   } else { f.push(`[${vcur}][ins${k}]overlay=${slides ? `x='${sl('0', 'x')}':y='${sl(String(FR ? FR.y0 : 0), 'y')}':eval=frame` : `0:${FR ? FR.y0 : 0}`}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`; }
+  // the transition is made from the picture under the B-roll and the B-roll, and laid over both for as long as it runs
+  for (const e of EDGE) {
+    const C0 = 'format=yuv420p,setsar=1,fps=24,settb=AVTB', t0 = e.side === 'in' ? a0 : a0 + d - e.td, o = XFX.xfadeOpts(e.m), l = `${e.side}${k}`;
+    if (e.side === 'in') f.push(`[u${l}]${C0}[xa${l}]`, `[ie${l}]${C0}[xb${l}]`, `[xa${l}][xb${l}]xfade=${o}:duration=${e.td.toFixed(4)}:offset=${a0.toFixed(4)}[xo${l}]`);
+    else f.push(`[u${l}]trim=start=${(t0 - 0.01).toFixed(4)},setpts=PTS-STARTPTS,${C0}[xa${l}]`, `[ie${l}]${C0}[xb${l}]`, `[xb${l}][xa${l}]xfade=${o}:duration=${e.td.toFixed(4)}:offset=${(d - e.td).toFixed(4)},setpts=PTS+${a0}/TB[xo${l}]`);
+    f.push(`[${vcur}][xo${l}]overlay=0:0:eof_action=pass:enable='between(t,${(t0 - 0.01).toFixed(4)},${(t0 + e.td - 0.03).toFixed(4)})'[xv${l}]`); vcur = `xv${l}`;
+  }
 });
 for (const l of bands) f.push(`[${l}]nullsink`);
 // The caption layer and the glitch shake go on in a second pass when there are captions. In one graph, the caption
@@ -453,7 +464,9 @@ if (lbl.length || bed) {
 }
 f.push(`${mix.join('')}amix=inputs=${mix.length}:normalize=0:duration=first,atrim=0:${LEN},loudnorm=I=-14:TP=-1:LRA=11,aresample=48000${LN}[ao]`);
 const pre = C.overlay ? out.replace(/(\.[^.\\/]+)?$/, '.pre.mp4') : null;
-args.push('-filter_complex', f.join(';'), '-map', '[vo]', '-map', '[ao]', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
+// a picture sample (kit/studio/board-preview.mjs) has no sound: a fraction of a second of silence has no loudness to set
+if (process.env.SAMPLE_MUTE) f.push('[ao]anullsink');
+args.push('-filter_complex', f.join(';'), '-map', '[vo]', ...(process.env.SAMPLE_MUTE ? [] : ['-map', '[ao]']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...(SF ? ['-crf', '30', '-preset', 'veryfast'] : pre ? ['-crf', '12', '-preset', 'veryfast'] : ['-crf', '17', '-preset', 'medium']), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...(pre ? [] : ['-movflags', '+faststart']), pre || out);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');

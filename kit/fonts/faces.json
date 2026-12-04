@@ -1,0 +1,28 @@
+{
+ "note": "Single faces a title role can use (hero, small, accent). kit/fontmatch.py styles compares a reference's letters with each; captions.js fontRoles picks them. All are free to ship: SIL OFL, and Apache 2.0 for Chewy (the license files are beside them).",
+ "faces": {
+  "anton": {"family": "Anton", "file": "Anton-Regular.ttf", "weight": 400, "kind": "condensed"},
+  "bebas-neue": {"family": "Bebas Neue", "file": "BebasNeue-Regular.ttf", "weight": 400, "kind": "condensed"},
+  "oswald": {"family": "Oswald", "file": "Oswald-VF.ttf", "weight": 700, "kind": "condensed"},
+  "sofia-condensed": {"family": "Sofia Sans Extra Condensed", "file": "SofiaSansExtraCondensed-VF.ttf", "weight": 800, "kind": "condensed"},
+  "archivo-black": {"family": "Archivo Black", "file": "ArchivoBlack-Regular.ttf", "weight": 400, "kind": "heavy sans"},
+  "inter-tight": {"family": "Inter Tight", "file": "InterTight-VF.ttf", "weight": 800, "kind": "heavy sans"},
+  "league-spartan": {"family": "League Spartan", "file": "LeagueSpartan-VF.ttf", "weight": 800, "kind": "heavy sans"},
+  "unbounded": {"family": "Unbounded", "file": "Unbounded-VF.ttf", "weight": 900, "kind": "wide"},
+  "michroma": {"family": "Michroma", "file": "Michroma-Regular.ttf", "weight": 400, "kind": "wide"},
+  "caveat-brush": {"family": "Caveat Brush", "file": "CaveatBrush-Regular.ttf", "weight": 400, "kind": "brush"},
+  "kaushan-script": {"family": "Kaushan Script", "file": "KaushanScript-Regular.ttf", "weight": 400, "kind": "brush"},
+  "allura": {"family": "Allura", "file": "Allura-Regular.ttf", "weight": 400, "kind": "script"},
+  "pinyon-script": {"family": "Pinyon Script", "file": "PinyonScript-Regular.ttf", "weight": 400, "kind": "script"},
+  "playfair-italic": {"family": "Playfair Display", "file": "PlayfairDisplay-Italic-VF.ttf", "weight": 900, "kind": "italic serif", "style": "italic"},
+  "dm-serif-italic": {"family": "DM Serif Display", "file": "DMSerifDisplay-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic"},
+  "instrument-serif-italic": {"family": "Instrument Serif", "file": "InstrumentSerif-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic"},
+  "cardo-italic": {"family": "Cardo", "file": "Cardo-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic"},
+  "dm-serif": {"family": "DM Serif Display", "file": "DMSerifDisplay-Regular.ttf", "weight": 400, "kind": "serif"},
+  "playfair": {"family": "Playfair Display", "file": "PlayfairDisplay-VF.ttf", "weight": 800, "kind": "serif"},
+  "fredoka": {"family": "Fredoka", "file": "Fredoka-VF.ttf", "weight": 700, "kind": "rounded"},
+  "chewy": {"family": "Chewy", "file": "Chewy-Regular.ttf", "weight": 400, "kind": "rounded"},
+  "caprasimo": {"family": "Caprasimo", "file": "Caprasimo-Regular.ttf", "weight": 400, "kind": "rounded"},
+  "pirata-one": {"family": "Pirata One", "file": "PirataOne-Regular.ttf", "weight": 400, "kind": "blackletter"}
+ }
+}

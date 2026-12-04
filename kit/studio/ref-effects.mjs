@@ -12,6 +12,8 @@ import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 const R = createRequire(import.meta.url)('../rules.cjs'), run = promisify(execFile);
 
+// what a transition can be, and the Studio transition that makes it
+export const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
 export const KINDS = ['text', 'kinetic', 'transition', 'visual', 'grade', 'sound'], STATUSES = ['has', 'partial', 'missing'];
 const MAX = { frames: 48, width: 540, effects: 120 };
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -70,16 +72,48 @@ export function hints(t) {
     note: 'Measured by the breakdown, and it misses things. Use it to know where to look closer; the frames decide.' };
 }
 
+const speech = t => { const b = breakdown(t.dir), sp = readJson(join(t.dir, 'speech.json')) || b.speech || {}, m = (b.audio || {}).music || {}; return { words: (sp.words || []).map(w => (Array.isArray(w) ? { start: +w[0], end: +w[1], word: String(w[2]).trim() } : w)), beats: (m.beats || (b.audio || {}).beats || []).map(Number).filter(Number.isFinite) }; };
+// the word or beat a moment lands on, within 0.15 s
+export function landsOn(at, { words, beats }) {
+  const w = words.flatMap((x, i) => [{ x, i, edge: 'start', d: Math.abs(x.start - at) }, { x, i, edge: 'end', d: Math.abs(x.end - at) + 0.001 }]).sort((a, b) => a.d - b.d)[0], b = beats.reduce((m, x) => Math.min(m, Math.abs(x - at)), 9);
+  return { on: w && w.d <= 0.15 ? `${w.edge} of "${w.x.word}"` : b <= 0.08 ? 'the beat' : 'no word', ...(b <= 0.08 ? { beat: true } : {}) };
+}
+// every cut the frames show, what it looks like it is, and where it lands: hints the agent checks by eye
+export async function transitions(t) {
+  await seconds(t); let d; try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'tx_hints.py'), t.video], { maxBuffer: 1 << 24 })).stdout); } catch { throw bad('The cuts could not be measured: this needs Python with OpenCV. Find them in the frames instead.'); }
+  const sp = speech(t);
+  return { ref: t.key, cuts: d.cuts.map(c => ({ ...c, ...landsOn(c.t, sp), studio: TX_TYPES[c.likely[0]] || null, look: [c.from - 0.1, c.to + 0.35].map(x => +Math.max(0, x).toFixed(2)) })), words: sp.words.length ? undefined : 'No transcript of this reference, so a cut can only be matched to the beat.',
+    note: 'Measured from small frames. Read the frames of each "look" stretch at 24 a second and log what you see.' };
+}
+// the closest of our faces for words cut out of the frames: words [{ t, box: [x, y, w, h] in fractions, text, color, role }]
+export async function matchFont(t, words) {
+  const dur = await seconds(t), dir = join(t.dir, 'effect-frames', 'font'); mkdirSync(dir, { recursive: true }); const items = [];
+  for (const w of words) {
+    if (!(w.t >= 0 && w.t <= dur) || !Array.isArray(w.box) || w.box.length !== 4 || w.box.some(x => !(x >= 0 && x <= 1)) || !(w.box[2] > 0.01 && w.box[3] > 0.005)) throw bad('Each word needs t (seconds inside the reference) and box: [x, y, width, height] as fractions of the frame.');
+    const f = join(dir, `${w.t.toFixed(3)}.png`); if (!existsSync(f)) await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(w.t, dur - 0.1)), '-i', t.video, '-frames:v', '1', f]).catch(() => {});
+    items.push({ image: f, box: w.box, text: w.text, fill: w.color || null, role: w.role || 'hero' });
+  }
+  const f = join(dir, `items-${Date.now()}.json`); writeFileSync(f, JSON.stringify(items));
+  let out; try { out = JSON.parse((await run(PY, [join(ROOT, 'kit', 'fontmatch.py'), 'styles', '--json', f])).stdout); } catch { throw bad('Fonts could not be compared: this needs Python with Pillow and OpenCV.'); }
+  if (!out.length) throw bad('No letters could be read in those boxes. Put each box tightly round one word, on a frame where it stands still, and give its color.');
+  return { ref: t.key, roles: out, use: { fontRoles: Object.fromEntries(out.map(x => [x.role, x.best.font])) } };
+}
+
 // ---------- what Studio has ----------
 const OWN = [
   ['titleStyle:italic-over', 'a big bold word with a slanted italic word laid over it, overlapping, in a contrasting color'],
+  ['titleStyle:slash', 'the key word is cut on a slant and its two halves slide apart'],
+  ['titleLayer:behind', 'the key word on the background layer, behind the person, for any title, word cluster, curved text or italic over bold (curved text goes behind whole)'],
+  ['titleBuild:arc', 'curved text that bends round the head and shoulders, following the outline of the person, word by word'],
+  ['titleShadow:soft', 'a soft wide shadow under the words, for one title or one shot'],
+  ['titleShadow:strong', 'a dense dark edge round the words, for one title or one shot'],
   ['titleBuild:cluster', 'word clusters: the words come in one by one as they are said, each in its own spot around the head and shoulders'],
   ['titleBuild:word', 'a title of one to three lines that builds word by word as it is said'],
   ['titleBuild:letter', 'a title that builds letter by letter'],
   ['titleBuild:line', 'a title that builds a line at a time'],
 ];
-export const effectCatalog = kind => [...OWN.map(([id, what]) => ({ id, what })), ...Object.values(catalog().items).map(i => ({ id: i.ref, what: i.label }))].filter(x => !kind || x.id.startsWith(kind + ':'));
-const MIX = id => (id === 'titleStyle:italic-over' ? 'italic-over' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
+export const effectCatalog = kind => [...OWN.map(([id, what]) => ({ id, what })), ...Object.entries(R.fontFaces()).map(([id, f]) => ({ id: 'fontFace:' + id, what: `${f.family} (${f.kind}), for one title role (fontRoles)` })), ...Object.values(catalog().items).filter(i => !OWN.some(([id]) => id === i.ref)).map(i => ({ id: i.ref, what: i.label }))].filter(x => !kind || x.id.startsWith(kind + ':'));
+const MIX = id => (/^titleStyle:/.test(id || '') ? id.slice(11) : /^titleShadow:/.test(id || '') ? 'shadow-' + id.slice(12) : id === 'titleLayer:behind' ? 'behind' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
 
 // ---------- the lists ----------
 export function check(effects) {
@@ -93,6 +127,10 @@ export function check(effects) {
     if (!STATUSES.includes(e.status)) no(`status is one of ${STATUSES.join(', ')}`);
     if (!str(e.description)) no('say what it looks like in description');
     if (!Array.isArray(e.times) || !e.times.length || e.times.some(x => !x || !(x.start >= 0) || !(x.end >= x.start))) no('times: every time it shows, as { start, end } in seconds');
+    if (e.kind === 'transition') {
+      if (!(e.type in TX_TYPES)) no(`a transition needs type: ${Object.keys(TX_TYPES).join(', ')}`);
+      if (Array.isArray(e.times) && e.times.some(x => x && !str(x.on))) no('each time of a transition needs on: the word or beat it lands on (studio_reference_transitions says), or "no word"');
+    }
     if (e.studio_effect ? !known.has(e.studio_effect) : e.status !== 'missing') no(e.studio_effect ? `studio_effect ${e.studio_effect} is not in the Studio catalog (studio_effect_catalog)` : 'studio_effect: the closest id from studio_effect_catalog');
     if (e.status !== 'has' && !str(e.missing_detail)) no('missing_detail: say what Studio cannot do');
   });
@@ -102,7 +140,7 @@ export const library = () => readJson(libFile(), {});
 export function get(t) { const f = readJson(join(t.dir, 'effects.json')); return f && f.ref === t.key ? f : library()[t.key] || null; }
 export function save(t, effects, by) {
   const errs = check(effects); if (errs.length) throw bad('The effects were not saved: ' + errs.join('; ') + '.');
-  const keep = ({ id, times, kind, description, studio_effect, status, missing_detail }) => ({ id, ref: t.key, times: times.map(({ start, end }) => ({ start, end })).sort((a, b) => a.start - b.start), kind, description: description.trim(), studio_effect: studio_effect || null, status, ...(missing_detail ? { missing_detail } : {}) });
+  const keep = ({ id, times, kind, type, description, studio_effect, status, missing_detail }) => ({ id, ref: t.key, times: times.map(({ start, end, on }) => ({ start, end, ...(on ? { on } : {}) })).sort((a, b) => a.start - b.start), kind, ...(type ? { type } : {}), description: description.trim(), studio_effect: studio_effect || null, status, ...(missing_detail ? { missing_detail } : {}) });
   const doc = { ref: t.key, title: t.title, url: t.url, by: by || 'agent', savedAt: Date.now(), effects: effects.map(keep) };
   atomic(join(t.dir, 'effects.json'), doc);
   mkdirSync(stateDir(), { recursive: true }); atomic(libFile(), { ...library(), [t.key]: doc });
@@ -130,14 +168,28 @@ export function choose(s, p, { from, message } = {}) {
   if (from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
   if (errs.length) return { errs };
   // what the menu has is switched on there, and off again when it is no longer chosen
-  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
+  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !/^fontFace:/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
   for (const r of old.filter(x => !want.includes(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
   const mine = want.filter(r => !on(r) || old.includes(r)), why = Object.fromEntries(want.filter(r => !on(r)).map(r => [r, applyPatch(s, { picks: { [r]: 'allow' } }, cat).errs.join('; ')]));
   // looked at when all are in: some rule each other out, and only one caption style can be on
   for (const r of want) { if (!on(r)) notes.push(`${r} was chosen but is not on: ${why[r] || 'another choice rules it out'}`); else if (mine.includes(r)) picks.push(r); }
-  s.reference.effects = { for: sigOf(s), use: picked.map(({ savedAt, ...e }) => e), picks, notes, message: m ? m.id : null, at: Date.now(), off: !!(list && list.effects.some(e => e.studio_effect === 'titleBuild:cluster')) };
+  // a font that was chosen goes to its title role: scripts and italics to the accent word, the rest to the key word
+  let fonts;
+  { const faces = R.fontFaces(), was = (s.reference.effects || {}).fonts || {}, now = {}, cur = { ...(s.fontRoles || {}) };
+    for (const e of picked) { const id = /^fontFace:/.test(e.studio_effect || '') && e.status !== 'missing' ? e.studio_effect.slice(9) : null; if (id && faces[id]) now[/brush|script|italic/.test(faces[id].kind) ? 'accent' : 'hero'] = id; }
+    for (const k of Object.keys(was)) if (cur[k] === was[k]) delete cur[k];
+    if (Object.keys(was).length || Object.keys(now).length) s.fontRoles = { ...cur, ...now };
+    fonts = now; }
+  s.reference.effects = { fonts, for: sigOf(s), use: picked.map(({ savedAt, ...e }) => e), picks, notes, message: m ? m.id : null, at: Date.now(), off: !!(list && list.effects.some(e => e.studio_effect === 'titleBuild:cluster')) };
   return { errs, notes, log: [`effects from references: ${picked.map(e => e.id).join(', ') || 'none'}`] };
+}
+// another reference takes the lead (its pace and base look): the effects chosen from every reference stay on, as long as
+// the list of the new lead was there when the person chose
+export function carry(s) {
+  const c = s.reference.effects, l = listOfUse(s); if (!c || !l || l.savedAt > c.at) return;
+  const r = choose(s, { use: c.use.map(({ ref, id }) => ({ ref, id })) }, { from: 'ui' });
+  if (!r.errs.length) Object.assign(s.reference.effects, { message: c.message, at: c.at });
 }
 // why a draft has to wait, or null
 export function waiting(s) {

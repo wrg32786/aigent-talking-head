@@ -8,8 +8,9 @@ You need only the Studio tools and Read. Tell the person first: you are going th
 
 1. `studio_reference_hints` with the reference's `ref`: its length, every cut, the title times and how they seem to build.
 2. `studio_effect_catalog`: everything Studio has. You map to these ids later.
-3. `studio_reference_frames` from 0 to the end at 5 frames a second (4 to 6). A call gives at most 48 frames: start the next call at `next` until it is `null`. **Read every frame.** Do not skip, and do not judge a stretch from a contact sheet (`sheets: true` is for finding your way).
-4. Look closer with a second pass at 12 to 24 frames a second: 0.3 s before to 0.5 s after every cut, and every moment a word, title or graphic comes, changes or goes. Fast effects (a flash, a shake, a blur, a one-frame invert) only show there.
+3. `studio_reference_transitions`: every cut with its likely type, the word or beat it lands on, and the stretch of frames to check. Hints only.
+4. `studio_reference_frames` from 0 to the end at 5 frames a second (4 to 6). A call gives at most 48 frames: start the next call at `next` until it is `null`. **Read every frame.** Do not skip, and do not judge a stretch from a contact sheet (`sheets: true` is for finding your way).
+5. Look closer with a second pass at 12 to 24 frames a second: 0.3 s before to 0.5 s after every cut, and every moment a word, title or graphic comes, changes or goes. Fast effects (a flash, a shake, a blur, a one-frame invert) only show there.
 
 Keep notes as you go, one line for each thing you see, with its time.
 
@@ -24,7 +25,8 @@ Go through this list for every stretch:
 - **Color changes**: in a word, the picture or the background; an invert, a black and white moment, a cutout filled with one color.
 - **Camera and picture**: punch-ins, slow zooms, shakes, spins, speed changes, freeze frames, blur, glow, grain, light leaks, flashes.
 - **Masks and layers**: the person cut out, a split screen, picture in picture, frames, boxes, stickers, icons, arrows, screen recordings, B-roll.
-- **Transitions**: what happens in the frames on both sides of every cut. A plain hard cut is one entry too.
+- **Transitions**: what happens in the frames on both sides of every cut. Log every one: `type` (hard cut, flash, blur, whip, zoom punch, iris, wipe, torn paper, glitch, shake, match cut, crossfade, dip to black, other), all its times, and in each time `on`: the word or beat it lands on. A plain hard cut is one entry too.
+- **Fonts**: the kind of letters in each role: the big key word, the small words, the script or brush word. Match them with `studio_match_font` (below).
 - **Grade**: the overall look, and where it changes.
 - **Captions**: style, place, size, how they come on.
 - **Sound**: only what the teardown heard (hits, whooshes, the beat). You cannot hear the reel, so say where it comes from.
@@ -32,6 +34,20 @@ Go through this list for every stretch:
 ## 3. Write it down
 
 One entry for each distinct effect, with **all** its times. The same word build used nine times is one entry with nine times. Two effects at once are two entries. Describe it plainly, so someone who has not seen the reel could draw it: "big bold yellow word, then a red slanted word lands across its lower half".
+
+These looks have ids of their own, so do not map them to something close:
+
+| In the reference | `studio_effect` |
+| --- | --- |
+| words on a curve round the head and shoulders | `titleBuild:arc` |
+| words behind the person | `titleLayer:behind` |
+| an italic, script or brush word over a bold one | `titleStyle:italic-over` |
+| a word cut on a slant, its halves apart | `titleStyle:slash` |
+| a soft or a dense shadow behind the words | `titleShadow:soft`, `titleShadow:strong` |
+| a font | `fontFace:...`, the best id from `studio_match_font` |
+| whip, zoom punch, torn paper, shake, glitch, match cut | `transition:whip-pan`, `zoom-punch`, `torn-paper`, `shake`, `glitch-slice`, `match-cut` |
+
+**Fonts.** Pick a frame where the word stands still. Call `studio_match_font` with the time, a tight box round one word (fractions of the frame), the word exactly as written, its color and its role. Two or three words per role. `matched` is the same or nearly, `close` is the same kind, `guess` is not near: call it `partial`.
 
 Then map each one to the catalog, honestly:
 
@@ -58,7 +74,22 @@ Show the whole list, grouped by reference, each with its times (m:ss) and its st
 
 Wait for the answer. Save it with `studio_set_selections`: `reference: { effects: { use: [{ ref, id }, ...] }, message: <id of their chat message> }`. "None" is `use: []`. Never choose for them.
 
-## 5. What is missing
+Effects from several references all go into one draft. The lead reference sets the pace and the base look. `studio_use_reference` makes another one the lead, with nothing read again, and the chosen effects stay on.
+
+## 5. Put them on the right words
+
+A draft puts the chosen styles on titles in turns. Then you place them, with `set_word_edits`, where the reference places them: on the same kind of word. Everything is pinned to the word, so it lands on it after a new cut too.
+
+- `titles`: `{ say: "two weeks", effect: ["titleBuild:arc"], layer: "behind", shadow: "soft" }`. Several effects can go on one title.
+- `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`.
+- `cuts`: `{ say: "business", edge: "start", transition: "whip-pan" }`. Choose one for each cut, scene changes and B-roll both, like the reference does. Most cuts in most reels are plain.
+- `shade`: `{ say: "but then", seconds: 4, shadow: "strong", contrast: 0.5 }` for a shot where words are hard to read.
+
+Draft again, then `get_storyboard_previews` and **Read every picture**. They show what the render will draw: text, fonts, colors, what is behind the person, B-roll and the cut's name. Fix what is wrong before you show the storyboard.
+
+A title behind the person needs the person mask. With none, it is drawn in front, and `get_task_log` `notes` says so. Pass that on.
+
+## 6. What is missing
 
 For each chosen effect that is `partial` or `missing`:
 

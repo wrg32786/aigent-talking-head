@@ -56,6 +56,7 @@ import * as PREVIEWS from './previews.mjs';
 import * as LIVE from './preview.mjs';
 import { storyboard as storyboardOf } from './storyboard.mjs';
 import * as SBR from './sb-ready.mjs';
+import * as BP from './board-preview.mjs';
 import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
@@ -201,6 +202,7 @@ let task = null, refTask = null, seq = 0, activeRequests = 0;
 function runTask(kind, steps, done, hooks = {}) {
   const lane = hooks.lane === 'reference', cur = lane ? refTask : task;
   if (cur && cur.status === 'running') throw Object.assign(new Error(`busy: ${cur.kind} is running`), { code: 409 });
+  if (!lane) BP.stop(); // a draft or render needs the machine
   const me = { id: ++seq, kind, status: 'running', startedAt: Date.now(), lines: [], proc: null, notes: Array.isArray(hooks.notes) ? hooks.notes : [] };
   for (const n of me.notes) me.lines.push('NOTE: ' + n);
   if (lane) refTask = me; else task = me;
@@ -342,6 +344,7 @@ function effectsGateErr(s) {
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 function boardNow(s) { try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
+function previewsNow(s, b) { const { status, why } = BP.ensure(join(ROOT, 'jobs', s.job, 'build'), b.cards, { busy: !!task && task.status === 'running' }); return { status, ...(why ? { why } : {}) }; }
 function sbSummary(s) { const b = boardNow(s); return b && b.ready ? SBR.summary(ROOT, s.job, b.cards) : null; }
 function sbGateErr(s) {
   if (!SBR.gateOn() || s.clips || !s.job) return;
@@ -453,6 +456,7 @@ function renderSteps(s) {
   // clicks on phrases turned off, or back on, after the draft
   { let off = false; try { off = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')).sfxClicks === false; } catch {}
     if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); else if (off && s.sound.sfx === 'on') args.push('--sfx', 'on'); }
+  if (s.fontRoles) args.push('--font-roles', C.fontRolesArg(s)); // fonts per title role, also when they were changed after the draft
   if (s.keyWords) args.push('--key-words', s.keyWords); // a key words change after the draft reaches the render
   if (s.transitionsWhen) args.push('--transitions-when', s.transitionsWhen); // and a transition timing change
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
@@ -1597,7 +1601,7 @@ async function api(req, res, u) {
   if (p === '/api/reference/item' && M === 'POST') {
     const b = await readBody(req), id = +b.id, s = C.load(), it = (s.reference.queue || []).find(x => x.id === id);
     if (!it) return json(res, 404, { error: `no reference ${id}` });
-    if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => { const x = st.reference.queue.find(q => q.id === id); delete x.note; useItem(st, x); }); }
+    if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => { const x = st.reference.queue.find(q => q.id === id); delete x.note; useItem(st, x); RFX.carry(st); }); }
     else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
     else if (b.action === 'remove') {
       if (['downloading', 'tearing'].includes(it.status) && refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }
@@ -1749,7 +1753,7 @@ async function api(req, res, u) {
     if (!task) return json(res, 200, { lines: [], notes: [], storyboard });
     const L = task.lines || [], steps = L.filter(l => /^\$ node /.test(l)), bad = L.filter(l => !/^\s+at /.test(l) && /(error|failed|no such file|killed|out of memory|memoryerror|cannot|could not|could find no|traceback|exception)/i.test(l) && !/^\s*(status|signal|output|pid|stdout|stderr):/.test(l));
     const why = task.status === 'failed' ? (bad.find(l => !/^Error: Command failed/.test(l) && !/^node:/.test(l)) || bad[0] || L[L.length - 1] || null) : null;
-    return json(res, 200, { id: task.id, kind: task.kind, status: task.status, step: steps[steps.length - 1] || null, why, errors: bad.slice(0, 12), notes: task.notes || [], storyboard, lines: L.slice(-120) }); }
+    return json(res, 200, { id: task.id, kind: task.kind, status: task.status, step: steps[steps.length - 1] || null, why, errors: bad.slice(0, 12), notes: [...(task.notes || []), ...L.filter(l => /^WARNING: /.test(l)).map(l => l.slice(9))], storyboard, lines: L.slice(-120) }); }
   if (p === '/api/task/cancel' && M === 'POST') { if (task && task.status === 'running') { task.cancel = true; task.proc && task.proc.kill('SIGTERM'); } return json(res, 200, view(C.load())); }
   if (p === '/api/choices' && M === 'GET') { const s = C.load(); if (!C.draftIsCurrent(s)) return json(res, 200, { choices: null, receipt: null, stale: true }); const ch = readChoices(s); return json(res, 200, { choices: ch, receipt: receiptOf(s, ch) }); }
   if (p === '/api/choices' && M === 'POST') {
@@ -1995,6 +1999,7 @@ async function api(req, res, u) {
   if (p === '/api/storyboard' && M === 'GET') {
     const s = C.load(), b = storyboardOf(ROOT, s, C.catalog());
     if (!b || !b.ready) return json(res, 200, b);
+    b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++;
     const sum = SBR.summary(ROOT, s.job, b.cards), by = new Map(sum.cards.map(x => [x.n, x]));
     // ready: true only when the person checked the card and nothing on it changed since; the agent cannot set it
     const pv = pinView(s.job, b); return json(res, 200, { ...b, motion: pv.motion, pins: pv.pins, cards: b.cards.map((c, i) => ({ ...c, ready: by.get(c.n).ready, readyWhy: by.get(c.n).why, pin: pv.cards[i] })), signoff: { gate: SBR.gateOn(), total: sum.total, readyCount: sum.readyCount, allReady: sum.allReady, open: sum.open, note: 'Only the person checks "looks good" (on the page). A card they change or write under unchecks. Render is refused until every card is checked.' }, openNotes: SBR.openNotes(ROOT, s.job) });

@@ -4,16 +4,19 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { resolveFonts } from './fonts.mjs';
+import { resolveFonts, oneFace } from './fonts.mjs';
 import { createRequire } from 'module';
-const SPL = createRequire(import.meta.url)('./split.cjs');
+const SPL = createRequire(import.meta.url)('./split.cjs'), RULES = createRequire(import.meta.url)('./rules.cjs');
 
 const KIT = dirname(fileURLToPath(import.meta.url));
 
 // fonts.js: a font pairing name (or several, "a,b,c", which titles take in turn) -> window.FONTS (and FONTSETS)
-export function fontsDoc(want) {
+// roles (captions.js "fontRoles"): one face for the key words (hero), the small words (small) or the accent word (accent), over the pairing's own
+export function fontsDoc(want, roles) {
   const names = (Array.isArray(want) ? want : String(want || 'theme').split(',')).map(s => String(s).trim()).filter(Boolean);
-  const sets = names.map(n => resolveFonts(n) || { name: 'theme' }), fp = resolveFonts(names[0]);
+  const R = roles && Object.keys(roles).length && !RULES.fontRoleErrs(roles).length ? Object.fromEntries(Object.entries(roles).map(([k, id]) => [k, oneFace(id)])) : null;
+  const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: (p && p.display || {}).tracking } } : {}), ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
+  const sets = names.map(n => dress(resolveFonts(n)) || { name: 'theme' }), fp = dress(resolveFonts(names[0]));
   return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') };
 }
 

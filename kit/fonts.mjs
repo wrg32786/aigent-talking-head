@@ -8,6 +8,11 @@ export function listPairings() {
   const read = f => (existsSync(f) ? Object.entries(JSON.parse(readFileSync(f, 'utf8')).pairings || {}).map(([k, v]) => [k, v, dirname(f)]) : []);
   return Object.fromEntries([...read(join(FONTS, 'pairings.json')), ...read(join(FONTS, 'local', 'pairings.json'))].map(([k, v, d]) => [k, { ...(v || {}), _dir: d, _null: v === null }]));
 }
+// one face of kit/fonts/faces.json, as overlay.html loads it
+export function oneFace(id) {
+  const f = JSON.parse(readFileSync(join(FONTS, 'faces.json'), 'utf8')).faces[id];
+  return { family: f.family, weight: f.weight, style: f.style || 'normal', url: pathToFileURL(join(FONTS, f.file)).href, vf: /-VF\./.test(f.file) };
+}
 export function resolveFonts(want) {
   if (!want || want === 'theme') return null;
   let p, dir;

@@ -69,7 +69,23 @@
   },
   "breaking-news": {
    "custom": "news-ribbon"
-  }
+  },
+  "whip-pan": {
+   "custom": "whip-pan"
+  },
+  "zoom-punch": {
+   "custom": "zoom-punch"
+  },
+  "shake": {
+   "custom": "shake"
+  },
+  "torn-paper": {
+   "custom": "torn-paper"
+  },
+  "glitch-slice": {
+   "custom": "glitch-slice"
+  },
+  "match-cut": null
  },
  "about": {
   "glitch": "hard cut with a quick shake and colour split on the seam (the default)",
@@ -127,6 +143,12 @@
   "light-leak": "a warm glow drifts across and blooms while the shots cross",
   "zoom-blur": "zooms into the old shot and out of the new one with a radial blur",
   "news-ribbon": "a red and white broadcast ribbon sweeps up across the frame",
-  "breaking-news": "a red and white broadcast ribbon sweeps up across the frame"
+  "breaking-news": "a red and white broadcast ribbon sweeps up across the frame",
+  "whip-pan": "a fast camera pan: both shots smear sideways as the new one comes in",
+  "zoom-punch": "a hard cut that lands zoomed in and snaps back to the full frame",
+  "shake": "a hard cut that shakes the new shot and settles",
+  "torn-paper": "the old shot tears away like paper, with a rough white edge",
+  "glitch-slice": "the old shot breaks into bands that tear out sideways",
+  "match-cut": "a plain hard cut with the same framing on both sides, so the two shots line up"
  }
 }

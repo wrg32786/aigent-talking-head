@@ -605,7 +605,7 @@
         <span>only the strongest 1 or 2 punch titles go behind the head, never consecutive ones (hook and payoff when they are not neighbours)</span>
       </figcaption>
     </figure></div></section>
-<section id="transitions"><h2>Transitions <small>56</small></h2><p class="hint">Named cuts in cut.json. The glitch seam is the default.</p><div class="grid">
+<section id="transitions"><h2>Transitions <small>62</small></h2><p class="hint">Named cuts in cut.json. The glitch seam is the default.</p><div class="grid">
     <figure class="tile" data-id="transition:glitch" id="transition-glitch">
       <img src="../docs/menu/transitions/glitch.webp" alt="glitch" width="270" height="480" loading="lazy">
       <figcaption>
@@ -996,6 +996,48 @@
       <figcaption>
         <code>&quot;transition&quot;: &quot;breaking-news&quot;</code>
         <span>a red and white broadcast ribbon sweeps up across the frame (drawn news-ribbon (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:whip-pan" id="transition-whip-pan">
+      <img src="../docs/menu/transitions/whip-pan.webp" alt="whip-pan" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;whip-pan&quot;</code>
+        <span>a fast camera pan: both shots smear sideways as the new one comes in (drawn whip-pan (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:zoom-punch" id="transition-zoom-punch">
+      <img src="../docs/menu/transitions/zoom-punch.webp" alt="zoom-punch" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;zoom-punch&quot;</code>
+        <span>a hard cut that lands zoomed in and snaps back to the full frame (drawn zoom-punch (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:shake" id="transition-shake">
+      <img src="../docs/menu/transitions/shake.webp" alt="shake" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;shake&quot;</code>
+        <span>a hard cut that shakes the new shot and settles (drawn shake (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:torn-paper" id="transition-torn-paper">
+      <img src="../docs/menu/transitions/torn-paper.webp" alt="torn-paper" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;torn-paper&quot;</code>
+        <span>the old shot tears away like paper, with a rough white edge (drawn torn-paper (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:glitch-slice" id="transition-glitch-slice">
+      <img src="../docs/menu/transitions/glitch-slice.webp" alt="glitch-slice" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;glitch-slice&quot;</code>
+        <span>the old shot breaks into bands that tear out sideways (drawn glitch-slice (xfade custom expression, kit/xfx.cjs))</span>
+      </figcaption>
+    </figure>
+    <figure class="tile" data-id="transition:match-cut" id="transition-match-cut">
+      <img src="../docs/menu/transitions/match-cut.webp" alt="match-cut" width="270" height="480" loading="lazy">
+      <figcaption>
+        <code>&quot;transition&quot;: &quot;match-cut&quot;</code>
+        <span>a plain hard cut with the same framing on both sides, so the two shots line up</span>
       </figcaption>
     </figure></div></section>
 <section id="graphics"><h2>Graphics <small>30</small></h2><p class="hint">Original overlay graphics drawn in the theme colours and fonts, each with its own entrance and exit: captions.js flips (modes 9 to 38) or a reel-graphics block in a Reel.md. Words on them must be words you say (kit/spoken.cjs). Layer front, behind or auto: behind tucks only the top of your head over the graphic, never your face. Bring your icon or screen recording, or the kit draws a neutral placeholder. Teardown maps the first three from a reference (kit/graphics.json).</p><div class="grid">
@@ -2319,14 +2361,14 @@
       <div class="ph"></div>
       <figcaption>
         <code>--export feed45</code>
-        <span>Feed post (4:5, Instagram, Facebook, LinkedIn, X): 1080x1350, up to 140 s, 6000 kbps; safe area top 60, bottom 120, left 60, right 60 px</span>
+        <span>Feed post (4:5, Instagram, Facebook, LinkedIn, X): 1080x1350, up to 180 s, 6000 kbps; safe area top 60, bottom 120, left 60, right 60 px</span>
       </figcaption>
     </figure>
     <figure class="tile" data-id="export:square" id="export-square">
       <div class="ph"></div>
       <figcaption>
         <code>--export square</code>
-        <span>Square (1:1): 1080x1080, up to 140 s, 6000 kbps; safe area top 50, bottom 90, left 50, right 50 px</span>
+        <span>Square (1:1): 1080x1080, up to 180 s, 6000 kbps; safe area top 50, bottom 90, left 50, right 50 px</span>
       </figcaption>
     </figure></div></section>
 <section id="editing"><h2>Editing principles <small>16</small></h2><p class="hint">Common short-form editing advice built into the engine, each usable on its own; --preset magazine (or &quot;- preset: magazine&quot; in a Reel.md) turns them all on. Plain words: docs/guide.md &quot;Editing principles built in&quot;.</p><div class="grid">
@@ -2520,7 +2562,7 @@
         <span>CRT scan lines, chroma, a slightly worn grade</span>
       </figcaption>
     </figure></div></section>
-<section id="packs"><h2>Style packs <small>6</small></h2><p class="hint">A whole look in one folder (packs/&lt;name&gt;/pack.json): a base preset, style keys and locks that pin what the auto-picker may choose. npm run reel -- &lt;clip&gt; --pack &lt;name&gt;; add --lock &quot;transitions=whip,zoom&quot; to pin more. Gallery: docs/packs.md. Make your own: npm run pack:new -- &lt;name&gt; --from &lt;preset|pack|job&gt;.</p><div class="grid">
+<section id="packs"><h2>Style packs <small>6</small></h2><p class="hint">A whole look in one folder (packs/&lt;name&gt;/pack.json): a base preset, style keys such as captionOutline (none, thin, thick) and splitPlace (top, frame; default top), and locks that pin what the auto-picker may choose. npm run reel -- &lt;clip&gt; --pack &lt;name&gt;; add --lock &quot;transitions=whip,zoom&quot; to pin more. Gallery: docs/packs.md. Make your own: npm run pack:new -- &lt;name&gt; --from &lt;preset|pack|job&gt;.</p><div class="grid">
     <figure class="tile" data-id="pack:aigent" id="pack-aigent">
       <div class="ph"></div>
       <figcaption>

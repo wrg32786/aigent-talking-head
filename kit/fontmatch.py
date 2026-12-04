@@ -13,6 +13,7 @@ pairing we ship. The face whose letters cover the crop best wins. From that:
 Nothing leaves the machine: Pillow draws, OpenCV compares. Every face is SIL OFL, from Google Fonts (kit/fonts/).
 
   python kit/fontmatch.py classify --json items.json     items: [{"image": "crop.png", "text": "word", "fill": "#ffffff"}]
+  python kit/fontmatch.py styles --json items.json        the closest single face for each title role (kit/fonts/faces.json)
   python kit/fontmatch.py crop --pairing pirata --text Terms --out crop.png [--size 90] [--bg 3]   a test crop
 teardown.py calls match_video(video, cues, frame_at) and writes the result to extras.json as "font".
 """
@@ -231,6 +232,53 @@ def classify(items):
             "categories": {k: round(v, 3) for k, v in by_cat.items()}}
 
 
+def _turn(m, deg):
+    import cv2, numpy as np
+    if not deg:
+        return m
+    h, w = m.shape
+    r = int(np.hypot(h, w)) + 4
+    c = np.zeros((r, r), np.uint8); c[(r - h) // 2:(r - h) // 2 + h, (r - w) // 2:(r - w) // 2 + w] = m
+    return _tight((cv2.warpAffine(c * 255, cv2.getRotationMatrix2D((r / 2, r / 2), deg, 1), (r, r)) > 110).astype("uint8"))
+
+
+def styles(items):
+    """Each word [{"image", "box": [x, y, w, h] in fractions or None, "text", "fill", "role"}] against every face a title role
+    can use (kit/fonts/faces.json): the closest, and the closest of each kind. A word set on a slant is turned straight."""
+    import cv2, numpy as np
+    faces = {k: {**f, "file": os.path.join(FONTS, f["file"])} for k, f in json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["faces"].items()}
+    per = {}
+    for it in items:
+        img = cv2.imread(it["image"])
+        if img is None:
+            continue
+        if it.get("box"):
+            h, w = img.shape[:2]; x, y, bw, bh = it["box"]
+            img = img[max(0, int(y * h)):int((y + bh) * h), max(0, int(x * w)):int((x + bw) * w)]
+        m = crop_mask(img, it.get("fill"))
+        if m is None or min(m.shape) < 10:
+            continue
+        turned = [t for t in (_turn(m, d) for d in (0, -4, 4, -8, 8, -12, 12)) if t is not None]
+        sc = {}
+        for k, f in faces.items():
+            try:
+                r = render_mask(f, it["text"])
+                sc[k] = max((sum(overlap(t, r)[:2]) / 2 for t in turned), default=0) if r is not None else 0
+            except Exception:
+                sc[k] = 0
+        per.setdefault(it.get("role") or "hero", []).append(sc)
+    out = []
+    for role, rows in per.items():
+        mean = {k: float(np.mean([r[k] for r in rows])) for k in faces}
+        order, kinds = sorted(mean, key=lambda k: -mean[k]), {}
+        for k in order:
+            kinds.setdefault(faces[k]["kind"], {"font": k, "score": round(mean[k], 3)})
+        row = lambda k: {"font": k, "family": faces[k]["family"], "kind": faces[k]["kind"], "score": round(mean[k], 3)}
+        best = mean[order[0]]
+        out.append({"role": role, "words": len(rows), "best": row(order[0]), "match": "matched" if best >= 0.72 else "close" if best >= 0.52 else "guess", "next": [row(k) for k in order[1:5]], "byKind": kinds})
+    return out
+
+
 def match_video(video, cues, frame_at, n=18):
     """The font of the big words on screen in a video. cues: the teardown's OCR cues; frame_at(video, t, width) -> BGR."""
     pick = [c for c in cues or [] if c.get("bbox") and (c.get("line_h") or c["bbox"][3]) >= 0.035 and (c.get("conf") or 1) >= 0.8
@@ -288,8 +336,11 @@ def main():
     r = sub.add_parser("crop"); r.add_argument("--pairing"); r.add_argument("--file"); r.add_argument("--weight", type=int, default=400)
     r.add_argument("--text", required=True); r.add_argument("--out", required=True); r.add_argument("--size", type=int, default=90); r.add_argument("--bg", type=int, default=3)
     sub.add_parser("library")
+    s = sub.add_parser("styles"); s.add_argument("--json", required=True)
     a = ap.parse_args()
     import cv2
+    if a.cmd == "styles":
+        print(json.dumps(styles(json.load(open(a.json, encoding="utf8"))))); return
     if a.cmd == "library":
         print(json.dumps([{k: v for k, v in f.items() if k != "file"} for f in library()], indent=1)); return
     if a.cmd == "crop":

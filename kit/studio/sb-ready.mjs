@@ -23,7 +23,7 @@ function save(root, job, d) { const f = fileOf(root, job); mkdirSync(dirname(f),
 export function cardFp(c) {
   const pick = {
     n: c.n, start: r2(c.start), end: r2(c.end), said: c.said || '', cutIn: c.cutIn || null,
-    titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null]),
+    titles: (c.titles || []).map(x => [x.text, r2(x.at), x.entrance || null, ...['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => x[k] != null).map(k => `${k} ${x[k]}`)]),
     graphics: (c.graphics || []).map(x => [x.kind, x.text || null, r2(x.at)]),
     broll: (c.broll || []).map(x => [x.name, x.place, r2(x.at), r2(x.seconds)]),
     effects: (c.effects || []).map(x => [x.id, r2(x.at), r2(x.seconds)]),

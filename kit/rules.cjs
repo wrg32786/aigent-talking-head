@@ -42,7 +42,7 @@ const KEY_WORDS = ['off', 'subtle', 'strong', 'dramatic'];
 // A title's exit that is also the transition at the cut it ends on: "exit" on a flip, Reel.md "| exit polaroid".
 const TITLE_EXITS = tableIds('exit');
 // How a phrase title builds when it has no effect: word by word as said, letter by letter, or line by line.
-const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster'];
+const TITLE_BUILDS = ['word', 'letter', 'line', 'cluster', 'arc'];
 const TITLE_MODE = 7;
 // front (default): the whole title sits in front of the person.
 // behind: the hero word goes behind the head (partner words stay in front).
@@ -119,9 +119,9 @@ function resolveTitles(CAP, cut) {
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
-    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && t.build !== 'cluster' && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
+    const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !['cluster', 'arc'].includes(t.build) && entrance !== 'typewriter' ? t.flicker !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
-  const raw = out.map(t => normalizeLayer(t.layer, job) || job);
+  const raw = out.map(t => (CAP.personMask === false ? 'front' : normalizeLayer(t.layer, job) || job)); // no person mask: nothing sits behind you
   const behind = new Set();
   raw.forEach((v, i) => { if (v === 'behind') behind.add(i); });
   const autos = raw.map((v, i) => v === 'auto' ? i : -1).filter(i => i >= 0);
@@ -142,6 +142,11 @@ function resolveTitles(CAP, cut) {
   }
   return out.map((t, i) => ({ ...t, layer: behind.has(i) ? 'behind' : 'front' }));
 }
+
+// fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script }, ids in kit/fonts/faces.json
+const FONT_ROLES = ['hero', 'small', 'accent'];
+const fontFaces = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).faces;
+const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent }']);
 
 // A title behind the person sits above the head, where the crown tucks into the big word. Across the chest the body hides
 // it, and the cover check (kit/cover.py) would put it back in front. Returns the titles moved.
@@ -304,4 +309,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { FONT_ROLES, fontFaces, fontRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

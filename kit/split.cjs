@@ -134,8 +134,8 @@ function coverZones(zones, fps, inserts) {
   const out = zones.slice();
   for (const s of inserts || []) {
     if (s.skip || (s.place && s.place !== 'full') || !(+s.dur > 0)) continue;
-    const soft = k => (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
-    for (let i = Math.ceil((+s.at + soft('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - soft('out')) * fps); i++) out[i] = null;
+    const soft = k => { const c = s[k === 'in' ? 'cutIn' : 'cutOut']; return c && !/^(cut|match-cut|glitch)$/.test(c.transition) ? +c.seconds || 0.3 : 0; }, edge = k => soft(k) || (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
+    for (let i = Math.ceil((+s.at + edge('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - edge('out')) * fps); i++) out[i] = null;
   }
   return out;
 }
