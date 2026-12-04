@@ -45,7 +45,7 @@
       }
       const els = new Map(); for (const q of up) (els.get(q.el) || els.set(q.el, []).get(q.el)).push(q); for (const [el, l] of els) if (l.length > (seq.get(el) || []).length) seq.set(el, l.map(q => q.w));
       for (const q of up) {
-        const s = q.st || 1, k = Math.max(s, 1 / s); if (k > STRETCH && !q.fx && !q.ring) hit('stretched', q.el, f, { p: q, wa: [q.w], k, tall: s > 1 });
+        const s = q.st || 1, k = Math.max(s, 1 / s); if (k > STRETCH && !q.fx && !q.ring) hit('stretched', q.id, f, { p: q, wa: [q.w], k, tall: s > 1 });
         const b = box(q.box), R = q.room || { x0: 0, y0: 0, x1: W, y1: H }, m = (lo, hi) => Math.max(6, (hi - lo) * 0.04);
         if (!q.ring && (b.x0 < R.x0 - m(b.x0, b.x1) || b.x1 > R.x1 + m(b.x0, b.x1) || b.y0 < R.y0 - m(b.y0, b.y1) || b.y1 > R.y1 + m(b.y0, b.y1)) && over(b, R)) hit('cut off', q.el, f, { p: q, wa: [q.w], own: !!q.room });
         if (zone && !q.back && over(b, zone) && inFace(q, zone) > Math.max(200, q.box.w * q.box.h * 0.02)) hit('on the face', q.el, f, { p: q, wa: [q.w] });
@@ -59,8 +59,10 @@
     }
     // the flags, the first in time first
     function end() {
-      const out = []; for (const r of [...shut, ...open.values()]) {
-        const need = { 'letters on letters': LAST.touch, 'text on text': LAST.touch, stretched: LAST.stretch, 'word order': LAST.order, 'on the face': LAST.face, 'cut off': LAST.cut }[r.check]; if (r.n / fps < need - 1e-6) continue;
+      const out = [], long = [...shut, ...open.values()].filter(r => r.n / fps >= { 'letters on letters': LAST.touch, 'text on text': LAST.touch, stretched: LAST.stretch, 'word order': LAST.order, 'on the face': LAST.face, 'cut off': LAST.cut }[r.check] - 1e-6);
+      // each word stretches for itself (they come in one after the other), and the ones that stay stretched are one flag
+      const L = long.filter(r => { const m = r.check === 'stretched' && long.find(x => x.check === r.check && x.p.el === r.p.el); if (!m || m === r) return true; m.a = Math.min(m.a, r.a); m.z = Math.max(m.z, r.z); for (const w of r.A.keys()) m.A.set(w, 1); if (r.k > m.k) Object.assign(m, { k: r.k, tall: r.tall }); return false; });
+      for (const r of L) {
         const list = (m, q) => { const l = seq.get((q || r.p).el) || []; return q && q.ring ? [q.text] : [...m.keys()].sort((x, y) => l.indexOf(x) - l.indexOf(y)); }, a = list(r.A, r.p), b = r.check === 'word order' ? [...r.B.keys()] : list(r.B, r.q), name = q => ({ caption: 'the caption', title: 'the title', graphic: 'the graphic', scene: q.small ? 'the small caption' : 'the graphic' })[q.kind] || 'the text', at = r.a / fps, to = (r.z + 1) / fps;
         const what = r.check === 'letters on letters' ? `the letters of ${quote([...new Set([...a, ...b])])} lie on each other, so nobody can read them` : r.check === 'text on text' ? `${name(r.p)} ${quote(a)} sits on ${name(r.q)} ${quote(b)}`
           : r.check === 'stretched' ? `${quote(a)} is ${r.tall ? 'stretched tall' : 'squeezed flat'}: ${r.k.toFixed(1)} times off the shape of its font` : r.check === 'word order' ? `it reads "${b.join(' ')}", and "${b.slice().reverse().join(' ')}" is what is said`

@@ -101,6 +101,14 @@ try {
     const m = stills('ring-no-mask', { personMask: false, flips: [f] }, [1]); assert.ok(ink(png(m, 'titles', 1), [0, 0, 1080, 1920]) === 0 && ink(png(m, 'front', 1), face) === 0, 'no cut-out of you: nothing crosses your face');
   });
 
+  await t('card: the words fill a card as tall as the frame, it snaps to a strip on black for the rest, and no letter is ever on another', () => {
+    if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the card test');
+    const f = { start: 0, end: 3, mode: 7, phrase: true, text: 'kept running|the whole time', key: 'running', build: 'card', words: [[0, 0.25, 'kept'], [0.3, 0.7, 'running'], [1.2, 1.3, 'the'], [1.35, 1.6, 'whole'], [1.65, 2, 'time']] };
+    const d = stills('card', { fonts: 'anton', lockup: { heroColor: '#cfff00' }, flips: [f] }, [0.9, 2.4]), [tall, strip] = [0.9, 2.4].map(x => box(png(d, 'front', x), '#cfff00')), size = b => [b[2] - b[0], b[3] - b[1]];
+    assert.ok(size(tall)[0] > 900 && size(tall)[1] > 1500, `a full card: ${size(tall)}`); assert.ok(size(strip)[0] > 900 && size(strip)[1] > 400 && size(strip)[1] < 620, `a strip: ${size(strip)}`); assert.ok(box(png(d, 'front', 2.4), '#000000')[3] > 1900, 'on black');
+    assert.deepStrictEqual(JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags, [], 'on no frame, also while the letters stretch in');
+  });
+
   await t('overlays: an iris on a word, a soft drifting light, and none of them ever hides a title; a scene can sit behind the person', () => {
     const E = WE.validate({ graphics: [{ say: 'two', graphic: 'iris' }, { say: 'five', graphic: 'drifting-light', layer: 'behind' }] }), caps = { flips: [] }, words = say('one two three four five six'); assert.deepStrictEqual(E.errs, []); WE.applyCaptions(caps, E.edits, words); const [iris, light] = caps.flips;
     assert.deepStrictEqual([iris.draw, iris.at, iris.start < iris.at, light.draw, light.layer, light.soft, light.end - light.start >= 4], ['iris', words[1].start, true, 'drifting-light', 'behind', true, true]); assert.deepStrictEqual(R.scenesBehind(caps).length, 1);

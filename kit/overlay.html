@@ -618,7 +618,7 @@ function ringLetters(c,t,G0){const out=[],p=cl((t-G0.end+G0.out)/G0.out);let r=G
 // there is gone before the next words come, so no letter is ever on another.
 const CARDW=930,CARDH=[1600,520],SNAP=.17,cardUp=t=>TITLES.find(c=>c[4].build==='card'&&t>=c[0]&&t<c[1]);
 function cardLay(c,toks,end){const S=safeRect(),mid=(S.y0+S.y1)/2,lines=String(c[2]).split('|').map(l=>l.split(/\s+/).filter(Boolean).length),n=lines.length>1?lines[0]:toks.length>3?Math.ceil(toks.length/2):toks.length;
- for(const k of toks){if(!k.e.font){if(DF.upper||k.f!==S)k.txt=k.txt.toUpperCase();k.f=whole(G,k.txt)}k.track=TRK*100}
+ for(const k of toks){if(!k.e.font){if(DF.upper)k.txt=k.txt.toUpperCase();k.f=whole(G,k.txt)}k.track=TRK*100}
  // the rows that fill the room best, each as wide as the card and in the natural shape of the font
  const set=(P,W,H,y0)=>{if(!P.length)return;const u=P.map(k=>meas(k.f,100,TRK*100,k.txt)),gap=.16,fit=M=>{let f=9;const tall=f=>M.reduce((a,r)=>a+r.asc*Math.min(W/r.w,f)*(1+gap),0);while(f>.3&&tall(f)>H)f*=.96;return{f,h:tall(f),sc:M.reduce((a,r)=>a+r.w*r.asc*Math.min(W/r.w,f)**2,0)}};let best=null;
   for(let b=0;b<1<<Math.min(P.length-1,6);b++){const M=[];P.forEach((k,i)=>{if(!i||b>>(i-1)&1)M.push({l:[],w:-22,asc:0});const r=M[M.length-1];r.l.push([k,r.w+22,u[i].w]);r.w+=u[i].w+22;r.asc=Math.max(r.asc,u[i].asc)});const q=fit(M);if(M.length<4&&(!best||q.sc>best.sc))best={M,...q}}
