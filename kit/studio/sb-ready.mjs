@@ -48,7 +48,8 @@ export function status(root, job, cards) {
   return (cards || []).map(c => {
     const r = d.ready[String(c.n)], fp = cardFp(c), text = unreadable(d, c);
     if (text.length) return { n: c.n, ready: false, why: text.map(p => `${clock(p.at)} ${p.what}`).join('; '), text };
-    if (gateOn() && c.unchecked) return { n: c.n, ready: false, why: c.unchecked };
+    // nothing is ready while the text check runs. Where it cannot run, the card says so and the person's own look decides
+    if (gateOn() && c.unchecked && !(r && c.unchecked.failed)) return { n: c.n, ready: false, why: c.unchecked.why };
     if (!r) return { n: c.n, ready: false, why: 'not checked yet' };
     if (r.fp !== fp) return { n: c.n, ready: false, why: 'changed since you checked it' };
     const open = d.notes.filter(x => +x.n === +c.n && x.at > r.at);

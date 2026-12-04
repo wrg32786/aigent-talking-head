@@ -94,7 +94,7 @@ export function storyboard(root, s, catalog) {
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
   const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
-  const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? `its text could not be checked (${bad})` : 'its text is still being checked';
+  const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips);
   // how a title is drawn, when it is more than its entrance: its style, build, layer and shadow
   const lookAt = t => { const f = capFlips.find(q => q.mode === 7 && Math.abs(q.start - t.start) < 0.02); return f ? Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])) : {}; };

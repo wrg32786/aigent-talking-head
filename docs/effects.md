@@ -82,7 +82,7 @@ Jump to: [Transitions](#transitions) · [Title entrances](#title-entrances) · [
 | <img src="menu/transitions/zoom-punch.webp" width="120" alt="zoom-punch transition"> | `zoom-punch` | A hard cut that lands zoomed in and snaps back to the full frame. | `"transition": "zoom-punch"`<br>Reel.md `transition zoom-punch` |
 | <img src="menu/transitions/shake.webp" width="120" alt="shake transition"> | `shake` | A hard cut that shakes the new shot and settles. | `"transition": "shake"`<br>Reel.md `transition shake` |
 | <img src="menu/transitions/torn-paper.webp" width="120" alt="torn-paper transition"> | `torn-paper` | The old shot tears away like paper, with a rough white edge. | `"transition": "torn-paper"`<br>Reel.md `transition torn-paper` |
-|  | `film-burn` | A purple and pink film burn with grain, torn open in a round hole on the new shot. | `"transition": "film-burn"`<br>Reel.md `transition film-burn` |
+| <img src="menu/transitions/film-burn.webp" width="120" alt="film-burn transition"> | `film-burn` | A purple and pink film burn with grain, torn open in a round hole on the new shot. | `"transition": "film-burn"`<br>Reel.md `transition film-burn` |
 | <img src="menu/transitions/glitch-slice.webp" width="120" alt="glitch-slice transition"> | `glitch-slice` | The old shot breaks into bands that tear out sideways. | `"transition": "glitch-slice"`<br>Reel.md `transition glitch-slice` |
 | <img src="menu/transitions/match-cut.webp" width="120" alt="match-cut transition"> | `match-cut` | A plain hard cut with the same framing on both sides, so the two shots line up. | `"transition": "match-cut"`<br>Reel.md `transition match-cut` |
 

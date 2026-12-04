@@ -18,7 +18,8 @@ await t('a card with text nobody can read is never ready, whoever checked it; th
   assert.deepStrictEqual([s.allReady, s.readyCount, s.text.length, s.open[0].n], [false, 1, 1, 1]); assert.match(SBR.gateMessage(s), /not ready: one place has text nobody can read\. Card 1, 0:02\.2: the title "PHONE" sits on/);
   SBR.textOk(work, job, [cards[0]], { by: 'page' }); assert.strictEqual(SBR.summary(work, job, cards).allReady, true);
   cards[0].problems = [{ ...flag, words: ['ELK', 'bow'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
-  assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: 'its text is still being checked' }])[0].why, /still being checked/);
+  assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: { why: 'its text is still being checked' } }])[0].why, /still being checked/);
+  const no = { unchecked: { why: 'its text could not be checked (no Chrome)', failed: true } }; assert.ok(SBR.status(work, job, [{ ...cards[1], ...no }])[0].ready, 'it cannot run, and the person said it is good'); assert.match(SBR.status(work, job, [{ ...cards[1], n: 9, ...no }])[0].why, /could not be checked/);
 });
 
 await t('the planner leaves an effect out where two would touch', () => {
