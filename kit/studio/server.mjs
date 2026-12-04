@@ -1166,7 +1166,9 @@ function pump() {
       STG.finish(run, Date.now());
       setItem(it.id, (x, st) => { x.status = 'ready'; x.progress = 100; x.stages = stages(); x.extracted = ex; x.contact = existsSync(join(ROOT, out, 'contact.jpg')) ? `${out}/contact.jpg`.split(sep).join('/') : null; if (title) x.title = title;
         // one from the Teardowns tab shows as the newest breakdown, and never takes the place of a reference the video is using
-        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))) useItem(st, x); });
+        if (x.alone ? showAlone(st, x) : !st.reference.active || st.reference.active === x.id || !(st.reference.queue || []).some(q => q.id === st.reference.active && ['ready', ...C.REF_READING].includes(q.status))
+          // a link pasted after an uploaded file is the newer ask, so it takes over from that file
+          || (!x.local && x.id > st.reference.active && (st.reference.queue || []).some(q => q.id === st.reference.active && q.local))) useItem(st, x); });
       const done = (C.load().reference.queue || []).find(x => x.id === it.id); if (done) bankRecord(done).catch(() => {});
       return { extracted: ex };
     }, {
@@ -1216,7 +1218,8 @@ async function chatTurn(text, offline, attach) {
     reply = v.said.length ? `Changed: ${v.said.join('; ')}.` : 'I did not catch an effect or vibe there. Try words like calm, punchy, cinematic, clean, names like "no glitch" or "typewriter titles", or "the transitions from the reference". For a real conversation, connect your agent (Settings, Chat).';
     if (backend !== 'keywords' && !prov) reply = `No ${backend === 'auto' ? 'API key' : backend} backend is ready, so I used keywords. ` + reply;
   }
-  const s2 = C.load(), r = C.applyPatch(s2, patch || {});
+  // the model's patch never speaks as the person (from: 'ui' would pass the color and transcript gates)
+  const s2 = C.load(), r = C.applyPatch(s2, { ...(patch || {}), from: via });
   if (r.errs.length) reply += ' Skipped: ' + r.errs.join('; ');
   C.applyPatch(s2, { reply, from: via }); C.save(s2); pushState();
   return { reply, via, log: r.log, errs: r.errs, ...view(s2) };
