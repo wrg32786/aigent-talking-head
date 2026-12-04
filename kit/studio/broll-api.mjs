@@ -236,7 +236,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       return { beat: +n, kind: x.footage.kind, query: x.footage.query, line: bt.text || null, cls: (bt.ref && bt.ref.slot && bt.ref.slot.cls) || null, brief: bt.ref && bt.ref.slot ? briefFor(s, bt) : null, seconds: x.dur || bt.seconds || null }; }); };
   // A card has the look of its reel, and it is a finished clip. One drawn before the reel looked like this (another reference, other colors) is drawn
   // again on its spot. One on a card they locked stays
-  const paintFor = job => LK.paint(join(ROOT, 'jobs', String(job || '-'), 'build')), inPaint = p => JSON.stringify([p.colors, Object.values(p.faces || {}).map(f => f && basename(f.file))]);
+  const paintFor = job => LK.paint(join(ROOT, 'jobs', String(job || '-'), 'build')), inPaint = p => JSON.stringify([p.colors, Object.values(p.faces || {}).map(f => f && basename(f.file) + (f.width || ''))]);
   async function repaint(job) {
     const d = draftOf(job); if (!d || C.load().noBroll) return; const now = inPaint(paintFor(job));
     for (const [n, sl] of Object.entries(peek(C.load(), job).slots)) {

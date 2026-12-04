@@ -45,7 +45,7 @@ await t('a B-roll card has no color or font of its own', () => {
   assert.deepStrictEqual(written(".k{color:${P.fg};font-family:${P.font};box-shadow:0 1vmin 2vmin #0005;font:3vmin ui-monospace,monospace;font-size:4vmin;color:inherit}"), []);
 });
 
-await t('a card and an effect have the colors of the reference, or one you chose; a theme of ours is on neither', () => {
+await t('a card and an effect have the colors of the reference, or one you chose; a theme of ours is on neither', async () => {
   const d = mkdtempSync(join(tmpdir(), 'paint-')), plain = LOOK.paint(), of = look => { LOOK.writeTheme(d, look); return LOOK.paint(d); }, fx = [{ fx: 'scribble' }, { fx: 'scribble', color: '#123456' }, { fx: 'tap' }];
   try {
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'druk', fontRoles: { hero: 'oswald' }, lockup: { accentColor: '#ed3d0d' }, flips: [] }));
@@ -56,6 +56,9 @@ await t('a card and an effect have the colors of the reference, or one you chose
     writeFileSync(mine, readFileSync(join(RECIPES, 'cinematic.Reel.md'))); assert.deepStrictEqual(made(mine).colors, ['#e0a458'], 'a recipe of your own has colors you chose');
     const own = of({ theme: 'aigent', accent: '#00aa88' }); assert.deepStrictEqual([own.colors, own.faces, own.cards.dark.accent, own.cards.dark.fg], [['#00aa88'], null, '#00aa88', plain.cards.dark.fg]);
     const ref = of({ theme: 'neutral', colors: { key: '#1b2a6b', small: '#fff3d6' } }); assert.deepStrictEqual([ref.colors, Object.values(ref.faces).map(f => f && f.file.split(/[\\/]/).pop()), ref.cards.dark.accent, ref.cards.dark.fg, ref.cards.light.accent, ref.cards.light.fg], [['#1b2a6b', '#ed3d0d', '#fff3d6'], ['Oswald-VF.ttf', 'HankenGrotesk-VF.ttf', null], '#ed3d0d', '#fff3d6', '#1b2a6b', '#111'], 'a color nobody can read on the card gives way to the next one');
+    // a face can be one width of its file, or have small capitals that are drawn bigger
+    const faces = R.fontFaces, MAKE = await import('../kit/studio/broll-make.mjs'); R.fontFaces = () => ({ ...faces(), oswald: { ...faces().oswald, width: 75, size: 120 } });
+    try { const wide = LOOK.paint(d); assert.deepStrictEqual([wide.faces.hero.width, wide.faces.hero.size], [75, 120]); assert.match(MAKE.html({ kind: 'kinetic', words: ['Stop'] }, wide), /@font-face\{font-family:look-big;[^}]*font-stretch:75%;size-adjust:120%\}/); } finally { R.fontFaces = faces; }
     assert.deepStrictEqual(LOOK.effectsIn(ref, fx).effects.map(e => e.color), ['#ed3d0d', '#123456', '#1b2a6b'], 'the first that can be read there: on the picture, or under white words'); assert.deepStrictEqual([LOOK.inkOn('#ffcc33'), LOOK.inkOn('#1b2a6b'), LOOK.inkOn('#fff')], ['#111', '#fff', '#111']);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

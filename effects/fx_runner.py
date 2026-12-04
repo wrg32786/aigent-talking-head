@@ -177,7 +177,7 @@ def set_in(g, faces, text):
         if not face: continue
         f = ImageFont.truetype(face['file'], 40); none = bytes(f.getmask('\uffff'))
         if any(bytes(f.getmask(ch)) == none for ch in set(text) if ch.isalpha()): continue
-        try: axes = [face['weight'] if a['name'] in ('Weight', b'Weight') else a['default'] for a in f.get_variation_axes()]
+        try: axes = [face['weight'] if a['name'] in ('Weight', b'Weight') else face.get('width', a['default']) if a['name'] in ('Width', b'Width') else a['default'] for a in f.get_variation_axes()]
         except OSError: axes = None   # one weight
         for k in kinds:
             g['FONT'][k] = face['file']; g['WGHT'].pop(k, None)

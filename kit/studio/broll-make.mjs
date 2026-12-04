@@ -79,7 +79,7 @@ export function titleOf(spec) {
   return 'HTML scene';
 }
 // the reel's own faces, inside the page (it loads nothing): the big words in one, the rest in the other
-const facesCss = f => (f && f.hero ? [['big', f.hero], ['rest', f.small || f.hero]].map(([n, x]) => `@font-face{font-family:look-${n};src:url(data:font/ttf;base64,${readFileSync(x.file).toString('base64')});font-weight:100 900}`).join('') + 'body{font-family:look-rest,sans-serif}h1,.k,.n,.hl,.lb,.vc b,blockquote{font-family:look-big,sans-serif}' : '');
+const facesCss = f => (f && f.hero ? [['big', f.hero], ['rest', f.small || f.hero]].map(([n, x]) => `@font-face{font-family:look-${n};src:url(data:font/ttf;base64,${readFileSync(x.file).toString('base64')});font-weight:100 900${x.width ? `;font-stretch:${x.width}%` : ''}${x.size ? `;size-adjust:${x.size}%` : ''}}`).join('') + 'body{font-family:look-rest,sans-serif}h1,.k,.n,.hl,.lb,.vc b,blockquote{font-family:look-big,sans-serif}' : '');
 // paint: the colors and fonts of the reel (kit/look.cjs paint), plain ones when there is none yet
 export function html(spec, paint = LK.paint()) {
   const s = spec || {}; if (!KINDS.includes(s.kind)) throw bad(`kind: ${KINDS.join(', ')}`);

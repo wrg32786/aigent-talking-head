@@ -161,11 +161,12 @@ const LIGHT = { ...CARD, bg: '#f6f4ef', fg: '#111', muted: '#5a5f66', track: '#e
 // how well one colour reads on another, 1 to 21 (WCAG)
 const bright = h => { const x = h.slice(1), v = (x.length < 6 ? [...x].map(c => c + c) : x.match(/../g)).slice(0, 3).map(c => parseInt(c, 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05), inkOn = c => (contrast(c, '#111') >= contrast(c, '#fff') ? '#111' : '#fff');
-// the font files of the reel's words: the face of each title role, else of the pairing
+// the font files of the reel's words: the face of each title role, else of the pairing. width and size: in percent, for a face that is one width of its
+// file, or has small capitals
 function facesOf({ fonts, fontRoles = {} }) {
   const dir = path.join(__dirname, 'fonts'), name = String(fonts || '').split(',')[0], pair = d => ((readJson(path.join(d, 'pairings.json')) || {}).pairings || {})[name], all = R.fontFaces();
   const home = [path.join(dir, 'local'), dir].find(pair) || dir, p = pair(home) || {}; // a pairing of your own goes before ours of the same name
-  const of = (id, r) => (all[id] ? { file: path.join(dir, all[id].file), weight: all[id].weight } : r && r.file ? { file: path.resolve(home, r.file), weight: r.weight || 400 } : null);
+  const of = (id, r) => (all[id] ? { file: path.join(dir, all[id].file), ...pick(all[id], ['weight', 'width', 'size']) } : r && r.file ? { file: path.resolve(home, r.file), weight: r.weight || 400 } : null);
   return { hero: of(fontRoles.hero, p.display), small: of(fontRoles.small, p.secondary), accent: of(fontRoles.accent, p.script) };
 }
 // colors: the key colour first, then the others of the reference. cards: the colours of a card on dark and on light ground
