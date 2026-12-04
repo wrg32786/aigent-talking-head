@@ -133,13 +133,14 @@ const EFFECTS = {
     css: `.fx{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px);opacity:0;animation:sc 1.5s ease forwards}@keyframes sc{0%{opacity:0;background-position:0 0}20%{opacity:1}80%{opacity:1}100%{opacity:0;background-position:0 40px}}` },
   spin: { re: /\bspin(ning)? (transition|cut)|\bspin\b|rotat(e|ing|ion) (transition|cut)/i, name: 'Spin', seconds: 0.6,
     css: `.fx{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.0) 0deg 10deg,rgba(255,255,255,.35) 12deg 14deg);filter:blur(6px);opacity:0;animation:sp .6s ease-in-out forwards}@keyframes sp{0%{opacity:0;transform:rotate(0)}40%{opacity:.9}100%{opacity:0;transform:rotate(200deg)}}` },
-  confetti: { re: /confetti|celebrat/i, name: 'Confetti burst', seconds: 1.6,
-    html: `<div class="fx">${Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(0.2 + ((i * 13) % 9) / 10).toFixed(2)}s;--c:${['#ffcc33', '#ff5f8a', '#4fd1c5', '#7c83ff', '#ffffff'][i % 5]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
+  confetti: { re: /confetti|celebrat/i, name: 'Confetti burst', seconds: 1.6, colors: ['#ffcc33', '#ff5f8a', '#4fd1c5', '#7c83ff', '#ffffff'], // when the reference's own could not be read
+    html: colors => `<div class="fx">${Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(0.2 + ((i * 13) % 9) / 10).toFixed(2)}s;--c:${colors[i % colors.length]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
     css: `.fx{position:absolute;inset:0}.fx i{position:absolute;left:var(--x);top:-4%;width:1.6%;height:.9%;background:var(--c);border-radius:2px;transform:rotate(var(--r));animation:fall 1.6s cubic-bezier(.3,.6,.5,1) var(--d) both}@keyframes fall{0%{top:-4%;opacity:1}100%{top:104%;opacity:.8;transform:rotate(calc(var(--r) + 540deg))}}` },
 };
-function effectScene(key, { ref, t } = {}) {
+// colors: the reference's, for an effect that has colors
+function effectScene(key, { ref, t, colors = [] } = {}) {
   const e = EFFECTS[key]; if (!e) return null;
-  return { kind: 'effect', name: e.name, seconds: e.seconds, box: { x: 0, y: 0, w: 1, h: 1 }, html: e.html || '<div class="fx"></div>', css: e.css, from: { reference: ref || null, t: t != null ? r3(t) : null, what: 'effect' } };
+  return { kind: 'effect', name: e.name, seconds: e.seconds, box: { x: 0, y: 0, w: 1, h: 1 }, html: e.colors ? e.html(colors.length ? colors : e.colors) : '<div class="fx"></div>', css: e.css, from: { reference: ref || null, t: t != null ? r3(t) : null, what: 'effect' } };
 }
 // the strings in a reference's description (rea-video VLM text: whole video or one shot), joined
 function textOf(v) {
