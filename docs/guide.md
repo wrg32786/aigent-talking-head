@@ -168,12 +168,13 @@ node ../kit/render.mjs 36.4                         #    full overlay frames
 node ../kit/assemble.cjs ad-v1.mp4                  # 6. the cut
 ```
 
-Hand-written `captions.js` still works exactly as before: skip step 4 and copy `kit/example/captions.awakening-hero.js` instead. Two skills sit on this kit:
+Hand-written `captions.js` still works exactly as before: skip step 4 and copy `kit/example/captions.awakening-hero.js` instead. Skills that sit on this kit:
 
 | Skill | Use it when |
 |---|---|
 | [`skills/talking-head-ad`](../skills/talking-head-ad/SKILL.md) | You want the reel: phone clips (main path), HeyGen takes (optional), or both |
 | [`skills/clip-raw-footage`](../skills/clip-raw-footage/SKILL.md) | You only want a long raw recording cut into clean, transcribed clips |
+| [`skills/pick-moments`](../skills/pick-moments/SKILL.md) | You want the best whole-thought moments from a long talk, interview or podcast |
 
 Agents: start at [AGENTS.md](../AGENTS.md).
 

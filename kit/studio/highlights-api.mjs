@@ -53,9 +53,12 @@ export function mount({ ROOT, C: Core, update, json, readBody, view: pageView, s
       const b = await readBody(req), rel = srcOf(s, b.path);
       if (!rel) return json(res, 400, { error: 'add footage first' });
       if (!s.job) return json(res, 400, { error: 'name the reel first' });
-      const opt = H.options({ n: b.n, min: b.min, max: b.max, goal: b.goal, point: s.point });
+      // The page always sends a size. On the first find for a source (no report yet), the plain defaults it starts with
+      // mean nobody chose a size, so the length of the talk decides. After a successful find, whatever it sends is what
+      // the person set. MCP sends auto: true when the agent left n, min and max all out.
+      const opt = H.options({ n: b.n, min: b.min, max: b.max, goal: b.goal, point: s.point, auto: H.requestAuto(b, s.highlights, rel) });
       if (opt.errs.length) return json(res, 400, { error: opt.errs.join('; ') });
-      update(x => save(x, { source: rel, n: opt.n, min: opt.min, max: opt.max, goal: opt.goal, pending: 'transcript', error: null, candidates: (x.highlights && x.highlights.source === rel) ? x.highlights.candidates : [] }));
+      update(x => save(x, { source: rel, n: opt.n, min: opt.min, max: opt.max, goal: opt.goal, pending: 'transcript', error: null, report: null, candidates: (x.highlights && x.highlights.source === rel) ? x.highlights.candidates : [] }));
       const fail = e => update(x => { if (x.highlights && x.highlights.source === rel) { x.highlights.pending = null; x.highlights.error = e.message; } });
       if (!MEDIA.transcript(rel)) {
         startTranscribe(rel, () => { try { findOn(rel, opt); } catch (e) { fail(e); } }, fail);

@@ -15,6 +15,8 @@ Studio is a page on the user's computer (http://127.0.0.1:4757) where they make 
 - Edits are shared: whatever you change (picks, pack, music, references, drafts) updates the page live, whichever channel asked. When the terminal asked for it, call `studio_set_selections` with `origin: "terminal"`; Studio then shows a one-line action note (if the user keeps action notes on), never the conversation.
 - Some picks rule out others (kit/studio/conflicts.mjs): caption entrances only move Kinetic captions, title entrances need titles, Beat sync needs music. When `studio_set_selections` refuses a pick, say the reason in one line and offer the switch (`switchFor`); when it returns `turnedOff`, tell the user its `note` in one line.
 
+Skills that fire on their own while you run this loop (the person never names them): `skills/script-craft/SKILL.md` when a script is written or checked, and `skills/pick-moments/SKILL.md` when they want clips, highlights or moments from a long recording.
+
 ## The loop
 
 1. `studio_start` (or `npm run studio:agent`) and tell the user the URL.
@@ -46,7 +48,7 @@ The Scripts area holds what the user reads on camera, per job. `list_scripts`, `
 
 The Cut page has three layers and uses only these words: **Raw take** (the full take), **Best lines** (every line, the ones we recommend marked Best) and **Clips** (lines stitched into the full edit and the short clips, each with Play and a tick to keep it; the kept clips move on). Use those words with the user. The tools keep their names: a line is a piece in `get_pieces`, the user's own clip is the Combo, our suggested clips are the candidates or cuts, and a clip you stitch from lines is a bite.
 
-**Highlights on Start.** When the user drops a long talk or podcast (about 3 minutes or longer), find complete moments with `find_highlights` (it transcribes locally if needed), read them with `get_highlights`, and send your scores with `score_highlights` (`id` or `start` and `end`, a 0 to 100 score and a short reason). Times snap to sentence ends. `pick_highlights` extracts the ticked ones as the take and moves on to Cut. Do not post anything. The local rules are the fallback when you do not score them.
+**Highlights on Start.** When the user drops a long talk or podcast (about 3 minutes or longer) and wants clips or highlights from it, find complete moments with `find_highlights` (it transcribes locally if needed), read them with `get_highlights`, and send your scores with `score_highlights` (`id`, or `startRow` and `endRow` from the `rows` list, or `start` and `end`, a 0 to 100 score and a short reason). Rows land on sentence edges; times snap to sentence ends. `pick_highlights` extracts the ticked ones as the take and moves on to Cut. Do not post anything. The local rules are the fallback when you do not score them.
 
 **The point of the video.** The user can write one line in "What's the point of this video?" at the top of Cut (and on Start when they pick Copy the look). `get_edit`, `get_cuts`, `get_pieces` and `studio_get_state` return it as `point` (empty when they left it blank); set it with `studio_set_selections` and `point` when they tell you in chat. Use it whenever you pick lines, clips or a hook: prefer the parts that serve it, and say so in your reason. `fits: true` in `get_pieces` marks the lines our rules think serve it ("Fits your point" on the page).
 

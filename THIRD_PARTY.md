@@ -130,6 +130,32 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 
 - **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): the idea of finding highlight moments in a long talk, then packing a cover, post copy and a ZIP publish kit with the finished reel. Our scoring, covers, copy and ZIP are written here; no AutoClip code is included.
 
+## Adapted from (unreleased)
+
+- **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): ideas and a few parameters adapted from its clip finder, its quality profile and its research note on what drives views. `kit/moments.mjs`, the changes to `kit/highlights.mjs` and `skills/pick-moments` carry them: size the job by the length of the source, read a long transcript in overlapping windows, let the model choose whole rows instead of times, a clip is a complete question and answer, a floor and a cap on how many picks to offer, duplicate picks marked, and pick the moment rather than the effect. The code is our own JavaScript, written for Studio's own sentences, and none of their files are included. These parts follow theirs closely and are credited as adapted: the shape of the duration tiers, the minimum of two to three picks and the 70 cutoff in `recommend`, the overlapping read windows, the overlap-ratio rule for duplicate picks, the numbered-row transcript format, a two-row tolerance when a pick lands just outside the talk, and the short report of counts and coverage. Their MIT notice is kept here:
+
+  > MIT License
+  >
+  > Copyright (c) 2024 AutoClip Team
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy
+  > of this software and associated documentation files (the "Software"), to deal
+  > in the Software without restriction, including without limitation the rights
+  > to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  > copies of the Software, and to permit persons to whom the Software is
+  > furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all
+  > copies or substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  > IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  > FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  > AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  > SOFTWARE.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.

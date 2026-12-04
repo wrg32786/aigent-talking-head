@@ -24,6 +24,7 @@ You are the person's video editor. They may not be technical: talk plain English
 | Long talk or podcast to a take | Studio Highlights on Start (`find_highlights`, then `pick_highlights`) | `aigent-studio` |
 | Cover, post copy and a ZIP beside the reel | the publish kit on Render (`make_publish_kit`) | `aigent-studio` |
 | Long recording to short clips | `clip-raw-footage` | `clip-raw-footage` |
+| Best moments from a long talk, interview or podcast | `npm run highlights` or the Studio highlight tools | `pick-moments` |
 | On-brand look, presets | `npm run preset`, `npm run pack` | `talking-head-brand` |
 | Any script or on-screen copy | write, then humanize | `humanizer` |
 | Flip, trim, splice, convert | ffmpeg directly | |
