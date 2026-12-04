@@ -1,0 +1,46 @@
+// A brush over bold title (italic-over): which word lies over which, how big each one is and where it sits, and the capitals and colors of its reel. Plain numbers and
+// words in and out, so it runs in the overlay's page (kit/overlay-files.mjs brings it) and in a test. The sizes, S, are "sizes" in kit/fonts/faces.json, the colors and
+// capitals are the look's titleRoles (kit/studio/font-match.mjs). Both come through kit/look.cjs, and kit/title_fonts.py draws its pictures by the same ones.
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushTitle = make(); })(this, () => {
+  // the colors of a title that names none: the key word's, and the word's over it. T: the titleRoles
+  const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: P.over }); };
+  // the rows of a title: the key word (words a to z) and over it the words next to it, at most three. The rest stays small, above or below, in reading order.
+  // over: which row lies over the key word. A short word takes its neighbour
+  function rows(words, a, z) {
+    const before = words.slice(0, a), after = words.slice(z + 1), next = after.length > 0, from = next ? after : before, take = n => (next ? from.slice(0, n) : from.slice(-n));
+    let n = 1; while (n < Math.min(3, from.length) && take(n).join('').length < 5) n++;
+    const over = take(n), key = words.slice(a, z + 1), list = (next ? [before, key, over, after.slice(n)] : [before.slice(0, -n), over, key]).filter(l => l.length);
+    return { rows: list, over: list.indexOf(over) };
+  }
+  // each word as its reel has it: capitals, the color of the word laid over, the font and color of the line under it. own(word): it was given a look by hand, which stays
+  function dress(words, over, T, { title, font, color, own }) {
+    const P = (T || {}).pair || {}, line = Math.max(over, words.find(w => w.key).li);
+    for (const w of words) {
+      const role = w.key ? 'hero' : w.ov ? 'accent' : w.li > line ? 'sub' : 'small'; if (((T || {}).caps || []).includes(role)) w.txt = w.txt.toUpperCase();
+      if (role === 'accent' && P.over && !own(w)) w.e = { color: title.stackColor }; if (role === 'sub') { w.sub = w.ov = true; if (!own(w)) w.e = { font, color }; }
+    }
+  }
+  // the font size at which a word is this wide, held between lo and hi of the key word's capitals. t: what it measures at 100 px, { w, asc, desc }, the height
+  // of its font's capitals (cap), and if it has any (caps): a word with no tall letters is not blown up to look like one
+  const size = (t, tall, lo, hi, wide) => { const h = t.asc + (t.caps ? Math.max(0, t.desc) : 0); return 100 * Math.max((lo * tall) / (t.caps ? h : Math.max(h, t.cap)), Math.min((hi * tall) / h, wide / Math.max(1, t.w))); };
+  // font sizes of the word laid over the key word and of the line under them. tall, wide: the key word's capitals and its width. A long word makes the whole title
+  // smaller later on, never the key word small beside it
+  const fit = (S, { tall, wide, over, under }) => ({ over: size(over, tall, S.accent[0] + 0.04, under ? S.accent[0] + 0.06 : S.accent[1], wide * 1.04), under: under ? size(under, tall, S.sub[0] + 0.02, S.sub[1] - 0.01, wide * 0.6) : 0 });
+  // the room under line i, less than nothing where the next line lies on it, null where it is like any other. ls: [{ asc, desc }] from the top, key: which lines are
+  // the key word, over: the line laid over it. apart: the line under them has another color than the key word, else it stands clear of it
+  function room(S, ls, key, over, i, apart) {
+    const below = over > 0 && key[over - 1], K = below ? ls[over - 1] : ls[over + 1], O = ls[over], U = below && ls[over + 1];
+    if (over < 0 || !K || !(below || key[over + 1])) return null;
+    if (U) return i === over - 1 ? -(K.asc * S.middle + O.asc / 2 + K.desc) : i === over ? K.asc * S.middle - U.asc * (apart ? S.foot : -0.14) - O.asc / 2 - O.desc : null;
+    return i === (below ? over - 1 : over) ? -ls[i].desc - K.asc * S.reach : null;
+  }
+  // A title color can run down its letters, from the top of a capital to its foot: fills has the color and its stops, read off the letters of a reel. Every text
+  // drawn in that color has it, in any entrance and on a curve. While words are only read (reading) they keep the one color they are named by
+  function runs(proto, fills, reading) {
+    const draw = proto.fillText; proto.fillText = function (text, x, y, max) {
+      const was = this.fillStyle, run = !reading() && fills[was]; if (run) { const m = this.measureText('H'), g = this.createLinearGradient(0, y - m.actualBoundingBoxAscent, 0, y + m.actualBoundingBoxDescent); run.forEach((c, i) => g.addColorStop(i / (run.length - 1), c)); this.fillStyle = g; }
+      draw.call(this, text, x, y, max); if (run) this.fillStyle = was;
+    };
+  }
+  return { colors, rows, dress, fit, room, runs };
+});

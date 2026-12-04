@@ -10,7 +10,7 @@
 // t, what }, by: "reference" | "agent", made }. {{text}} in the html is filled with the words said at that moment.
 // Saved in scenes/local/<id>.json (SCENES_DIR overrides).
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), INK = require('./text-ink.cjs');
 
 const ROOT = path.dirname(__dirname);
 const dir = () => process.env.SCENES_DIR || path.join(ROOT, 'scenes', 'local');
@@ -54,7 +54,7 @@ const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.htm
 function page(sc, text) {
   const s = sc || {}, t = esc(text != null && String(text).trim() ? text : s.text || '');
   const html = String(s.html || '').replace(/\{\{\s*text\s*\}\}/g, t);
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
 
 // Overlays that ship with the kit, drawn by kit/overlay.html itself (DRAWS), so the iris can follow your face. They go on a word
@@ -106,7 +106,7 @@ const NAMES = [['white', 255, 255, 255], ['black', 0, 0, 0], ['grey', 128, 128, 
 const colourName = h => { const v = parseInt(String(h).slice(1), 16), c = [v >> 16 & 255, v >> 8 & 255, v & 255]; let best = NAMES[0], d = Infinity; for (const x of NAMES) { const e = (x[1] - c[0]) ** 2 + (x[2] - c[1]) ** 2 + (x[3] - c[2]) ** 2; if (e < d) { d = e; best = x; } } return best[0]; };
 function labelScene(cue, { ref } = {}) {
   const st = cue.style || {}, fill = hex(st.fill, '#ffffff'), stroke = hex(st.stroke, '#111111'), boxc = st.box ? hex(st.box_color, '#ffcc33') : null;
-  const ow = st.stroke_ratio > 0.01 ? Math.round(cl(st.stroke_ratio * 300, 2, 12)) : 0;
+  const ow = st.stroke_ratio > 0.01 ? Math.round(cl(st.stroke_ratio * 300, 2, 4)) : 0; // thin, so the holes of the letters stay open (kit/text-ink.cjs)
   const bb = Array.isArray(cue.bbox) ? cue.bbox : [0.15, 0.4, 0.7, 0.08], h = cl((+bb[3] || 0.06) * 2.2, 0.06, 0.3), y = cl((+bb[1] || 0.4) - (h - (+bb[3] || 0.06)) / 2, 0.02, 0.95 - h);
   const ang = cl(+cue.angle || 0, -20, 20), kind = String((cue.anim_in && cue.anim_in.kind) || (cue.reveal ? 'typewriter' : 'pop'));
   const enter = /type|reveal|write/.test(kind) ? 'clip-path:inset(0 100% 0 0);animation:wipe .45s steps(12) forwards' : /slide|fly|left|right/.test(kind) ? 'transform:translateX(-40%);opacity:0;animation:slide .35s cubic-bezier(.2,.9,.2,1) forwards' : /fade/.test(kind) ? 'opacity:0;animation:fade .3s ease forwards' : 'transform:scale(.2);opacity:0;animation:pop .4s cubic-bezier(.2,1.5,.4,1) forwards';

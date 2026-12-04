@@ -161,8 +161,11 @@ const needsOutline = f => f.build === 'arc' || (f.each || []).some(e => /shoulde
 // fonts per title role: { hero: the key word, small: the other words, accent: the word laid over or set in script, sub: the line under that word }, ids in kit/fonts/faces.json
 const FONT_ROLES = ['hero', 'small', 'accent', 'sub'];
 // the ones we ship, and the ones fetched on this computer (kit/font-fetch.mjs)
-const fontFaces = () => Object.assign({}, ...['faces.json', 'local/faces.json'].map(f => path.join(KIT, 'fonts', f)).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8')).faces));
-// how tall the parts of a title are against its big word, and how they sit on it (kit/lockup.cjs)
+const fontFaces = () => {
+  const L = ['faces.json', 'local/faces.json'].map(f => path.join(KIT, 'fonts', f)).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f, 'utf8'))), F = Object.assign({}, ...L.map(x => x.faces));
+  for (const [was, id] of Object.entries(L[0].was)) Object.defineProperty(F, was, { value: F[id] }); return F; // a name something was saved with is still known, and no list shows it
+};
+// how tall the parts of a title are against its big word, and how they sit on it (kit/brush-title.cjs)
 const titleSizes = () => JSON.parse(fs.readFileSync(path.join(KIT, 'fonts', 'faces.json'), 'utf8')).sizes;
 const fontRoleErrs = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).flatMap(([k, f]) => [...(FONT_ROLES.includes(k) ? [] : [`no role ${k} (${FONT_ROLES.join(', ')})`]), ...(fontFaces()[f] ? [] : [`no font ${f} (see kit/fonts/faces.json)`])]) : ['font roles: { hero, small, accent, sub }']);
 // Two fonts and one accent in a video, and a script is for one to three words, so it is only ever the accent (skills/aigent-studio/topics/font-pairing.md).

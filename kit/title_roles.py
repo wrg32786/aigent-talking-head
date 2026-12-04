@@ -6,7 +6,8 @@
 For each title, three moments of it: every word the text reader boxed then, its letters' flat colour, and where the
 letters meet the person (MediaPipe mask). Writes:
   titles  one row each: key (the key word's colour), small (the other words'), layer behind | front | null (never meets the person)
-  look    the reel's key word colour, small word colour and accent, and how many titles each was read from
+  look    the reel's key word colour, small word colour and accent, and how many titles each was read from. outline: "thin" when most
+          of its titles have one round their letters, "none" when not, null when the picture behind was too dark to say
   mask    false when there is no person mask, so no layer was read
 """
 import argparse, json, os, re, sys
@@ -49,16 +50,47 @@ def letters(img, bb):
     if m.sum() < 60:
         return None
     core, _ = core_mask(crop, m)
-    # the middle of the strokes: the edges are blended with the picture
-    inner = cv2.erode(core, np.ones((3, 3), np.uint8))
-    px = crop[(inner if inner.sum() >= 30 else core) > 0].astype(np.float32)
-    col = np.median(px, axis=0)
-    flat = float((np.linalg.norm(px - col, axis=1) < 45).mean())
-    if col.max() < 140 or flat < 0.6:
+
+    def flat(mask):  # its colour, off the middle of the strokes (the edges are blended with the picture), when it is one
+        inner = cv2.erode(mask, np.ones((3, 3), np.uint8))
+        px = crop[(inner if inner.sum() >= 30 else mask) > 0].astype(np.float32)
+        c = np.median(px, axis=0) if len(px) >= 30 else np.zeros(3)
+        return c if c.max() >= 140 and float((np.linalg.norm(px - c, axis=1) < 45).mean()) >= 0.6 else None
+    col = flat(core)
+    if col is None:  # a dark outline stands out more than the letters in it: they are what it goes round
+        r = np.zeros_like(core)
+        cv2.drawContours(r, cv2.findContours(core, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], -1, 1, -1)
+        col = flat(r & (1 - cv2.dilate(core, np.ones((3, 3), np.uint8))))
+    if col is None:
         return None
     full = np.zeros((H, W), np.uint8)
     full[y0:y1, x0:x1] = (np.linalg.norm(crop.astype(np.float32) - col, axis=2) < 60) & (cv2.dilate(m, np.ones((3, 3), np.uint8)) > 0)
     return full, tuple(float(v) for v in col)
+
+
+def lined(img, ink):
+    """Is there an outline round these letters (a 0/1 mask)? It is a dark line right at them that ends at once. A shadow and a
+    glow fade. None when the picture behind is too dark to show one."""
+    import cv2, numpy as np
+    ys, xs = np.where(ink.any(1))[0], np.where(ink.any(0))[0]
+    if len(ys) < 12:
+        return None
+    h = int(ys[-1] - ys[0] + 1)
+    p = int(h * 0.6)
+    box = np.s_[max(0, ys[0] - p):ys[-1] + p, max(0, xs[0] - p):xs[-1] + p]
+    g = cv2.cvtColor(img[box], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    d = cv2.distanceTransform(1 - ink[box].astype(np.uint8), cv2.DIST_L2, 5)
+    away = (d > 0.3 * h) & (d < 0.6 * h)
+    far = float(np.median(g[away])) if away.sum() > 50 else 0.0
+    if far < 60:
+        return None
+    # ring by ring out from the letters: 1 is black, 0 is the picture farther out
+    dark = [1 - float(np.median(g[(d > k - 0.5) & (d <= k + 0.5)])) / far for k in range(1, int(0.22 * h) + 2)]
+    top = int(np.argmax(dark[:max(3, int(0.1 * h))]))
+    end = next((k for k in range(top, len(dark)) if dark[k] < 0.35 * dark[top]), None)
+    if dark[top] < 0.4 or end is None:
+        return False
+    return end - max(k for k in range(end) if dark[k] >= 0.75 * dark[top]) <= max(2, 0.03 * h)
 
 
 def layer_at(ink, person):
@@ -101,10 +133,10 @@ def groups(rows):
 
 def read_video(video, titles, cues, frame_at, seg):
     from titlelook import _snap
-    rows, keys, smalls = [], [], []
+    rows, keys, smalls, lines = [], [], [], []
     for i, t in enumerate(titles):
         a, z, key = float(t["start"]), float(t["end"]), t.get("key") or ""
-        got, lay = [], []
+        got, lay, line = [], [], []
         for q in (0.4, 0.7, 0.92):
             at = a + (z - a) * q
             here = [c for c in cues if c.get("bbox") and c["t0"] - 0.2 <= at <= c["t1"] + 0.2 and min(c["t1"], z) > max(c["t0"], a) - 0.2]
@@ -121,8 +153,10 @@ def read_video(video, titles, cues, frame_at, seg):
                 ink, col = r
                 is_key = any(same(w, c["text"]) for w in str(key).split()) if key else False
                 got.append((col, int(ink.sum()), is_key))
+                line.append(lined(img, ink))
                 if person is not None:
                     lay.append((layer_at(ink, person), is_key))
+        lines.append(most([x for x in line if x is not None]))
         ks = [g for g in got if g[2]] or [g for g in got if sat(g[0]) > 0.45]
         k = max(ks, key=lambda g: g[1])[0] if ks else None
         rest = [g for g in got if not g[2] and (k is None or dist(g[0], k) >= 70)]
@@ -135,6 +169,7 @@ def read_video(video, titles, cues, frame_at, seg):
     kg, sg = groups(keys), groups(smalls)
     look = {"key": _snap(kg[0][0]) if kg else None, "small": _snap(sg[0][0]) if sg else None,
             "accent": _snap(kg[1][0]) if len(kg) > 1 and len(kg[1][2]) > 1 else None,
+            "outline": {True: "thin", False: "none", None: None}[most([x for x in lines if x is not None])],
             "n": {"titles": len(titles), "key": len(kg[0][2]) if kg else 0, "small": len(sg[0][2]) if sg else 0}}
     return {"titles": rows, "look": look, "mask": bool(seg)}
 
@@ -153,6 +188,14 @@ def selftest():
     cv2.putText(img, "WOODS", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, (36, 249, 206), 22)
     r = letters(img, [0.08, 0.2, 0.85, 0.14])
     assert r and dist(r[1], (36, 249, 206)) < 30, r and r[1]
+    # an outline is one, a wide soft shadow is none
+    word = np.zeros((960, 540), np.uint8); cv2.putText(word, "WOODS", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, 1, 22)
+    for want, dark in ((True, cv2.dilate(word, np.ones((9, 9), np.uint8))), (False, 0.5 * cv2.GaussianBlur(np.roll(word, 5, (0, 1)).astype(np.float32), (0, 0), 12))):
+        img = np.full((960, 540, 3), (170, 160, 150)) * (1 - dark[..., None])
+        img[word > 0] = (36, 249, 206)
+        img = img.astype(np.uint8)
+        r = letters(img, [0.08, 0.2, 0.85, 0.14])
+        assert r and lined(img, r[0]) is want, (want, r and lined(img, r[0]))
     # read_video on drawn frames: a lime key word behind the person, then one in front, white small words above
     lime, body = (0, 252, 207), np.zeros((960, 540), np.uint8)
     body[400:, 150:390] = 1
@@ -171,7 +214,7 @@ def selftest():
     out = read_video(None, [{"start": 0, "end": 2, "key": "WOODS"}, {"start": 3, "end": 5, "key": "PLAN"}],
                      [cue(0, "two weeks", 0.13, 0.1), cue(0, "WOODS", 0.35, 0.13), cue(3, "two weeks", 0.13, 0.1), cue(3, "PLAN", 0.51, 0.14)], frame, lambda img: body)
     assert [t["layer"] for t in out["titles"]] == ["behind", "front"], out
-    assert out["look"]["key"] == out["titles"][0]["key"] == "#cffc00" and out["look"]["small"] == "#ffffff", out
+    assert out["look"]["key"] == out["titles"][0]["key"] == "#cffc00" and out["look"]["small"] == "#ffffff" and out["look"]["outline"] != "thin", out
 
 
 def main():

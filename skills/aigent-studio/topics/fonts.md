@@ -30,7 +30,7 @@ Then **Read the picture in `look`**. Each row has the reel's word and our four n
 - Smooth or rough. A dry brush has torn ends and streaks. A smooth round marker is never a match for it.
 - Upright or slanted.
 
-Another one is closer: `pick: { accent: "kristi-bold" }`. None of ours is near: name two or three open fonts of Google Fonts that look like it, `fetch: ["Mansalva"]`. Studio gets them with their license and compares them too. Say honestly how near it is: `matched` is the same or nearly, `close` is the same kind, `guess` is not near.
+Another one is closer: `pick: { accent: "kristi" }`. None of ours is near: name two or three open fonts of Google Fonts that look like it, `fetch: ["Mansalva"]`. Studio gets them with their license and compares them too. Say honestly how near it is: `matched` is the same or nearly, `close` is the same kind, `guess` is not near.
 
 ## 3. Show it
 

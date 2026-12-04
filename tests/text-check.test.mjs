@@ -72,7 +72,7 @@ t('a script word over a bold one is no mistake, two words of one color on each o
 });
 
 t('a brush title as its reel has it: the small line sits on the foot of the bold word, and stands clear of one in its own color', () => {
-  const look2 = sub => look([{ mode: 7, start: 0, end: 2, phrase: true, text: 'Good|affordable|microphone', key: 'Good', stack: 'italic-over' }], { caps: { fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution-bold', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'], pair: { key: '#ffc141', over: '#ed4729', sub } } } });
+  const look2 = sub => look([{ mode: 7, start: 0, end: 2, phrase: true, text: 'Good|affordable|microphone', key: 'Good', stack: 'italic-over' }], { caps: { fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'], pair: { key: '#ffc141', over: '#ed4729', sub } } } });
   const good = look2('#ffffff'); assert.deepStrictEqual(good.flags, [], say(good)); const same = look2('#ffc141'); assert.deepStrictEqual(same.flags, [], say(same));
 });
 

@@ -383,7 +383,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   }
   // a saved style look for drafts with no reference in use; null clears it
   // the point of the video, one optional line (kit/studio/point.mjs): it steers what we pick on the Cut step
-  // the legibility shadow behind hard-to-read words: on, off, or null (we decide: on, unless the reference's captions have no outline or no shadow)
+  // the soft patch behind hard-to-read words: on, off, or null (on)
   if (p.boost !== undefined) { if (![null, 'on', 'off'].includes(p.boost)) errs.push('boost: on, off or null'); else if (p.boost !== (s.boost ?? null)) { s.boost = p.boost; log.push(p.boost === 'off' ? 'hard-to-read words are left as they are' : p.boost === 'on' ? 'hard-to-read words get a soft shadow' : 'hard-to-read words: we decide'); } }
   // the kind of video (kit/studio/brain-type.mjs); null: we guess. A plan keeps a copy, so a template made from it does too. A draft the brain planned is out of date after it.
   if (p.contentType !== undefined) { const v = p.contentType; if (v !== null && !PICKABLE.includes(v)) errs.push(`contentType: ${PICKABLE.join(', ')}, or null (we guess). A GitHub repo video is set by its repo link, not here`); else if (v !== pickedType(s)) { s.contentType = v; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = v; if (s.drafted && brainOn(s)) s.draftStale = true; log.push(v ? `kind of video: ${v}` : 'kind of video: we guess'); } }

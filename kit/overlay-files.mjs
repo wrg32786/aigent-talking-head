@@ -27,7 +27,8 @@ function inPair(words, fp, roles, kept) {
 export function fontsDoc(want, roles, words = [], caps = {}) {
   const names = (Array.isArray(want) ? want : String(want || 'theme').split(',')).map(s => String(s).trim()).filter(Boolean);
   const R = roles && Object.keys(roles).length && !RULES.fontRoleErrs(roles).length ? Object.fromEntries(Object.entries(roles).map(([k, id]) => [k, oneFace(id)])) : null;
-  const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: (p && p.display || {}).tracking } } : {}), ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
+  const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: 0 } } : {}), // the spacing the font has: what the pairing takes off is for its own font, and heavy letters run together
+    ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
   const said = (caps.flips || []).filter(f => f.mode === 0 || f.mode === RULES.TITLE_MODE), text = l => { const t = JSON.stringify(l); return t + t.toUpperCase(); };
   const lend = p => { for (const [role, r] of Object.entries(p || {})) { const spare = said.length && r && r.url && spareFor(r, text(role === 'accent' ? said.filter(f => f.stack || f.keyFont) : said)); if (spare) r.spare = spare; } return p; };
   const sets = names.map(n => lend(dress(resolveFonts(n))) || { name: 'theme' }), fp = lend(dress(resolveFonts(names[0]))), kept = [], face = inPair(words, sets.length > 1 ? null : fp, roles, kept);
@@ -42,8 +43,9 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
 }
 
 // look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them.
-// kit/lockup.cjs, which sets a brush over bold title by it, comes along
-export const lookDoc = words => readFileSync(join(KIT, 'lockup.cjs'), 'utf8') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
+// What draws by it comes along: brush over bold titles (kit/brush-title.cjs) and what goes round the letters (kit/text-ink.cjs)
+const DRAWS = ['brush-title.cjs', 'text-ink.cjs'];
+export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)

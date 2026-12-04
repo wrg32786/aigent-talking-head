@@ -33,7 +33,7 @@ try {
       for (const k of ['why', 'when', 'where', 'avoid']) assert.ok(p[k].length > 15 && p[k].length < 190 && !/[–—]/.test(p[k]), `${id} ${k}`);
     }
     // a pair nobody named gets its reason from what the letters measure
-    assert.match(FP.whyOf(F.anton, F['kristi-bold']), /^Heavy, straight, clean letters with a light, slanted, handwritten word/); assert.match(FP.whyOf(F.playfair, F['playfair-italic']), /one family/); assert.match(FP.whyOf(F.anton, F.oswald), /close to each other/);
+    assert.match(FP.whyOf(F.anton, F['kristi']), /^Heavy, straight, clean letters with a light, slanted, handwritten word/); assert.match(FP.whyOf(F.playfair, F['playfair-italic']), /one family/); assert.match(FP.whyOf(F.anton, F.oswald), /close to each other/);
   });
 
   await t('with no reel the pair comes from what is said, its point and the kind of video', () => {
@@ -44,8 +44,8 @@ try {
 
   await t('the planner sets it by itself, says why, and never goes over what a person chose', () => {
     const elk = lines('I spent two weeks hunting elk in the mountains.', 'Comment woods and I will send you the map.'), s = video(); let p = BP.plan(s, elk);
-    assert.deepStrictEqual([p.fonts.pair, s.fontPair], ['rugged', { id: 'rugged', by: 'studio' }]); assert.match(p.tellThem, /^Titles in Oswald \+ Rock Salt\. .*trail map/); assert.ok(p.read[0].endsWith('font-pairing.md') && existsSync(join(ROOT, p.read[0])), 'the rules are read with every plan');
-    const at = (x, k) => { const a = C.compose(x).args, i = a.indexOf(k); return i < 0 ? null : a[i + 1]; }; assert.strictEqual(at(s, '--font-roles'), 'hero=oswald,small=oswald-medium,accent=rock-salt-bold,sub=oswald-medium'); assert.deepStrictEqual(JSON.parse(at(s, '--title-roles')), { caps: ['hero', 'accent', 'sub'] });
+    assert.deepStrictEqual([p.fonts.pair, s.fontPair], ['rugged', { id: 'rugged', by: 'studio' }]); assert.match(p.tellThem, /^Titles in Oswald \+ Protest Revolution\. .*trail sign/); assert.ok(p.read[0].endsWith('font-pairing.md') && existsSync(join(ROOT, p.read[0])), 'the rules are read with every plan');
+    const at = (x, k) => { const a = C.compose(x).args, i = a.indexOf(k); return i < 0 ? null : a[i + 1]; }; assert.strictEqual(at(s, '--font-roles'), 'hero=oswald,small=oswald-medium,accent=protest-revolution,sub=oswald-medium'); assert.deepStrictEqual(JSON.parse(at(s, '--title-roles')), { caps: ['hero', 'accent', 'sub'] });
     BP.plan(s, lines('My coffee shop has a new recipe.')); assert.strictEqual(s.fontPair.id, 'rugged', 'another script does not change what they have seen');
     // the agent's own choice, the person's, and a change of mind
     assert.deepStrictEqual(C.applyPatch(s, { fontPair: 'street', from: 'Claude' }).errs, []); assert.match(at(s, '--font-roles'), /league-gothic/); assert.match(C.applyPatch(s, { fontPair: 'comic' }).errs[0], /no pair comic \(.*rugged/); C.applyPatch(s, { fontPair: null }); assert.strictEqual(at(s, '--font-roles'), null);
@@ -61,11 +61,11 @@ try {
     const said = 'this is how it really works'.split(' ').map((word, i) => ({ start: i * 0.3, end: i * 0.3 + 0.25, word })), font = (word, id) => { const v = WE.validate({ titles: [{ say: 'this is how it really works', words: [{ word, font: id }] }] }), c = { flips: [] }, log = []; assert.deepStrictEqual(v.errs, []); WE.applyCaptions(c, v.edits, said, log); return [c.flips[0].each[0].font, log.some(x => /^WARNING.*one to three words/.test(x))]; };
     assert.deepStrictEqual([font('this is how it', 'rock-salt'), font('how it', 'rock-salt'), font('this is how it', 'anton')], [[undefined, true], ['rock-salt', false], ['anton', false]]);
     // a font among the effects of a reel stays out of the way of a pair
-    Object.assign(s, { fontRoles: { accent: 'kristi', small: 'inter-tight' }, fontPair: { id: 'rugged', by: 'you' } }); s.reference.effects = { fonts: { accent: 'kristi' } }; assert.deepStrictEqual([C.fontsNow(s).accent, C.fontsNow(s).small], ['rock-salt-bold', 'inter-tight']);
+    Object.assign(s, { fontRoles: { accent: 'kristi', small: 'inter-tight' }, fontPair: { id: 'rugged', by: 'you' } }); s.reference.effects = { fonts: { accent: 'kristi' } }; assert.deepStrictEqual([C.fontsNow(s).accent, C.fontsNow(s).small], ['protest-revolution', 'inter-tight']);
   });
 
   await t('whatever the words are, the sizes stay in their range, and only the line that lies on another one has no room', () => {
-    const LU = require('../kit/lockup.cjs'), S = R.titleSizes(), word = (w, o) => ({ w, asc: 72, desc: 2, cap: 72, caps: true, ...o });
+    const LU = require('../kit/brush-title.cjs'), S = R.titleSizes(), word = (w, o) => ({ w, asc: 72, desc: 2, cap: 72, caps: true, ...o });
     for (const w of [60, 300, 900, 2400]) for (const tall of [90, 250]) { const z = LU.fit(S, { tall, wide: 700, over: word(w), under: word(w) }), k = (z.over * 74) / 100 / tall, u = (z.under * 74) / 100 / tall; assert.ok(k >= S.accent[0] && k <= S.accent[1] && u >= S.sub[0] && u <= S.sub[1], `${w} ${tall}: ${k} ${u}`); }
     const l = (asc, desc = 0) => ({ asc, desc }), at = (ls, key, over, apart = true) => ls.map((_, i) => LU.room(S, ls, key, over, i, apart)); assert.deepStrictEqual(at([l(70), l(200)], [false, true], -1), [null, null], 'a title with no word laid over it');
     const [a] = at([l(200), l(120)], [true, false], 1); assert.ok(a === -200 * S.reach && a < -100, 'over the middle of the key word'); const three = at([l(200), l(104), l(60)], [true, false, false], 1), same = at([l(200), l(104), l(60)], [true, false, false], 1, false); assert.ok(three[0] < 0 && same[1] > three[1], 'a line in the color of the key word stands clear of it'); assert.deepStrictEqual(at([l(50), l(120), l(200)], [false, false, true], 1), [null, -200 * S.reach, null], 'said before the key word');
@@ -89,10 +89,10 @@ try {
   const reel = (id, title, roles, words) => { const out = join(work, title.replace(/ /g, '-')), fonts = join(out, 'fonts'); mkdirSync(fonts, { recursive: true }); writeFileSync(join(out, 'Reel.md'), `---\nname: ${title}\n---\n# ${title}\n\n## Brand kit\n\n- colors: #f0b840, #e8462a\n\n## Style\n\n- title-key-color: #f0b840\n\n## Titles\n\n\`\`\`reel-titles\n#01 0-2 | layer front | text GOOD\n\`\`\`\n`);
     if (FF) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=0x223344:s=540x960', '-frames:v', '1', join(fonts, '0.500.png')]);
     writeFileSync(join(out, 'fonts.json'), JSON.stringify({ roles, words, near: ['torn-brush', 'marker', 'rugged', 'street'], picture: null })); return { id, out, file: join(out, 'x.mp4'), status: 'ready', title }; };
-  const W = [['GOOD', 'hero', [0.1, 0.1, 0.8, 0.14]], ['AFFORDABLE', 'accent', [0.08, 0.15, 0.84, 0.06]], ['MICROPHONE', 'sub', [0.3, 0.22, 0.4, 0.03]]].map(([text, role, box]) => ({ t: 0.5, text, role, box })), gold = { hero: { font: 'alumni-sans', match: 'matched', fill: ['#f6c45a', '#caa04a', '#bc9645'], caps: true, over: true }, accent: { font: 'protest-revolution-bold', match: 'close', fill: ['#dc5639'], caps: true }, sub: { font: 'alumni-sans', match: 'matched', fill: ['#e2ecda'], caps: true } };
+  const W = [['GOOD', 'hero', [0.1, 0.1, 0.8, 0.14]], ['AFFORDABLE', 'accent', [0.08, 0.15, 0.84, 0.06]], ['MICROPHONE', 'sub', [0.3, 0.22, 0.4, 0.03]]].map(([text, role, box]) => ({ t: 0.5, text, role, box })), gold = { hero: { font: 'alumni-sans', match: 'matched', fill: ['#f6c45a', '#caa04a', '#bc9645'], caps: true, over: true }, accent: { font: 'protest-revolution', match: 'close', fill: ['#dc5639'], caps: true }, sub: { font: 'alumni-sans', match: 'matched', fill: ['#e2ecda'], caps: true } };
 
   await t('the question in the chat: the fonts as a picture with one line of why and the swatches, others to swap them for, and a click changes the next draft', async () => {
-    const q = [reel(1, 'wide reel', { hero: { font: 'anybody-wide', match: 'matched', fill: ['#d1fc00'], caps: true }, accent: { font: 'kristi-bold', match: 'close', fill: ['#ffffff'], caps: true } }, W.slice(0, 2)), reel(2, 'gold reel', gold, W)], s = video({ clips: 'clips' });
+    const q = [reel(1, 'wide reel', { hero: { font: 'anybody-wide', match: 'matched', fill: ['#d1fc00'], caps: true }, accent: { font: 'kristi', match: 'close', fill: ['#ffffff'], caps: true } }, W.slice(0, 2)), reel(2, 'gold reel', gold, W)], s = video({ clips: 'clips' });
     Object.assign(s.reference, { mode: 'look', status: 'ready', active: 1, queue: q, out: q[0].out, file: q[0].file, extracted: { colors: [{ hex: '#f0b840', role: 'key words' }, { hex: '#ffffff', role: 'small words' }] } });
     assert.strictEqual(FM.pairOf(s).id, 'reel:gold-reel-x-mp4', 'the reel that lays its brush on the big word shows a pair, also when another one leads'); mkdirSync(SD, { recursive: true }); writeFileSync(join(SD, 'state.json'), JSON.stringify(s));
     const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_PREVIEWS: 'off', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '' } });

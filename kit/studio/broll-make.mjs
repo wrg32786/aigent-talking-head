@@ -27,7 +27,7 @@ import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
 import { pageWords } from '../scene-words.mjs';
 
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.url), INK = require('../text-ink.cjs');
 export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -118,9 +118,9 @@ export function html(spec) {
   } else {
     if (!String(s.html || '').trim()) throw bad('html: html (and css)');
     if (/<script|javascript:|\son\w+\s*=/i.test(String(s.html))) throw bad('html: no scripts (the scene renders with JavaScript off)');
-    return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${String(s.html).slice(0, 20000)}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${String(s.html).slice(0, 20000)}</body></html>`;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}
     body{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 8vmin;box-sizing:border-box}${css}</style></head><body>${body}</body></html>`;
 }
 // The animated built-ins of the B-roll brain (kit/brain.cjs): HTML and CSS only, every word escaped, no script and

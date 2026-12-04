@@ -103,7 +103,7 @@ Every section is optional except the card. Anything left out falls back to the p
 | running-captions | `off` | no running captions are drawn: the phrase titles carry the words. A teardown writes it when the reference has phrase titles and no captions |
 | caption-position | `top`, `middle`, `bottom` | `--caption-position`, the captions' band |
 | caption-color | `#rrggbb` | `--caption-color`, the caption word colour (the one-word word, classic and pill text, the hormozi highlight) |
-| caption-outline | `none`, `thin`, `thick` (default thick) | `--caption-outline`, the one-word caption's outline |
+| caption-outline | `none`, `thin`, `thick` (default none) | `--caption-outline`, a line round the letters of captions. Even a thick one is thin enough to keep the holes of the letters open |
 | caption-shadow | `none`, `soft` (default soft) | `--caption-shadow`, the one-word caption's shadow |
 | caption-case | `upper`, `lower`, `as-said` (default upper) | `--caption-case`, the one-word caption's letter case |
 | caption-plate | `dark` (default), `light` | `--caption-plate`, the pill style's plate. Light is a small see-through grey plate with heavy white words |
@@ -118,6 +118,7 @@ Every section is optional except the card. Anything left out falls back to the p
 | title-lockup | `two-line`, `one-line` | two-line draws the rest of the phrase small with the key word, in every caption style. A teardown sets it when the reference's titles are two lines |
 | title-key-case, title-partner-case | `upper`, `lower`, `as-said` | the case of the key word and of the small partner line |
 | title-key-color, title-partner-color | a `#rrggbb` colour, `accent` or `text` | their colours |
+| title-outline | `none`, `thin` (default none) | a thin line round the letters of titles. A teardown writes `thin` only when the reference's frames show one |
 | title-glow | `off`, `soft`, `strong` | a glow in the key word's colour on titles and kinetic key words |
 | title-dim | `off`, or `0.05` to `0.8` | how much darker the picture goes while a title is up |
 | title-effect | `type`, `slot-roll`, `count-up`, `stack-fade`, `decode`, `split-flap` | `--title-effect`, the effect of every title that names none |

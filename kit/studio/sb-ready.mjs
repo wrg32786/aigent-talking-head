@@ -3,7 +3,7 @@
 //
 // Saved beside the job: jobs/<job>/storyboard.ready.json
 //   { version: 1, ready: { "<n>": { fp, at, by, message } }, notes: [{ n, text, at }], textOk: { "<problem>": { at, by, message } } }
-// A card with text nobody can read (board.cards problems, from kit/text-check.cjs) is never ready, whoever checked it. The agent fixes it
+// A card with text nobody can read (board.cards problems, from kit/text-check.cjs and kit/blob-check.cjs) is never ready, whoever checked it. The agent fixes it
 // first. Only the person can say it is fine as it is (textOk).
 // A card counts as ready only when (1) its fingerprint is the one it had when it was checked (anything on the card
 // changed: its line, cut, titles, graphics, B-roll, effects, intro, call to action => it unchecks itself, and a card
@@ -82,7 +82,7 @@ export function summary(root, job, cards) {
   return { total: st.length, readyCount: st.length - open.length, allReady: st.length > 0 && !open.length, open: open.map(x => ({ n: x.n, why: x.why })), cards: st, text: st.flatMap(x => (x.text || []).map(p => ({ n: x.n, ...p }))) };
 }
 // the one thing that comes before showing a storyboard
-export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} text nobody can read. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Fix each one (its "fix" says how) and draft again before you show it.`;
+export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === 'blob') ? 'letters that ran together' : 'text nobody can read'}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Fix each one (its "fix" says how) and draft again before you show it.`;
 export function gateMessage(sum) {
   if (!sum || sum.allReady) return null;
   if ((sum.text || []).length) return textMessage(sum);
