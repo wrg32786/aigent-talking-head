@@ -42,6 +42,11 @@ await t('a bare "stop" holds like "hold off" until a go; "stop" inside an edit o
   for (const x of ['stop the music at 0:12', 'the brush words stop too early', 'make it stop on the last word', 'non-stop energy please']) assert.strictEqual(one(x), null, x);
   assert.strictEqual(one('stop', 'why did it do that?'), one('stop'), 'a question keeps it'); assert.strictEqual(one('stop', 'ok go ahead'), null, 'their go lifts it');
 });
+await t('"hold on" and "hold it" said on their own hold; asked of a title or a logo, how long it stays up, they are edits', () => {
+  const one = text => DL.held({ job: 'j', chat: [{ id: 1, role: 'user', at: at(0), text }] });
+  for (const x of ['hold on', 'Hold on, let me check', 'hold up!', 'Hold it! I need to look', 'hold on a sec', 'hold it right there', 'please hold off on changes']) assert.match(one(x) || '', /^They asked you to hold off \(message 1/, x);
+  for (const x of ['hold it a bit longer on screen', 'can you hold on the logo for two seconds', 'make the title hold on screen longer', 'hold up the logo higher']) assert.strictEqual(one(x), null, x);
+});
 await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
   const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x)'));
   assert.ok(src.includes("if (w === 'agent' && DL.held(C.load())) return;") && src.includes("b && b.by === 'agent' ? 'agent' : true"), 'the agent\'s draft that waits for the words does not start by itself during a hold');

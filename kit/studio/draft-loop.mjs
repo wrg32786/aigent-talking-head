@@ -13,7 +13,8 @@
 // Out: asked(s) the message that asks to see it, or null; ended(s) when a draft is done: the line for the chat when it is shown, or null; wait(s) why the
 //      agent's next draft waits, or null; held(s) why nothing may change now (they asked to hold off), or null
 export const MOST = 3;
-const HOLD = /\b(?:hold (?:off|on|it|up|for now)|(?:don'?t|do not) (?:change|touch|redo|draft) (?:any ?thing|any more|it)|no more changes|stop (?:changing|drafting|editing|making changes)|leave it (?:as it is|for now)|wait (?:for me|a (?:sec|second|minute|moment))|i'?ll (?:come|be|get) back|i will (?:come|be|get) back)\b/i;
+// "hold on", "hold up" and "hold it" hold only said on their own ("hold on, let me check", "hold it!"): "hold it a bit longer" and "hold on the logo for two seconds" are edits
+const HOLD = /\b(?:hold (?:off|for now)|hold (?:on|up|it)(?:\s+(?:a (?:sec|second|minute|moment)|right there|for now|please))?(?=\s*(?:[-.,!?;:]|$|(?:let me|i|wait|don'?t|do not)\b))|(?:don'?t|do not) (?:change|touch|redo|draft) (?:any ?thing|any more|it)|no more changes|stop (?:changing|drafting|editing|making changes)|leave it (?:as it is|for now)|wait (?:for me|a (?:sec|second|minute|moment))|i'?ll (?:come|be|get) back|i will (?:come|be|get) back)\b/i;
 // a bare stop as a sentence of its own ("stop", "stop!", "please stop", "ok stop, why is it tiny"); "stop the music at 0:12" is an edit, not a hold
 const STOP = /(?:^|[.!?]\s+)(?:(?:ok|okay|wait|no|please)[,!]?\s+)?stop(?:\s+(?:it|that|now|please|there|for now|everything|right there))?\s*(?:[.!,;:-]|$)/i;
 const holds = t => HOLD.test(t) || STOP.test(t);
