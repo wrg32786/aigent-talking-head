@@ -30,6 +30,7 @@ import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
 import { typeOf } from './brain-type.mjs';
 import * as CN from './chat-notes.mjs';
+import * as SN from './names.mjs';
 import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
@@ -271,7 +272,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   async function makeCard(spec, extra = {}) {
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
-    const job = C.load().job, paint = paintFor(job), r = await MAKE.make(spec, { paint }); // the video it is made for, read before the render
+    const job = C.load().job, paint = paintFor(job), r = await MAKE.make(spec, { paint, names: SN.of(C.load()) }); // the video it is made for, read before the render
     return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...(spec.kind === 'still' ? {} : { card: { spec, paint: inPaint(paint) } }), ...extra });
   }
   // ---------- fast run: N library clips cut on the beat, as one clip ----------

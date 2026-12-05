@@ -35,6 +35,13 @@ try {
     for (const [f, calls] of [['reel.cjs', 2], ['studio/server.mjs', 2]]) assert.strictEqual((readFileSync(join(KIT, f), 'utf8').match(/NAMES\.(into|save)\(/g) || []).length, calls, `${f}: every draft and every render`);
   });
 
+  await t('a card that sets its words in capitals leaves a name as it is written', async () => {
+    const MAKE = await import('../kit/studio/broll-make.mjs'), words = h => [...h.matchAll(/<div class="w[^>]*>(.*?)<\/div>/g)].map(m => m[1]), card = { kind: 'kinetic', words: ['AIGENT–OS', 'runs', 'it'] };
+    assert.deepStrictEqual(words(MAKE.html(card, undefined, NAMES)), ['<span style="text-transform:none">aigent-os</span>', 'runs', 'it']); assert.deepStrictEqual(words(MAKE.html(card)), card.words, 'with no names a card is as it was');
+    assert.match(MAKE.html({ kind: 'headline', kicker: 'by Claude <3', text: 'It runs while you sleep' }, undefined, NAMES), /<div class="kk">by <span style="text-transform:none">Claude<\/span> &lt;3<\/div>/);
+    assert.ok(readFileSync(join(KIT, 'studio/broll-api.mjs'), 'utf8').includes('MAKE.make(spec, { paint, names: SN.of(C.load()) })'), 'every card Studio makes is told the names');
+  });
+
   await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {
     const p = { check: 'name', at: 20.6, end: 22.5, words: ['AIGENT–OS'], what: '"AIGENT–OS" is not how they write it: aigent-os', fix: 'x' }, card = { n: 6, start: 20, end: 23, said: 'aigent-os', problems: [p] }, s = SB.summary(work, 'none', [card]);
     assert.ok(!s.allReady && /one place has a name that is not written the way they write it\. Card 6, 0:20\.6: "AIGENT–OS" is not how they write it: aigent-os/.test(SB.gateMessage(s)), SB.gateMessage(s));

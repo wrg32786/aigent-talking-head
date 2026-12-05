@@ -84,5 +84,7 @@
       what: `"${e.l.map(([, w]) => w.w).join(' ')}" is not how they write it: ${e.l.map(([n]) => n).join(' ')}`, fix: 'Type the name letter for letter, or leave the text of that title out: Studio writes what is said the way they write it.', start: e.start }));
     return { frame, end };
   }
-  return { list, find, write, into, capitals, on, kept, start };
+  // a text on a page of ours that sets it in capitals (a B-roll card): its names are written as they are, and stay so. esc: makes a piece safe to put in the page
+  const html = (text, names, esc = x => x) => { const T = String(text).split(/(\s+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), n = names.length ? find(at.map(i => T[i]), names, true) : []; return T.map((w, i) => { const name = n[at.indexOf(i)]; return name ? `<span style="text-transform:none">${esc(w.replace(core(w), () => name))}</span>` : esc(w); }).join(''); };
+  return { list, find, write, into, capitals, on, kept, start, html };
 });

@@ -29,7 +29,7 @@ import { findChrome } from '../chrome.mjs';
 import { pageWords } from '../scene-words.mjs';
 import LK from '../look.cjs';
 
-const require = createRequire(import.meta.url), INK = require('../text-ink.cjs');
+const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs');
 export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -81,7 +81,8 @@ export function titleOf(spec) {
 // the reel's own faces, inside the page (it loads nothing): the big words in one, the rest in the other
 const facesCss = f => (f && f.hero ? [['big', f.hero], ['rest', f.small || f.hero]].map(([n, x]) => `@font-face{font-family:look-${n};src:url(data:font/ttf;base64,${readFileSync(x.file).toString('base64')});font-weight:100 900${x.width ? `;font-stretch:${x.width}%` : ''}${x.size ? `;size-adjust:${x.size}%` : ''}}`).join('') + 'body{font-family:look-rest,sans-serif}h1,.k,.n,.hl,.lb,.vc b,blockquote{font-family:look-big,sans-serif}' : '');
 // paint: the colors and fonts of the reel (kit/look.cjs paint), plain ones when there is none yet
-export function html(spec, paint = LK.paint()) {
+// names: the names of the video as the person writes them (kit/studio/names.mjs). Where a card sets words in capitals they stay as they are
+export function html(spec, paint = LK.paint(), names = []) {
   const s = spec || {}; if (!KINDS.includes(s.kind)) throw bad(`kind: ${KINDS.join(', ')}`);
   const P = paint.cards[s.theme === 'light' ? 'light' : 'dark'], W = paint.cards.dark /* a code window is dark on both */, { fg, bg, muted } = P;
   const own = /^#[0-9a-f]{3,8}$/i.test(String(s.accent || '')) ? s.accent : null, accent = own || P.accent, ink = LK.inkOn(accent), faces = facesCss(paint.faces);
@@ -119,7 +120,7 @@ export function html(spec, paint = LK.paint()) {
     css = `.win{width:100%;background:${W.term};border:.3vmin solid ${W.line};border-radius:2vmin;overflow:hidden}.bar{padding:2vmin 3vmin;background:${W.panel};color:${W.muted};font:3vmin ui-monospace,monospace}.tx{padding:3vmin;font:${fs}vmin/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;color:${W.termText}}
       .ln{white-space:pre;overflow:hidden;width:0;animation-name:type;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.cmd{color:${own || W.accent}}@keyframes type{to{width:calc(var(--c) * 1ch)}}`;
   } else if (s.kind !== 'html') {
-    ({ body, css } = drawn(s, { P, accent, ink, secs }));
+    ({ body, css } = drawn(s, { P, accent, ink, secs, names }));
   } else {
     if (!String(s.html || '').trim()) throw bad('html: html (and css)');
     if (/<script|javascript:|\son\w+\s*=/i.test(String(s.html))) throw bad('html: no scripts (the scene renders with JavaScript off)');
@@ -130,7 +131,8 @@ export function html(spec, paint = LK.paint()) {
 }
 // The animated built-ins of the B-roll brain (kit/brain.cjs): HTML and CSS only, every word escaped, no script and
 // nothing loaded from anywhere (bundled drawings go in inline or as data: URLs). Returns { body, css }.
-function drawn(s, { P, accent, ink, secs }) {
+function drawn(s, { P, accent, ink, secs, names = [] }) {
+  const caps = t => N.html(t, N.list(names), esc); // words the card sets in capitals
   const { fg, muted, panel, line } = P, KF = '@keyframes in{to{opacity:1}}@keyframes pop{to{opacity:1;transform:none}}@keyframes growx{to{transform:scaleX(1)}}@keyframes wipe{to{clip-path:inset(0)}}';
   const d = x => `animation-delay:${(+x).toFixed(2)}s`;
   if (s.kind === 'kinetic') {
@@ -138,7 +140,7 @@ function drawn(s, { P, accent, ink, secs }) {
     if (s.style != null && !['stack', 'slam', 'type'].includes(s.style)) throw bad('kinetic: style: stack, slam or type');
     const style = s.style || 'stack', em = Number.isInteger(s.emphasis) && words[s.emphasis] ? s.emphasis : words.reduce((b, w, i) => (w.length > words[b].length ? i : b), 0);
     const fs = Math.min(24, 80 / (0.68 * Math.max(...words.map(w => w.length)))).toFixed(1), step = Math.min(0.45, secs * 0.5 / words.length);
-    return { body: `<div class="k ${style}">${words.map((w, i) => `<div class="w${i === em ? ' em' : ''}" style="--c:${w.length};${d(0.1 + i * step)}">${esc(w)}</div>`).join('')}</div>`,
+    return { body: `<div class="k ${style}">${words.map((w, i) => `<div class="w${i === em ? ' em' : ''}" style="--c:${w.length};${d(0.1 + i * step)}">${caps(w)}</div>`).join('')}</div>`,
       css: `.k{display:flex;flex-direction:column;align-items:center;gap:1.4vmin;font-size:${fs}vmin;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:-.02em}.em{color:${accent}}
       .stack .w{opacity:0;transform:translateY(60%);animation:pop .45s cubic-bezier(.2,.9,.2,1.2) forwards}.slam .w{opacity:0;transform:scale(2.6);animation:pop .28s cubic-bezier(.3,0,.2,1) forwards}
       .type .w{clip-path:inset(0 100% 0 0);animation:wipe .4s steps(var(--c)) forwards}${KF}` };
@@ -208,7 +210,7 @@ function drawn(s, { P, accent, ink, secs }) {
   }
   if (s.kind === 'headline') {
     const text = String(s.text || '').trim(), wc = text.split(/\s+/).filter(Boolean).length; if (!wc || wc > 9) throw bad('headline: text (9 words or fewer, in your own words)');
-    return { body: `${s.kicker ? `<div class="kk">${esc(String(s.kicker).slice(0, 24))}</div>` : ''}<div class="hl">${esc(text.slice(0, 120))}</div><i class="rl"></i>${s.date ? `<div class="dt">${esc(String(s.date).slice(0, 30))}</div>` : ''}`,
+    return { body: `${s.kicker ? `<div class="kk">${caps(String(s.kicker).slice(0, 24))}</div>` : ''}<div class="hl">${esc(text.slice(0, 120))}</div><i class="rl"></i>${s.date ? `<div class="dt">${caps(String(s.date).slice(0, 30))}</div>` : ''}`,
       css: `body{align-items:flex-start}.kk{background:${accent};color:${ink};font-size:4vmin;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:1.4vmin 3vmin;margin-bottom:4vmin;transform:translateY(-6vmin);opacity:0;animation:pop .35s cubic-bezier(.2,.9,.2,1.3) .05s forwards}
       .hl{font-family:${P.serif};font-size:${text.length > 50 ? 8.4 : 10.5}vmin;font-weight:700;line-height:1.08;clip-path:inset(0 100% 0 0);animation:wipe .7s cubic-bezier(.3,0,.2,1) .3s forwards}
       .rl{display:block;width:100%;height:.8vmin;background:${fg};margin-top:4.5vmin;transform-origin:left;transform:scaleX(0);animation:growx .6s ease-out .7s forwards}.dt{font-size:3.8vmin;color:${muted};margin-top:2.6vmin;letter-spacing:.06em;text-transform:uppercase;opacity:0;animation:in .4s ease 1.1s forwards}${KF}` };
@@ -218,9 +220,9 @@ function drawn(s, { P, accent, ink, secs }) {
   return { body: `<img class="st" alt="" src="data:image/${st.ext};base64,${readFileSync(st.file).toString('base64')}">`, css: `body{padding:0}.st{width:100%;height:100%;object-fit:cover;animation:kb ${secs}s linear both}@keyframes kb{from{transform:${a[0]}}to{transform:${a[1]}}}` };
 }
 // render a card to mp4; resolves { file, seconds }
-export async function make(spec, { out, paint = LK.paint() } = {}) {
+export async function make(spec, { out, paint = LK.paint(), names = [] } = {}) {
   if (spec && spec.kind === 'still') { const st = stillOf(spec), seconds = Math.max(1, Math.min(8, num(spec.seconds, 3))); return { file: stillClip(st.file, out || join(tmpdir(), `card-${randomBytes(4).toString('hex')}.mp4`), { seconds, move: st.move, aspect: spec.aspect }), seconds }; }
-  const page0 = html(spec, paint), secs = Math.max(1, Math.min(8, num(spec.seconds, 3))), [w, h] = SIZES[spec.aspect] || SIZES['9:16'];
+  const page0 = html(spec, paint, names), secs = Math.max(1, Math.min(8, num(spec.seconds, 3))), [w, h] = SIZES[spec.aspect] || SIZES['9:16'];
   const { chromium } = require('playwright-core');
   const dir = join(tmpdir(), 'studio-card-' + randomBytes(4).toString('hex')); mkdirSync(dir, { recursive: true });
   const file = out || join(tmpdir(), `card-${randomBytes(4).toString('hex')}.mp4`);
