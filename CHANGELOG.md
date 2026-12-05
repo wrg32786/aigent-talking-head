@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Studio knows what each line is doing.** The plan reads every line of your script for what it is doing (a hook question, a "not this, that", a credential with a number, a list, a turn, a price, the tagline, the ask and more), picks the words to accent, and gives each the treatment of its kind, with rules across the whole video: each big moment once, a quiet line before a loud one, the focus zoom only on the four strongest words. The storyboard cards say why each line got what it got, in plain words, and your agent can read a line differently and it wins.
 - **Words land on your voice.** Captions, titles, graphics and B-roll come on as you say their word: each phrase's first word starts on its first sound (the transcript often had it up to half a second early), a word inside a phrase on the rise after a pause, and everything comes on two frames before the sound, so it reads as on time. Your voice and the cuts are not touched.
 - **A brand you name shows its real logo, or none.** When you name a product, Studio puts its real logo on, from the logos fetched for your video or your own brand list. With no real logo it shows none and says so plainly. In Loop 4e the plan promised the real Claude icon and the video showed a "C" on a tile.
 - **A tall hat is part of your head.** The top of your head is measured on the picture, so words stand above a cap or a tall hat, or go behind it. In Loop 4e the brush word MISSED sat on a tall camp hat.

@@ -10,7 +10,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { library, nameOf } from './font-pairs.mjs';
-const USE = createRequire(import.meta.url)('./effect-use.cjs');
+const USE = createRequire(import.meta.url)('./effect-use.cjs'), SS = createRequire(import.meta.url)('./script-sense/index.cjs');
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT), OUT = join(ROOT, 'skills', 'aigent-studio'), json = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const title = n => n.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 export const BEATS = json('kit/beat-hints.json').beats;
@@ -99,9 +99,36 @@ ${x.what}
 When a line calls for this, call \`${x.call}\`.${x.needs.length ? `\nIt needs ${x.needs.join('; ')}. Use words the person says.` : ''}
 ${x.facts}
 `;
+// what each kind of line gets, and the rules across the whole edit (kit/script-sense): the table you classify a script by, the same one the planner falls back on
+const senseFile = () => `# Script sense: what each line is doing, and what it gets
+
+Read this when you plan a video (studio_plan_video), or they ask why a line got what it got.
+
+Made by \`npm run effects:skills\` from kit/script-sense. Knowing when to do what, and which words to accent, comes from the script itself: read each line for what it is doing, pick its hero words, give it the treatment of its kind, then keep the rules across the whole edit. \`studio_plan_video\` does this by itself (each beat has \`sense\`: its kind, hero words, treatment and why); you read the script better, so send your own reading: \`studio_plan_video { beats: [{ n, class, hero }] }\` with a class from the table and the hero words as said. Tell the person the why in plain words, never the class id.
+
+## Hero words
+
+One line, one hero (two for a pair, one per item for a list): the word that still carries the claim if everything else is deleted. Numbers, prices and counts; a negation that turns the line (ISN'T); a verb that tells them to do it (TRY, ASK IT); each item of a list; the last word of a punchline (ONCE); else what the line is about (AVERAGE). Pronouns, articles, connectives, prepositions and fillers lead in, small; what trails the hero is its tail. One coloured group a shot: numbers, prices and "do this" words one color, the charged word the other, never the same twice in a row.
+
+## The kinds of line
+
+${SS.TABLE.map(c => `### ${c.label}: \`${c.id}\`
+
+${c.does[0].toUpperCase()}${c.does.slice(1)}.
+
+- **When:** ${c.when}
+- **Where:** ${c.where}
+- **Avoid:** ${c.avoid}
+- **Why:** ${c.why}
+- **Fires:** ${c.fires.map(f => `\`${f}\``).join(', ')}${c.fx ? `; scarce: ${c.fx.join(', ')}` : ''}${c.later ? `. Still to come: ${c.later}` : ''}`).join('\n\n')}
+
+## Across the whole edit
+
+${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
+`;
 export function files() {
   const all = builtIn(), by = m => all.filter(x => x.use.moments.includes(m)).map(x => x.name), rest = USE.restByMoment();
-  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'topics/font-pairing.md': fontFile(), 'SKILL-INDEX.md': `# Skill index
+  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'topics/font-pairing.md': fontFile(), 'topics/script-sense.md': senseFile(), 'SKILL-INDEX.md': `# Skill index
 
 Made by \`npm run effects:skills\`. People never name effects, tools or skills. You know what fits from what they say and from what happens in the script, and you use it without being asked.
 

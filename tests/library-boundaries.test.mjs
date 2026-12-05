@@ -48,7 +48,7 @@ t('the tool answers with cards, one recipe by id, the list, and refuses an empty
   assert.ok(JSON.stringify(r).length < 30000, 'two cards stay small');
   const one = tool.direct({ id: r.results[0].id });
   assert.ok(one.summary && JSON.stringify(one).length < 60000);
-  assert.strictEqual(tool.direct({ list: true }).recipes.length, 27);
+  assert.strictEqual(tool.direct({ list: true }).recipes.length, 28);
   assert.throws(() => tool.direct({}), /describe the video/);
   assert.throws(() => tool.direct({ id: 'x/y' }), /no recipe/);
 });

@@ -14,7 +14,7 @@ process.env.STUDIO_DIR = join(work, 'studio');
 const C = await import('../kit/studio/core.mjs'), BP = await import('../kit/studio/beat-plan.mjs'), LG = require('../kit/line-graphics/index.cjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex'); // a file is enough: the plan only names it
-const lines = ['I spent ten years building apps by hand', 'Now I build them with Claude in an afternoon', 'Comment BUILD and I send you the prompt'];
+const lines = ['I spent ten years building apps by hand', 'Now I build them with Claude in an afternoon', 'It writes the boring parts for me', 'Comment BUILD and I send you the prompt']; // a line between the name and the ask: the one right before the end card stays quiet (kit/script-sense)
 const plan = () => BP.suggest({ ...C.defaultState(), job: JOB }, lines.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }))).beats;
 const logos = P => P.flatMap(b => b.fires).filter(f => /^graphic:(app-label|logo-bug)$/.test(f.id));
 try {
