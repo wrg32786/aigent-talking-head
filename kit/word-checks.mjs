@@ -7,8 +7,9 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const KIT = dirname(fileURLToPath(import.meta.url));
-// text-check: text nobody can read. blob-check: letters that ran together. names: a name that is not written the way the person writes it
-export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs' };
+// text-check: text nobody can read. blob-check: letters that ran together. names: a name that is not written the way the person writes it.
+// title-stack: lines of a title that do not hold together
+export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs' };
 
 export async function checkWords(page, { seconds, fps, said = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });

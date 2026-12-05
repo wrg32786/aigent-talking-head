@@ -13,7 +13,7 @@ You choose. Nobody names a font. A video has **one pair: two fonts and one accen
 | Job | How | When | Where | Avoid |
 | --- | --- | --- | --- | --- |
 | **Big word** (`hero`) | Heavy letters, capitals, tight, in the strongest color | The one word that carries the claim | The top band over the head, or a full card | Two big words at once, thin letters, stretching |
-| **Accent** (`accent`) | A brush, script or serif italic, slanted, half to 70 percent as tall as the big word | The word that turns it or adds the feeling: never, free, affordable | Across the middle of the big word | Sentences, the color of the big word |
+| **Accent** (`accent`) | A brush, script or serif italic, slanted, half to 80 percent as tall as the big word and about as wide | The word that turns it or adds the feeling: never, free, affordable | Across the middle of the big word | Sentences, the color of the big word |
 | **Line under it** (`sub`) | Clean narrow letters, a quarter to 35 percent as tall | The detail after the hook: which one, how much | On the foot of the big word | More than one line |
 | **Words you read** (`small`) | A plain bold sans, white | Captions and the small words of a title | The lower middle, or round the shoulders | Script, long lines in wide capitals |
 

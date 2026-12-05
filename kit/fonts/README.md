@@ -29,7 +29,7 @@
 
 - **Faces** have their roles, moods, license, the faces they go with, and what their letters measure in capitals: `weight` and `width` against their height, `slant`, and how ragged the edges are (`rough`). `npm run fonts:library` measures them again.
 - **Pairs** have a reason in one line, with when, where and what to avoid. The rules and all 14 pairs: [font-pairing.md](../../skills/aigent-studio/topics/font-pairing.md). Studio takes the pair from the reel that is copied, else from what is said and its mood (`kit/font-pairs.mjs`).
-- **A draft holds to the rules**: the accent is 50 to 70 percent as tall as the key word and crosses its middle, the line under it 25 to 35, a script is never more than three words, and a font too many gives way to one of the pair, which the log says.
+- **A draft holds to the rules**: the accent is 50 to 80 percent as tall as the key word, as wide as it where that fits, and crosses its middle, the line under it 25 to 35, a script is never more than three words, and a font too many gives way to one of the pair, which the log says.
 - **More open fonts**: `node kit/font-fetch.mjs "Finger Paint"` takes one from Google Fonts with its license (SIL OFL 1.1 or Apache 2.0 only) into `kit/fonts/local/`, which is never committed. In Studio the agent does it with `studio_match_font { fetch }`.
 
 A face can also say how the browser should draw its file: `width` (one point of a variable width), `lean` (slanted) and `size` (percent, for a face with small capitals). Two faces can share one file. No face is ever thickened: it has the weight of its file.

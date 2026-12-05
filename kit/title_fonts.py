@@ -229,7 +229,7 @@ def lockup(F, pair, words, fill, H, W):
         else:
             lo, hi = sizes[role]
             wide = put[0][0].shape[1] * (1.04 if role == "accent" else 0.6) / m.shape[1]
-            k = max((lo + 0.02) * K / rise, min((lo + 0.06 if three and role == "accent" else hi - 0.01) * K / rise, wide))
+            k = max((lo + 0.02) * K / rise, min((lo + 0.16 if three and role == "accent" else hi - 0.01) * K / rise, wide))
             y = K - sizes["foot"] * k * len(m) if role == "sub" else ((1 - sizes["middle"]) * K - k * rise / 2 if three else (1 - sizes["reach"]) * K)
         m = cv2.resize(m * 255, (max(2, round(m.shape[1] * k)), max(2, round(len(m) * k))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         put.append((m, y, fill.get(role) or ["#ffffff"]))

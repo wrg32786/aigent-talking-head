@@ -25,3 +25,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** only when their reference bends words round the head, or they ask for it. The plan never picks it by itself.
 - **Where:** over the head, two to four words.
 - **Avoid:** a curve for a change of look, long sentences on it, and turning it by hand (`angle`). Words that stand steep, or a curve that hangs to one side, keep the storyboard from being ready.
+
+## Words that stand over each other
+
+- **What happens:** a short word that says something of its own ("AI", "3", "24/7") is on the line of the big word it belongs to, as big as it is: AI AGENTS is one unit. A brush word is about as wide as the word it lies on. Two big lines are about as wide and share their middle. That is how the references stack: the narrow line is 75 to 100 percent of the wide one.
+- **When:** on every title Studio lays out. Give `hero` both words ("AI agents") and no places.
+- **Where:** above the head, or where you lock the whole title (`lock` with `at` and `width`).
+- **Avoid:** setting `at` and `size` on single words to build a stack. A small piece on top of a big word, or a line off to one side, keeps the storyboard from being ready.

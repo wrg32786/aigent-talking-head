@@ -23,6 +23,7 @@
     "kit/studio/wizard/plan.mjs": "The builder's plan: one document for every choice in it",
     "kit/teardown/phrases.cjs": "The phrase titles of a reference",
     "kit/text-ink.cjs": "What goes round the letters of titles and captions",
+    "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing",
     "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
     "kit/word-checks.mjs": "Runs every check that looks at the words on every frame"
   }
