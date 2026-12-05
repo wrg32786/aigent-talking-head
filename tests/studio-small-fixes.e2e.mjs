@@ -4,6 +4,7 @@
 // - item 19: Text and graphics has one switch, "Make hard-to-read words easier to read". It starts off for a reference
 //   whose captions have no outline, and your click wins; off sends --no-boost
 // - item 16: a reference read without the vision pass says so in one plain line on the reference card
+// - the bar beside the docked chat (web/src/panels.js): arrow keys, a reload, a double click, gone with the chat and on a phone
 // Run: node tests/studio-small-fixes.e2e.mjs [--shots <dir>]   (npm run smoke runs it)
 import assert from 'assert';
 import { spawn } from 'child_process';
@@ -84,6 +85,22 @@ try {
     await pg.evaluate(() => localStorage.removeItem('studio.chat')); await open(pg, '#chat'); assert.ok(await pg.isVisible('#chat'), 'a #chat link opens the chat');
     await pg.evaluate(() => localStorage.setItem('studio.chat', 'open')); await open(pg, '#step=text'); assert.ok(await pg.isVisible('#chat'), 'a saved open shows the chat');
   });
+  await t('the bar beside the docked chat: the arrow keys resize it, a reload keeps the size, a double click resets it, and it goes away with the chat', async () => {
+    const saved = () => pg.evaluate(() => localStorage.getItem('studio.panels')), chatW = () => pg.$eval('#chat', e => Math.round(e.getBoundingClientRect().width));
+    assert.strictEqual(await pg.getAttribute('.resizer', 'role'), 'separator'); assert.strictEqual(await saved(), null);
+    const m0 = await mainW(pg), c0 = await chatW();
+    assert.strictEqual(m0 + c0 + 12, 1440); assert.strictEqual(c0 + 12, 340, 'the docked chat starts 340 px wide, with its 12 px gap on the right');
+    await pg.focus('.resizer'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight');
+    assert.strictEqual(await mainW(pg), m0 + 32, 'right moves the bar right: the steps get the room'); assert.strictEqual(await chatW(), c0 - 32); assert.strictEqual(await saved(), '{"classic":308}');
+    await open(pg, '#step=text'); assert.strictEqual(await mainW(pg), m0 + 32, 'a reload keeps the size'); assert.strictEqual(await pg.getAttribute('.resizer', 'aria-valuenow'), '308');
+    await pg.focus('.resizer'); await pg.keyboard.press('End'); assert.strictEqual(await chatW(), c0 + 140, 'the chat stops at 480 px');
+    const fits = await pg.evaluate(() => { const s = document.querySelector('.stepper ol').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return s.left >= m.left && s.right <= m.right; });
+    assert.ok(fits, 'the step bar still fits beside the widest chat'); await shot(pg, 'panels-classic-widest-dark.png');
+    await pg.keyboard.press('Home'); assert.strictEqual(await chatW(), c0 - 40, 'and at 300 px'); await shot(pg, 'panels-classic-narrowest-dark.png');
+    await pg.dblclick('.resizer'); assert.strictEqual(await mainW(pg), m0, 'a double click is the default again'); assert.strictEqual(await saved(), null);
+    await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' }); assert.strictEqual(await pg.locator('.resizer').count(), 0, 'no bar while the chat is away');
+    await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' }); assert.ok(await pg.isVisible('.resizer')); assert.strictEqual(await mainW(pg), m0);
+  });
   await t('Ask my agent opens a chat that was put away', async () => {
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' });
     await pg.evaluate(() => { location.hash = '#step=text'; });
@@ -119,6 +136,7 @@ try {
   await t('phone: Close still closes the chat sheet, and nothing scrolls sideways', async () => {
     await pg.setViewportSize({ width: 390, height: 844 }); await open(pg, '#step=text');
     await pg.click('#chat-open'); await pg.waitForSelector('#chat.open'); assert.ok(await pg.isVisible('#chat-close'));
+    assert.ok(!(await pg.isVisible('.resizer')), 'the chat sheet has no bar to resize it');
     await pg.click('#chat-close'); await pg.waitForFunction(() => !document.getElementById('chat').classList.contains('open'));
     assert.ok(await pg.isVisible('#chat-open'));
     assert.strictEqual(await pg.evaluate(() => localStorage.getItem('studio.chat')), 'open', 'closing the sheet on a phone does not put the chat away on a wide screen');

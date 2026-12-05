@@ -4,6 +4,7 @@
 //  - a draft older than the edits says so on the card
 //  - a note sent from a playing card carries the card, its times and the moment being watched
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
+//  - the bar between the chat and the storyboard (web/src/panels.js): arrow keys, a reload, a double click, none when narrow
 // Needs ffmpeg and Chrome. Run: node tests/studio-card-preview.e2e.mjs [--shots <dir>]
 import assert from 'assert';
 import { spawn, execFileSync } from 'child_process';
@@ -131,6 +132,20 @@ try {
     await pg.click(`${card2} details.cardedit summary`).catch(() => {});
     await pg.click(`${card2} button[data-pinclear]`);
     await pg.waitForFunction(() => !document.querySelector('.card[data-cardn="2"] .tag.mine'), null, { timeout: 8000 });
+  });
+  await t('the bar between the chat and the storyboard: the arrow keys resize, a reload keeps the size, a double click resets it, a narrow window has none', async () => {
+    const w = () => pg.evaluate(() => [Math.round(document.getElementById('chatcol').getBoundingClientRect().width), Math.round(document.getElementById('side').getBoundingClientRect().width), localStorage.getItem('studio.panels')]);
+    assert.deepStrictEqual(await w(), [380, 980, null], 'the chat starts 380 px wide and the storyboard side has the rest');
+    await pg.focus('#resizer'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft');
+    assert.deepStrictEqual(await w(), [348, 1012, '{"chat":348}']);
+    await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.thumbbox', { timeout: 20000 });
+    assert.deepStrictEqual(await w(), [348, 1012, '{"chat":348}'], 'a reload keeps the size'); await shot('panels-chat-348.png');
+    await pg.focus('#resizer'); await pg.keyboard.press('End'); assert.deepStrictEqual((await w()).slice(0, 2), [940, 420], 'the storyboard side keeps 420 px');
+    assert.ok(await pg.evaluate(() => [...document.querySelectorAll('#tabs button')].every(b => b.getBoundingClientRect().right <= innerWidth)), 'every tab is still on the page');
+    await pg.dblclick('#resizer'); assert.deepStrictEqual(await w(), [380, 980, null], 'a double click is the default again');
+    await pg.setViewportSize({ width: 800, height: 900 }); assert.ok(!(await pg.isVisible('#resizer')), 'no bar in a narrow window');
+    assert.strictEqual((await pg.evaluate(() => getComputedStyle(document.querySelector('main')).gridTemplateColumns)).split(' ').length, 2, 'the two columns it had');
+    await pg.setViewportSize({ width: 1360, height: 900 });
   });
   assert.deepStrictEqual(errs, [], 'no page errors: ' + errs.join('; '));
   console.log(`${n} passed`);
