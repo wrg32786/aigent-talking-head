@@ -38,6 +38,16 @@ try {
     assert.strictEqual(HF.plan([w('OUR', 660, 640, 860, 740, { from: 2, to: 3 })], [z]).on, false); assert.strictEqual(HF.plan([w('OUR', 660, 640, 860, 740)], [{ ...z, x0: 100, x1: 300 }]).on, false);
     assert.deepStrictEqual(HF.plan([w('OUR', 660, 640, 860, 740)], []), { on: false, move: false, why: null, word: null, share: 0 }); assert.strictEqual(HF.plan([], [z]).on, false);
   });
+  await t('Loop 4d: the head hid "ni" of MINI, the small line under STARLINK, while the title as a whole lost 2 percent; now the title moves off the head', () => {
+    // the face of the forest take at 7.3 s, and the words where the draft put them (measured on the storyboard picture of a replay of the session)
+    const f4d = { t: 7.3, x0: 430, y0: 695, x1: 747, y1: 1022, crown: 638 }, W = [w('with only a', 276, 300, 804, 356), w('Starlink', 187, 374, 897, 562), w('Mini', 464, 594, 614, 664)];
+    assert.deepStrictEqual(HF.plan(W, [f4d]), { on: true, move: true, why: 'part', word: 'Mini', share: 0.019 }); assert.strictEqual(HF.plan(W.slice(0, 2), [f4d]).move, false, 'without MINI nothing is on the head');
+    // a small word that loses less, and a big one that loses a third (HERE, above), stay behind the head
+    assert.strictEqual(HF.plan([W[0], W[1], w('Mini', 464, 594, 614, 644)], [f4d]).move, false);
+    // what an agent asks with layer: front is said back before the draft (set_word_edits)
+    const said = HF.asked([{ say: 'Starlink Mini', layer: 'front', words: [{ word: 'Mini', layer: 'front' }] }, { say: 'Claude' }]); assert.ok(said.length === 1 && /^"Starlink Mini": front puts it in front of everything else, never of the head/.test(said[0]), said.join());
+    assert.match(readFileSync(join(KIT, 'mcp.mjs'), 'utf8'), /head-front\.cjs'\)\.asked\(\(a\.edits \|\| \{\}\)\.titles\)/, 'the answer of set_word_edits has it');
+  });
   await t('the cut-out is asked for at the times of the titles that went behind the head, with the ones the draft had', () => {
     const lay = { elements: [{ start: 1, end: 3, head: { share: 0.1 } }, { start: 3.2, end: 5 }, { start: 9, end: 99, head: { share: 0.2 } }] };
     assert.deepStrictEqual(HF.windows(lay, 12, [[4.9, 6]]), [[0.9, 3.1], [4.9, 6], [8.9, 12]]); assert.deepStrictEqual(HF.windows(null, 12, [[1, 2]]), [[1, 2]]); assert.deepStrictEqual(HF.windows({ elements: [] }, 12), []);
@@ -54,6 +64,8 @@ try {
     assert.deepStrictEqual(what(low), ['the first letter of "HERE" is behind the head'], 'one thing is said of a title: the word that cannot be read');
     assert.deepStrictEqual(what([q('OUR', 660, 640, 200, 100, { back: true })]), ['the short word "OUR" is behind the head, where a word of 3 letters or fewer cannot be read']);
     const wide = [q('NEWSLETTER', 380, 640, 620, 160, { back: true, say: ['newsletter'] })]; assert.deepStrictEqual(what(wide), ['the head hides 42 percent of the title "newsletter", the reels this is taken from hide 22 at most']);
+    // MINI of Loop 4d: a small word under a big one, a third of it behind the head, though the title loses little
+    assert.deepStrictEqual(what([q('STARLINK', 187, 374, 710, 188, { back: true, say: ['starlink', 'mini'] }), q('MINI', 464, 594, 150, 70, { back: true, say: ['starlink', 'mini'] })], { ...z, x0: 430, x1: 747, y0: 695, y1: 1022, crown: 638 }), ['the head hides 37 percent of the small word "MINI", where 12 is the most a small word can lose and be read']);
     assert.match(run(wide)[0].fix, /Move the title up, down or to the side/); assert.deepStrictEqual(what(wide, z, { most: 0.6 }), [], 'the share is the one of the look');
     // a caption counts too; a ring is behind the head on purpose; nothing under B-roll or a card (no face), where nobody can be cut out, or for a blink
     assert.deepStrictEqual(what([q('running', 560, 800, 300, 70, { kind: 'caption', el: '0@3#4' })]), ['the word "running" lies on the head, in front of it']);
@@ -88,6 +100,10 @@ try {
     const stack = draw([{ start: 0.2, end: 2.8, text: 'newsletter|never|missed a send', key: 'newsletter', lines: 'stack', wordEdit: true, build: 'line', place: 'above', size: 230 }]); assert.match(stack.e.action, /head/); assert.ok(!stack.e.head && !onHead(stack.b) && safe(stack.b), JSON.stringify(stack.e)); assert.deepStrictEqual(stack.flags, []);
     const lock = draw([{ ...BRUSH, y: undefined, lock: { at: [0.62, 0.36], width: 0.5 } }]); assert.ok(lock.e.action === 'locked' && lock.e.head && lock.e.head.why && lock.under > 5000 && lock.front === 0, JSON.stringify([lock.e, lock.front, lock.under]));
     assert.ok(lock.flags.length >= 1 && lock.flags.every(f => f[0] === 'head' && /behind the head|the head hides \d+ percent of the title/.test(f[1])), JSON.stringify(lock.flags));
+  });
+  if (chrome) await t('on the frames: Loop 4d, STARLINK with MINI under it on the cap moves off the head, and nothing is left to flag', () => {
+    const a = draw([{ start: 0.2, end: 2.8, text: 'with only a|Starlink|Mini', key: 'Starlink', place: 'above', y: 522, wordEdit: true }], {}, [430, 695, 747, 1022, 638]);
+    assert.match(a.e.action, /head/, JSON.stringify(a.e)); assert.ok(!a.flags.some(f => f[0] === 'head'), JSON.stringify(a.flags)); assert.ok(safe(a.b), 'inside the safe area: ' + a.b);
   });
   if (chrome) await t('never on B-roll, never where nobody can be cut out, and the look can switch it off: the title is drawn in front, and nothing is flagged', () => {
     for (const [why, more] of [['B-roll covers the person', { cover: [[0, 4]] }], ['no cut-out of the person', { personMask: false }], ['headFront: false', { headFront: false }]]) { const a = draw([BRUSH], more); assert.ok(!a.e.head && a.front > 20000 && a.under === 0, `${why}: ${JSON.stringify([a.e.head, a.front, a.under])}`); assert.deepStrictEqual(a.flags, [], why); }
