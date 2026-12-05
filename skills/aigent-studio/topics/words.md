@@ -62,6 +62,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** on lines of four words or more, spread over the video, never on the opening or the ask. `titleBuild:pile` on the phrase, its big word as `hero`.
 - **Avoid:** one cluster for the whole video, turning a cluster into a normal title to make it "cleaner", and sending the list of their picks again with the clusters left off: that is refused. When they find it too busy, they unpick it (`studio_effect_pick`).
 
+## No caption that flashes by
+
+- **What happens:** a word or two left over next to a title ("I spent" before TWO WEEKS), or the start of a phrase whose end is the title ("with only a" before STARLINK MINI), is read with the title: it becomes its small line, also over B-roll. A one-word caption next to another caption joins it. Studio does this on every draft and render.
+- **When:** you type the `text` of a title yourself and leave out words that are said right before or after it. You do not have to add them.
+- **Where:** the small line stands over the big word when it is said first, else under it. The word they are asked to write (the call to action) takes no small line.
+- **Avoid:** adding caption words by hand to cover them, and splitting a phrase so that three words stand alone over a cutaway.
+
 ## Titles that move like the reference
 
 - **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.

@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **No captions that flash by, and no silent seconds unsaid.** A word or two left over next to a title is read with the title, as its small line, and a phrase is not cut in two over a cutaway. After a draft Studio tells you where nobody talks for a second or more, and offers to trim it.
 - **A lively reel stays lively.** When the reel you send has words popping up round the head all the way through, and you picked that, your video has such word clusters on several lines, not on one. Still one idea to a line. Your agent cannot quietly drop them.
 - **Captions in the color of the reel's captions.** A reel with gold captions gives you gold captions, in the gold you picked. Picking white for the small words of a title no longer turns the captions white.
 - **Stacks like the reels you send.** Three lines over each other are all in the same heavy letters, about as wide, the middle one in the color of your brush word. A small line beside a big word is clean capitals in the same family. No more tiny plain words inside a title.
