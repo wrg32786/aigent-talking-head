@@ -36,7 +36,7 @@ Report the versions. Install what is missing with the commands below. If a comma
 
 `npm run setup:all -- --check` (run it after step 4 too) names these cases, including a Mac ffmpeg that is missing `drawtext`. If Chrome is installed in an unusual place, set `CHROME_PATH` to the binary. Studio's page works in any browser; rendering titles and graphics needs Chrome or Chromium.
 
-The one-line installer in step 3 can install the same missing tools (`--yes` or `AIGENT_YES=1`). Ask the person first, because those need admin rights.
+The one-line installer in step 3 can install the same missing tools (`--yes` on macOS and Linux, `AIGENT_YES=1` on Windows). Ask the person first, because those need admin rights.
 
 ## 3. Get the kit
 
@@ -49,7 +49,7 @@ The one-line installer in step 3 can install the same missing tools (`--yes` or 
 - macOS or Linux: `curl -fsSL https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.sh | bash -s -- --yes --no-open`
 - Windows (PowerShell): `$env:AIGENT_YES='1'; irm https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.ps1 | iex`
 
-`--yes` (or `AIGENT_YES=1`) lets it install missing system tools with Homebrew, winget, apt, dnf or pacman. Ask first if they have not already said yes to installing things. If a system tool needs their password, the installer prints the one command to run: pass that line on and carry on with the rest. Other options (when you run the script as a file): `--dir <path>` or `-Dir <path>` (default `~/aigent-talking-head`), `--no-shortcut` / `-NoShortcut`, `--minimal` / `-Minimal` (skip the Whisper model and the effects pass). The Windows script piped through `iex` reads those from `AIGENT_DIR`, `AIGENT_REPO`, `AIGENT_BRANCH` and `AIGENT_YES`. The macOS and Linux installer also has `--no-open`, so you can connect in step 5 and then start Studio yourself. The Windows installer has no `--no-open` flag; if it asks "Open Studio now?", answer no so you can connect first, unless the page is all they wanted right then.
+`--yes` (macOS and Linux) or `AIGENT_YES=1` (Windows) lets it install missing system tools with Homebrew, winget, apt, dnf or pacman. Ask first if they have not already said yes to installing things. If a tool needs their password, the installer stops and names it: give them the step 2 line for it, wait, then run the installer again. Other options (when you run the script as a file): `--dir <path>` or `-Dir <path>` (default `~/aigent-talking-head`), `--no-shortcut` / `-NoShortcut`, `--minimal` / `-Minimal` (skip the Whisper model and the effects pass). The Windows script piped through `iex` reads those from `AIGENT_DIR`, `AIGENT_REPO`, `AIGENT_BRANCH` and `AIGENT_YES`. The macOS and Linux installer also has `--no-open`, so you can connect in step 5 and then start Studio yourself. The Windows installer has no `--no-open` flag. With `AIGENT_YES=1` it does not ask; it starts Studio in its own window at the end. That is fine: step 7 reuses it.
 
 If you cannot run the installer, clone by hand:
 
