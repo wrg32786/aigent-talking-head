@@ -587,7 +587,8 @@ try {
   });
   step('reel.cjs one-command path (faked clip.py output, 1 retake)', () => {
     const clips = join(work, 'clips'); mkdirSync(clips);
-    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=1.5`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=1.5:sample_rate=48000`,
+    // 4 s of picture, 1.5 s of speech in clips.json: the closing title holds 2 s after its last word on the take's own moving frames, not a freeze
+    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=4`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=4:sample_rate=48000`,
       '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `clip-00${n}.mp4`], clips);
     mk(1, 300); mk(2, 400); mk(3, 500);
     const w = txt => txt.split(' ').map((x, i) => [0.1 + i * 0.3, 0.35 + i * 0.3, x]);
