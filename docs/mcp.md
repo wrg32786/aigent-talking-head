@@ -86,8 +86,8 @@
 | `search_free_library` | searches | one free library (`openverse`, `commons`, `nasa`; `pixabay` or `pexels` with the user's key) for `query` and `kind`; `subject` (exactly what to show) and `setting` (the place of the take) rank the results, and `clash` says what is wrong with one; every result has its license and author from the library's own API. Only the search words leave the computer |
 | `use_found_asset` | places | a `search_free_library` result on a `beat` (`provider`, `extId`, `query`, `why`). Studio checks the license with the library again, refuses BY-SA, NC, ND, unknown and people, downloads from the library's own host and writes the credit. Returns `{ placed, license, credit }` or `{ refused, why }` |
 | `web_search` | searches the web | `query`, `kind` (web, images or videos). No key |
-| `fetch_image` | downloads, adds to the Vault | one picture by its `url`; `clean: true` clears a plain background |
-| `capture_page` | visits one page, adds to the Vault | a picture of a public page; `full_page`, or `selector` for one element; `phone: true` (or `"frame"`) takes it as a phone shows it, 1080x1920, `find` scrolls to words on it |
+| `fetch_image` | downloads, adds to the Vault | one picture by its `url`; `clean: true` clears a plain background. One with a play button or a stranger's face is refused, unless `as_is: true` |
+| `capture_page` | visits one page, adds to the Vault | a picture of a public page; `full_page`, or `selector` for one element; `phone: true` (or `"frame"`) takes it as a phone shows it, 1080x1920, `find` scrolls to words on it, `without` leaves out the lines with some words (a price). Videos and strangers' faces are taken out, unless `as_is: true` |
 | `fetch_screenshots` | visits a few pages, adds to the Vault | the real screenshots of a site, app or repo (`name`, `url` or `github`): demo pages, README pictures, home and repo page |
 | `fetch_clip` | downloads, adds to the Vault | free stock footage or a photo for `query`, its license checked with the library |
 | `compare_scene` | measures | moments of a reference next to a motion track or a video: the picture pair and what differs (place, size, text) |

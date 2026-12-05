@@ -11,6 +11,7 @@ import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { lookup } from 'dns/promises';
 import { createRequire } from 'module';
+import { still } from '../clean-still.mjs';
 const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -210,6 +211,7 @@ export async function fetchAsset(result, { by = 'studio', query = null, checkedA
   const tmpDir = deps.tmpDir || join(cacheDir(env), 'dl'); mkdirSync(tmpDir, { recursive: true });
   const tmp = join(tmpDir, `.dl-${randomBytes(4).toString('hex')}.${ext}`);
   try { await pipeline(Readable.fromWeb ? Readable.fromWeb(r.body) : r.body, createWriteStream(tmp)); } catch (e) { rmSync(tmp, { force: true }); throw e; }
+  const why = result.kind === 'video' ? null : await still(tmp); if (why) { rmSync(tmp, { force: true }); throw bad(`it shows ${why}`); }
   return deps.add(tmp, { move: true, name: `${result.provider}-${result.extId}.${ext}`, title: String(result.title || `${p.name} ${result.extId}`).slice(0, 60), source: result.provider,
     license: result.license, author: result.author, sourceUrl: result.pageUrl || null, tags: result.tags || [], extId: String(result.extId), query, checkedAt, by });
 }

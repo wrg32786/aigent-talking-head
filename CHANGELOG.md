@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **No strangers in your B-roll.** A page on screen shows its own header, name and text, never somebody's video thumbnail or a face you don't know. Say what must not be seen, like a price, and those lines are left out.
 - **Colors you are over stay away.** Say "no red" or "I'm over lime" once, and no palette has it again, in any video. There are four or more to choose from, some from your own footage.
 - **A chat you can read.** One short note for each thing that really changed, in plain words. Your agent answers you before it starts a new draft.
 - **No frozen ending.** While the closing title stands, your own picture runs on. A file that is damaged at its end is found when you drop it in, and the reel ends on its last good frame.

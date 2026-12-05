@@ -8,7 +8,7 @@
 // every connection the page makes is checked too), a fresh browser profile with no cookies, no login. Agents propose
 // the URL list to the user and capture only after they confirm it (skills/talking-head-teardown).
 import { chromium } from 'playwright-core';
-import { mkdirSync, rmSync, writeFileSync, existsSync, readdirSync } from 'fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { lookup as dnsLookup } from 'dns';
 import { lookup } from 'dns/promises';
@@ -19,6 +19,7 @@ import { join } from 'path';
 import { createRequire } from 'module';
 import { findChrome } from './chrome.mjs';
 import { safeLookup } from './repo-broll.mjs';
+import * as STILL from './clean-still.mjs';
 
 const require = createRequire(import.meta.url);
 const S = require('./sources.cjs');
@@ -99,14 +100,16 @@ export async function aim(page, find) {
   await el.evaluate(e => scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - innerHeight * 0.22))); return true;
 }
 
-// phone and find: an upright capture as a phone shows the page, from the words you name
+// phone and find: an upright capture as a phone shows the page, from the words you name. without: words whose lines are left out. Videos and strangers' faces go
+// (kit/clean-still.mjs), unless asIs
 export async function capture(url, o = {}) {
   const why = await publicUrl(url);
   if (why) throw new Error(`${url}: ${why}; only public pages are captured`);
-  const u = S.normUrl(url), dir = S.dirOf(u) + (o.phone ? '-phone' : '') + (o.find ? '-' + S.key(o.find) : ''), secs = o.scroll ?? 8, W = o.phone ? PHONE.w : o.width || 780, Hh = o.phone ? PHONE.h : Math.round(W * 0.66);
-  if (!o.force && existsSync(join(dir, 'shot.png')) && (o.imageOnly || existsSync(join(dir, 'scroll.mp4')))) return { dir, cached: true };
+  const u = S.normUrl(url), dir = S.dirOf(u) + (o.phone ? '-phone' : '') + (o.find ? '-' + S.key(o.find) : '') + ((o.without || []).length ? '-' + S.key('no ' + [].concat(o.without).join(' ')) : ''), secs = o.scroll ?? 8, W = o.phone ? PHONE.w : o.width || 780, Hh = o.phone ? PHONE.h : Math.round(W * 0.66);
+  const clean = () => { try { return JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')).clean; } catch { return false; } }; // an older capture still has them
+  if (!o.force && existsSync(join(dir, 'shot.png')) && (o.imageOnly || existsSync(join(dir, 'scroll.mp4'))) && clean()) return { dir, cached: true };
   mkdirSync(dir, { recursive: true });
-  const { browser, ctx, page, final } = await openPublic(u, { w: W, h: Hh, phone: !!o.phone });
+  const { browser, ctx, page, final } = await openPublic(u, { w: W, h: Hh, phone: !!o.phone, ...(o.lookup ? { lookup: o.lookup } : {}) });
   try {
     await page.waitForTimeout(800);
     // start at the content: a repo's README, else the top of the page
@@ -116,7 +119,7 @@ export async function capture(url, o = {}) {
     await page.waitForTimeout(1200);
     const y1 = await page.evaluate(() => { const el = ['article.markdown-body', '#readme', 'main article'].map(q => document.querySelector(q)).find(Boolean); const y = el && /github|gitlab|huggingface/.test(location.hostname) ? el.getBoundingClientRect().top + scrollY - 12 : 0; scrollTo(0, y); return y; });
     await page.waitForTimeout(600);
-    if (o.phone || o.find) await aim(page, o.find);
+    await STILL.page(page, { go: async () => { if (o.phone || o.find) await aim(page, o.find); else await page.evaluate(y => scrollTo(0, y), y1); return true; }, tall: o.extras ? 6000 : Hh + secs * (o.phone ? 70 : 140), without: o.without, asIs: o.asIs });
     const yFrom = o.phone || o.find ? await page.evaluate(() => scrollY) : y1;
     await page.screenshot({ path: join(dir, 'shot.png') });
     if (!o.imageOnly && secs > 0) {
@@ -132,7 +135,7 @@ export async function capture(url, o = {}) {
       rmSync(fr, { recursive: true, force: true });
     }
     const title = await page.title().catch(() => '');
-    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ url: u, final, title, captured: new Date().toISOString(), viewport: [W, Hh], scroll: o.imageOnly ? 0 : secs }, null, 1) + '\n');
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ url: u, final, title, captured: new Date().toISOString(), clean: !o.asIs, viewport: [W, Hh], scroll: o.imageOnly ? 0 : secs }, null, 1) + '\n');
     // extras (the Asset Vault, kit/studio/vault.mjs): the full page, the share image, the words on the page, and
     // whether the page is a sign in wall (then the Vault keeps only the link)
     if (o.extras) {

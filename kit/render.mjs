@@ -10,6 +10,7 @@ import { findChrome } from './chrome.mjs';
 import * as FC from './framecap.mjs';
 import { oddLetters } from './fonts.mjs';
 import { checkWords } from './word-checks.mjs';
+import * as STILL from './clean-still.mjs';
 // Run from the job's build/ folder (holds captions.js):  node <kit>/render.mjs <durationSec> [t1,t2,... for stills only]
 // Writes ovl/%04d.png (and ovlt/%04d.png when captions.js has kinetic titles), or stills/t<sec>.png.
 // STILLS_LAYERS=1 with a stills-only run writes stills-front/ and stills-titles/ so a mask can put titles behind the person.
@@ -192,6 +193,7 @@ if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
   // words of a pile that had no free spot anywhere were left out, and that is said too
   for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
+  flags.push(...await STILL.flags(ROOT)); // and the cutaways
   writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
   for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
   console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);

@@ -300,9 +300,9 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return { clip: c, place: where, seconds: made.seconds, pace };
   }
   // full frame in an upright video: the page as a phone shows it, not a wide one cropped or squeezed. find: words to start at
-  async function captureClip(url, { phone = false, find } = {}) {
+  async function captureClip(url, { phone = false, find, without } = {}) {
     if (!chromeOk()) throw bad('Web capture needs Chrome');
-    const r = await capturePage(url, { scroll: 6, width: 720, ...(phone ? { phone: true } : {}), ...(find ? { find } : {}) });
+    const r = await capturePage(url, { scroll: 6, width: 720, ...(phone ? { phone: true } : {}), ...(find ? { find } : {}), ...(without ? { without } : {}) });
     const f = join(r.dir, 'scroll.mp4'); if (!existsSync(f)) throw bad('the capture made no video');
     return BR.add(f, { name: 'capture.mp4', title: (r.title || url).slice(0, 70), source: 'capture', sourceUrl: url, tags: BR.words(url) });
   }
@@ -450,7 +450,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/stock' && M === 'GET') return json(res, 200, { provider: q('provider'), results: await BR.searchStock(q('provider'), { query: q('q'), orientation: q('orientation'), min: q('min') != null && q('min') !== '' ? +q('min') : null, max: q('max') != null && q('max') !== '' ? +q('max') : null, page: +(q('page') || 1) }) });
     if (p === '/api/broll/stock/add' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await BR.downloadStock(b.provider, b.item); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     if (p === '/api/broll/make' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await makeCard(b.spec || {}); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
-    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || ''), { phone: b.phone ?? b.place === 'full', find: b.find }); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
+    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || ''), { phone: b.phone ?? b.place === 'full', find: b.find, without: b.without }); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     // Fast run: clips (library ids, in order) and urls (public pages, captured first) become one clip cut on the beat,
     // placed on the spot as one insert
     if (p === '/api/broll/run' && M === 'POST') {

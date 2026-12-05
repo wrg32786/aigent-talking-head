@@ -300,7 +300,7 @@ export function addLink(url, o = {}, { capture = null } = {}) {
 async function grab(it, capture) {
   const post = it.from.what === 'post';
   try {
-    const r = await capture(it.from.url, { scroll: post ? 0 : 10, width: 780, imageOnly: post, force: true, extras: true });
+    const r = await capture(it.from.url, { scroll: post ? 0 : 10, width: 780, imageOnly: post, asIs: post, force: true, extras: true });
     if (!get(it.id)) return null; // deleted while we worked: write nothing, so Undo finds its folder free
     const d = join(dir(), 'items', it.id, 'capture'); mkdirSync(d, { recursive: true });
     const put = (name, as) => { const f = join(r.dir, name); if (!existsSync(f)) return null; copyFileSync(f, join(d, as)); return `items/${it.id}/capture/${as}`; };

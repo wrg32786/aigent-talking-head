@@ -26,6 +26,7 @@ import https from 'https';
 import { join, dirname, relative, sep, isAbsolute, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { still } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -222,6 +223,7 @@ export async function fetchRepo(link, { request = null, resolver, max = 12, trie
       if (g.type === 'image/webp' && animatedWebp(g.body)) { skipped.push({ url: a.url, why: 'an animated WebP' }); continue; }
       const n = String(assets.length + 1).padStart(2, '0'); let file = `${n}.${EXT[g.type] || 'bin'}`;
       writeFileSync(join(tmp, file), g.body);
+      const bad = kind === 'image' && g.type !== 'image/gif' && await still(join(tmp, file)); if (bad) { rmSync(join(tmp, file)); throw new Error(`it shows ${bad}`); }
       if (g.type === 'image/gif') { const mp4 = `${n}.mp4`; convert(join(tmp, file), join(tmp, mp4)); rmSync(join(tmp, file), { force: true }); file = mp4; kind = 'video'; }
       const secs = kind === 'video' ? seconds(join(tmp, file)) : null;
       if (kind === 'video' && !secs) throw new Error('a video with no length');
