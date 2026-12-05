@@ -4,7 +4,8 @@
 // - a take that lands is read by itself and our clips are found (the rules), with no click on the Cut step
 // - a Draft pressed before that is done waits for the clips and then drafts from them, never from the whole take
 // - a read waits behind a reference that is being read, then runs
-// - several takes: the words are read, the clips stay yours to find (the draft uses every take)
+// - several takes: the words of every take are read, one at a time, the clips stay yours to find (the draft uses every take);
+//   Loop 4d: three takes that landed behind a reference read are all read after it (kit/studio/tx-queue.mjs)
 // - My clips are already trimmed: the clips we found go and the draft uses the files whole; STUDIO_AUTOREAD=0 switches the read off
 // - a read that fails never drops a waiting draft; a read cut off by a restart is read again; a read never blocks
 //   New video; Find highlights asked during the read is answered; your keep and drop picks survive "already trimmed"
@@ -80,10 +81,23 @@ try {
   });
   await t('several takes: the words are read, the clips are left to you, and a draft does not wait', async () => {
     const S = await studio('two'), a = await S.upload('rol-take.mp4'), b = await S.upload('rol-take-b.mp4');
-    await until(async () => { const x = (await S.api('/api/state')).state.tx || {}; return [a, b].some(f => x[f] && x[f].status === 'ready'); });
+    await until(async () => { const x = (await S.api('/api/state')).state.tx || {}; return [a, b].every(f => x[f] && x[f].status === 'ready'); });
     await wait(600); const cut = await S.api('/api/cut'); assert.strictEqual(cut.candidates.length, 0);
     const d = await S.api('/api/draft', {}); assert.strictEqual(d.status, 202); assert.strictEqual(d.waiting, undefined); assert.strictEqual(d.from, 'take');
     await until(async () => { const x = await S.api('/api/state'); return x.task && x.task.status !== 'running'; }, 60000);
+    S.stop();
+  });
+  await t('Loop 4d: three takes that land while a reference is read are all read after it, one at a time, with no take picked by hand', async () => {
+    const S = await studio('three', { env: { FAKE_TEARDOWN_HOLD: join(TMP, 'hold3'), FAKE_TX_DELAY: '700' } }); mkdirSync(join(TMP, 'hold3'));
+    await S.upload('ref.mp4', 'reference', '&alone=1');
+    await until(async () => ((await S.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'));
+    const takes = []; for (const n of ['rol-forest.mp4', 'rol-camp.mp4', 'rol-office-long.mp4']) takes.push(await S.upload(n));
+    await until(async () => { const x = (await S.api('/api/state')).state.tx || {}; return takes.every(f => x[f] && x[f].status === 'queued'); });
+    writeFileSync(join(TMP, 'hold3', 'go-all'), '');
+    const seen = new Set(); let most = 0;
+    await until(async () => { const x = (await S.api('/api/state')).state.tx || {}, run = takes.filter(f => x[f] && x[f].status === 'running'); run.forEach(f => seen.add(f)); most = Math.max(most, run.length); return takes.every(f => x[f] && x[f].status === 'ready'); }, 40000);
+    assert.ok(most <= 1, 'one read at a time');
+    for (const f of takes) { const v = await S.api('/api/transcript?path=' + encodeURIComponent(f)); assert.ok(v.words && v.words.length, f + ' has its words: ' + JSON.stringify(v).slice(0, 200)); }
     S.stop();
   });
   await t('My clips are already trimmed: the clips we found go, nothing is found again, and the draft uses the files whole', async () => {
@@ -138,7 +152,7 @@ try {
     S.stop();
   });
   await t('Find highlights asked during the read is answered when the read ends', async () => {
-    const S = await studio('hl', { env: { FAKE_TX_DELAY: '900' } }), rel = await S.upload('rol-take.mp4');
+    const S = await studio('hl', { env: { FAKE_TX_DELAY: '3000' } }), rel = await S.upload('rol-take.mp4'); // long enough that a busy machine still asks during the read
     await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
     const f = await S.api('/api/highlights/find', {}); assert.strictEqual(f.status, 202, JSON.stringify(f).slice(0, 300));
     await until(async () => { const h = await S.api('/api/highlights'); return h.pending === null && h.tx && h.tx.status === 'ready'; });

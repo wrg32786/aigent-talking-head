@@ -69,6 +69,7 @@ import * as PT from './point-at.mjs';
 import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
+import * as TXQ from './tx-queue.mjs';
 import * as NAMES from './names.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
@@ -417,7 +418,7 @@ const STATE_TMP = () => { const d = join(process.env.STUDIO_DIR || join(ROOT, 'j
 function txSource(s, path) { const f = path && (s.footage || []).includes(path) ? path : (s.footage || [])[0]; return f || null; }
 async function txView(s, path) {
   const rel = txSource(s, path); if (!rel) return { source: null, status: 'none', gate: TXR.gateOn(), words: null };
-  const t = MEDIA.whisperTranscript(rel); if (!t) return { source: rel, status: MEDIA.transcribing(rel) ? 'transcribing' : 'none', gate: TXR.gateOn(), words: null };
+  const t = MEDIA.whisperTranscript(rel); if (!t) return { source: rel, status: MEDIA.transcribing(rel) ? 'transcribing' : ((s.tx || {})[rel] || {}).status === 'queued' ? 'queued' : 'none', gate: TXR.gateOn(), words: null };
   const pieces = await Promise.race([takePieces(rel), new Promise(ok => setTimeout(() => ok(null), 25000))]);
   return { ...TXR.view(t, MEDIA.txFile(rel), { pieces, seconds: durOf(rel) || t.duration, source: rel }), piecesReady: !!pieces, ...(MEDIA.probe(rel).early ? { tellThem: MEDIA.probe(rel).early } : {}) };
 }
@@ -663,12 +664,14 @@ function readOnLand({ now = false } = {}) {
   // a draft that waited for words it no longer needs (the footage changed) starts now
   if (s.draftWaiting && !wordsPending(s)) return draftIfWaiting();
   // a video opened again with its draft keeps what it was drafted from: nothing is read or found behind your back
-  const rel = s.asIs || s.clips || s.drafted ? null : cutSource(s); if (!rel || MEDIA.transcribing()) return;
-  if (((s.tx || {})[rel] || {}).status === 'failed') return;
-  const auto = autoTake(s) === rel;
-  if (MEDIA.transcript(rel)) { if (auto && !finding.has(rel)) autoCut(rel); return; }
+  const src = s.asIs || s.clips || s.drafted ? null : cutSource(s); if (!src || MEDIA.transcribing()) return;
+  if (autoTake(s) === src && MEDIA.transcript(src) && !finding.has(src)) autoCut(src);
+  // every take is read, one at a time, the take the clips come from first (kit/studio/tx-queue.mjs)
+  const done = f => !!MEDIA.transcript(f) || ((s.tx || {})[f] || {}).status === 'failed', takes = s.footage.filter(f => existsSync(join(ROOT, f))), rel = TXQ.next(takes, src, done); if (!rel) return;
+  const auto = autoTake(s) === rel, queue = but => { for (const f of TXQ.waiting(takes, but, done)) if (((s.tx || {})[f] || {}).status !== 'queued') txProgress(f, { status: 'queued' }); };
   // one heavy job at a time: behind a draft, a render or a reference being read (unless a draft is waiting for the words)
-  if (!now && !s.draftWaiting && ((task && task.status === 'running') || (refTask && refTask.status === 'running'))) { if (((s.tx || {})[rel] || {}).status !== 'queued') txProgress(rel, { status: 'queued' }); return; }
+  if (!now && !s.draftWaiting && ((task && task.status === 'running') || (refTask && refTask.status === 'running'))) return queue(null);
+  queue(rel);
   if (auto && !(s.cut && s.cut.source === rel)) update(x => { x.cut = { source: rel, candidates: [], scoredBy: null, pending: 'transcript' }; });
   startTranscribe(rel); // when it ends, startTranscribe comes back here and the clips are found
 }

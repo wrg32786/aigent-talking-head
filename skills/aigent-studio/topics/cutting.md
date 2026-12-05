@@ -31,3 +31,10 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 - **When:** on every render, quick preview and storyboard. Where a take really ends is measured when it is dropped in.
 - **A file that is damaged or stands still at its end:** the reel ends on its last good frame. `get_transcript` then has `tellThem`: say it in your next answer and ask if they have the original file, because the closing title has less time.
 - **Avoid:** holding the last frame, slowing the end down or adding seconds (`tail`) to get more time.
+
+## Every take is read by itself
+
+- **What happens:** every take that lands is transcribed in the background, one at a time: the take the clips come from first, then the others in the order they were added (kit/studio/tx-queue.mjs). A take that waits its turn behind another read, a draft or a reference shows as `queued` in `get_transcript`.
+- **When:** as soon as footage lands, and again when a read, a draft or a reference read ends. Not for footage marked already trimmed, and not for a video opened again with its draft.
+- **Where:** nothing on screen but the Transcript panel and the chat line that the words are being read.
+- **Avoid:** switching the take to cut (`set_output source`) or asking for clips only to start a read: a take that says `queued` is already in line. In Loop 4d two of three takes were read only after the agent did that, twenty minutes in.
