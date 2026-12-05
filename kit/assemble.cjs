@@ -7,7 +7,7 @@
 // cut.json
 // {
 //   "segs": [ {"file":"../clips/clip-003.mp4","in":0.0,"out":6.2,"pad":0,"cropX":0.5,"cropY":0.5,"norm":false,"fadeIn":0.25}, ... ],
-//   "tail": 0.3,                        seconds to hold the last frame at the end
+//   "tail": 0.3,                        seconds after the last piece: its own picture as far as it has any ("more" on it), else its last frame
 //   "hits": [[11.66,24],[12.66,14]],     output-time glitch/shake hits [time, strength]
 //   "sfx": {"F":[11.66],"D":[12.66]},    output times. F = cinematic woosh on cuts, D = quick woosh on card moves
 //   "bed": "vinyl-sunrise" (a kit/music library name) or "music.wav", "bedStart": 0, "bedVol": 0.16, "bedNoFade": true, "bedFadeOut": 1.4,
@@ -126,12 +126,13 @@ const colours = f => (seen[f] ??= (() => { try { return execFileSync('ffprobe', 
 const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', smpte170m: 'smpte170m', bt470bg: 'bt470', bt2020nc: 'bt2020' }[a.split(',')[1]]; return colours(f) === a || !m || /unknown/.test(a + colours(f)) ? '' : `,scale=out_range=${a.split(',')[0]}:out_color_matrix=${m}`; };
 
 segs.forEach((s, i) => {
-  const clip = part(s.file, s.in, s.out), n = SF ? inp(...clip.open) : 0, last = i === segs.length - 1;
+  // the end runs on the take's own picture (kit/take-end.cjs "more"); only what it does not have is the last frame held
+  const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, clip = part(s.file, s.in, s.out + runOn), n = SF ? inp(...clip.open) : 0;
   const cx = s.cropX ?? 0.5, cy = s.cropY ?? 0.5;
   const fit = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*${cx}:(ih-1920)*${cy},setsar=1`;
   const tp = [];
   // whole frames on the output clock: rounded up one by one, 20 pieces ran 0.1 s late
-  const at = Math.round(TL.segs[i].start * 24), from = Math.round((TL.segs[i].start + (s.pad || 0)) * 24), N = Math.max(1, Math.round(TL.segs[i].end * 24) - from), hold = last ? Math.round(LEN * 24) - from - N : 0;
+  const at = Math.round(TL.segs[i].start * 24), from = Math.round((TL.segs[i].start + (s.pad || 0)) * 24), N = Math.max(1, Math.round((TL.segs[i].end + runOn) * 24) - from), hold = last ? Math.round(LEN * 24) - from - N : 0;
   if (from > at) tp.push(`start=${from - at}:start_mode=clone`);
   if (hold > 0) tp.push(`stop=${hold}:stop_mode=clone`);
   const { fadeIn, push, bigPunch } = s.look;
@@ -185,7 +186,7 @@ segs.forEach((s, i) => {
   // sound that ends early is filled up to its piece, so what follows stays in sync; never where the voice runs on
   if (hasAudio(s.file)) { // resampled before it is cut, so a 44.1 kHz voice has no tick at the joins
     // read once from its start, so the voice runs on over its pieces; a step sample seeks (fast on a long take)
-    f.push(`[${SF ? n : inp('-i', s.file)}:a]aresample=48000,atrim=${SF ? clip.cut : `${s.in}:${s.out}`},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
+    f.push(`[${SF ? n : inp('-i', s.file)}:a]aresample=48000,atrim=${SF ? part(s.file, s.in, s.out).cut : `${s.in}:${s.out}`},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
   } else {
     f.push(`anullsrc=r=48000:cl=stereo,atrim=0:${long},${A}[a${i}]`);
   }

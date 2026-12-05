@@ -3,7 +3,7 @@
 // all call this file, and what was read off the picture is kept for the next one, so the words are where you were shown them.
 'use strict';
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { execFileSync } = require('child_process');
-const R = require('./rules.cjs'), SPL = require('./split.cjs'), IG = require('./insert-gaps.cjs'), B = require('./beats.cjs');
+const R = require('./rules.cjs'), SPL = require('./split.cjs'), IG = require('./insert-gaps.cjs'), B = require('./beats.cjs'), TE = require('./take-end.cjs');
 const KIT = __dirname, FXPY = path.join(path.dirname(KIT), 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const ready = () => fs.existsSync(FXPY), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 
@@ -100,7 +100,7 @@ function behind(caps, cut) {
 // the times of a draft as the render has them: cuts and titles on the beat, the closing words held. Returns { cut, caps }
 function timed(cut, caps, build, python = 'python3') {
   if (B.wantBeatSync(cut) && cut.bed) try { const grid = B.analyseBed(cut, build, { python }); if (grid) { const x = B.applySync(cut, caps, grid); cut = x.cut; caps = x.captions || caps; } } catch { /* no beat grid: as it is */ }
-  if (caps) R.holdCta(caps, cut); if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
+  if (caps) R.holdCta(caps, cut); TE.into(build, cut); if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
 }
 
 // the effects of the last pass decide where captions go while they are up (kit/fx.cjs): hidden, moved up, or left alone

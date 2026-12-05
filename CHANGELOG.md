@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **No frozen ending.** While the closing title stands, your own picture runs on. A file that is damaged at its end is found when you drop it in, and the reel ends on its last good frame.
 - **Titles that hold together.** A short word like "AI" stands on the line of the big word it belongs to. A brush word is about as wide as the word it lies on, like in the reels you send.
 - **Curved titles that are balanced.** A curve sits over the middle of your head, the same on both sides. Where there is no room for that, the words are set straight.
 - **The judge asks for what you picked.** It no longer wants an effect of a reel you left out, and it sees every word on screen, so it stops saying one is missing when it is there.

@@ -12,6 +12,7 @@ import { join, resolve, extname } from 'path';
 import { ROOT, STUDIO, stateDir } from './core.mjs';
 import { python } from '../setup.mjs';
 import CP from '../cutpoints.cjs';
+import TE from '../take-end.cjs';
 
 export const mediaDir = () => join(stateDir(), 'media');
 const PLAYABLE = ['h264', 'vp8', 'vp9', 'av1'];
@@ -35,6 +36,8 @@ export function probe(rel) {
     try { const j = JSON.parse(r.stdout), v = (j.streams || []).find(s => s.codec_type === 'video'), a = (j.streams || []).find(s => s.codec_type === 'audio');
       out = { duration: +(+j.format.duration).toFixed(2) || null, width: v ? v.width : null, height: v ? v.height : null, codec: v ? v.codec_name : null, audio: a ? a.codec_name : null, size }; } catch {}
   }
+  // where its picture really ends (kit/take-end.cjs), and what to tell them when that is early
+  const g = out.duration && out.width && TE.good(abs); if (g) Object.assign(out, { duration: Math.min(out.duration, +g.end.toFixed(2)), ...(g.why ? { early: TE.note(abs) } : {}) });
   if (out.duration) writeFileSync(f, JSON.stringify(out));
   return out;
 }

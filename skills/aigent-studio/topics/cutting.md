@@ -17,3 +17,10 @@ The user picks what to make from a take: format, length, full edit or clips or b
 ## Lines and the user's clip (pieces and the Combo in the tools)
 
 On Best lines every transcript line has a group: hook, story, tip, proof, list, cta, aside or retake. The tools call a line a piece and the user's own clip the Combo; the page says "lines" and "Your clip", so say those to the user. Read them with `get_pieces`, which also returns the topics (a few themes of two or more words that filter the lines) and `best` (the lines we would pick). When the user asks you to build the reel, `set_combo` with the ids in play order and one short reason each (no em dashes), or `choose_combo` for Studio's pick. The user's own clip drafts and renders ahead of the other kept clips. Lines are whole, with edges on the audio's quiet, so a clip never cuts a word: tighten by dropping or reordering lines or by changing Pacing, never by trimming one. `list_outputs` lists every rendered version with the look, length, pieces and files that made it; `reopen_reel` edits one again.
+
+## The last seconds
+
+- **What happens:** the closing title stands for two seconds. The picture behind it is the take running on after the last word, without its sound. It is never one frame held still.
+- **When:** on every render, quick preview and storyboard. Where a take really ends is measured when it is dropped in.
+- **A file that is damaged or stands still at its end:** the reel ends on its last good frame. `get_transcript` then has `tellThem`: say it in your next answer and ask if they have the original file, because the closing title has less time.
+- **Avoid:** holding the last frame, slowing the end down or adding seconds (`tail`) to get more time.
