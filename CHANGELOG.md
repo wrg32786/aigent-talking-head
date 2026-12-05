@@ -4,6 +4,12 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **What a line is doing wins over a title put on it.** When a line names your product, that name stays the big word of a title on it, even when your agent moves the big word away to make room for a brush word; a line that lists things shows each one big as you say it, stacked; and words that would float alone round your head stay in the captions. Your agent is told what changed and why, and every storyboard card says what its line is doing, its big word and why.
+- **A brush word lies across the foot of the big word.** The slanted brush word is a word you say after the big one and lies across its lower part, so the big word stays readable; with no word after it, nothing lies over the big word.
+- **Your closing ask is never trimmed.** A "Comment FREEDOM" or "link in bio" after your last full sentence stays in the first draft.
+- **Your words are read first.** Your take's words are read while a reference video is still being read, so you can check them minutes sooner.
+- **A reference with a brush word over a bold one gives its fonts.** Its heavy letters and its brush lead the font question, also when the reference only guides the look.
+- **"Stop" holds your agent.** A plain "stop" in the chat holds drafts and edits like "hold off" does, also a draft that was waiting for your words, until you say go.
 - **An ad ends on its own end card.** When an ad ends on its ask, the ask becomes the last card of the video, in the render, the storyboard, the quick preview and the 4:5 and square sizes: it comes in on the ask, its button is pressed on your last word, and it stays a couple of seconds after you finish. No more card joined on afterwards. Say no and it goes.
 - **Fast talk shows its key words.** When you talk fast (over about three words a second) in a kinetic reel, the captions show the words that matter and leave out the small ones; a question word, a number, a name, a "not" and the bold word always stay, and the subtitle file keeps every word. Ask for every word and it stays that way.
 - **A price or an ask lands at once, and stays to be read.** A short lockup like "$9 a month" or "Comment DOORS" comes up as one stamp on its big word and holds for at least half a second, and the next caption waits for it or joins it.
