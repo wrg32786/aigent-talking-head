@@ -9,6 +9,16 @@ header b{font-size:15px}.pill{padding:2px 9px;border-radius:99px;background:var(
 header .sp{flex:1}button{background:var(--line);color:var(--text);border:0;border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit}button:hover{background:#323949}button.acc{background:var(--acc);color:#062b26}
 main{flex:1;display:grid;grid-template-columns:minmax(340px,1fr) minmax(420px,1.25fr);min-height:0}
 #chatcol{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+/* the bar between the chat and the storyboard (src/panels.js sets --chat-w, the width of the chat). A wide window only: a narrow one keeps the two columns above. The tabs and the file question wrap, so both sides still work at their narrowest */
+.resizer{display:none}
+@media (min-width:901px){main{grid-template-columns:var(--chat-w,clamp(320px, 380px, calc(100% - 420px))) 0 minmax(0,1fr)}
+.resizer{display:block;position:relative;justify-self:center;width:12px;z-index:6;cursor:col-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.resizer::after{content:"";position:absolute;inset:0;margin:auto;width:4px;height:36px;border-radius:99px;background:#3d4556;transition:height .16s ease-out,background .16s}
+.resizer:hover::after,.resizer:active::after,.resizer:focus-visible::after{height:64px;background:var(--acc)}
+.resizer:focus-visible{outline:0}.resizer:focus-visible::after{box-shadow:0 0 0 3px #5eead44d}
+#tabs,#ask{flex-wrap:wrap}}
+@media (min-width:901px) and (pointer:coarse){.resizer{width:28px}}
+@media (min-width:901px) and (prefers-reduced-motion:reduce){.resizer::after{transition:none}}
 #thread{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
 .m{max-width:85%;padding:8px 12px;border-radius:12px;background:var(--panel);white-space:pre-wrap;word-wrap:break-word}.m.me{align-self:flex-end;background:var(--me)}.m.note{align-self:center;background:none;color:var(--dim);font-size:12px;max-width:95%}
 .m small{display:block;color:var(--dim);font-size:11px;margin-top:3px}
@@ -37,7 +47,9 @@ input[type=search]{width:100%;background:var(--panel);border:1px solid var(--lin
 .tag.mine{background:#16363a;color:var(--acc)}.tag.lock{background:#3a1f24;color:#fca5a5}.card.locked{border-color:#a55}.lockmsg{font-size:12px;color:#fca5a5;margin-top:4px}
 .cardedit{margin-top:8px;font-size:13px}.cardedit summary{cursor:pointer;color:var(--dim);font-size:12px}.cardedit .er{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}.cardedit .er b{font-size:11px;color:var(--dim);min-width:62px}.cardedit input[type=text],.cardedit select{flex:1;min-width:140px;background:#0b0d11;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 7px;font:inherit}.cardedit .sv{font-size:12px}
 .motion{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}.motion.locked{border-color:#a55}
-</style>  <link rel="stylesheet" crossorigin href="/assets/astryx-stylex-4411ad09.css">
+</style>
+<script type="module" blocking="render">import{mount}from'/assets/panels.js';mount(document.getElementById('resizer'),'chat')</script>
+  <link rel="stylesheet" crossorigin href="/assets/astryx-stylex-4411ad09.css">
   </head><body>
 <header><b>Studio</b><span id="job" class="pill">no video yet</span><span id="agent" class="pill">agent: not connected</span><span class="sp"></span>
 <button id="newv" title="Start a new video (the old one is saved)">New video</button></header>
@@ -51,6 +63,7 @@ input[type=search]{width:100%;background:var(--panel);border:1px solid var(--lin
   <div id="tools"><button id="pick">Add a file</button><input id="file" type="file" hidden multiple><button id="rec" title="Record a take with the camera, with the teleprompter">Record</button><span id="recst"></span><span class="sp"></span><span>Drop files anywhere here. Links in a message go to the agent; Instagram, TikTok and YouTube links also start a teardown.</span></div>
  </div>
 </section>
+<div id="resizer" class="resizer"></div>
 <section id="side"><div id="tabs"><button data-t="board" class="sel">Storyboard</button><button data-t="tx">Transcript</button><button data-t="lib">Effects</button><button data-t="looks">Looks and templates</button><button data-t="music">Music</button><button data-t="bank">Teardowns</button><button data-t="files">Files</button></div><div id="pane"></div><div id="recpanel" aria-label="Recorder and teleprompter"><div class="rph"><b>Record with the teleprompter</b><span id="recst2" class="dim"></span><button id="recclose">Close</button></div></div></section>
 </main>
 <script>

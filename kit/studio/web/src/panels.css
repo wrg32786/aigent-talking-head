@@ -1,0 +1,15 @@
+/* The bar between the steps and the docked chat (panels.js): drag it, or focus it and use the arrow keys.
+   Only on a wide page. Under 901px the chat is a sheet over the page, so there is nothing to resize. */
+.resizer { display: none; }
+@media (min-width: 901px) {
+  /* the bar has a track of no width between the two, so it takes no room; --chat-w is the width of the chat */
+  .layout:has(> .resizer) { grid-template-columns: minmax(0, 1fr) 0 var(--chat-w, var(--chat)); }
+  /* as tall as the floating chat and sticky like it; 12px to grab, half of it over each side */
+  .resizer { display: block; position: sticky; top: calc(var(--top) + 12px); height: calc(100vh - var(--top) - 24px); align-self: start; justify-self: center; width: 12px; z-index: 1; cursor: col-resize; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .resizer::after { content: ""; position: absolute; inset: 0; margin: auto; width: 4px; height: 36px; border-radius: 999px; background: color-mix(in srgb, var(--muted-foreground) 40%, transparent); transition: height .16s ease-out, background .16s; }
+  .resizer:hover::after, .resizer:active::after, .resizer:focus-visible::after { height: 64px; background: var(--primary); }
+  /* the grip is the focus mark */
+  .resizer:focus-visible { outline: none; }
+  .resizer:focus-visible::after { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent); }
+}
+@media (min-width: 901px) and (pointer: coarse) { .resizer { width: 28px; } }

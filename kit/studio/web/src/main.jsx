@@ -7,6 +7,7 @@ import 'open-props/animations';
 import './studio.css';
 import './polish.css';
 import './liquid.css';
+import './panels.css';
 import { App } from './App.jsx';
 import { RecordOnly } from './RecordOnly.jsx';
 // sliders paint their filled part from --fill (the Liquid glass track), kept in step with the value however it changes
