@@ -8,8 +8,9 @@ const fs = require('fs'), path = require('path');
 const SA = require('./index.cjs'), LK = require('../look.cjs');
 const W = 1080, H = 1920;
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-// captions.js is "window.CAPTIONS={...};"
-const readCaps = f => { try { const t = fs.readFileSync(f, 'utf8'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; } };
+// captions.js of a build through kit/look.cjs, which reads it with the kit's one reader: a file edited by hand (a comment, a trailing comma) is still read,
+// so a new --platform reaches it. Null when there is none
+const readCaps = build => { try { return fs.existsSync(path.join(build, 'captions.js')) ? LK.open(build).caps : null; } catch { return null; } };
 const num = v => typeof v === 'number' && isFinite(v);
 // the frame a build is laid out for. It is a setting of the words, so kit/look.cjs reads it (open) and writes it (setWords), as for every module
 const laidFor = build => { try { return LK.open(build).look.words.safeFrame || null; } catch { return null; } };
@@ -50,7 +51,7 @@ const squeezed = (lay, p) => (lay.elements || []).filter(e => /face-hide/.test(e
 // is from an earlier render and does not count. plain is the whole result as one line for whoever shows it.
 function checkBuild(build, { asked, fresh, tol = 6 } = {}) {
   const at = n => { try { return fs.statSync(path.join(build, n)).mtimeMs; } catch { return 0; } }, isFresh = fresh || (n => at(n) >= at('captions.js') - 2000);
-  const cut = readJson(path.join(build, 'cut.json')) || {}, caps = readCaps(path.join(build, 'captions.js')) || {};
+  const cut = readJson(path.join(build, 'cut.json')) || {}, caps = readCaps(build) || {};
   const c = SA.choice(cut.safe, asked), p = SA.get(c.preset, c), laid = laidFor(build), base = { preset: p.name, label: p.label, choice: c, laidOut: !!laid };
   // a 4:5 or 1:1 export is a frame of its own, with its own margins (kit/exports.json), and so is an export from before the rule. A 9:16 export
   // is laid out for the app too (kit/safe-fit.cjs frame), so it is judged like any other: Studio lays every video out for one
@@ -72,7 +73,7 @@ const pickOf = (cut, { preset, paid, disclaimer } = {}) => SA.choice(preset ? nu
 // since the draft (kit/studio/as-rendered.mjs). Without it a draft from before the rule had other margins on the storyboard than in the render.
 const intoCaps = (caps, cut, asked) => { const pick = pickOf(cut, typeof asked === 'string' ? { preset: asked } : asked || {}); return Object.assign(caps, { safeFrame: SA.frame(pick.preset, pick) }); };
 function intoBuild(build, { preset, paid, disclaimer } = {}) {
-  const cf = path.join(build, 'cut.json'), capF = path.join(build, 'captions.js'), cut = readJson(cf), caps = readCaps(capF);
+  const cf = path.join(build, 'cut.json'), cut = readJson(cf), caps = readCaps(build);
   const pick = pickOf(cut, { preset, paid, disclaimer }), p = SA.get(pick.preset, pick), fr = SA.frame(p);
   if (cut && (preset || paid || disclaimer) && JSON.stringify(cut.safe || null) !== JSON.stringify(pick)) fs.writeFileSync(cf, JSON.stringify({ ...cut, safe: pick }, null, 1));
   if (caps && JSON.stringify(laidFor(build)) !== JSON.stringify(fr)) LK.setWords(build, { safeFrame: fr });

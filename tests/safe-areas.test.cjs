@@ -203,6 +203,11 @@ t('a job: the frame goes into captions.js on every run, the choice into cut.json
   assert.deepStrictEqual(SA.intoBuild(b, { disclaimer: true }).pick, { preset: 'instagram-reel', paid: true, disclaimer: true });
   assert.deepStrictEqual(capsOf(b).flips, [{ start: 0.2, end: 2, text: 'hello', mode: 0 }], 'the captions themselves are untouched');
   assert.throws(() => SA.intoBuild(b, { preset: 'myspace' }), /the platform must be one of/);
+  // edited by hand as JavaScript allows (here a comment): the frame of the app named now still goes in, so the layout and the gate agree
+  const capF = path.join(b, 'captions.js'); fs.writeFileSync(capF, fs.readFileSync(capF, 'utf8').replace('"flips": [', '"flips": [ // a word fixed by hand\n'));
+  assert.throws(() => JSON.parse(fs.readFileSync(capF, 'utf8').replace(/^window\.CAPTIONS=|;\s*$/g, '')), SyntaxError, 'the file is no JSON any more');
+  SA.intoBuild(b, { preset: 'tiktok' }); assert.deepStrictEqual(require('../kit/look.cjs').open(b).look.words.safeFrame, SA.frame('tiktok'), 'laid out for the app it now names');
+  assert.strictEqual(SA.checkBuild(b).preset, 'tiktok');
 });
 
 t('a job before a render: what the plan places by itself is checked, the rest is said to need a render', () => {
