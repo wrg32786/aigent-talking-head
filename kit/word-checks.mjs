@@ -15,7 +15,7 @@ export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs'
 export async function checkWords(page, { seconds, fps, said = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
   return page.evaluate(([seconds, fps, said, all]) => {
-    const on = all.map(n => window[n].start({ fps, said, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
+    const on = all.map(n => window[n].start({ fps, said, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
     return { shown, flags: on.flatMap(c => c.end()) };
   }, [seconds, fps, said, Object.keys(CHECKS)]);
 }

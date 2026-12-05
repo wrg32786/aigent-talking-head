@@ -41,6 +41,8 @@ function numbers(spoken, shown) {
 // Returns the same words with on (when it comes up), off (how late that is), hold (how long it stands there) and why it is missing.
 // hidden: the windows where an effect takes the words away and fills the frame itself: what is missing there is not a mistake
 export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
+  // a small word a brush line leaves out (kit/brush-title.cjs: one brush word, as the reel the style is from has it) is the title's, not a missing word
+  const left = w => (shown.left || []).some(x => w.start >= x.a - 0.2 && w.start <= x.b && Math.abs(x.t - w.start) < 0.6 && SP.tokens(x.w).join() === SP.tokens(w.word).join());
   const fps = shown.fps, there = i => !seen || seen[i] == null || seen[i] >= LIMITS.seen, pool = shown.words.flatMap((x, i) => SP.tokens(x.w).map(t => ({ t, x, i, used: false })));
   // the one that is up while it is said comes first (a whole phrase may be up since its first word), then the nearest
   const up = (x, w) => x.a / fps < w.start + 0.15 && x.b / fps > w.start + 0.02, away = (x, w) => Math.abs(x.a / fps - w.start) + (up(x, w) ? 0 : 9);
@@ -51,7 +53,7 @@ export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
     const h = hit[0] || (num.has(k) ? { x: shown.words[num.get(k)], i: num.get(k), num: true } : null);
     if (!h) { const part = tk[0].length > 2 && pick(tk[0], w, (a, b) => a.length > 1 && a.length < b.length && b.startsWith(a)); if (part) part.used = true; return { ...row, why: part ? 'cut off' : 'not drawn' }; }
     const full = h.x.full || [h.x.a, h.x.b]; return { ...row, i: h.i, unit: `${h.x.at}@${h.x.a}`, on: r2(h.x.a / fps), off: h.num ? 0 : r2(h.x.a / fps - w.start), hold: r2((full[1] - full[0]) / fps), px: h.x.px, color: h.x.color, kind: h.x.kind, ...(h.x.b - h.x.a < fps * 0.13 && !h.num ? { why: 'cut off' } : there(h.i) ? {} : { why: 'covered' }) };
-  }).filter(w => w && !(w.why && hidden.some(z => w.start > z.start - 0.2 && w.start < z.end)));
+  }).filter(w => w && !(w.why && hidden.some(z => w.start > z.start - 0.2 && w.start < z.end)) && !(w.why && left(w)));
   // words that come up together are timed by the first of them
   for (const u of new Set(out.map(w => w.unit).filter(Boolean))) { const l = out.filter(w => w.unit === u), d = Math.min(...l.map(w => w.start)); if (l.length > 1) for (const w of l) w.off = r2(w.on - d); }
   return out;

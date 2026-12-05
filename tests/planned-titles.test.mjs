@@ -57,15 +57,16 @@ try {
   await t('a brush word covers four tenths of the bold word, as the reels have it: Loop 4c is flagged, both lockups of the reference are not', () => {
     const S = R.titleSizes(); assert.ok(S.reach >= 0.3 && S.reach <= 0.45, 'measured on the reel the style is from: ' + S.reach);
     assert.strictEqual(BT.room(S, [{ asc: 200, desc: 0 }, { asc: 120, desc: 0 }], [true, false], 1, 0), -200 * S.reach, 'a brush word alone lies on the lower part');
-    const word = { w: 300, asc: 72, desc: 2, cap: 72, caps: true }, thin = (BT.fit(S, { tall: 200, wide: 700, over: word, under: word }).over * 74) / 100 / 200; assert.ok(thin <= S.reach + 0.05, `across the middle, with a line under them, it is thinner: ${thin}`);
+    const word = { w: 300, asc: 72, desc: 2, cap: 72, caps: true }, long = { ...word, w: 600 }, thin = (BT.fit(S, { tall: 200, wide: 700, over: long, under: word }).over * 74) / 100 / 200; assert.ok(thin <= S.reach + 0.05, `across the middle, with a line under them, a long brush word is thinner: ${thin}`);
+    const short = BT.fit(S, { tall: 200, wide: 700, over: word, under: word }); assert.ok(!short.mid && (short.over * 74) / 100 / 200 > S.reach + 0.1, 'a short one lies on the foot as one alone does, and the line stands under it (NEVER, MISSED, A SEND)');
     // ink: the part of a word's box that is inside the asked part of the frame, as the page counts it
     const inFace = (q, Z) => Math.max(0, Math.min(q.box.x + q.box.w, Z.x1) - Math.max(q.box.x, Z.x0)) * Math.max(0, Math.min(q.box.y + q.box.h, Z.y1) - Math.max(q.box.y, Z.y0)) * 0.5;
     const w = (word, font, x, y, ww, h, o = {}) => ({ kind: 'title', stack: true, alpha: 1, el: '7@17.3#0', start: 17.3, w: word, font, box: { x, y, w: ww, h, px: h }, ...o }), run = (L, zone) => { const c = BC.start({ fps: 24, sizes: S, inFace }); for (let f = 0; f < 12; f++) c.frame(f, f / 24, L, zone); return c.end().map(x => x.what); };
     // as it was drawn in Loop 4c (measured on its storyboard picture): HERE from 48 percent down BACK. In the reel: CREATION from 62 percent down CONTENT, and
-    // AFFORDABLE across the middle of GOOD with MICROPHONE on its foot
+    // AFFORDABLE across the middle of GOOD with MICROPHONE on its foot, 109 percent as wide as GOOD (measured on its frame, 2026-12-05)
     assert.deepStrictEqual(run([w('BACK', 'Alumni Sans', 256, 352, 562, 208), w('HERE', 'Protest Revolution', 336, 452, 444, 156)]), ['the brush word "HERE" covers 55 percent of the height of "BACK", in the reels this style is from it is 40: neither reads well']);
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 138, 126, 796, 185), w('CREATION', 'Protest Revolution', 140, 240, 804, 150)]), []);
-    assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 170, 238, 640, 275), w('AFFORDABLE', 'Protest Revolution', 130, 338, 760, 120), w('MICROPHONE', 'Alumni Sans', 330, 470, 400, 60)]), [], 'thinner, across the middle');
+    assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 170, 238, 640, 275), w('AFFORDABLE', 'Protest Revolution', 141, 338, 698, 120), w('MICROPHONE', 'Alumni Sans', 330, 470, 400, 60)]), [], 'thinner, across the middle');
     assert.deepStrictEqual(run([w('CREATION', 'Alumni Sans', 138, 226, 796, 185), w('CONTENT', 'Protest Revolution', 140, 150, 804, 150)]), [], 'a brush word said first lies on the upper part');
     assert.deepStrictEqual(run([w('TWO', 'Alumni Sans', 200, 200, 230, 110), w('WEEKS', 'Alumni Sans', 480, 200, 370, 110), w('in', 'Alumni Sans', 500, 120, 60, 50), w('WOODS', 'Protest Revolution', 300, 270, 480, 90)]), [], 'small words over it in the font of the bold word are no brush word');
     // where a brush word meets the head or the cap is no matter of this check: the head goes in front of every word that lies on it (kit/head-front.cjs, tests/head-front.test.mjs)
