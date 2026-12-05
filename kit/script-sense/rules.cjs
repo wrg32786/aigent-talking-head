@@ -28,7 +28,7 @@ function apply(lines) {
     used[k] = L; note(L, 'each set piece once', 'allowed', `the first ${PIECE[L.piece] || L.piece} of the video`);
   });
   // quiet before loud
-  lines.forEach((L, i) => { const N = lines[i + 1]; if (i && N && N.size === 'set-piece' && QUIET.includes(L.class)) { note(L, 'quiet before loud', 'blocked', `kept plain so the ${PIECE[N.piece] || N.piece} right after it lands`); plain(L, `kept plain so the ${PIECE[N.piece] || N.piece} after it lands`); } });
+  lines.forEach((L, i) => { const N = lines[i + 1]; if (i && N && N.size === 'set-piece' && QUIET.includes(L.class) && L.hero.kind !== 'number') { note(L, 'quiet before loud', 'blocked', `kept plain so the ${PIECE[N.piece] || N.piece} right after it lands`); plain(L, `kept plain so the ${PIECE[N.piece] || N.piece} after it lands`); } });
   // scarce effects: the strongest lines keep them, ties to the earlier one
   const want = lines.filter(L => (L.fx || []).some(f => f === 'focus-zoom' || f === 'flicker')), top = new Set(want.slice().sort((a, b) => (STRONG[b.class] || 1) - (STRONG[a.class] || 1) || a.start - b.start).slice(0, MOST_FX));
   for (const L of want) { if (top.has(L)) note(L, 'scarce effects', 'allowed', 'one of the strongest four words of the video'); else { note(L, 'scarce effects', 'blocked', 'only the strongest four words of the video get a focus zoom or a flicker'); L.fx = L.fx.filter(f => f !== 'focus-zoom' && f !== 'flicker'); } }
