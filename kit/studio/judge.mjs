@@ -41,7 +41,9 @@ function numbers(spoken, shown) {
 // hidden: the windows where an effect takes the words away and fills the frame itself: what is missing there is not a mistake
 export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
   const fps = shown.fps, there = i => !seen || seen[i] == null || seen[i] >= LIMITS.seen, pool = shown.words.flatMap((x, i) => SP.tokens(x.w).map(t => ({ t, x, i, used: false })));
-  const pick = (t, w, ok) => pool.filter(p => !p.used && ok(p.t, t) && Math.abs(p.x.a / fps - w.start) < 1.7 && p.x.b / fps > w.start - 0.1).sort((a, b) => Math.abs(a.x.a / fps - w.start) - Math.abs(b.x.a / fps - w.start))[0];
+  // the one that is up while it is said comes first (a whole phrase may be up since its first word), then the nearest
+  const up = (x, w) => x.a / fps < w.start + 0.15 && x.b / fps > w.start + 0.02, away = (x, w) => Math.abs(x.a / fps - w.start) + (up(x, w) ? 0 : 9);
+  const pick = (t, w, ok) => pool.filter(p => !p.used && ok(p.t, t) && (up(p.x, w) || (Math.abs(p.x.a / fps - w.start) < 1.7 && p.x.b / fps > w.start - 0.1))).sort((a, b) => away(a.x, w) - away(b.x, w))[0];
   const num = numbers(spoken, shown), out = spoken.map((w, k) => {
     const tk = SP.tokens(w.word), row = { word: String(w.word).trim(), start: w.start, end: w.end }; if (!tk.length || tk.every(t => UM.test(t))) return null;
     const hit = tk.map(t => { const p = pick(t, w, (a, b) => !!SP.matchKind(b, a) && !(b.startsWith(a) && b.length - a.length > 1)); /* "thr" is not three yet */ if (p) p.used = true; return p; }).filter(Boolean);

@@ -30,6 +30,12 @@ try {
     const got = [], R = LR.start((w, b) => got.push([w, Math.round(b.w)]), 'I am in'), at = (s, x) => R.letter(s, { x, y: 0, w: 10, h: 20, px: 20 }, 1, '#fff', {}); at('I', 0); at('I', 0.4); R.end(); at('a', 20); at('m', 31); at('i', 43); at('n', 54); R.end(); assert.deepStrictEqual(got, [['I', 10], ['am', 21], ['in', 21]]);
   });
 
+  await t('a phrase that is up as a whole: the same small word in the next one is not taken for its own', () => {
+    const say = (text, a) => text.split(' ').map((word, i) => ({ start: +(a + i * 0.3).toFixed(2), end: +(a + i * 0.3 + 0.25).toFixed(2), word })), said = [...say('Every night I check in', 1), ...say('in the Claude app with all of my agents', 2.7)];
+    const cap = (text, a, b) => text.split(' ').map(w => ({ w, a: a * 24, b: b * 24, full: [a * 24, b * 24], px: 38, kind: 'caption', at: a })), W = J.wordsOnScreen(said, { fps: 24, frames: 200, words: [...cap('Every night I check in', 1, 2.6), ...cap('in the Claude app with all of my agents', 2.7, 5.8)] });
+    assert.deepStrictEqual(W.filter(w => w.why || Math.abs(w.off) > 0.1).map(w => [w.word, w.why, w.off]), []);
+  });
+
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
   if (chrome) await t('on the frames: "I" in a caption, a curved title and two words side by side are all there, and none is called missing', () => {
     const d = join(work, 'draw'), say = (text, from) => text.split(' ').map((w, i) => [+(from + i * 0.3).toFixed(2), +(from + i * 0.3 + 0.28).toFixed(2), w]), said = [...say('I was out', 0.2), ...say('just set the direction', 2), ...say('away too', 4)]; mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
