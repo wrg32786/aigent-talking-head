@@ -5,6 +5,8 @@ Studio is one page where you make the video by talking to your agent. There are 
 - **Left:** the chat. You type, drop files, or press **Record**.
 - **Right:** the **Storyboard**, plus the Transcript, Effects, Looks and templates, Music, Teardowns and Files.
 
+**Make the chat smaller or bigger.** Drag the bar between the two sides. The chat starts 380 px wide and the storyboard side gets the rest. Double-click the bar to go back to that. Your browser remembers the size. With the keyboard, Tab to the bar: the left and right arrows move it, Home and End go to the narrowest and the widest chat, and Enter resets it. In a window under 901 px wide there is no bar and the two sides keep their fixed share.
+
 Your agent does the editing with the Studio tools. The page shows you the result.
 
 ## Start it
