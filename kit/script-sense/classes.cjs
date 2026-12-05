@@ -73,6 +73,11 @@ const QTY = /\d|\b(?:millions?|thousands?|hundreds?|years|decades|clients|studen
 const BRIDGE = /^(?:that|this|which|and that|so that)(?:'s)?\b/;
 const TURN = /^(?:try this|here'?s how|watch this|do this|but wait|listen|here'?s the (?:trick|thing|secret)|so here'?s what)\b/;
 const QUESTIONY = /\?\s*$|^(?:what|why|how|who|did|do|does|are|is|have|ever|you think|stop)\b/;
+// a list: three items or more between commas, a few words each, the last joined by "and" or "or" ("Squat, push, pull, and rest", "Flour, water, salt and
+// time"). A comma after a word that only leads in is no item: "So, honestly, I tried it and it worked" and "Then, after two weeks, I quit" are no lists
+const OPENER = /^(?:so|then|now|look|listen|well|ok|okay|honestly|basically|actually|seriously|and|but|plus|also|still)$/;
+const listy = said => { const p = String(said).split(/,\s*/).map(x => low(x).replace(/[.!?;:]+$/, '').trim()).filter(Boolean), it = OPENER.test(p[0] || '') ? p.slice(1) : p, z = it[it.length - 1] || '';
+  return it.length >= 3 && it.every(x => words(x.replace(/^(?:and|or)\s+/, '')).length <= 5) && (/^(?:and|or)\s/.test(z) || (/ (?:and|or) /.test(z) && words(z).length <= 4)); };
 
 // lines: [{ said }]. ctx: { brand: [names of the video's own brand], broll: Set of the indices of lines that have a clip }
 function classify(lines, i, ctx = {}) {
@@ -81,7 +86,7 @@ function classify(lines, i, ctx = {}) {
   const rules = [
     ['cta', () => i >= n - 2 && W.CTA.test(said) && 'it asks them to act, at the end'],
     // a first line that lists is a list: each item lands as it is said, which is the hook (lap1: "content, courses and reels" got one big CONTENT)
-    ['list', () => (said.match(/,/g) || []).length >= 2 && / (?:and|or) /.test(t) && 'it lists parallel things'],
+    ['list', () => listy(said) && 'it lists parallel things'],
     ['hook', () => i === 0 && (QUESTIONY.test(t) ? 'the first line asks the hook question' : 'the first line has to make them stay')],
     ['brand', () => { const b = has(ctx.brand || []); return b && { how: `it says the video's own brand, ${b}`, name: b }; }],
     ['contrast-pair', () => (MOST.test(t) && NEG.test(next) ? 'what most people do, before the line that says not to' : NEG.test(t) && MOST.test(prev) ? 'the "not this" answer to what most people do' : NEG.test(t) && POS.test(next) ? 'a "not this" line, answered by the next' : POS.test(t) && NEG.test(prev) && !NEG.test(t) ? 'the answer to the "not this" line before it' : / instead of | rather than |\bnot\b[^.]{1,40}\bbut\b/.test(t) && 'it puts one thing against another')],

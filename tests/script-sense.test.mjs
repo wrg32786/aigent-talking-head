@@ -44,6 +44,10 @@ try {
     assert.deepStrictEqual(S.lines[6].hero.kind, 'list'); assert.strictEqual(S.lines[3].tone, 'number'); assert.strictEqual(S.lines[4].tone, 'charged');
     assert.ok(S.lines.every((L, i) => !i || !L.tone || L.tone !== S.lines[i - 1].tone), 'never the same color twice in a row');
   });
+  await t('a list is items between commas, the last with "and" or "or"; commas after a word that leads in make none, and the real list keeps its panels', () => {
+    const S = SS.sense(lines(['Why do you still look the same?', 'So, honestly, I tried it and it worked.', 'Then, after a year, I quit and started over.', 'Squat, push, pull, and rest.', 'Flour, water, salt and time.', 'Comment GYM.']));
+    assert.deepStrictEqual(S.lines.map(L => L.class === 'list'), [false, false, false, true, true, false]); assert.strictEqual(S.lines[3].size, 'set-piece', 'the first real list has the panels');
+  });
   await t('a line of one word that is no content word ("No.", "One.") has that word as its hero, never a word that is not there', () => {
     const S = SS.sense(lines(['Why is your bread flat?', 'No.', 'One.', 'Um, so.']));
     assert.deepStrictEqual(S.lines.slice(1).map(L => [L.hero.words, L.hero.kind]), [[['No'], 'negation'], [['One'], 'number'], [[], 'none']]); assert.ok(S.lines.every(L => !/undefined/i.test(L.why)), S.log.join('\n'));
