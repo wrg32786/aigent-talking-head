@@ -6,18 +6,20 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushTitle = make(); })(this, () => {
   // the colors of a title that names none: the key word's, and the word's over it. T: the titleRoles
   const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: P.over }); };
-  // the rows of a title: the key word (words a to z) and over it the brush line, the words next to it. The rest stays small, above or below, in reading order.
+  // the rows of a title: the key word (words a to z) and over it the brush line, the words after it. The rest stays small, above or below, in reading order.
   // As in the reel the style is from (CONTENT with CREATION, GOOD with AFFORDABLE), the brush line is one word, or two on one line: the first word next to the key
   // word that is not a small one (in, the, a), with the small ones before it when all of it fits across the key word (fits: at the least size the look gives a
   // brush word, kit/overlay.html measures it). Else that word alone, and the small ones are left out (skip: their places in words). In Loop 4d "IN THE / WOODS"
   // lay over WEEKS in three thin words. over: which row lies over the key word; every word is in a row, in order
   const SMALL = new Set('a an and as at by for from in into of on or our so the their them then to up we with my your his her its it is are was'.split(' ')), bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   function rows(words, a, z, fits = () => true) {
-    const before = words.slice(0, a), after = words.slice(z + 1), next = after.length > 0, from = next ? after : before, near = (next ? from.slice(0, 3) : from.slice(-3).reverse()), key = words.slice(a, z + 1);
-    let k = near.findIndex(w => !SMALL.has(bare(w))); if (k < 0) k = 0;
-    const all = near.slice(0, k + 1), line = l => (next ? l : [...l].reverse()), whole = all.length <= 2 && fits(line(all)), at = i => (next ? z + 1 + i : a - 1 - i);
-    const skip = new Set(all.map((_, i) => i).filter(i => !whole && i !== k).map(at)), over = line(all);
-    const list = (next ? [before, key, over, after.slice(all.length)] : [before.slice(0, before.length - all.length), over, key]).filter(l => l.length);
+    const before = words.slice(0, a), after = words.slice(z + 1), key = words.slice(a, z + 1);
+    // a brush word lies across the foot of the key word, as in the reels (CONTENT creation): it is a word said after it. With none, the words before stay small
+    // over it and nothing hides it (lap1: YOU'RE, said before AWAY, lay across its top and middle and hid most of it)
+    if (!after.length) return { rows: [before, key].filter(l => l.length), over: -1, skip: new Set() };
+    const near = after.slice(0, 3); let k = near.findIndex(w => !SMALL.has(bare(w))); if (k < 0) k = 0;
+    const all = near.slice(0, k + 1), whole = all.length <= 2 && fits(all), over = all, skip = new Set(all.map((_, i) => i).filter(i => !whole && i !== k).map(i => z + 1 + i));
+    const list = [before, key, over, after.slice(all.length)].filter(l => l.length);
     return { rows: list, over: list.indexOf(over), skip };
   }
   // each word as its reel has it: capitals, the color of the word laid over, the font and color of the line under it. own(word): it was given a look by hand, which stays

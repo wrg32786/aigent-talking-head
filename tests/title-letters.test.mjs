@@ -35,7 +35,7 @@ try {
     const T = (start, text, key, o) => ({ start, end: start + 2, mode: 7, phrase: true, snap: false, text, key, build: 'word', place: 'above', ...o }), over = { stack: 'italic-over' };
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'anton', keepCase: ['AIgent'], fontRoles: { hero: 'oswald', accent: 'knewave', small: 'inter-tight' }, flips: [
-      T(0, 'AIgent Academy', 'Academy', over), T(2, 'Łódź trip', 'trip', over), T(4, 'Mike and I go', 'go', { build: 'arc' }), T(6, 'Mike and O go', 'go', { build: 'arc' }), T(8, 'our AI is go', 'go', { build: 'arc' }),
+      T(0, 'Academy AIgent', 'Academy', over), T(2, 'trip Łódź', 'trip', over), /* the brush word is said after the bold one (kit/brush-title.cjs rows) */ T(4, 'Mike and I go', 'go', { build: 'arc' }), T(6, 'Mike and O go', 'go', { build: 'arc' }), T(8, 'our AI is go', 'go', { build: 'arc' }),
       T(10, 'AIgent', 'AIgent', {})] }) + ';\n');
     const log = execFileSync(process.execPath, [join(KIT, 'render.mjs'), '12', '1,3'], { cwd: d, encoding: 'utf8', env: { ...process.env, THEME: 'neutral', FRAMECHECK: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     assert.ok(log.includes('titles'), log); assert.deepStrictEqual(JSON.parse(readFileSync(join(d, 'framecheck.json'), 'utf8')).map(f => f.letters.length), [0, 1], 'only the title that lacks a letter');

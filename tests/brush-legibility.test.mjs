@@ -15,11 +15,13 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 const S = R.titleSizes(), words = s => s.split(' ');
 
 try {
-  await t('the brush line is one word, or two that fit: Loop 4d gets WOODS and OWNS, and the small words between are left out', () => {
+  await t('the brush line is one word, or two that fit, said after the gold word: Loop 4d gets WOODS, and the small words between are left out', () => {
     const woods = BT.rows(words('I spent two weeks in the woods'), 3, 3, () => true);
     assert.deepStrictEqual([woods.rows, woods.over, [...woods.skip]], [[['I', 'spent', 'two'], ['weeks'], ['in', 'the', 'woods']], 2, [4, 5]], 'three words are too many for one brush line: the key word only');
-    const fit = BT.rows(words('and each one owns a job'), 5, 5, () => true), not = BT.rows(words('and each one owns a job'), 5, 5, () => false);
-    assert.deepStrictEqual([fit.rows[fit.over], [...fit.skip], [...not.skip]], [['owns', 'a'], [], [4]], 'OWNS A when it fits across JOB, else OWNS alone');
+    const fit = BT.rows(words('a job for life'), 1, 1, () => true), not = BT.rows(words('a job for life'), 1, 1, () => false);
+    assert.deepStrictEqual([fit.rows[fit.over], [...fit.skip], [...not.skip]], [['for', 'life'], [], [2]], 'FOR LIFE when it fits across JOB, else LIFE alone');
+    // lap1: a brush word lies across the foot of the key word, so it is one said after it. Said before (OWNS A before JOB, YOU'RE before AWAY) it lay on the top
+    assert.deepStrictEqual(['and each one owns a job', 'can run while you\'re away'].map(x => { const w = words(x), r = BT.rows(w, w.length - 1, w.length - 1); return [r.rows.length, r.over]; }), [[2, -1], [2, -1]], 'nothing after it: the words before stay small and none lies over it');
     // the two lockups of the reel stay as they are
     assert.deepStrictEqual([BT.rows(words('content creation'), 0, 0).rows, BT.rows(words('good affordable microphone'), 0, 0).rows], [[['content'], ['creation']], [['good'], ['affordable'], ['microphone']]]);
     assert.deepStrictEqual([...BT.rows(words('two weeks in Montana'), 1, 1, l => l.length < 2).skip], [2], 'a name after a small word: the name');
@@ -54,14 +56,18 @@ try {
   const draw = flip => { const d = join(work, 'd' + Math.random().toString(36).slice(2)), ws = flip.text.split(/[ |]/).map((w, i) => [+(0.2 + i * 0.15).toFixed(2), +(0.33 + i * 0.15).toFixed(2), w]); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, flips: [{ start: 0.2, end: 2.6, mode: 7, phrase: true, snap: false, build: 'word', words: ws, stack: 'italic-over', place: 'above', ...flip }] }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0' } });
-    const j = f => JSON.parse(readFileSync(join(d, f), 'utf8')), sh = j('shown.json'), of = w => { const x = sh.words.find(q => q.w === w); return x && { x: x.box[0] * 1080, w: x.box[2] * 1080, h: x.box[3] * 1920 }; };
+    const j = f => JSON.parse(readFileSync(join(d, f), 'utf8')), sh = j('shown.json'), of = w => { const x = sh.words.find(q => q.w === w); return x && { x: x.box[0] * 1080, y: x.box[1] * 1920, w: x.box[2] * 1080, h: x.box[3] * 1920 }; };
     return { of, on: sh.words.map(q => q.w), left: (sh.left || []).map(x => x.w), flags: j('textflags.json').flags.filter(f => f.check === 'brush').map(f => f.what) }; };
   if (chrome) await t('on the frames: WOODS alone across WEEKS, as wide as it and about as tall, IN THE left out for the judge, and nothing for the gate to flag', () => {
     const a = draw({ text: 'I spent two weeks in the woods', key: 'weeks' }), W = a.of('WEEKS'), B = a.of('WOODS');
     assert.ok(W && B && !a.on.includes('IN') && !a.on.includes('THE'), a.on.join(' ')); assert.deepStrictEqual(a.left, ['in', 'the']);
     assert.ok(B.w / W.w >= 0.75 && B.w / W.w <= 1.12, `WOODS is ${Math.round((B.w / W.w) * 100)} percent as wide as WEEKS`); assert.deepStrictEqual(a.flags, []);
-    const b = draw({ text: 'and each one owns a job', key: 'job' }), K = b.of('JOB'), O = b.of('OWNS'), A = b.of('A'), x0 = Math.min(O.x, A ? A.x : 1e9), x1 = Math.max(O.x + O.w, A ? A.x + A.w : 0);
-    assert.ok((x1 - x0) / K.w <= 1.12, `the brush line is ${Math.round(((x1 - x0) / K.w) * 100)} percent as wide as JOB`); assert.deepStrictEqual(b.flags, []);
+    const b = draw({ text: 'a job for life', key: 'job' }), K = b.of('JOB'), O = b.of('FOR'), L = b.of('LIFE'), x0 = Math.min(O ? O.x : 1e9, L.x), x1 = Math.max(O ? O.x + O.w : 0, L.x + L.w);
+    assert.ok((x1 - x0) / K.w <= 1.12, `the brush line is ${Math.round(((x1 - x0) / K.w) * 100)} percent as wide as JOB`); assert.ok(L.y + L.h / 2 > K.y + K.h / 2, 'it lies on the foot of JOB'); assert.deepStrictEqual(b.flags, []);
+  });
+  if (chrome) await t('lap1: a word said before the gold word stays small above it and hides none of it (YOU\'RE lay over the top of AWAY)', () => {
+    const a = draw({ text: 'can run while you\'re away', key: 'away' }), K = a.of('AWAY'), B = a.of('YOU\'RE') || a.of('you\'re');
+    assert.ok(K && B, a.on.join(' ')); assert.ok(B.y + B.h <= K.y + K.h * 0.05, `it ends above AWAY: at ${Math.round(B.y + B.h)}, AWAY starts at ${Math.round(K.y)}`); assert.ok(B.h < K.h * 0.6, 'small'); assert.deepStrictEqual(a.flags, []);
   });
   console.log(`\nbrush legibility: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
