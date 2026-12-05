@@ -18,8 +18,9 @@ const lines = (...said) => said.map((s, i) => ({ n: i + 1, start: i * 3, end: i 
 try {
   await t('the library: every font has its roles, moods and license, and the numbers are what its letters measure', () => {
     for (const [id, f] of Object.entries(F)) {
-      const slug = f.family.toLowerCase().replace(/ /g, ''), lic = join(FONTS, f.license === 'OFL-1.1' ? `OFL-${slug}.txt` : `LICENSE-${slug}.txt`);
-      assert.ok(existsSync(join(FONTS, f.file)) && (f.license === 'OFL-1.1' ? /SIL Open Font License/i : /Apache License/i).test(readFileSync(lic, 'utf8')), `${id}: its file and its license`);
+      // a font somebody fetched for a video (kit/fonts/local, never committed) has its file and its license there, and is in no pair of ours
+      const slug = f.family.toLowerCase().replace(/ /g, ''), own = /^local\//.test(f.file), lic = join(FONTS, own ? 'local' : '', f.license === 'OFL-1.1' ? `OFL-${slug}.txt` : `LICENSE-${slug}.txt`);
+      assert.ok(existsSync(join(FONTS, f.file)) && (f.license === 'OFL-1.1' ? /SIL Open Font License/i : /Apache License/i).test(readFileSync(lic, 'utf8')), `${id}: its file and its license`); if (own) continue;
       assert.ok(f.roles.length && f.roles.every(r => R.FONT_ROLES.includes(r)) && f.moods.length && f.pairs.length && f.pairs.every(x => F[x]), id); if (R.SCRIPT.test(f.kind)) assert.deepStrictEqual(f.roles, ['accent'], `${id}: a script is only ever the accent`);
     }
     if (!CV) return skip('no Python with OpenCV to measure the letters'); const T = JSON.parse(execFileSync(PY, [join(KIT, 'title_fonts.py'), '--measure', 'all'], { encoding: 'utf8' }));
