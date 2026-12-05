@@ -58,7 +58,7 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 ## The loop
 
 1. `studio_start` (or `npm run studio:agent`) and tell them the URL. Install what is missing yourself with `npm run setup:all`; `setup_status` says what only they can do (`forUser`).
-2. `studio_wait_for_message`. Act, then answer with `studio_reply { replyTo, text }`: lead with the result, do not restate the question or recap (CHAT-FIRST.md, Reply style). A change they should decide on goes as `suggest`, with an Apply button.
+2. `studio_wait_for_message`. Act, then answer with `studio_reply { replyTo, text }`: lead with the result, do not restate the question or recap (CHAT-FIRST.md, Reply style). A change they should decide on goes as `suggest`, with an Apply button. A result that starts with `fromPerson` holds what they wrote while you worked, word for word: answer it first. `holding` means they asked you to hold off: no draft, render or change until they say go.
 3. Wait again. On a timeout, call it again. A message sent while you work waits until your next check; in the terminal call `studio_get_pending` at the start of each turn.
 4. Notes: `studio_job_notes` after your chat was shortened, and before every draft and render. Nothing important lives only in your chat.
 

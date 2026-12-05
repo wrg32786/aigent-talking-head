@@ -68,7 +68,7 @@ export function reply({ text, replyTo, patch, suggest, picture, agent, changes }
   let log = [], noChange = false, told = null;
   if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
   const ids = [].concat(replyTo || []).map(Number).filter(Boolean);
-  const target = ids.length ? ids : unanswered(s).map(m => m.id);
+  const target = ids.length ? ids : unanswered(s).filter(m => m.status === 'seen').map(m => m.id); // never one they sent while you worked: it was not shown to you yet (Loop 4e)
   let sg = null;
   if (suggest && typeof suggest === 'object') {
     if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, { ...suggest.patch, from: 'ui' }); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }

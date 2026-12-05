@@ -4,6 +4,8 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **What you write in the Studio chat reaches your agent.** Your agent reads the session in a short form, newest chat first, and anything you wrote while it was busy comes first in whatever it reads next, word for word. A reply of its own no longer counts your unread message as answered. In Loop 4e "please hold off on changes" was cut off a long read and two more drafts followed.
+- **"Hold off" holds.** When you write "hold off", "don't change anything yet" or "I'll come back to it", your agent makes no draft, preview, render or change until you say go ("go ahead", "yes, fix them"). A question or a thank-you keeps the hold, and it still answers you.
 - **A TikTok or Shorts export keeps clear of that app.** `npm run reel -- ... --export tiktok` with no `--platform` lays the words out for TikTok, its wider button rail and its taller caption line included, and the check judges TikTok. Before, it was laid out and judged for Instagram Reels. An app you name, or named before, still wins.
 - **The app you name reaches a captions file you edited by hand.** A comment or a trailing comma in `captions.js` no longer stops `--platform` on a rebuild: the words are laid out for that app, and the check judges them against the same one.
 - **Your head is in front of the words.** A title that reaches onto your head or your cap now goes behind you, by itself, and the rest of it stays readable. If you would hide too much of it, a short word or its first letter, it moves off your head instead. On a split screen your head stands in front of the page above you, in the previews too. Never over B-roll.

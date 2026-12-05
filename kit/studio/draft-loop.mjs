@@ -5,10 +5,22 @@
 //   Asked while no draft runs: the agent shows it first, the draft waits.
 // - three drafts with no word to the person: the fourth waits until the agent says in one line what it is fixing, and it fixes all it can in one draft.
 // A message that asks for the draft and the storyboard at once ("make it and show me the storyboard") is for the draft it asks for: it shows that one.
+// - they ask to hold off ("please hold off on changes", "don't change anything yet", Loop 4e): no draft, quick preview or render of the agent's until they
+//   say go ("go ahead", "fix all three", "yes, do the split"). A question, a thank-you or "I'll come back to it" after it keeps the hold. The agent's tools
+//   that change the edit are refused meanwhile too (kit/studio/state-read.mjs holdErr).
 // In: the session (its chat, and the drafts that ended, kept in boardLoop)
 // Out: asked(s) the message that asks to see it, or null; ended(s) when a draft is done: the line for the chat when it is shown, or null; wait(s) why the
-//      agent's next draft waits, or null
+//      agent's next draft waits, or null; held(s) why nothing may change now (they asked to hold off), or null
 export const MOST = 3;
+const HOLD = /\b(?:hold (?:off|on|it|up|for now)|(?:don'?t|do not) (?:change|touch|redo|draft) (?:any ?thing|any more|it)|no more changes|stop (?:changing|drafting|editing|making changes)|leave it (?:as it is|for now)|wait (?:for me|a (?:sec|second|minute|moment))|i'?ll (?:come|be|get) back|i will (?:come|be|get) back)\b/i;
+const GO = /\b(?:go ahead|go for it|carry on|you can (?:go|start|change|draft|make|fix|do)|do it|fix (?:it|them|that|those|these|all|the|this)|make (?:it|the|them|that)|change (?:it|the|them|that)|try (?:it|again|that)|redo (?:it|the|that)|start over)\b/i;
+const START = /^\s*(?:go|yes|yep|yeah|sure|ok(?:ay)?|alright|all right|please do|sounds good|perfect|great)\b/i;
+// a go: not a hold itself, and a go word, or (with no question in it) a yes or a change they ask for
+const goes = t => !HOLD.test(t) && (GO.test(t) || (!t.includes('?') && (START.test(t) || CHANGE.test(t))));
+export function held(s) {
+  const mine = theirs(s), i = mine.map(m => HOLD.test(String(m.text || ''))).lastIndexOf(true); if (i < 0 || mine.slice(i + 1).some(m => goes(String(m.text || '')))) return null;
+  return `They asked you to hold off (message ${mine[i].id}: "${String(mine[i].text).slice(0, 160)}"). Do not draft, preview, render or change the edit until they say go: answer what they asked with studio_reply and wait for their word.`;
+}
 // they ask to see it: "show me the storyboard", "can I see what you have", "send me the draft", "let me see it". An edit that only names "it" asks for a change,
 // not a look ("give it more energy", "I want to see it in gold", "show the logo bigger on it"): read as an ask, it held the agent's draft until they wrote again
 const BOARD = String.raw`(?:story ?board|board|cards|drafts?|preview|what you(?:'ve| have)? (?:got|have|made|done)|where (?:it|you) (?:is|are)|how it (?:looks|is))`;
