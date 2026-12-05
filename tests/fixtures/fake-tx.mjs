@@ -2,7 +2,8 @@
 // the same "progress <done> <total>" lines and JSON, with made-up word times for a talk about filming reels.
 // FAKE_TX_DELAY waits between chunks (ms), FAKE_TX_FAIL exits with an error, FAKE_TX_SECONDS sets the length.
 // FAKE_TX_WORDS is a JSON file of { "<part of a file name>": { duration, words: [[start, end, word]] } } for exact words.
-import { writeFileSync, readFileSync, renameSync } from 'fs';
+// FAKE_TX_HOLD=<file>: each part waits until the test writes that file (a minute at most), so what a test asks during the read is asked during it, however busy the machine is.
+import { existsSync, writeFileSync, readFileSync, renameSync } from 'fs';
 
 const [src, out] = process.argv.slice(2), chunk = +(process.argv[process.argv.indexOf('--chunk') + 1] || 120);
 if (process.env.FAKE_TX_FAIL) { console.error('faster-whisper said no (test)'); process.exit(3); }
@@ -40,6 +41,7 @@ console.log(`progress ${st.done.length} ${total}`);
 for (let i = 0; i < total; i++) {
   if (st.done.includes(i)) continue;
   await wait(+(process.env.FAKE_TX_DELAY || 0));
+  for (let k = 0; process.env.FAKE_TX_HOLD && k < 600 && !existsSync(process.env.FAKE_TX_HOLD); k++) await wait(100);
   st.words = st.words.concat(words.filter(w => w[0] >= i * chunk && w[0] < (i + 1) * chunk)); st.done.push(i); save();
   console.log(`progress ${st.done.length} ${total}`);
 }
