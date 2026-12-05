@@ -241,6 +241,12 @@ t('a job after a render: the layout it measured is the judge, and a layout from 
   lay(b, [el('title', 7, 'old', 8, box(700, 1100, 1000, 1300))], 60); const old = SA.checkBuild(b);
   assert.deepStrictEqual([old.measured, old.fails.map(f => f.what)], [false, ['logo "logo"']]);
   assert.strictEqual(SA.checkBuild(b, { fresh: () => true }).measured, true, 'whoever knows better says so (kit/plan-check.mjs)');
+  // a title the layout hid for most of its time to keep it off a close-up face is said in plain words, and is not a failure
+  lay(b, [el('title', 7, 'Three things to know', 5.4, box(110, 250, 950, 794), { end: 7.6, action: 'safe-area+face-hide', hide: [[5.36, 5.73], [5.86, 7.61]] }), el('title', 7, 'brief', 9, box(200, 300, 800, 500), { action: 'face+face-hide', hide: [[9.1, 9.3]] })]);
+  const sq = SA.checkBuild(b);
+  assert.deepStrictEqual([sq.ok, sq.notes.map(x => x.what)], [true, ['title "Three things to know"']], 'hidden for a moment is not worth a line');
+  assert.strictEqual(sq.notes[0].plain, 'This title is hidden most of the time: between the bars of Instagram Reels and your face there is no room for it. Make it shorter, or sit further from the camera.');
+  assert.match(sq.plain, /^Every title, caption, logo and card is clear .* This title is hidden most of the time: .* \(at 5\.4 s\)$/);
   // an explicit export keeps its own margins: the two never fight
   const x = job('export', { flips: [{ start: 3, end: 5, text: 'logo', mode: 5, x: 0.8, y: 0.6, w: 0.2, h: 0.1 }], exportFrame: X.frameOf('reels'), safeFrame: SA.frame() }), xr = SA.checkBuild(x);
   assert.deepStrictEqual([xr.ok, xr.export, xr.fails], [true, 'reels', []]); assert.strictEqual(xr.plain, 'Laid out for the reels export, which keeps its own margins.');

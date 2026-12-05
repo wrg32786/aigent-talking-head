@@ -51,7 +51,7 @@ Where the rule runs:
 
 - `kit/safe-areas/index.cjs` is the only file other code uses. `get()` gives a preset, `rect()` the rect for text, a logo, a face or the opening title, `check()` judges one box and writes the sentence, `gate()` judges a list of placed things, `frame()` and `board()` feed the layout pass and the storyboard. `build.cjs` in the same folder reads and writes a job's files. No colors or fonts live there, only places.
 - `kit/reel.cjs` calls it on every draft and every rebuild. `kit/overlay.html` does the moving, in the same pass that already handled export frames. The report it writes, `build/layout.json`, says what moved under `safe.moved`, each with action `safe-area`.
-- The plan check has a row called `safe-area`. Before a render it can only judge what the plan places by itself, a graphic with its own box or a line given its own height, and it says the rest needs a render. After a render it reads the layout the render measured. It runs with the other rows at the end of a draft.
+- The plan check has a row called `safe-area`. Before a render it can only judge what the plan places by itself, a graphic with its own box or a line given its own height, and it says the rest needs a render. After a render it reads the layout the render measured. It is in every plan check, and it runs by itself with the B-roll brain's rows at the end of a draft the brain planned.
 - `npm run verify -- <job>` fails when something is still outside after the layout pass, and prints the same sentence. A reel made before this rule gets a note asking for a rebuild instead.
 - The storyboard gets `safe` (the zones) and `safeIssues` (what is in the way, with the card number) from `get_storyboard`.
 
@@ -71,6 +71,8 @@ Use `tol: 6` for boxes measured from pixels and leave it out for planned ones. I
 Do not put a hook line, a number or a logo low on the right. That is exactly where the like and comment buttons sit, and it was the reason this rule was written. The same goes for the bottom fifth of the frame, which is the caption and audio line.
 
 Do not count on a face in a lower corner being seen. The layout can move a title, it cannot move a person. The check tells you when a face is under a bar, as a note, and the fix is to frame the shot differently or crop tighter.
+
+Do not film so close that your face fills the frame. On Instagram Reels the clear part runs from y 250 to y 1490, and no text may sit on your face either. With your eyebrows at 585 and your chin at 1255 (the kit's sample presenter) that leaves 317 px above your face and 217 px below it. A short title shrinks to fit there. A tall one has nowhere to go and is hidden for the moments it would touch your face. The check says so ("This title is hidden most of the time: between the bars of Instagram Reels and your face there is no room for it."). Sit a bit further back, or keep titles to one or two short lines.
 
 Keep the opening title inside the middle 3:4. It is the cover on the profile grid, and a title that hangs over the top or bottom of that tile gets cut off there even though it looks fine in the feed.
 
