@@ -6,6 +6,7 @@
 // - c: a cluster with one small word round the head is the big words alone; the rest stays in the captions
 // - e: the plan's text and every storyboard card say the line's kind, its hero and why
 // - h: a reel with a brush word over a bold one gives the plan its pair of fonts, also when it only guides the video (kit/studio/font-match.mjs reels)
+// - the first plan with a brush-over-bold style is saved: a brush title on one word takes the next word that says something (lap1's was refused)
 // Run: node tests/live-sense.test.mjs   (part of npm run check; needs nothing but Node)
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -80,6 +81,12 @@ try {
     const g = { ...s, fontPair: null, reference: { ...C.defaultState().reference, mode: 'influence', status: 'ready', queue: [{ id: 2, out: td, status: 'ready', title: 'reel 2' }], active: 2, out: td } };
     assert.match(BP.plan(g, beats).tellThem, /Titles in Alumni Sans \+ Protest Revolution\./, 'the reel\'s heavy letters and its brush lead');
     const off = { ...g, fontPair: null, reference: { ...g.reference, mode: 'off' } }; assert.ok(!/Alumni Sans \+ Protest Revolution/.test(BP.plan(off, beats).tellThem), 'a reel switched off gives no fonts');
+  });
+  await t('lap1: the first plan of a person whose style lays a brush word over a bold one is saved, every brush title with a word to lie on', async () => {
+    const MEM = await import('../kit/studio/memory.mjs'); MEM.put('styles', 'brush-over-bold', { title: 'Brush over bold', when: 'any video', tags: ['titles'], on: { effects: ['titleStyle:italic-over'] } });
+    const three = ['Bread is easy.', 'Most bakers rush the dough.', 'Feed the starter twice a day.', 'Comment LOAF.'].map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.6, said }));
+    const p = BP.plan({ ...s, fontPair: null, myStyle: 'brush-over-bold' }, three), brush = p.plan.beats.flatMap(b => b.fires).filter(f => f.id === 'titleStyle:italic-over');
+    assert.ok(brush.length && brush.every(f => f.say.split(' ').length >= 2), JSON.stringify(p.plan.beats.map(b => b.fires.map(f => [f.id, f.say]))));
   });
   console.log(`\nscript sense on the live path: ${n} tests passed`);
 } finally { rmSync(dir, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }
