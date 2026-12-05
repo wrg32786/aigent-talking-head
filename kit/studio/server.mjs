@@ -420,7 +420,7 @@ async function txView(s, path) {
   const rel = txSource(s, path); if (!rel) return { source: null, status: 'none', gate: TXR.gateOn(), words: null };
   const t = MEDIA.whisperTranscript(rel); if (!t) return { source: rel, status: MEDIA.transcribing(rel) ? 'transcribing' : ((s.tx || {})[rel] || {}).status === 'queued' ? 'queued' : 'none', gate: TXR.gateOn(), words: null };
   const pieces = await Promise.race([takePieces(rel), new Promise(ok => setTimeout(() => ok(null), 25000))]);
-  return { ...TXR.view(t, MEDIA.txFile(rel), { pieces, seconds: durOf(rel) || t.duration, source: rel }), piecesReady: !!pieces, ...(MEDIA.probe(rel).early ? { tellThem: MEDIA.probe(rel).early } : {}) };
+  return { ...NAMES.casedView(s, TXR.view(t, MEDIA.txFile(rel), { pieces, seconds: durOf(rel) || t.duration, source: rel })), piecesReady: !!pieces, ...(MEDIA.probe(rel).early ? { tellThem: MEDIA.probe(rel).early } : {}) }; // their words as they write them (kit/studio/names.mjs)
 }
 // what the person said yes to about the reference's look, and where they said it: the draft keeps it with the look (build/look.json)
 function writeLookChoices(s) {
@@ -464,7 +464,7 @@ function draftSteps0(s) {
     const tx = s.footage.map(f => [f, MEDIA.transcript(f)]);
     if (tx.length && tx.every(([, t]) => t && t.words && t.words.length) && new Set(tx.map(([f]) => basename(f))).size === tx.length) {
       const wf = `inbox/studio/${s.job}/words.json`; mkdirSync(join(ROOT, 'inbox', 'studio', s.job), { recursive: true });
-      writeFileSync(join(ROOT, wf), JSON.stringify(Object.fromEntries(tx.map(([f, t]) => [basename(f), t.words]))));
+      writeFileSync(join(ROOT, wf), JSON.stringify(Object.fromEntries(tx.map(([f, t]) => [basename(f), NAMES.cased(s, t.words)]))));
       wordsArg = ['--words', wf];
     }
   }

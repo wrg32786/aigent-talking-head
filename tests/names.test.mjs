@@ -17,7 +17,7 @@ const at = (text, from, step = 0.3) => text.split(/[\s|]+/).map((w, i) => [+(fro
 
 try {
   await t('the names come from the brief, "is always lowercase", the fixes of the transcript and the word list', () => {
-    assert.deepStrictEqual(SN.fromText(BRIEF), NAMES.slice(0, 5)); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
+    assert.deepStrictEqual(SN.fromText(BRIEF), NAMES, 'FREEDOM too: it is in capitals where the rest is not'); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
     assert.deepStrictEqual([SN.fromText('our app is called ChatPRD, write it big'), SN.fromText('my words are: fine, big'), SN.fromText('make the words: bigger and red')], [['ChatPRD'], [], []]);
     // what they say about the video itself names nothing: such a word would stay in small letters on screen for the whole video
     assert.deepStrictEqual(['the title is written too small', 'everything is all caps, I want it normal', 'the last caption is spelled wrong', 'that text is one word too long'].flatMap(SN.fromText), []);
@@ -35,6 +35,19 @@ try {
     const job = join(work, 'job'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0, end: 2, mode: 7, text: 'AIGENT OS|is here' }] }) + ';');
     N.into(build); assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'aigent-os|is here', 'also typed as two words');
     for (const [f, calls] of [['reel.cjs', 2], ['studio/server.mjs', 2]]) assert.strictEqual((readFileSync(join(KIT, f), 'utf8').match(/NAMES\.(into|save)\(/g) || []).length, calls, `${f}: every draft and every render`);
+  });
+
+  await t('Loop 4d: a word they write in capitals keeps them in the transcript and in the draft, with no fix by hand', () => {
+    // "end on Comment FREEDOM" came back from Whisper as "Comment freedom." and the agent had to fix it and ask for a second sign-off
+    assert.deepStrictEqual([SN.fromText('ok. FREEDOM in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['FREEDOM'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
+    const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'freedom.'], [19, 19.3, 'mike'], [19.3, 19.6, 'starlink'], [19.6, 19.9, 'mini']];
+    assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'FREEDOM.', 'mike', 'Starlink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
+    const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment freedom.', words: take.slice(0, 2), status: 'pending' });
+    assert.deepStrictEqual([v.text, v.status], ['Comment FREEDOM.', 'pending'], 'what get_transcript shows');
+    const src = readFileSync(join(KIT, 'studio/server.mjs'), 'utf8'); assert.ok(src.includes('NAMES.casedView(s, TXR.view(') && src.includes('NAMES.cased(s, t.words)'), 'the transcript Studio shows and the words a draft is made from');
+    const job = join(work, 'job4d'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES }));
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 18.2, end: 19, mode: 0, text: 'Comment freedom.', words: take.slice(0, 2) }] }) + ';');
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says freedom assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment FREEDOM.');
   });
 
   await t('a name that was learned wrongly is taken back: it stays out of every draft, and comes back when they write it again or it is added', async () => {

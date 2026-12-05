@@ -2,7 +2,7 @@
 // same dash, also where a style sets everything else in capitals. The draft writes them (kit/reel.cjs), the overlay's page leaves them alone and checks them on every
 // frame (kit/word-checks.mjs). kit/studio/names.mjs finds them.
 // In: the names, what is said with its times, and the captions and titles of captions.js
-// Out: the same captions and titles with each name as it is written ("keep": the words of one that capitals leave alone), and a flag for a name that is not
+// Out: the same captions and titles with each name as it is written ("keep": the words of one that capitals leave alone), the words of a take with the same (cased), and a flag for a name that is not
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.Names = make(); })(this, () => {
   const up = String.prototype.toUpperCase, core = w => String(w).replace(/^[^\p{L}\p{N}@#$]+|['’]s$|[^\p{L}\p{N}%+]+$/gu, '').replace(/['’]s$/u, ''), bare = w => up.call(core(w)).replace(/[^\p{L}\p{N}]/gu, '');
   const plain = n => /^(\p{Lu}\p{Ll}*|\p{Lu}+)$/u.test(n); // an ordinary word but for its capitals (Mike, FREEDOM): the transcript says where it is the name
@@ -19,6 +19,9 @@
     // a part with letters of its own (AIgent) is never another word
     const own = names.flatMap(n => n.split(' ')).filter(p => !plain(p) && !/^\p{Ll}+$/u.test(p)); return out.map((n, i) => n || core(own.find(p => bare(p) === W[i]) || '') || null);
   }
+  // the words of a take ([[start, end, word]]) with each name as it is written, whatever capitals the transcript gave it: the transcript Studio shows and drafts
+  // from. A word written all in capitals (FREEDOM) is that wherever it is said; an ordinary name (Mike) stays where the transcript says it is the name
+  const cased = (words, names) => { const W = words || [], use = list(names).filter(n => !plain(n) || /^\p{Lu}{2,}$/u.test(n)), n = use.length ? find(W.map(w => w[2]), use, true) : []; return W.map((w, i) => (n[i] ? [w[0], w[1], String(w[2]).replace(core(w[2]), () => n[i]), ...w.slice(3)] : w)); };
   // what is said, where it is a name: [{ start, end, n, b }]
   const heard = (said, names) => find(said.map(s => s.word), names).map((n, i) => n && { start: said[i].start, end: said[i].end, n, b: bare(n) }).filter(Boolean);
   const during = (marks, w, a, z) => { const b = bare(w), m = b && marks.filter(m => m.b === b && m.start < z + 0.5 && m.end > a - 0.5).sort((x, y) => Math.abs(x.start - a) - Math.abs(y.start - a))[0]; return m ? m.n : null; };
@@ -56,6 +59,9 @@
     if (!fs.existsSync(file)) return [];
     const caps = R.readCaptions(file), names = list((json(path.join(path.dirname(path.resolve(build)), 'names.json')) || {}).names || caps.names), cut = json(path.join(build, 'cut.json')); if (!names.length) return [];
     let said = []; try { said = S.timeline(cut.segs, build); } catch { /* no transcript: the names alone */ }
+    // what was said, with their case: a word they wrote in capitals (FREEDOM) is that word wherever it is said, also in clips read again.
+    // shortcut: every time the word is said; upgrade to the phrase they wrote it in if an ordinary word is said in another sense
+    const sc = cased(said.map(x => [x.start, x.end, x.word]), names); said = said.map((x, i) => ({ ...x, word: sc[i][2] }));
     const log = write(caps.flips, names, said); caps.names = names; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
   }
 
@@ -86,5 +92,5 @@
   }
   // a text on a page of ours that sets it in capitals (a B-roll card): its names are written as they are, and stay so. esc: makes a piece safe to put in the page
   const html = (text, names, esc = x => x) => { const T = String(text).split(/(\s+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), n = names.length ? find(at.map(i => T[i]), names, true) : []; return T.map((w, i) => { const name = n[at.indexOf(i)]; return name ? `<span style="text-transform:none">${esc(w.replace(core(w), () => name))}</span>` : esc(w); }).join(''); };
-  return { list, find, write, into, capitals, on, kept, start, html };
+  return { list, find, cased, write, into, capitals, on, kept, start, html };
 });
