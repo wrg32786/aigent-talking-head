@@ -7,14 +7,20 @@
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const r3 = x => +(+x).toFixed(3), ff = (...a) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...a], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const seen = new Map(); // a file is only looked at once while it stays the same
+// how alike two frames are when one is a copy of the other, as a share of full brightness. Somebody who holds a pose still breathes and blinks: on the owner's office
+// take two frames in the middle of a sentence were 0.0009 apart, so ffmpeg's own 0.001 called a pose a frozen file
+const SAME = 0.0001;
 
 // { says: how long the file says it is, end: where its last good, moving frame is over, why: null, 'cut off' or 'stands still' }
 function good(file) {
   let st; try { st = fs.statSync(file); } catch { return null; } const key = `${file}|${st.size}|${Math.round(st.mtimeMs)}`; if (seen.has(key)) return seen.get(key);
   const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration,r_frame_rate:format=duration', '-of', 'json', file], { encoding: 'utf8' }); let j = null; try { j = JSON.parse(p.stdout); } catch { /* said below */ }
   const v = j && (j.streams || [])[0], says = +((v && v.duration) || ((j || {}).format || {}).duration || 0); if (!v || !says) return null;
-  const [a, b] = String(v.r_frame_rate || '25/1').split('/').map(Number), frame = 1 / Math.max(1, a / (b || 1) || 25), from = Math.max(0, says - 8), o = ff('-v', 'info', '-ss', String(from), '-i', file, '-an', '-sn', '-vf', 'scale=180:-2,freezedetect=n=0.001:d=0.25,showinfo', '-f', 'null', '-').stderr || '';
-  const last = Math.max(0, ...[...o.matchAll(/pts_time:([\d.]+)/g)].map(m => +m[1])), still = [...o.matchAll(/freeze_(start|end): ([\d.]+)/g)].pop(), end = last ? from + last + frame : says, stop = still && still[1] === 'start' ? from + +still[2] : null;
+  const [a, b] = String(v.r_frame_rate || '25/1').split('/').map(Number), frame = 1 / Math.max(1, a / (b || 1) || 25), from = Math.max(0, says - 8), o = ff('-v', 'info', '-ss', String(from), '-i', file, '-an', '-sn', '-vf', `scale=180:-2,freezedetect=n=${SAME}:d=0.25,showinfo`, '-f', 'null', '-').stderr || '';
+  const last = Math.max(0, ...[...o.matchAll(/pts_time:([\d.]+)/g)].map(m => +m[1])), end = last ? from + last + frame : says, F = [];
+  // the stretches that stand still. A new keyframe breaks one for a frame, so those that follow each other are one. It is the end of the file when it lasts until there
+  for (const m of o.matchAll(/freeze_(start|end): ([\d.]+)/g)) { if (m[1] === 'start') F.push([+m[2], null]); else if (F.length) F[F.length - 1][1] = +m[2]; }
+  let i = F.length - 1, stop = null; if (i >= 0 && (F[i][1] == null || last + frame - F[i][1] < 0.3)) { stop = F[i][0]; while (i > 0 && F[i - 1][1] >= stop - 0.1) stop = F[--i][0]; stop += from; }
   const out = { says: r3(says), end: r3(Math.min(end, stop ?? end)), why: stop != null && end - stop > 0.3 ? 'stands still' : says - end > 0.15 ? 'cut off' : null }; seen.set(key, out); return out;
 }
 // what to tell about a take, in plain words, or null

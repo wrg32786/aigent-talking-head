@@ -23,6 +23,12 @@ try {
     const cut = take('cut.mp4', 6, 3); truncateSync(cut, Math.round(statSync(cut).size * 0.8)); const c = TE.good(cut); near(c.says, 6); assert.ok(c.why === 'cut off' && c.end > 3 && c.end < 5.6, JSON.stringify(c)); assert.match(TE.note(cut), /is damaged: its picture stops at [\d.]+ s of 6\.0\. The reel ends there/); assert.ok(!/[—]/.test(TE.note(cut)));
     const still = take('still.mp4', 6, 3, "trim=0:4.5,setpts=PTS-STARTPTS,fps=25,tpad=stop_duration=1.5:stop_mode=clone"), s = TE.good(still); assert.strictEqual(s.why, 'stands still'); near(s.end, 4.5, 0.2); assert.strictEqual(TE.good(join(work, 'none.mp4')), null);
   });
+  await t('somebody who holds a pose at the end is no frozen file, and a frozen end is found in a file with many keyframes too', () => {
+    // the picture stands, and one small thing in it still moves, the way somebody breathes and blinks
+    const stop = 'trim=0:4.5,setpts=PTS-STARTPTS,fps=25,tpad=stop_duration=1.5:stop_mode=clone', pose = take('pose.mp4', 6, 3, stop + ",geq=lum='lum(X,Y)+if(between(X,10+mod(N,60),17+mod(N,60))*between(Y,200,207),80,0)':cb='cb(X,Y)':cr='cr(X,Y)'"), p = TE.good(pose);
+    assert.deepStrictEqual([p.why, TE.note(pose)], [null, null], JSON.stringify(p)); near(p.end, 6);
+    const keys = join(work, 'keys.mp4'); ff('-f', 'lavfi', '-i', 'testsrc2=s=180x320:r=25:d=6', '-vf', stop, '-c:v', 'libx264', '-crf', '18', '-g', '12', '-pix_fmt', 'yuv420p', '-t', '6', keys); const k = TE.good(keys); assert.strictEqual(k.why, 'stands still', JSON.stringify(k)); near(k.end, 4.5, 0.2);
+  });
 
   // a build whose last clip ends with the last word, and a closing title that wants 1.4 s more
   const build = (name, src, srcOut) => { const job = join(work, name), b = join(job, 'build'), clip = join(job, 'clips', 'clip-001.mp4'); mkdirSync(b, { recursive: true }); mkdirSync(dirname(clip), { recursive: true }); ff('-i', src, '-t', String(srcOut), '-vf', 'fps=24,format=yuv420p', '-c:v', 'libx264', '-c:a', 'aac', clip);
