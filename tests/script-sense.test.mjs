@@ -44,6 +44,10 @@ try {
     assert.deepStrictEqual(S.lines[6].hero.kind, 'list'); assert.strictEqual(S.lines[3].tone, 'number'); assert.strictEqual(S.lines[4].tone, 'charged');
     assert.ok(S.lines.every((L, i) => !i || !L.tone || L.tone !== S.lines[i - 1].tone), 'never the same color twice in a row');
   });
+  await t('a line of one word that is no content word ("No.", "One.") has that word as its hero, never a word that is not there', () => {
+    const S = SS.sense(lines(['Why is your bread flat?', 'No.', 'One.', 'Um, so.']));
+    assert.deepStrictEqual(S.lines.slice(1).map(L => [L.hero.words, L.hero.kind]), [[['No'], 'negation'], [['One'], 'number'], [[], 'none']]); assert.ok(S.lines.every(L => !/undefined/i.test(L.why)), S.log.join('\n'));
+  });
   await t('the rules across the edit: each set piece once, quiet before loud, focus zoom only on the strongest four, a graphic every 6 s at most', () => {
     const S = SS.sense(lines(['Why is your bread always flat?', 'I have baked for 20 years.', 'Flour, water, salt, and time.', 'Most people knead it too much.', "Don't knead it.", 'Butter, eggs, sugar, and milk.', 'It looks fine.', 'Every loaf I bake rises now.', 'That changed my whole kitchen.', 'This one trick works every time.', 'Comment BREAD for the recipe.'], 2.5));
     const by = k => S.lines[k], blocked = (k, rule) => by(k).rules.some(r => r.rule === rule && r.result === 'blocked');

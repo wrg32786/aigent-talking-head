@@ -47,6 +47,7 @@ function heroes(words, cls, name) {
   if (nums.length) return pick(number(), 'number');
   if (opener >= 0 && cls !== 'hook') return pick(partner(ws, opener), 'imperative');
   if (neg.length && ['contrast-pair', 'bad-consequence'].includes(cls)) return pick(negation(), 'negation');
-  const c = claim(); return c >= 0 ? pick(W.IMPERATIVE.has(x[c]) ? partner(ws, c) : [c], 'claim') : pick(neg.length ? negation() : [last], neg.length ? 'negation' : 'punch');
+  const c = claim(); if (c >= 0) return pick(W.IMPERATIVE.has(x[c]) ? partner(ws, c) : [c], 'claim'); if (neg.length) return pick(negation(), 'negation'); if (last >= 0) return pick([last], 'punch');
+  const k = ws.findIndex(w => ['negation', 'number'].includes(W.kind(w))); return pick([k], W.kind(ws[k])); // "No.", "One.": the word itself (it was no word at all, "UNDEFINED" on its card)
 }
 module.exports = { heroes, WHY };
