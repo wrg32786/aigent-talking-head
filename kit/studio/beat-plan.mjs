@@ -127,7 +127,7 @@ export function suggest(s, beats, o = {}) {
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
-  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: z.sense.why }); delete z.plain; }
+  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: z.sense.why }); delete z.plain; }
   return { beats: out, refs };
 }
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards

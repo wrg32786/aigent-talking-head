@@ -22,6 +22,7 @@ try {
   await t('an ad that ends on its ask gets the end card on the ask, 2 to 4 s long, its button pressed on the last word; an organic video gets none', () => {
     const ad = BP.suggest({ ...C.defaultState(), job: JOB, output: { ...(C.defaultState().output || {}), goal: 'ad' } }, beats).beats, f = ad[3].fires.find(x => x.id === 'graphic:end-card');
     assert.ok(f, JSON.stringify(ad[3].fires)); assert.match(f.why, /the end card, with the click on the last word/); assert.strictEqual(ad[3].sense.class, 'cta');
+    assert.deepStrictEqual(ad[3].fires.filter(x => /^graphic:/.test(x.id)).map(x => x.id), ['graphic:end-card'], 'the card is the one graphic on the ask: no CTA card under it');
     const org = BP.suggest({ ...C.defaultState(), job: JOB, output: { ...(C.defaultState().output || {}), goal: 'organic' } }, beats).beats; assert.ok(!org[3].fires.some(x => x.id === 'graphic:end-card'));
     edits = BP.editsOf({ beats: ad }); const caps = { flips: [] }; WE.applyCaptions(caps, edits, WORDS); card = caps.flips.find(x => x.scene === 'end-card');
     const ask = WORDS.filter(w => w.start >= 9), last = ask[ask.length - 1];
