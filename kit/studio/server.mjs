@@ -2064,13 +2064,13 @@ async function api(req, res, u) {
     return json(res, 200, { ...view(C.load()), wizard: { done, next, pending, note } });
   }
   if (p === '/api/chat/apply' && M === 'POST') {
-    // Apply on an agent's answer: the change it suggested (studio_reply suggest), made only when the user says so
+    // Apply on an agent's answer: the change it suggested (studio_reply suggest), made only when the user says so. Only the page's click (x-studio-page: 1) is the person's; the same call from the agent keeps the agent's gates, such as the colour sign-off
     const b = await readBody(req), id = +b.id, s0 = C.load(), m = s0.chat.find(x => x.id === id);
     if (!m || !m.suggest) return json(res, 404, { error: 'no suggestion on that message' });
     if (m.applied) return json(res, 400, { error: 'already applied' });
     const g = m.suggest; let errs = [], log = [];
     const st = update(x => { const mm = x.chat.find(y => y.id === id);
-      if (g.patch) { const r = C.applyPatch(x, { ...g.patch, from: 'ui' }); errs = r.errs; log = r.log; if (errs.length) return; }
+      if (g.patch) { const r = C.applyPatch(x, { ...g.patch, from: req.headers['x-studio-page'] === '1' ? 'ui' : 'agent' }); errs = r.errs; log = r.log; if (errs.length) return; }
       if (g.combo && Array.isArray(g.combo.ids)) { const rel = cutSource(x), P = rel ? piecesOf(x, rel) : null;
         if (!P) { errs.push('the take is not transcribed yet'); return; }
         const ok = new Set(P.pieces.map(p => p.id)), ids = g.combo.ids.map(String).filter(i => ok.has(i));
