@@ -27,7 +27,7 @@ export function ended(s, now = Date.now()) {
 export function wait(s) {
   const b = loop(s), m = asked(s), drafted = b.ends.length > 0, last = b.ends.length ? b.ends[b.ends.length - 1] : 0;
   // they asked while the storyboard was there: it is shown before anything else, as it is
-  if (m && drafted && last < ms(m.at)) return `They asked to see the storyboard as it is now (message ${m.id}). Show it to them first, as it is: tell them in one line it is on the right and walk them through the cards. Draft again after they answer.`;
+  if (m && drafted && last < ms(m.at) && !theirs(s).some(x => ms(x.at) > ms(m.at))) return `They asked to see the storyboard as it is now (message ${m.id}). Show it to them first, as it is: tell them in one line it is on the right and walk them through the cards. Draft again after they answer.`;
   if (b.shown && !theirs(s).some(x => ms(x.at) > b.shown.at)) return `Studio showed them the storyboard at the end of the last draft, as they asked (message ${b.shown.message}). Wait for what they say about it before you draft again.`;
   // drafts since the agent last told them anything
   const told = Math.max(0, ...(s.chat || []).filter(x => x.role === 'assistant' && x.kind !== 'action' && x.from !== 'studio').map(x => ms(x.at))), n = b.ends.filter(t => t > told).length;

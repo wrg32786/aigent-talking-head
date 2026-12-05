@@ -25,6 +25,7 @@ await t('asked while a draft runs: it is shown when that draft ends; asked while
   say(41, 83, 'hows it coming? show me the storyboard when you can'); assert.strictEqual(DL.ended(s, T(84)) !== null, true); assert.match(DL.wait(s), /message 41/);
   reply(42, 85, 'Here it is.'); say(43, 89, 'ok, make FREEDOM bigger'); assert.strictEqual(DL.wait(s), null); DL.ended(s, T(90));
   say(44, 92, 'just show me the storyboard how it is right now, I will look it over'); assert.match(DL.wait(s), /^They asked to see the storyboard as it is now \(message 44\)\. Show it to them first, as it is/);
+  reply(45, 92.5, 'It is on the right, card by card.'); assert.match(DL.wait(s), /message 44/, 'a reply is no look at it: the draft waits for their word'); say(46, 95, 'ok, take the elk out'); assert.strictEqual(DL.wait(s), null, 'they answered');
   assert.deepStrictEqual(['trim the pauses', 'make FREEDOM bigger', 'the colors are off'].map(x => DL.asked({ job: 'j', chat: [{ id: 1, role: 'user', at: at(1), text: x }] })), [null, null, null], 'an ordinary message asks for nothing');
 });
 await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
