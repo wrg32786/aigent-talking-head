@@ -14,7 +14,7 @@ const tried = new Set(), slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+
 export const off = () => !!process.env.CI || process.env.STUDIO_OFFLINE === '1' || process.env.STUDIO_FETCH_LOGOS === '0';
 export async function fetchNamed(s, names, { fetch } = {}) {
   if (!s || !s.job || typeof fetch !== 'function') return [];
-  const out = [], has = n => (s.brands || []).some(b => String(b.word).toLowerCase() === n.toLowerCase()) || !LG.logoFor(s.job, n).missing;
+  const out = [], has = n => (s.brands || []).some(b => String(b.word).toLowerCase() === n.toLowerCase()) || !LG.logoFor(s.job, n, C.brandFiles(s)).missing;
   for (const name of [...new Set((names || []).filter(n => /[a-z]/.test(n)))]) { // a word only stressed in capitals is no name (kit/names.cjs)
     const key = `${s.job}|${name.toLowerCase()}`; if (has(name) || tried.has(key)) continue; tried.add(key);
     let r = null; try { r = await fetch({ name, dir: join(C.ROOT, 'jobs', s.job, 'assets', 'logos') }); } catch (e) { out.push({ name, added: false, why: `the logo could not be fetched (${String(e.message).split('\n')[0]})` }); continue; }

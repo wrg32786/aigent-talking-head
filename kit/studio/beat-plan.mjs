@@ -97,7 +97,7 @@ export function refsOf(s) {
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats, o = {}) {
   const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && (it.from.ref || it.from.style)) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, line: -9, cut: 0, broll: 0 }, n = beats.length;
-  const marks = {}, markOf = b => { const n = named(b.said); return n ? marks[n] || (marks[n] = LG.logoFor(s.job, n)) : null; }; // a name's real mark, or why there is none (kit/line-graphics)
+  const marks = {}, markOf = b => { const n = named(b.said); return n ? marks[n] || (marks[n] = LG.logoFor(s.job, n, C.brandFiles(s))) : null; }; // a name's real mark, or why there is none (kit/line-graphics)
   const pick = (b, ok, must = null) => { let best = null; const sf = (b.sense || {}).fires || [], first = [...sf, ...typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first)]; // what the line is doing comes first (kit/script-sense) // what the hints say to try first on this kind of line. Under a copied reference they only order what the reference does
     for (const it of items.values()) {
       const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(own(it) || (!copies && f >= 0))) continue;
@@ -173,7 +173,7 @@ export function check(plan, s) {
     for (const f of b.fires) {
       const it = items.get(f.id); if (!it) { errs.push(`${at}: ${f.id} is not something you can put on a line (studio_effect_catalog has the ids)`); continue; }
       if (!WE.find(words, f.say)) errs.push(`${at}: "${f.say}" is not said in "${b.said}"`); if (!String(f.why || '').trim()) errs.push(`${at}: say why ${f.id} fires there`);
-      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say); if (mk.icon) f.fields = { ...(f.fields || {}), icon: mk.icon }; else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
+      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say, C.brandFiles(s)); if (mk.icon) f.fields = { ...(f.fields || {}), icon: mk.icon }; else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
     }
     const need = b.moments.filter(m => MUST.includes(m)); if (need.length && !b.plain && !b.fires.some(f => ((items.get(f.id) || { use: {} }).use.moments || []).some(m => b.moments.includes(m)) || ((b.sense || {}).fires || []).includes(f.id) /* the line's own treatment fits it: a list as the hook */)) errs.push(`${at} is the ${need.join(' and ')}: nothing on it fits that. Choose something whose moments include it, or say plain: why it stays plain`);
   }

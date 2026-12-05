@@ -218,6 +218,8 @@ export const EFFORT = {
 export const effortOf = s => ({ id: EFFORT[s && s.effort] ? s.effort : 'normal', ...EFFORT[EFFORT[s && s.effort] ? s.effort : 'normal'] });
 export const brandsDir = () => join(stateDir(), 'brands');
 export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
+// their brand list with the full path of each logo: what the render and the planner read (kit/brands.cjs, kit/line-graphics logoFor)
+export const brandFiles = s => (Array.isArray(s && s.brands) ? s.brands : []).map(b => ({ word: b.word, logo: KIT_BRANDS.includes(b.logo) ? join(ROOT, b.logo) : join(brandsDir(), b.logo) }));
 // Settings that rule out others (kit/studio/conflicts.mjs): after the change, a pick it ruled out is turned off and
 // s.lastChange says so ("Single word captions turned off the Typewriter caption entrance.") with { undoChange: true }
 // to put it back; a ruled out pick the same patch asked for is refused with the reason. switchFor: "kind:id" picks it
@@ -560,7 +562,7 @@ export function compose(s, { refPack = null } = {}) {
   if (s.keepEnds) args.push('--keep-ends');
   // your words and brand logos (kit/glossary.cjs, kit/brands.cjs), short enough for any command line
   if (Array.isArray(s.glossary) && s.glossary.length) args.push('--glossary', s.glossary.map(e => `${e.heard.join(' | ')} = ${e.say}${e.after && e.after.length ? ' after ' + e.after.join(', ') : ''}`).join('; '));
-  if (Array.isArray(s.brands) && s.brands.length) args.push('--brands', JSON.stringify(s.brands.map(b => ({ word: b.word, logo: KIT_BRANDS.includes(b.logo) ? join(ROOT, b.logo) : join(brandsDir(), b.logo) }))));
+  if (Array.isArray(s.brands) && s.brands.length) args.push('--brands', JSON.stringify(brandFiles(s)));
   { const ex = SZ.exportArg(s); if (ex) args.push('--export', ex); }
   const fx = s.picks.effect ? s.picks.effect.allow.filter(x => !s.picks.effect.deny.includes(x)) : [];
   if (fx.length) notes.push(`effects for the effects pass: ${fx.join(', ')} (run after the reel; needs the effects pass set up)`);

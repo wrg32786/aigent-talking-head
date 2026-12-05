@@ -24,6 +24,13 @@ try {
     assert.ok((b.tools || []).some(x => x.tool === 'fetch_logo' && x.for === 'Claude'), 'and the agent is still told to fetch it');
     assert.match(BP.sayPlan({ beats: P, missing: [] }, { ...C.defaultState(), job: JOB }), /I could not get the real Claude logo yet/);
   });
+  await t('their own logo in Studio\'s Words and brands counts: nothing says it is missing, and the agent\'s name label gets it', () => {
+    mkdirSync(C.brandsDir(), { recursive: true }); writeFileSync(join(C.brandsDir(), 'claude-mine.png'), PNG);
+    const s = { ...C.defaultState(), job: JOB, brands: [{ word: 'Claude', logo: 'claude-mine.png' }] }, P = BP.suggest(s, lines.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }))).beats;
+    assert.ok(!P.some(b => (b.notes || []).some(x => /could not get/.test(x))), JSON.stringify(P.map(b => b.notes)));
+    const Q = { beats: P.map(b => ({ ...b, fires: b.n === 2 ? [{ id: 'graphic:app-label', say: 'Claude', why: 'the name' }] : b.fires })) };
+    assert.ok(!BP.check(Q, s).some(e => /real logo/.test(e)), JSON.stringify(BP.check(Q, s))); assert.strictEqual(Q.beats[1].fires[0].fields.icon, join(C.brandsDir(), 'claude-mine.png'));
+  });
   await t('with the real mark fetched for this video, the name label carries it, and why says so', () => {
     mkdirSync(join(DIR, 'assets', 'logos'), { recursive: true }); writeFileSync(join(DIR, 'assets', 'logos', 'claude.png'), PNG);
     writeFileSync(join(DIR, 'assets', 'logos', 'claude.json'), JSON.stringify({ found: true, name: 'Claude', slug: 'claude', source: 'https://claude.ai/favicon.svg' }));
