@@ -72,6 +72,7 @@ export const current = job => index(job).at || 0;
 const factsOf = (job, n) => read(join(dirOf(job), String(n), 'facts.json'));
 // two versions next to each other: what is different, and the pictures of the cards that are
 export function compare(job, a, b) {
+  if (![a, b].every(n => /^\d+$/.test(String(n)))) throw bad('a and b: version numbers, such as 3 (studio_versions lists them)'); // never a path into another folder
   const A = factsOf(job, a), B = factsOf(job, b); if (!A || !B) throw bad(`there is no version ${A ? b : a} (studio_versions lists them)`, 404); const d = diff(A, B), pic = (n, c) => { const f = join(dirOf(job), String(n), `card-${c}.jpg`); return existsSync(f) ? f : null; };
   return { from: +a, to: +b, changed: d.changed, same: d.same, cards: d.cards.map(c => ({ card: c, said: (B.cards.find(x => x.n === c) || {}).words, before: pic(a, c), after: pic(b, c) })) };
 }
