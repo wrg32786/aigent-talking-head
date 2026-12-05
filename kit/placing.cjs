@@ -38,9 +38,12 @@ const kept = (build, sig) => { const k = json(keptFile(build)); return k && k.si
 const keep = (build, k) => fs.writeFileSync(keptFile(build), JSON.stringify(k));
 
 // the face in every moment of the picture, as dir/facezone.json. picture: makes dir/<file> when it is needed. null when no face can be read
+// With the cut-out set up, each crown is raised to the real top of the head, hair or a tall hat (kit/head_top.py), once per picture
 function face(build, sig, dir, file, picture, python = 'python3') {
-  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
-  picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, PYTHONUTF8: '1' } });
+  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face && (k.face.heads || k.face.hand || !ready())) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
+  const env = { ...process.env, PYTHONUTF8: '1' }; picture();
+  if (k.face) fs.writeFileSync(out, JSON.stringify(k.face)); else execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });
+  if (ready()) try { execFileSync(FXPY, [path.join(KIT, 'head_top.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env }); } catch (e) { console.warn('note: the top of the head was not measured (' + String(e.message).split('\n')[0] + '); the crown is the face track\'s'); }
   k.face = json(out); if (k.face) keep(build, k); return k.face;
 }
 // split and framed B-roll move your picture, so your face is somewhere else while they are up. mask: your head goes over the panel

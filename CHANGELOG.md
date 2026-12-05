@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **A tall hat is part of your head.** The top of your head is measured on the picture, so words stand above a cap or a tall hat, or go behind it. In Loop 4e the brush word MISSED sat on a tall camp hat.
 - **Brush words are as heavy as the reel you copy.** A thin brush face is drawn with thicker strokes in its own color, up to the weight of the reel it comes from, with its rough edge kept and no outline or glow. In Loop 4e the red brush words KEPT, MISSED and AWAY read thin next to the second reel's thick brush.
 - **A page you captured is a split screen.** Over your talking take a captured page always fills the top half, with you below and your head in front of its edge, whatever place your agent picked. In Loop 4e it was put on full screen and a tall Skool page showed as a small strip on black.
 - **What you write in the Studio chat reaches your agent.** Your agent reads the session in a short form, newest chat first, and anything you wrote while it was busy comes first in whatever it reads next, word for word. A reply of its own no longer counts your unread message as answered. In Loop 4e "please hold off on changes" was cut off a long read and two more drafts followed.
