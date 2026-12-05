@@ -40,7 +40,8 @@ export function need(of, beats) {
 const sayOf = said => { const parts = String(said).split(/[,;:.!?]+/).map(words).filter(w => w.length), last = parts[parts.length - 1] || [], w = last.length >= 3 ? last : words(said); return w.length <= 9 ? w : w.slice(-7); };
 // beats: the lines of a plan, changed in place. A cluster takes the place of a plain title on its line, and no line gets a second idea. Returns what was added
 export function carry(beats, s) {
-  const w = need(s, beats); if (!w) return []; const free = beats.filter((b, i) => can(b, i) && !has(b) && (b.fires || []).every(f => !TITLE.test(f.id) || PLAIN.test(f.id))), added = [];
+  // a line is free for one when its idea is not a picture, and it has no title or one plain title: a list of three big words, or a brush title, stays what it is
+  const w = need(s, beats); if (!w) return []; const titles = b => (b.fires || []).filter(f => TITLE.test(f.id)), free = beats.filter((b, i) => can(b, i) && !has(b) && !b.broll && titles(b).length <= 1 && titles(b).every(f => PLAIN.test(f.id))), added = [];
   for (const i of spread(w.n - beats.filter(has).length, free.length)) {
     const b = free[i], say = sayOf(b.said), hero = say.reduce((a, x) => (x.length > a.length ? x : a), '');
     b.fires = (b.fires || []).filter(f => !TITLE.test(f.id)); b.fires.push({ id: 'titleBuild:pile', say: say.join(' '), why: `${w.title} has words like these all through it, ${w.times} times, so yours has them on ${w.n} lines`, fields: { hero } }); delete b.plain; added.push({ beat: b.n, id: 'titleBuild:pile' });

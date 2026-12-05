@@ -8,9 +8,10 @@
   const TITLE = 7, text = f => String(f.text).replace(/\|/g, ' '), FIX = 'Take it out. If they want it, plan it and wait for their yes (studio_plan_video), or when they asked for it themselves put asked: the id of their message on it.';
   // the plan they said yes to, or null: no plan, or one that is waiting for their answer. Only runs in Node
   function signed(jobDir) { try { const p = JSON.parse(require('fs').readFileSync(require('path').join(jobDir, 'notes.json'), 'utf8')).plan; return p && p.ok != null ? p : null; } catch { return null; } }
-  // where the plan has a title: [[start, end]] on the clock of this cut. find: kit/word-edits.cjs find
+  // where the plan has a title: [[start, end]] on the clock of this cut. find: kit/word-edits.cjs find. A phrase that is not said like that any more (the
+  // transcript was put right since) counts for the whole of its line, so no title is called unplanned because a word changed
   function where(plan, words, find) {
-    const out = []; for (const b of plan.beats || []) for (const f of b.fires || []) if (/^(title\w*|entrance|learned):/.test(f.id)) for (let k = 1; k < 20; k++) { const w = find(words, f.say, k); if (!w) break; out.push([w.start, w.end]); }
+    const out = []; for (const b of plan.beats || []) for (const f of b.fires || []) if (/^(title\w*|entrance|learned):/.test(f.id)) { let n = 0; for (let k = 1; k < 20; k++) { const w = find(words, f.say, k); if (!w) break; out.push([w.start, w.end]); n++; } if (!n && b.end > b.start) out.push([+b.start, +b.end]); }
     return out;
   }
   // caps: changed in place. density: the edits ask for words on screen all the time (then the piles are theirs). Returns the titles that went, or null with no signed plan
