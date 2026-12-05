@@ -28,6 +28,16 @@ await t('a shot whose words are gone stays where it is, one stays off a spot tha
   assert.deepStrictEqual(BA.follow({ 2: s, 1: { clip: 'other', at: 1 } }, spots1, after).moved, [], 'the spot has its own shot');
   assert.deepStrictEqual(BA.follow({ 2: s }, spots0, before).moved, []); assert.strictEqual(BA.mark({ at: 3 }, []), null);
 });
+await t('a trim that cuts the take into more parts numbers the spots up: a shot waits for the one on its new spot to move on, and both stay on their words', () => {
+  // the elk on spot 2 and the page on spot 4; after the trim the elk's words are on spot 4 and the page's on spot 7. Read in order, the elk found spot 4 taken
+  const b0 = [...said('I was out bow hunting elk', 5.9), ...said('We teach this in the AIgent Academy', 12)], b1 = [...said('I was out bow hunting elk', 5.2), ...said('We teach this in the AIgent Academy', 10.9)];
+  const elk = { clip: 'elk', at: 6.2 }, page = { clip: 'page', at: 12.0 }; elk.anchor = BA.mark(elk, b0); page.anchor = BA.mark(page, b0);
+  const r = BA.follow({ 2: elk, 4: page }, [{ n: 2, start: 3, end: 5 }, { n: 4, start: 5, end: 8 }, { n: 7, start: 10.5, end: 14 }], b1);
+  assert.deepStrictEqual(Object.entries(r.slots).map(([k, v]) => [+k, v.clip, v.at, v.offset]), [[4, 'elk', 5.5, 0.5], [7, 'page', 10.9, 0.4]]);
+  // two shots that want each other's spots both stay: nothing is lost
+  const x = { clip: 'x', at: 1, anchor: { say: 'was out bow', nth: 1, delta: 0 } }, y = { clip: 'y', at: 5.6, anchor: { say: 'i was out', nth: 1, delta: -4.3 } };
+  assert.deepStrictEqual(Object.keys(BA.follow({ 2: x, 4: y }, [{ n: 2, start: 0, end: 5 }, { n: 4, start: 5, end: 8 }], b1).slots).map(Number), [2, 4]);
+});
 await t('a title pinned to words lands on them after the trim too, and so does a page card, which is a shot', async () => {
   const WE = (await import('module')).createRequire(import.meta.url)('../kit/word-edits.cjs'), edits = { ...WE.EMPTY(), titles: [{ say: 'bow hunting elk', effect: ['titleBuild:word'] }] };
   const at = words => { const caps = { flips: [] }; WE.applyCaptions(caps, edits, words); return caps.flips.find(f => f.mode === 7).start; };

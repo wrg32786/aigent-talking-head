@@ -19,14 +19,21 @@ function find(words, { say, nth }) {
   for (let j = 0; j + S.length <= W.length; j++) if (S.every((x, q) => bare(W[j + q].word) === x) && ++seen === nth) return W[j].start;
   return null;
 }
-// slots: { [spot n]: slot }. A shot whose words are on another spot now moves there with its seconds, unless a shot is there already; one whose words are gone stays
+// slots: { [spot n]: slot }. A shot whose words are on another spot now moves there with its seconds, unless a shot stays there; one whose words are gone stays.
+// A trim that cuts a take into more parts numbers the spots up, so a shot's new spot can still hold a shot that moves on itself: it waits for it (passes go on
+// while one moves), never stays off its words for the order the spots are read in
 export function follow(slots = {}, beats = [], words = []) {
   const out = { ...slots }, moved = [];
-  for (const [k, sl] of Object.entries(slots)) {
-    if (!sl || !sl.anchor || sl.at == null) continue; const t = find(words, sl.anchor); if (t == null) continue;
-    const at = r2(t + (+sl.anchor.delta || 0)), b = beats.find(x => at >= x.start && at < x.end); if (!b || Math.abs(at - +sl.at) < 0.05 && +k === b.n) continue;
-    if (+k !== b.n && out[b.n] && out[b.n] !== sl) continue;
-    delete out[k]; out[b.n] = { ...sl, at, offset: r2(at - b.start) }; moved.push({ from: +k, to: b.n, at, was: +sl.at, say: sl.anchor.say });
+  let todo = Object.entries(slots).flatMap(([k, sl]) => {
+    if (!sl || !sl.anchor || sl.at == null) return []; const t = find(words, sl.anchor); if (t == null) return [];
+    const at = r2(t + (+sl.anchor.delta || 0)), b = beats.find(x => at >= x.start && at < x.end); return !b || (Math.abs(at - +sl.at) < 0.05 && +k === b.n) ? [] : [{ k, sl, at, b }];
+  });
+  for (let more = true; more; ) {
+    more = false;
+    todo = todo.filter(({ k, sl, at, b }) => {
+      if (+k !== b.n && out[b.n] && out[b.n] !== sl) return true; // its spot has a shot: it waits for that one to move on
+      delete out[k]; out[b.n] = { ...sl, at, offset: r2(at - b.start) }; moved.push({ from: +k, to: b.n, at, was: +sl.at, say: sl.anchor.say }); more = true; return false;
+    });
   }
   return { slots: out, moved };
 }
