@@ -53,6 +53,10 @@ try {
     const tall = ink('t916', X.frameOf('reels')), feed = ink('t45', X.frameOf('feed45')), F = X.frameOf('feed45');
     assert.ok(tall[0] > 0.98, `the card fills the frame: ${tall[0]}`); assert.ok(feed[1] >= 285 && feed[2] <= 285 + 1350, `4:5: words and button from ${feed[1]} to ${feed[2]}, the window is 285 to 1635 (${JSON.stringify(F)})`);
   });
+  await t('the button is as wide as its word, and the word shrinks only past the widest button', () => {
+    const wide = px => 9 * px * 0.82, B = EC.fitButton(wide, 830); assert.ok(B.w >= wide(B.px) + 60 && B.px === 56, `Subscribe in a wide face: ${JSON.stringify(B)}`);
+    assert.deepStrictEqual(EC.fitButton(px => 4 * px * 0.6, 830), { w: 360, px: 56 }, 'a short word keeps the usual button'); const tight = EC.fitButton(wide, 400); assert.ok(tight.w <= 400 && tight.px < 56 && wide(tight.px) <= tight.w, JSON.stringify(tight));
+  });
   await t('verify flags a render that has the end card of its plan cut off', () => {
     assert.strictEqual(EC.check({ flips: [card] }, card.end), null); assert.match(EC.check({ flips: [card] }, 12), /the end card of the plan ends at .* but the video ends at 12\.00 s/); assert.strictEqual(EC.check({ flips: [] }, 5), null);
     assert.ok(readFileSync(join(KIT, 'verify.mjs'), 'utf8').includes("('./end-card.cjs').check(CAP, dur)"));

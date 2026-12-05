@@ -6,13 +6,16 @@
 // What was looked at (2026-12-05): hyperframes (Apache-2.0) cta-close, cta-lockup and logo-brand-close for the beats of a closing card; only their timing is used.
 // In:  the flip (captions.js mode 39 scene end-card: start, end, text, button, at the click), the time, and from the page: bg, text, accent colors, the display
 //      and second fonts, frame (the export's frame: y0, h, safe); for the cut: its spoken length and the card's end; for verify: captions and the reel's length
-// Out: draw(ctx, flip, t, page); tail(spoken, end, was) the cut's tail; verb(text) the button's word; check(caps, seconds) the plain reason a render misses
-//      the card in its plan, or null
+// Out: draw(ctx, flip, t, page); tail(spoken, end, was) the cut's tail; verb(text) the button's word; fitButton(measure, max) its width and size; check(caps,
+//      seconds) the plain reason a render misses the card in its plan, or null
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.EndCard = make(); })(this, () => {
   const SECONDS = 2.3, LEAD = 1.2, IN = 0.25, SWEEP = 0.5, PRESS = 0.16; // it stays SECONDS after the voice, and comes in at most LEAD before the ask's last word
   const VERB = /\b(join|comment|follow|start|subscribe|tap|click|grab|get|book|sign up|download|try|dm)\b/i;
   const verb = text => { const m = VERB.exec(String(text || '')); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Go'; };
   const tail = (spoken, end, was) => +Math.max(was == null ? 0.3 : +was, end - spoken).toFixed(3);
+  // the button is as wide as its word ("Comment" in a wide face ran past a fixed pill), and the word shrinks only when the widest button is too narrow.
+  // measure(px): the word's width at that size
+  const fitButton = (measure, max, px = 56) => { let w = measure(px); while (w + 100 > max && px > 30) { px -= 4; w = measure(px); } return { w: Math.max(360, Math.min(max, w + 100)), px }; };
   function check(caps, seconds) {
     const c = ((caps && caps.flips) || []).find(f => f.mode === 39 && f.scene === 'end-card'); if (!c) return null;
     return +seconds + 0.1 >= +c.end ? null : `the end card of the plan ends at ${(+c.end).toFixed(2)} s, but the video ends at ${(+seconds).toFixed(2)} s: render it again so the card is in it`;
@@ -32,11 +35,12 @@
     const said = String(o.text || '').replace(/^(and|so|then|just|now)\s+/i, ''), { L, size } = lines(ctx, said[0] ? said[0].toUpperCase() + said.slice(1) : '', P.font, width, 120);
     ctx.font = P.font(size); ctx.fillStyle = P.text; L.forEach((l, i) => ctx.fillText(l, 540, mid - (L.length - 1) * size * 0.55 + i * size * 1.1 - size * 0.2));
     // the button, pressed on the last word of the ask
-    const press = o.at != null && t >= o.at && t < o.at + PRESS ? 0.9 : 1, bw = 360, bh = 120, by = mid + size * 0.9 + 40;
+    const label = String(o.button || verb(said)), B = fitButton(px => { ctx.font = P.small(px); return ctx.measureText(label).width; }, width);
+    const press = o.at != null && t >= o.at && t < o.at + PRESS ? 0.9 : 1, bw = B.w, bh = 120, by = mid + size * 0.9 + 40;
     ctx.save(); ctx.translate(540, by + bh / 2); ctx.scale(press, press); P.rr(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fillStyle = P.accent; ctx.fill();
-    ctx.font = P.small(56); ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText(String(o.button || verb(said)), 0, 4); ctx.restore();
+    ctx.font = P.small(B.px); ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, 4); ctx.restore();
     if (o.at != null && t >= o.at && t < o.at + 0.6) { const k = (t - o.at) / 0.6; ctx.strokeStyle = P.accent; ctx.globalAlpha = a * (1 - k); ctx.lineWidth = 6; P.rr(ctx, 540 - bw / 2 - k * 40, by - k * 40, bw + k * 80, bh + k * 80, bh / 2 + k * 40); ctx.stroke(); }
     ctx.restore();
   }
-  return { draw, tail, verb, check, SECONDS, LEAD };
+  return { draw, tail, verb, check, fitButton, SECONDS, LEAD };
 });
