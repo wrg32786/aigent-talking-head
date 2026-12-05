@@ -4,6 +4,15 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **"Hold it a bit longer" is an edit.** Asking for a title or a logo to stay up longer ("hold it a bit longer", "hold on the logo for two seconds") no longer holds your agent; "hold on" or "hold it" said on its own still does.
+- **Your agent's reading of a line counts.** When your agent reads a line better than Studio (what it is doing, its big word), the plan takes it, also after the first plan, and a big word of two words ("ask it") works.
+- **A title you ask for stays as you asked.** When you ask for a different big word on a line, your agent's title keeps it; Studio's rule that a line's name or number stays the big word applies only to your agent's own titles.
+- **Your own logos count.** A logo you added in Words and brands is used for the name it belongs to, and the plan no longer says it could not get it. A logo Studio fetched by itself is a product you name, not your brand, so "I've spent millions on Meta ads" keeps its number.
+- **Fewer false lists.** A line with commas ("So, honestly, I tried it and it worked") is no longer read as a list, so the real list after it keeps its stacked words, and a line of one word ("No.") has that word, not a blank, as its big word.
+- **The end card stands alone.** An ad's end card is the one graphic on your ask (no second card on top of it), its button is as wide as its word, and the storyboard draws when a video ends on one.
+- **"caption-words: all" keeps every word.** A style can turn key words only on or off with `caption-words: key` or `all`, and a number there still means words on screen at once.
+- **A cloud cut-out that stops goes on here.** With the cloud boost on, a cut-out that loses the cloud halfway finishes on your computer instead of stopping.
+
 - **What a line is doing wins over a title put on it.** When a line names your product, that name stays the big word of a title on it, even when your agent moves the big word away to make room for a brush word; a line that lists things shows each one big as you say it, stacked; and words that would float alone round your head stay in the captions. Your agent is told what changed and why, and every storyboard card says what its line is doing, its big word and why.
 - **A brush word lies across the foot of the big word.** The slanted brush word is a word you say after the big one and lies across its lower part, so the big word stays readable; with no word after it, nothing lies over the big word.
 - **Your closing ask is never trimmed.** A "Comment FREEDOM" or "link in bio" after your last full sentence stays in the first draft.
