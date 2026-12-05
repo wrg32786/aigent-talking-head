@@ -29,6 +29,7 @@
     "kit/studio/names.mjs": "Finds the names of a video in what the person wrote",
     "kit/studio/picked-kept.mjs": "What somebody picked from their references stays in the video until they say otherwise",
     "kit/studio/preview-fails.mjs": "A preview that cannot be made: said once, and the storyboard is shown as it is",
+    "kit/studio/ref-clusters.mjs": "Word clusters on several lines of a video that copies a kinetic reel",
     "kit/studio/ref-motion.mjs": "How much the references of a video move, for its plan and its draft",
     "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
     "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",
@@ -39,6 +40,7 @@
     "kit/title-moves.cjs": "How the titles of a reel come in and where they stand, like the reels it copies",
     "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing, set as the reels of the look stack them",
     "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
-    "kit/word-checks.mjs": "Runs every check that looks at the words on every frame"
+    "kit/word-checks.mjs": "Runs every check that looks at the words on every frame",
+    "kit/word-clusters.cjs": "Counts the word clusters of a draft against what its kinetic reel calls for"
   }
 }

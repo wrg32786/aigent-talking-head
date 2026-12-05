@@ -6,7 +6,7 @@
 //   carried(edits)                        the catalog ids a set of word edits puts in the video
 //   taken(s, before, after)               [{ id, description }] of what they picked that the change takes out
 //   guard(s, before, after, message)      kit/studio/memory-tools.mjs calls it before word edits are saved
-//   guardPicks(s, patch, message)         kit/mcp.mjs calls it before a pick is cleared or denied
+//   guardPicks(s, patch, message)         kit/mcp.mjs calls it before a pick is cleared or denied, or the list of what to use is sent again with less on it
 import { personSaid } from './core.mjs';
 import { chosen } from './ref-effects.mjs';
 
@@ -28,6 +28,8 @@ function refuse(s, gone, message) {
 export const guard = (s, before, after, message) => refuse(s, taken(s, before, after), message);
 // the same for a pick that was switched on with their choice and is cleared or denied in the menu (patch: what studio_set_selections was sent)
 export function guardPicks(s, patch, message) {
-  const c = chosen(s), p = (patch || {}).picks || {}; if (!c) return; const mine = new Set(c.picks || []);
-  refuse(s, c.use.filter(e => mine.has(e.studio_effect) && ((patch || {}).clearPicks || ['clear', 'deny'].includes(p[e.studio_effect]))), message);
+  const c = chosen(s), p = (patch || {}).picks || {}; if (!c) return; const mine = new Set(c.picks || []), again = (((patch || {}).reference || {}).effects || {}).use;
+  // the list of what to use from their reels, sent again with something of theirs left off it (in Loop 4c: the word clusters of the first reel)
+  const off = Array.isArray(again) ? c.use.filter(e => e.status !== 'missing' && !again.some(u => u && u.id === e.id)) : [];
+  refuse(s, [...off, ...c.use.filter(e => mine.has(e.studio_effect) && ((patch || {}).clearPicks || ['clear', 'deny'].includes(p[e.studio_effect])))], message ?? (off.length ? ((patch || {}).reference || {}).message : undefined));
 }

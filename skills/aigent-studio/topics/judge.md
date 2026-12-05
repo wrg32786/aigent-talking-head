@@ -15,6 +15,7 @@ Read this when a draft is ready, when a video has flags, or when they say someth
    - **key words**: the word they are asked to write stands there 2 seconds, the biggest, with nothing over it.
    - **text density**, **no text**: `density: "dense"`, whole sentences in one `titleBuild:pile`.
    - **title size**, **colors**: set size or color on that word. A title that must stay where it is gets a `lock`.
+   - **titles that stand still**: let some come in with a move, and under a kinetic reel put word clusters on as many lines as it says: [words.md](words.md), Word clusters from a kinetic reel.
    - **pace**, **transitions**, **cuts look right**: `cuts` on the words where the reference cuts, with the transition it uses there. Between the pace of two references is right.
    - It only asks for effects they picked (`studio_effect_pick`). Never add one to please a flag, and never tell them something they left out is missing.
    - What they picked stays in. A change that takes a picked effect out of the video (the line behind the head, the slow camera move) is refused: ask them first, with the reason, then send it again with `theySaid` and the id of their answer.

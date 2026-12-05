@@ -1,0 +1,59 @@
+// A reel that is kinetic has word clusters all through it: words of mixed sizes that come on one by one round the head and shoulders. A video that copies it has
+// them on several lines, never on one, and stays clean: one idea to a line. Loop 4c: the first reel had twelve in forty seconds and the person picked them, the
+// plan had one, and the draft none.
+// In: the session (its references, how each of them moves as kit/motion-match measures it, what the person picked from them), and the lines of a plan
+// Out: how many lines need a cluster (need), the plan with one on that many lines (carry), why a plan with fewer is not saved (short), and
+//      jobs/<job>/clusters.json for the check of the draft (save, kit/word-clusters.cjs)
+import { mkdirSync, rmSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import * as C from './core.mjs';
+import * as RFX from './ref-effects.mjs';
+import * as MOTION from './ref-motion.mjs';
+
+// KINETIC: the share of a reel's titles that come in with a move, from which it is one. SHARE: how often ours has a cluster against the reel: a third, so it stays clean
+const CLUSTER = /^titleBuild:(pile|cluster)$/, TITLE = /^title|^entrance:/, PLAIN = /^(titleStyle:hero-word|titleBuild:word)$/, KINETIC = 0.5, SHARE = 1 / 3;
+const words = t => String(t || '').replace(/[^\p{L}\p{N}'$%+\s-]/gu, ' ').split(/\s+/).filter(Boolean), has = b => (b.fires || []).some(f => CLUSTER.test(f.id));
+// a line that can carry one: not the opening, not the ask, and long enough for words to stand round the head
+const can = (b, i) => i > 0 && !(b.moments || []).includes('cta') && words(b.said).length >= 4;
+// n of them, spread over the whole row
+const spread = (n, of) => (n < 1 || !of ? [] : [...new Set(Array.from({ length: Math.min(n, of) }, (_, k) => Math.floor((k + 0.5) * of / Math.min(n, of))))]);
+
+// reels: [{ title, moves: the share of its titles that come in with a move, picked: what they picked from it, all: every effect of it }].
+// The clusters they picked from a reel that is kinetic: { title, times, seconds, moves } of the reel that has most of them, or null
+export const kinetic = reels => reels.map(r => {
+  const mine = (r.picked || []).filter(e => e.status !== 'missing' && CLUSTER.test(e.studio_effect || '')); if (!(r.moves >= KINETIC) || !mine.length) return null;
+  return { title: r.title, times: mine.reduce((n, e) => n + e.times.length, 0), seconds: Math.max(1, ...(r.all || mine).flatMap(e => e.times.map(x => x.end || 0))), moves: r.moves };
+}).filter(Boolean).sort((a, b) => b.times - a.times)[0] || null;
+// the same, of a session. A remake has its words where the reel has them, and needs none of this
+export function picked(s) {
+  const r = (s || {}).reference || {}, c = RFX.chosen(s); if (!c || !C.copiesStyle(r) || r.mode === 'recreate') return null;
+  return kinetic(RFX.references(s).map(t => ({ title: t.title, moves: (MOTION.of(t) || {}).moves, picked: c.use.filter(e => e.ref === t.key), all: (RFX.get(t) || {}).effects })));
+}
+// how many lines of this plan should have one: a third as often as the reel, on two lines at least, and on no more than half of the lines that can carry one.
+// of: the session, or what kinetic() gave
+export function need(of, beats) {
+  const p = of && of.times ? of : picked(of), room = (beats || []).filter(can).length; if (!p || room < 2) return null;
+  const len = beats[beats.length - 1].end - beats[0].start; return { ...p, n: Math.max(2, Math.min(Math.floor(room / 2), Math.round(p.times * len / p.seconds * SHARE))) };
+}
+// the phrase of a line a cluster stands on: its last part when that is three to nine words, so no word of it is left behind as a caption, else its last
+// seven words. The longest word of it is the big one
+const sayOf = said => { const parts = String(said).split(/[,;:.!?]+/).map(words).filter(w => w.length), last = parts[parts.length - 1] || [], w = last.length >= 3 ? last : words(said); return w.length <= 9 ? w : w.slice(-7); };
+// beats: the lines of a plan, changed in place. A cluster takes the place of a plain title on its line, and no line gets a second idea. Returns what was added
+export function carry(beats, s) {
+  const w = need(s, beats); if (!w) return []; const free = beats.filter((b, i) => can(b, i) && !has(b) && (b.fires || []).every(f => !TITLE.test(f.id) || PLAIN.test(f.id))), added = [];
+  for (const i of spread(w.n - beats.filter(has).length, free.length)) {
+    const b = free[i], say = sayOf(b.said), hero = say.reduce((a, x) => (x.length > a.length ? x : a), '');
+    b.fires = (b.fires || []).filter(f => !TITLE.test(f.id)); b.fires.push({ id: 'titleBuild:pile', say: say.join(' '), why: `${w.title} has words like these all through it, ${w.times} times, so yours has them on ${w.n} lines`, fields: { hero } }); delete b.plain; added.push({ beat: b.n, id: 'titleBuild:pile' });
+  }
+  return added;
+}
+// why a plan is not saved, or null
+export function short(beats, s) {
+  const w = need(s, beats), n = (beats || []).filter(has).length; if (!w || n >= w.n) return null;
+  return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:pile on ${w.n} lines at least, a short phrase each with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
+}
+// beside the draft, for the check of what it really has
+export function save(s, beats) {
+  if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats); if (!w) { rmSync(f, { force: true }); return null; }
+  mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w.n, from: w.title, times: w.times, seconds: w.seconds }) + '\n'); return w;
+}

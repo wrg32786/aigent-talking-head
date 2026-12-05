@@ -54,6 +54,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** a title they ask for later goes on its words with `set_word_edits` and `asked`: the id of their message. One you want yourself goes in the plan first: plan again, tell them, wait for the yes.
 - **Avoid:** a title on words the plan has none on, without `asked`. The storyboard names it, "a title that is not in the plan they said yes to", and is not ready until it is out or asked for.
 
+## Word clusters from a kinetic reel
+
+- **What happens:** when most titles of a reel come in with a move (Studio measures it on the reel's frames) and they picked its word clusters, the plan has clusters on several lines by itself: a third as often as the reel, on two lines at least. Each is a short phrase whose words come on one by one round the head and shoulders, in mixed sizes, with one big word. It takes the place of the plain title of its line, so there is still one idea to a line.
+- **When:** every plan and draft that copies such a reel. A plan with fewer is not saved, and a draft with fewer has a flag, "titles that stand still", with how many lines need one.
+- **Where:** on lines of four words or more, spread over the video, never on the opening or the ask. `titleBuild:pile` on the phrase, its big word as `hero`.
+- **Avoid:** one cluster for the whole video, turning a cluster into a normal title to make it "cleaner", and sending the list of their picks again with the clusters left off: that is refused. When they find it too busy, they unpick it (`studio_effect_pick`).
+
 ## Titles that move like the reference
 
 - **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.
