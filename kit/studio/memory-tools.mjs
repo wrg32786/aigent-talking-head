@@ -1,9 +1,10 @@
 // The MCP tools of an editor that learns (kit/mcp.mjs spreads them into its list): what Studio remembers, the plan before a
 // draft, the notes of the open video, the sign-offs given in the chat, the look back at a render, and the report of a run.
 import { existsSync, mkdirSync, readFileSync, statSync } from 'fs';
-import { join } from 'path';
+import { join, relative, resolve, sep } from 'path';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
+import { kitPicture } from './channel.mjs';
 import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
 import * as RFX from './ref-effects.mjs';
@@ -42,7 +43,10 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
 }
 // the picture of a saved effect: the one given, else the scene itself, else the newest storyboard frame
 async function pictureOf(s, a) {
-  if (a.preview && a.preview.file) { const b = MEM.frame(a.preview.file, a.preview.t || 0); if (!b) throw new Error(`no picture could be read from ${a.preview.file}`); return b; }
+  if (a.preview && a.preview.file) {
+    // only a picture a tool made in the kit, as for a chat picture; the tools give full paths. shortcut: a preview_scene sheet under a STUDIO_DIR outside the kit is refused, allow C.stateDir() too if Studio runs that way
+    const f = relative(C.ROOT, resolve(C.ROOT, String(a.preview.file))).split(sep).join('/'); if (!kitPicture(f)) throw new Error(`preview.file: a picture a tool gave you in this kit (get_storyboard_previews, preview_scene), not ${a.preview.file}`);
+    const b = MEM.frame(join(C.ROOT, f), a.preview.t || 0); if (!b) throw new Error(`no picture could be read from ${a.preview.file}`); return b; }
   const sc = a.make && typeof a.make.scene === 'string' ? SCN.get(a.make.scene) : null;
   if (sc) { const f = SCN.stillPath(sc.id); if (!existsSync(f)) try { await (await import('./broll-make.mjs')).sceneStill(SCN.page(sc), { w: sc.box.w * 1080, h: sc.box.h * 1920, seconds: sc.seconds, file: f }); } catch {} return MEM.frame(f); }
   const p = s.job && BP.saved(join(C.ROOT, 'jobs', s.job, 'build')); return p && p.shots.length ? MEM.frame(p.shots[0].file) : null;

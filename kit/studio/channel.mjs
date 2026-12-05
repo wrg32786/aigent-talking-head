@@ -60,9 +60,11 @@ export function take(limit = 20) {
 // reasons }, step, label }. The patch is checked on a copy first, so a bad one is refused before the user sees it.
 // changes: what is different since the last answer (kit/studio/versions.mjs since), read from the edit and shown under it
 // picture: one a tool made, as the page asks for it (a path in the kit)
+// a picture a tool made, by its path in the kit (teardown/... or jobs/...): one the chat shows, or the library keeps (memory-tools.mjs)
+export const kitPicture = p => /^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(p) && !p.includes('..') && existsSync(join(C.ROOT, p));
 export function reply({ text, replyTo, patch, suggest, picture, agent, changes } = {}) {
   const s = C.load();
-  if (picture && !(/^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(picture) && !picture.includes('..') && existsSync(join(C.ROOT, picture)))) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
+  if (picture && !kitPicture(picture)) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
   { const j = CN.jargon(text, CN.theirs(s)); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file. A name of their own goes in quotes, letter for letter.`] }; }
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false, told = null;

@@ -82,7 +82,10 @@ try {
   await t('what the agent builds is saved with how to use it, and the reference list says Studio has it', async () => {
     await call('studio_save_effect_inventory', { effects: seenFx });
     await assert.rejects(call('studio_save_to_library', { ...bent, use: { ...use(), avoid: '' } }), /use\.avoid/); await assert.rejects(call('studio_save_to_library', { ...bent, make: { title: { effect: 'titleBuild:nope' } } }), /cannot go on a title/);
-    const r = await call('studio_save_to_library', { ...bent, from: { ref: 1, id: 'chalk-words-bend-round-the-head', t: 3 } });
+    // preview.file: only a picture a tool made in this kit, given as a full path the way the tools give it; never one from anywhere else
+    const pic = f => { if (FF) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x336699:s=64x64', '-frames:v', '1', f]); else writeFileSync(f, 'x'); return f; };
+    await assert.rejects(call('studio_save_to_library', { ...bent, preview: { file: pic(join(work, 'outside.jpg')) } }), /preview\.file/, 'a picture from outside the kit');
+    const r = await call('studio_save_to_library', { ...bent, from: { ref: 1, id: 'chalk-words-bend-round-the-head', t: 3 }, ...(FF ? { preview: { file: pic(join(jobDir(A), 'build', 'look.jpg')) } } : {}) });
     assert.strictEqual(r.saved, 'learned:bent-chalk-words'); assert.deepStrictEqual(r.nowHas.map(x => x.id), ['chalk-words-bend-round-the-head']);
     const sc = await call('studio_make_scene', { name: 'Drifting lines', kind: 'graphic', html: '<div class="l">{{text}}</div>', css: '.l{color:#fff}', seconds: 1.5, box: { x: 0, y: 0.6, w: 1, h: 0.2 } });
     await call('studio_save_to_library', { name: 'Drifting lines', what: 'thin white lines drift under a word', type: 'graphic', make: { scene: sc.scene.id }, use: use({ moments: ['story'] }) }); await call('studio_make_scene', { remove: sc.scene.id });
