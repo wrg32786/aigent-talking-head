@@ -72,6 +72,7 @@ import * as TXR from './tx-review.mjs';
 import * as NAMES from './names.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
+import * as PF from './preview-fails.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
 import * as BEATS from './beat-plan.mjs';
@@ -361,7 +362,7 @@ function effectsGateErr(s) {
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
-const answerGate = b => { const why = b && b.by === 'agent' && CN.answerFirst(C.load()); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it
+const answerGate = (b, draft) => { const s = C.load(), why = b && b.by === 'agent' && (CN.answerFirst(s) || (draft && PF.wait(s))); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it, and so has a preview that failed twice (kit/studio/preview-fails.mjs)
 function planGateErr(s) { const why = TXR.gateOn() && BEATS.waiting(s, beatsNow(s)); if (why) throw Object.assign(new Error(why), { code: 409, plan: true }); }
 // the lines of the video as they are now: the storyboard's, or before a draft the words it will use
 function beatsNow(s) {
@@ -1726,7 +1727,7 @@ async function api(req, res, u) {
   if (p === '/api/draft' && M === 'POST') {
     // { plan: true } from the builder's Make my video: a session with no plan of its own keeps the plan read from it, as
     // it is (nothing is applied again, so classic picks keep who made them), and the draft writes it beside the cut
-    const b = await readBody(req).catch(() => ({})); answerGate(b);
+    const b = await readBody(req).catch(() => ({})); answerGate(b, true);
     if (b && b.plan === true) update(x => { if (!x.videoPlan) x.videoPlan = { ...VP.normalize(planOf(x, C.catalog())), guessed: true }; });
     update(BD.brainDefaults); // the energy's pace, music and sound, on fields you have not set (kit/studio/brain-defaults.mjs)
     const s = C.load();
@@ -1815,7 +1816,7 @@ async function api(req, res, u) {
     answerGate(await readBody(req).catch(() => ({})));
     const s = (await BRL.redrawn(), C.load()); if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) return json(res, 409, { error: 'make a draft first' });
     txGateErr(s, { render: true }); const miss = needFor('render'); if (miss) return json(res, 400, miss); laneNow(s);
-    runTask('quick render', () => [['kit/studio/quick-render.mjs', ['--name', s.job]], ...(judges() ? [['kit/studio/judge.mjs', ['--name', s.job, '--on', 'quick']]] : [])], () => { const st = C.load(), f = slash(QR.fileOf(st.job).slice(ROOT.length + 1)); judgedNote(st, f); return { quick: f, judged: JUDGE.labelOf(st, f) }; });
+    runTask('quick render', () => [['kit/studio/quick-render.mjs', ['--name', s.job]], ...(judges() ? [['kit/studio/judge.mjs', ['--name', s.job, '--on', 'quick']]] : [])], () => { const st = C.load(), f = slash(QR.fileOf(st.job).slice(ROOT.length + 1)); judgedNote(st, f); return { quick: f, judged: JUDGE.labelOf(st, f) }; }, { end: status => update(st => { const x = PF.ended(st, status); if (x) C.applyPatch(st, { reply: x, from: 'studio', kind: 'action' }); }) });
     return json(res, 202, view(C.load()));
   }
   // point and say: what is at a spot of the draft (GET), and what the person wants there (POST), which goes to the agent with both

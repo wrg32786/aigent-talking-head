@@ -15,6 +15,8 @@ import * as TASKS from './build-tasks.mjs';
 import * as RSTYLE from './reel-style.mjs';
 import * as STYLE from './style-memory.mjs';
 import { report } from './run-report.mjs';
+import * as PF from './preview-fails.mjs';
+import * as KEPT from './picked-kept.mjs';
 import { builtIn } from '../effect-skills.mjs';
 
 const require = createRequire(import.meta.url), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs'), USE = require('../effect-use.cjs');
@@ -24,7 +26,7 @@ export const USE_SCHEMA = { type: 'object', description: 'when and where to use 
 
 // word edits into the open video: every phrase must be said in this cut, and a card the person locked is theirs.
 // early: before the first draft there is no cut yet, so they wait for it
-export function placeOnWords(s, edits, { replace = false, early = false } = {}) {
+export function placeOnWords(s, edits, { replace = false, early = false, theySaid } = {}) {
   const dir = needJob(s), build = join(dir, 'build'), cut = existsSync(join(build, 'cut.json'));
   if (!cut && !early) throw new Error('make a draft first: there is no cut to find the words in yet');
   if (s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish first');
@@ -34,7 +36,8 @@ export function placeOnWords(s, edits, { replace = false, early = false } = {}) 
     for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }
     if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
   }
-  mkdirSync(dir, { recursive: true }); return WE.write(dir, replace ? v.edits : WE.merge(old, v.edits));
+  const next = replace ? v.edits : WE.merge(old, v.edits); KEPT.guard(s, old, next, theySaid); // what they picked is not taken out behind their back
+  mkdirSync(dir, { recursive: true }); return WE.write(dir, next);
 }
 // the picture of a saved effect: the one given, else the scene itself, else the newest storyboard frame
 async function pictureOf(s, a) {
@@ -49,7 +52,7 @@ async function pictureOf(s, a) {
 async function quickNow(a, { studioPost, studioGet }, tool) {
   if (QR.isFresh(C.load().job)) return null;
   await studioPost(a, '/api/quick', {}); let t; for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 3000)); t = await studioGet(a, '/api/task/log'); if (t.status !== 'running') break; }
-  if (t.status === 'running') return { running: true, next: `The quick preview is still being made. Call ${tool} again in a minute.` }; if (t.status !== 'done') throw new Error(`the quick preview stopped: ${t.why || t.status} (get_task_log)`); return null;
+  if (t.status === 'running') return { running: true, next: `The quick preview is still being made. Call ${tool} again in a minute.` }; return t.status === 'done' ? null : PF.stopped(C.load(), t.why || t.status); // the first time it throws; after that the storyboard is shown as it is
 }
 // every frame of a card or a stretch of it, as sheets to Read, with what the text check says about it
 async function watchNow(a, io) {

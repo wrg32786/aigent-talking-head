@@ -61,9 +61,10 @@ export function stage(build, log = () => {}) {
   // B-roll boxes find their spots before the picture is made: one with none fills the frame
   const notes = PL.insets(caps, cut, fz); px.inserts = cut.inserts;
   const picture0 = join2(G.map((g, i) => piece(g, i, (cut.inserts || []).some(x => !x.skip && +x.at < g.t0 + g.dur && +x.at + +x.dur > g.t0) || (cut.hits || []).concat(cut.dropHits || []).some(h => h[0] >= g.t0 && h[0] < g.t0 + g.dur), fz)), 'all'); log(`the picture, small: ${sec()} s`);
-  // the effects of the render's last pass, in the look of the reel
+  // the effects of the render's last pass, in the look of the reel. They are asked for this size: left alone they come back 1080 wide, and the
+  // last step, which lays the cutout and the words over a picture of SIZE, stops on a picture of another size
   const fx = LK.effectsIn(LK.open(build).look.paint, ahead(build).effects.map(({ captions, sfx, ...e }) => e)); let picture = picture0;
-  if (fx.effects.length && PL.ready()) try { picture = once('fx-' + key(basename(picture0), fx), '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify(fx)); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
+  if (fx.effects.length && PL.ready()) try { picture = once('fx-' + key(basename(picture0), fx, SIZE), '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify(fx)); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, '--width', String(SIZE[0]), picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
   // the words
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); const cut2 = { ...cut, segs: S.map(s => ({ ...s, file: abs(s.file) })), inserts: (cut.inserts || []).map(s => ({ ...s, file: abs(s.file) })) }; writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut2));
   if (fz) PL.faceInto(caps, cut, fz); PL.behind(caps, cut); PL.lines(caps, build, sig, dir, 'head.mp4', alone, PY, log);
@@ -103,4 +104,4 @@ export function watch(job, a = 0, b = Infinity) {
   const last = sheets[sheets.length - 1].to;
   return { sheets, text: flags.filter(x => x.at < last && x.end > f0 / 24), next: `Read every sheet, frame by frame.${last < (f1 + 1) / 24 - 0.03 ? ` Then go on with from: ${last}.` : ''} Fix what is wrong, draft again and watch that card again.` };
 }
-if (process.argv[1] && resolve(process.argv[1]) === ME) { const i = process.argv.indexOf('--name'); try { console.log('wrote ' + make(process.argv[i + 1], x => console.log(x)).slice(ROOT.length + 1) + ' len quick'); } catch (e) { console.error(String(e.stderr || e.message).trim().split('\n').slice(-6).join('\n')); process.exit(1); } }
+if (process.argv[1] && resolve(process.argv[1]) === ME) { const i = process.argv.indexOf('--name'); try { console.log('wrote ' + make(process.argv[i + 1], x => console.log(x)).slice(ROOT.length + 1) + ' len quick'); } catch (e) { console.error(String(e.stderr || e.message).trim().split('\n').slice(-12).join('\n')); process.exit(1); } } // the first lines of what ffmpeg says have the reason

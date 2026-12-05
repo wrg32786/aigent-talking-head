@@ -25,6 +25,8 @@
     "kit/studio/footage-colors.mjs": "The strongest colors in somebody's own footage",
     "kit/studio/library-tools.mjs": "The agent's tool for the creator library",
     "kit/studio/names.mjs": "Finds the names of a video in what the person wrote",
+    "kit/studio/picked-kept.mjs": "What somebody picked from their references stays in the video until they say otherwise",
+    "kit/studio/preview-fails.mjs": "A preview that cannot be made: said once, and the storyboard is shown as it is",
     "kit/studio/ref-motion.mjs": "How much the references of a video move, for its plan and its draft",
     "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
     "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",
