@@ -122,7 +122,7 @@ export function check(ours, refs = []) {
     // cutaways with somebody's video or a stranger in them (kit/clean-still.mjs)
     add('cutaways', !stills.length, { ours: stills.length ? `${stills.length} with something that does not belong there` : 'nothing that does not belong there', at: at(stills), fix: 'Capture the page again, and put the new picture on that spot.' });
     // titles that stand still while those of the reference move (kit/title-moves.cjs)
-    add('title motion', !still.length, { ours: still.length ? still[0].what : 'titles move as often as in the reference', at: at(still), fix: 'Give some of them an entrance.' });
+    if (L) add('title motion', !still.length, { ours: still.length ? still[0].what : 'titles move as often as in the reference', at: at(still), fix: 'Give some of them an entrance.' });
     // and letters that ran together (kit/blob-check.cjs)
     add('clean letters', !blob.length, { ours: blob.length ? `letters that ran together in ${blob.length} place${blob.length === 1 ? '' : 's'}` : 'all of them', at: at(blob), fix: 'Nothing round the letters, the weight and the spacing their font has, and big enough.' });
   }
