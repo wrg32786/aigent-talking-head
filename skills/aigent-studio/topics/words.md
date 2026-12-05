@@ -113,3 +113,24 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** by itself, on every draft, quick preview and render. The transcript's own times stay in the transcript.
 - **Where:** the one clock of the video (`kit/spoken.cjs`): captions, titles and graphics put on words, the storyboard and the B-roll that follows its words when pauses are trimmed all read it.
 - **Avoid:** moving the voice to fit a word (it is never moved: the cuts keep their own rules), and timing a word by hand in seconds: put it on its words (`set_word_edits` with `say`), so it lands on the onset.
+
+## The bold word of a caption line
+
+- **What happens:** in kinetic captions each line has one bold word, set in the big face: a number or a price, the word they should comment ("Comment DOORS"), a name, the question word of a question ("WHAT does it cost"), a "not", the action (build, pay, spent), else the line's longest word that is no small word, and a word of the video's point before a plain long one (`kit/script-sense` caption-hero). Small words such as then, before, while, because, really are never the bold one. A line of one or two small words with nothing to stand out joins the line before it, so no filler gets a big line of its own.
+- **When:** by itself on every draft with kinetic or one-word captions.
+- **Where:** the caption lines. A title has its own big word: the line's hero (topics/script-sense.md).
+- **Avoid:** making a title of a line only to bold another word: put the title on the words that carry it, with `set_word_edits`.
+
+## A short lockup lands at once
+
+- **What happens:** a caption line of two to four words that is a price or a number with its thing ("$9 a month"), an ask with its code word ("Comment DOORS") or a phrase in quotes comes on as one stamp on its bold word's onset and stays up at least 0.45 s, so it can be read. The next line waits for it, or joins it when waiting would leave it under 0.5 s (`kit/land-together.cjs`). Every other line comes on word by word, as said.
+- **When:** by itself with kinetic and one-word captions.
+- **Where:** caption lines. Titles keep their own timing.
+- **Avoid:** quoting a long line to make it land at once: it only works for two to four words, a longer line keeps its words as said.
+
+## Key words only in fast talk
+
+- **What happens:** with kinetic captions and talk faster than about 3.3 words a second, each caption line shows its main words and leaves the small ones out (`kit/key-words-only.cjs`). Question words, numbers, names, a "not" and the bold word always stay, a line keeps at least one word for every 0.6 s it is up, and a line of only small words keeps its longest. The subtitle file (.srt) keeps every word, and the draft's log says what each line dropped.
+- **When:** by itself on a draft with kinetic captions when the talk is that fast. A style or Reel.md that says `caption-words: key` turns it on at any speed, and `all` keeps every word.
+- **Where:** the captions on screen only, never the .srt.
+- **Avoid:** telling them words are missing from the subtitles: they are only left off the screen. When they want every word on screen, a caption style that is not kinetic shows all of them.
