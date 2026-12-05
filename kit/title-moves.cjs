@@ -13,7 +13,8 @@ const spread = (n, of) => (n < 1 ? [] : n < 2 ? [0] : [...new Set(Array.from({ l
 function give(caps, want, { inserts = [] } = {}) {
   const T = titles(caps), log = []; if (!want || T.length < 2) return log;
   const can = T.slice(0, -1).filter(f => plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
-  spread(Math.round(want.moves * T.length), can.length).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
+  // one entrance picked for every title (captions.js "titleEntrance"): they all move already, the way somebody chose
+  if (!R.ENTRANCES.includes(caps.titleEntrance)) spread(Math.round(want.moves * T.length), can.length).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
   // across the chest: with nothing else down there, and never the opening, the last title, or two in a row. A brush word over a bold one needs the room above the head. The
   // short caption that comes up meanwhile is a small line of the title; when the next words come while it only lingers, it leaves as they come
   const other = [...(caps.flips || []).filter(f => f.mode !== R.TITLE_MODE && f.text && !f.sound), ...inserts.filter(x => !x.skip).map(x => ({ start: +x.at, end: +x.at + +x.dur }))]; let left = Math.min(Math.round(want.low * T.length), Math.floor(T.length / 3)), last = -2;
