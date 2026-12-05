@@ -63,7 +63,7 @@ export function take(limit = 20) {
 export function reply({ text, replyTo, patch, suggest, picture, agent, changes } = {}) {
   const s = C.load();
   if (picture && !(/^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(picture) && !picture.includes('..') && existsSync(join(C.ROOT, picture)))) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
-  { const j = CN.jargon(text); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file.`] }; }
+  { const j = CN.jargon(text, CN.theirs(s)); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file. A name of their own goes in quotes, letter for letter.`] }; }
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false, told = null;
   if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }

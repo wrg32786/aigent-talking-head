@@ -22,6 +22,10 @@ try {
     const s = { ...C.defaultState(), chat: [] }; say(s, 'The captions are on. captionStyle:one-word was chosen but is not on: another choice rules it out.'); assert.deepStrictEqual(texts(s), ['The captions are on.']); say(s, 'transition:film-burn is off'); assert.strictEqual(s.chat.length, 1);
     C.save({ ...C.defaultState(), job: 'x' }); for (const text of ['I put it on with set_word_edits.', 'titleStyle:hero-word is on now', 'See word-edits.json']) { const r = CH.reply({ text, agent: 'claude' }); assert.ok(r.errs.length && /plain words/.test(r.errs[0]), text); }
     assert.deepStrictEqual(CH.reply({ text: 'The gold words are nearly edge to edge now. Your page: https://www.skool.com/the_aigent.json', agent: 'claude' }).errs, []);
+    // a name of their own is no file of ours: one they wrote themselves, one from their word list, and one in quotes (what they said, shown for a sign-off)
+    assert.match(CH.reply({ text: 'Next.js is on screen at the start.', agent: 'claude' }).errs[0], /in quotes/); const mine = C.load(); C.applyPatch(mine, { say: 'I built it with Next.js and a script called main.py', toAgent: true }); mine.glossary = [{ say: 'Three.js', heard: ['3 js'] }]; C.save(mine);
+    for (const text of ['Next.js is on screen at the start, and main.py right after it.', 'Three.js is written the way you write it now.', 'This is what I heard: "we moved it to Node.js last year". Is that right?']) assert.deepStrictEqual(CH.reply({ text, agent: 'claude' }).errs, [], text);
+    assert.match(CH.reply({ text: 'Next.js is in, see captions.js', agent: 'claude' }).errs[0], /"captions\.js"/, 'the one that is ours is still refused'); say(mine, 'Next.js is written as one word now.'); assert.deepStrictEqual(texts(mine).slice(-1), ['Next.js is written as one word now.']);
   });
 
   await t('B-roll: nothing is said while the agent tries clips, then one line for what is really different, cleared spots too', () => {

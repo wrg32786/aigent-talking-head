@@ -3,7 +3,7 @@
 // In: the session, and a note that is about to go into its chat
 // Out: that note as it should read, put together with the ones before it, or null for none. And what keeps the agent from talking like a program
 //   note(s, text)        kit/studio/core.mjs asks for every note
-//   jargon(text)         names of settings, tools and files in a text: an answer with one is refused (kit/studio/channel.mjs)
+//   jargon(text, own)    names of settings, tools and files in a text: an answer with one is refused (kit/studio/channel.mjs). own: what they wrote themselves (theirs(s))
 //   broll(s, nameOf)     what the agent changed on the B-roll spots since it was last said, when it answers
 //   effects(...)         what is not in a draft of the effects they picked
 //   checked(...)         the judge's numbers on a finished video, in words
@@ -11,8 +11,10 @@
 
 import CB from '../caption-breaks.cjs';
 const ID = /\b(?:title|caption)(?:Style|Build|Effect|Exit|Layer|Shadow|Density|Entrance)\b(?::[\w-]+)?|\b(?:transition|graphic|effect|finish|learned|cutaway|fontFace|editing|beatSync|entrance|bed):[a-z][\w-]*/, TOOL = /\b(?:studio|set|get|search|fetch|capture|add|fill|build|preview|render|motion|make|pick|suggest|list|correct|approve|find|save|remove|clear|use|compare|match|web)_[a-z]+(?:_[a-z]+)*\b/, FILE = /\b[\w-]+\.(?:json|cjs|mjs|js|py|css)\b/;
-// a web address or a name in quotes is the person's own
-export const jargon = text => { const t = String(text || '').replace(/https?:\/\/\S+/g, ''); return [ID, TOOL, FILE].map(re => (re.exec(t) || [])[0]).filter(Boolean); };
+// a web address, a name in quotes and a word they use themselves are the person's own: "Next.js" is a name when they say it, and a file when we do
+const ALL = [ID, TOOL, FILE].map(re => new RegExp(re.source, 'g'));
+export const theirs = s => [...((s || {}).chat || []).filter(m => m.role === 'user').map(m => m.text), ...((s || {}).glossary || []).map(e => e && e.say)].join('\n');
+export const jargon = (text, own = '') => { const t = String(text || '').replace(/https?:\/\/\S+|"[^"\n]*"|\u201c[^\u201d\n]*\u201d/g, ''), o = String(own).toLowerCase(); return ALL.map(re => (t.match(re) || []).find(x => !o.includes(x.toLowerCase()))).filter(Boolean); };
 
 // ---------- notes that belong together ----------
 const same = (text, re) => re.exec(text), TOPICS = [
@@ -21,7 +23,7 @@ const same = (text, re) => re.exec(text), TOPICS = [
 ];
 // the note as it goes in, or null when it says nothing new. A note it takes the place of leaves the chat
 export function note(s, text) {
-  const chat = s.chat || [], clean = String(text).split(/(?<=[.!?])\s+/).filter(x => !jargon(x).length).join(' ').trim(); if (!clean) return null;
+  const chat = s.chat || [], own = theirs(s), clean = String(text).split(/(?<=[.!?])\s+/).filter(x => !jargon(x, own).length).join(' ').trim(); if (!clean) return null;
   let i = chat.length - 1; for (let k = 0; i >= 0 && k < 8; i--, k++) if (chat[i].kind === 'action' && chat[i].text === clean) return null; // said a moment ago
   const topic = TOPICS.find(t => same(clean, t.re)); if (!topic) return clean;
   for (i = chat.length - 1; i >= 0 && chat[i].kind === 'action'; i--) { const a = same(chat[i].text, topic.re); if (!a) continue; chat.splice(i, 1); return topic.join ? topic.join(a, same(clean, topic.re)) : clean; }
