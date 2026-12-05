@@ -56,6 +56,10 @@ try {
     assert.throws(() => KEPT.guardPicks(s, again(['blur-in-words'])), /message 17 is from before they picked it: show it to the person and wait for their answer/, 'the message they picked with is no yes to less');
     assert.throws(() => KEPT.guardPicks(s, { reference: { effects: { use: [{ ref: 'r1', id: 'blur-in-words' }] } } }), /They picked this, and the change takes it out of the video: "word-pile"\. Ask them first/);
     KEPT.guardPicks(s, again(['word-pile', 'blur-in-words'])); KEPT.guardPicks(s, again(['word-pile', 'blur-in-words', 'another'])); KEPT.guardPicks(s, { reference: { mode: 'look' } });
+    // the second reel has an effect of the same id, and they picked that too: sending the list with the first reel's only takes the second reel's out
+    { const two = { ...s, reference: { ...s.reference, effects: { ...s.reference.effects, use: [...use, { ...PILE, ref: 'r2', description: 'word piles of the second reel' }] } } }, send = use => ({ reference: { effects: { use } } });
+      assert.throws(() => KEPT.guardPicks(two, send([{ ref: 'r1', id: 'word-pile' }, { ref: 'r1', id: 'blur-in-words' }])), /the change takes it out of the video: "word piles of the second reel"\. Ask them first/);
+      KEPT.guardPicks(two, send([{ ref: 'r1', id: 'word-pile' }, { ref: 'r1', id: 'blur-in-words' }, { ref: 'r2', id: 'word-pile' }])); KEPT.guardPicks(two, send([{ id: 'word-pile' }, { id: 'blur-in-words' }]), undefined); }
     const now = their('leave the word piles out, too busy', 1000); KEPT.guardPicks(s, { reference: { effects: { use: [{ ref: 'r1', id: 'blur-in-words' }] }, message: now.id } }); KEPT.guardPicks(s, again(['blur-in-words']), now.id);
   });
   console.log(`\nword clusters: ${n} tests passed`);

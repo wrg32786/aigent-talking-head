@@ -29,7 +29,8 @@ export const guard = (s, before, after, message) => refuse(s, taken(s, before, a
 // the same for a pick that was switched on with their choice and is cleared or denied in the menu (patch: what studio_set_selections was sent)
 export function guardPicks(s, patch, message) {
   const c = chosen(s), p = (patch || {}).picks || {}; if (!c) return; const mine = new Set(c.picks || []), again = (((patch || {}).reference || {}).effects || {}).use;
-  // the list of what to use from their reels, sent again with something of theirs left off it (in Loop 4c: the word clusters of the first reel)
-  const off = Array.isArray(again) ? c.use.filter(e => e.status !== 'missing' && !again.some(u => u && u.id === e.id)) : [];
+  // the list of what to use from their reels, sent again with something of theirs left off it (in Loop 4c: the word clusters of the first reel). Two reels
+  // can have an effect of the same id, so one that names its reel keeps only that reel's
+  const off = Array.isArray(again) ? c.use.filter(e => e.status !== 'missing' && !again.some(u => u && u.id === e.id && (u.ref == null || u.ref === e.ref))) : [];
   refuse(s, [...off, ...c.use.filter(e => mine.has(e.studio_effect) && ((patch || {}).clearPicks || ['clear', 'deny'].includes(p[e.studio_effect])))], message ?? (off.length ? ((patch || {}).reference || {}).message : undefined));
 }
