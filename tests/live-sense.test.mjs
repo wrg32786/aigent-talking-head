@@ -42,6 +42,10 @@ try {
     const b = BP.suggest(s, beats).beats;
     assert.deepStrictEqual(b.map(x => [x.sense.class, x.sense.hero.join(' ')]), [['list', 'bread cakes orders'], ['name', 'crumb-os'], ['plain', 'flavours'], ['name', 'Crumb Club'], ['count', 'two weeks'], ['cta', 'BREAD']]);
     const list = b[0].fires.find(f => f.id === 'titleBuild:line'); assert.ok(list, JSON.stringify(b[0].fires));
+    // copying a reel's look (lap1), only its own moves and the plain titles fire: with no real logo the name is a plain title, its big word (lap1 put nothing on aigent-os)
+    const td = join(work, 'teardown', 'reel1'); mkdirSync(td, { recursive: true }); writeFileSync(join(td, 'Reel.md'), '# reel 1\n');
+    const copy = BP.suggest({ ...s, reference: { ...C.defaultState().reference, mode: 'look', status: 'ready', queue: [{ id: 1, out: td, status: 'ready', title: 'reel 1' }], active: 1, out: td } }, beats).beats;
+    assert.ok(copy[1].fires.some(f => /^title/.test(f.id) && /crumb-os/.test(f.say)), JSON.stringify(copy[1].fires));
     assert.deepStrictEqual(list.fields, { text: 'They bake our bread|frost our cakes|and box our orders' }, 'a stack: each line as wide as the others, so each item is big');
   });
   await t('a, b, c on the plan: the agent\'s titles keep what each line does, and it is told what changed and why', () => {

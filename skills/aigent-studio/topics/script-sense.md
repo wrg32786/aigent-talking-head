@@ -112,23 +112,23 @@ One small literal graphic and nothing else.
 
 ### The brand: `brand`
 
-The room goes dark and the speaker stays lit for exactly that sentence, with the brand's real mark.
+The room goes dark and the speaker stays lit for exactly that sentence, with the brand's real mark, or its name big when there is no mark yet.
 
 - **When:** the line that says the video's own brand
 - **Where:** the whole frame, the speaker untouched
 - **Avoid:** a brand look on any other line, a mark drawn from memory
 - **Why:** it feels like the brand's own moment without a cut
-- **Fires:** `effect:spotlight`, `line:brand-logo`; scarce: focus-zoom. Still to come: the brand's own type, each word on its word (run 2)
+- **Fires:** `effect:spotlight`, `line:brand-logo`, `titleBuild:word`; scarce: focus-zoom. Still to come: the brand's own type, each word on its word (run 2)
 
 ### A name: `name`
 
-Its real logo on the name, small, for a second or two.
+Its real logo on the name, small, for a second or two; with no real logo yet, the name as the big word.
 
 - **When:** a product, app or company is named
 - **Where:** beside the head at eye height, never on the mouth
 - **Avoid:** a logo drawn from memory, a letter on a tile, two names at once
 - **Why:** so they can find it
-- **Fires:** `line:brand-logo`, `graphic:app-label`
+- **Fires:** `line:brand-logo`, `graphic:app-label`, `titleBuild:word`
 
 ### A price: `price`
 
