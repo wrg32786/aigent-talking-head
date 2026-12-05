@@ -26,6 +26,8 @@ If they only handed you the repo URL or a zip and said "run and install this, an
 
 Report the versions. Install what is missing with the commands below. If a command needs their password or admin rights, ask first, or pass them the exact line and wait.
 
+On a Mac without `brew`, the macOS column can't work yet. Give them the install line from https://brew.sh (it needs their password) and the "Next steps" lines it prints at the end, wait, then continue. If your shell still can't find `brew`, it is at `/opt/homebrew/bin/brew`.
+
 | Need | How to check | If it's missing (macOS) | If it's missing (Windows PowerShell) | If it's missing (Linux) |
 |---|---|---|---|---|
 | Git | `git --version` | `brew install git` | `winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements` | `sudo apt-get install -y git` (or `sudo dnf install -y git`, `sudo pacman -S --noconfirm git`) |
