@@ -16,7 +16,7 @@ Your agent installs the kit, registers itself in its own config, starts Studio, 
 
 ## For the assistant
 
-The complete numbered steps, including a zip, Claude Desktop, keys, a health check, updates, common errors, and a short line to say to the person at each stage, are in [install.md](install.md). Do these in order and tell the user what happened at each step.
+The complete numbered steps, including a zip, Claude Desktop, keys, a health check, updates, common errors, and a short line to say to the person at each stage, are in [install.md](install.md); follow that, and tell the user what happened at each step. The short version:
 
 1. **Run the installer for their OS.** It is safe to run again; it updates an existing install.
    - macOS or Linux: `curl -fsSL https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.sh | bash -s -- --yes --no-open`

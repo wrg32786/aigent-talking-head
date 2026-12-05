@@ -36,7 +36,7 @@ On a Mac without `brew`, the macOS column can't work yet. Give them the install 
 | Python 3.10 or newer | `python3 --version` (Windows: `py -3 --version`) | `brew install python@3.12` or https://www.python.org/downloads/ | `winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements`, then open a new PowerShell so `py` is on PATH. The python.org installer must have "Add to PATH" ticked. | usually installed; on Debian/Ubuntu also `sudo apt-get install -y python3 python3-venv` if `python3 -m venv` fails |
 | Chrome or Chromium | `npm run chrome` once you are in the kit folder, or look for a normal Chrome install | https://www.google.com/chrome/ | https://www.google.com/chrome/ | `google-chrome` or `chromium` package, or https://www.google.com/chrome/ |
 
-`npm run setup:all -- --check` (run it after step 4 too) names these cases, including a Mac ffmpeg that is missing `drawtext`. If Chrome is installed in an unusual place, set `CHROME_PATH` to the binary. Studio's page works in any browser; rendering titles and graphics needs Chrome or Chromium.
+Once the kit is on disk (step 3), `npm run setup:all -- --check` names these cases, including a Mac ffmpeg that is missing `drawtext`. Run it again after step 4. If Chrome is installed in an unusual place, set `CHROME_PATH` to the binary. Studio's page works in any browser; rendering titles and graphics needs Chrome or Chromium.
 
 The one-line installer in step 3 can install the same missing tools (`--yes` on macOS and Linux, `AIGENT_YES=1` on Windows). Ask the person first, because those need admin rights.
 
@@ -139,7 +139,7 @@ Check it: `claude mcp get aigent-talking-head`, `codex mcp list`, `agent mcp lis
 
 ### Claude Desktop
 
-Claude Desktop does not run this install for you the way Claude Code does. Get the kit onto disk first (steps 2 to 4), then register the MCP server, then start Studio in step 7 (the desktop shortcut or `npm run studio:agent` in a terminal).
+Claude Desktop does not run this install for you the way Claude Code does. Get the kit onto disk first (steps 2 to 4), then register the MCP server, then start Studio in step 7 (`npm run studio:agent` in a terminal, or the desktop shortcut if the one-line installer made one).
 
 1. In the kit folder run `npm run studio:connect -- print`. It prints a `mcpServers` object with this install's `node` path, `kit/mcp.mjs` and `PYTHON` when the venv exists.
 2. Open Claude Desktop's MCP config. The documented way is the Claude menu in the system menu bar (not the settings inside the chat window), Settings, Developer, Edit Config. That creates the file if it is missing. The file is:
@@ -174,13 +174,13 @@ New MCP servers load when a session starts. If `setup_status` and `studio_start`
 
 **Say to the person:** I'm starting Studio and opening it in your browser.
 
-Call the `studio_start` tool. Without the tool yet, run `npm run studio:agent` in the kit folder: it starts Studio in the background, opens the page in their browser and prints the URL as JSON (for example `{"url":"http://127.0.0.1:4757","started":true,"log":"jobs/.studio/server.log"}`). The page is http://127.0.0.1:4757/ (the chat; `/chat` opens the same page). Both start Studio with the transcript sign-off and storyboard stop on (`--signoff`, the same as `STUDIO_TX_SIGNOFF=1`); there is nothing to set.
+Call the `studio_start` tool. Without the tool yet, run `npm run studio:agent` in the kit folder: it starts Studio in the background, opens the page in their browser and prints the URL as JSON (for example `{"url":"http://127.0.0.1:4757","started":true,"running":true,"pid":12345,"log":"<kit>/jobs/.studio/server.log"}`, with the full path in `log`). The page is http://127.0.0.1:4757/ (the chat; `/chat` opens the same page). Both start Studio with the transcript sign-off and storyboard stop on (`--signoff`, the same as `STUDIO_TX_SIGNOFF=1`); there is nothing to set.
 
-Studio listens only on 127.0.0.1. The default port is 4757. To use another port: `npm run studio:agent -- --port 4758`, or set `STUDIO_PORT`. If an older Studio from this kit is already running on that port, `studio_start` / `studio:agent` reuses it and opens the browser again. If the port is in use by something else, the server prints: `Port 4757 is in use by another program. Start Studio on another port: npm run studio -- --port 4758`. Stop a Studio that this command started with `npm run studio:agent -- --stop`.
+Studio listens only on 127.0.0.1. The default port is 4757. To use another port: `npm run studio:agent -- --port 4758`, or set `STUDIO_PORT`. If an older Studio from this kit is already running on that port, `studio_start` / `studio:agent` reuses it and opens the browser again. If the port is in use by something else, the server prints: `Port 4757 is in use by another program. Start Studio on another port: npm run studio -- --port 4758`. Stop a Studio that this command started with `npm run studio:agent -- --stop`, or close the Studio window the launcher or installer opened.
 
 If the browser does not open (for example a computer with no display, or `CI` is set), tell them the URL and let them open it. On macOS the opener is `open`, on Windows it is `cmd /c start`, on Linux it is `xdg-open`.
 
-They can also double-click "Talking Head Studio" on the desktop (or run `studio.sh` / `studio.bat` in the kit folder). That starts the page even with no agent connected.
+If the one-line installer ran, they can also double-click "Talking Head Studio" on the desktop (or run `studio.sh` / `studio.bat` in the kit folder). That starts the page even with no agent connected.
 
 ## 8. Health check
 
@@ -190,7 +190,7 @@ Call `setup_status` (or run `npm run setup:all -- --check`). Every core item sho
 
 Optional, a few minutes: `PYTHON="$PWD/.venv/bin/python" npm run check` must print `CHECK PASS`. A fuller check, several minutes, with no keys or network: `PYTHON="$PWD/.venv/bin/python" npm run smoke` must print `SMOKE PASS`. On Windows, start each one with `$env:PYTHON="$PWD\.venv\Scripts\python.exe";` instead. Do not tell them it is fully installed while a core item is still failing.
 
-You can also confirm the page itself: `curl -sI http://127.0.0.1:4757/` should be HTTP 200, and `curl -sf http://127.0.0.1:4757/api/state` should return JSON.
+You can also confirm the page itself: `curl -sI http://127.0.0.1:4757/` should be HTTP 200, and `curl -sf http://127.0.0.1:4757/api/state` should return JSON. In Windows PowerShell type `curl.exe`, because `curl` there is a different command.
 
 ## 9. Tell the person and listen
 
@@ -218,7 +218,7 @@ npm install
 npm run setup:all -- --yes
 ```
 
-If `git pull --ff-only` fails because of local changes, leave them alone and say so. Then run `npm run setup:all -- --check` and start Studio again (stop the old process first if it is still running: `npm run studio:agent -- --stop`).
+If `git pull --ff-only` fails because of local changes, leave them alone and say so. Then run `npm run setup:all -- --check` and start Studio again (stop the old process first if it is still running: `npm run studio:agent -- --stop`, or close the Studio window the launcher or installer opened).
 
 The one-line installer is safe to run again. It updates an existing clone and skips work that is already done.
 
