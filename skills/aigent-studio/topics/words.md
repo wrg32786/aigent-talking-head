@@ -106,3 +106,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** by itself, on every read. The first step that writes the captions leaves it out of the file too.
 - **Where:** the captions file of the draft. You never write that file: titles, graphics and cuts go on words with `set_word_edits`, and a card is changed with the card tools.
 - **Avoid:** putting an empty entry in to hold a place, or to switch a title off. Leave the title out of the word edits and draft again.
+
+## Words land on the voice
+
+- **What happens:** every word on screen (captions, titles, graphics, B-roll on its words) comes on when the word is heard, measured on the audio (`kit/word-onset`): the first word of each phrase on the first sound after the pause (the transcript gives it the pause, up to half a second early), a word inside a phrase where the voice rises after a dip, held to 0.1 s earlier or 0.25 s later than the transcript, and each one 0.06 s before its sound, on a frame, because a word that starts on the very frame of the sound reads late.
+- **When:** by itself, on every draft, quick preview and render. The transcript's own times stay in the transcript.
+- **Where:** the one clock of the video (`kit/spoken.cjs`): captions, titles and graphics put on words, the storyboard and the B-roll that follows its words when pauses are trimmed all read it.
+- **Avoid:** moving the voice to fit a word (it is never moved: the cuts keep their own rules), and timing a word by hand in seconds: put it on its words (`set_word_edits` with `say`), so it lands on the onset.

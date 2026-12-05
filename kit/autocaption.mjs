@@ -16,6 +16,7 @@ import GW from './goalwords.cjs';
 import PG from './phrase-group.cjs';
 import BR from './caption-breaks.cjs';
 import S from './spoken.cjs';
+import WO from './word-onset/index.cjs';
 import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
@@ -48,7 +49,7 @@ C.segs.forEach((s, i) => {
   // a word belongs to the piece its middle is in, so none shows twice or not at all
   for (const [a, b, w] of ws) { const m = (a + b) / 2; if (!(m >= s.in && m < s.out && w)) continue;
     const prev = words[words.length - 1], nw = x => String(x).toLowerCase().replace(/[^a-z0-9']/g, '');
-    const cur = { s: Math.max(start, speech + a - s.in + SHIFT), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run };
+    const cur = { s: Math.max(start, WO.show(speech + a - s.in + SHIFT)), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run }; // on the reel's frame grid (kit/word-onset)
     if (DEDUPE && prev && prev.run === run && nw(prev.w) === nw(w) && isDouble(prev, cur)) { if (cur.e - cur.s < prev.e - prev.s) Object.assign(prev, cur); continue; }
     words.push(cur); }
   t = end;

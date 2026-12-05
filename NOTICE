@@ -60,3 +60,5 @@ Third-party files keep their own terms:
   installed on request, not vendored.
 - library/recipes/: study notes about public reels (pacing, text placement, styles). No media is included, no text is copied. See library/CREDITS.md.
 - kit/motion-match/ adapts the compare, easing and sheet ideas of reanimate by Niaz Morshed (MIT, https://github.com/NiazMorshed2007/reanimate); its notice is in kit/motion-match/LICENSE-reanimate.txt.
+- kit/word-onset/, kit/script-sense/, kit/line-graphics/: the editing rules and numbers of the Higgsfield write-up of the AIgent x Skool ad (word
+  timing, sentence classes, hero words, whole-edit rules). Ideas only; no code, media or sound of it is included.
