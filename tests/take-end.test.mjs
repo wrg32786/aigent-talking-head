@@ -38,6 +38,12 @@ try {
     writeFileSync(join(b, 'cut.json'), JSON.stringify(cut)); const run = () => execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'out.mp4'], { cwd: b, stdio: 'pipe', env: { ...process.env, NOSFX: '1', NOBED: '1' } }); run(); const out = join(b, 'out.mp4'); near(TE.good(out).end, 4.5, 0.15); assert.ok(frozen(out) < 0.15, `${frozen(out)} s stand still`);
     delete cut.segs[0].more; writeFileSync(join(b, 'cut.json'), JSON.stringify(cut)); run(); assert.ok(frozen(out) > 1.2, 'without it, the last frame is held: what the owner saw');
   });
+  await t('with several takes, each of another shape than the reel, the end still runs on its own take', () => {
+    // a wide take, cut upright the way kit/clip.py does it, with a crop for each take in clips.json
+    const wide = join(work, 'wide.mp4'); ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sine=440:d=6', '-af', "volume='if(lt(t,3),0.5,0)':eval=frame", '-c:v', 'libx264', '-g', '10', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', '6', wide);
+    const { b, cut, clip } = build('wide', wide, 3.1), list = join(dirname(clip), 'clips.json'); ff('-i', wide, '-t', '3.1', '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*0.3:(ih-1920)*0.5,setsar=1,fps=24,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', clip);
+    writeFileSync(list, JSON.stringify({ ...JSON.parse(readFileSync(list, 'utf8')), cropx: { 'wide.mp4': 0.3, 'other.mp4': 0.7 } })); assert.match(TE.into(b, cut), /^the end: 1\.4 s of your own picture/); near(cut.segs[0].more, 1.4);
+  });
   await t('a take with no more picture: the reel ends there. Speech that goes on is not shown without its sound. The short tail of every reel stays', () => {
     const a = build('short', take('short.mp4', 3.3, 3), 3.1), said = TE.into(a.b, a.cut); assert.match(said, /^WARNING: the take has only 0\.\d s of picture/); assert.ok(a.cut.ended && a.cut.tail < 0.35 && a.cut.tail === a.cut.segs[0].more, JSON.stringify(a.cut));
     const talks = build('talks', take('talks.mp4', 6, 6), 3.1); TE.into(talks.b, talks.cut); assert.ok(talks.cut.tail <= 0.35, 'lips that move without a sound: ' + talks.cut.tail); const c = { segs: [{ file: 'x.mp4', in: 0, out: 1 }], tail: 0.3 }; assert.strictEqual(TE.into(work, c), null); assert.strictEqual(c.tail, 0.3);
