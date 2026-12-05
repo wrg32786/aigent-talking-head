@@ -10,7 +10,7 @@
 //      holdErr(name, args, edits) why a tool that changes the edit waits, or null
 import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
-import { pending } from './channel.mjs';
+import { take as takeQueued } from './channel.mjs';
 import { held } from './draft-loop.mjs';
 
 export const BUDGET = 12000, LINE = 400;
@@ -18,11 +18,8 @@ const size = o => JSON.stringify(o).length;
 const verbatim = m => ({ id: m.id, text: m.text, at: m.at, ...(m.attach ? { attach: m.attach } : {}) });
 const short = m => ({ id: m.id, role: m.role, ...(m.status ? { status: m.status } : {}), ...(m.kind ? { kind: m.kind } : {}), text: m.role === 'user' || String(m.text || '').length <= LINE ? m.text : String(m.text).slice(0, LINE) + ' ...' });
 
-// the queued lines of theirs, now shown: marked seen in the saved session (the page shows "seen by your agent")
-function take() {
-  const s = C.load(), q = pending(s); if (!q.length) return { s, q };
-  const at = new Date().toISOString(); for (const m of q) { m.status = 'seen'; m.seenAt = at; } C.save(s); return { s, q };
-}
+// the queued lines of theirs, now shown: marked seen in the saved session (the page shows "seen by your agent"), as the wait does (kit/studio/channel.mjs take)
+const take = () => { const { messages: q, state: s } = takeQueued(Infinity); return { s, q }; };
 function top(s, q) {
   const h = held(s), out = {};
   if (q.length) out.fromPerson = { messages: q.map(verbatim), note: `They wrote ${q.length === 1 ? 'this' : 'these'} in the Studio chat while you worked. Read it before anything else and answer it with studio_reply (replyTo ${q.map(m => m.id).join(', ')}).` };
