@@ -30,6 +30,7 @@ import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
 import { typeOf } from './brain-type.mjs';
 import * as CN from './chat-notes.mjs';
+import * as BA from './broll-anchor.mjs';
 import * as SN from './names.mjs';
 import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
@@ -38,6 +39,7 @@ const BB = createRequire(import.meta.url)('../broll-brief.cjs');
 const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 const PINS = createRequire(import.meta.url)('../card-pins.cjs');
 const LK = createRequire(import.meta.url)('../look.cjs');
+const SPK = createRequire(import.meta.url)('../spoken.cjs');
 
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
 const clean = t => String(t == null ? '' : t).replace(/\u2014/g, ', ').slice(0, 300);
@@ -163,6 +165,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       b.slots[n] = { clip: clipId, place, offset: o.offset != null ? +o.offset : prev.clip === clipId ? prev.offset : null, dur: o.dur != null ? +o.dur : prev.clip === clipId ? prev.dur : null, in: o.in != null ? Math.max(0, +o.in) : prev.clip === clipId ? prev.in || 0 : 0, by: o.by || 'you', why: o.why ? clean(o.why) : prev.clip === clipId ? prev.why || null : null,
         ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
+      b.slots[n].anchor = BA.mark(b.slots[n], saidIn(s.job)); // the words it is put on: a new cut takes it along (kit/studio/broll-anchor.mjs)
       delete b.ideas[n];
     });
   }
@@ -250,7 +253,10 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   let autoRun = Promise.resolve(), redrawn = autoRun; // redrawn: a render waits for this, so it has no old cards
   // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
   let flLeft = 0, flUntil = 0;
+  // what is said in the draft of a video, on the reel's clock
+  const saidIn = job => { try { const b = join(ROOT, 'jobs', String(job), 'build'); return SPK.timeline(JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8')).segs, b); } catch { return []; } };
   function autoPick(job) {
+    { const s = C.load(), d = s.job === job && draftOf(job, s); if (d) update(st => { const j = jobState(st), r = BA.follow(j.slots, d.beats, saidIn(job)); if (r.moved.length) j.slots = r.slots; }); } // every shot stays on its words after a new cut
     redrawn = repaint(job).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message)); autoRun = autoRun.then(() => redrawn);
     if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {

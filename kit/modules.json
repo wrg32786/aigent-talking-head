@@ -28,6 +28,7 @@
     "kit/safe-areas/index.cjs": "Where each app puts its own bars and buttons over a video, and the rule that words and logos stay out of them",
     "kit/safe-fit.cjs": "The one frame of an export and its app, and how a placed thing ends left of the app's button column",
     "kit/still_check.py": "Finds play buttons and faces in a picture",
+    "kit/studio/broll-anchor.mjs": "A B-roll shot stays on the words it was put on when the cut changes",
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
     "kit/studio/color-taste.mjs": "The colors somebody does not want, remembered for every video",

@@ -28,3 +28,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** every time a page goes on a spot: `capture_page`, then `fill_slot` with that clip. There is nothing else to call and no scene to build. When the look changes, the card is drawn again.
 - **Where:** `place: "full"` fills the frame and leaves the line of the captions free. `place: "top"` gives it the top half, the person under it and the caption between them. In both it stays out of the bars and buttons of the app the video is posted on ([safe-areas.md](../safe-areas.md)): under the top bar, and never under the like and comment buttons. `pip` and `card` put it in a box beside them. It cuts in and out: a page that covers the person never fades.
 - **Avoid:** a screenshot of text as B-roll, a page rebuilt in a scene of your own, and `as_is: true` to get a price or a member count back in. Do not promise them the picture of a page whose picture is a video: a capture leaves a video out, so the card is the head of the page. The storyboard is not ready while a page is shown another way: a block of page text, fine print, a caption on the page or a fade over the face is in `fixFirst`, each with what to do.
+
+## A shot stays on its words
+
+- **What happens:** a B-roll shot keeps the words said where it comes in (kit/studio/broll-anchor.mjs). After a new cut (pauses trimmed, a line taken out) it moves to where those words are now, on whatever spot holds them, with the same timing.
+- **When:** every shot that is placed (fill_slot, Approve, the B-roll brain), and after every draft, by itself.
+- **Where:** the B-roll step and the reel.
+- **Avoid:** clearing and placing a shot again after a trim to put it back (Loop 4d: the elk and the Skool page slid off their words and were moved back by hand). A shot whose words were cut out stays where it was: take it off or place it again.
