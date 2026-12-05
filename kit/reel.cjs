@@ -10,6 +10,10 @@
 //            for the Instagram Feed) and reel-vN-square-1x1.mp4. The 4:5 and 1:1 versions are not crops: the frame
 //            follows your face (kit/facewindow.cjs) and the captions, titles, graphics and b-roll are laid out again
 //            inside it, off your face (kit/export-frame.cjs, jobs/<job>/build-<name>/). The timing is the same.
+//          --platform instagram-reel|facebook-reel|instagram-story|instagram-post|tiktok|youtube-shorts|safe-everywhere
+//            the app the reel is posted on (default instagram-reel; kit/safe-areas): every title, caption, logo and card
+//            stays clear of that app's bars and buttons. --paid-ad when it runs as an ad (larger margins), --ad-disclaimer
+//            when the ad carries a disclaimer. Kept in cut.json "safe" for a later --rebuild. An --export keeps its own margins.
 //          --json  print one JSON result line at the end ({ ok, job, reel, export, layout, verify }), for agents and the MCP server
 //          After a successful render (not --draft), a one-line star reminder may print on the first
 //            render and once more after 5 renders. Skipped with --json, a non-TTY stdout, CI, or AIGENT_NO_STAR=1.
@@ -140,7 +144,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['motion-track', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['platform', 'motion-track', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -182,6 +186,9 @@ function keyWordsInto(build) {
   if (v === 'off') delete caps.keyWords; else caps.keyWords = v;
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 }
+// The app this reel is posted on (kit/safe-areas): its frame goes into captions.js as "safeFrame", a key of its own beside
+// exportFrame, and the layout pass keeps everything clear of that app's bars and buttons. Every draft and render, asked or not.
+const safeInto = build => { try { console.log(require('./safe-areas/index.cjs').intoBuild(build, { preset: opt('platform'), paid: flag('paid-ad'), disclaimer: flag('ad-disclaimer') }).line); } catch (e) { die('--platform: ' + e.message); } };
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const sh = (cmd, args, cwd, env) => { console.log('>', path.basename(cmd), args.map(a => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')); execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } }); };
 const JSON_OUT = flag('json');
@@ -942,6 +949,7 @@ if (!flag('rebuild')) {
     fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(x, null, 1) + '\n');
     console.log('\n' + CH.printTable(x) + `\nChange any pick: edit jobs/${name}/choices.json, then npm run choices -- ${name} --apply (or pin one: --lock). docs/packs.md`);
   } catch (e) { console.warn('note: could not write choices.json: ' + e.message); }
+  safeInto(build);
   if (flag('draft')) { console.log(`\nDraft ready. Edit ${build}/captions.js (and cut.json), then: npm run reel -- --rebuild --name ${name}`); process.exit(0); }
 }
 
@@ -966,6 +974,7 @@ if (flag('no-vignette')) { try {
 } catch (e) { die('--no-vignette: ' + e.message); } }
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
+if (flag('rebuild')) safeInto(build); // a job from before the rule gets it, and a new --platform reaches the render
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
@@ -1072,7 +1081,7 @@ try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], 
 
 // base.mp4 (the graded picture alone, BASEONLY) is made once per picture: the face zone and the person mask both read it,
 // and a rebuild that only changes captions, titles, sounds or layers reuses it (base.sig: the cut without those keys)
-const LAYER_KEYS = new Set(['overlay', 'titles', 'mask', 'maskModel', 'person', 'panels', 'headMask', 'sfx', 'sfxHits', 'sfxMap', 'sfxCap', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'export', 'behindMax', 'maskClear']);
+const LAYER_KEYS = new Set(['overlay', 'titles', 'mask', 'maskModel', 'person', 'panels', 'headMask', 'sfx', 'sfxHits', 'sfxMap', 'sfxCap', 'bed', 'bedStart', 'bedVol', 'bedNoFade', 'bedFadeOut', 'export', 'safe', 'behindMax', 'maskClear']);
 const baseSig = () => { const c = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); const pic = Object.fromEntries(Object.entries(c).filter(([k]) => !LAYER_KEYS.has(k) && !['transitionsWhen', 'heldHits', 'heldFinish', 'finishWhen', 'finishIds'].includes(k)));
   // section tags and what a transition timing kept aside are notes, not picture (the transitions they change are)
   if (Array.isArray(pic.segs)) pic.segs = pic.segs.map(({ section, heldTransition, heldFinish, timedFinish, ...x }) => x);

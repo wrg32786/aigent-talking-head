@@ -19,6 +19,9 @@
 //              something changing on screen often enough, the B-roll share, full-screen moments, your face where it
 //              matters, no text that repeats the line, licenses. They need no builder plan and no render, and run by
 //              themselves at the end of a draft (autoRun)
+//   safe-area  every title, caption, logo and card clear of the bars and buttons of the app the video is posted on
+//              (kit/safe-areas): measured from the render's own layout when there is one, else from what the plan
+//              places by itself, with what still needs a render said plainly
 //   face, text, contrast   from the render's own checks
 // --fix: each failed row that has a fix (filters, transitions, key words, repo shots left from an older plan) is
 // applied to cut.json and captions.js, then checked again, up to --rounds (3). The video changes on the next render
@@ -35,7 +38,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const RB = await import('./repo-broll.mjs');
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SEC = require('./sections.cjs'), SP = require('./spoken.cjs'), BRAIN = require('./brain.cjs');
+const SEC = require('./sections.cjs'), SP = require('./spoken.cjs'), BRAIN = require('./brain.cjs'), SA = require('./safe-areas/index.cjs');
 const r2 = x => +(+x).toFixed(2);
 export const JOB_RE = /^[a-z0-9][a-z0-9-]{0,48}$/; // as Studio names jobs (kit/studio/core.mjs)
 const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -64,6 +67,13 @@ function brainRows(build, cut, caps, words) {
   const p = brainOf(build); if (!p) return [];
   const up = t => t.charAt(0).toUpperCase() + t.slice(1) + '.';
   return BRAIN.check(p, cut, (caps && caps.flips) || null, { words }).filter(r => BRAIN_ROWS[r.id]).map(r => ({ id: r.id, selection: BRAIN_ROWS[r.id][0], ok: r.ok, measured: true, time: null, note: r.ok ? BRAIN_ROWS[r.id][1] : up(r.detail), fix: null }));
+}
+// the app's bars and buttons as one row (kit/safe-areas checkBuild). A layout from an earlier render does not count:
+// it is as old as the cut or the captions (the rule of the render's other checks, below)
+function safeRows(build, since = 0) {
+  const sig = readJson(join(build, 'render-sig.json')), same = (n, k) => { if (!sig || !sig[k]) return true; try { return createHash('sha1').update(readFileSync(join(build, n))).digest('hex') === sig[k]; } catch { return false; } };
+  const fresh = n => { try { return same('cut.json', 'cut') && same('captions.js', 'captions') && statSync(join(build, n)).mtimeMs >= since; } catch { return false; } };
+  try { const r = SA.checkBuild(build, { fresh }), f = r.fails[0]; return [{ id: 'safe-area', selection: `Clear of the bars and buttons of ${r.label}`, ok: r.ok, measured: true, time: f && f.at != null ? f.at : null, note: r.plain, fix: null }]; } catch { return []; }
 }
 // the reel's words and the hook and CTA bounds; segments are tagged in place
 // (no word times, as in an edited job whose clips moved: the tags it had stay, as reel.cjs does, and known is false
@@ -107,8 +117,8 @@ export function checkpoints(cut, caps, build) {
 export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   const rows = [], row = (id, selection, ok, note, extra = {}) => rows.push({ id, selection, ok, measured: true, time: null, note, fix: null, ...extra });
   if (!cut) return rows;
-  const sec = sections(cut, build), brain = brainRows(build, cut, caps, sec.words);
-  if (!plan) return brain; // no builder plan: the brain's rows stand alone
+  const sec = sections(cut, build), brain = [...brainRows(build, cut, caps, sec.words), ...safeRows(build, since)];
+  if (!plan) return brain; // no builder plan: the brain's rows stand alone, with the safe area
   const { tt, b, known } = sec, segs = cut.segs || [], takeOf = takeOfFor(build);
   // a fix is only offered when Studio's own setting agrees with the plan: the next render passes that setting, so a fix
   // it disagrees with would be undone (state is the session's finishWhen, transitionsWhen and keyWords, when known)

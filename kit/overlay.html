@@ -1408,7 +1408,9 @@ let LAYER='all';
 // window.__layout() reports what moved or hid; window.__boxesAt(t) measures every element on screen at t (npm run verify).
 const LAYOUT=new Map();let RAW=false;
 const MSC=document.createElement('canvas');MSC.width=270;MSC.height=480;const MSX=MSC.getContext('2d',{willReadFrequently:true});
-const EXPF=CAP.exportFrame&&typeof CAP.exportFrame==='object'?CAP.exportFrame:null;
+// with no export frame the app the reel is posted on is the frame (captions.js "safeFrame", kit/safe-areas through reel.cjs),
+// so the same pass keeps every element clear of that app's bars and buttons
+const EXPF=CAP.exportFrame&&typeof CAP.exportFrame==='object'?CAP.exportFrame:CAP.safeFrame&&typeof CAP.safeFrame==='object'?CAP.safeFrame:null;
 // the face zone a moved caption or title never moves further into: from the hairline to below the chin on a typical
 // 9:16 talking head (reel.cjs measures yours into faceTop and faceBottom when the person mask is set up)
 const FACEZ={x0:200,x1:880,y0:CAP.faceTop||400,y1:CAP.faceBottom||1180};
@@ -1451,6 +1453,19 @@ function LXF(c,t){if(RAW)return null;const L=LAYOUT.get(c);if(!L)return null;let
 // the safe rect: the export's (crop window less the platform's UI zones), else the frame less the 5% title-safe margin
 function safeRect(){if(!EXPF)return{x0:24,x1:1056,y0:24,y1:1896};const sf=EXPF.safe||{},y0=+EXPF.y0||0,h=+EXPF.h||1920;
  return{x0:+sf.left||0,x1:1080-(+sf.right||0),y0:y0+(+sf.top||0),y1:y0+h-(+sf.bottom||0)}}
+// Beyond the four margins (captions.js "safeFrame", kit/safe-areas): the opening title, the cover in the profile grid, stays
+// inside the grid crop, and whatever reaches below the top of the app's button column ends left of it. It is fitted again
+// where the earlier steps left it, never smaller than 60% in all. A text stays put when the move would put more of it on
+// the face (npm run verify then says which button it is under), and so does a title locked in place.
+function safeExtra(x,R){const c=EXPF.column,g=EXPF.gridCrop,cx=c?1080-c.width:0;let r=R;
+ if(g&&x.kind==='title'&&x.s<1.5)r={x0:Math.max(r.x0,g.x0),x1:Math.min(r.x1,g.x1),y0:Math.max(r.y0,g.y0),y1:Math.min(r.y1,g.y1)};
+ if(c&&x.box.y1>(+EXPF.y0||0)+c.fromY&&x.box.x1>cx)r={...r,x1:Math.min(r.x1,cx)};
+ if(r===R||x.takeover||x.action==='locked')return;const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1},W=x.raw.x1-x.raw.x0,H=x.raw.y1-x.raw.y0;
+ const s=Math.floor(Math.max(.6,Math.min(k0.s||1,(r.x1-r.x0)/W,(r.y1-r.y0)/H))*1e3+1e-9)/1e3,w=W*s,h=H*s,at=(v,a,b)=>Math.max(a,Math.min(b,v)); // rounded down, so it does fit
+ const k={cx:k0.cx,cy:k0.cy,s,dx:Math.round(at(k0.cx+(k0.dx||0),r.x0+w/2,r.x1-w/2)-k0.cx),dy:Math.round(at(k0.cy+(k0.dy||0),r.y0+h/2,r.y1-h/2)-k0.cy)},B=xfBox(x.raw,k);
+ if(Math.abs(B.x0-x.box.x0)<1&&Math.abs(B.x1-x.box.x1)<1&&Math.abs(B.y0-x.box.y0)<1&&Math.abs(B.y1-x.box.y1)<1)return;
+ const Z=FACESAFE&&isText(x.c)?faceSpan(x.s,Math.min(x.e,x.s+30)):null;if(Z&&interA(B,Z)>interA(x.box,Z)+area(B)*.01)return;
+ x.xf=k;x.box=B;if(!/safe-area/.test(x.action))x.action=x.action==='none'?'safe-area':x.action+'+safe-area'}
 function fitInto(b,R){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=b.x1-b.x0,h=b.y1-b.y0;let s=Math.min(1,(R.x1-R.x0)/w,(R.y1-R.y0)/h);s=Math.max(.6,s);
  let dy=0,dx=0;
  const B=xfBox(b,{cx,cy,dx,dy,s});if(B.y0<R.y0)dy+=R.y0-B.y0;else if(B.y1>R.y1)dy-=B.y1-R.y1;if(B.x0<R.x0)dx+=R.x0-B.x0;else if(B.x1>R.x1)dx-=B.x1-R.x1;
@@ -1518,6 +1533,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    const k=best?best.k:k0;if(best){x.xf=k;x.box=best.B}
    const hs=[];for(const q of bad(k)){const a=q.t-.5/f,b=q.t+.5/f,l=hs[hs.length-1];if(l&&a<=l[1]+.01)l[1]=b;else hs.push([a,b])}
    x.hide=x.hide.concat(hs);x.action=(x.action==='none'?'':x.action+'+')+(best?'face+face-hide':'face-hide');placed.push(x)}}
+ // 3b. the app's button column and grid crop (safeExtra), before the words are kept apart, so step 4 measures them where they end up
+ if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R);
  // 4. text clear of text: no two words share a spot at any moment. Every frame (24 a second) that two text elements are
  // both up, each is measured alone where it will really be drawn. On a clash the title stays, then stickers, then captions,
  // and the earlier one before the later one. The other one (for one-word captions: just that word) stacks above or below
@@ -1552,9 +1569,13 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
     if(u!==x)u.hid=hs;else x.hide=x.hide.concat(hs);
     note('text-hide');(x.texts=x.texts||[]).push({at:+Q[0].t.toFixed(2),...(u!==x?{word:String(u.w)}:{}),hide:hs.map(h=>[+h[0].toFixed(2),+h[1].toFixed(2)])})}}}
  LAYOUT.clear();
+ if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
  for(const x of els){if(x.xf||x.hide.length)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide});if(x.texts)x.rep={texts:x.texts};
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF?EXPF.name||'custom':null,safe:safeRect(),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
+// With a safe frame the report's "safe" also says which app it is, its button column and grid crop, and what moved for it:
+// from and to, so a reader can ask kit/safe-areas check() which bar or button the box was in. "export" stays the name of an export.
+if(EXPF&&EXPF===CAP.safeFrame){const lay=window.__layout;window.__layout=()=>{const L=lay();L.export=null;Object.assign(L.safe,{preset:EXPF.name||'custom',column:EXPF.column||null,gridCrop:EXPF.gridCrop||null,moved:L.elements.filter(e=>/safe-area/.test(e.action)).map(e=>({kind:e.kind,start:e.start,text:e.text,from:e.box,to:e.final}))});return L}}
 // the face check: every caption, title and kinetic word on screen at t, drawn alone with its layout, and how many of its
 // letter pixels land inside the face zone at t (full-frame pixels; 0 is clean). render.mjs samples it into facecheck.json.
 window.__faceInk=t=>{const z=faceAt(t);if(!z)return null;const q={x0:Math.floor(z.x0/4),y0:Math.floor(z.y0/4),x1:Math.ceil(z.x1/4),y1:Math.ceil(z.y1/4)},out=[];
