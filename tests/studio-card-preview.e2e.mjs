@@ -83,7 +83,8 @@ try {
   });
   await t('a click on the picture asks what should change there, and Escape closes it', async () => {
     await pg.hover(`${card2} .thumbbox`); await pg.waitForTimeout(600); await pg.click(`${card2} .thumbbox`);
-    await pg.waitForFunction(() => /card 2: /.test((document.querySelector('#pt .what') || {}).textContent || ''), null, { timeout: 8000 });
+    // the answer comes from /api/point on the server; a slow CI runner needs longer than 8 s, and a wrong answer is shown instead of a bare timeout
+    await pg.waitForFunction(() => /card 2: /.test((document.querySelector('#pt .what') || {}).textContent || ''), null, { timeout: 30000 }).catch(async e => { throw new Error('the point answer was "' + (await pg.locator('#pt .what').textContent().catch(() => 'no box')) + '": ' + e.message); });
     await pg.keyboard.press('Escape'); assert.strictEqual(await pg.locator('#pt').count(), 0); await pg.mouse.move(5, 5); await pg.waitForTimeout(400);
   });
   await t('a note from a playing card sends the card, its times and the moment being watched', async () => {
