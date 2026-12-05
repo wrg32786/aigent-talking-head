@@ -65,10 +65,11 @@ function reelPair(t, f) {
   const L = Object.values(FP.library().pairs).find(p => p.hero === hero && p.accent === accent) || { why: accent ? FP.whyOf(F[hero], F[accent]) : 'One loud font for the big word and one calm font for the rest, so nobody has to look for what to read first.' };
   return of('reel:' + t.key, { ...L, name: 'The reel\'s own', hero, accent, sub: get('sub') || L.sub || hero, small: get('small') || L.small, caps: ['hero', 'accent', 'sub'].filter(k => (r[k] || r.hero).caps) }, { reel: t, f: r, words: f.words, near: f.near || Object.keys(FP.library().pairs) });
 }
-// the reels in use that were matched: one that lays its brush word on the big one shows a pair best, then the lead
+// the reels in use that were matched: one that lays its brush word on the big one shows a pair best, then the lead. A reel that only guides the video
+// gives its pair too when it lays a brush word over a bold one: that pairing is the look people pick it for (lap1: the menu led with Anton + Playfair)
 function reels(s) {
-  if (!copiesStyle(s.reference)) return []; let first = null; try { first = RFX.target(s).dir; } catch {}
-  return RFX.references(s).map(t => reelPair(t, saved(t.dir))).filter(Boolean).sort((a, b) => !!b.f.hero.over - !!a.f.hero.over || (b.reel.dir === first) - (a.reel.dir === first));
+  const r = s.reference || {}, copy = copiesStyle(r); if (!copy && (!r.mode || r.mode === 'off')) return []; let first = null; try { first = RFX.target(s).dir; } catch {}
+  return RFX.references(s).map(t => reelPair(t, saved(t.dir))).filter(p => p && (copy || (p.f.hero.over && p.f.accent))).sort((a, b) => !!b.f.hero.over - !!a.f.hero.over || (b.reel.dir === first) - (a.reel.dir === first));
 }
 // { id, name, fonts, roles, caps, why }: what they or their agent chose (s.fontPair), else the reel's, else the one that fits what is said. null: the Look's own fonts
 export function pairOf(s) {

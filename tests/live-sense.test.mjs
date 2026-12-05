@@ -5,6 +5,7 @@
 // - b: a list line gets the list treatment, each item big on its onset, not one big word
 // - c: a cluster with one small word round the head is the big words alone; the rest stays in the captions
 // - e: the plan's text and every storyboard card say the line's kind, its hero and why
+// - h: a reel with a brush word over a bold one gives the plan its pair of fonts, also when it only guides the video (kit/studio/font-match.mjs reels)
 // Run: node tests/live-sense.test.mjs   (part of npm run check; needs nothing but Node)
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -72,6 +73,13 @@ try {
     const B = SB.storyboard(ROOT, s, C.catalog());
     assert.deepStrictEqual(B.cards.map(c => c.sense && [c.sense.kind, c.sense.hero.join(' ')]), [['A list', 'bread cakes orders'], ['A name', 'crumb-os'], ['A plain line', 'flavours'], ['A name', 'Crumb Club'], ['A count', 'two weeks'], ['The call to action', 'BREAD']]);
     assert.ok(B.cards.every(c => c.sense.why.length > 20), 'each says why');
+  });
+  await t('h: a reel that lays a brush word over a bold one gives the plan its font pair, also when it only guides the video; switched off it gives none', () => {
+    const td = join(work, 'teardown', 'reel2'); mkdirSync(td, { recursive: true }); writeFileSync(join(td, 'Reel.md'), '# reel 2\n');
+    writeFileSync(join(td, 'fonts.json'), JSON.stringify({ roles: { hero: { font: 'alumni-sans', match: 'matched', fill: ['#f3c45d', '#d19d34'], caps: true, over: true }, accent: { font: 'protest-revolution', match: 'close', fill: ['#ec472c'], caps: true } }, words: [{ t: 1, box: [0.1, 0.1, 0.8, 0.1], text: 'CONTENT', role: 'hero' }, { t: 1, box: [0.1, 0.2, 0.8, 0.1], text: 'CREATION', role: 'accent' }], near: [] }));
+    const g = { ...s, fontPair: null, reference: { ...C.defaultState().reference, mode: 'influence', status: 'ready', queue: [{ id: 2, out: td, status: 'ready', title: 'reel 2' }], active: 2, out: td } };
+    assert.match(BP.plan(g, beats).tellThem, /Titles in Alumni Sans \+ Protest Revolution\./, 'the reel\'s heavy letters and its brush lead');
+    const off = { ...g, fontPair: null, reference: { ...g.reference, mode: 'off' } }; assert.ok(!/Alumni Sans \+ Protest Revolution/.test(BP.plan(off, beats).tellThem), 'a reel switched off gives no fonts');
   });
   console.log(`\nscript sense on the live path: ${n} tests passed`);
 } finally { rmSync(dir, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }
