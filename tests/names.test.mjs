@@ -19,6 +19,8 @@ try {
   await t('the names come from the brief, "is always lowercase", the fixes of the transcript and the word list', () => {
     assert.deepStrictEqual(SN.fromText(BRIEF), NAMES.slice(0, 5)); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
     assert.deepStrictEqual([SN.fromText('our app is called ChatPRD, write it big'), SN.fromText('my words are: fine, big'), SN.fromText('make the words: bigger and red')], [['ChatPRD'], [], []]);
+    // what they say about the video itself names nothing: such a word would stay in small letters on screen for the whole video
+    assert.deepStrictEqual(['the title is written too small', 'everything is all caps, I want it normal', 'the last caption is spelled wrong', 'that text is one word too long'].flatMap(SN.fromText), []);
     const fix = (from, to) => ({ from, to, why: 'x' }); // of the nine fixes of Loop 4 only three are names
     assert.deepStrictEqual(SN.fromFixes([fix('Agent OS', 'aigent-os'), fix('the Agent Academy on School,', 'The AIgent Academy on Skool,'), fix('freedom.', 'FREEDOM.'), fix('one', 'one,'), fix('and', 'and'), fix('there', "They're"), fix('our', 'out'), fix('woods', 'woods,'), { ...fix('a', 'AIgent'), whole: true }], BRIEF), ['aigent-os', 'The AIgent Academy on Skool', 'FREEDOM']);
     const s = { chat: [{ role: 'user', text: 'our brand names: AIGENT-OS' }, { role: 'assistant', text: 'names: Wrong One' }, { role: 'user', text: 'aigent-os is always lowercase' }], glossary: [{ say: 'Skool', heard: ['school'] }, { say: 'camp', heard: ['kemp'] }], footage: [] };
