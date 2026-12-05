@@ -67,6 +67,9 @@ try {
     writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [pile, { ...pile, start: 26, end: 27, text: 'so your business can run' }] }) + ';\n'); assert.deepStrictEqual(WC.into(b), [], 'no reel that calls for them: piles stay piles');
     writeFileSync(join(d, 'clusters.json'), JSON.stringify({ need: 3, from: 'DfcnXbpOozx', times: 11, seconds: 40.3 })); assert.match(WC.into(b)[0], /^titles: 2 word piles round the head and shoulders, as DfcnXbpOozx has its clusters$/);
     assert.deepStrictEqual(R.readCaptions(join(b, 'captions.js')).flips.map(f => f.build), ['cluster', 'cluster']); assert.ok(/\.\.\.WCL\.into\(build\)/.test(readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8')), 'every draft');
+    // a pile whose words were placed one by one (set_word_edits) keeps them: a cluster would find spots of its own
+    const placed = { ...pile, start: 30, end: 31, text: 'away too', each: [{ i: 0, n: 1, at: [0.3, 0.62] }, { i: 1, n: 1, at: [0.72, 0.64] }] };
+    writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [pile, placed] }) + ';\n'); WC.into(b); assert.deepStrictEqual(R.readCaptions(join(b, 'captions.js')).flips.map(f => f.build), ['cluster', 'pile']);
     let chrome = true; try { (await import('../kit/chrome.mjs')).findChrome(); } catch { chrome = false; } if (!chrome) return console.log('skipped the frames: no Chrome');
     // drawn with the face of the office take at 0:23 (measured on a replay of the session). A key word said last after three words or more still has them
     // in one line over the head: there is no order to read in a scatter (kit/overlay.html cluster): how many of its words stand off the top, as motion-match counts the
