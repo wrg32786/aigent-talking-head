@@ -74,6 +74,7 @@ import * as NAMES from './names.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
 import * as PF from './preview-fails.mjs';
+import * as DL from './draft-loop.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
@@ -364,7 +365,7 @@ function effectsGateErr(s) {
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
-const answerGate = (b, draft) => { const s = C.load(), why = b && b.by === 'agent' && (CN.answerFirst(s) || (draft && PF.wait(s))); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it, and so has a preview that failed twice (kit/studio/preview-fails.mjs)
+const answerGate = (b, draft) => { const s = C.load(), why = b && b.by === 'agent' && (CN.answerFirst(s) || (draft && (PF.wait(s) || DL.wait(s)))); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it, and so has a preview that failed twice (kit/studio/preview-fails.mjs)
 function planGateErr(s) { const why = TXR.gateOn() && BEATS.waiting(s, beatsNow(s)); if (why) throw Object.assign(new Error(why), { code: 409, plan: true }); }
 // the lines of the video as they are now: the storyboard's, or before a draft the words it will use
 function beatsNow(s) {
@@ -473,7 +474,7 @@ function draftSteps0(s) {
 // a draft starts: remember its locks, drop a saved look that is gone, and say in the task log which look it uses
 function startDraft(d, done) {
   const sl = d.styleLook;
-  const tk = runTask('draft', () => d.steps, async out => { const r = await done(out), st = C.load(); if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
+  const tk = runTask('draft', () => d.steps, async out => { const r = await done(out), st = C.load(); if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
   if (sl && sl.note) { tk.lines.push(sl.note); send('log', { id: tk.id, line: sl.note }); }
