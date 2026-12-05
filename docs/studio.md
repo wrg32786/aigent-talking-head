@@ -727,7 +727,7 @@ Studio gets better with every video. Your agent keeps what it learned in one fol
 - **References**: each reel you sent, kept as its breakdown: every text on screen with its time, the list of effects, colors, a sheet of small pictures. Never the video.
 - **Effects**: what your agent built for you, with when to use it. Every later video can use it.
 
-Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger.
+Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger. What Studio keeps by itself from a reel counts toward the 150 MB too: when it would not fit, the oldest references go first, never what you kept.
 
 **You never pick effects from a list.** Say what you want ("make it look like these"). Before a draft your agent tells you, part by part, what will happen and why. Say yes, or say what you want different.
 

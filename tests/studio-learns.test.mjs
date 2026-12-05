@@ -69,6 +69,13 @@ try {
     const big = { 'a.txt': 'x'.repeat(MEM.CAPS.entry + 10) }; assert.throws(() => MEM.put('styles', 'big', {}, big), e => e.ask && /Ask the person/.test(e.message)); assert.ok(!MEM.get('styles', 'big')); assert.ok(MEM.put('styles', 'big', {}, big, { big: true })); assert.ok(MEM.remove('styles', 'big'));
     assert.deepStrictEqual(readdirSync(MEM.dir()).filter(f => f.startsWith('.')), [], 'nothing left half done');
     MEM.put('styles', 'kept', { title: 'Kept' }); renameSync(join(MEM.dir(), 'styles', 'kept'), join(MEM.dir(), '.old-1-styles-kept')); MEM.index(); assert.ok(MEM.get('styles', 'kept'), 'a stop between the two moves loses nothing'); MEM.remove('styles', 'kept');
+    // what Studio keeps by itself (auto) is over the size of an entry without asking, but counts toward the total: the oldest references make room, the person's entries never go
+    const caps = { ...MEM.CAPS }, kb = n => ({ 'a.txt': 'x'.repeat(n * 1000) }), tick = () => { const t0 = Date.now(); while (Date.now() === t0); }, theirs = MEM.list().length;
+    try {
+      Object.assign(MEM.CAPS, { entry: 10e3, total: MEM.total() + 50e3 }); for (const n of ['ref-old', 'ref-mid', 'ref-new']) { MEM.put('references', n, {}, kb(20), { auto: true }); tick(); }
+      assert.deepStrictEqual(MEM.list('references').map(e => e.name), ['ref-new', 'ref-mid'], 'the oldest reference made room'); assert.ok(MEM.total() <= MEM.CAPS.total && MEM.list().length === theirs + 2);
+      assert.throws(() => MEM.put('styles', 'from-a-reel', {}, kb(400), { auto: true }), e => /Memory page/.test(e.message) && !e.ask); assert.strictEqual(MEM.list().length, theirs + 2, 'nothing goes when it would not fit anyway');
+    } finally { Object.assign(MEM.CAPS, caps); for (const n of ['ref-old', 'ref-mid', 'ref-new']) MEM.remove('references', n); }
   });
 
   // a reference: what it does, and one thing Studio cannot do
