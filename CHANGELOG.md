@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **The judge asks for what you picked.** It no longer wants an effect of a reel you left out, and it sees every word on screen, so it stops saying one is missing when it is there.
 - **Captions end where you pause.** Each one is a natural phrase, there whole, never ending on "with" or "each one". They sit where the reel you like has them, in its size. Nothing in your transcript has to change for it.
 - **Names the way you write them.** A name you give is on screen letter for letter, with its own capitals and dash, also where everything else is in capitals. Studio checks it on every frame.
 - **Fonts that go together, and why.** Your agent picks the title fonts by itself: two fonts and one accent for the whole video, taken from the letters of the reel you like, or from what you say and its mood. It shows them as a picture next to the reel's own title, says in one line why they work, and you can swap them with a click. 14 named pairs come with it, from a torn brush over bold letters to a trail map. In every title the brush word is half to 70 percent as tall as the big word and crosses its middle, script stays at three words, and no letter is stretched. Six more open fonts ship for it: TikTok Sans, Big Shoulders Display, Fjalla One, Alfa Slab One, Sedgwick Ave Display and Barlow Condensed SemiBold. When none of our fonts is near a reel's, your agent can fetch another open one from Google Fonts with its license.

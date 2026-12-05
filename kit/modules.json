@@ -8,6 +8,7 @@
     "kit/font-fetch.mjs": "One more open font from Google Fonts, with its license",
     "kit/font-pairs.mjs": "Which fonts go together, and why",
     "kit/font-roles.cjs": "The fonts and colors of titles a reel is asked for, checked and kept",
+    "kit/letter-runs.cjs": "Letters drawn one by one, put together as the words they are",
     "kit/library/card.mjs": "A recipe of the creator library as a short card",
     "kit/library/index.mjs": "The creator library: recipes of real top reels, and the closest ones",
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",

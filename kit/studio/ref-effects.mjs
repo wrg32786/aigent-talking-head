@@ -218,6 +218,8 @@ export function save(t, effects, by) {
 const sigOf = s => { const u = inUse(s); return u ? keyOf(u) : 'none'; };
 // the choice that holds now: an answer is about the reference in use, like the colors
 export const chosen = s => { const c = ((s && s.reference) || {}).effects; return c && c.for === sigOf(s) ? c : null; };
+// the kinds of cuts they picked, from all their references, as often as each is there. Null while nothing was picked. One that is drawn as a graphic is no cut
+export const pickedCuts = s => { const c = chosen(s); return c && ['hard cut', ...c.use.filter(e => e.kind === 'transition' && /^transition:/.test(e.studio_effect || '')).flatMap(e => e.times.map(() => e.type))]; };
 const listOfUse = s => { const u = inUse(s); return u ? get({ key: keyOf(u), dir: resolve(ROOT, u.out) }) : null; };
 // { use: [{ ref, id }] (an empty list for none of them), message }. Returns { errs, log, notes }
 export function choose(s, p, { from, message } = {}) {

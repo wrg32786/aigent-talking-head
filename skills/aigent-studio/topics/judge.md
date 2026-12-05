@@ -14,7 +14,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
    - **key words**: the word they are asked to write stands there 2 seconds, the biggest, with nothing over it.
    - **text density**, **no text**: `density: "dense"`, whole sentences in one `titleBuild:pile`.
    - **title size**, **colors**: set size or color on that word. A title that must stay where it is gets a `lock`.
-   - **pace**, **transitions**, **cuts look right**: `cuts` on the words where the reference cuts, with the transition it uses there.
+   - **pace**, **transitions**, **cuts look right**: `cuts` on the words where the reference cuts, with the transition it uses there. Between the pace of two references is right.
+   - It only asks for effects they picked (`studio_effect_pick`). Never add one to please a flag, and never tell them something they left out is missing.
 3. **Watch what moves.** `studio_watch` with a card's number gives every frame of it, before any render: a card that stretches in, words that fly past, a drawn cut. A thing that is wrong for a quarter of a second is on no still. Read the sheets frame by frame.
 4. **Draft and judge again** until `verdict` is `pass`. Change only what the flags name: each round is a version, and you can go back.
 5. **Then** show the storyboard, and after the render judge the render too. The numbers go on the video by themselves: one with open flags says so on the page.
