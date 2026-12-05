@@ -226,7 +226,8 @@ export async function make(spec, { out, paint = LK.paint(), names = [] } = {}) {
   const { chromium } = require('playwright-core');
   const dir = join(tmpdir(), 'studio-card-' + randomBytes(4).toString('hex')); mkdirSync(dir, { recursive: true });
   const file = out || join(tmpdir(), `card-${randomBytes(4).toString('hex')}.mp4`);
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+  // Studio stops when it is told to: Playwright's own SIGTERM handler only closes its browsers, so a Studio stopped while it drew a card ran on with no parent
+  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], handleSIGTERM: false, handleSIGHUP: false });
   try {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, javaScriptEnabled: false, serviceWorkers: 'block', acceptDownloads: false, offline: true });
     await ctx.route('**/*', r => (/^(data|about):/.test(r.request().url()) ? r.continue() : r.abort()));
@@ -251,7 +252,7 @@ export async function make(spec, { out, paint = LK.paint(), names = [] } = {}) {
 export async function sceneFrames(jobs, { fps = 24 } = {}) {
   if (!jobs.length) return [];
   const { chromium } = require('playwright-core');
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], handleSIGTERM: false, handleSIGHUP: false });
   const out = [];
   try {
     for (const j of jobs) {
@@ -280,7 +281,7 @@ export async function sceneFrames(jobs, { fps = 24 } = {}) {
 // one still of a scene (the menu tile): the frame at 60% of it, on a dark ground
 export async function sceneStill(pageHtml, { w, h, seconds, file }) {
   const { chromium } = require('playwright-core');
-  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'] });
+  const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], handleSIGTERM: false, handleSIGHUP: false });
   try {
     const sc = Math.min(1, 480 / Math.max(w, h)), ctx = await browser.newContext({ viewport: { width: Math.max(16, Math.round(w)), height: Math.max(16, Math.round(h)) }, deviceScaleFactor: sc, javaScriptEnabled: false, offline: true });
     await ctx.route('**/*', r => (/^(data|about):/.test(r.request().url()) ? r.continue() : r.abort()));
