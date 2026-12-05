@@ -120,7 +120,7 @@ ${c.does[0].toUpperCase()}${c.does.slice(1)}.
 - **Where:** ${c.where}
 - **Avoid:** ${c.avoid}
 - **Why:** ${c.why}
-- **Fires:** ${c.fires.map(f => `\`${f}\``).join(', ')}${c.fx ? `; scarce: ${c.fx.join(', ')}` : ''}${c.later ? `. Still to come: ${c.later}` : ''}`).join('\n\n')}
+- **Fires:** ${c.fires.filter(f => !/^line:/.test(f)).map(f => `\`${f}\``).join(', ')}${c.fires.some(f => /^line:/.test(f)) ? `; Studio's own (never put them in a plan): ${c.fires.filter(f => /^line:/.test(f)).map(f => f.slice(5).replace(/-/g, ' ')).join(', ')}` : ''}${c.fx ? `; scarce: ${c.fx.join(', ')}` : ''}${c.later ? `. Still to come: ${c.later}` : ''}`).join('\n\n')}
 
 ## Across the whole edit
 

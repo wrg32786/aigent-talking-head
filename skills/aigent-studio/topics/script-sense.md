@@ -68,7 +68,7 @@ One panel or bar per item, each lighting up on its word.
 - **Where:** full frame panels, the face kept in one of them
 - **Avoid:** more than four items, a list with no words to light
 - **Why:** they can follow along and count with you
-- **Fires:** `line:count-frames`, `titleBuild:line`, `graphic:checklist`
+- **Fires:** `titleBuild:line`, `graphic:checklist`; Studio's own (never put them in a plan): count frames. Still to come: the panels that light up on their items (run 2); until then each item comes up big as it is said
 
 ### Shows what it says: `broll-line`
 
@@ -118,7 +118,7 @@ The room goes dark and the speaker stays lit for exactly that sentence, with the
 - **Where:** the whole frame, the speaker untouched
 - **Avoid:** a brand look on any other line, a mark drawn from memory
 - **Why:** it feels like the brand's own moment without a cut
-- **Fires:** `effect:spotlight`, `line:brand-logo`, `titleBuild:word`; scarce: focus-zoom. Still to come: the brand's own type, each word on its word (run 2)
+- **Fires:** `effect:spotlight`, `titleBuild:word`; Studio's own (never put them in a plan): brand logo; scarce: focus-zoom. Still to come: the brand's own type, each word on its word (run 2)
 
 ### A name: `name`
 
@@ -128,7 +128,7 @@ Its real logo on the name, small, for a second or two; with no real logo yet, th
 - **Where:** beside the head at eye height, never on the mouth
 - **Avoid:** a logo drawn from memory, a letter on a tile, two names at once
 - **Why:** so they can find it
-- **Fires:** `line:brand-logo`, `graphic:app-label`, `titleBuild:word`
+- **Fires:** `graphic:app-label`, `titleBuild:word`; Studio's own (never put them in a plan): brand logo
 
 ### A price: `price`
 
@@ -148,7 +148,7 @@ That many tiles, counting up.
 - **Where:** beside the head or under the chin
 - **Avoid:** a count over twelve, a chart for one number
 - **Why:** they see how many, not only hear it
-- **Fires:** `line:count-frames`, `titleEffect:count-up`, `graphic:number-pop`
+- **Fires:** `titleEffect:count-up`, `graphic:number-pop`; Studio's own (never put them in a plan): count frames. Still to come: the tiles that count up (run 2)
 
 ### The tagline: `tagline`
 
