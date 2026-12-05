@@ -12,7 +12,7 @@ const R = require('./rules.cjs'), P = require('./preset.cjs'), RM = require('./r
 const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'hits', 'dropHits', 'lockup', 'titleLayer']; // cut.json
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut', 'frameColor', 'frameBg']; // cut.json inserts (B-roll)
-const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
+const WORDS = ['captionWords', 'captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
   'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame', 'headFront']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas). headFront: false leaves a word that lies on the head in front of it (kit/head-front.cjs)
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));

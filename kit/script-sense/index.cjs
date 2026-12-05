@@ -8,7 +8,7 @@
 //      (numbers of the lines that have a clip), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
 // Out: sense(lines, o) { lines: [{ n, start, end, said, class, label, how, hero: { words, kind, roles, why }, tone, size, piece, fires, fields, fx, later,
 //      quiet, rules, why }], log: [plain lines] }; TABLE (the classes with their treatment, when, where, avoid), RULES (the rules in plain words), heroes;
-//      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4)
+//      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4); words, the word tables
 'use strict';
 const W = require('./words.cjs');
 const { heroes } = require('./heroes.cjs');
@@ -54,4 +54,4 @@ function sense(lines, o = {}) {
   for (const L of out) L.why = whyOf(L);
   return { lines: out, log: out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`) };
 }
-module.exports = { sense, TABLE, RULES, heroes: (ws, cls) => heroes(ws, cls), classes: TABLE.map(c => c.id), captionHero, captionHeroes };
+module.exports = { sense, TABLE, RULES, heroes: (ws, cls) => heroes(ws, cls), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };

@@ -19,6 +19,7 @@ import S from './spoken.cjs';
 import WO from './word-onset/index.cjs';
 import SS from './script-sense/index.cjs';
 import LT from './land-together.cjs';
+import KW from './key-words-only.cjs';
 import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
@@ -86,6 +87,8 @@ let flips = phrases.map((p, i) => {
 if (STYLE === 'kinetic' || STYLE === 'oneword') flips = SS.captionHeroes(flips, { goal: isGoal });
 // a short lockup (a price, an ask, a quoted phrase) lands at once on its hero and holds (kit/land-together.cjs)
 if (STYLE === 'kinetic' || STYLE === 'oneword') { const L = LT.land(flips); flips = L.flips; for (const x of L.log) console.log('land: ' + x); }
+// key words only: on a kinetic reel with fast speech (over 3.3 words a second), unless the look says otherwise (captionWords key or all; kit/key-words-only.cjs)
+{ const CW = opt('caption-words', null) || LK.open('.', true).look.words.captionWords, rate = KW.fast(words.map(w => [w.s, w.e])); if (CW === 'key' || (CW !== 'all' && STYLE === 'kinetic' && rate > KW.FAST)) { const K = KW.keyWords(flips); flips = K.flips; console.log(`key words only: ${rate.toFixed(1)} words a second`); for (const x of K.log) console.log(x); } }
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).
 if (opt('titles', false)) {
