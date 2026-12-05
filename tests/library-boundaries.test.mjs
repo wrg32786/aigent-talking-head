@@ -1,4 +1,4 @@
-// The creator library stays small and stands alone: files under ~400 lines, kit/library imports only itself, the four big
+// The creator library stays small and stands alone: files under ~400 lines, kit/library imports only itself, the three big
 // files know nothing about it, and the chat tool is registered once. Run: node tests/library-boundaries.test.mjs
 import assert from 'assert';
 import { readFileSync, readdirSync } from 'fs';
@@ -22,8 +22,9 @@ t('kit/library imports only its own files, and only the tool reaches into it', (
   assert.deepStrictEqual(outside, [], 'only index.mjs and card.mjs are the way in');
 });
 
-t('server.mjs, reel.cjs, core.mjs and smoke.mjs do not mention the library', () => {
-  for (const f of ['studio/server.mjs', 'reel.cjs', 'studio/core.mjs', 'smoke.mjs']) {
+// smoke.mjs is not in this list: it names every MCP tool, find_reference_recipes included.
+t('server.mjs, reel.cjs and core.mjs do not mention the library', () => {
+  for (const f of ['studio/server.mjs', 'reel.cjs', 'studio/core.mjs']) {
     const text = read(f);
     assert.ok(!/find_reference_recipes|kit\/library|\.\/library\//.test(text), f);
   }
