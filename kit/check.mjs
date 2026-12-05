@@ -247,6 +247,7 @@ if (target) {
     results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
     runTest('insert-gaps.test.cjs', 'Adjacent full-screen inserts leave no talking-head gap (tests/insert-gaps.test.cjs: times snap to the frame grid, tiny gaps close so the clips meet on the same frame, keepGap leaves a planned hole, two clips assembled back to back have no gap frames, flash_check flags a 1-frame dip that recovers)');
     runTest('studio-tab-setup.test.mjs', 'New video tab and Needs setup (tests/studio-tab-setup.test.mjs: the tab opens the New video popover, a Needs setup tile says what is missing and where)');
+    runTest('studio-panels.test.mjs', 'Studio resizable panels (tests/studio-panels.test.mjs: the chat gets less room by default, a size held between its two ends, saved in the browser and read back, a bad saved size gives the default, drag, arrow keys, Home and End, double-click reset, a narrow page left as it was, the bar on the chat page and the step-by-step page)');
     runTest('cut-best-lines.test.mjs', 'Cut defaults (tests/cut-best-lines.test.mjs: the full edit is the Best lines in order, no filler lines or edges, no real word taken for a filler, a long first line still gets in, the length shown matches the clip)');
     const serrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }

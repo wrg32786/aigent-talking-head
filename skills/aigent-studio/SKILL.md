@@ -100,3 +100,4 @@ With no agent connected, Review still runs the measured checks; the looked-at ch
 
 - Only names from the Studio menu (`studio_get_state` with `catalog: true`); the tools refuse anything else.
 - Do not render, post or share anything the user did not ask for.
+- The size of the chat is the user's to set, not yours: there is no tool for it. If they say the chat takes too much room (or too little), tell them to drag the bar between the chat and the storyboard, that a double-click on the bar resets it, and that their browser remembers the size.
