@@ -179,7 +179,14 @@
             "light-leak",
             "zoom-blur",
             "news-ribbon",
-            "breaking-news"
+            "breaking-news",
+            "whip-pan",
+            "zoom-punch",
+            "shake",
+            "torn-paper",
+            "film-burn",
+            "glitch-slice",
+            "match-cut"
           ]
         },
         "glitch": {
@@ -412,7 +419,14 @@
               "light-leak",
               "zoom-blur",
               "news-ribbon",
-              "breaking-news"
+              "breaking-news",
+              "whip-pan",
+              "zoom-punch",
+              "shake",
+              "torn-paper",
+              "film-burn",
+              "glitch-slice",
+              "match-cut"
             ]
           },
           "uniqueItems": true,
@@ -626,7 +640,14 @@
               "light-leak",
               "zoom-blur",
               "news-ribbon",
-              "breaking-news"
+              "breaking-news",
+              "whip-pan",
+              "zoom-punch",
+              "shake",
+              "torn-paper",
+              "film-burn",
+              "glitch-slice",
+              "match-cut"
             ]
           },
           "additionalProperties": {

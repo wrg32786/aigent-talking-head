@@ -26,6 +26,12 @@ class FaceZone(unittest.TestCase):
         self.assertLess(x0, 200 * s); self.assertGreater(x1, 300 * s)
         self.assertLess(crown, y0)                    # the crown (hair, cap) sits above the zone
 
+    def test_hands_on_a_shirt_are_not_the_face(self):
+        real, hands = face(242, 340, 99, 128, 0.94), face(176, 497, 235, 365, 0.73)
+        self.assertIs(FZ.pick([hands, real], None), real)     # the surer one, not the bigger one
+        other = face(20, 340, 60, 80, 0.9)
+        self.assertIs(FZ.pick([other, real], None), real)     # two people: the bigger of two sure ones
+
     def test_smoothing_holds_gaps_restarts_at_cuts_and_never_shrinks(self):
         a = [100.0, 400.0, 300.0, 700.0, 350.0]
         b = [700.0, 400.0, 900.0, 700.0, 350.0]       # a jump of more than 0.6 face widths: a cut

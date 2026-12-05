@@ -1,0 +1,851 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DSm-QQ_Dxh3",
+  "source": {
+    "account": "nick_saraev",
+    "shortcode": "DSm-QQ_Dxh3",
+    "url": "https://www.instagram.com/reel/DSm-QQ_Dxh3/",
+    "views": 1000000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 8.93,
+    "account_median_views": 112000.0
+  },
+  "video": {
+    "duration_s": 48.3,
+    "width": 1080,
+    "height": 1920,
+    "fps": 23.97
+  },
+  "summary": "A '10 free AI vibe coding tools' roundup, the account's biggest hit (about 9 times the median). Every phrase gets a matching picture: logo cards on white or black when a name is said, the host's face cut in for the opinion, and screen recordings of each tool. Added type is a grey caption pill (85 phrase swaps) plus a few large italic titles (10 AI Vibe Coding Tools, New AI Coder, AI UI Designer, Veo 3, AI Coding Agent, Entire Features, Run Tests, Fix Bugs, Manage Codebase). It works because a new relevant picture arrives every 1 to 2 seconds and the caption pill is a calm, constant anchor.",
+  "topics": [
+    "AI news",
+    "tool roundup",
+    "listicle",
+    "screen recording",
+    "logo cards",
+    "caption pill"
+  ],
+  "pacing": {
+    "cuts": 19,
+    "cuts_per_sec": 0.39,
+    "avg_shot_s": 2.42,
+    "longest_hold_s": 6.93,
+    "text_beats_per_10s": 19.4,
+    "notes": "About 19 picture changes in 48.4 s by scene detect (one every 2.5 s), but visually a new logo, title or screen arrives about every 1 s. Logo cards flash for 0.7 to 1.3 s; screen recordings run 3 to 5 s. 94 typography events across 48.4 s (85 grey-pill caption phrases plus 9 editor-added titles), 19.4 text beats per 10 s. The previous 10.8 figure came from a sparse read that left 8-16 s and 24-48 s unread by eye and undercounted the caption swaps; official logo wordmarks are pictures, not type, and were not counted as typography events."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#7050B0",
+      "size_pct_of_frame_height": 3.5,
+      "placement": "median centre 50% down the frame, x 30-66%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 26
+    },
+    {
+      "role": "hero",
+      "font_class": "heavy italic sans (Inter Black Italic / Archivo Black Italic like) for the list title; later large italic serif or script titles over demos (New AI Coder, AI UI Designer, Entire Features, Run Tests, Fix Bugs, Manage Codebase)",
+      "weight": "black",
+      "style": "italic",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 9.0,
+      "placement": "median centre 28% down the frame, x 16-91%",
+      "entrance": "pops in with a tiny scale-up on the title card, or hard cut over a demo",
+      "exit": "cut with the card or the shot",
+      "hold_s": 0.75,
+      "n_spans": 31
+    },
+    {
+      "role": "caption",
+      "font_class": "bold white sans on a translucent grey rounded pill",
+      "weight": "bold",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303030",
+      "size_pct_of_frame_height": 3.8,
+      "placement": "median centre 68% down the frame, x 33-66%",
+      "entrance": "phrase swap every 0.5 s",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 66
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy black italic sans for the roundup title; official logo wordmarks for tool names; italic serif or script titles over a few demos",
+      "partner": "white bold caption in a grey pill",
+      "display_role": "title of the list, a few section titles, and the tool names (via logos)",
+      "partner_role": "the sentence as it is spoken, 2 to 4 words at a time",
+      "closest_free_fonts": [
+        "Inter Black Italic",
+        "Archivo Black",
+        "Poppins Bold",
+        "Playfair Display Italic"
+      ],
+      "why_it_works": "The tool logos do most of the design work, so the host's own type stays minimal and consistent: one caption style the whole video, plus a handful of italic titles when a tool needs a label."
+    }
+  ],
+  "effects_by_word_kind": {
+    "tool name (ChatGPT, Cursor, Google, Stitch, Opal, Jules)": {
+      "effect": "full-frame logo card on white or black with a small zoom, held about 0.7 to 1.3 s",
+      "notes": "caption pill stays at the bottom; logo wordmarks are counted as pictures, not typography events"
+    },
+    "list title (10 AI Vibe Coding Tools)": {
+      "effect": "heavy black italic two-line title above an orbit diagram of tool icons; the second line, Coding Tools, arrives after 10 AI Vibe",
+      "notes": ""
+    },
+    "demo title (New AI Coder, AI UI Designer, AI Coding Agent, Entire Features, Run Tests, Fix Bugs, Manage Codebase, Veo 3)": {
+      "effect": "large italic title over the screen recording or diagram",
+      "notes": "these are editor-added typography, not in-app UI"
+    },
+    "quality word (Completely Free, the best)": {
+      "effect": "host's face fills the frame for opinion words, caption pill over his chin",
+      "notes": ""
+    },
+    "tool introduction (First, Next is stitch, After that, And finally)": {
+      "effect": "logo card with the tool's name; caption pill carries the intro phrase",
+      "notes": ""
+    },
+    "CTA (just comment Google)": {
+      "effect": "the word Google appears as the coloured Google wordmark in the caption position",
+      "notes": "this is the one logo used as a caption"
+    }
+  },
+  "placement": {
+    "vs_face": "host cut in only at the bottom or full frame for opinions; screens and logos take the upper area; caption pill centred about 55 to 85 percent down, moving up or down to stay clear of content",
+    "layer": "front",
+    "safe_areas": "caption pill in the lower middle, clear of the face except full-face shots where it sits under the chin",
+    "avoid": "two caption styles; text over the face"
+  },
+  "captions": {
+    "style": "phrase captions in a translucent grey rounded pill, white bold text, 2 to 4 words, swapping about every 0.5 s",
+    "position": "lower middle, moves up or down to stay clear of content",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "2 to 4 words",
+    "edge": "grey pill",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "text on dark",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "text on white",
+      "hex": "#0A0A0A"
+    },
+    {
+      "role": "pill grey",
+      "hex": "#8E8E8E"
+    },
+    {
+      "role": "accent gradient",
+      "hex": "#5F21BA"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.25,
+      "kind": "text",
+      "what": "support: Well,",
+      "detail": "4.2% tall, #FEFEFF, box [42, 48, 57, 52]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.5,
+      "kind": "card",
+      "what": "opening face, then ChatGPT and Cursor logo cards on white; pills: Well, / everybody's been / obsessing over / ChatGPT / and cursor",
+      "detail": ""
+    },
+    {
+      "t0": 0.25,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "support: everybody's been",
+      "detail": "4.0% tall, #FFFDFE, box [24, 48, 76, 52]"
+    },
+    {
+      "t0": 0.75,
+      "t1": 0.75,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "hero: ChatGPT",
+      "detail": "9.2% tall, #010101, box [9, 23, 91, 33]"
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "support: obsessing over",
+      "detail": "3.6% tall, #FFFEFF, box [28, 48, 72, 52]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "hero: Chat",
+      "detail": "9.5% tall, #010101, box [20, 23, 64, 33]"
+    },
+    {
+      "t0": 1.25,
+      "t1": 1.75,
+      "kind": "text",
+      "what": "support: ChatGPT",
+      "detail": "3.2% tall, #FFFFFF, box [36, 48, 64, 52]"
+    },
+    {
+      "t0": 1.75,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: and cursor",
+      "detail": "3.4% tall, #FEFEFF, box [34, 48, 66, 52]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.25,
+      "kind": "text",
+      "what": "hero: ZURSOR",
+      "detail": "7.0% tall, #1E1C1B, box [22, 23, 86, 31]"
+    },
+    {
+      "t0": 2.25,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "hero: CURSOR",
+      "detail": "7.0% tall, #201D1C, box [27, 24, 94, 31]"
+    },
+    {
+      "t0": 2.42,
+      "t1": 2.42,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.5,
+      "t1": 5.5,
+      "kind": "card",
+      "what": "Google G logo on black then white; then the 10 AI Vibe Coding Tools title in heavy black italic over an orbit diagram of tool icons (Stitch, Opal and others). Pills: Google silently / released / 10 AI vibe / coding tools",
+      "detail": "Coding Tools arrives as the second title line"
+    },
+    {
+      "t0": 3.5,
+      "t1": 3.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.0,
+      "t1": 4.25,
+      "kind": "text",
+      "what": "support: Stitch",
+      "detail": "3.2% tall, #FBFAFF, box [29, 23, 46, 26]"
+    },
+    {
+      "t0": 4.25,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: Coding",
+      "detail": "9.0% tall, #060606, box [11, 15, 57, 24]"
+    },
+    {
+      "t0": 4.25,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: Tools",
+      "detail": "6.5% tall, #010101, box [54, 16, 89, 22]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 8.0,
+      "kind": "camera",
+      "what": "host close-up at full frame; pills: and the best / part? / They're / Completely Free. Then Antigravity logo on a dark particle field: First, / we have",
+      "detail": "punch-in on the face"
+    },
+    {
+      "t0": 5.63,
+      "t1": 5.63,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "support: part?",
+      "detail": "5.7% tall, #FFFEFF, box [38, 75, 62, 81]"
+    },
+    {
+      "t0": 6.25,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: They're",
+      "detail": "5.7% tall, #FFFEFE, box [34, 75, 66, 81]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: Completely Free",
+      "detail": "6.0% tall, #FFFEFF, box [15, 75, 85, 81]"
+    },
+    {
+      "t0": 7.34,
+      "t1": 7.34,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "hero: Google",
+      "detail": "7.1% tall, #0C0C0C, box [52, 40, 92, 47]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 15.0,
+      "kind": "broll",
+      "what": "Google Antigravity logo card, then a New AI Coder italic title over a code and landing-page screen recording (prompt: Build a landing page for a flight tracker). Pills: anti-gravity / Their new / AI code editor, / which works / just like cursor / and lets / you build / fully / functional apps / and websites / with just / simple text / prompts",
+      "detail": "8-16 s was not read by eye on the sparse pass"
+    },
+    {
+      "t0": 8.25,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: A Google Antigrav",
+      "detail": "7.8% tall, #E2E2E7, box [20, 38, 100, 46]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: A Google Antigravity",
+      "detail": "7.3% tall, #FEFEFE, box [10, 39, 100, 46]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: New AICoder",
+      "detail": "7.8% tall, #FFFFFF, box [11, 18, 89, 25]"
+    },
+    {
+      "t0": 11.55,
+      "t1": 11.55,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.81,
+      "t1": 14.81,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "support: ai.studio/build",
+      "detail": "4.5% tall, #4384EF, box [19, 44, 77, 49]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.25,
+      "kind": "text",
+      "what": "hero: Google",
+      "detail": "7.1% tall, #AFAFAF, box [24, 36, 60, 43]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 19.75,
+      "kind": "broll",
+      "what": "Google AI Studio / aistudio.build logo card, then AI Studio gallery, Maps, Veo and app demos. Pills: Then we got / Google's / AI studio, / which is perfect / for spinning / up quick / AI powered apps / in seconds",
+      "detail": ""
+    },
+    {
+      "t0": 15.25,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "hero: Google Al Studio",
+      "detail": "7.3% tall, #FDFDFD, box [16, 36, 95, 44]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.25,
+      "kind": "text",
+      "what": "support: Styleyourmap",
+      "detail": "2.7% tall, #A978B6, box [34, 4, 63, 7]"
+    },
+    {
+      "t0": 19.75,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "support: BETA",
+      "detail": "3.5% tall, #FFFFFF, box [66, 45, 80, 49]"
+    },
+    {
+      "t0": 19.75,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "hero: Stitch",
+      "detail": "8.9% tall, #FEFEFE, box [12, 42, 57, 51]"
+    },
+    {
+      "t0": 19.75,
+      "t1": 26.25,
+      "kind": "broll",
+      "what": "Stitch (BETA) logo, then a stacked layout: Stitch editor above, host below, then an AI UI Designer italic title over app mockups. Pills: Next is stitch, / their AI / design tool / that turns / your prompts / and wireframes / into literally / full UI designs / and frontend / code",
+      "detail": ""
+    },
+    {
+      "t0": 19.85,
+      "t1": 19.85,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 20.75,
+      "t1": 21.25,
+      "kind": "text",
+      "what": "support: their Al",
+      "detail": "3.4% tall, #FFFEFF, box [39, 48, 61, 52]"
+    },
+    {
+      "t0": 20.86,
+      "t1": 20.86,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 21.25,
+      "t1": 21.75,
+      "kind": "text",
+      "what": "support: design tool",
+      "detail": "4.0% tall, #FFFEFF, box [34, 48, 67, 52]"
+    },
+    {
+      "t0": 21.75,
+      "t1": 22.25,
+      "kind": "text",
+      "what": "support: that turns",
+      "detail": "3.1% tall, #FFFEFF, box [36, 49, 65, 52]"
+    },
+    {
+      "t0": 22.25,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: your prompts",
+      "detail": "3.9% tall, #FFFEFF, box [30, 48, 70, 52]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.25,
+      "kind": "text",
+      "what": "support: and wireframes",
+      "detail": "3.3% tall, #FFFEFF, box [27, 48, 73, 52]"
+    },
+    {
+      "t0": 23.25,
+      "t1": 26.25,
+      "kind": "text",
+      "what": "hero: AI UI Designer",
+      "detail": "11.0% tall, #000000, box [10, 14, 91, 25]"
+    },
+    {
+      "t0": 23.32,
+      "t1": 23.32,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 24.75,
+      "t1": 25.75,
+      "kind": "text",
+      "what": "support: US",
+      "detail": "2.5% tall, #FDFDFD, box [37, 41, 43, 44]"
+    },
+    {
+      "t0": 24.86,
+      "t1": 24.86,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 25.69,
+      "t1": 25.69,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.15,
+      "t1": 26.15,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.25,
+      "t1": 27.25,
+      "kind": "text",
+      "what": "hero: pal",
+      "detail": "19.9% tall, #F6F6F6, box [39, 35, 80, 51]"
+    },
+    {
+      "t0": 26.25,
+      "t1": 32.25,
+      "kind": "card",
+      "what": "Opal logo, then n8n + Lovable logos, then an Opal canvas demo (using just your words). Pills: After that, / it's Opal, / which is / basically / a combination / of n8n / and a lovable / perfect / for building / no code apps / powered by / their models",
+      "detail": "24-48 s was not read by eye on the sparse pass"
+    },
+    {
+      "t0": 27.24,
+      "t1": 27.24,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 27.25,
+      "t1": 29.25,
+      "kind": "text",
+      "what": "hero: Lovable",
+      "detail": "14.3% tall, #191919, box [37, 44, 100, 58]"
+    },
+    {
+      "t0": 29.5,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "support: using just your words.",
+      "detail": "3.2% tall, #6553BE, box [22, 36, 74, 39]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.25,
+      "kind": "text",
+      "what": "support: justyourwords.",
+      "detail": "2.9% tall, #6655BA, box [1, 36, 39, 39]"
+    },
+    {
+      "t0": 30.25,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "support: vords.",
+      "detail": "2.5% tall, #6452BC, box [0, 36, 15, 39]"
+    },
+    {
+      "t0": 32.24,
+      "t1": 32.24,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 32.25,
+      "t1": 32.75,
+      "kind": "text",
+      "what": "support: likeVEO3",
+      "detail": "3.0% tall, #FFFFFF, box [36, 49, 65, 52]"
+    },
+    {
+      "t0": 32.25,
+      "t1": 37.5,
+      "kind": "card",
+      "what": "Veo 3 title on yellow with a banana still, then Jules logo on purple, then an AI Coding Agent italic title over an octopus-and-GitHub diagram. Pills: like VEO 3 / and nano banana / And finally / Jules, their / AI coding / agent / that connects / your GitHub / can build",
+      "detail": ""
+    },
+    {
+      "t0": 32.75,
+      "t1": 33.75,
+      "kind": "text",
+      "what": "support: and nano banana",
+      "detail": "3.6% tall, #FFFFFF, box [25, 48, 75, 52]"
+    },
+    {
+      "t0": 33.75,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "hero: les",
+      "detail": "8.8% tall, #FFFAFF, box [64, 44, 91, 52]"
+    },
+    {
+      "t0": 33.83,
+      "t1": 33.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 34.0,
+      "t1": 34.25,
+      "kind": "text",
+      "what": "hero: Jit jules",
+      "detail": "18.1% tall, #FFFFFF, box [4, 35, 95, 53]"
+    },
+    {
+      "t0": 34.25,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "hero: Jimt jules",
+      "detail": "18.5% tall, #FFFFFF, box [4, 35, 95, 53]"
+    },
+    {
+      "t0": 35.12,
+      "t1": 35.12,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 35.5,
+      "t1": 37.25,
+      "kind": "text",
+      "what": "hero: AI Coding Agent",
+      "detail": "9.8% tall, #FFFDFF, box [9, 16, 91, 26]"
+    },
+    {
+      "t0": 37.5,
+      "t1": 38.5,
+      "kind": "text",
+      "what": "hero: Entire Features",
+      "detail": "9.5% tall, #E6E6E6, box [6, 16, 95, 25]"
+    },
+    {
+      "t0": 37.5,
+      "t1": 42.25,
+      "kind": "broll",
+      "what": "IDE screen recordings with large italic titles Entire Features, Run Tests, Fix Bugs, Manage Codebase. Pills: and manage / your whole / code base / all on its own",
+      "detail": ""
+    },
+    {
+      "t0": 37.75,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "hero: Entire Featuves",
+      "detail": "8.3% tall, None, box [7, 16, 94, 24]"
+    },
+    {
+      "t0": 38.5,
+      "t1": 38.75,
+      "kind": "text",
+      "what": "hero: Entire Featuves",
+      "detail": "8.3% tall, None, box [7, 16, 94, 24]"
+    },
+    {
+      "t0": 38.75,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "hero: Run",
+      "detail": "9.1% tall, #FFFFFF, box [22, 15, 52, 24]"
+    },
+    {
+      "t0": 38.75,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "hero: Tests",
+      "detail": "8.5% tall, #FFFFFF, box [52, 15, 79, 24]"
+    },
+    {
+      "t0": 39.0,
+      "t1": 39.25,
+      "kind": "text",
+      "what": "hero: Rum",
+      "detail": "9.1% tall, #FFFFFF, box [22, 15, 52, 24]"
+    },
+    {
+      "t0": 39.5,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "hero: Fix Bugs",
+      "detail": "13.5% tall, #FFFFFF, box [22, 14, 79, 27]"
+    },
+    {
+      "t0": 40.5,
+      "t1": 41.5,
+      "kind": "text",
+      "what": "hero: Manage Codebase",
+      "detail": "9.0% tall, #FFFFFF, box [6, 16, 95, 25]"
+    },
+    {
+      "t0": 41.5,
+      "t1": 42.0,
+      "kind": "text",
+      "what": "hero: Mamage Codebase",
+      "detail": "9.2% tall, #FFFFFF, box [6, 16, 95, 25]"
+    },
+    {
+      "t0": 42.05,
+      "t1": 42.05,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 42.25,
+      "t1": 48.37,
+      "kind": "card",
+      "what": "a rapid row of tool icons on white, then the host close-up for the CTA. Pills: And these / five of the / 12 tools / that they / launched so far / So / if you guys want / the full list / for yourself, / just comment / Google (as the Google wordmark) / and I'll / send them to / you directly",
+      "detail": ""
+    },
+    {
+      "t0": 44.84,
+      "t1": 44.84,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 45.0,
+      "t1": 45.25,
+      "kind": "text",
+      "what": "hero: if you guys want",
+      "detail": "6.5% tall, #FFFEFF, box [16, 75, 85, 81]"
+    },
+    {
+      "t0": 45.75,
+      "t1": 46.25,
+      "kind": "text",
+      "what": "support: for yourself,",
+      "detail": "5.7% tall, #FFFFFF, box [24, 75, 75, 81]"
+    },
+    {
+      "t0": 46.25,
+      "t1": 46.75,
+      "kind": "text",
+      "what": "support: just comment",
+      "detail": "5.7% tall, #FFFEFF, box [20, 75, 79, 81]"
+    },
+    {
+      "t0": 46.75,
+      "t1": 47.0,
+      "kind": "text",
+      "what": "hero: Google'",
+      "detail": "11.3% tall, #101012, box [20, 73, 82, 84]"
+    },
+    {
+      "t0": 47.75,
+      "t1": 48.25,
+      "kind": "text",
+      "what": "support: you directly",
+      "detail": "6.2% tall, #FFFFFF, box [25, 75, 75, 81]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.75,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 2.42,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 3.5,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 5.63,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 7.34,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 11.55,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 14.81,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 19.85,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 20.86,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 23.32,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 24.86,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 25.69,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 26.15,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 27.24,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 32.24,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 33.83,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 35.12,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 42.05,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    },
+    {
+      "t": 44.84,
+      "type": "hard cut to the next logo or screen; scroll or zoom inside screen recordings"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 17 dense contact sheets at 0.25 s steps (0.00 to 48.00 s, every sampled frame) plus 2 cut sheets, 8 text-change keyframe sheets, and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; official logo wordmarks and in-app UI (for example 'using just your words' on the Opal canvas, or editor chrome) are not counted as typography events; the Google wordmark at 46.75 s is counted because it is used as the caption",
+    "frames_read": "all 17 dense contact sheets at 0.25 s steps (0.00 to 48.00 s, every sampled frame) plus 2 cut sheets, 8 text-change keyframe sheets, and top/mid/cap text strips"
+  }
+}

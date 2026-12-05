@@ -8,7 +8,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const HERE = dirname(fileURLToPath(import.meta.url)), OUT = join(HERE, 'examples'), RENDER = join(HERE, '..', 'render.mjs');
 const BG = '0x193829'; // deep forest green: the hue of Will's office wall, richer (his pick, Nov 10, 2026)
-const CROP = 'crop=1080:1350:0:150'; // titles sit near y 560, captions near y 1320
+const CROP = 'crop=1080:1500:0:0'; // titles sit near y 345, captions near y 1320
 const CYCLE = 'literata,bricolage,michroma,redhat';
 const names = Object.keys(JSON.parse(readFileSync(join(HERE, 'pairings.json'), 'utf8')).pairings).filter(n => n !== 'theme');
 const work = mkdtempSync(join(tmpdir(), 'font-examples-'));

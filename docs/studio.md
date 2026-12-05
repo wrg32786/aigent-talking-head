@@ -64,7 +64,7 @@ Two steps have a second view, behind a small switch above the step. **Start** ha
    - **Find highlights** appears when a clip is about 3 minutes or longer, and opens the Highlights view of Start (`#step=highlights`). We transcribe the talk on your computer, suggest up to 10 complete moments with a reason and a start time, and the ones you tick become the take for the reel (already cut, never mid-word or mid-sentence). Copy the brief for your agent, or use `find_highlights`, `get_highlights`, `score_highlights` and `pick_highlights`. The local scores are the fallback when no agent scores them.
    - **Scripts** live on the Recording tab, next to the recorder (see [Scripts](#scripts)).
 2. **Reference.** Pick **Recreate it** or **Copy the look** on Start and paste a link or upload a file. To add more, open the **Teardowns** tab: paste one or more links (Enter adds them, Shift+Enter starts another line) or upload a file. Links can be YouTube (and Shorts), TikTok, X, Vimeo, a direct video file (.mp4, .mov, .m4v, .webm), or one public Instagram post. Studio downloads each into your download folder, breaks it down, and shows what it found: length, cut times and pace, music BPM, beats and energy, caption style, titles, transitions, finishes, graphics and effects, plus suggestions mapped to the effects menu that you can click to pick. The chat gets the same teardown. See [Reference links](#reference-links). One control says how the reference is used, with the same four words everywhere:
-   - **Recreate:** same edit, your take. The draft uses the reference's Reel.md as the recipe (`--recipe --recut`). Your kept pieces (or your one take) are re-cut to the reference's shot plan, scaled to your length, every cut on a word boundary in the quiet between words, and each shot gets the reference's framing as a punch in or out. Its sound effects play at its times (scaled), a quiet music stem means no bed, the boxes and stickers it drew become graphics slots, and your titles take the style of the reference title doing the same job (hook, number, timer, brand).
+   - **Recreate:** same edit, your take. The draft uses the reference's Reel.md as the recipe (`--recipe --recut`). Your kept pieces (or your one take) are re-cut to the reference's shot plan, scaled to your length, every cut on a word boundary, in the quiet between words where there is one, and each shot gets the reference's framing as a punch in or out. Its sound effects play at its times (scaled), a quiet music stem means no bed, the boxes and stickers it drew become graphics slots, and your titles take the style of the reference title doing the same job (hook, number, timer, brand).
    - **Copy the look (1.28.0):** same style, your script. The reference gives its look and sound, and the timing comes from your own words.
    - **Borrow a few parts:** only the parts you switch on, as soft defaults on top of the pack you picked (the pack's locks stay). Saved as a local pack, `ref-<job>`.
    - **Just my footage:** the reference is kept and nothing from it is used.
@@ -117,7 +117,7 @@ You can change your mind at any time. **Just my footage** turns a reference off 
 <a id="look-and-its-9-layers"></a>
 ## The 9 layers and the steps that show them (1.28.0)
 
-The Text layer has one switch, **Make hard-to-read words easier to read**: when a caption word is hard to read against the picture, the build puts a soft shadow behind that word. It is on by default. It starts off when the reference whose style you copy draws its captions with no outline or no shadow, and your own choice always wins (`boost` in `studio_set_selections`: `on`, `off` or null).
+The Text layer has one switch, **Make hard-to-read words easier to read**: when words are hard to read against the picture, the build darkens the picture a little behind them, in one soft patch. It is on until you turn it off (`boost` in `studio_set_selections`: `on`, `off` or null).
 
 ![The Picture step in dark: the reference card with Recreate, Copy the look, Borrow a few parts and Just my footage, then the row of Looks](studio/picture.png)
 
@@ -149,6 +149,8 @@ Every option lives in exactly one of 9 layers (`layers` in `kit/studio/categorie
 **Picture.** Pick one Look, then change the color, motion, transitions or layout if you want to. With a reference in, its card sits here with one control: **Recreate it**, **Copy the look**, **Borrow a few parts**, **Just my footage**. On Copy the look the card reads `Your look from <name>` and has **Save as a look**, which keeps that look under a name so it works on a new video with no reference (it then shows on Start, under Copy the look). The page shows the button when the engine provides saved looks. A saved look in use shows as its own card, with **Stop using it**. The breakdown that the Reference view of Look held is on the **Teardowns** tab (`#step=reference` still opens it).
 
 **Text and graphics.** Captions and titles, the type they use, and the graphics that sit over you. Scenes made from a reference show here in Graphics, or in Color and finish on Picture.
+
+**Clear of the app's buttons.** Every draft and render keeps titles, captions, logos and cards out of the parts the app covers with its own bars and buttons: the top bar, the caption line, and the like and comment buttons down the right. The app is Instagram Reels until you name another (Facebook Reels, Stories, a 4:5 post, TikTok, YouTube Shorts, or everywhere at once) or say it runs as an ad, which needs more room at the bottom. There is nothing to switch on. On the chat page, **Show safe zones** on the storyboard draws the zones over the pictures so you can see them; they are never in a render. `npm run verify` fails a reel that still has something under a button and says which one. The numbers, their sources and how an agent sets the app: [skills/aigent-studio/safe-areas.md](../skills/aigent-studio/safe-areas.md).
 
 **Music and sounds.** The music under your voice and the sounds on the cuts:
 
@@ -205,7 +207,7 @@ Tiles are for picking. An option that only an agent can set (it has no preview: 
 
 | Category | Items | What is in it |
 | --- | ---: | --- |
-| Transitions | 56 | all 56 seams (50 stock, 6 drawn) |
+| Transitions | 63 | all 63 seams (51 stock, 12 drawn) |
 | Kinetic text and title entrances | 42 | 9 title entrances, the font pairings, title placement (left, right, above, chest, face), text graphics and effects |
 | Captions | 22 | caption entrances, 7 caption styles, 5 looks |
 | Motion graphics | 30 | every graphic in `kit/graphics.json` |
@@ -642,7 +644,7 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | Screen | Your screen with `getDisplayMedia`, with an optional round webcam bubble, saved as a screen recording. |
 | AI generate | A provider with your own key, off until you allow it (below). |
 
-**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`. Every word is escaped, no script runs and nothing is loaded from anywhere.
+**Animated built-ins.** Each is a card spec for `add_broll` (`card: { kind, ... }`). All take `seconds` (1 to 8), `aspect`, `theme` (dark or light) and `accent`. A card has the colors and fonts of the reel it is made for, so leave `accent` out unless this one has to be different. Every word is escaped, no script runs and nothing is loaded from anywhere.
 
 | Kind | Spec | Draws |
 | --- | --- | --- |
@@ -696,7 +698,7 @@ One place for everything you own or may show: files, pictures and saved links. I
 
 **For agents.** `add_to_vault` (a file or a link), `capture_link` (a public page the user confirmed; `slot` offers it on that slot), `search_vault` (words and filters; `slot` ranks for that slot's brief) and `set_broll_brief`. `list_broll` returns each slot's `brief` and `candidates` with a reason each. An agent gets words about each item; pictures stay on the computer unless you turn on **Let my agent see Vault pictures** in Settings.
 
-**Free footage from free libraries (B-roll brain, on by default).** A story, claim, hook or question line that the brain gave a built-in card can get a real picture or clip instead. The order per shot is your Vault, then free libraries, then the built-in card, so a draft is never empty. With an agent connected, Studio asks it once and waits for nothing (`get_broll_research`, `search_free_library`, `use_found_asset`); with none, Studio searches by itself: Openverse, Wikimedia Commons and NASA need no key, Pixabay and Pexels use your own. A find is placed only when two words of the search are in its title or tags (one in the title), it does not name people, and the library's own answer gives a license we use: CC0, public domain, CC BY, NASA, Pixabay or Pexels. BY-SA, NC, ND and unknown are refused. Studio's own search stops after 8 shots or 90 s a draft, and 8 s a shot; clips from the no-key libraries are often too big to arrive in that time, so pictures are what usually lands without a key. What leaves your computer is the search words (a few nouns from the line) to the library searched, nothing else. To turn Studio's own search off, set `brain.autoSearch` to false (`POST /api/settings { brain: { autoSearch: false } }`); offline it is skipped at once. `credits.txt` in the job folder has one line per find, and a "Credit required when you post" block for CC BY finds that the publish kit also puts in the post copy; `credits.json` has the same facts.
+**Free footage from free libraries (B-roll brain, on by default).** A story, claim, hook or question line that the brain gave a built-in card can get a real picture or clip instead. The order per shot is your Vault, then free libraries, then the built-in card, so a draft is never empty. With an agent connected, Studio asks it once and waits for nothing (`get_broll_research`, `search_free_library`, `use_found_asset`); with none, Studio searches by itself: Wikimedia Commons, National Park Service films, NASA and Openverse need no key, Pixabay and Pexels use your own. A real clip comes first, searched for the whole phrase and then for fewer of its words ("bull elk bugling", "elk bugling", "elk"); a photo only when no library has a clip. A find is placed only when two words of the search are in its title or tags (one in the title), it does not name people, and the library's own answer gives a license we use: CC0, public domain, CC BY, NASA, Pixabay or Pexels. BY-SA, NC, ND and unknown are refused. Studio's own search stops after 8 shots or 90 s a draft, and 20 s a shot. What leaves your computer is the search words (a few nouns from the line) to the library searched, nothing else. To turn Studio's own search off, set `brain.autoSearch` to false (`POST /api/settings { brain: { autoSearch: false } }`); offline it is skipped at once. `credits.txt` in the job folder has one line per find, and a "Credit required when you post" block for CC BY finds that the publish kit also puts in the post copy; `credits.json` has the same facts.
 
 **Where it lives:** `vault/` in the kit by default (git ignores it), or **Vault folder** in API keys and providers, or `STUDIO_VAULT` (`STUDIO_BROLL_LIBRARY` still works). The index is `vault.json`; each item has its own folder under `items/` with `item.json` beside its files. A backup is a copy of the folder. Nothing in it is uploaded anywhere.
 
@@ -716,6 +718,23 @@ Off by default. Turn on **Allow generating** in API keys and providers and add a
 | Runway, Veo, Kling, Sora | | Listed, not wired: Runway's API is documented but not in this version; Veo's preview ended 2026-10-22 (use Google); Kling runs through Higgsfield; Sora closed. |
 
 <a id="finish"></a>
+## What Studio remembers
+
+Studio gets better with every video. Your agent keeps what it learned in one folder on this computer, `jobs/.studio/memory` (with the session, so `STUDIO_DIR` moves it), outside any one video. It reads the index at the start of every video and loads only what fits.
+
+- **Lessons**: what you did not like, and what fell short in a render. The same point twice is one lesson with a count.
+- **Styles**: say "keep this style" when you like a video. Your agent shows you the colors, fonts, pace and effects first, and saves only after your yes. Or make one from any reel with **Create from a reel** under Looks and templates. Each style is a skill of its own: when to use it, how to make it again, and what to avoid.
+- **References**: each reel you sent, kept as its breakdown: every text on screen with its time, the list of effects, colors, a sheet of small pictures. Never the video.
+- **Effects**: what your agent built for you, with when to use it. Every later video can use it.
+
+Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger. What Studio keeps by itself from a reel counts toward the 150 MB too: when it would not fit, the oldest references go first, never what you kept.
+
+**You never pick effects from a list.** Say what you want ("make it look like these"). Before a draft your agent tells you, part by part, what will happen and why. Say yes, or say what you want different.
+
+**Sign off in the chat.** "Looks good" in the chat does the same as the boxes on the storyboard; "cards 1 to 3 are fine" does those. After a render your agent compares it with your references, scores it, and tells you what still falls short.
+
+**Notes of each video** are in `jobs/<job>/NOTES.md`: what was asked, decided and signed off.
+
 ## Review and Render (1.28.0)
 
 ![The Finish step (now Review and Render): Draft, Check and Render in order, the Make card with Your 2 pieces or The whole take, the reel, clips and plain clips chips and the export size, then Redraft and Render v4](studio/finish.png)

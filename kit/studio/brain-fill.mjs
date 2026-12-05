@@ -4,12 +4,15 @@
 //   2  your connected agent searches free libraries (footage shots only, network up, an agent live). This never
 //      waits: the agent answers later through use_found_asset, and its pick replaces the built-in (kept in the
 //      slot's alt[] by landLate; no Swap UI reads it yet)
-//   2b Studio's own search when no agent is live (settings.brain.autoSearch, on by default), with the strict bar:
-//      2 or more query stems in the title or tags (one in the title), no people, a license from the provider's API
+//   2b Studio's own search when no agent is live (settings.brain.autoSearch, on by default): a clip before a photo, with
+//      the strict bar (kit/studio/clip-search.mjs): 2 words in the title or tags, one in the title, no people
 //   3  the animated built-in: always places something, so the draft is never empty
 // Stage 4 (generation) comes in PR 9. Everything outside is passed in (ctx), so tests need no network or Chrome.
 import * as VM from './vault-match.mjs';
 import * as FL from './freelib.mjs';
+import * as CLIP from './clip-search.mjs';
+import { createRequire } from 'module';
+const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 const FOOTAGE = new Set(['clip', 'photo']);
 export const isFootage = shot => FOOTAGE.has(shot.kind || shot.type) || !!(shot.wantsFootage && (shot.alt || []).some(a => FOOTAGE.has(a.type || a.kind)));
@@ -21,29 +24,17 @@ const withTimeout = (p, ms) => new Promise((ok, no) => { const t = setTimeout(()
 const FOOTAGE_CLS = new Set(['story', 'claim', 'hook', 'question']);
 export function footageFor(slot, line, nounQuery = x => x) {
   const fill = (slot && slot.fill) || {}; if (fill.clip || !FOOTAGE_CLS.has(slot && slot.cls)) return null;
-  const q = String(fill.query || nounQuery(line || '') || '').trim(), n = q.split(/\s+/).filter(Boolean);
+  const q = String(BF.subjectOf(line) || fill.query || nounQuery(line || '') || '').trim(), n = q.split(/\s+/).filter(Boolean);
   if (n.length < 2) return null;
   return { kind: slot.cls === 'story' && slot.layout === 'takeover' ? 'clip' : 'photo', query: n.slice(0, 3).join(' ') };
 }
 
-// Studio's own search (stage 2b): providers in the spec's order, the first result over the two-stem bar that
-// passes verify. Returns { item, result } or null.
+// Studio's own search (stage 2b), when no agent looks: a clip before a photo (kit/studio/clip-search.mjs). Returns { item, result, provider } or null
 export async function studioSearch(shot, ctx) {
-  const kind = (shot.kind || shot.type) === 'clip' ? 'video' : 'photo', q = shot.query; if (!q) return null;
-  for (const prov of FL.usable(kind, ctx.deps)) {
-    let rs; try { rs = await (ctx.search || FL.search)(prov, q, { kind }, ctx.deps); } catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); continue; }
-    for (const r of rs) {
-      // 2 query words in the title or tags, and one of them in the title: tags alone place off-topic pictures
-      if (FL.matches(r, q) < 2 || FL.matches({ title: r.title }, q) < 1 || FL.peopleIn(r) || (r.url && !FL.hostOk(prov, r.url, (ctx.deps || {}).env))) continue;
-      // a find already on another shot of this video is not shown twice
-      const have = ctx.deps && ctx.deps.findByExt ? ctx.deps.findByExt(prov, String(r.extId)) : null; if (have && ctx.used && ctx.used.has(have.id)) continue;
-      const v = await (ctx.verify || FL.verify)(r, ctx.deps); if (!v.ok) continue;
-      // a download that fails is one find lost, not the search
-      try { return { item: await (ctx.fetchAsset || FL.fetchAsset)(v.result, { by: 'studio', query: q }, ctx.deps), result: v.result, provider: prov }; }
-      catch (e) { (ctx.tried || []).push({ stage: '2b', provider: prov, why: e.message }); }
-    }
-  }
-  return null;
+  if (!shot.query) return null;
+  const r = await CLIP.get(shot.query, { setting: (shot.brief && shot.brief.setting) || '', alone: true, used: ctx.used }, ctx.deps, ctx);
+  if (!r.item) (ctx.tried || []).push({ stage: '2b', why: [CLIP.says(r.asked, ctx.deps), ...r.no.map(x => `${x.title}: ${x.why}`)].join(' ') });
+  return r.item ? { item: r.item, result: r.result, provider: r.result.provider } : null;
 }
 
 // shot: { beat, kind ('clip' | 'photo' | a drawn kind), query, brief, card, offline, alt[] }
@@ -89,11 +80,12 @@ export function research(shots, { type = null, deps = {} } = {}) {
   const want = shots.filter(isFootage).slice(0, FL.SRC.budget.beatsPerVideo);
   return {
     contentType: type,
-    beats: want.map(s => ({ beat: s.beat, line: s.line || null, cls: s.cls || null, brief: s.brief || null, query: s.query || null, kind: (s.kind || s.type) === 'clip' ? 'video' : 'photo',
+    setting: (want.find(s => s.brief && s.brief.setting) || { brief: {} }).brief.setting || null,
+    beats: want.map(s => ({ beat: s.beat, line: s.line || null, cls: s.cls || null, brief: s.brief || null, query: s.query || null,
       seconds: s.seconds || null, orientation: s.orientation || 'portrait', avoid: ['people', 'logos', 'brand names', 'text on screen', ...((s.brief && s.brief.avoid) || [])] })),
     providers: { photo: FL.usable('photo', deps), video: FL.usable('video', deps) },
     rules: ['Studio checks every license itself with the provider: only CC0, public domain, CC BY, NASA, Pixabay and Pexels are placed; CC BY gets a credit line.',
-      'Prefer no people and no logos. Pick nothing rather than a weak match: a built-in that fits beats footage that does not.'],
+      'Search for the exact subject and what it does (bull elk bugling, not elk), in the place of the take (setting). Real clips come first, so leave provider and kind out. Prefer no people and no logos. Pick nothing rather than a weak match: a built-in that fits beats footage that does not.'],
     budget: FL.SRC.budget,
   };
 }

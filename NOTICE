@@ -11,7 +11,10 @@ Third-party files keep their own terms:
   cinematic pack, all CC0 1.0 (DAEDAL, Kenney, OpenGameArt/Freesound, archive.org, and original synths
   dedicated CC0). Credits in THIRD_PARTY.md and kit/sfx/sfx.json.
 - kit/fonts/*.ttf: Google Fonts under the SIL Open Font License 1.1 (kit/fonts/OFL-*.txt), except Chewy-Regular.ttf,
-  Apache-2.0 (kit/fonts/LICENSE-chewy.txt).
+  PermanentMarker-Regular.ttf and RockSalt-Regular.ttf, Apache-2.0 (kit/fonts/LICENSE-*.txt).
+- kit/font-pairs.mjs and skills/aigent-studio/topics/font-pairing.md take ideas from wondelai/skills (MIT, Copyright (c) 2025
+  Wondel.ai sp. z o.o.), sliday/google-fonts-skill (MIT, Copyright (c) 2026 Stas Kulesh), ubuwaits/beautiful-web-type (MIT,
+  Copyright (c) 2019 Chad Mazzola) and bilioveloso/font-pairing-skill. No text, code or data was copied. Details in THIRD_PARTY.md.
 - kit/transitions.json adapts motion-pack's xfade name map (MIT). The hormozi and karaoke caption looks follow
   Capite (https://github.com/muneebkhan08/Capite), MIT, Copyright (c) 2026 Capite Contributors. Title entrances
   use nexu-io/motion-anything (Apache-2.0) as a reference only. Details in THIRD_PARTY.md.
@@ -55,3 +58,6 @@ Third-party files keep their own terms:
   code was copied from either.
 - npm run teardown uses rea-video (https://github.com/JuneYaooo/rea-video), Apache-2.0, Copyright 2026 JuneYaooo,
   installed on request, not vendored.
+- library/recipes/: study notes about public reels (pacing, text placement, styles). No media is included; the short phrases shown on
+  screen are quoted as references. Not affiliated with or endorsed by the creators. See library/CREDITS.md.
+- kit/motion-match/ adapts the compare, easing and sheet ideas of reanimate by Niaz Morshed (MIT, https://github.com/NiazMorshed2007/reanimate); its notice is in kit/motion-match/LICENSE-reanimate.txt.

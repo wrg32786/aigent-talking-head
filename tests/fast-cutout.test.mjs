@@ -100,9 +100,10 @@ if (hasFf) t('a head-over-box render: the head covers the outline, the outline a
   } finally { rmSync(b, { recursive: true, force: true }); }
 }); else console.log('skip a head-over-box render (needs ffmpeg)');
 
-// a real fast mask: only with the effects venv and the lite weights (CI has neither; it takes about a minute on a CPU)
+// a real fast mask: only with the effects venv, the lite weights (CI has neither; it takes about a minute on a CPU) and the memory it needs: on a
+// full computer the system kills it, or something else
 const PY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-const lite = existsSync(PY) && spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import rembg, mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-lite") else 1)'], { cwd: ROOT }).status === 0;
+const lite = existsSync(PY) && spawnSync(PY, ['-c', 'import sys; sys.path.insert(0, "kit"); import rembg, mask_refine as R; sys.exit(0 if R.cached_weights("birefnet-lite") and R.avail_gb() > R.matte_need_gb("birefnet-lite") else 1)'], { cwd: ROOT }).status === 0;
 if (hasFf && lite && !process.env.CI) t('a fast mask runs BiRefNet on the keyframes and fills the rest with flow', () => {
   const b = mkdtempSync(join(tmpdir(), 'fastmask-'));
   try {

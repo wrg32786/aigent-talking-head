@@ -9,15 +9,15 @@ const { TITLE_EFFECTS, TITLE_EXITS, TITLE_BUILDS } = require('../rules.cjs');
 const { clean } = require('./util.cjs');
 
 const AGENT_FILE = 'titles.agent.json';
-const KEY_FONTS = ['italic serif', 'serif', 'sans', 'script', 'mono'];
+const KEY_FONTS = ['italic serif', 'serif', 'sans', 'italic sans', 'script', 'brush', 'mono'];
 const MAX_TITLES = 80;   // the most titles an agent may send, and the most a recipe keeps
 // lines sit on one Reel.md line as "LINE / LINE": the spaces are part of the mark, so "24/7" stays one line
 const LINE_JOIN = ' / ', LINE_SPLIT = /\s+\/\s+/;
 const r2 = x => Math.round(x * 100) / 100;
 
 // The titles an agent (or a vision model) read from the sheets: checked, cleaned, in time order.
-// { ok, errs, unread: [{ start, end }], titles: [{ start, end, lines, key, font, glow, effect, exit, build, swap, count }] }
-// A title may come flat or split into how it is set and how it moves ({ start, end, set: { lines, key, font, glow },
+// { ok, errs, unread: [{ start, end }], titles: [{ start, end, lines, key, font, over, glow, effect, exit, build, swap, count }] }
+// A title may come flat or split into how it is set and how it moves ({ start, end, set: { lines, key, font, over, glow },
 // move: { build, effect, exit, swap, count } }). { start, end, unread: true } is a title the agent saw and could not
 // read: its span is kept, so the OCR's read stays for that moment (withAgent) and no words are made up.
 // idea from mojomast/open-higgsfield-skills skills/effect-recipe-read (MIT; forkfield design by marciano71, MIT) and Comfy-Org/comfy-skills technique-consistent-characters (MIT)
@@ -48,6 +48,7 @@ function validateAgentTitles(input) {
       o[k] = t[k];
     }
     if (t.glow != null) o.glow = !!t.glow;
+    if (t.over) o.over = true; // the key word lies across another word
     if (t.swap != null) { if (!Array.isArray(t.swap) || t.swap.length < 2 || t.swap.length > 6 || !t.swap.every(str)) return e('swap is 2 to 6 words that roll one after another'); o.swap = t.swap.map(x => x.trim()); }
     if (t.count != null) {
       const c = t.count;
@@ -193,9 +194,21 @@ function withAgent(ocr, agent, shots, unread = []) {
   return [...kept, ...(agent || []).map((t, i) => {
     const near = (ocr || []).filter(o => o.start < t.end && t.start < o.end).sort((a, z) => (Math.min(z.end, t.end) - Math.max(z.start, t.start)) - (Math.min(a.end, t.end) - Math.max(a.start, t.start)))[0];
     return { n: i + 1, start: t.start, end: t.end, text: t.lines.join(LINE_JOIN), lines: t.lines, key: t.key || null, band: near ? near.band : 'top', y: near ? near.y : null, build: t.build || (near && near.build) || null,
-      effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
+      effect: t.effect || null, exit: t.exit || null, ...(t.swap ? { swap: t.swap } : {}), ...(t.count ? { count: t.count } : {}), ...(t.font ? { font: t.font } : {}), ...(t.over ? { over: true } : {}), ...(t.glow != null ? { glow: t.glow } : {}),
       ...cutFlags(t.start, t.end, shots), conf: 1, fill: near ? near.fill : null, source: 'agent', from: 'agent', state: 'fixed' };
   })].sort((a, z) => a.start - z.start).map((t, i) => ({ ...t, n: i + 1 }));
+}
+
+// Words that come in one by one round the speaker (build "cluster"): the boxes of one phrase's words, each with its own
+// start, reach over more than a third of the frame's height, which no block of lines does. When a third of the word by word
+// titles we could measure do that, it is the reel's style and they all get it. In place; returns how many.
+function clusters(titles, cues) {
+  const mine = titles.filter(t => t.build === 'word'), of = t => (cues || []).filter(c => c.bbox && c.t0 >= t.start - 0.2 && c.t0 < t.end);
+  const read = mine.map(of).filter(cs => cs.length >= 3 && new Set(cs.map(c => c.t0)).size > 1), span = (cs, i) => { const m = cs.map(c => c.bbox[i] + c.bbox[i + 2] / 2); return Math.max(...m) - Math.min(...m); };
+  const round = read.filter(cs => span(cs, 1) >= 0.33 && span(cs, 0) >= 0.15);
+  if (round.length < 2 || round.length < read.length / 3) return 0;
+  for (const t of mine) t.build = 'cluster';
+  return mine.length;
 }
 
 // The fields of a phrase title on its Reel.md title line (read back by kit/reelmd.cjs).
@@ -211,9 +224,11 @@ function lineFields(t) {
   if (t.glow) f.push('glow on');
   if (t.onCut) f.push('on-cut on');
   if (t.acrossCut) f.push('across-cut on');
+  if (t.font) f.push(`font ${t.font}`);
+  if (t.over) f.push('over on');
   return f;
 }
 // "1-365 Days > 1 Year" -> { from, to, unit, final }
 function parseCount(v) { const m = /^(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)(?:\s+([^>]+?))?(?:\s*>\s*(.+))?$/.exec(String(v || '').trim()); return m ? { from: +m[1], to: +m[2], ...(m[3] ? { unit: m[3].trim() } : {}), ...(m[4] ? { final: m[4].trim() } : {}) } : null; }
 
-module.exports = { MAX_TITLES, LINE_JOIN, LINE_SPLIT, BIG, samples, phraseTitles, withAgent, cutFlags, lineFields, parseCount, AGENT_FILE, KEY_FONTS, validateAgentTitles, readAgentTitles, writeAgentTitles };
+module.exports = { MAX_TITLES, LINE_JOIN, LINE_SPLIT, BIG, samples, phraseTitles, withAgent, clusters, cutFlags, lineFields, parseCount, AGENT_FILE, KEY_FONTS, validateAgentTitles, readAgentTitles, writeAgentTitles };

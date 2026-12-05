@@ -1,0 +1,34 @@
+// The person sees their storyboard when they ask, and hears what is being fixed (kit/studio/draft-loop.mjs). In Loop 4d the agent made 21 drafts in about
+// 35 minutes without showing the board, also after "show me the storyboard when you can" and "just show me the storyboard how it is right now". The chat
+// of that session, step by step. The whole chat path with the server and the agent's tools is tests/studio-chat-path.e2e.mjs.
+// Run: node tests/draft-loop.test.mjs   (part of npm run check)
+import assert from 'assert';
+import { readFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), DL = await import('../kit/studio/draft-loop.mjs');
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+const at = m => new Date(Date.UTC(2026, 11, 5, 12, m)).toISOString(), T = m => Date.UTC(2026, 11, 5, 12, m);
+const s = { job: 'video-2026-12-05', chat: [] }, say = (id, m, text) => s.chat.push({ id, role: 'user', at: at(m), text }), reply = (id, m, text) => s.chat.push({ id, role: 'assistant', kind: 'reply', at: at(m), text }), note = (id, m) => s.chat.push({ id, role: 'assistant', kind: 'action', from: 'studio', at: at(m), text: 'B-roll picked itself' });
+
+await t('Loop 4d: "make it and show me the storyboard" lets the first draft run and shows its storyboard when it ends; the next draft waits for their word', () => {
+  say(31, 53, 'sounds good, make it and show me the storyboard'); reply(32, 53, 'Making the draft now.'); assert.strictEqual(DL.wait(s), null, 'the draft they asked for');
+  assert.match(DL.ended(s, T(54)), /^Your storyboard is ready on the right, as it is now/); assert.match(DL.wait(s), /^Studio showed them the storyboard at the end of the last draft, as they asked \(message 31\)/);
+  say(35, 57, 'trim the pauses'); assert.strictEqual(DL.wait(s), null, 'they answered: a draft for what they asked');
+});
+await t('three drafts with no word to them: the fourth waits until the agent says what it is fixing; Studio\'s own notes are no word of the agent\'s', () => {
+  reply(37, 58, 'Trimming the two pauses now.'); DL.ended(s, T(59)); note(36, 60); DL.ended(s, T(61)); assert.strictEqual(DL.wait(s), null); DL.ended(s, T(63));
+  assert.match(DL.wait(s), /^3 drafts since you last told them anything\. Tell them in one line what you are fixing now \(studio_reply\)/);
+  reply(40, 64, 'Still working on the draft: the captions drop out on half your lines, I am fixing that and the brush words in one go.'); assert.strictEqual(DL.wait(s), null);
+});
+await t('asked while a draft runs: it is shown when that draft ends; asked while none runs: the agent shows it first, as it is', () => {
+  say(41, 83, 'hows it coming? show me the storyboard when you can'); assert.strictEqual(DL.ended(s, T(84)) !== null, true); assert.match(DL.wait(s), /message 41/);
+  reply(42, 85, 'Here it is.'); say(43, 89, 'ok, make FREEDOM bigger'); assert.strictEqual(DL.wait(s), null); DL.ended(s, T(90));
+  say(44, 92, 'just show me the storyboard how it is right now, I will look it over'); assert.match(DL.wait(s), /^They asked to see the storyboard as it is now \(message 44\)\. Show it to them first, as it is/);
+  reply(45, 92.5, 'It is on the right, card by card.'); assert.match(DL.wait(s), /message 44/, 'a reply is no look at it: the draft waits for their word'); say(46, 95, 'ok, take the elk out'); assert.strictEqual(DL.wait(s), null, 'they answered');
+  assert.deepStrictEqual(['trim the pauses', 'make FREEDOM bigger', 'the colors are off'].map(x => DL.asked({ job: 'j', chat: [{ id: 1, role: 'user', at: at(1), text: x }] })), [null, null, null], 'an ordinary message asks for nothing');
+});
+await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
+  const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x)'));
+});
+console.log(`\ndraft loop: ${n} tests passed`);

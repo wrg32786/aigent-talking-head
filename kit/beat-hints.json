@@ -1,0 +1,71 @@
+{
+ "note": "What to do by itself on each kind of line. The planner (kit/studio/beat-plan.mjs) reads this, and npm run effects:skills writes skills/aigent-studio/beats/*.md from it. moments: ids of kit/effect-use.cjs MOMENTS. first: what to try first, in order. tools: what the agent calls without being asked.",
+ "beats": {
+  "hook": {
+   "label": "Hook",
+   "moments": ["hook"],
+   "spot": "The first 2 to 3 seconds, whatever is said there.",
+   "does": "The strongest words come up one by one round the head, the first one big and at once.",
+   "first": ["titleBuild:cluster", "titleStyle:italic-over", "titleBuild:pile", "effect:lean-in", "effect:backdrop-word", "titleLayer:behind"],
+   "tools": [{ "tool": "studio_memory_get", "for": "lessons about hooks, before you choose" }],
+   "when": "Always: every video has one. The first word is on screen on the first frame.",
+   "where": "Above and beside the head, never on the face. The person stays in the middle and big.",
+   "avoid": "A slow fade in, a logo, a greeting, or more than one effect at once. No B-roll before 1.2 seconds."
+  },
+  "proof": {
+   "label": "Proof",
+   "moments": ["proof"],
+   "spot": "A result, a customer, a screenshot or somebody else's words.",
+   "does": "The real thing is shown while it is said: the page, the post, the message. The words stay short.",
+   "first": ["cutaway:phone-page", "graphic:quote-card", "graphic:highlight", "effect:messages", "effect:broll-split", "titleBuild:word"],
+   "tools": [{ "tool": "fetch_screenshots", "for": "the site, app or repo they name" }, { "tool": "capture_page", "for": "one exact page, with phone true. On a spot it is a page card: its own top with its name and picture, never its body text" }, { "tool": "search_vault", "for": "a testimonial or screen recording they own" }],
+   "when": "Right on the words that name the proof, and long enough to read it: 1.5 to 3 seconds.",
+   "where": "Full frame for a page, beside or under the head for a quote. The face comes back on the next line.",
+   "avoid": "A drawn stand-in for something that exists, a wall of text, or proof they did not give you."
+  },
+  "number": {
+   "label": "Number",
+   "moments": ["number"],
+   "spot": "A number is said: money, a count, a percent, days or years.",
+   "does": "The number counts up, or stands alone and big, on the word it is said on. What it counts is small beside it.",
+   "first": ["titleEffect:count-up", "graphic:stat-callout", "titleStyle:hero-word", "titleEffect:slot-roll", "graphic:data-chart"],
+   "tools": [{ "tool": "get_spoken_words", "for": "the exact moment it is said" }],
+   "when": "On every number worth remembering, two or three in a video.",
+   "where": "Beside the head or on the chest, the biggest thing on screen for that second.",
+   "avoid": "A number they did not say, two counters in a row, or a chart for one figure."
+  },
+  "name": {
+   "label": "Name drop",
+   "moments": ["name"],
+   "spot": "A person, product, app, company or repo is named.",
+   "does": "Its real logo, page or handle comes up as the name is said, small, and goes after a second or two.",
+   "first": ["graphic:app-label", "graphic:lower-third", "effect:led-sign", "graphic:logo-bug"],
+   "tools": [{ "tool": "fetch_logo", "for": "every product or company named, before you draw anything" }, { "tool": "capture_page", "for": "its page, when the line is about what it does. It comes up as a page card with its name" }, { "tool": "match_mascot", "for": "a character from the reference" }],
+   "when": "The first time it is named. After that only when the line is about it.",
+   "where": "Beside the head at eye height, or in the top corner. Never on the mouth.",
+   "avoid": "A logo you drew from memory, a logo for a word that only sounds like a brand, or two names at once."
+  },
+  "contrast": {
+   "label": "Contrast",
+   "moments": ["objection"],
+   "spot": "\"But\", \"not\", \"instead of\", \"used to\", \"most people\", before and after, this or that.",
+   "does": "Two sides at once, or the old thing struck out and the new one in its place, with a plain cut on the turn.",
+   "first": ["graphic:versus", "titleStyle:slash", "effect:huge-strike", "effect:reject-stamp", "titleBuild:word"],
+   "tools": [{ "tool": "set_word_edits", "for": "a cut exactly on the word that turns it" }],
+   "when": "On the turn itself, once or twice a video.",
+   "where": "Left and right of the head, or the old words on the chest and the new ones above.",
+   "avoid": "Red crosses on people, a versus of things they did not compare, or a shake on every \"but\"."
+  },
+  "cta": {
+   "label": "Call to action",
+   "moments": ["cta"],
+   "spot": "The ask at the end: comment a word, follow, the link, the next step.",
+   "does": "The word they should write is the biggest word of the video, alone on its line, and stands there 2 seconds with nothing over it.",
+   "first": ["titleStyle:hero-word", "graphic:cta-button", "graphic:cta-card", "effect:comment-box", "effect:slow-push"],
+   "tools": [{ "tool": "studio_judge", "for": "it fails when the word stands there under 2 seconds or is not the biggest" }],
+   "when": "The last line, and it stays until the video ends.",
+   "where": "On the chest or above the head, in the accent color.",
+   "avoid": "A second ask, a hard cut away from it, B-roll over it, or a word nobody said."
+  }
+ }
+}

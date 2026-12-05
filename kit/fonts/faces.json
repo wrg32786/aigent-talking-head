@@ -1,0 +1,165 @@
+{
+ "note": "The font library. faces: single faces by role (hero the big word, accent the brush, script or italic word, sub the line under it, small the words you read), with their moods, what their letters measure in capitals (traits: weight and width against their height, slant, and how ragged the edges are, 0 to 1), their license and the faces they go with. width, lean and size are drawn by the browser from one font file: a variable width, a slant, and a size that makes up for small capitals. Never a heavier stroke: a font has the weight of its file. was: names that were in here once, for what was saved with them. pairs: the named pairs, two fonts and one accent each, with why they work. sizes: how tall the accent and the line under it are against the capitals of the big word (a brush word alone is up to as tall as them: CREATION over CONTENT, measured 2026-12-05), how far up it the accent reaches (four tenths, as in the reels the brush over bold is taken from: it never covers more of the big word than that), where its middle is when there is a line under them, and how much of that line sits on the big word's foot (kit/brush-title.cjs). kit/font-pairs.mjs chooses, kit/title_fonts.py compares a reference's letters with the faces, and npm run fonts:library measures them again (traits, license and pairs are written by it). Every font is free to ship: SIL OFL 1.1 or Apache 2.0, with its license beside it.",
+ "sizes": {"accent": [0.6, 1.0],"sub":[0.25,0.35],"reach":0.4,"middle":0.43,"foot":0.4},
+ "was": {"protest-revolution-bold":"protest-revolution","kristi-bold":"kristi","rock-salt-bold":"rock-salt"},
+ "faces": {
+  "alumni-sans": {"family": "Alumni Sans", "file": "AlumniSans-VF.ttf", "weight": 850, "size": 140, "kind": "condensed", "roles": ["hero","sub"], "moods": ["energetic","confident"], "traits": {"weight":0.23,"width":0.63,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["protest-revolution","permanent-marker","playfair-italic"]},
+  "anton": {"family": "Anton", "file": "Anton-Regular.ttf", "weight": 400, "kind": "condensed", "roles": ["hero"], "moods": ["energetic","confident"], "traits": {"weight":0.2,"width":0.54,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["permanent-marker","playfair-italic","poppins-italic"]},
+  "bebas-neue": {"family": "Bebas Neue", "file": "BebasNeue-Regular.ttf", "weight": 400, "kind": "condensed", "roles": ["hero"], "moods": ["cinematic","calm"], "traits": {"weight":0.15,"width":0.54,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["dm-serif-italic","cardo-italic","permanent-marker"]},
+  "big-shoulders": {"family": "Big Shoulders Display", "file": "BigShouldersDisplay-VF.ttf", "weight": 900, "kind": "condensed", "roles": ["hero"], "moods": ["sporty","confident"], "traits": {"weight":0.18,"width":0.57,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["knewave","playfair-italic","kristi"]},
+  "fjalla-one": {"family": "Fjalla One", "file": "FjallaOne-Regular.ttf", "weight": 400, "kind": "condensed", "roles": ["hero","sub"], "moods": ["factual","calm"], "traits": {"weight":0.14,"width":0.56,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["cardo-italic","permanent-marker","kristi"]},
+  "league-gothic": {"family": "League Gothic", "file": "LeagueGothic-VF.ttf", "weight": 400, "kind": "condensed", "roles": ["hero"], "moods": ["urban","cinematic"], "traits": {"weight":0.15,"width":0.46,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["sedgwick-ave","kristi","dm-serif-italic"]},
+  "oswald": {"family": "Oswald", "file": "Oswald-VF.ttf", "weight": 700, "kind": "condensed", "roles": ["hero","sub"], "moods": ["raw","confident"], "traits": {"weight":0.2,"width":0.64,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["protest-revolution","rock-salt","playfair-italic"]},
+  "oswald-medium": {"family": "Oswald", "file": "Oswald-VF.ttf", "weight": 500, "kind": "condensed", "roles": ["sub","small"], "moods": ["raw","factual"], "traits": {"weight":0.17,"width":0.61,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["oswald","inter-tight","alfa-slab-one"]},
+  "sofia-condensed": {"family": "Sofia Sans Extra Condensed", "file": "SofiaSansExtraCondensed-VF.ttf", "weight": 800, "kind": "condensed", "roles": ["hero","sub"], "moods": ["factual","confident"], "traits": {"weight":0.18,"width":0.62,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["dm-serif-italic","playfair-italic","kristi"]},
+  "barlow-condensed": {"family": "Barlow Condensed", "file": "BarlowCondensed-SemiBold.ttf", "weight": 600, "kind": "condensed", "roles": ["sub","small"], "moods": ["sporty","factual"], "traits": {"weight":0.17,"width":0.62,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["anton","big-shoulders","league-gothic"]},
+  "archivo-black": {"family": "Archivo Black", "file": "ArchivoBlack-Regular.ttf", "weight": 400, "kind": "heavy sans", "roles": ["hero"], "moods": ["personal","confident"], "traits": {"weight":0.28,"width":1.07,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["caveat-brush-italic","kristi","rock-salt"]},
+  "inter-tight": {"family": "Inter Tight", "file": "InterTight-VF.ttf", "weight": 800, "kind": "heavy sans", "roles": ["hero"], "moods": ["minimal","factual"], "traits": {"weight":0.23,"width":0.88,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["dm-serif-italic","instrument-serif-italic","protest-revolution"]},
+  "inter-tight-medium": {"family": "Inter Tight", "file": "InterTight-VF.ttf", "weight": 600, "kind": "sans", "roles": ["sub","small"], "moods": ["minimal","factual"], "traits": {"weight":0.17,"width":0.85,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["anton","bebas-neue","archivo-black"]},
+  "tiktok-sans": {"family": "TikTok Sans", "file": "TikTokSans-VF.ttf", "weight": 700, "kind": "sans", "roles": ["sub","small"], "moods": ["energetic","playful"], "traits": {"weight":0.2,"width":0.88,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["alumni-sans","fredoka","league-spartan"]},
+  "league-spartan": {"family": "League Spartan", "file": "LeagueSpartan-VF.ttf", "weight": 800, "kind": "heavy sans", "roles": ["hero"], "moods": ["creative","minimal"], "traits": {"weight":0.24,"width":0.9,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["protest-revolution","instrument-serif-italic","caveat-brush-italic"]},
+  "unbounded": {"family": "Unbounded", "file": "Unbounded-VF.ttf", "weight": 900, "kind": "wide", "roles": ["hero"], "moods": ["futuristic","playful"], "traits": {"weight":0.3,"width":1.13,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["knewave","caveat-brush","protest-revolution"]},
+  "anybody-wide": {"family": "Anybody", "file": "Anybody-VF.ttf", "weight": 900, "width": 130, "kind": "wide", "roles": ["hero"], "moods": ["urban","futuristic"], "traits": {"weight":0.31,"width":1.34,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["kristi","sedgwick-ave","protest-revolution"]},
+  "michroma": {"family": "Michroma", "file": "Michroma-Regular.ttf", "weight": 400, "kind": "wide", "roles": ["hero"], "moods": ["futuristic","calm"], "traits": {"weight":0.12,"width":1.26,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["permanent-marker","kristi","rock-salt"]},
+  "alfa-slab-one": {"family": "Alfa Slab One", "file": "AlfaSlabOne-Regular.ttf", "weight": 400, "kind": "slab", "roles": ["hero"], "moods": ["retro","confident"], "traits": {"weight":0.29,"width":0.99,"slant":0,"rough":0.06}, "license": "OFL-1.1", "pairs": ["kaushan-script","mr-dafoe","damion"]},
+  "barlow-condensed-italic": {"family": "Barlow Condensed", "file": "BarlowCondensed-BlackItalic.ttf", "weight": 900, "kind": "condensed italic", "style": "italic", "roles": ["hero","accent"], "moods": ["sporty","energetic"], "traits": {"weight":0.24,"width":0.65,"slant":0.12,"rough":0}, "license": "OFL-1.1", "pairs": ["dm-serif","pirata-one","big-shoulders"]},
+  "poppins-italic": {"family": "Poppins", "file": "Poppins-BlackItalic.ttf", "weight": 900, "kind": "italic sans", "style": "italic", "roles": ["hero","accent"], "moods": ["playful","energetic"], "traits": {"weight":0.29,"width":0.98,"slant":0.18,"rough":0}, "license": "OFL-1.1", "pairs": ["anton","pirata-one","alumni-sans"]},
+  "protest-revolution": {"family": "Protest Revolution", "file": "ProtestRevolution-Regular.ttf", "weight": 400, "kind": "rough brush", "lean": true, "roles": ["accent"], "moods": ["energetic","raw"], "traits": {"weight":0.11,"width":0.65,"slant":0.28,"rough":1}, "license": "OFL-1.1", "pairs": ["alumni-sans","oswald","league-spartan"]},
+  "permanent-marker": {"family": "Permanent Marker", "file": "PermanentMarker-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["energetic","personal"], "traits": {"weight":0.22,"width":0.89,"slant":0.25,"rough":0.04}, "license": "Apache-2.0", "pairs": ["anton","alumni-sans","bebas-neue"]},
+  "kristi": {"family": "Kristi", "file": "Kristi-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["personal","urban"], "traits": {"weight":0.06,"width":0.35,"slant":0.27,"rough":0.79}, "license": "OFL-1.1", "pairs": ["league-gothic","archivo-black","anybody-wide"]},
+  "rock-salt": {"family": "Rock Salt", "file": "RockSalt-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["raw","personal"], "traits": {"weight":0.07,"width":0.57,"slant":0.1,"rough":0.32}, "license": "Apache-2.0", "pairs": ["archivo-black","oswald","pirata-one"]},
+  "knewave": {"family": "Knewave", "file": "Knewave-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["sporty","playful"], "traits": {"weight":0.24,"width":0.68,"slant":0.32,"rough":0}, "license": "OFL-1.1", "pairs": ["big-shoulders","unbounded","fredoka"]},
+  "damion": {"family": "Damion", "file": "Damion-Regular.ttf", "weight": 400, "kind": "script", "roles": ["accent"], "moods": ["retro","personal"], "traits": {"weight":0.12,"width":0.83,"slant":0.4,"rough":0}, "license": "OFL-1.1", "pairs": ["archivo-black","caprasimo","alfa-slab-one"]},
+  "mr-dafoe": {"family": "Mr Dafoe", "file": "MrDafoe-Regular.ttf", "weight": 400, "kind": "script", "roles": ["accent"], "moods": ["retro","elegant"], "traits": {"weight":0.09,"width":0.56,"slant":0.4,"rough":0.38}, "license": "OFL-1.1", "pairs": ["alfa-slab-one","dm-serif","playfair"]},
+  "caveat-brush": {"family": "Caveat Brush", "file": "CaveatBrush-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["personal","playful"], "traits": {"weight":0.16,"width":0.67,"slant":0.04,"rough":0}, "license": "OFL-1.1", "pairs": ["fredoka","archivo-black","unbounded"]},
+  "kaushan-script": {"family": "Kaushan Script", "file": "KaushanScript-Regular.ttf", "weight": 400, "kind": "brush", "roles": ["accent"], "moods": ["retro","personal"], "traits": {"weight":0.12,"width":0.8,"slant":0.28,"rough":0}, "license": "OFL-1.1", "pairs": ["alfa-slab-one","archivo-black","caprasimo"]},
+  "allura": {"family": "Allura", "file": "Allura-Regular.ttf", "weight": 400, "kind": "script", "roles": ["accent"], "moods": ["elegant"], "traits": {"weight":0.05,"width":0.77,"slant":0.4,"rough":0.45}, "license": "OFL-1.1", "pairs": ["dm-serif","playfair","anton"]},
+  "pinyon-script": {"family": "Pinyon Script", "file": "PinyonScript-Regular.ttf", "weight": 400, "kind": "script", "roles": ["accent"], "moods": ["elegant"], "traits": {"weight":0.05,"width":0.93,"slant":0.4,"rough":0.17}, "license": "OFL-1.1", "pairs": ["dm-serif","playfair","alumni-sans"]},
+  "playfair-italic": {"family": "Playfair Display", "file": "PlayfairDisplay-Italic-VF.ttf", "weight": 900, "kind": "italic serif", "style": "italic", "roles": ["accent"], "moods": ["elegant","confident"], "traits": {"weight":0.2,"width":0.88,"slant":0.24,"rough":0.23}, "license": "OFL-1.1", "pairs": ["anton","playfair","alumni-sans"]},
+  "dm-serif-italic": {"family": "DM Serif Display", "file": "DMSerifDisplay-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic", "roles": ["accent"], "moods": ["cinematic","elegant"], "traits": {"weight":0.16,"width":0.89,"slant":0.17,"rough":0.06}, "license": "OFL-1.1", "pairs": ["bebas-neue","inter-tight","sofia-condensed"]},
+  "instrument-serif-italic": {"family": "Instrument Serif", "file": "InstrumentSerif-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic", "roles": ["accent"], "moods": ["minimal","elegant"], "traits": {"weight":0.09,"width":0.67,"slant":0.22,"rough":0.14}, "license": "OFL-1.1", "pairs": ["inter-tight","league-spartan","dm-serif"]},
+  "cardo-italic": {"family": "Cardo", "file": "Cardo-Italic.ttf", "weight": 400, "kind": "italic serif", "style": "italic", "roles": ["accent"], "moods": ["elegant","calm"], "traits": {"weight":0.1,"width":1.01,"slant":0.2,"rough":0.02}, "license": "OFL-1.1", "pairs": ["bebas-neue","fjalla-one","alumni-sans"]},
+  "dm-serif": {"family": "DM Serif Display", "file": "DMSerifDisplay-Regular.ttf", "weight": 400, "kind": "serif", "roles": ["hero"], "moods": ["elegant","cinematic"], "traits": {"weight":0.18,"width":0.88,"slant":0,"rough":0.01}, "license": "OFL-1.1", "pairs": ["mr-dafoe","allura","pinyon-script"]},
+  "playfair": {"family": "Playfair Display", "file": "PlayfairDisplay-VF.ttf", "weight": 800, "kind": "serif", "roles": ["hero"], "moods": ["elegant","confident"], "traits": {"weight":0.2,"width":0.94,"slant":0,"rough":0.01}, "license": "OFL-1.1", "pairs": ["playfair-italic","mr-dafoe","allura"]},
+  "fredoka": {"family": "Fredoka", "file": "Fredoka-VF.ttf", "weight": 700, "kind": "rounded", "roles": ["hero"], "moods": ["playful"], "traits": {"weight":0.26,"width":0.86,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["caveat-brush","knewave","protest-revolution"]},
+  "chewy": {"family": "Chewy", "file": "Chewy-Regular.ttf", "weight": 400, "kind": "rounded", "roles": ["hero","accent"], "moods": ["playful"], "traits": {"weight":0.22,"width":0.66,"slant":0.02,"rough":0}, "license": "Apache-2.0", "pairs": ["unbounded","alfa-slab-one","pirata-one"]},
+  "caprasimo": {"family": "Caprasimo", "file": "Caprasimo-Regular.ttf", "weight": 400, "kind": "rounded", "roles": ["hero"], "moods": ["retro","playful"], "traits": {"weight":0.26,"width":1.05,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["damion","mr-dafoe","kaushan-script"]},
+  "pirata-one": {"family": "Pirata One", "file": "PirataOne-Regular.ttf", "weight": 400, "kind": "blackletter", "roles": ["hero"], "moods": ["urban","raw"], "traits": {"weight":0.14,"width":0.52,"slant":0,"rough":0.19}, "license": "OFL-1.1", "pairs": ["kristi","protest-revolution","rock-salt"]},
+  "sedgwick-ave": {"family": "Sedgwick Ave Display", "file": "SedgwickAveDisplay-Regular.ttf", "weight": 400, "kind": "brush", "lean": true, "roles": ["accent"], "moods": ["urban","energetic"], "traits": {"weight":0.14,"width":0.58,"slant":0.31,"rough":0.13}, "license": "OFL-1.1", "pairs": ["league-gothic","anybody-wide","alumni-sans"]},
+  "caveat-brush-italic": {"family": "Caveat Brush", "file": "CaveatBrush-Regular.ttf", "weight": 400, "kind": "brush", "lean": true, "roles": ["accent"], "moods": ["personal","creative"], "traits": {"weight":0.15,"width":0.69,"slant":0.3,"rough":0}, "license": "OFL-1.1", "pairs": ["archivo-black","league-spartan","anton"]}
+ },
+ "pairs": {
+  "torn-brush": {
+   "name": "Torn brush over bold", "hero": "alumni-sans", "accent": "protest-revolution", "sub": "alumni-sans", "small": "tiktok-sans", "caps": ["hero","accent","sub"], "moods": ["energetic","creator"], "types": ["promo"],
+   "words": ["content","creat(or|ion)s?","viral","reels?","followers?","edit(ing|or|s)?","affordable","game ?changer"],
+   "why": "Heavy narrow letters stand still and a torn brush leans across them, so the fact lands first and the feeling right after.",
+   "when": "A claim with a twist: one word says it, the next one turns it. Creator tips, gear, launches.",
+   "where": "Above the head. The brush lies over the lower part of the big word. With a detail line under them it crosses the middle, thinner, and the detail sits on the foot.",
+   "avoid": "Calm or serious subjects, and two of these on screen at once."
+  },
+  "marker": {
+   "name": "Marker over poster letters", "hero": "anton", "accent": "permanent-marker", "sub": "barlow-condensed", "small": "barlow-condensed", "caps": ["hero","accent","sub"], "moods": ["energetic","direct"], "types": ["opinion","entertainment"],
+   "words": ["best","worst","review","rank(ing|ed)?","unbox(ing)?","camera","mic(rophone)?","gear","gadgets?","tested","overrated","underrated","hot take"],
+   "why": "Tall printed capitals with a fat marker over them look like someone wrote an opinion on a poster.",
+   "when": "Reviews, rankings, hot takes. Anything with a verdict.",
+   "where": "Top band, with the marker on the lower half of the big word.",
+   "avoid": "Marker words of more than seven letters: they run far past the big word."
+  },
+  "loud-and-clear": {
+   "name": "Loud hook, calm reader", "hero": "anton", "accent": "playfair-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": ["hero"], "moods": ["confident","clear"], "types": ["educational","howto"],
+   "words": ["business(es)?","money","sales?","clients?","customers?","revenue","marketing","invoices?","tax(es)?","invest(ing|ment)?","salary","profit","price"],
+   "why": "One loud narrow font for the hook and one calm wide font for the rest, so nobody has to look for what to read first.",
+   "when": "Business tips, money, tutorials.",
+   "where": "The hook on top, the calm words under it or in the captions.",
+   "avoid": "Whole sentences in the loud font. The serif italic is for one word only."
+  },
+  "film-title": {
+   "name": "Film title", "hero": "bebas-neue", "accent": "dm-serif-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": ["hero"], "moods": ["cinematic","calm"], "types": ["vlog"],
+   "words": ["travel(ing|s)?","trip","road ?trip","island","sunset","ocean","film","cinema","movie","documentary","drone","journey","abroad","flight"],
+   "why": "Tall even capitals leave air like a film poster, and one soft serif word sounds as if it is spoken.",
+   "when": "Travel, landscapes, stories told slowly.",
+   "where": "Alone in the frame, with room around it.",
+   "avoid": "Busy footage behind it: this big word is lighter than the others. Fast talk."
+  },
+  "hand-drawn": {
+   "name": "Printed wall, drawn word", "hero": "archivo-black", "accent": "caveat-brush-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": ["hero"], "moods": ["personal","creative"], "types": ["story"],
+   "words": ["creativ(e|ity)","ideas?","dream(s|ed)?","feel(ing|s)?","learned","myself","inspir(e|ed|ation)","passion","mindset","childhood"],
+   "why": "Wide heavy letters are the wall and the hand-drawn word is you writing on it: printed against drawn, still against moving.",
+   "when": "Your own story, ideas, a change of mind.",
+   "where": "The big word over the head, the drawn word across it or alone beside the face.",
+   "avoid": "Big words of more than six letters: wide letters get low to fit the frame."
+  },
+  "rugged": {
+   "name": "Trail map", "hero": "oswald", "accent": "protest-revolution", "sub": "oswald-medium", "small": "oswald-medium", "caps": ["hero","accent","sub"], "moods": ["raw","adventurous"], "types": [],
+   "words": ["hunt(s|ing|er|ers|ed)?","elk","deer","bow ?hunt\\w*","fish(ing|ed)?","camp(ing|fire|ed)?","hik(e|es|ing|ed)","trails?","mountains?","woods","forest","river","outdoors?","wild(erness)?","ranch","truck"],
+   "why": "A strong plain headline with a dry brush dragged over it, like a painted trail sign: the clean edges make the torn ones look rougher.",
+   "when": "Hunting, fishing, camping, anything with mud on it.",
+   "where": "Top band, against sky or trees.",
+   "avoid": "Small sizes, where the torn edges fill in."
+  },
+  "clean": {
+   "name": "One family, two weights", "hero": "inter-tight", "accent": "dm-serif-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": ["hero"], "moods": ["minimal","modern"], "types": ["repo"],
+   "words": ["app","software","cod(e|ing)","ai","agents?","tools?","saas","website","startup","automat(e|ion|ed)","design","github","open source"],
+   "why": "The same letters in two weights always fit together, so size and weight do all the work and the words stay in front.",
+   "when": "Software, apps, anything quiet and modern. The safe choice when nothing else fits.",
+   "where": "Anywhere off the face. It also works small.",
+   "avoid": "A reference that is loud: it will look empty next to it."
+  },
+  "magazine": {
+   "name": "Magazine cover", "hero": "playfair", "accent": "playfair-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": ["hero"], "moods": ["elegant","premium"], "types": [],
+   "words": ["fashion","beauty","skin(care)?","make-?up","wedding","interiors?","luxury","perfume","outfits?","jewel(le)?ry","hair"],
+   "why": "The italic is drawn from the same letters, so the two belong together while the lean still marks the word that matters.",
+   "when": "Fashion, beauty, weddings, homes.",
+   "where": "On calm footage with even light.",
+   "avoid": "Small sizes and shaky footage: the thin parts of the letters break up."
+  },
+  "team-shirt": {
+   "name": "Team shirt", "hero": "big-shoulders", "accent": "knewave", "sub": "barlow-condensed", "small": "barlow-condensed", "caps": ["hero","accent","sub"], "moods": ["sporty","strong"], "types": [],
+   "words": ["gym","workouts?","train(ing|er|ed)?","muscles?","fitness","run(ning|ner)","team","coach(es|ing)?","football","basketball","soccer","match","reps"],
+   "why": "Block letters with a smooth brush across the chest are how team shirts are made: square and still against round and fast.",
+   "when": "Fitness, training, teams.",
+   "where": "Top band, or across the chest of a wide shot.",
+   "avoid": "A reference with a dry, torn brush: this one is smooth, and it shows."
+  },
+  "street": {
+   "name": "Tag on a poster", "hero": "league-gothic", "accent": "sedgwick-ave", "sub": "barlow-condensed", "small": "barlow-condensed", "caps": ["hero","accent","sub"], "moods": ["urban","bold"], "types": [],
+   "words": ["music","beats?","rap(per)?","hip ?hop","sneakers?","street","skat(e|ing|er)","graffiti","dj","studio session","vinyl","dance"],
+   "why": "Narrow poster letters with a tag written over them: the hand looks quick because the letters under it are so still.",
+   "when": "Music, sneakers, the city.",
+   "where": "Top band, or behind the head with the tag in front.",
+   "avoid": "Formal subjects, and tags of more than two words."
+  },
+  "shop-sign": {
+   "name": "Painted shop sign", "hero": "alfa-slab-one", "accent": "kaushan-script", "sub": "barlow-condensed", "small": "barlow-condensed", "caps": ["hero","sub"], "moods": ["retro","warm"], "types": [],
+   "words": ["pizza","burgers?","coffee","bbq","recipes?","cook(ing|ed)?","kitchen","bak(e|ing|ery)","restaurant","tacos?","barber","vintage","food"],
+   "why": "Fat slab letters and a flowing script are how old shop signs were painted, so it feels warm before anyone reads it.",
+   "when": "Food, coffee, barbers, anything with a past.",
+   "where": "Centered, like a sign.",
+   "avoid": "Script in capitals, and new technology."
+  },
+  "playful": {
+   "name": "Round and friendly", "hero": "fredoka", "accent": "caveat-brush", "sub": "tiktok-sans", "small": "tiktok-sans", "caps": ["hero"], "moods": ["playful","cheerful"], "types": [],
+   "words": ["kids?","bab(y|ies)","toddlers?","dogs?","pupp(y|ies)","cats?","school","toys?","birthday","funny","silly","pets?"],
+   "why": "Round letters and a loose hand are both friendly, and the difference in weight keeps one of them on top.",
+   "when": "Children, pets, jokes.",
+   "where": "Anywhere with a bright background.",
+   "avoid": "Anything that should sound like an expert."
+  },
+  "paint": {
+   "name": "Paint on a plain wall", "hero": "league-spartan", "accent": "protest-revolution", "sub": "tiktok-sans", "small": "tiktok-sans", "caps": ["hero","accent"], "moods": ["creative","hands-on"], "types": [],
+   "words": ["diy","paint(ing|ed|er)?","art(ist)?","crafts?","build(ing)? (a|an|my)","wood ?work\\w*","draw(ing|n)?","sew(ing)?","pottery","garden(ing)?","renovat\\w*"],
+   "why": "Plain geometric letters hold still while a word in dry paint runs over them: the tool against the hand.",
+   "when": "Making things: paint, wood, crafts, gardens.",
+   "where": "Over the work, off the hands.",
+   "avoid": "Tiny sizes, where the rough edges fill in."
+  },
+  "bulletin": {
+   "name": "Front page", "hero": "sofia-condensed", "accent": "dm-serif-italic", "sub": "tiktok-sans", "small": "tiktok-sans", "caps": ["hero"], "moods": ["factual","serious"], "types": ["news"],
+   "words": ["news","announced","report(ed|s)?","study","studies","according","government","law","election","update","breaking","prices","economy"],
+   "why": "A sober narrow headline with captions drawn for moving video: nothing is dressed up, so the facts come first.",
+   "when": "News, numbers, explainers.",
+   "where": "Headline on top, facts in the captions.",
+   "avoid": "Jokes, and more than one serif word a title."
+  }
+ }
+}

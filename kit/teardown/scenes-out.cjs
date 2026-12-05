@@ -20,7 +20,7 @@ function saveScenes(res, outDir, { library = true } = {}) {
 
 // Graphics slots the detected graphics do not cover: boxes drawn over a shot, stickers, styled labels and effects.
 // Returns { extraG (lines for the Reel.md graphics block), scenes (new scenes for scenes.json and the library) }.
-function placeScenes({ b, opts = {}, src, shots, graphics, titles }) {
+function placeScenes({ b, opts = {}, src, shots, graphics, titles, colours }) {
   // boxes the reference drew over a shot (rea-video overlay.boxes) and its stickers: graphics slots, placeholders until you fill them
   const busy = (a, z) => graphics.some(g => g.start < z && a < g.end);
   const extraG = [];
@@ -53,7 +53,7 @@ function placeScenes({ b, opts = {}, src, shots, graphics, titles }) {
     for (const sh of shots) { if (sh.tx && sh.tx.scene) fx.push([sh.tx.scene, sh]); for (const k of SC.effectsIn(sh.vlmText)) if (!(sh.tx && sh.tx.name === k)) fx.push([k, sh]); }  // a flash already made as the cut's transition is not made twice
     for (const k of SC.effectsNamed(b)) if (!fx.some(([x]) => x === k)) fx.push([k, null]);
     for (const [k, sh0] of fx) { if (seen.size >= 3 || seen.has(k)) continue;
-      const sh = sh0 || shots[1 + seen.size * 2] || shots[0], a = Math.max(0, (sh ? sh.start : 0) - 0.1), e = SC.effectScene(k, { t: a });
+      const sh = sh0 || shots[1 + seen.size * 2] || shots[0], a = Math.max(0, (sh ? sh.start : 0) - 0.1), e = SC.effectScene(k, { t: a, colors: colours });
       if (e && addScene(e, a, a + e.seconds)) seen.add(k); }
   }
   return { extraG, scenes };

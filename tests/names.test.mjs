@@ -1,0 +1,97 @@
+// Names as the person writes them (kit/names.cjs, kit/studio/names.mjs): in Loop 4 a product called aigent-os came on screen as AIGENT–OS. Where the names come from,
+// what a draft does with them, and the check of every frame that the storyboard and the judge use.
+// Run: node tests/names.test.mjs   (the frames need Chrome; part of npm run check)
+import assert from 'assert';
+import { execFileSync } from 'child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
+import { tmpdir } from 'os';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'names-')); process.env.STUDIO_DIR = join(work, 'studio');
+const N = require('../kit/names.cjs'), R = require('../kit/rules.cjs'), SN = await import('../kit/studio/names.mjs'), SB = await import('../kit/studio/sb-ready.mjs'), J = await import('../kit/studio/judge.mjs'), { findChrome } = await import('../kit/chrome.mjs');
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+const BRIEF = "it's about me running our business from an elk hunt with my agents. end on Comment FREEDOM. words I use: aigent-os, The AIgent Academy on Skool, Claude, Starlink Mini, Mike. skool page is https://www.skool.com/the-aigent-academy";
+const NAMES = ['aigent-os', 'The AIgent Academy on Skool', 'Claude', 'Starlink Mini', 'Mike', 'FREEDOM'];
+const at = (text, from, step = 0.3) => text.split(/[\s|]+/).map((w, i) => [+(from + i * step).toFixed(2), +(from + (i + 1) * step).toFixed(2), w]);
+
+try {
+  await t('the names come from the brief, "is always lowercase", the fixes of the transcript and the word list', () => {
+    assert.deepStrictEqual(SN.fromText(BRIEF), NAMES, 'FREEDOM too: it is in capitals where the rest is not'); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
+    assert.deepStrictEqual([SN.fromText('our app is called ChatPRD, write it big'), SN.fromText('my words are: fine, big'), SN.fromText('make the words: bigger and red')], [['ChatPRD'], [], []]);
+    // what they say about the video itself names nothing: such a word would stay in small letters on screen for the whole video
+    assert.deepStrictEqual(['the title is written too small', 'everything is all caps, I want it normal', 'the last caption is spelled wrong', 'that text is one word too long'].flatMap(SN.fromText), []);
+    const fix = (from, to) => ({ from, to, why: 'x' }); // of the nine fixes of Loop 4 only three are names
+    assert.deepStrictEqual(SN.fromFixes([fix('Agent OS', 'aigent-os'), fix('the Agent Academy on School,', 'The AIgent Academy on Skool,'), fix('freedom.', 'FREEDOM.'), fix('one', 'one,'), fix('and', 'and'), fix('there', "They're"), fix('our', 'out'), fix('woods', 'woods,'), { ...fix('a', 'AIgent'), whole: true }], BRIEF), ['aigent-os', 'The AIgent Academy on Skool', 'FREEDOM']);
+    const s = { chat: [{ role: 'user', text: 'our brand names: AIGENT-OS' }, { role: 'assistant', text: 'names: Wrong One' }, { role: 'user', text: 'aigent-os is always lowercase' }], glossary: [{ say: 'Skool', heard: ['school'] }, { say: 'camp', heard: ['kemp'] }], footage: [] };
+    assert.deepStrictEqual(SN.of(s), ['aigent-os', 'Skool'], 'the last spelling counts, and an ordinary word is no name');
+  });
+
+  await t('a draft writes them letter for letter, and leaves ordinary words alone', () => {
+    const said = [...at('in The AIgent Academy on Skool,', 1), ...at('the mini fridge, freedom', 5), ...at('aigent-os is their system. Comment FREEDOM.', 8)].map(([start, end, word]) => ({ start, end, word }));
+    const title = { text: 'AIGENT–OS|is their system', words: at('AIGENT–OS is their system', 8) }, flips = [{ text: 'IN THE AIGENT ACADEMY', words: at('IN THE AIGENT ACADEMY', 1) }, { text: 'on skool', words: at('on skool', 2.2) }, { text: 'the mini fridge freedom', words: at('the mini fridge freedom', 5) }, title, { text: 'CLAUDE', name: 'CLAUDE' }];
+    const log = N.write(flips, N.list(NAMES), said); assert.deepStrictEqual(flips.map(f => f.text), ['IN The AIgent Academy', 'on Skool', 'the mini fridge freedom', 'aigent-os|is their system', 'Claude']); assert.strictEqual(title.words[0][2], 'aigent-os');
+    assert.deepStrictEqual(flips.map(f => f.keep), [['The', 'AIgent', 'Academy'], ['on', 'Skool'], undefined, ['aigent-os'], ['Claude']]); assert.ok(log.length === 4 && /aigent-os/.test(log[2]), log.join('\n'));
+    const job = join(work, 'job'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0, end: 2, mode: 7, text: 'AIGENT OS|is here' }] }) + ';');
+    N.into(build); assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'aigent-os|is here', 'also typed as two words');
+    for (const [f, calls] of [['reel.cjs', 2], ['studio/server.mjs', 2]]) assert.strictEqual((readFileSync(join(KIT, f), 'utf8').match(/NAMES\.(into|save)\(/g) || []).length, calls, `${f}: every draft and every render`);
+  });
+
+  await t('Loop 4d: a word they write in capitals keeps them in the transcript and in the draft, with no fix by hand', () => {
+    // "end on Comment FREEDOM" came back from Whisper as "Comment freedom." and the agent had to fix it and ask for a second sign-off
+    assert.deepStrictEqual([SN.fromText('ok. FREEDOM in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['FREEDOM'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
+    const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'freedom.'], [19, 19.3, 'mike'], [19.3, 19.6, 'starlink'], [19.6, 19.9, 'mini']];
+    assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'FREEDOM.', 'mike', 'Starlink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
+    const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment freedom.', words: take.slice(0, 2), status: 'pending' });
+    assert.deepStrictEqual([v.text, v.status], ['Comment FREEDOM.', 'pending'], 'what get_transcript shows');
+    const src = readFileSync(join(KIT, 'studio/server.mjs'), 'utf8'); assert.ok(src.includes('NAMES.casedView(s, TXR.view(') && src.includes('NAMES.cased(s, t.words)'), 'the transcript Studio shows and the words a draft is made from');
+    const job = join(work, 'job4d'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES }));
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 18.2, end: 19, mode: 0, text: 'Comment freedom.', words: take.slice(0, 2) }] }) + ';');
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says freedom assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment FREEDOM.');
+  });
+
+  await t('a name that was learned wrongly is taken back: it stays out of every draft, and comes back when they write it again or it is added', async () => {
+    const C = await import('../kit/studio/core.mjs'), job = `names-test-${process.pid}`, dir = join(ROOT, 'jobs', job), file = () => JSON.parse(readFileSync(join(dir, 'names.json'), 'utf8')), msg = (id, text) => ({ id, role: 'user', text }), has = (s, n) => SN.of(s).includes(n);
+    // "Title" was learned three times over: from a message, from their word list and from an older names.json
+    const s = { job, chat: [msg(1, 'words I use: aigent-os, Title, Mike'), msg(2, 'go on')], glossary: [{ say: 'Title', heard: ['tittle'] }], footage: [] };
+    try {
+      SN.save(s); assert.ok(file().names.includes('Title') && has(s, 'Mike'));
+      const build = join(dir, 'build'), caps = () => { mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0, end: 2, mode: 7, text: 'THE TITLE|by MIKE' }] }) + ';'); N.into(build); return R.readCaptions(join(build, 'captions.js')).flips[0].text; };
+      assert.strictEqual(caps(), 'THE Title|by Mike', 'what the wrong name does to a draft');
+      assert.deepStrictEqual(SN.change(s, { remove: 'title' }).slice().sort(), ['Mike', 'aigent-os']); assert.deepStrictEqual([file().names.includes('Title'), file().removed], [false, { title: 2 }]);
+      SN.save(s); assert.ok(!has(s, 'Title') && file().removed.title === 2, 'the next draft learns it from none of the three again, and keeps what was taken back'); assert.strictEqual(caps(), 'THE TITLE|by Mike', 'and writes the word as the style has it');
+      assert.throws(() => SN.change(s, { remove: 'Titel' }), /"Titel" is not a name of this video\. Its names: aigent-os, Mike/);
+      s.chat.push(msg(3, 'ok. our show is called Title, by the way')); assert.ok(has(s, 'Title'), 'they wrote it again, after it was taken back'); SN.save(s); assert.ok(file().names.includes('Title'));
+      SN.change(s, { remove: 'Title' }); assert.ok(!has(s, 'Title')); assert.ok(SN.change(s, { add: 'Title' }).includes('Title') && !file().removed, 'the agent puts one back itself'); SN.save(s); assert.ok(has(s, 'Title'));
+      assert.ok(SN.change(s, { add: 'ChatPRD' }).includes('ChatPRD') && has({ job, chat: [msg(1, 'words I use: Constructor')], footage: [] }, 'Constructor'), 'one they never wrote down is added, and no word counts as taken back that was not');
+      // the agent's tool: the list, one taken back, and never while a draft reads the names
+      const tool = SN.tools()[0], st = C.load(); Object.assign(st, { job, chat: s.chat, glossary: s.glossary, task: { id: 1, kind: 'draft', status: 'running' } }); C.save(st);
+      assert.strictEqual(tool.name, 'studio_names'); assert.ok(readFileSync(join(KIT, 'mcp.mjs'), 'utf8').includes('...Names.tools()'), 'the agent has it'); assert.ok(tool.direct({}).names.includes('Title')); assert.throws(() => tool.direct({ remove: 'Title' }), /wait for the draft/);
+      st.task = null; C.save(st); const r = tool.direct({ remove: 'Title' }); assert.ok(!r.names.includes('Title') && /Draft again/.test(r.next) && !tool.direct({}).names.includes('Title'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  await t('a card that sets its words in capitals leaves a name as it is written', async () => {
+    const MAKE = await import('../kit/studio/broll-make.mjs'), words = h => [...h.matchAll(/<div class="w[^>]*>(.*?)<\/div>/g)].map(m => m[1]), card = { kind: 'kinetic', words: ['AIGENT–OS', 'runs', 'it'] };
+    assert.deepStrictEqual(words(MAKE.html(card, undefined, NAMES)), ['<span style="text-transform:none">aigent-os</span>', 'runs', 'it']); assert.deepStrictEqual(words(MAKE.html(card)), card.words, 'with no names a card is as it was');
+    assert.match(MAKE.html({ kind: 'headline', kicker: 'by Claude <3', text: 'It runs while you sleep' }, undefined, NAMES), /<div class="kk">by <span style="text-transform:none">Claude<\/span> &lt;3<\/div>/);
+    assert.ok(readFileSync(join(KIT, 'studio/broll-api.mjs'), 'utf8').includes('MAKE.make(spec, { paint, names: SN.of(C.load()) })'), 'every card Studio makes is told the names');
+  });
+
+  await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {
+    const p = { check: 'name', at: 20.6, end: 22.5, words: ['AIGENT–OS'], what: '"AIGENT–OS" is not how they write it: aigent-os', fix: 'x' }, card = { n: 6, start: 20, end: 23, said: 'aigent-os', problems: [p] }, s = SB.summary(work, 'none', [card]);
+    assert.ok(!s.allReady && /one place has a name that is not written the way they write it\. Card 6, 0:20\.6: "AIGENT–OS" is not how they write it: aigent-os/.test(SB.gateMessage(s)), SB.gateMessage(s));
+    const row = l => J.check({ seconds: 30, words: [], cuts: [], hasText: true, captions: true, text: l }).find(r => r.id === 'names'); assert.deepStrictEqual([row([p]).ok, row([p]).at.length, row([]).ok], [false, 1, true]);
+  });
+
+  let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
+  if (chrome) await t('on the frames: in a style that is all capitals a name stays as it is, and one that was changed is flagged', () => {
+    const draw = caps => { const d = join(work, 'd' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
+      execFileSync(process.execPath, [join(KIT, 'render.mjs'), '7'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); return { on: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.map(w => w.w), flags: JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name') }; };
+    const flips = () => [{ start: 0.2, end: 1.8, text: 'in The AIgent Academy', mode: 0, words: at('in The AIgent Academy', 0.2) }, { start: 2, end: 4, text: 'AIGENT–OS|is their system', mode: 7, key: 'AIGENT–OS', phrase: true, snap: false, words: at('AIGENT–OS is their system', 2) }, { start: 4.4, end: 6.5, text: 'STARLINK MINI', mode: 7, words: at('STARLINK MINI', 4.4) }], caps = { captionStyle: 'karaoke', fonts: 'anton', titleEntrance: 'none', titleFlicker: false, names: NAMES };
+    const was = draw({ ...caps, flips: flips() }), fixed = flips(); N.write(fixed, N.list(NAMES), at('in The AIgent Academy on Skool', 0.2).map(([start, end, word]) => ({ start, end, word }))); const now = draw({ ...caps, flips: fixed });
+    assert.ok(was.flags.some(f => f.words[0] === 'AIGENT–OS' && /aigent-os/.test(f.what)), JSON.stringify(was.flags)); assert.deepStrictEqual(now.flags, []); for (const w of ['IN', 'The', 'AIgent', 'Academy', 'aigent-os']) assert.ok(now.on.includes(w), `${w} in ${now.on}`);
+    assert.ok(now.on.includes('Starlink') && now.on.includes('Mini'), now.on.join(' '));
+  });
+  console.log(`\nnames: ${n} tests passed`);
+} finally { rmSync(work, { recursive: true, force: true }); }

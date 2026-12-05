@@ -40,8 +40,10 @@
 #
 # The room check sees only frames inside title windows. A spot covered for the whole window has no background plate.
 # Dark clothing can match a dark room, so a match is a note for review.
-# - Cache: every BiRefNet matte is saved under --cache (default build/maskcache/<model>/), keyed by a hash of the frame's
-#   pixels and the model, so a rebuild with new captions, titles or windows reuses every frame it already did.
+# - Cache: every BiRefNet matte is saved under --cache (default build/maskcache/<model>/). --ids frame-ids.json (kit/placing.cjs) says which
+#   shot, and which frame of it, each frame is: a matte is kept by that, so a change in one shot, or a shot that moved, costs only what is
+#   new. Without it, and in a drawn transition, it is kept by a hash of the frame's pixels. Finished stretches are kept the same way
+#   (maskcache/done/), and the model is only loaded when a frame needs it.
 # Then kit/mask_refine.py: hole fill, speck removal, guided edge refine, flow-guided temporal smoothing plus an EMA on
 # the solid interior (no flicker), hair-friendly erode + feather (strands stay soft). --person writes a BGRA layer
 # with edge decontamination (no background halo).
@@ -90,6 +92,7 @@ ap.add_argument("--key-every", type=int, default=int(os.environ["MASK_KEY_EVERY"
                 help="BiRefNet on every Nth frame, flow between (1 = every frame; default 7 for fast, 1 for best, 3 for a named model)")
 ap.add_argument("--max-err", type=float, default=6.0, help="mean warp error (0..255 grey) over the person above which an in-between frame gets its own BiRefNet pass")
 ap.add_argument("--cache", default=os.environ.get("MASK_CACHE", "maskcache"), help="matte cache folder ('' turns it off)")
+ap.add_argument("--ids", help="frame-ids.json: which shot and frame each frame of the video is")
 ap.add_argument("--download", action="store_true", help="download the default BiRefNet weights (or --model's) into rembg's cache and exit")
 ap.add_argument("--no-download", action="store_true", help="do not fetch weights; fall back to mediapipe if they are missing")
 a = ap.parse_args()
@@ -111,7 +114,7 @@ def windows():
     src = open("captions.js", encoding="utf-8").read() if os.path.exists("captions.js") else ""
     m = re.search(r"window\.CAPTIONS\s*=\s*(\{.*\})\s*;?\s*$", src, re.S)
     flips = json.loads(m.group(1)).get("flips", []) if m else []
-    return [(max(0, f["start"] - 0.1), f["end"] + 0.1) for f in flips if f.get("mode") == 7]
+    return [(max(0, f["start"] - 0.1), f["end"] + 0.1) for f in flips if f and f.get("mode") == 7]  # an empty entry is no title
 
 def have_rembg():
     try:
@@ -220,10 +223,15 @@ if model == "mediapipe":
             raise SystemExit(f"MediaPipe could not load ({e}). Run: npm run effects:setup -- --birefnet")
         model, _ = resolve_model(fb, allow_dl)
         print(f"note: MediaPipe could not load ({e}); using {model} instead", flush=True)
-if model != "mediapipe":
-    t_load = time.time()
-    matter = R.matte_session(model)
-    print(f"{R.MATTE_MODELS[model]} ready in {time.time() - t_load:.1f}s on {matter.provider}", flush=True)
+
+def session():
+    """The model, loaded when the first frame needs it: with every frame kept from before there is nothing to load."""
+    global matter
+    if matter is None:
+        t_load = time.time()
+        matter = R.matte_session(model)
+        print(f"{R.MATTE_MODELS[model]} ready in {time.time() - t_load:.1f}s on {matter.provider}", flush=True)
+    return matter
 
 cache_dir = os.path.join(a.cache, R.MATTE_MODELS.get(model, model)) if (a.cache and model != "mediapipe") else None
 if cache_dir:
@@ -231,15 +239,17 @@ if cache_dir:
 # keyframe step: --key-every / MASK_KEY_EVERY, else the quality setting's (fast 7, best 1), else every 3rd frame
 KEY = max(1, a.key_every if a.key_every is not None else (PROFILES[profile][1] if profile else 3)) if model != "mediapipe" else 1
 MAX_EXTRA, EXTRA_ERR = (FAST_MAX_EXTRA, FAST_EXTRA_ERR) if profile == "fast" else (None, a.max_err)
-perf = {"infer": 0, "extra_passes": 0, "infer_s": 0.0, "cache": 0, "flow": 0, "flow_fallback": 0}
+perf = {"infer": 0, "extra_passes": 0, "infer_s": 0.0, "cache": 0, "flow": 0, "flow_fallback": 0, "kept": 0}
 next_box = None
+IDS = json.load(open(a.ids, encoding="utf-8")) if a.ids and os.path.exists(a.ids) else []
+id_of = lambda k: IDS[k] if k < len(IDS) else None
 
-def birefnet(rgb, buf):
-    """Raw matte for one frame: from the cache, else BiRefNet (then cached)."""
+def birefnet(rgb, at):
+    """Raw matte for one frame: from the cache, else BiRefNet (then cached). at: (the frame's bytes, its number)."""
     global next_box
-    h = None
+    h, (buf, k) = None, at
     if cache_dir:
-        h = "boxed-v1-" + hashlib.sha1(buf).hexdigest()
+        h = "shot-v1-" + hashlib.sha1(json.dumps(id_of(k)).encode()).hexdigest() if id_of(k) else "boxed-v1-" + hashlib.sha1(buf).hexdigest()
         f = os.path.join(cache_dir, h + ".png")
         if os.path.exists(f):
             m = cv2.imread(f, cv2.IMREAD_UNCHANGED)
@@ -248,10 +258,10 @@ def birefnet(rgb, buf):
                 raw = m.astype(np.float32) / (65535 if m.dtype == np.uint16 else 255)
                 next_box = R.person_box(raw)
                 return raw
-    t = time.time(); passes = matter.passes
-    raw, next_box = R.matte_raw_boxed(matter, rgb, next_box)
+    m = session(); t = time.time(); passes = m.passes
+    raw, next_box = R.matte_raw_boxed(m, rgb, next_box)
     perf["infer_s"] += time.time() - t; perf["infer"] += 1
-    perf["extra_passes"] += matter.passes - passes - 1
+    perf["extra_passes"] += m.passes - passes - 1
     if cache_dir:
         tmp = os.path.join(cache_dir, h + ".tmp.png")
         cv2.imwrite(tmp, np.clip(raw * 65535 + 0.5, 0, 65535).astype(np.uint16)); os.replace(tmp, os.path.join(cache_dir, h + ".png"))
@@ -300,6 +310,39 @@ room_frames, room_alphas = [], []
 state = {"prev_a": None, "prev_g": None, "grid": None, "ema": None}
 t0 = time.time()
 
+# A finished stretch is kept as well, by the frames in it and how it was made, so a change somewhere else does not clean it up again.
+# (Not with a person layer: that is too big to keep)
+done_dir = os.path.join(a.cache, "done") if a.cache and not person_path else None
+stretch = {"file": None, "in": None, "out": None}; used = set()
+if done_dir:
+    os.makedirs(done_dir, exist_ok=True)
+    HOW = [hashlib.sha1(b"".join(open(f, "rb").read() for f in (__file__, R.__file__))).hexdigest(), model, profile, KEY, a.max_err, clear]
+    SRC = [os.path.getsize(a.src), os.stat(a.src).st_mtime_ns]
+
+def open_stretch(k, wi):
+    """The stretch that starts at frame k: read back when there is one like it, else written down as it is made."""
+    ids, n = [], k
+    while n < len(IDS) and win_of(n / a.fps) == wi:
+        ids.append(id_of(n) or [SRC, n]); n += 1
+    f = os.path.join(done_dir, hashlib.sha1(json.dumps([HOW, ids or [SRC, k, W[wi][1]]]).encode()).hexdigest()); used.add(os.path.basename(f))
+    stretch.update(file=f); raw = ["-f", "rawvideo", "-pix_fmt", "gray"]
+    if os.path.exists(f + ".json"):  # written last
+        old = json.load(open(f + ".json", encoding="utf-8")); worst = old["room"]["worst"]
+        if worst: worst["time"] += W[wi][0] - old["window"][0]
+        stats[wi].update({q: old[q] for q in ("frames", "person", "coverage", "band", "room")})
+        stretch["in"] = subprocess.Popen(["ffmpeg", "-v", "error", "-i", f + ".mkv", *raw, "-"], stdout=subprocess.PIPE)
+    else:
+        stretch["out"] = subprocess.Popen(["ffmpeg", "-v", "error", "-y", *raw, "-s", f"{OW}x{OH}", "-r", str(a.fps), "-i", "-", "-c:v", "ffv1", f + ".tmp.mkv"], stdin=subprocess.PIPE)
+
+def close_stretch(wi):
+    if stretch["in"]:
+        stretch["in"].stdout.close(); stretch["in"].wait()
+    elif stretch["out"]:
+        stretch["out"].stdin.close()
+        if stretch["out"].wait() == 0:
+            os.replace(stretch["file"] + ".tmp.mkv", stretch["file"] + ".mkv"); json.dump(stats[wi], open(stretch["file"] + ".json", "w", encoding="utf-8"))
+    stretch.update(file=None, out=None, **{"in": None})
+
 def emit(raw, rgb, wi):
     """Clean up one raw matte and write it (and the person layer)."""
     alpha, _ = R.refine_frame(raw, rgb, state)
@@ -309,7 +352,8 @@ def emit(raw, rgb, wi):
     s = stats[wi]; on = mu > 127
     s["frames"] += 1; s["person"] += int(on.mean() > 0.02); s["coverage"] += float(on.mean())
     s["band"] += float(mu[int(OH * 0.22):int(OH * 0.36)].mean() / 255)
-    enc.stdin.write(mu.tobytes())
+    for out in (enc, stretch["out"]):
+        if out: out.stdin.write(mu.tobytes())
     if (s["frames"] - 1) % room_step(wi) == 0:
         room_frames.append(cv2.resize(rgb, (270, 480), interpolation=cv2.INTER_AREA))
         room_alphas.append(cv2.resize(mu, (270, 480), interpolation=cv2.INTER_AREA))
@@ -400,7 +444,8 @@ while True:
             last = pending.pop()  # the window's last frame is always a keyframe
             lk = {"k": last[0], "g": last[3], "a": birefnet(last[1], last[2]) if model != "mediapipe" else None}
             flush(pending, key0, lk, cur_w); emit(lk["a"], last[1], cur_w)
-        finish_room(cur_w, k)
+        if not stretch["in"]: finish_room(cur_w, k)
+        close_stretch(cur_w)
         pending, key0, next_box = [], None, None
     if end:
         break
@@ -413,6 +458,10 @@ while True:
     if wi != cur_w:
         state.update(prev_a=None, prev_g=None, ema=None)
         cur_w = wi
+        if done_dir: open_stretch(k, wi)
+    if stretch["in"]:
+        enc.stdin.write(stretch["in"].stdout.read(OW * OH).ljust(OW * OH, b"\0")); perf["kept"] += 1
+        continue
     if model == "mediapipe":
         sm = cv2.resize(rgb, (SW, SH), interpolation=cv2.INTER_AREA)
         tt = time.time()
@@ -421,8 +470,9 @@ while True:
         perf["infer_s"] += time.time() - tt; perf["infer"] += 1
         emit(raw, rgb, wi)
         continue
-    g = small_gray(rgb)
-    if key0 is None or k % KEY == 0:
+    g, buf = small_gray(rgb), (buf, k)
+    # keyframes count from the start of their shot, so they are the same frames when the shot moves
+    if key0 is None or (id_of(k)[1] if id_of(k) else k) % KEY == 0:
         key = {"k": k, "g": g, "a": birefnet(rgb, buf)}
         flush(pending, key0, key, wi); pending = []
         emit(key["a"], rgb, wi)
@@ -434,6 +484,9 @@ while True:
         print(f"mask {model}: {done} frames ({perf['infer']} BiRefNet, {perf['cache']} cached, {perf['flow']} flow), {time.time() - t0:.0f}s", flush=True)
 
 written = k
+if done_dir:
+    for f in os.listdir(done_dir):
+        if f.split(".")[0] not in used: os.remove(os.path.join(done_dir, f))
 enc.stdin.close()
 if penc: penc.stdin.close()
 dec.stdout.close(); enc.wait(); dec.wait()
@@ -445,7 +498,7 @@ wall = round(time.time() - t0, 1)
 masked = sum(s["frames"] for s in stats)
 meta = {"src": a.src, "frames": written, "size": [OW, OH], "model": model, "quality": profile,
         "session": R.MATTE_MODELS.get(model, "selfie_segmenter"), "key_every": KEY,
-        "s_per_frame": spf, "masked_frames": masked, "birefnet_frames": perf["infer"], "cached_frames": perf["cache"],
+        "s_per_frame": spf, "masked_frames": masked, "birefnet_frames": perf["infer"], "cached_frames": perf["cache"], "kept_frames": perf["kept"],
         "extra_passes": perf["extra_passes"], "flow_frames": perf["flow"], "flow_fallback": perf["flow_fallback"], "wall_s": wall,
         "windows": stats, "clear": clear, "person": person_path, "note": note}
 # drop the model before leftover cleanup, so peak memory falls once the last frame is encoded
@@ -460,6 +513,6 @@ for s in stats:
     if s["room"]["frames"]:
         worst = s["room"]["worst"]
         print(f"Room match in {s['room']['frames']} frames. Largest at {worst['time']:.2f}s in box {[round(v, 3) for v in worst['box']]} ({worst['size']} analysis pixels). It may be room kept as part of the person.")
-print(f"wrote {a.out} [{model}: {masked} frames masked, {perf['infer']} {'MediaPipe' if model == 'mediapipe' else 'BiRefNet'} at {spf if spf is not None else 'n/a'} s/frame, {perf['cache']} from the cache, {perf['flow']} by flow; {wall}s]")
+print(f"wrote {a.out} [{model}: {masked} frames masked, {perf['infer']} {'MediaPipe' if model == 'mediapipe' else 'BiRefNet'} at {spf if spf is not None else 'n/a'} s/frame, {perf['cache']} from the cache, {perf['flow']} by flow, {perf['kept']} as they were; {wall}s]")
 if person_path:
     print("wrote", person_path)

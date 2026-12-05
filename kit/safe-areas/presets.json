@@ -1,0 +1,40 @@
+{
+ "note": "Where each app draws its own bars, buttons and captions over a video, in pixels of a 1080x1920 frame. safe is the margin to keep clear on each edge. column is the like, comment and share buttons: a strip that many pixels in from the right edge, from fromY down to the bottom margin. gridCrop is the part of the frame the profile grid shows, in the middle of the frame. paid is what the app publishes for ads: with paid on, each edge is the larger of the two (disclaimerBottom when the ad carries a disclaimer). ui names each part in plain words for the sentence a person reads. like copies another preset. export names the kit/exports.json preset for the same app, which keeps its own margins (tests/safe-areas.test.cjs lists where they differ). The organic numbers are the careful end of the ranges Will measured; apps move their buttons, so check the sources again before a campaign.",
+ "default": "instagram-reel",
+ "checkedOn": "2026-12-04",
+ "measured": "Will's Instagram chart and starting margins (2026-12-04). Reel 1080x1920: about 230 clear at the top, 300 at the bottom, 45 each side, widening to about 200 on the right from mid-height (y 960) down. Grid tile of a Reel: the middle 1080x1440. Post 1080x1350, grid tile 1012x1350. Stories: safe area 1080x1610. Starting margins: Instagram and Facebook Reels top 220 to 250, bottom 380 to 430, sides 65 to 130. Stories top 250, bottom 250 to 290, sides 60. TikTok top 130 to 160, bottom 480, sides 120 to 140. YouTube Shorts top 110, bottom 420, sides 140.",
+ "sources": [
+  { "id": "meta-reels-ads", "title": "Meta Ads Guide: Instagram Reels ads", "url": "https://www.facebook.com/business/ads-guide/update/image/instagram-reels", "checkedOn": "2026-12-04", "backs": "Paid Reels on Instagram and Facebook: leave about 14% at the top, 35% at the bottom and 6% on each side free of text, logos and key creative. On 1080x1920 that is 269, 672 and 65 px." },
+  { "id": "meta-stories-ads", "title": "Meta Ads Guide: Instagram Stories ads", "url": "https://www.facebook.com/business/ads-guide/update/image/instagram-story", "checkedOn": "2026-12-04", "backs": "Paid Stories: the same 14%, 35% and 6%. The older Stories guidance of 14% (250 px) at the top and 20% (340 px) at the bottom is superseded." },
+  { "id": "meta-safe-zones-help", "title": "Meta Business Help Center: About text overlays and safe zones for ads in Stories and Reels", "url": "https://www.facebook.com/business/help/980593475366490", "checkedOn": "2026-12-04", "backs": "An ad with a disclaimer keeps the bottom 40% free (768 px)." },
+  { "id": "tiktok-in-feed", "title": "TikTok Ads Manager Help: In-Feed Ads specifications and safe zone files", "url": "https://ads.tiktok.com/help/article/tiktok-auction-in-feed-ads", "checkedOn": "2026-12-04", "backs": "The in-feed safe zone template: 160 top, 440 bottom, 80 sides and a 120 button column on 720x1280. On 1080x1920 that is 240, 660 and 120, and the button rail is 300 px in from the right edge from y 840 down. A longer caption makes the zone smaller. TikTok has no template for organic posts." },
+  { "id": "youtube-shorts", "title": "YouTube Help (Shorts)", "url": "https://support.google.com/youtube", "find": "YouTube publishes no safe zone in pixels, so there is no page to link.", "checkedOn": "2026-12-04", "backs": "Nothing in pixels. Checkers made by others give 110 to 210 at the top (clipdriveai 210, safezonetemplates 150, everpop 120, xyla 110), 380 to 420 at the bottom and 115 to 240 for the right rail. We keep the careful end." },
+  { "id": "instagram-grid", "title": "The Verge, 29 May 2025: Instagram supports 3:4 photos (quotes Adam Mosseri)", "url": "https://www.theverge.com/news/676549/instagram-3-4-aspect-ratio-photos-phones-square-rectangle", "checkedOn": "2026-12-04", "backs": "3:4 photos. The 3:4 profile grid tile (the middle 1080x1440 of a Reel, the middle 1012x1350 of a 4:5 post) is measured by others and by Will. Instagram has not published it." }
+ ],
+ "grid": "the part your profile grid cuts off",
+ "presets": {
+  "instagram-reel": { "label": "Instagram Reels", "export": "reels", "why": "Will's measured chart, at the careful end of his ranges. Paid: the Meta Ads Guide.", "w": 1080, "h": 1920,
+   "safe": { "top": 250, "bottom": 430, "left": 65, "right": 130 }, "column": { "width": 200, "fromY": 960 }, "gridCrop": { "w": 1080, "h": 1440 },
+   "paid": { "top": 269, "bottom": 672, "left": 65, "right": 65, "disclaimerBottom": 768 },
+   "ui": { "top": "the top bar", "bottom": "the caption area", "left": "the left margin", "right": "the like and comment buttons", "column": "the like and comment buttons" } },
+  "facebook-reel": { "like": "instagram-reel", "label": "Facebook Reels", "why": "Meta states one set of numbers for Instagram and Facebook Reels. The grid crop is Instagram's, kept because a Facebook reel is usually the same upload." },
+  "instagram-story": { "label": "Instagram Stories", "why": "Will's measured chart (safe area 1080x1610). Stories have no button column and no grid crop. Paid: the Meta Ads Guide.", "w": 1080, "h": 1920,
+   "safe": { "top": 250, "bottom": 290, "left": 60, "right": 60 }, "column": null, "gridCrop": null,
+   "paid": { "top": 269, "bottom": 672, "left": 65, "right": 65, "disclaimerBottom": 768 },
+   "ui": { "top": "your name and the progress bar", "bottom": "the reply box", "left": "the left margin", "right": "the right margin" } },
+  "instagram-post": { "label": "Instagram post (4:5)", "export": "feed45", "why": "The feed45 margins of kit/exports.json, which sit inside the 1012x1350 grid tile. A 1080x1350 frame, drawn here as the middle of the reel.", "w": 1080, "h": 1350,
+   "safe": { "top": 60, "bottom": 120, "left": 60, "right": 60 }, "column": null, "gridCrop": { "w": 1012, "h": 1350 },
+   "paid": null, "paidNote": "Feed posts are not covered by the Reels and Stories ad guidance, so a paid post keeps these margins.",
+   "ui": { "top": "the top margin of the post", "bottom": "the bottom margin of the post", "left": "the left margin", "right": "the right margin" } },
+  "tiktok": { "label": "TikTok", "export": "tiktok", "why": "Will's starting margins at their careful end. Paid: TikTok's in-feed ad template, which is also where the button rail comes from.", "w": 1080, "h": 1920,
+   "safe": { "top": 160, "bottom": 480, "left": 140, "right": 140 }, "column": { "width": 300, "fromY": 840 }, "gridCrop": null,
+   "paid": { "top": 240, "bottom": 660, "left": 120, "right": 120, "column": { "width": 300, "fromY": 840 } },
+   "ui": { "top": "the Following and For You tabs", "bottom": "the caption and sound line", "left": "the left margin", "right": "the like and comment buttons", "column": "the like and comment buttons" } },
+  "youtube-shorts": { "label": "YouTube Shorts", "export": "shorts", "why": "YouTube publishes no numbers, so these are the careful end of what checkers made by others measure. The 140 right margin already covers the button rail.", "w": 1080, "h": 1920,
+   "safe": { "top": 150, "bottom": 420, "left": 140, "right": 140 }, "column": null, "gridCrop": null,
+   "paid": null, "paidNote": "YouTube publishes no ad safe zone for Shorts, so a paid Short keeps these margins.",
+   "ui": { "top": "the top bar", "bottom": "the title and channel line", "left": "the left margin", "right": "the like and comment buttons" } }
+ },
+ "everywhere": { "label": "Everywhere (Reels, Stories, TikTok, Shorts)", "why": "The part every 9:16 app above leaves clear: the largest margin on each edge and the largest button column. The 4:5 post is another frame and is left out.",
+  "ui": { "top": "an app's top bar", "bottom": "an app's caption area", "left": "the left margin", "right": "the like and comment buttons", "column": "the like and comment buttons" } }
+}

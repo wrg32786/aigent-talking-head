@@ -43,7 +43,7 @@ export function rank(q, { exclude = new Set() } = {}) {
 // credits.txt for a render: every clip used, with its source, author and license. at: { clipId: seconds into the
 // reel } adds "Used at 0:12". Free-library finds get one line each in the spec's form, and CC BY ones a block of
 // their own, "Credit required when you post", for the caption.
-const FREE = new Set(['openverse', 'commons', 'nasa']);
+const FREE = new Set(['openverse', 'commons', 'nasa', 'nps']);
 const mmss = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
 const ccBy = c => !!(c.license && (c.license.id === 'cc-by' || /^cc by(?![- ]?(sa|nc|nd))/i.test(String(c.license.name || ''))));
 export const freeLine = (c, at) => `"${c.name}"${c.author && c.author.name ? ` by ${c.author.name}` : ''}${c.sourceUrl ? ` (${c.sourceUrl})` : ''}, ${(c.license && c.license.name) || 'license unknown'}${c.license && c.license.url ? ` (${c.license.url})` : ''}.${at != null ? ` Used at ${mmss(at)}.` : ''}`;

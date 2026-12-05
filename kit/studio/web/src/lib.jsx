@@ -16,10 +16,10 @@ export const isOffline = () => offline;
 export const onOffline = fn => { offSubs.add(fn); return () => offSubs.delete(fn); };
 export const setOffline = v => { v = !!v; if (v === offline) return; offline = v; offSubs.forEach(fn => fn(v)); };
 
-// silent: no toast on a refusal, the caller shows the error itself
-export async function api(path, body, method, silent) {
+// silent: no toast on a refusal, the caller shows the error itself. headers: more headers, such as x-studio-page: 1 for a step only the person may take
+export async function api(path, body, method, silent, headers) {
   let r;
-  try { r = await fetch(path, { method: method || (body === undefined ? 'GET' : 'POST'), headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  try { r = await fetch(path, { method: method || (body === undefined ? 'GET' : 'POST'), headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined }); }
   catch { setOffline(true); throw new Error(OFFLINE_MSG); }
   setOffline(false);
   const j = await r.json().catch(() => ({}));

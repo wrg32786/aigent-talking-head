@@ -1,0 +1,498 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/DffSJh6snkj",
+  "source": {
+    "account": "justyn.ai",
+    "shortcode": "DffSJh6snkj",
+    "url": "https://www.instagram.com/reel/DffSJh6snkj/",
+    "views": 140000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 7.61,
+    "account_median_views": 18400
+  },
+  "video": {
+    "duration_s": 23.43,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A second cut of the '20 video effects in 20 seconds, built by Claude' reel: same effects in the same order as Dfcr8TJMKCV, but the green checklist card sits on the LEFT with a 'Running list' row at the top, and the title is a white rounded plate with dark bold text in the middle of the top third. It confirms the format: constant checklist anchor, one effect about every 0.8 to 1 s, serif or typographic effect titles, a mid-reel Comment EDIT CTA, and a newspaper end card (The Daily Reel).",
+  "topics": [
+    "AI video editing",
+    "effects showcase",
+    "Claude",
+    "talking head",
+    "listicle",
+    "CTA comment"
+  ],
+  "pacing": {
+    "cuts": 8,
+    "cuts_per_sec": 0.34,
+    "avg_shot_s": 2.6,
+    "longest_hold_s": 7.83,
+    "text_beats_per_10s": 9.8,
+    "notes": "One effect about every 0.8 to 1 s across 23.5 s. Title and left checklist hold from frame 0. Full-frame or full-bleed typographic scenes: cream day dial (2.5 s), huge 'dive.tiv' letter-drop (8.0 s), layer explode (13.0 s), sketch words card (14.0 s), banknote number roll (18.25 s), IMPACT comic rays (19.25 s), The Daily Reel newspaper (21.5-23.0 s). The mid-reel CTA grows in three caption steps (Comment EDIT / to get access to these / + 40 more effects). 23 typography events, 9.8 text beats per 10 s."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "small sans in a dark green rounded card (the checklist), selected row in white",
+      "weight": "medium",
+      "style": "upright",
+      "case": "mixed",
+      "color_hex": "#303030",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 3.3,
+      "placement": "median centre 35% down the frame, x 54-72%",
+      "entrance": "card present from frame 0 to the end; highlight row advances with each effect",
+      "exit": "stays",
+      "hold_s": 0.75,
+      "n_spans": 12
+    },
+    {
+      "role": "caption",
+      "font_class": "bold sans, dark on a white rounded plate (title) and white on black plate (CTA)",
+      "weight": "bold",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 2.7,
+      "placement": "median centre 74% down the frame, x 44-70%",
+      "entrance": "title is on screen from frame 0",
+      "exit": "stays through the effects",
+      "hold_s": 1.5,
+      "n_spans": 5
+    },
+    {
+      "role": "hero",
+      "font_class": "high-contrast serif (like Playfair Display) for effect words (layer explode, sketch words), typewriter mono for code and keys, heavy sans for the CTA",
+      "weight": "regular to bold",
+      "style": "upright; hand-drawn marker scribble underline for 'sketch words'",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 9.3,
+      "placement": "median centre 22% down the frame, x 44-86%",
+      "entrance": "the word is the effect: orbiting letters, exploding layers, hand-drawn sketch, falling coins of words",
+      "exit": "effect ends",
+      "hold_s": 0.5,
+      "n_spans": 7
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "elegant serif (cream on dark, or dark on cream) for effect titles",
+      "partner": "small UI sans inside the green checklist card, and a mono face for code/keys",
+      "display_role": "name the effect in large type when it plays",
+      "partner_role": "list of all effect names, always visible",
+      "closest_free_fonts": [
+        "Playfair Display",
+        "Cormorant",
+        "Inter",
+        "JetBrains Mono"
+      ],
+      "why_it_works": "The serif makes each effect feel like a title card; the tiny sans list makes the pace feel organised."
+    }
+  ],
+  "effects_by_word_kind": {
+    "effect name (orbit ring, clone row, layer explode, sketch words)": {
+      "effect": "the word is performed: letters orbit the head, copies of the speaker repeat in a row, layers explode in 3D, letters are hand-drawn with a marker on a cream card",
+      "notes": "highlight row moves in the checklist at the same time"
+    },
+    "tool concept (predict keys)": {
+      "effect": "iOS keyboard slides up with a predicted word bar, the typed word appears",
+      "notes": ""
+    },
+    "code concept": {
+      "effect": "code text covers the speaker's body",
+      "notes": ""
+    },
+    "CTA (Comment EDIT)": {
+      "effect": "two comment cards at the top and a bold white caption on a black plate in the lower third",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "checklist card on the left edge, title plate at the top centre over the head, effect words around head and torso; face stays clear except when an effect is the type itself (letter drop, banknote, IMPACT, newspaper)",
+    "layer": "front, with layer-explode scene in 3D",
+    "safe_areas": "left edge column for the list; top 15% for the title plate; lower third for the Comment EDIT CTA",
+    "avoid": "covering the face with effects"
+  },
+  "captions": {
+    "style": "none beyond the title bar and CTA; the checklist is the text",
+    "position": "top title plate, left checklist card, CTA in lower third",
+    "color_hex": "#F0EDE0",
+    "lines": 2,
+    "words_on_screen": "title plate: 20 video effects in 20 seconds, built by Claude; CTA grows to three lines; no spoken-word caption track",
+    "edge": "title on a white plate with dark text",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "card green",
+      "hex": "#173A2C"
+    },
+    {
+      "role": "text",
+      "hex": "#F0EDE0"
+    },
+    {
+      "role": "cream scene",
+      "hex": "#EFE8D8"
+    },
+    {
+      "role": "accent gold",
+      "hex": "#C8A24A"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: 20 video effects",
+      "detail": "2.9% tall, #0F0D0D, box [42, 22, 87, 25]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: built by Claude",
+      "detail": "3.2% tall, #0E0D0E, box [44, 31, 85, 34]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "title plate '20 video effects in 20 seconds, built by Claude' at the top centre; green 'Running list' checklist card on the LEFT from frame 0; Live cursor selection box with size numbers and a Claude chip around his head",
+      "detail": "checklist stays for almost the whole reel; highlight row advances with each effect"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.5,
+      "kind": "clone",
+      "what": "clone row: copies of the speaker line up behind him",
+      "detail": ""
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: day",
+      "detail": "3.7% tall, #2F3323, box [57, 36, 64, 39]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: day",
+      "detail": "3.3% tall, #353A2D, box [66, 53, 72, 56]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.5,
+      "kind": "card",
+      "what": "day dial: cream background, clock face with 'day' typography, speaker cut out in front",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "predict keys: on-screen keyboard with a Predict word bar",
+      "detail": ""
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: RBIT",
+      "detail": "5.7% tall, #B8A169, box [45, 59, 66, 65]"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "orbit ring: the words ORBIT RING circle his head in serif letters",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: ORB",
+      "detail": "6.6% tall, #B2A8A5, box [50, 59, 69, 66]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.7,
+      "kind": "text",
+      "what": "code body: terminal text covers his torso, then a mosaic/pixel pass",
+      "detail": ""
+    },
+    {
+      "t0": 6.75,
+      "t1": 7.9,
+      "kind": "text",
+      "what": "pixel wall: a grid fills in with climbing counts (334, 1,429, 1,711)",
+      "detail": ""
+    },
+    {
+      "t0": 7.83,
+      "t1": 7.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "letter drop: huge cream-on-dark serif 'dive.tiv' fills the frame",
+      "detail": ""
+    },
+    {
+      "t0": 8.75,
+      "t1": 12.4,
+      "kind": "text",
+      "what": "comment-drop CTA: a comment composer types EDIT, a comment bubble appears, then a lower-third caption grows in three steps (Comment EDIT / to get access to these / + 40 more effects) with two comment cards",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: EDIT",
+      "detail": "9.3% tall, #F3F0E4, box [44, 17, 86, 26]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: layer",
+      "detail": "9.5% tall, #F0ECDD, box [50, 16, 80, 25]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.7,
+      "kind": "text",
+      "what": "layer explode: serif 'layer' then 'layer explode' on stacked 3D plates with SOUND / LIST / TYPE labels and a waveform",
+      "detail": ""
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "hero: explbde",
+      "detail": "9.7% tall, #EFEEE3, box [50, 25, 90, 35]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: LIST",
+      "detail": "2.5% tall, #D2D7D3, box [64, 10, 73, 12]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: SOUND",
+      "detail": "2.7% tall, #BFC2BE, box [52, 8, 63, 11]"
+    },
+    {
+      "t0": 13.75,
+      "t1": 14.9,
+      "kind": "card",
+      "what": "sketch words: cream card, marker-drawn 'sketch' then 'words' with a red scribble underline",
+      "detail": ""
+    },
+    {
+      "t0": 13.77,
+      "t1": 13.77,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.0,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: sketch",
+      "detail": "5.3% tall, #564E45, box [35, 17, 52, 23]"
+    },
+    {
+      "t0": 14.87,
+      "t1": 14.87,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.0,
+      "kind": "camera",
+      "what": "blade slice: picture sliced across the head and shifted",
+      "detail": ""
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: Day dial",
+      "detail": "4.2% tall, #1F2418, box [72, 58, 86, 62]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: Orbitring",
+      "detail": "3.4% tall, #2F3525, box [71, 54, 90, 57]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 17.8,
+      "kind": "text",
+      "what": "word stack: labelled paper strips (Live cursor, Banknote, Dolly zoom, Blade slice, Press front, Letter drop, Orbit ring, Day dial) fall onto his head",
+      "detail": ""
+    },
+    {
+      "t0": 18.0,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: -FOUR",
+      "detail": "3.0% tall, #25382A, box [70, 14, 75, 17]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: SEVENTY.",
+      "detail": "3.9% tall, #20352A, box [28, 54, 36, 58]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 19.2,
+      "kind": "text",
+      "what": "banknote: engraved portrait card, number rolls 17 to 174,95 to 174,953. over 'AI VIDEO EDITING MASTERCLASS'",
+      "detail": ""
+    },
+    {
+      "t0": 18.23,
+      "t1": 18.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.7,
+      "t1": 18.7,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 19.2,
+      "t1": 19.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 19.25,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "IMPACT in heavy black sans with comic speed rays, closing in on his face",
+      "detail": ""
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "hero: IMPACT",
+      "detail": "13.7% tall, #060806, box [0, 63, 100, 76]"
+    },
+    {
+      "t0": 19.73,
+      "t1": 19.73,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: 20 VIDEO EFFECTS",
+      "detail": "6.6% tall, #1E1912, box [5, 17, 95, 24]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: The Daily Reel",
+      "detail": "6.6% tall, #211B13, box [22, 7, 78, 13]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 23.0,
+      "kind": "card",
+      "what": "newspaper end card 'The Daily Reel' with headline '20 VIDEO EFFECTS in 20 seconds, built by Claude' and a quoted Comment EDIT CTA, then it folds away",
+      "detail": ""
+    },
+    {
+      "t0": 21.6,
+      "t1": 21.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 7.83,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 13.77,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 14.87,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 18.23,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 18.7,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 19.2,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 19.73,
+      "type": "effect scene cut"
+    },
+    {
+      "t": 21.6,
+      "type": "effect scene cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 8 dense contact sheets at 0.25 s steps (0.00 to 23.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s) Same effects series as Dfcr8TJMKCV and DfgSB4DthfJ; this cut puts the checklist on the left.",
+    "frames_read": "all 8 dense contact sheets at 0.25 s steps (0.00 to 23.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

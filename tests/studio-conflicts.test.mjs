@@ -12,11 +12,12 @@ import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, readdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
+import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), require = createRequire(import.meta.url);
 const STATE = mkdtempSync(join(tmpdir(), 'studio-conflicts-')), SDIR = join(STATE, 'studio');
 process.env.STUDIO_DIR = SDIR;
 const C = await import('../kit/studio/core.mjs');
@@ -32,9 +33,12 @@ try {
     const ov = readFileSync(join(ROOT, 'kit', 'overlay.html'), 'utf8');
     // the only caller of the caption entrance is kinetic(), which only Kinetic captions reach
     assert.strictEqual((ov.match(/capEnter\(ce,/g) || []).length, 1); assert.ok(/if\(st==='kinetic'\)re/.test(ov), 'caption() sends Kinetic captions to kinetic()');
-    const reel = readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8');
-    assert.ok(reel.includes("look !== 'classic'"), 'reel.cjs: titles off in the Classic look');
-    assert.ok(reel.includes("opt('style', (!lookFlag && preset && preset.captionStyle) || LOOK_STYLE[look])"), 'reel.cjs: a picked look wins over the pack, a picked style over both');
+    // the page cannot load the engine, so its rule is a copy: the same look, caption style and titles as the draft for every pack and pick
+    const PR = require('../kit/preset.cjs'), PK = require('../kit/packs.cjs'), LOOK = require('../kit/look.cjs'), on = (k, id) => (id ? { [k]: { allow: [id], deny: [] } } : {});
+    for (const pack of [null, ...cat.packs.map(p => p.name)]) for (const look of [null, ...PR.LOOKS]) for (const style of [null, ...PR.STYLES]) {
+      const c = CF.contextOf({ ...fresh(), pack, picks: { ...on('look', look), ...on('captionStyle', style) } }, cat), r = LOOK.resolve({ picks: { look, style }, house: pack && PK.toPreset(PK.load(pack)) });
+      assert.deepStrictEqual([c.look, c.style, c.titles], [r.name, r.captionStyle, r.titles], `pack ${pack}, look ${look}, captions ${style}`);
+    }
     for (const p of cat.packs) assert.ok(p.sets && typeof p.sets === 'object', p.name + ' has sets');
     assert.strictEqual(cat.packs.find(p => p.name === 'minimal-clean').sets.titles, false);
     assert.strictEqual(cat.packs.find(p => p.name === 'hormozi-bold').sets.captionStyle, 'hormozi');

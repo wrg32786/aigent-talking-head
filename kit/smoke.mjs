@@ -222,12 +222,13 @@ try {
     const doc = extra => ({ captionStyle: 'one-word', fonts: 'theme', captionPosition: 'top', ...extra, flips: [{ start: 0, end: 2, text: 'Record one', mode: 0, words: [[0, 1, 'Record'], [1, 2, 'one']] }] });
     const still = (name, d) => { const dir = join(work, name); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(d) + ';\n');
       run(node, [join(KIT, 'render.mjs'), '0', '0.50'], dir, { THEME: 'aigent', FONTS: 'theme' }); return readFileSync(join(dir, 'stills', 't0.50.png')); };
-    const thick = still('look-thick', doc({})), none = still('look-none', doc({ captionOutline: 'none', captionShadow: 'none' })), thin = still('look-thin', doc({ captionOutline: 'thin' })), lower = still('look-lower', doc({ captionOutline: 'none', captionShadow: 'none', captionCase: 'lower' }));
+    const thick = still('look-thick', doc({ captionOutline: 'thick' })), plain = still('look-plain', doc({})), none = still('look-none', doc({ captionOutline: 'none', captionShadow: 'none' })), thin = still('look-thin', doc({ captionOutline: 'thin' })), lower = still('look-lower', doc({ captionOutline: 'none', captionShadow: 'none', captionCase: 'lower' }));
     if (!Buffer.compare(thick, none) || !Buffer.compare(thick, thin) || !Buffer.compare(none, lower)) fail('outline, thin outline and case should each change the word');
     // no outline and no shadow: the word is only its fill, so there are no dark pixels round it
     const dark = png => { const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', png, '-vf', 'format=rgba', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 27 }); let n = 0; for (let i = 0; i < raw.length; i += 4) if (raw[i + 3] > 128 && raw[i] + raw[i + 1] + raw[i + 2] < 150) n++; return n; };
     if (dark(join(work, 'look-none', 'stills', 't0.50.png')) > 50) fail('outline none should draw no dark edge');
-    if (dark(join(work, 'look-thick', 'stills', 't0.50.png')) < 500) fail('the default outline should draw a dark edge');
+    if (dark(join(work, 'look-plain', 'stills', 't0.50.png')) > 50) fail('there is no outline by itself');
+    if (dark(join(work, 'look-thick', 'stills', 't0.50.png')) < 500) fail('an outline the look asks for should draw a dark edge');
   });
   step('caption position and colour: top vs bottom band, colour changes the word', () => {
     const doc = extra => ({ captionStyle: 'one-word', fonts: 'theme', captionLayer: 'front', ...extra, flips: [{ start: 0, end: 2, text: 'Record one take', mode: 0, words: [[0, 1, 'Record'], [1, 2, 'one']] }] });
@@ -586,7 +587,8 @@ try {
   });
   step('reel.cjs one-command path (faked clip.py output, 1 retake)', () => {
     const clips = join(work, 'clips'); mkdirSync(clips);
-    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=1.5`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=1.5:sample_rate=48000`,
+    // 4 s of picture, 1.5 s of speech in clips.json: the closing title holds 2 s after its last word on the take's own moving frames, not a freeze
+    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=4`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=4:sample_rate=48000`,
       '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `clip-00${n}.mp4`], clips);
     mk(1, 300); mk(2, 400); mk(3, 500);
     const w = txt => txt.split(' ').map((x, i) => [0.1 + i * 0.3, 0.35 + i * 0.3, x]);
@@ -601,7 +603,7 @@ try {
     if (!/"captionStyle": "kinetic"/.test(dcap) || !/"mode": 7/.test(dcap)) fail('default look should be kinetic captions + titles');
     const out = join(work, 'jobs', 'smoke-reel', 'reel-v1.mp4'); if (!existsSync(out)) fail('no reel-v1.mp4');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - 3.3) > 0.25) fail('reel duration ' + d);
+    if (Math.abs(d - R.timeline(cut).total) > 0.1 || Math.abs(d - 3.6) > 0.25) fail('reel duration ' + d); // 3 s of speech, and the closing title stays up 2 s from its last word (rules.cjs holdCta)
     if (/"keyWords"/.test(dcap)) fail('a draft without --key-words wrote keyWords');
     // key words chosen after the draft reach the render on a rebuild (spec 14.3)
     run(node, [join(KIT, 'reel.cjs'), '--rebuild', '--jobs', join(work, 'jobs'), '--name', 'smoke-reel', '--mask', 'mediapipe', '--key-words', 'strong', '--transitions-when', 'hook-cta'], work);
@@ -661,7 +663,8 @@ try {
   step('reel.cjs --look muse: punch, big punches, titles (7 entrances, no repeats), pills, few sounds, mask, render', () => {
     const clips = join(work, 'clips-muse'); mkdirSync(clips);
     const lines = ['Stop editing reels by hand.', 'Record one take on your phone.', 'Drop the file in the inbox.', 'Ask your agent for the reel.'];
-    lines.forEach((_, i) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=24:duration=1.6', '-f', 'lavfi', '-i', `sine=frequency=${300 + i * 100}:duration=1.6:sample_rate=48000`,
+    // 4 s of picture, 1.6 s of speech in clips.json: the closing title holds on the take's own moving frames (same as the one-command path)
+    lines.forEach((_, i) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=24:duration=4', '-f', 'lavfi', '-i', `sine=frequency=${300 + i * 100}:duration=4:sample_rate=48000`,
       '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `clip-00${i + 1}.mp4`], clips));
     const w = txt => txt.split(' ').map((x, i) => [0.1 + i * 0.25, 0.33 + i * 0.25, x]);
     writeFileSync(join(clips, 'clips.json'), JSON.stringify({ src: 'synthetic', clips: lines.map((t, i) => ({ id: `clip-00${i + 1}`, file: `clips/clip-00${i + 1}.mp4`, dur: 1.6, status: 'keep', text: t, words: w(t) })) }));
@@ -679,7 +682,9 @@ try {
     if (existsSync(fxPy) && !existsSync(join(b, 'mask.mkv'))) fail('no person mask with the effects venv present');
     const out = join(work, 'jobs', 'muse', 'reel-v1.mp4'); if (!existsSync(out)) fail('no muse reel');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - 6.7) > 0.2) fail('muse reel duration ' + d);
+    const spoken = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), plan = R.timeline(cut).total;
+    if (Math.abs(d - plan) > 0.1) fail('muse reel duration ' + d + ' vs plan ' + plan);
+    if (!(plan > spoken + 0.2)) fail('the closing title should hold after the last word: spoken ' + spoken + ' plan ' + plan);
   });
   step('Reel.md: shipped recipes check, compile, export round-trip, VIDEO.md package', () => {
     const RM = createRequire(import.meta.url)('./reelmd.cjs');
@@ -984,7 +989,7 @@ try {
     const st = x => readFileSync(join(b, 'stills', `t${x}.png`));
     if (st('1.90').equals(st('0.90')) || st('2.75').equals(st('3.90'))) fail('card or typewriter did not draw');
     // a long word in a side slot keeps a 6.5% margin from the frame edge (shrinks to fit); a boost span thickens the halo
-    writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
+    writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, boost: undefined, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
     const plain = st('1.50');
     if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1000]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
@@ -1006,7 +1011,7 @@ try {
     await cl.connect(new StdioClientTransport({ command: node, args: [join(KIT, 'mcp.mjs')], cwd: dirname(KIT), stderr: 'ignore', env: { ...process.env, STUDIO_DIR: studioDir } }));
     try {
       const names = (await cl.listTools()).tools.map(t => t.name).join(',');
-      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
+      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_reference_frames,studio_reference_timeline,studio_reference_hints,studio_reference_transitions,studio_match_font,studio_use_reference,get_word_edits,set_word_edits,get_storyboard_previews,studio_effect_catalog,studio_save_effect_inventory,studio_get_effect_inventory,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,studio_memory_index,studio_memory_get,studio_memory_lesson,studio_save_to_library,studio_use_library_item,studio_create_style,studio_build_tasks,studio_save_style,studio_use_style,studio_job_notes,studio_effect_pick,studio_color_pick,studio_plan_video,approve_storyboard,studio_watch,studio_judge,studio_review_draft,studio_review_render,studio_judge_render,studio_versions,studio_run_report,find_reference_recipes,studio_names,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
       const lp = await cl.callTool({ name: 'list_packs', arguments: {} });
       if (lp.isError || !lp.structuredContent || !lp.structuredContent.packs.some(p => p.name === 'magazine')) fail('MCP list_packs: ' + JSON.stringify(lp).slice(0, 300));
       const gp = await cl.callTool({ name: 'get_pack', arguments: { pack: 'cinematic' } });
@@ -1298,7 +1303,7 @@ try {
     const j = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', out]));
     const v = j.streams.find(s => s.codec_type === 'video');
     if (!v || v.width !== 1080 || v.height !== 1920 || !j.streams.some(s => s.codec_type === 'audio')) fail('bad fx output ' + JSON.stringify(j.streams));
-    if (Math.abs(+j.format.duration - 3.3) > 0.25) fail('fx reel duration ' + j.format.duration);
+    const want = R.timeline(JSON.parse(readFileSync(join(jobs, 'smoke-reel', 'build', 'cut.json'), 'utf8'))).total; if (Math.abs(+j.format.duration - want) > 0.1 || Math.abs(want - 3.6) > 0.25) fail('fx reel duration ' + j.format.duration);
     writeFileSync(plan.replace('fx.json', 'bad.json'), JSON.stringify({ effects: [{ fx: 'backdrop-word', start: 0, end: 1 }] }));
     try { run(node, [join(KIT, 'fx.cjs'), '--name', 'smoke-reel', '--jobs', jobs, '--plan', plan.replace('fx.json', 'bad.json')], work); fail('demo-copy check did not fire'); } catch (e) { if (!/need your own copy/.test(String(e.stderr || ''))) throw e; }
   });

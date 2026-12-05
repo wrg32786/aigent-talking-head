@@ -44,7 +44,7 @@ Do this before you draft, and again before the final render. The menu of effects
    - title entrances (9, each used at most once) and title places (`left`, `right`, `above`, `chest`, `face`)
    - colour and chapter cards (`--cards auto`, or a `reel-cards` block), music by energy (`--music-energy`), no dead air (`--tighten 0.3`)
    - title layer: front (default), behind the head, or auto (only the strongest 1 or 2 punch titles behind, never consecutive). Offer this per title. `"layer": "front"|"behind"|"auto"` on a title, or `"titleLayer"` for the job.
-   - transitions (56 names in `kit/transitions.json`: 50 stock ffmpeg xfades and 6 drawn ones, slats, checkerboard, light-leak, zoom-blur, news-ribbon and breaking-news; glitch seam is the default)
+   - transitions (63 names in `kit/transitions.json`: 51 stock ffmpeg xfades and cuts and 12 drawn ones, slats, checkerboard, light-leak, zoom-blur, news-ribbon and breaking-news; glitch seam is the default)
    - the 51 effects, grouped by moment (see also [effects/CATALOG.md](../../effects/CATALOG.md))
    - the SFX pack (`kit/sfx/sfx.json`)
    - music beds (`npm run music`, or the beds section of the menu)

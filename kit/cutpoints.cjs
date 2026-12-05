@@ -307,7 +307,20 @@ function edgeReport(env, words, c, edge) {
   return { midWord: !!(w && sounding(env, c)), word: w ? w[2] : null, pad: r3(pad) };
 }
 
-module.exports = { offsetOf, align, SNAP, ACCEPT, SR, HOP, WIN, EnvBuilder, envelopeFromSamples, envelopeOf, envelopeSync, toJSON, fromJSON, isEnv, activity, sounding, retime, endEdge, startEdge, snapRange, snapRanges, mergeRanges, tightenSpans, pausesIn, noisesIn, edgeReport, HIDDEN, NOISE };
+// When a word is first heard, for text that comes up with the voice. Whisper often starts a word in the quiet before it, or a
+// little after its first sound. Only quiet moves a start: a sound that was already there belongs to the word before. A breath
+// is far under the voice (30 dB), so it counts as quiet.
+function onSound(words, env) {
+  if (!isEnv(env)) return words;
+  const { act, t } = activity(env), n = env.e.length, voice = Float32Array.from(env.e).sort()[Math.floor(n * 0.9)] - 30, on = i => act[i] && env.e[i] > voice, gaps = [];
+  for (let i = 0; i < n; i++) { if (on(i)) continue; let j = i; while (j + 1 < n && !on(j + 1)) j++; if (j < n - 1 && (j - i) * env.hop >= 0.03) gaps.push([i ? t(i - 1) : -Infinity, t(j + 1)]); i = j; }
+  let prev = -Infinity;
+  return words.map(w => {
+    const [a, b] = w, q = gaps.find(([x, y]) => x <= a && y > a && y < b - 0.04) || gaps.filter(([, y]) => y <= a && y >= a - 0.25 && y >= prev).pop();
+    prev = b; return q ? [+q[1].toFixed(3), ...w.slice(1)] : w;
+  });
+}
+module.exports = { offsetOf, align, SNAP, ACCEPT, SR, HOP, WIN, EnvBuilder, envelopeFromSamples, envelopeOf, envelopeSync, toJSON, fromJSON, isEnv, activity, sounding, retime, onSound, endEdge, startEdge, snapRange, snapRanges, mergeRanges, tightenSpans, pausesIn, noisesIn, edgeReport, HIDDEN, NOISE };
 
 if (require.main === module) {
   const [cmd, file, inF] = process.argv.slice(2), fs = require('fs');

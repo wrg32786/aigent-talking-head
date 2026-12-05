@@ -9,7 +9,7 @@ const DOT = { on: 'success', busy: 'warning', off: 'error', alt: 'neutral' };
 // Apply on an answer that carries a suggested change (studio_reply suggest): the change is made only on that click
 function Suggest({ m, apply, go }) {
   const g = m.suggest, [busy, setBusy] = useState(false);
-  const doIt = async () => { setBusy(true); try { apply(await api('/api/chat/apply', { id: m.id })); toast('Applied', true); if (g.step) go(g.step, true); } catch {} finally { setBusy(false); } };
+  const doIt = async () => { setBusy(true); try { apply(await api('/api/chat/apply', { id: m.id }, undefined, false, { 'x-studio-page': '1' })); toast('Applied', true); if (g.step) go(g.step, true); } catch {} finally { setBusy(false); } };
   return <span className="sg-row">{m.applied ? <span className="sg-done fine"><Icon n="check" />Applied</span>
     : <Button className="sg-apply" size="sm" variant="primary" label={g.label || 'Apply'} isLoading={busy} onClick={doIt} />}
     {g.step && <Button className="sg-show" size="sm" variant="ghost" label="Show me" onClick={() => go(g.step, true)} />}</span>;

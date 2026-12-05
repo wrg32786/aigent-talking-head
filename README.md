@@ -212,7 +212,7 @@ Optional: a HeyGen account with Cinematic Avatar if you generate takes, and `FRE
 | What | How many | Where to look |
 |---|---|---|
 | Overlay graphics (stat callout, checklist, lower third, CTA, code card, data chart, terminal, number pop and more) | 30 | [Graphics](#graphics), [kit/graphics.json](kit/graphics.json) |
-| Transitions, six of them drawn by the kit | 56 | [Effects menu](docs/effects.md#transitions) (animated previews) |
+| Transitions, twelve of them drawn by the kit | 63 | [Effects menu](docs/effects.md#transitions) (animated previews) |
 | Effects, sorted by moment (hook, claim, list, proof, CTA) | 51 | [Effects catalog](effects/CATALOG.md), [effects menu](docs/effects.md#effects) |
 | Caption styles, plus 9 letter-by-letter entrances for hero words | 7 | [Effects menu](docs/effects.md#caption-entrances) (animated previews) |
 | Title entrances, in front of or behind your head | 9 | [Effects menu](docs/effects.md#title-entrances) (animated previews) |
@@ -223,7 +223,7 @@ Optional: a HeyGen account with Cinematic Avatar if you generate takes, and `FRE
 | Sound effects and CC0 music beds, beat-synced | 37 and 11 | [Music beds](kit/music/README.md) |
 | Export presets: TikTok, Reels, Shorts, 4:5, 1:1 | 5 | [Quick start](#quick-start) |
 | Studio: a local page for reference links and teardowns, the Cut step (raw take, best lines and clips, what to make, one Pacing control), the visual effects menu, a B-roll step (library, Pexels and Pixabay, cards, screen recording, generate with your own keys), a chat your agent answers, draft and render | 1 | [docs/studio.md](docs/studio.md) |
-| Agent skills, installed with `npx skills add wrg32786/aigent-talking-head` | 8 | [Agent skill and MCP](#how-agents-use-it-skill-and-mcp) |
+| Agent skills, installed with `npx skills add wrg32786/aigent-talking-head` | 28 | [Agent skill and MCP](#how-agents-use-it-skill-and-mcp) |
 | MCP tools: menu, list_effects, list_packs, get_pack, draft, explain, set_locks, plan, validate, render, verify, and tools for Studio, scripts, cuts, highlights, bites and b-roll | 68 | [MCP setup](docs/mcp.md) |
 
 Also: a `plan` step that proposes graphics from your transcript, a layout pass that stops overlaps, `verify` with a contact sheet, [Reel.md recipes](#reelmd-recipes) you can share, and [teardowns](#remake-a-reel-you-like) that turn a reel you like into a recipe. `npm run menu` prints every option.
@@ -232,7 +232,7 @@ Also: a `plan` step that proposes graphics from your transcript, a layout pass t
 
 **[docs/effects.md](docs/effects.md)** is the menu of every transition, title entrance, caption entrance and caption style, each with a looping preview, its exact name and the line to paste. `npm run list -- transitions` (or `titles`, `captions`, `graphics`, `effects`, `editing`) prints the same list in a terminal, and `--json` gives it to agents.
 
-<img src="docs/menu/sheets/transitions.webp" width="720" alt="Animated grid of all 56 transitions, each labelled with its name: glitch, cut, crossfade, dissolve, dip, flash, whip, push, swipe, cover, reveal, wipe, iris, doorway, barn door, zoom, pixelate, blur, radial, squeeze, slice, wind, warp, slats, checkerboard, light leak, zoom blur and news ribbon">
+<img src="docs/menu/sheets/transitions.webp" width="720" alt="Animated grid of all 62 transitions, each labelled with its name: glitch, cut, crossfade, dissolve, dip, flash, whip, push, swipe, cover, reveal, wipe, iris, doorway, barn door, zoom, pixelate, blur, radial, squeeze, slice, wind, warp, slats, checkerboard, light leak, zoom blur and news ribbon">
 
 ### See everything, take control, make your own pack
 
@@ -416,7 +416,7 @@ The code and docs are Apache-2.0, so commercial use is fine. The bundled sounds 
 | Cursor | `npx skills add wrg32786/aigent-talking-head -a cursor` |
 | Codex | `npx skills add wrg32786/aigent-talking-head -a codex` |
 
-That installs ten skills: aigent-talking-head, aigent-studio, talking-head-reel, talking-head-recipe, talking-head-brand, talking-head-teardown, talking-head-ad, clip-raw-footage, script-craft (for writing and checking a talking-head script) and humanizer (by Siqi Chen, MIT, for scripts). Add `-g` to install for every project. By hand: copy the folders under `skills/` into `.claude/skills/` (Claude Code) or `.agents/skills/` (Cursor, Codex). The skills drive a local checkout, so the agent still needs the kit installed ([agent install steps](INSTALL.md)).
+That installs 29 skills: aigent-talking-head, aigent-studio, talking-head-reel, talking-head-recipe, talking-head-brand, talking-head-teardown, motion-match (prove a render moves like its reference), talking-head-ad, clip-raw-footage, script-craft (for writing and checking a talking-head script) and humanizer (by Siqi Chen, MIT, for scripts), plus the creator library: 6 creator style skills (style-barsolmedia, style-justyn-ai, style-kalylsfilms, style-kinetic-room-light, style-nick-saraev, style-sebintel) and 12 technique skills (technique-bold-plus-script-key-phrase, technique-caption-pill-with-highlight-word, technique-explainer-card-stack, technique-flat-clean-type, technique-kinetic-cluster-build, technique-one-word-top-band, technique-quiet-hook-strong-footage, technique-red-heavy-plus-white-small, technique-scene-per-concept, technique-serif-plus-black-sans-plate, technique-text-around-the-face, technique-ui-card-proof). The recipes behind them are in [library/](library/CREDITS.md). Add `-g` to install for every project. By hand: copy the folders under `skills/` into `.claude/skills/` (Claude Code) or `.agents/skills/` (Cursor, Codex). The skills drive a local checkout, so the agent still needs the kit installed ([agent install steps](INSTALL.md)).
 
 **MCP.** `npm run mcp` serves the same flow as MCP tools (menu, list_effects, list_packs, get_pack, draft, explain, set_locks, plan, validate, render, verify) with schemas generated from contract.json, plus studio_ tools that let your agent listen and answer in the Studio chat, add reference links and read their teardowns. See the [MCP setup for Claude Code, Cursor and Codex](docs/mcp.md). For a summary written for language models, see [llms.txt](llms.txt).
 

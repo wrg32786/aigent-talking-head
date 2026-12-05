@@ -131,73 +131,26 @@ function validate(p) {
   return errs;
 }
 
-// CLI flags win. Used by reel.cjs: pass a getter that reports whether the user set a flag.
-function apply(preset, dest, overrides = {}) {
-  if (!preset) return dest;
-  const cut = dest.cut || dest;
-  const caps = dest.captions || null;
-  const has = k => Object.prototype.hasOwnProperty.call(overrides, k) && overrides[k] !== undefined && overrides[k] !== null;
-  const pick = (k, presetKey) => has(k) ? overrides[k] : (preset[presetKey || k] !== undefined ? preset[presetKey || k] : undefined);
-
-  const look = pick('look');
-  const style = pick('style', 'captionStyle');
-  const theme = pick('theme');
-  const fonts = pick('fonts');
-  const titles = has('titles') ? overrides.titles : (look === 'classic' ? false : (preset.titles !== undefined ? preset.titles : undefined));
-  const punch = has('punch') ? overrides.punch : (preset.punch !== undefined ? preset.punch : undefined);
-  const finish = pick('finish');
-  const bed = pick('bed');
-  const transition = pick('transition');
-  const beatSync = has('beatSync') ? overrides.beatSync : preset.beatSync;
-  const titleLayer = has('titleLayer') ? overrides.titleLayer : (preset.titleLayer !== undefined ? preset.titleLayer : undefined);
-
-  const applied = { name: preset.name, label: preset.label };
-  if (theme) applied.theme = theme;
-  if (look) applied.look = look;
-  if (style) applied.captionStyle = style;
-  if (fonts) applied.fonts = fonts;
-  if (titles !== undefined) applied.titles = titles;
-  if (punch !== undefined) applied.punch = punch;
-  if (bed) applied.bed = bed;
-  if (beatSync !== undefined) applied.beatSync = beatSync;
-  if (titleLayer !== undefined) applied.titleLayer = titleLayer;
-
-  if (cut && typeof cut === 'object') {
-    cut.preset = preset.name;
-    if (bed && bed !== 'auto' && !has('bed')) {
-      cut.bed = R.isBed(bed) ? bed : bed;
-      if (cut.bedVol == null) cut.bedVol = 0.16;
-    }
-    if (beatSync !== undefined && !has('beatSync')) cut.beatSync = beatSync;
-    if (titleLayer !== undefined && !has('titleLayer') && cut.titleLayer == null) cut.titleLayer = titleLayer;
-    if (punch === false && !has('punch')) cut.punch = false;
-    else if (typeof punch === 'number' && !has('punch') && cut.punch !== false) cut.punch = punch;
-    if (transition && !has('transition') && Array.isArray(cut.segs)) {
-      cut.segs.forEach((s, i) => { if (!s.transition && !s.jump) s.transition = transition; }); // a tightened pause (jump) stays a hard cut
-      // "cut" is a hard cut with no seam: no glitch hits on the picture (captions drop theirs via autocaption --no-glitch)
-      if (transition === 'cut') { cut.hits = []; applied.noGlitch = true; }
-    }
-    if (has('finish') && overrides.finish) {
-      cut.finish = overrides.finish;
-      applied.finish = overrides.finish;
-    } else {
-      const pool = (preset.finishPool && preset.finishPool.length) ? preset.finishPool : null;
-      if (pool && Array.isArray(cut.segs) && cut.segs.length > 1) {
-        cut.segs.forEach((s, i) => { if (s.finish == null) s.finish = pool[i % pool.length]; });
-        applied.finishPool = pool;
-      } else if (finish || (pool && pool[0])) {
-        if (cut.finish == null) cut.finish = finish || pool[0];
-        applied.finish = cut.finish;
-      }
-    }
-    if (preset.effectsFavourites) applied.effectsFavourites = preset.effectsFavourites;
+// A style on the cut: its music, its punch, its transition on every cut and a finish for each scene. What the person set (overrides)
+// wins. The rest of a style is read in kit/look.cjs resolve().
+function apply(preset, { cut }, overrides = {}) {
+  if (!preset) return;
+  const has = k => overrides[k] != null;
+  const { punch, bed, transition, beatSync, titleLayer } = preset, pool = (preset.finishPool && preset.finishPool.length) ? preset.finishPool : null;
+  cut.preset = preset.name;
+  if (bed && bed !== 'auto' && !has('bed')) { cut.bed = bed; if (cut.bedVol == null) cut.bedVol = 0.16; }
+  if (beatSync !== undefined && !has('beatSync')) cut.beatSync = beatSync;
+  if (titleLayer !== undefined && !has('titleLayer') && cut.titleLayer == null) cut.titleLayer = titleLayer;
+  if (punch === false && !has('punch')) cut.punch = false;
+  else if (typeof punch === 'number' && !has('punch') && cut.punch !== false) cut.punch = punch;
+  if (transition && Array.isArray(cut.segs)) {
+    cut.segs.forEach((s, i) => { if (!s.transition && !s.jump) s.transition = transition; }); // a tightened pause (jump) stays a hard cut
+    // "cut" is a hard cut with no seam: no glitch hits on the picture (captions drop theirs via autocaption --no-glitch)
+    if (transition === 'cut') cut.hits = [];
   }
-  if (caps && typeof caps === 'object') {
-    if (style && !has('style')) caps.captionStyle = style;
-    if (fonts && !has('fonts')) caps.fonts = fonts;
-    if (titleLayer !== undefined && !has('titleLayer') && caps.titleLayer == null) caps.titleLayer = titleLayer;
-  }
-  return { cut, captions: caps, applied, theme: applied.theme, look: applied.look, style: applied.captionStyle, fonts: applied.fonts, titles: applied.titles };
+  if (has('finish') && overrides.finish) cut.finish = overrides.finish;
+  else if (pool && Array.isArray(cut.segs) && cut.segs.length > 1) cut.segs.forEach((s, i) => { if (s.finish == null) s.finish = pool[i % pool.length]; });
+  else if ((preset.finish || pool) && cut.finish == null) cut.finish = preset.finish || pool[0];
 }
 
 // Pairing rule (Will, 2026-11-18): bold with thin. An automatic pick never hands out a pairing marked

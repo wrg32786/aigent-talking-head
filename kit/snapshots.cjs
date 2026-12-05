@@ -82,6 +82,7 @@ function reopen(dir, which) {
     if (['meta.json', 'choices.json', 'clips.json', 'cleanup.json', 'broll.json', 'fx.json'].includes(f)) continue;
     fs.copyFileSync(path.join(src, f), path.join(build, f));
   }
+  if (!fs.existsSync(path.join(src, 'look.json'))) fs.rmSync(path.join(build, 'look.json'), { force: true }); // the look of a later draft is not this reel's
   if (fs.existsSync(path.join(src, 'choices.json'))) fs.copyFileSync(path.join(src, 'choices.json'), path.join(dir, 'choices.json'));
   return { reel: `reel-v${v}.mp4`, build, backup: backup ? path.relative(dir, backup) : null, next: `npm run reel -- --rebuild --name ${path.basename(dir)}` };
 }

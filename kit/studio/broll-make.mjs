@@ -15,9 +15,10 @@
 //   headline  { kicker, text, date }                             a news-style card, 9 words or fewer, in your own words
 //   still     { file, move: push | pull | pan-left | pan-right } a slow move on a picture on this computer (ffmpeg, no Chrome)
 // Every kind also takes seconds (1 to 8, default 3), aspect (9:16, 16:9, 1:1), theme (dark, light) and accent (#hex).
+// Its colors and fonts are the reel's (kit/look.cjs paint); a card has none of its own. accent is for the one card that has to be different.
 // The page runs with JavaScript off and every request blocked except data: URLs, so a scene cannot reach anything.
 // Each frame sets every CSS animation to its time and takes a screenshot, so motion is exact at 24 fps.
-import { mkdirSync, rmSync, readFileSync, existsSync, statSync } from 'fs';
+import { mkdirSync, rmSync, readFileSync, existsSync, statSync, writeFileSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { join, dirname, extname } from 'path';
 import { fileURLToPath } from 'url';
@@ -25,8 +26,10 @@ import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
+import { pageWords } from '../scene-words.mjs';
+import LK from '../look.cjs';
 
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs');
 export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
@@ -75,10 +78,14 @@ export function titleOf(spec) {
   if (t) return String(t()).slice(0, 70);
   return 'HTML scene';
 }
-export function html(spec) {
+// the reel's own faces, inside the page (it loads nothing): the big words in one, the rest in the other
+const facesCss = f => (f && f.hero ? [['big', f.hero], ['rest', f.small || f.hero]].map(([n, x]) => `@font-face{font-family:look-${n};src:url(data:font/ttf;base64,${readFileSync(x.file).toString('base64')});font-weight:100 900${x.width ? `;font-stretch:${x.width}%` : ''}${x.size ? `;size-adjust:${x.size}%` : ''}}`).join('') + 'body{font-family:look-rest,sans-serif}h1,.k,.n,.hl,.lb,.vc b,blockquote{font-family:look-big,sans-serif}' : '');
+// paint: the colors and fonts of the reel (kit/look.cjs paint), plain ones when there is none yet
+// names: the names of the video as the person writes them (kit/studio/names.mjs). Where a card sets words in capitals they stay as they are
+export function html(spec, paint = LK.paint(), names = []) {
   const s = spec || {}; if (!KINDS.includes(s.kind)) throw bad(`kind: ${KINDS.join(', ')}`);
-  const dark = s.theme !== 'light', fg = dark ? '#f5f5f2' : '#111', bg = dark ? '#0d0f12' : '#f6f4ef', muted = dark ? '#9aa0a8' : '#5a5f66';
-  const accent = /^#[0-9a-f]{3,8}$/i.test(String(s.accent || '')) ? s.accent : '#ffcc33';
+  const P = paint.cards[s.theme === 'light' ? 'light' : 'dark'], W = paint.cards.dark /* a code window is dark on both */, { fg, bg, muted } = P;
+  const own = /^#[0-9a-f]{3,8}$/i.test(String(s.accent || '')) ? s.accent : null, accent = own || P.accent, ink = LK.inkOn(accent), faces = facesCss(paint.faces);
   const secs = Math.max(1, Math.min(8, num(s.seconds, 3)));
   let body = '', css = '';
   if (s.kind === 'chart') {
@@ -87,7 +94,7 @@ export function html(spec) {
     const max = Math.max(...bars.map(b => Math.abs(b.value)), 1e-9), unit = esc(s.unit || '');
     body = `<h1>${esc(s.title || '')}</h1><div class="bars">${bars.map((b, i) => `<div class="row"><span class="l">${esc(b.label)}</span><span class="track"><i style="--w:${(Math.abs(b.value) / max * 100).toFixed(1)}%;animation-delay:${(0.15 + i * 0.12).toFixed(2)}s"></i></span><b style="animation-delay:${(0.5 + i * 0.12).toFixed(2)}s">${esc(b.value)}${unit}</b></div>`).join('')}</div>`;
     css = `h1{font-size:6vmin;margin:0 0 6vmin}.bars{display:flex;flex-direction:column;gap:4.4vmin;width:100%}.row{display:grid;grid-template-columns:28% 1fr auto;align-items:center;gap:3vmin;font-size:4.2vmin}.l{color:${muted}}
-      .track{height:5vmin;background:${dark ? '#1d2127' : '#e4e1da'};border-radius:1vmin;overflow:hidden}.track i{display:block;height:100%;width:var(--w);background:${accent};border-radius:1vmin;transform-origin:left;transform:scaleX(0);animation:grow .8s cubic-bezier(.2,.8,.2,1) forwards}
+      .track{height:5vmin;background:${P.track};border-radius:1vmin;overflow:hidden}.track i{display:block;height:100%;width:var(--w);background:${accent};border-radius:1vmin;transform-origin:left;transform:scaleX(0);animation:grow .8s cubic-bezier(.2,.8,.2,1) forwards}
       b{opacity:0;animation:in .4s ease forwards}@keyframes grow{to{transform:scaleX(1)}}@keyframes in{to{opacity:1}}`;
   } else if (s.kind === 'counter') {
     const from = Math.round(num(s.from, 0)), to = Math.round(num(s.to, NaN)); if (!Number.isFinite(to)) throw bad('counter: to (a whole number)');
@@ -103,36 +110,37 @@ export function html(spec) {
     if (!String(s.code || '').trim()) throw bad('code: code');
     const lines = String(s.code).split('\n').slice(0, 16);
     body = `<div class="win"><div class="bar"><i></i><i></i><i></i><span>${esc(s.title || s.lang || '')}</span></div><pre>${lines.map((l, i) => `<div class="ln" style="animation-delay:${(0.1 + i * 0.08).toFixed(2)}s"><em>${i + 1}</em>${esc(l) || ' '}</div>`).join('')}</pre></div>`;
-    css = `.win{width:100%;background:#15181d;border-radius:2vmin;overflow:hidden;box-shadow:0 2vmin 6vmin #0008}.bar{display:flex;gap:1.4vmin;align-items:center;padding:2.4vmin 3vmin;background:#1e2228}.bar i{width:2.2vmin;height:2.2vmin;border-radius:50%;background:#ff5f56}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#27c93f}
-      .bar span{margin-left:2vmin;color:#9aa0a8;font:3vmin ui-monospace,monospace}pre{margin:0;padding:3vmin;font:4vmin/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;color:#e6e6e6;white-space:pre-wrap;word-break:break-word}.ln{opacity:0;animation:in .25s ease forwards}.ln em{color:#5c6370;font-style:normal;display:inline-block;width:6vmin}@keyframes in{to{opacity:1}}`;
+    css = `.win{width:100%;background:${W.code};border-radius:2vmin;overflow:hidden;box-shadow:0 2vmin 6vmin #0008}.bar{display:flex;gap:1.4vmin;align-items:center;padding:2.4vmin 3vmin;background:${W.bar}}.bar i{width:2.2vmin;height:2.2vmin;border-radius:50%;background:${W.dots[0]}}.bar i:nth-child(2){background:${W.dots[1]}}.bar i:nth-child(3){background:${W.dots[2]}}
+      .bar span{margin-left:2vmin;color:${W.muted};font:3vmin ui-monospace,monospace}pre{margin:0;padding:3vmin;font:4vmin/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;color:${W.codeText};white-space:pre-wrap;word-break:break-word}.ln{opacity:0;animation:in .25s ease forwards}.ln em{color:${W.nums};font-style:normal;display:inline-block;width:6vmin}@keyframes in{to{opacity:1}}`;
   } else if (s.kind === 'terminal') {
     const lines = (Array.isArray(s.lines) ? s.lines : String(s.lines || '').split('\n')).map(String).filter(Boolean).slice(0, 12); if (!lines.length) throw bad('terminal: lines');
     const fs = Math.min(4.4, 76 / (0.62 * Math.max(...lines.map(l => l.length)))).toFixed(2); let t = 0.2; const per = Math.max(0.25, (secs * 0.7) / lines.length);
     body = `<div class="win"><div class="bar"><span>${esc(s.title || 'terminal')}</span></div><div class="tx">${lines.map(l => { const cmd = /^\s*[$>#]/.test(l), d = t; t += cmd ? per * 1.2 : per * 0.5;
       return `<div class="ln${cmd ? ' cmd' : ''}" style="--c:${Math.max(1, l.length)};animation-delay:${d.toFixed(2)}s;animation-duration:${cmd ? (per).toFixed(2) : '0.05'}s">${esc(l)}</div>`; }).join('')}</div></div>`;
-    css = `.win{width:100%;background:#0b0d10;border:.3vmin solid #2a2f36;border-radius:2vmin;overflow:hidden}.bar{padding:2vmin 3vmin;background:#171a1f;color:#9aa0a8;font:3vmin ui-monospace,monospace}.tx{padding:3vmin;font:${fs}vmin/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;color:#cfd3d8}
-      .ln{white-space:pre;overflow:hidden;width:0;animation-name:type;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.cmd{color:${accent}}@keyframes type{to{width:calc(var(--c) * 1ch)}}`;
+    css = `.win{width:100%;background:${W.term};border:.3vmin solid ${W.line};border-radius:2vmin;overflow:hidden}.bar{padding:2vmin 3vmin;background:${W.panel};color:${W.muted};font:3vmin ui-monospace,monospace}.tx{padding:3vmin;font:${fs}vmin/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;color:${W.termText}}
+      .ln{white-space:pre;overflow:hidden;width:0;animation-name:type;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.cmd{color:${own || W.accent}}@keyframes type{to{width:calc(var(--c) * 1ch)}}`;
   } else if (s.kind !== 'html') {
-    ({ body, css } = drawn(s, { dark, fg, muted, accent, secs }));
+    ({ body, css } = drawn(s, { P, accent, ink, secs, names }));
   } else {
     if (!String(s.html || '').trim()) throw bad('html: html (and css)');
     if (/<script|javascript:|\son\w+\s*=/i.test(String(s.html))) throw bad('html: no scripts (the scene renders with JavaScript off)');
-    return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${String(s.html).slice(0, 20000)}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:${P.font};overflow:hidden}${faces}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${String(s.html).slice(0, 20000)}</body></html>`;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}
-    body{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 8vmin;box-sizing:border-box}${css}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:${bg};color:${fg};font-family:${P.font};overflow:hidden}
+    body{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 8vmin;box-sizing:border-box}${css}${faces}</style></head><body>${body}</body></html>`;
 }
 // The animated built-ins of the B-roll brain (kit/brain.cjs): HTML and CSS only, every word escaped, no script and
 // nothing loaded from anywhere (bundled drawings go in inline or as data: URLs). Returns { body, css }.
-function drawn(s, { dark, fg, muted, accent, secs }) {
-  const panel = dark ? '#171a1f' : '#ffffff', line = dark ? '#2a2f36' : '#dcd8cf', KF = '@keyframes in{to{opacity:1}}@keyframes pop{to{opacity:1;transform:none}}@keyframes growx{to{transform:scaleX(1)}}@keyframes wipe{to{clip-path:inset(0)}}';
+function drawn(s, { P, accent, ink, secs, names = [] }) {
+  const caps = t => N.html(t, N.list(names), esc); // words the card sets in capitals
+  const { fg, muted, panel, line } = P, KF = '@keyframes in{to{opacity:1}}@keyframes pop{to{opacity:1;transform:none}}@keyframes growx{to{transform:scaleX(1)}}@keyframes wipe{to{clip-path:inset(0)}}';
   const d = x => `animation-delay:${(+x).toFixed(2)}s`;
   if (s.kind === 'kinetic') {
     const words = rows(Array.isArray(s.words) ? s.words : String(s.words || '').split(/\s+/), 1, 4, 'kinetic: words (1 to 4 key words)').map(w => w.slice(0, 18));
     if (s.style != null && !['stack', 'slam', 'type'].includes(s.style)) throw bad('kinetic: style: stack, slam or type');
     const style = s.style || 'stack', em = Number.isInteger(s.emphasis) && words[s.emphasis] ? s.emphasis : words.reduce((b, w, i) => (w.length > words[b].length ? i : b), 0);
     const fs = Math.min(24, 80 / (0.68 * Math.max(...words.map(w => w.length)))).toFixed(1), step = Math.min(0.45, secs * 0.5 / words.length);
-    return { body: `<div class="k ${style}">${words.map((w, i) => `<div class="w${i === em ? ' em' : ''}" style="--c:${w.length};${d(0.1 + i * step)}">${esc(w)}</div>`).join('')}</div>`,
+    return { body: `<div class="k ${style}">${words.map((w, i) => `<div class="w${i === em ? ' em' : ''}" style="--c:${w.length};${d(0.1 + i * step)}">${caps(w)}</div>`).join('')}</div>`,
       css: `.k{display:flex;flex-direction:column;align-items:center;gap:1.4vmin;font-size:${fs}vmin;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:-.02em}.em{color:${accent}}
       .stack .w{opacity:0;transform:translateY(60%);animation:pop .45s cubic-bezier(.2,.9,.2,1.2) forwards}.slam .w{opacity:0;transform:scale(2.6);animation:pop .28s cubic-bezier(.3,0,.2,1) forwards}
       .type .w{clip-path:inset(0 100% 0 0);animation:wipe .4s steps(var(--c)) forwards}${KF}` };
@@ -142,7 +150,7 @@ function drawn(s, { dark, fg, muted, accent, secs }) {
     const at = items.map((_, i) => clamp(Array.isArray(s.at) && Number.isFinite(+s.at[i]) ? +s.at[i] : 0.2 + i * secs * 0.7 / n, 0, secs - 0.4));
     return { body: `${s.title ? `<h1>${esc(String(s.title).slice(0, 60))}</h1>` : ''}<div class="li">${items.map((x, i) => `<div class="r" style="${d(at[i])}"><b>${s.numbered ? i + 1 : ''}</b><span>${esc(x)}</span></div>`).join('')}</div>`,
       css: `h1{font-size:6vmin;margin:0 0 5vmin;align-self:flex-start}.li{display:flex;flex-direction:column;gap:3.4vmin;width:100%}.r{display:flex;align-items:center;gap:3.5vmin;font-size:${n > 4 ? 5 : 6}vmin;font-weight:700;opacity:0;transform:translateX(-8vmin);animation:pop .45s cubic-bezier(.2,.8,.2,1) forwards}
-      .r b{flex:none;width:8vmin;height:8vmin;border-radius:2vmin;background:${accent};color:#111;display:grid;place-items:center;font-size:4.6vmin}.r b:empty{width:3.2vmin;height:3.2vmin;border-radius:50%}${KF}` };
+      .r b{flex:none;width:8vmin;height:8vmin;border-radius:2vmin;background:${accent};color:${ink};display:grid;place-items:center;font-size:4.6vmin}.r b:empty{width:3.2vmin;height:3.2vmin;border-radius:50%}${KF}` };
   }
   if (s.kind === 'icon') {
     const svg = svgOf('icons', s.icon), label = String(s.label || '').trim(); if (!label) throw bad('icon: label');
@@ -170,8 +178,8 @@ function drawn(s, { dark, fg, muted, accent, secs }) {
     return { body: `<div class="vs">${col(L, 'left')}<em>VS</em>${col(R, 'right')}</div>`,
       css: `.vs{display:flex;flex-direction:column;align-items:stretch;width:100%}.vc{position:relative;padding:7vmin 4vmin;border-radius:3vmin;background:${panel};border:.6vmin solid ${line};text-align:center;opacity:0;animation:pop .5s cubic-bezier(.2,.9,.2,1.1) forwards}.left{transform:translateX(-30vmin)}.right{transform:translateX(30vmin);animation-delay:.15s}
       .vc b{display:block;font-size:13vmin;font-weight:900;color:${accent};line-height:1.1}.vc span{font-size:6.4vmin;font-weight:800}
-      em{align-self:center;z-index:1;margin:-3vmin 0;width:13vmin;height:13vmin;border-radius:50%;background:${accent};color:#111;display:grid;place-items:center;font-size:5vmin;font-weight:900;font-style:normal;transform:scale(0);animation:pop .35s cubic-bezier(.2,.9,.2,1.5) .45s forwards}
-      .win::before{content:'';position:absolute;inset:-.6vmin;border:1vmin solid ${accent};border-radius:3vmin;opacity:0;animation:in .4s ease 1.1s forwards}.lose::after{content:'';position:absolute;left:10%;right:10%;top:50%;height:1vmin;border-radius:1vmin;background:#ff5a4d;transform:scaleX(0);transform-origin:left;animation:growx .4s ease-out 1.1s forwards}
+      em{align-self:center;z-index:1;margin:-3vmin 0;width:13vmin;height:13vmin;border-radius:50%;background:${accent};color:${ink};display:grid;place-items:center;font-size:5vmin;font-weight:900;font-style:normal;transform:scale(0);animation:pop .35s cubic-bezier(.2,.9,.2,1.5) .45s forwards}
+      .win::before{content:'';position:absolute;inset:-.6vmin;border:1vmin solid ${accent};border-radius:3vmin;opacity:0;animation:in .4s ease 1.1s forwards}.lose::after{content:'';position:absolute;left:10%;right:10%;top:50%;height:1vmin;border-radius:1vmin;background:${P.lose};transform:scaleX(0);transform-origin:left;animation:growx .4s ease-out 1.1s forwards}
       .lose span,.lose b{animation:dim .4s ease 1.1s forwards}@keyframes dim{to{opacity:.45}}${KF}` };
   }
   if (s.kind === 'mockup') {
@@ -182,12 +190,12 @@ function drawn(s, { dark, fg, muted, accent, secs }) {
       : s.frame === 'phone' ? `<div class="ph"><u></u>${title ? `<div class="tt">${title}</div>` : ''}${lines.map((x, i) => row(x, i, 'pr')).join('')}</div>`
       : s.frame === 'chat' ? `<div class="ct">${title ? `<div class="tt">${title}</div>` : ''}${lines.map((x, i) => `<div class="bb${i % 2 ? ' me' : ''}" style="${d(0.25 + i * per)}">${esc(x)}</div>`).join('')}</div>`
       : `<div class="sr"><div class="sb">${svgOf('icons', 'search')}${row(lines[0], 0)}</div>${lines.slice(1).map((x, i) => `<div class="rs" style="${d(0.25 + (i + 1) * per)}">${esc(x)}<u></u></div>`).join('')}</div>`;
-    return { body, css: `.win{width:100%;background:${panel};border:.3vmin solid ${line};border-radius:2.4vmin;overflow:hidden;box-shadow:0 2vmin 6vmin #0005}.bar{display:flex;gap:1.4vmin;align-items:center;padding:2.4vmin 3vmin;background:${dark ? '#1e2228' : '#ece9e2'}}.bar i{width:2.2vmin;height:2.2vmin;border-radius:50%;background:#ff5f56}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#27c93f}
-      .bar span{flex:1;margin-left:2vmin;padding:1vmin 2.4vmin;border-radius:5vmin;background:${dark ? '#0d0f12' : '#fff'};color:${muted};font-size:3vmin}.pg{padding:5vmin 4vmin 6vmin;display:flex;flex-direction:column;align-items:flex-start;gap:3vmin}
+    return { body, css: `.win{width:100%;background:${panel};border:.3vmin solid ${line};border-radius:2.4vmin;overflow:hidden;box-shadow:0 2vmin 6vmin #0005}.bar{display:flex;gap:1.4vmin;align-items:center;padding:2.4vmin 3vmin;background:${P.bar}}.bar i{width:2.2vmin;height:2.2vmin;border-radius:50%;background:${P.dots[0]}}.bar i:nth-child(2){background:${P.dots[1]}}.bar i:nth-child(3){background:${P.dots[2]}}
+      .bar span{flex:1;margin-left:2vmin;padding:1vmin 2.4vmin;border-radius:5vmin;background:${P.field};color:${muted};font-size:3vmin}.pg{padding:5vmin 4vmin 6vmin;display:flex;flex-direction:column;align-items:flex-start;gap:3vmin}
       .ln{font-size:4.6vmin;font-weight:600;max-width:100%}.ln.h{font-size:6.6vmin;font-weight:800}.ty{clip-path:inset(0 100% 0 0);animation-name:wipe;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.fd{opacity:0;animation-name:in;animation-fill-mode:forwards}
-      .ph{width:62vmin;min-height:104vmin;box-sizing:border-box;padding:9vmin 4vmin 5vmin;border:1.2vmin solid ${dark ? '#3a4048' : '#1b1d21'};border-radius:8vmin;background:${panel};display:flex;flex-direction:column;gap:2.6vmin;position:relative}.ph>u{position:absolute;top:2.4vmin;left:50%;width:18vmin;height:3vmin;margin-left:-9vmin;border-radius:3vmin;background:${dark ? '#3a4048' : '#1b1d21'}}
-      .tt{font-size:5.4vmin;font-weight:800;margin-bottom:1.5vmin}.pr{padding:3vmin;border-radius:2.4vmin;background:${dark ? '#22262d' : '#f1eee8'};font-size:4.2vmin}
-      .ct{width:100%;display:flex;flex-direction:column;gap:2.6vmin}.bb{align-self:flex-start;max-width:78%;padding:3vmin 4vmin;border-radius:5vmin 5vmin 5vmin 1.2vmin;background:${dark ? '#262b33' : '#e7e3db'};font-size:4.8vmin;font-weight:600;opacity:0;transform:scale(.7);transform-origin:left bottom;animation:pop .32s cubic-bezier(.2,.9,.2,1.4) forwards}.bb.me{align-self:flex-end;background:${accent};color:#111;border-radius:5vmin 5vmin 1.2vmin 5vmin;transform-origin:right bottom}
+      .ph{width:62vmin;min-height:104vmin;box-sizing:border-box;padding:9vmin 4vmin 5vmin;border:1.2vmin solid ${P.edge};border-radius:8vmin;background:${panel};display:flex;flex-direction:column;gap:2.6vmin;position:relative}.ph>u{position:absolute;top:2.4vmin;left:50%;width:18vmin;height:3vmin;margin-left:-9vmin;border-radius:3vmin;background:${P.edge}}
+      .tt{font-size:5.4vmin;font-weight:800;margin-bottom:1.5vmin}.pr{padding:3vmin;border-radius:2.4vmin;background:${P.row};font-size:4.2vmin}
+      .ct{width:100%;display:flex;flex-direction:column;gap:2.6vmin}.bb{align-self:flex-start;max-width:78%;padding:3vmin 4vmin;border-radius:5vmin 5vmin 5vmin 1.2vmin;background:${P.bubble};font-size:4.8vmin;font-weight:600;opacity:0;transform:scale(.7);transform-origin:left bottom;animation:pop .32s cubic-bezier(.2,.9,.2,1.4) forwards}.bb.me{align-self:flex-end;background:${accent};color:${ink};border-radius:5vmin 5vmin 1.2vmin 5vmin;transform-origin:right bottom}
       .sr{width:100%;display:flex;flex-direction:column;gap:3.4vmin}.sb{display:flex;align-items:center;gap:2.6vmin;padding:3.2vmin 4vmin;border-radius:8vmin;background:${panel};border:.5vmin solid ${accent};box-shadow:0 1.5vmin 5vmin #0004}.sb svg{width:6vmin;height:6vmin;flex:none;color:${muted}}.sb .ln{font-size:5.4vmin}
       .rs{padding:0 4vmin;font-size:4.6vmin;font-weight:700;opacity:0;transform:translateY(2vmin);animation:pop .35s ease forwards}.rs u{display:block;height:1.6vmin;width:70%;margin-top:1.6vmin;border-radius:1vmin;background:${line}}${KF}` };
   }
@@ -202,9 +210,9 @@ function drawn(s, { dark, fg, muted, accent, secs }) {
   }
   if (s.kind === 'headline') {
     const text = String(s.text || '').trim(), wc = text.split(/\s+/).filter(Boolean).length; if (!wc || wc > 9) throw bad('headline: text (9 words or fewer, in your own words)');
-    return { body: `${s.kicker ? `<div class="kk">${esc(String(s.kicker).slice(0, 24))}</div>` : ''}<div class="hl">${esc(text.slice(0, 120))}</div><i class="rl"></i>${s.date ? `<div class="dt">${esc(String(s.date).slice(0, 30))}</div>` : ''}`,
-      css: `body{align-items:flex-start}.kk{background:${accent};color:#111;font-size:4vmin;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:1.4vmin 3vmin;margin-bottom:4vmin;transform:translateY(-6vmin);opacity:0;animation:pop .35s cubic-bezier(.2,.9,.2,1.3) .05s forwards}
-      .hl{font-family:Georgia,'Times New Roman',serif;font-size:${text.length > 50 ? 8.4 : 10.5}vmin;font-weight:700;line-height:1.08;clip-path:inset(0 100% 0 0);animation:wipe .7s cubic-bezier(.3,0,.2,1) .3s forwards}
+    return { body: `${s.kicker ? `<div class="kk">${caps(String(s.kicker).slice(0, 24))}</div>` : ''}<div class="hl">${esc(text.slice(0, 120))}</div><i class="rl"></i>${s.date ? `<div class="dt">${caps(String(s.date).slice(0, 30))}</div>` : ''}`,
+      css: `body{align-items:flex-start}.kk{background:${accent};color:${ink};font-size:4vmin;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:1.4vmin 3vmin;margin-bottom:4vmin;transform:translateY(-6vmin);opacity:0;animation:pop .35s cubic-bezier(.2,.9,.2,1.3) .05s forwards}
+      .hl{font-family:${P.serif};font-size:${text.length > 50 ? 8.4 : 10.5}vmin;font-weight:700;line-height:1.08;clip-path:inset(0 100% 0 0);animation:wipe .7s cubic-bezier(.3,0,.2,1) .3s forwards}
       .rl{display:block;width:100%;height:.8vmin;background:${fg};margin-top:4.5vmin;transform-origin:left;transform:scaleX(0);animation:growx .6s ease-out .7s forwards}.dt{font-size:3.8vmin;color:${muted};margin-top:2.6vmin;letter-spacing:.06em;text-transform:uppercase;opacity:0;animation:in .4s ease 1.1s forwards}${KF}` };
   }
   // still: the page is only the look of it; make() turns the picture into a clip with ffmpeg
@@ -212,9 +220,9 @@ function drawn(s, { dark, fg, muted, accent, secs }) {
   return { body: `<img class="st" alt="" src="data:image/${st.ext};base64,${readFileSync(st.file).toString('base64')}">`, css: `body{padding:0}.st{width:100%;height:100%;object-fit:cover;animation:kb ${secs}s linear both}@keyframes kb{from{transform:${a[0]}}to{transform:${a[1]}}}` };
 }
 // render a card to mp4; resolves { file, seconds }
-export async function make(spec, { out } = {}) {
+export async function make(spec, { out, paint = LK.paint(), names = [] } = {}) {
   if (spec && spec.kind === 'still') { const st = stillOf(spec), seconds = Math.max(1, Math.min(8, num(spec.seconds, 3))); return { file: stillClip(st.file, out || join(tmpdir(), `card-${randomBytes(4).toString('hex')}.mp4`), { seconds, move: st.move, aspect: spec.aspect }), seconds }; }
-  const page0 = html(spec), secs = Math.max(1, Math.min(8, num(spec.seconds, 3))), [w, h] = SIZES[spec.aspect] || SIZES['9:16'];
+  const page0 = html(spec, paint, names), secs = Math.max(1, Math.min(8, num(spec.seconds, 3))), [w, h] = SIZES[spec.aspect] || SIZES['9:16'];
   const { chromium } = require('playwright-core');
   const dir = join(tmpdir(), 'studio-card-' + randomBytes(4).toString('hex')); mkdirSync(dir, { recursive: true });
   const file = out || join(tmpdir(), `card-${randomBytes(4).toString('hex')}.mp4`);
@@ -224,6 +232,9 @@ export async function make(spec, { out } = {}) {
     await ctx.route('**/*', r => (/^(data|about):/.test(r.request().url()) ? r.continue() : r.abort()));
     const page = await ctx.newPage();
     await page.setContent(page0, { waitUntil: 'load' });
+    // a face of the reel is there before the first frame, and one that runs wider than ours is set smaller, so no word leaves the card. A scene of your own
+    // has the size you gave it
+    if (paint.faces && paint.faces.hero) await page.evaluate(async fit => { await document.fonts.ready; if (!fit) return; for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1e5; } const w = Math.max(...[...document.querySelectorAll('body *')].map(e => e.scrollWidth)); if (w > innerWidth * 0.92) document.body.style.zoom = innerWidth * 0.92 / w; }, spec.kind !== 'html');
     const n = Math.round(secs * 24);
     for (let i = 0; i < n; i++) {
       await page.evaluate(ms => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } }, (i * 1000) / 24);
@@ -251,13 +262,15 @@ export async function sceneFrames(jobs, { fps = 24 } = {}) {
         const page = await ctx.newPage();
         await page.setContent(j.page, { waitUntil: 'load' });
         mkdirSync(j.dir, { recursive: true });
-        const n = Math.max(1, Math.round(Math.max(0.4, Math.min(8, +j.seconds || 2)) * fps)), files = [];
+        const n = Math.max(1, Math.round(Math.max(0.4, Math.min(8, +j.seconds || 2)) * fps)), files = [], sets = [], at = [];
         for (let i = 0; i < n; i++) {
           await page.evaluate(ms => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } }, (i * 1000) / fps);
           const f = join(j.dir, `${String(i).padStart(4, '0')}.png`);
           await page.screenshot({ path: f, type: 'png', omitBackground: true });
           files.push(f);
+          const words = JSON.stringify(await page.evaluate(pageWords)), k = sets.indexOf(words); at.push(k < 0 ? sets.push(words) - 1 : k);
         }
+        writeFileSync(join(j.dir, 'words.json'), `{"at":${JSON.stringify(at)},"sets":[${sets.join()}]}`); // its words, frame by frame, for the text check (at: which set each frame has)
         out.push(files);
       } finally { await ctx.close(); }
     }

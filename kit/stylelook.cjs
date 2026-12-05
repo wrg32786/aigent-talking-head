@@ -29,9 +29,11 @@ const fs = require('fs');
 const isPhrase = t => t.lines != null || t.key != null || t.build != null || t.effect != null || t.exit != null;   // a phrase title line of a Reel.md
 const path = require('path');
 const RM = require('./reelmd.cjs');
+const CL = require('./caption-look.cjs');
 const RF = require('./reframe.cjs');
 const GM = require('./grade-match.cjs');
 const SPL = require('./shotplan.cjs');
+const RL = require('./ref-look.cjs');
 
 const VERSION = 1, KIND = 'style-look';
 const ROOT = path.dirname(__dirname);
@@ -106,7 +108,7 @@ function sfxOf(recipe, dur) {
 function fromTeardown(dir, opts = {}) {
   const d = path.resolve(dir), file = fs.existsSync(d) && fs.statSync(d).isFile() ? d : path.join(d, 'Reel.md'), td = path.dirname(file);
   if (!fs.existsSync(file)) throw new Error('No Reel.md in ' + d + ' (run npm run teardown first)');
-  const recipe = RM.load(file), shots = RM.shotSettings(recipe), st = recipe.style || {}, mu = recipe.music || {}, br = recipe.brand || {};
+  const recipe = RM.load(file), shots = RM.shotSettings(recipe), st = { ...(recipe.style || {}), ...CL.lines(td, recipe.style) }, mu = recipe.music || {}, br = recipe.brand || {};
   const dur = +(recipe.card.source && recipe.card.source.duration) || shots.reduce((a, s) => a + s.dur, 0);
   const b = readJson(path.join(td, 'videomd', 'breakdown.json')) || readJson(path.join(td, 'fallback.json')) || {};
   const speech = (b.speech && b.speech.ok && b.speech) || readJson(path.join(td, 'speech.json')) || {};
@@ -130,16 +132,20 @@ function fromTeardown(dir, opts = {}) {
     framing: framingOf(shots),
     grade: { target: GM.pool(labs, shots.map(s => s.dur)), shots: labs.filter(Boolean), finish: none(st.finish) ? null : st.finish, skin: GM.SKIN },
     captions: { style: captionStyle, look: none(st.look) ? null : st.look, font, size: subs.length ? r3(median(subs.map(c => c.line_h))) : null, position: st['caption-position'] || null, color: st['caption-color'] || null,
-      outline: st['caption-outline'] || null, shadow: st['caption-shadow'] || null, case: st['caption-case'] || null, layer: st['caption-layer'] || null, entrance: st['caption-entrance'] || null, wordsPerCue, ...(/^(off|no|false)$/i.test(String(st['running-captions'] || '')) ? { running: false } : {}), accent: require('./recreate.cjs').accentFor({ colors }) },
+      outline: st['caption-outline'] || null, shadow: st['caption-shadow'] || null, case: st['caption-case'] || null, layer: st['caption-layer'] || null, entrance: st['caption-entrance'] || null, wordsPerCue, ...(/^(off|no|false)$/i.test(String(st['running-captions'] || '')) ? { running: false } : {}), everyWord: RL.everyWord(td, recipe), accent: require('./recreate.cjs').accentFor({ colors }) },
     titles: { on: !/^(off|no|false)$/i.test(String(st.titles || 'on')), font, size: null, entrances: [...new Set(tl.map(t => t.entrance).filter(Boolean))], layer: st['title-layer'] || 'front', colors, count: tl.length, perMin: dur ? r2(tl.length / dur * 60) : 0, seconds: tl.length ? r2(median(tl.map(t => t.end - t.start))) : null,
       // designed phrase titles (1.29.0): the pattern only (when, how many lines, where the key word sits, build, effect, exit), never the reference's words
       ...(tl.some(isPhrase) ? { phrases: tl.filter(isPhrase).map(t => require('./phrase-titles.cjs').shapeOf(t)) } : {}) },
-    stickers: stickersOf(recipe.graphics || [], dur),
-    transitions: { default: none(st.transition) ? 'cut' : st.transition, glitch: /^(on|yes|true)$/i.test(String(st.glitch || '')), mix: shares(shots.slice(1).map(s => (s.transition && !none(s.transition) ? s.transition : 'cut'))) },
+    stickers: stickersOf((recipe.graphics || []).filter(g => (g.type || g['type~']) !== 'ordinal-sticker' || !RL.sawNo(td, 'sticker')), dur),
+    transitions: { default: none(st.transition) ? 'cut' : st.transition, glitch: /^(on|yes|true)$/i.test(String(st.glitch || '')), mix: shares(shots.slice(1).map(s => (s.transition && !none(s.transition) ? s.transition : 'cut'))),
+      // every cut as it was logged (kit/ref-look.cjs planCuts puts them on yours)
+      log: RL.txLog(td, recipe) },
+    // the face of each title role, and whether it shows every word it says
+    fontRoles: RL.fontRoles(td, recipe),
     moves: { push: r2(shots.filter(s => s.move === 'push').length / (shots.length || 1)), pull: r2(shots.filter(s => s.move === 'pull').length / (shots.length || 1)), drift: r2(shots.filter(s => s.move === 'drift').length / (shots.length || 1)),
       // the middle measured size of the reference's pushes and pulls (the zoom gained), when the teardown read one
       size: Object.fromEntries(['push', 'pull'].map(k => [k, median(shots.filter(s => s.move === k && s.moveSize > 0).map(s => s.moveSize))]).filter(([, v]) => v > 0)),
-      shake: r2(shots.filter(s => s.shake).length / (shots.length || 1)), bigPunch: r2(shots.filter(s => s.bigPunch).length / (shots.length || 1)), punch: !/^(off|no|false)$/i.test(String(st.punch || 'on')) },
+      shake: RL.sawNo(td, 'shake') ? 0 : r2(shots.filter(s => s.shake).length / (shots.length || 1)), bigPunch: r2(shots.filter(s => s.bigPunch).length / (shots.length || 1)), punch: !/^(off|no|false)$/i.test(String(st.punch || 'on')) },
     pace: paceOf(shots, dur, words),
     // slots: how often the reference shows B-roll, the kinds and how each is treated (kit/broll-slots.cjs lookSummary)
     broll: { cutawayShare: dur ? r2(cut.reduce((a, s) => a + s.dur, 0) / dur) : 0, cutaways: cut.length, layout: cards.length ? 'card' : 'full', ...require('./broll-slots.cjs').lookSummary(require('./broll-slots.cjs').fromRecipe(recipe), dur) },

@@ -63,7 +63,7 @@ export function mount({ ROOT, C, update, json, readBody, askAgent, view: pageVie
     if (!v.ok) throw bad('Those titles were not saved: ' + v.errs.join('; ') + '.', v.errs);
     const r = await refresh(t);
     let ex = null; try { ex = C.extract(join(t.dir, 'Reel.md')); } catch {}
-    const st = update(x => { if (!ex) return; const it = (x.reference.queue || []).find(q => q.out === t.out); if (it) it.extracted = ex; if (x.reference.out === t.out) x.reference.extracted = ex; });
+    const st = update(x => { if (!ex) return; const it = (x.reference.queue || []).find(q => q.out === t.out); if (it) it.extracted = ex; if (x.reference.out === t.out) { x.reference.extracted = ex; C.sawColors(x.reference); } });
     const n = v.titles.length;
     return { st, stored: n, by: by || 'agent', file: join(t.dir, PH.AGENT_FILE), refreshed: r.ok, note: `${n} title${n === 1 ? '' : 's'} saved.` + (v.unread.length ? ` ${v.unread.length} could not be read: our own read stays there.` : '') + (r.ok ? '' : ` The recipe was not made again (${r.why}), so read the reference again to use them.`) };
   }

@@ -122,16 +122,14 @@ try {
     const [unplaced] = lane.inserts({ 1: { clip: 'clip' } }, [beat], id => ({ id }), () => 'clip.mp4');
     assert.strictEqual(unplaced.place, 'full');
   });
-  await t('drawing: a panel is a screen card with the slot effects, a full slot an insert; a panel never sits on the face', () => {
+  await t('drawing: a panel is a screen card with the slot effects, a full slot an insert', () => {
     const p = PLAN.broll[1], f = BS.flipOf(p);
     assert.deepStrictEqual([f.mode, f.slot, f.enter, f.exit, f.glitch, f.border, !!f.need, f.src], [11, 2, 'pop', 'slide-down', true, '#d87b5b', true, undefined]); assert.ok(/^1 \.5 \.5; 1\.15/.test(f.cam));
     const g = BS.flipOf({ ...p, file: '/x/clip.mp4' }); assert.strictEqual(g.src, '/x/clip.mp4'); assert.strictEqual(g.need, undefined);
     assert.strictEqual(BS.insertOf(PLAN.broll[0]), null, 'no clip, no insert');
     const ins = BS.insertOf({ ...PLAN.broll[0], file: '/x/a.mp4' }); assert.deepStrictEqual([ins.place, ins.fx.colour, ins.fx.in, ins.slot], ['full', 'bw', 'flash', 1]);
-    // the face runs down to 1400 px (of 1920) over the slot: the panel moves under the chin
-    const fz = { fps: 8, zones: Array.from({ length: 200 }, () => [300, 900, 780, 1400, 820]) }, fl = [{ ...f }];
-    assert.strictEqual(BS.clearFaces(fl, fz), 1); const h = Math.min(0.42, fl[0].w * 1080 * 0.6 / 1920 + 0.045); assert.ok(fl[0].y - h / 2 >= 1400 / 1920, 'top edge under the chin: ' + JSON.stringify(fl[0]));
-    assert.strictEqual(BS.clearFaces([{ ...f }], { fps: 8, zones: Array.from({ length: 200 }, () => [300, 300, 780, 800, 220]) }), 0, 'already clear');
+    // where a panel goes when your face is there: tests/placing.test.mjs
+    assert.deepStrictEqual(BS.flipOf({ ...p, box: { x: 0.3, y: 0.8, w: 0.5 } }).x, 0.3);
   });
   await t('what a slot needs, in plain words, and the instruction for an agent', () => {
     const b = BS.brief(PLAN.broll[1]); assert.strictEqual(b.what, 'a screen recording (the reference showed Dashboard)'); assert.ok(/framed panel/.test(b.shape) && /slow push in/.test(b.treat) && /glitch/.test(b.treat)); assert.strictEqual(b.frame, 'wide 16:9');
@@ -159,7 +157,7 @@ try {
     if (u.pathname.startsWith('/file/')) { r.writeHead(200, { 'content-type': 'image/jpeg' }); return r.end(readFileSync(JPG)); }
     r.writeHead(one || u.pathname === '/v1/images/' ? 200 : 404, { 'content-type': 'application/json' }); r.end(JSON.stringify(one || { results: rs })); });
   await new Promise(ok => lib.listen(0, '127.0.0.1', ok)); libUrl = `http://127.0.0.1:${lib.address().port}`;
-  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '', STUDIO_API_BASE_OPENVERSE: libUrl, STUDIO_OFFLINE: '0' };
+  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '', STUDIO_API_BASE_OPENVERSE: libUrl, STUDIO_API_BASE_COMMONS: libUrl, STUDIO_API_BASE_NPS: libUrl, STUDIO_API_BASE_NASA: libUrl /* no clips there, so it is a photo */, STUDIO_OFFLINE: '0' };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
   let srvOut = '';
   const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });

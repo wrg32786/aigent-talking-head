@@ -54,11 +54,14 @@ export function tookWords(sec) {
 // one line in: the record moves on when the line starts a later stage. A stage that starts closes every stage before
 // it (a stage with nothing to do is skipped, which is done). It never goes back. Returns true when something changed.
 export function feed(run, line, now = null) {
+  // the tools a breakdown needs are being installed: said on the stage that waits for them, until the next line of work
+  if (/^stage install\b/.test(String(line || '').trim())) { run.install = true; return true; }
   const id = stageOf(line);
   if (!id) return false;
+  const was = !!run.install; run.install = false;
   if (id === 'done') return finish(run, now);
   const cur = run.stage ? AT[run.stage] : -1;
-  if (AT[id] <= cur) return false;
+  if (AT[id] <= cur) return was;
   close(run, now);
   run.stage = id; run.failed = null; if (now != null) run.at[id] = now;
   run.done = IDS.slice(0, AT[id]);
@@ -89,11 +92,11 @@ export function view(run, { skip = [], part } = {}) {
   const r = run || newRun();
   const took = r.took || {}, at = r.at || {};
   // took: seconds, on a stage that ran and ended (a skipped stage has none)
-  const list = STAGES.filter(s => !skip.includes(s.id)).map(s => ({ id: s.id, label: s.label, state: r.failed === s.id ? 'failed' : r.done.includes(s.id) ? 'done' : r.stage === s.id ? 'now' : 'todo', ...(took[s.id] != null ? { took: took[s.id] } : {}) }));
+  const list = STAGES.filter(s => !skip.includes(s.id)).map(s => ({ id: s.id, label: r.install && r.stage === s.id ? 'Installing tools' : s.label, state: r.failed === s.id ? 'failed' : r.done.includes(s.id) ? 'done' : r.stage === s.id ? 'now' : 'todo', ...(took[s.id] != null ? { took: took[s.id] } : {}) }));
   const failed = r.failed ? stageLabel(r.failed) : null;
   const starts = Object.values(at).filter(Number.isFinite);
   // since: when the stage that is running started (ms), so the page can count up; started: when the whole read did
-  return { stage: r.stage, label: r.stage ? stageLabel(r.stage) : null, failed: r.failed, message: failed ? `We stopped while ${failed.charAt(0).toLowerCase() + failed.slice(1)}${took[r.failed] != null ? `, after ${tookWords(took[r.failed])}` : ''}.` : null, percent: percent(r, part), list,
+  return { stage: r.stage, label: r.stage ? (r.install ? 'Installing tools' : stageLabel(r.stage)) : null, failed: r.failed, message: failed ? `We stopped while ${failed.charAt(0).toLowerCase() + failed.slice(1)}${took[r.failed] != null ? `, after ${tookWords(took[r.failed])}` : ''}.` : null, percent: percent(r, part), list,
     ...(r.stage && at[r.stage] != null ? { since: at[r.stage] } : {}), ...(starts.length ? { started: Math.min(...starts) } : {}) };
 }
 

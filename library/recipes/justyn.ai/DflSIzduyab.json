@@ -1,0 +1,459 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/DflSIzduyab",
+  "source": {
+    "account": "justyn.ai",
+    "shortcode": "DflSIzduyab",
+    "url": "https://www.instagram.com/reel/DflSIzduyab/",
+    "views": 129000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 7.01,
+    "account_median_views": 18400
+  },
+  "video": {
+    "duration_s": 40.87,
+    "width": 1440,
+    "height": 2560,
+    "fps": 30.0
+  },
+  "summary": "Claude video editor battle: Opus 5.5 vs Fable 5.2. Two vertical reels play side by side above the host, who sits still and reacts on a phone. A white title plate under his head holds for the first 8 s; a green 'Drop your vote below' pill appears at 13 s; at the end, small OPUS 5.5 and FABLE 5.2 labels sit under each clip. The typography that actually moves lives inside the two clips (I DIDN'T EDIT, OPUS 5.5 vs CLAUDE, YOU, BOTH, COMPLETE, CREATIVE, WHICH, IMPRESSED, The same prompt, a 2X badge, OH., EDIT, a 1,700 counter, a comments wall, @justyn.ai / FOLLOW, and Opus vs Fable end cards). It works because the format makes the quality difference visible at a glance, and the comparison clips themselves show off the kinetic typography being judged.",
+  "topics": [
+    "AI video editing",
+    "model comparison",
+    "Claude",
+    "split screen",
+    "reaction",
+    "creator tools"
+  ],
+  "pacing": {
+    "cuts": 0,
+    "cuts_per_sec": 0.0,
+    "avg_shot_s": 40.87,
+    "longest_hold_s": 40.87,
+    "text_beats_per_10s": 7.3,
+    "notes": "The host layer barely changes (phone reaction, then hand to chin). Host typography is only three beats: the title plate (0.00-7.75 s), the green CTA pill (13.00-15.75 s), and the under-clip OPUS 5.5 / FABLE 5.2 labels (40.00-40.75 s). The top pair of clips changes typographic composition about every 0.5 to 1.5 s. 30 typography events across 40.9 s (4 on the host layer, 26 inside the two clips), 7.3 text beats per 10 s. The previous 5.9 figure, from 3 of 5 sparse sheets, missed BOTH, COMPLETE, CREATIVE, WHICH, IMPRESSED, OH., @justyn.ai / FOLLOW, and the closing under-clip labels."
+  },
+  "text_roles": [
+    {
+      "role": "caption",
+      "font_class": "bold sans, dark on a white rounded plate; the vote CTA is cream on a dark green pill",
+      "weight": "bold",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0D0",
+      "color_hex_2": null,
+      "size_pct_of_frame_height": 3.2,
+      "placement": "median centre 67% down the frame, x 18-79%",
+      "entrance": "title at frame 0; CTA appears at 13.6 s",
+      "exit": "title leaves at 4 s",
+      "hold_s": 3.5,
+      "n_spans": 2
+    },
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps in red on white or black (EDIT, 1,700, YOU, OPUS 5.5) inside the comparison clips; also a heavy black sans on a white plate as the main title",
+      "weight": "black",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#D0B0B0",
+      "size_pct_of_frame_height": 10.7,
+      "placement": "median centre 21% down the frame, x 51-72%",
+      "entrance": "word-by-word pop inside the clips; the title plate is on screen from frame 0",
+      "exit": "cut",
+      "hold_s": 0.5,
+      "n_spans": 7
+    },
+    {
+      "role": "support",
+      "font_class": "tiny wide-tracked caps labels (OPUS 5.5 / FABLE 5.2) under each clip; editorial serif and sans lines inside clips",
+      "weight": "medium",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#101010",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.3,
+      "placement": "median centre 19% down the frame, x 54-69%",
+      "entrance": "static",
+      "exit": "static",
+      "hold_s": 0.5,
+      "n_spans": 22
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy condensed grotesque caps, red (#E02B20) on white or white on black",
+      "partner": "small wide-tracked caps labels and a calm editorial serif/sans for body lines inside the clips",
+      "display_role": "the claim word in each clip",
+      "partner_role": "labels that name which model made which clip",
+      "closest_free_fonts": [
+        "Anton",
+        "Archivo Black",
+        "Bebas Neue",
+        "Inter Tight",
+        "Space Grotesk"
+      ],
+      "why_it_works": "The comparison needs the type to be the visible difference, so each clip uses a loud heavy-caps pair and the labels stay almost invisible."
+    }
+  ],
+  "effects_by_word_kind": {
+    "title of the video": {
+      "effect": "white rounded plate with two bold dark lines above the host's head, present for the first 4 s",
+      "notes": ""
+    },
+    "model name (OPUS 5.5)": {
+      "effect": "white page style with a heavy black number, fading from grey 5.5 to black, labels below the clip",
+      "notes": ""
+    },
+    "headline word (EDIT, YOU, 1,700)": {
+      "effect": "huge red heavy caps on a cream or white page in the clip, or a red 2X badge for a multiplier",
+      "notes": ""
+    },
+    "CTA (Drop your vote below)": {
+      "effect": "dark green pill with a pointing-down emoji over the chest",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "two clips side by side in the top 38% of the frame, centred above the host; host's face is in the middle and never covered; title plate sits just under the head, over the hands",
+    "layer": "front",
+    "safe_areas": "top 38% for the pair, title plate at mid-lower body, CTA at chest",
+    "avoid": "covering the host's face with the clips"
+  },
+  "captions": {
+    "style": "no spoken-word subtitles; a two-line white title plate, then a green CTA pill, then tiny under-clip model labels at the end",
+    "position": "just below the head for the title and CTA; under each clip for the final labels",
+    "color_hex": "#1A1A1A",
+    "lines": 2,
+    "words_on_screen": "short title, then a 4-word CTA, then two model names",
+    "edge": "white rounded plate for the title; dark green rounded pill for the CTA; no plate on the final labels",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "hero red",
+      "hex": "#E02B20"
+    },
+    {
+      "role": "page white",
+      "hex": "#F4F1EA"
+    },
+    {
+      "role": "dark",
+      "hex": "#14110E"
+    },
+    {
+      "role": "CTA green",
+      "hex": "#1F4A33"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "hero: EDI",
+      "detail": "10.7% tall, #170D0C, box [53, 19, 78, 29]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: IDIDN",
+      "detail": "6.1% tall, #EFECE3, box [53, 14, 75, 20]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 7.75,
+      "kind": "text",
+      "what": "white title plate under the head: 'Claude video editor battle: Opus 5.5 vs Fable 5.2'; both clips open on I DIDN'T EDIT magazine covers",
+      "detail": ""
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: A SINGLESECOND",
+      "detail": "2.5% tall, #ECE9E3, box [54, 29, 78, 32]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: Claude",
+      "detail": "2.7% tall, #DA3430, box [11, 14, 30, 17]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: CLAVDE",
+      "detail": "6.3% tall, #181818, box [54, 14, 82, 20]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "hero: DID",
+      "detail": "7.4% tall, #EBE6EA, box [54, 27, 71, 34]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: did.",
+      "detail": "2.9% tall, #DB3430, box [11, 17, 21, 20]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 5.75,
+      "kind": "text",
+      "what": "inside the clips: right shows CLAUDE, left switches to a big OPUS 5.5 stack; the right clip then goes to a red field",
+      "detail": ""
+    },
+    {
+      "t0": 3.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: OPUS",
+      "detail": "5.1% tall, #F1F1F1, box [12, 17, 38, 21]"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "hero: FAR",
+      "detail": "10.3% tall, #CCBAA3, box [51, 14, 72, 25]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: FARLE",
+      "detail": "11.0% tall, #CDBAA4, box [51, 14, 78, 25]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 7.75,
+      "kind": "text",
+      "what": "YOU in huge red caps appears in both clips",
+      "detail": ""
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: OPUS",
+      "detail": "2.9% tall, #DE3E2A, box [55, 25, 63, 28]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: FABLE",
+      "detail": "2.5% tall, #F0EEE2, box [72, 25, 80, 28]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: HEAD TO HEAD",
+      "detail": "3.3% tall, #2B363F, box [54, 14, 82, 17]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: SHOWDOWN",
+      "detail": "3.0% tall, #100D0E, box [12, 30, 37, 32]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "clip typography flips about every second: HEAD TO HEAD / editorial pages, BOTH, COMPLETE, CREATIVE, PRESS/FROM, WHICH, then IMPRESSED",
+      "detail": ""
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "hero: CREATIVE",
+      "detail": "17.4% tall, #ECEAEA, box [11, 16, 18, 33]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "support: FREE OM",
+      "detail": "3.4% tall, #100D0D, box [15, 13, 40, 16]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "support: WHICH",
+      "detail": "2.9% tall, #EEEBEA, box [14, 18, 36, 21]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: IMPRESSES",
+      "detail": "4.4% tall, #0D0C08, box [54, 15, 83, 19]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: ESSES ME",
+      "detail": "3.3% tall, #0D0B08, box [64, 14, 82, 17]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 15.75,
+      "kind": "text",
+      "what": "green pill CTA on the host layer: Drop your vote below",
+      "detail": ""
+    },
+    {
+      "t0": 15.5,
+      "t1": 17.75,
+      "kind": "text",
+      "what": "left clip: a white editorial page, 'The same prompt.'",
+      "detail": ""
+    },
+    {
+      "t0": 19.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "2X red badge in the right clip, held through several picture changes",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.25,
+      "kind": "text",
+      "what": "OH. in heavy type on a red or white field in the left clip",
+      "detail": ""
+    },
+    {
+      "t0": 26.25,
+      "t1": 29.25,
+      "kind": "text",
+      "what": "EDIT in huge red caps in the clips",
+      "detail": ""
+    },
+    {
+      "t0": 26.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: EDIT",
+      "detail": "15.3% tall, #ECEAE7, box [50, 13, 87, 29]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "support: EDIT",
+      "detail": "6.4% tall, #2B3433, box [10, 23, 39, 29]"
+    },
+    {
+      "t0": 29.5,
+      "t1": 31.25,
+      "kind": "text",
+      "what": "1,700 counter on a cream page in the left clip",
+      "detail": ""
+    },
+    {
+      "t0": 31.5,
+      "t1": 33.0,
+      "kind": "text",
+      "what": "comments wall ('THIS IS WHAT THEY'RE SAYING') and a creation grid ('AND THIS IS WHAT THEY'RE CREATING')",
+      "detail": ""
+    },
+    {
+      "t0": 34.5,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "hero: thank",
+      "detail": "6.9% tall, #B5B1B0, box [54, 15, 70, 22]"
+    },
+    {
+      "t0": 35.0,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "support: you.",
+      "detail": "4.5% tall, #CECCC8, box [68, 17, 80, 21]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "support: yov.",
+      "detail": "4.5% tall, #D2D1CC, box [68, 17, 80, 21]"
+    },
+    {
+      "t0": 36.0,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "support: you.",
+      "detail": "4.5% tall, #D2D1CB, box [68, 17, 80, 21]"
+    },
+    {
+      "t0": 37.5,
+      "t1": 40.0,
+      "kind": "text",
+      "what": "support: @justyn.ai",
+      "detail": "3.1% tall, #0F0C0D, box [12, 15, 35, 18]"
+    },
+    {
+      "t0": 37.5,
+      "t1": 39.75,
+      "kind": "text",
+      "what": "@justyn.ai and FOLLOW appear in the left clip over a talking-head end",
+      "detail": ""
+    },
+    {
+      "t0": 38.0,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "support: FOLLOW",
+      "detail": "2.9% tall, #F3F0EA, box [60, 15, 75, 18]"
+    },
+    {
+      "t0": 40.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "support: CREATTVE",
+      "detail": "3.9% tall, #030000, box [31, 17, 33, 21]"
+    },
+    {
+      "t0": 40.0,
+      "t1": 40.75,
+      "kind": "text",
+      "what": "clips show Opus vs Fable end cards; small OPUS 5.5 and FABLE 5.2 labels appear under each clip on the host layer",
+      "detail": ""
+    },
+    {
+      "t0": 40.5,
+      "t1": 41.0,
+      "kind": "text",
+      "what": "support: CREATIVE",
+      "detail": "3.5% tall, #030000, box [32, 19, 33, 22]"
+    }
+  ],
+  "transitions": [],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 14 dense contact sheets at 0.25 s steps (0.00 to 40.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; typography inside the two comparison clips is counted as visible typographic compositions (a new plate, word or badge), not as every word on a comments wall. Some clip type is small at this resolution; labels are as read on the 0.25 s grid.",
+    "frames_read": "all 14 dense contact sheets at 0.25 s steps (0.00 to 40.75 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

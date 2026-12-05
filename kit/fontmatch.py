@@ -50,7 +50,7 @@ def library():
     return _lib
 
 
-def _font(face, size):
+def font_at(face, size):
     from PIL import ImageFont
     f = ImageFont.truetype(face["file"], size)
     try:  # a variable font: set its weight, leave the other axes at their defaults
@@ -59,25 +59,31 @@ def _font(face, size):
         for a in axes:
             nm = a.get("name")
             nm = nm.decode() if isinstance(nm, bytes) else str(nm)
-            vals.append(max(a["minimum"], min(a["maximum"], face["weight"])) if "eight" in nm else a["default"])
+            want = face["weight"] if "eight" in nm else face.get("width") if "idth" in nm else None
+            vals.append(max(a["minimum"], min(a["maximum"], want)) if want else a["default"])
         f.set_variation_by_axes(vals)
     except Exception:
         pass
     return f
 
 
-def render_mask(face, text, size=120):
-    """The word in this face as a tight letter mask (uint8, 0 or 1)."""
-    import numpy as np
+def render_mask(face, text, size=120, track=0):
+    """The word in this face as a tight letter mask (uint8, 0 or 1). track: extra px between the letters. A face that leans
+    (faces.json) is drawn the way Chrome does it: a shear of 0.25."""
+    import cv2, numpy as np
     from PIL import Image, ImageDraw
-    f = _font(face, size)
-    w = int(f.getlength(text) + size * 2)
-    im = Image.new("L", (max(8, w), size * 3), 0)
-    ImageDraw.Draw(im).text((size, size), text, font=f, fill=255)
-    return _tight((np.asarray(im) > 110).astype("uint8"))
+    f = font_at(face, size)
+    im = Image.new("L", (int(f.getlength(text) + abs(track) * len(text) + size * 2), size * 3), 0)
+    d = ImageDraw.Draw(im)
+    for ch, x in [(c, f.getlength(text[:i]) + i * track) for i, c in enumerate(text)] if track else [(text, 0)]:
+        d.text((size + x, size), ch, font=f, fill=255)
+    a = np.asarray(im)
+    if face.get("lean"):
+        a = cv2.warpAffine(a, np.float32([[1, -0.25, 0.25 * a.shape[0]], [0, 1, 0]]), (a.shape[1] + a.shape[0], a.shape[0]))
+    return tight((a > 110).astype("uint8"))
 
 
-def _tight(m):
+def tight(m):
     import numpy as np
     ys, xs = np.where(m > 0)
     if not len(ys):
@@ -85,8 +91,17 @@ def _tight(m):
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
-def crop_mask(img, fill=None):
-    """Letters of a word cut out of a frame (BGR): the pixels near the fill colour, small specks dropped."""
+def _sat(c):
+    return (max(c) - min(c)) / max(1.0, float(max(c)))
+
+
+def bgr(hexa):
+    return [int(hexa[k:k + 2], 16) for k in (5, 3, 1)]
+
+
+def letters(img, fill=None, rivals=()):
+    """The letters of a word cut out of a frame (BGR): a mask of the crop, drawn up when it is small, small specks dropped.
+    fill: their colour. rivals: the colours of other words in the crop."""
     import cv2, numpy as np
     if img is None or img.size == 0:
         return None
@@ -98,16 +113,29 @@ def crop_mask(img, fill=None):
     f = img.astype(np.float32)
     lum = f.mean(axis=2)
     if fill:
-        c = np.array([int(fill[5:7], 16), int(fill[3:5], 16), int(fill[1:3], 16)], np.float32)
+        c = np.array(bgr(fill), np.float32)
     else:  # no fill read: the letters are the minority, far from the median brightness
         med = np.median(lum)
         far = f[np.abs(lum - med) > 60]
         c = np.median(far, axis=0) if len(far) > 20 else np.array([255, 255, 255], np.float32)
-    d = np.sqrt(((f - c) ** 2).sum(axis=2))
-    # letters against the rest: the split that best parts the two (Otsu on the distance to the fill), kept in a sane range
-    # so a soft thin stroke still counts and a pale wall does not
-    thr, _ = cv2.threshold(np.clip(d, 0, 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    m = (d < min(120.0, max(45.0, float(thr)))).astype(np.uint8)
+    if fill and _sat(c) > 0.4:
+        # a coloured word: its pixels lie on the line from black through its colour, since a shadow only darkens it. A red word over a gold
+        # one is as near to the gold as the gold's own shaded foot, but it is not on that line; nor is skin
+        def off(col):  # how far each pixel is from that line, and how bright it is against the colour
+            k = (f @ col) / float(col @ col)
+            return np.linalg.norm(f - k[..., None] * col, axis=2), k
+        own, k = off(c)
+        m = (own < np.where(k > 0.9, 62, 48)) & (k > 0.4) & (k < 1.4)  # colour bleeds at the edges of a video's letters, where they are bright
+        for r in rivals:
+            if _sat(r) > 0.4:
+                m &= own <= off(np.array(r, np.float32))[0]
+        m = m.astype(np.uint8)
+    else:
+        d = np.sqrt(((f - c) ** 2).sum(axis=2))
+        # letters against the rest: the split that best parts the two (Otsu on the distance to the fill), kept in a sane range
+        # so a soft thin stroke still counts and a pale wall does not
+        thr, _ = cv2.threshold(np.clip(d, 0, 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+        m = (d < min(120.0, max(45.0, float(thr)))).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
     if n <= 1:
         return None
@@ -118,7 +146,13 @@ def crop_mask(img, fill=None):
         # a letter, or the dot of an i: not a speck, not a streak along the edge of the crop
         if ch >= 0.22 * tall and a >= 6 and not (cw > 0.9 * w and ch < 0.2 * h):
             keep[lab == i] = 1
-    return _tight(keep)
+    return keep
+
+
+def crop_mask(img, fill=None):
+    """The word as a tight letter mask."""
+    m = letters(img, fill)
+    return None if m is None else tight(m)
 
 
 def overlap(a, b, H=48):
@@ -266,7 +300,7 @@ def file_crop(face, text, size=90, bg=3):
     import cv2, numpy as np
     from PIL import Image, ImageDraw
     rng = np.random.default_rng(bg * 7919 + len(text))
-    f = _font(face, size)
+    f = font_at(face, size)
     W, Hh = int(f.getlength(text) + size * 1.2), int(size * 2.1)
     # a soft mid-tone background with a gradient and blobs, like a wall behind a speaker
     yy, xx = np.mgrid[0:Hh, 0:W].astype(np.float32)

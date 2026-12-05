@@ -110,11 +110,9 @@ test('the pick reads local overrides and validates its fallback', () => {
 });
 
 // Outline switch
-test('captionOutline reaches the partners of kinetic captions and of titles', () => {
+test('the small words of a caption follow captionOutline, those of a title titleOutline', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'kit', 'overlay.html'), 'utf8');
-  assert.match(html, /const ol=\(x,y\)=>\{if\(!p\.outline\)return;/);
-  assert.match(html, /partnerDraw\(COUT==='none'\?\{\.\.\.p,outline:false\}:COUT==='thin'\?\{\.\.\.p,thin:true\}:p,R\.pc/);
-  assert.ok(html.includes("partnerDraw(cd||COUT==='none'?{...p,outline:false}:COUT==='thin'?{...p,outline:true,thin:true}:{...p,outline:true},pc,"));   // title partners too
+  assert.ok(html.includes('partnerDraw({...p,outline:COUT},R.pc,')); assert.ok(html.includes('partnerDraw({...p,outline:TOUT},pc,'));
 });
 
 // Contact sheet last frame
