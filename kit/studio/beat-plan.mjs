@@ -100,6 +100,7 @@ export function suggest(s, beats, o = {}) {
   const pick = (b, ok, must = null) => { let best = null; const sf = (b.sense || {}).fires || [], first = [...sf, ...typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first)]; // what the line is doing comes first (kit/script-sense) // what the hints say to try first on this kind of line. Under a copied reference they only order what the reference does
     for (const it of items.values()) {
       const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(own(it) || (!copies && f >= 0))) continue;
+      if (it.id === 'graphic:end-card') continue; // only an ad that ends on its ask gets it (the end card rule below)
       if (it.id === 'graphic:typed-chat' && !LG.typedOf(b.said)) { const w = LG.tooLong(b.said); if (w && !(b.notes || []).includes(w)) b.notes = [...(b.notes || []), w]; continue; } // a chat line needs the words that are typed
       if (LOGO.test(it.id) && !(markOf(b) || {}).icon) { const mk = markOf(b); if (mk && !(b.notes || []).includes(mk.missing)) b.notes = [...(b.notes || []), mk.missing]; continue; } // never a letter on a tile for a logo
       const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (sf.includes(it.id) ? 3 - sf.indexOf(it.id) * 0.5 : 0) + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - (sf.includes(it.id) ? 1.5 : 4) * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
@@ -123,13 +124,15 @@ export function suggest(s, beats, o = {}) {
     if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
+  // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
+  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: z.sense.why }); delete z.plain; }
   return { beats: out, refs };
 }
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards
 // a focus zoom the rules allowed is the push-in with the room going soft (effect slow-push)
 function senseInto(s, out, o) {
   const S = SS.sense(out, { brand: (s.brands || []).map(b => (b && (b.word || b.name)) || b).filter(x => typeof x === 'string'), names: [...new Set(out.map(b => named(b.said)).filter(Boolean))], broll: o.broll, classes: o.classes, heroes: o.heroes });
-  out.forEach((b, i) => { const L = S.lines[i]; b.sense = { class: L.class, label: L.label, how: L.how, hero: L.hero.words, kind: L.hero.kind, tone: L.tone, size: L.size, fires: [...L.fires, ...(L.fx.includes('focus-zoom') ? ['effect:slow-push'] : [])], ...(L.fields ? { fields: L.fields } : {}), ...(L.fx.length ? { fx: L.fx } : {}), ...(L.later ? { later: L.later } : {}), ...(L.quiet ? { quiet: L.quiet } : {}), rules: L.rules, why: L.why, ...(L.glyph ? { glyph: L.glyph } : {}) }; });
+  out.forEach((b, i) => { const L = S.lines[i]; b.sense = { class: L.class, label: L.label, how: L.how, hero: L.hero.words, kind: L.hero.kind, tone: L.tone, size: L.size, ...(L.piece ? { piece: L.piece } : {}), fires: [...L.fires, ...(L.fx.includes('focus-zoom') ? ['effect:slow-push'] : [])], ...(L.fields ? { fields: L.fields } : {}), ...(L.fx.length ? { fx: L.fx } : {}), ...(L.later ? { later: L.later } : {}), ...(L.quiet ? { quiet: L.quiet } : {}), rules: L.rules, why: L.why, ...(L.glyph ? { glyph: L.glyph } : {}) }; });
 }
 // the hero words when they stand together in the line, as they are said
 const heroSay = b => { const h = (b.sense || {}).hero || [], w = say2(b.said).split(' '), k = w.findIndex(x => x.toLowerCase() === say2(h[0] || '').toLowerCase()); return h.length && k >= 0 && h.every((x, j) => (w[k + j] || '').toLowerCase() === say2(x).toLowerCase()) ? w.slice(k, k + h.length).join(' ') : null; };

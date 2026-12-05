@@ -115,6 +115,7 @@ function boardOf(root, s, catalog) {
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   // what each line is doing and why it got its treatment (kit/script-sense, kept in the plan): the plan's line that covers most of the card
   const sensed = (((() => { try { return NOTES.read(s.job).plan; } catch { return null; } })() || {}).beats || []).filter(x => x.sense), senseAt = (a, b) => { const o = x => Math.min(b, x.end) - Math.max(a, x.start), x = sensed.filter(y => o(y) > 0).sort((p, q) => o(q) - o(p))[0]; return x ? { kind: x.sense.label, hero: x.sense.hero, why: x.sense.why, rules: x.sense.rules } : null; };
+  const endCard = capFlips.find(f => f.mode === 39 && f.scene === 'end-card'); // the ask as the last card (kit/end-card.cjs)
   const cards = lines.map((L, i) => {
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
     const src = srcAt(cut.segs, build, (L.start + L.end) / 2);
@@ -149,6 +150,7 @@ function boardOf(root, s, catalog) {
         .concat(spoken.filter(x => overlaps(+x.start, +x.end, a, b)).map(x => ({ id: x.id, at: r2(x.start), seconds: r2(x.end - x.start), label: x.name || null, placed: 'spoken' }))),
     };
   });
+  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [] }); // the end card is the last card
   for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;

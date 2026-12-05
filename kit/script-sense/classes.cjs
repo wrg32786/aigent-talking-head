@@ -53,7 +53,7 @@ const TABLE = [
   { id: 'tagline', label: 'The tagline', size: 'title', fires: ['titleStyle:hero-word', 'titleBuild:word'], fx: ['focus-zoom', 'flicker'],
     does: 'a focus zoom, and a flicker on its last word', why: 'the line they should take away gets the last big moment before the ask',
     when: 'the claim near the end, before the call to action', where: 'above the head, the last word behind it', avoid: 'a second tagline' },
-  { id: 'cta', label: 'The call to action', size: 'set-piece', piece: 'end-card', fires: ['line:end-card', 'graphic:cta-card', 'titleStyle:hero-word'],
+  { id: 'cta', label: 'The call to action', size: 'set-piece', piece: 'end-card', fires: ['graphic:end-card', 'graphic:cta-card', 'titleStyle:hero-word'],
     does: 'the end card, with the click on the last word', why: 'this is what they should do: it stays until the end',
     when: 'the ask at the end: comment a word, follow, the link, start, join', where: 'the end card, or the word big on the chest', avoid: 'a second ask, B-roll over it, a word nobody said' },
   { id: 'plain', label: 'A plain line', size: 'title', fires: ['titleBuild:word'],

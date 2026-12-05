@@ -81,6 +81,7 @@ ok(v && Math.abs(fr - FPS) < 0.01, `frame rate ${fr.toFixed(3)} (${FPS})`);
 ok(v && v.codec_name === 'h264', `video codec ${v && v.codec_name} (h264)`);
 ok(a && a.codec_name === 'aac', `audio codec ${a ? a.codec_name : 'missing'} (aac)`);
 ok(a && +a.sample_rate === 48000, `audio ${a ? a.sample_rate : '-'} Hz (48000; some players refuse 96 kHz)`);
+{ const e = createRequire(import.meta.url)('./end-card.cjs').check(CAP, dur); if (e) ok(false, e); } // the end card of the plan is in the video (kit/end-card.cjs)
 ok(Math.abs(dur - TOTAL) < 0.15, `duration ${dur.toFixed(2)} s (cut.json says ${TL.total.toFixed(2)} s${EXP && TL.total > EXP.maxSec ? ', capped at ' + EXP.maxSec + ' s' : ''})`);
 
 // 2. loudness

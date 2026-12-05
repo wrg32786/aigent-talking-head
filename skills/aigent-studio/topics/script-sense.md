@@ -168,7 +168,7 @@ The end card, with the click on the last word.
 - **Where:** the end card, or the word big on the chest
 - **Avoid:** a second ask, B-roll over it, a word nobody said
 - **Why:** this is what they should do: it stays until the end
-- **Fires:** `line:end-card`, `graphic:cta-card`, `titleStyle:hero-word`
+- **Fires:** `graphic:end-card`, `graphic:cta-card`, `titleStyle:hero-word`
 
 ### A plain line: `plain`
 

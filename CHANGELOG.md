@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **An ad ends on its own end card.** When an ad ends on its ask, the ask becomes the last card of the video, in the render, the storyboard, the quick preview and the 4:5 and square sizes: it comes in on the ask, its button is pressed on your last word, and it stays a couple of seconds after you finish. No more card joined on afterwards. Say no and it goes.
 - **Fast talk shows its key words.** When you talk fast (over about three words a second) in a kinetic reel, the captions show the words that matter and leave out the small ones; a question word, a number, a name, a "not" and the bold word always stay, and the subtitle file keeps every word. Ask for every word and it stays that way.
 - **A price or an ask lands at once, and stays to be read.** A short lockup like "$9 a month" or "Comment DOORS" comes up as one stamp on its big word and holds for at least half a second, and the next caption waits for it or joins it.
 - **The bold word is the one that matters.** In kinetic captions the big word is now the number or price, the word to comment, a name, the question word, a "not", or the action ("build", "pay", "type"), never a filler like "Then", "Before" or "It's", and a lone filler no longer gets a big line of its own. A bold word you set yourself stays.
