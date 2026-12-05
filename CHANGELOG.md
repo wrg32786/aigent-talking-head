@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **A page you captured is a split screen.** Over your talking take a captured page always fills the top half, with you below and your head in front of its edge, whatever place your agent picked. In Loop 4e it was put on full screen and a tall Skool page showed as a small strip on black.
 - **What you write in the Studio chat reaches your agent.** Your agent reads the session in a short form, newest chat first, and anything you wrote while it was busy comes first in whatever it reads next, word for word. A reply of its own no longer counts your unread message as answered. In Loop 4e "please hold off on changes" was cut off a long read and two more drafts followed.
 - **"Hold off" holds.** When you write "hold off", "don't change anything yet" or "I'll come back to it", your agent makes no draft, preview, render or change until you say go ("go ahead", "yes, fix them"). A question or a thank-you keeps the hold, and it still answers you.
 - **A TikTok or Shorts export keeps clear of that app.** `npm run reel -- ... --export tiktok` with no `--platform` lays the words out for TikTok, its wider button rail and its taller caption line included, and the check judges TikTok. Before, it was laid out and judged for Instagram Reels. An app you name, or named before, still wins.

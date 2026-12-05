@@ -43,6 +43,7 @@ import * as RefLib from './studio/library-tools.mjs';
 import * as Names from './studio/names.mjs';
 import * as Notes from './studio/notes.mjs';
 import * as StateRead from './studio/state-read.mjs';
+import * as Lane from './studio/lane.mjs';
 import * as RefMem from './studio/ref-memory.mjs';
 import * as Tasks from './studio/build-tasks.mjs';
 import * as ReelStyle from './studio/reel-style.mjs';
@@ -523,7 +524,7 @@ TOOLS.push(
       if (a.generate) { const j = await studioPost(a, '/api/broll/ask', { ...a.generate, beat: a.beat, place: a.place, by: agentName() }); const ask = j.broll.asks.find(x => x.id === j.id); return { asked: true, id: j.id, estimate: ask && ask.estimate, note: 'Waiting for the user to approve it on the B-roll step.' }; }
       if (a.beat == null) throw new Error('beat: the spot number, or set clear and all to clear every spot');
       const j = await studioPost(a, '/api/broll/slot', { beat: a.beat, clip: a.clip, place: a.place, box: a.box, offset: a.offset, dur: a.dur, in: a.in, clear: a.clear, by: agentName() });
-      const b = j.broll.beats.find(x => x.n === a.beat); return { beat: a.beat, slot: b && b.slot && { clip: b.slot.clip.id, name: b.slot.clip.name, place: b.slot.place, at: b.slot.at, dur: b.slot.dur } };
+      const b = j.broll.beats.find(x => x.n === a.beat); return { beat: a.beat, slot: b && b.slot && { clip: b.slot.clip.id, name: b.slot.clip.name, place: b.slot.place, at: b.slot.at, dur: b.slot.dur }, ...(a.place && b && b.slot && b.slot.place !== a.place ? { note: Lane.PAGE_SPLIT } : {}) };
     } },
   { name: 'clear_broll', description: 'Take b-roll off every spot on the timeline, like Clear all B-roll on the B-roll step. Library clips are never deleted. undo: true puts the last clear back.',
     inputSchema: { type: 'object', properties: { undo: { type: 'boolean' }, port: { type: 'number' } }, additionalProperties: false },

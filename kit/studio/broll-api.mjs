@@ -160,7 +160,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     return update(s => { const b = jobState(s); CN.touched(b, n, o.quiet ? 'you' : o.by);
       if (!clipId) { delete b.slots[n]; return; }
       // on a reference B-roll slot the clip sits the way the reference's did, unless you pick another way
-      const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs);
+      const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.placeFor(BR.get(clipId), LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs)); // a captured page is a split
       if (rs) { delete b.skips[rs.n]; b.removed = SHOTS.putBack(b, rs, bt.text); }
       b.slots[n] = { clip: clipId, place, offset: o.offset != null ? +o.offset : prev.clip === clipId ? prev.offset : null, dur: o.dur != null ? +o.dur : prev.clip === clipId ? prev.dur : null, in: o.in != null ? Math.max(0, +o.in) : prev.clip === clipId ? prev.in || 0 : 0, by: o.by || 'you', why: o.why ? clean(o.why) : prev.clip === clipId ? prev.why || null : null,
         ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
