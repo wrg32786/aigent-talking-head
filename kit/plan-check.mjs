@@ -39,7 +39,7 @@ const SEC = require('./sections.cjs'), SP = require('./spoken.cjs'), BRAIN = req
 const r2 = x => +(+x).toFixed(2);
 export const JOB_RE = /^[a-z0-9][a-z0-9-]{0,48}$/; // as Studio names jobs (kit/studio/core.mjs)
 const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
-export const readCaptions = f => { try { const t = readFileSync(f, 'utf8'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; } };
+export const readCaptions = f => { try { return require('./rules.cjs').readCaptions(f); } catch { return null; } }; // the one reader: an empty entry is left out there
 const writeCaptions = (f, c) => writeFileSync(f, 'window.CAPTIONS=' + JSON.stringify(c, null, 1) + ';\n');
 const SECTION_WORDS = { hook: 'the hook', cta: 'the call to action', 'hook-cta': 'the hook and the call to action', whole: 'the whole video' };
 

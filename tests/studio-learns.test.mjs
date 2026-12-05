@@ -46,11 +46,17 @@ const open = job => { const s = C.load(); Object.assign(s, { job, clips: 'clips'
 
 try {
   await t('every effect the agent can pick says when, where, what it goes with, what to avoid, and an example', () => {
-    // a font somebody fetched for one video (kit/fonts/local, never committed) is in the list too, with no guidance of ours
-    const own = new Set(Object.entries(R.fontFaces()).filter(([, f]) => /^local\//.test(f.file)).map(([id]) => 'fontFace:' + id));
-    const ids = [...FX.effectCatalog().map(x => x.id), ...require('../kit/spoken-fx.json').effects.map(e => 'spoken:' + e.id)].filter(id => !own.has(id)), bad = ids.map(id => [id, USE.useErrs(USE.useOf(id))]).filter(x => x[1].length);
+    const ids = [...FX.effectCatalog().map(x => x.id), ...require('../kit/spoken-fx.json').effects.map(e => 'spoken:' + e.id)], bad = ids.map(id => [id, USE.useErrs(USE.useOf(id))]).filter(x => x[1].length);
     assert.ok(ids.length > 300); assert.deepStrictEqual(bad.slice(0, 5), []); assert.deepStrictEqual(checkSkills(), [], 'the skill files follow the catalogs');
-    const hook = FX.guide({ moment: 'hook' }); assert.ok(hook.length > 5 && hook.every(x => x.use.moments.includes('hook') && x.use.example)); assert.ok(FX.guide().every(x => (x.moments || own.has(x.id)) && !x.use), 'the whole list stays short');
+    const hook = FX.guide({ moment: 'hook' }); assert.ok(hook.length > 5 && hook.every(x => x.use.moments.includes('hook') && x.use.example)); assert.ok(FX.guide().every(x => x.moments && !x.use), 'the whole list stays short');
+    // a font somebody fetched for a video (kit/fonts/local, never committed) is in that list too, and says the same as every other pick: from its kind, the role it
+    // fits and the reel it was fetched for. The ones on this computer are among the ids above; these are made up, so the rule is tested with none there too
+    const fetched = (kind, roles, more) => USE.fetchedUse({ family: 'Finger Paint', file: 'local/FingerPaint-Regular.ttf', kind, roles, ...more });
+    for (const [kind, roles, as] of [['rough brush', ['accent'], /^As accent, /], ['script', ['accent'], /^As accent, /], ['condensed', ['hero', 'sub'], /^As hero or sub, /], ['serif', ['hero', 'sub'], /^As hero or sub, /]]) {
+      const u = fetched(kind, roles, { for: 'DgX1p06g24W' }); assert.deepStrictEqual(USE.useErrs(u), [], kind); assert.ok(as.test(u.when) && u.when.includes(`Finger Paint (${kind})`) && u.when.endsWith('Fetched for the reel DgX1p06g24W.') && u.example.includes('Finger Paint') && /on this computer only/.test(u.avoid), JSON.stringify(u));
+    }
+    assert.ok(fetched('script', ['accent']).when.endsWith('Fetched on this computer.') && !USE.useErrs(fetched('wide', ['hero', 'sub'], { family: 'A'.repeat(40), for: 'a next-level reel '.repeat(9) })).length, 'with no reel, or one whose name is no plain word, it still says all of it');
+    assert.deepStrictEqual([USE.fetchedUse(R.fontFaces().anton), USE.useOf('fontFace:no-such-font')], [null, null], 'a font we ship has guidance of its own, and one that is not there has none');
   });
 
   await t('lessons: the same point is merged and counted, another one is not', () => {

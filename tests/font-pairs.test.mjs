@@ -9,8 +9,8 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), FONTS = join(KIT, 'fonts'), work = mkdtempSync(join(tmpdir(), 'pairs-')), SD = join(work, 'studio'); Object.assign(process.env, { STUDIO_DIR: SD, STUDIO_TX_SIGNOFF: '1' });
-const C = await import('../kit/studio/core.mjs'), FM = await import('../kit/studio/font-match.mjs'), FP = await import('../kit/font-pairs.mjs'), BP = await import('../kit/studio/beat-plan.mjs'), { fetchFont } = await import('../kit/font-fetch.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
-const require = createRequire(import.meta.url), R = require('../kit/rules.cjs'), WE = require('../kit/word-edits.cjs'), L = FP.library(), F = L.faces, P = Object.entries(L.pairs);
+const C = await import('../kit/studio/core.mjs'), FM = await import('../kit/studio/font-match.mjs'), FP = await import('../kit/font-pairs.mjs'), BP = await import('../kit/studio/beat-plan.mjs'), { fetchFont, addFonts } = await import('../kit/font-fetch.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
+const require = createRequire(import.meta.url), R = require('../kit/rules.cjs'), WE = require('../kit/word-edits.cjs'), USE = require('../kit/effect-use.cjs'), L = FP.library(), F = L.faces, P = Object.entries(L.pairs);
 const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = w => { console.log('skip: ' + w); return 'skip'; };
 const lines = (...said) => said.map((s, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said: s })), JOB = `pairs-${process.pid}`, video = o => Object.assign(C.defaultState(), { job: JOB }, o);
@@ -18,9 +18,9 @@ const lines = (...said) => said.map((s, i) => ({ n: i + 1, start: i * 3, end: i 
 try {
   await t('the library: every font has its roles, moods and license, and the numbers are what its letters measure', () => {
     for (const [id, f] of Object.entries(F)) {
-      // a font somebody fetched for a video (kit/fonts/local, never committed) has its file and its license there, and is in no pair of ours
+      // a font somebody fetched for a video (kit/fonts/local, never committed) has its file and its license there, its roles, and when and where to use it. It is in no pair of ours
       const slug = f.family.toLowerCase().replace(/ /g, ''), own = /^local\//.test(f.file), lic = join(FONTS, own ? 'local' : '', f.license === 'OFL-1.1' ? `OFL-${slug}.txt` : `LICENSE-${slug}.txt`);
-      assert.ok(existsSync(join(FONTS, f.file)) && (f.license === 'OFL-1.1' ? /SIL Open Font License/i : /Apache License/i).test(readFileSync(lic, 'utf8')), `${id}: its file and its license`); if (own) continue;
+      assert.ok(existsSync(join(FONTS, f.file)) && (f.license === 'OFL-1.1' ? /SIL Open Font License/i : /Apache License/i).test(readFileSync(lic, 'utf8')), `${id}: its file and its license`); if (own) { assert.ok(f.roles.length && f.roles.every(r => R.FONT_ROLES.includes(r)), id); assert.deepStrictEqual(USE.useErrs(USE.useOf('fontFace:' + id)), [], `${id}: when and where to use it`); continue; }
       assert.ok(f.roles.length && f.roles.every(r => R.FONT_ROLES.includes(r)) && f.moods.length && f.pairs.length && f.pairs.every(x => F[x]), id); if (R.SCRIPT.test(f.kind)) assert.deepStrictEqual(f.roles, ['accent'], `${id}: a script is only ever the accent`);
     }
     if (!CV) return skip('no Python with OpenCV to measure the letters'); const T = JSON.parse(execFileSync(PY, [join(KIT, 'title_fonts.py'), '--measure', 'all'], { encoding: 'utf8' }));
@@ -115,6 +115,9 @@ try {
     await assert.rejects(fetchFont('Test Face', { dir, get: net({}) }), /no open font called Test Face/); await assert.rejects(fetchFont('Test Face', { dir, get: net({ ...ok, 'LICENSE.txt': 'All rights reserved' }) }), /license file is not the one/); await assert.rejects(fetchFont('Test Face', { dir, get: net({ ...ok, 'TestFace-Regular.ttf': 'MZ not a font' }) }), /no font/); for (const x of ['../../etc', 'a/b', '']) await assert.rejects(fetchFont(x, { dir, get: net(ok) }), /the name of one font/);
     assert.ok(!existsSync(dir), 'nothing is kept of what was refused'); assert.ok(ask.every(u => u.startsWith('https://raw.githubusercontent.com/google/fonts/main/')), 'one place to ask');
     if (!CV) return skip('no Python with OpenCV to measure a fetched font'); const x = await fetchFont('Test Face', { dir, get: net(ok) }); assert.deepStrictEqual([x.id, x.face.kind, x.face.license, existsSync(join(dir, 'LICENSE-testface.txt'))], ['test-face', 'condensed', 'Apache-2.0', true]);
+    // it is kept with the reel it was fetched for, and the list of picks says when and where to use it from that (kit/effect-use.cjs)
+    await addFonts(['Test Face'], { dir, get: net(ok), for: 'DgX1p06g24W' }); const kept = JSON.parse(readFileSync(join(dir, 'faces.json'), 'utf8')).faces['test-face'], use = USE.fetchedUse({ ...kept, file: 'local/TestFace-Regular.ttf' });
+    assert.strictEqual(kept.for, 'DgX1p06g24W'); assert.deepStrictEqual(USE.useErrs(use), []); assert.match(use.when, /^As hero or sub, .*Test Face \(condensed\).*Fetched for the reel DgX1p06g24W\.$/);
   });
   console.log(`\n${n} font pair tests passed`);
 } finally { for (const d of [work, join(ROOT, 'jobs', JOB)]) rmSync(d, { recursive: true, force: true }); }

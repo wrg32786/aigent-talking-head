@@ -37,6 +37,27 @@ try {
     for (const [f, calls] of [['reel.cjs', 2], ['studio/server.mjs', 2]]) assert.strictEqual((readFileSync(join(KIT, f), 'utf8').match(/NAMES\.(into|save)\(/g) || []).length, calls, `${f}: every draft and every render`);
   });
 
+  await t('a name that was learned wrongly is taken back: it stays out of every draft, and comes back when they write it again or it is added', async () => {
+    const C = await import('../kit/studio/core.mjs'), job = `names-test-${process.pid}`, dir = join(ROOT, 'jobs', job), file = () => JSON.parse(readFileSync(join(dir, 'names.json'), 'utf8')), msg = (id, text) => ({ id, role: 'user', text }), has = (s, n) => SN.of(s).includes(n);
+    // "Title" was learned three times over: from a message, from their word list and from an older names.json
+    const s = { job, chat: [msg(1, 'words I use: aigent-os, Title, Mike'), msg(2, 'go on')], glossary: [{ say: 'Title', heard: ['tittle'] }], footage: [] };
+    try {
+      SN.save(s); assert.ok(file().names.includes('Title') && has(s, 'Mike'));
+      const build = join(dir, 'build'), caps = () => { mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0, end: 2, mode: 7, text: 'THE TITLE|by MIKE' }] }) + ';'); N.into(build); return R.readCaptions(join(build, 'captions.js')).flips[0].text; };
+      assert.strictEqual(caps(), 'THE Title|by Mike', 'what the wrong name does to a draft');
+      assert.deepStrictEqual(SN.change(s, { remove: 'title' }).slice().sort(), ['Mike', 'aigent-os']); assert.deepStrictEqual([file().names.includes('Title'), file().removed], [false, { title: 2 }]);
+      SN.save(s); assert.ok(!has(s, 'Title') && file().removed.title === 2, 'the next draft learns it from none of the three again, and keeps what was taken back'); assert.strictEqual(caps(), 'THE TITLE|by Mike', 'and writes the word as the style has it');
+      assert.throws(() => SN.change(s, { remove: 'Titel' }), /"Titel" is not a name of this video\. Its names: aigent-os, Mike/);
+      s.chat.push(msg(3, 'ok. our show is called Title, by the way')); assert.ok(has(s, 'Title'), 'they wrote it again, after it was taken back'); SN.save(s); assert.ok(file().names.includes('Title'));
+      SN.change(s, { remove: 'Title' }); assert.ok(!has(s, 'Title')); assert.ok(SN.change(s, { add: 'Title' }).includes('Title') && !file().removed, 'the agent puts one back itself'); SN.save(s); assert.ok(has(s, 'Title'));
+      assert.ok(SN.change(s, { add: 'ChatPRD' }).includes('ChatPRD') && has({ job, chat: [msg(1, 'words I use: Constructor')], footage: [] }, 'Constructor'), 'one they never wrote down is added, and no word counts as taken back that was not');
+      // the agent's tool: the list, one taken back, and never while a draft reads the names
+      const tool = SN.tools()[0], st = C.load(); Object.assign(st, { job, chat: s.chat, glossary: s.glossary, task: { id: 1, kind: 'draft', status: 'running' } }); C.save(st);
+      assert.strictEqual(tool.name, 'studio_names'); assert.ok(readFileSync(join(KIT, 'mcp.mjs'), 'utf8').includes('...Names.tools()'), 'the agent has it'); assert.ok(tool.direct({}).names.includes('Title')); assert.throws(() => tool.direct({ remove: 'Title' }), /wait for the draft/);
+      st.task = null; C.save(st); const r = tool.direct({ remove: 'Title' }); assert.ok(!r.names.includes('Title') && /Draft again/.test(r.next) && !tool.direct({}).names.includes('Title'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   await t('a card that sets its words in capitals leaves a name as it is written', async () => {
     const MAKE = await import('../kit/studio/broll-make.mjs'), words = h => [...h.matchAll(/<div class="w[^>]*>(.*?)<\/div>/g)].map(m => m[1]), card = { kind: 'kinetic', words: ['AIGENT–OS', 'runs', 'it'] };
     assert.deepStrictEqual(words(MAKE.html(card, undefined, NAMES)), ['<span style="text-transform:none">aigent-os</span>', 'runs', 'it']); assert.deepStrictEqual(words(MAKE.html(card)), card.words, 'with no names a card is as it was');

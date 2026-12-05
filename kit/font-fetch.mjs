@@ -32,10 +32,11 @@ export async function fetchFont(want, { dir = join(FONTS, 'local'), get = (url, 
   }
   throw new Error(`Google Fonts has no open font called ${family}`);
 }
-// into kit/fonts/local/faces.json, read with the ones we ship
+// into kit/fonts/local/faces.json, read with the ones we ship. o.for: the reel it was fetched for. The list of picks says when and where to use it
+// from its kind, its roles and that reel (kit/effect-use.cjs fetchedUse), so nothing has to be written for a font by hand
 export async function addFonts(names, o = {}) {
-  const f = join(FONTS, 'local', 'faces.json'), lib = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { faces: {} }, out = [];
-  for (const n of names) { const x = await fetchFont(n, o); lib.faces[x.id] = x.face; out.push(x.id); }
+  const f = join(o.dir || join(FONTS, 'local'), 'faces.json'), lib = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { faces: {} }, out = [];
+  for (const n of names) { const x = await fetchFont(n, o); lib.faces[x.id] = o.for ? { ...x.face, for: String(o.for).slice(0, 40) } : x.face; out.push(x.id); }
   mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(lib, null, 1) + '\n'); return out;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) addFonts(process.argv.slice(2)).then(ids => console.log(`added: ${ids.join(', ')}`), e => { console.error(e.message); process.exit(1); });

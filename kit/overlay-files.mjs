@@ -42,10 +42,10 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
   return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')), sans: url(join(F, 'InterTight-VF.ttf')), over: url(join(F, 'PlayfairDisplay-Italic-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
 }
 
-// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them.
+// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them. An empty entry goes too, as in every other reader (kit/rules.cjs readCaptions).
 // What draws by it comes along: brush over bold titles (kit/brush-title.cjs), lines that stand over each other (kit/title-stack.cjs), titles on a curve (kit/arc-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), and which words it drew (kit/letter-runs.cjs)
 const DRAWS = ['brush-title.cjs', 'title-stack.cjs', 'arc-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs'];
-export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
+export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];if(window.CAPTIONS&&Array.isArray(window.CAPTIONS.flips))window.CAPTIONS.flips=window.CAPTIONS.flips.filter(${RULES.realFlip});\n`;
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)

@@ -105,7 +105,7 @@ def main():
     # graphics (ordinal stickers, app labels, screen cards: modes 9 to 11) bring their own backing, and their opaque
     # tiles and cards would be read as giant letters: skip the moments they are up
     gfx = []
-    try: gfx = [(float(f['start']), float(f['end'])) for f in json.loads(re.search(r'=\s*(\{.*\})\s*;?\s*$', open(os.path.join(build, 'captions.js'), encoding='utf-8').read(), re.S).group(1)).get('flips', []) if 9 <= int(f.get('mode', 0)) <= 11]
+    try: gfx = [(float(f['start']), float(f['end'])) for f in json.loads(re.search(r'=\s*(\{.*\})\s*;?\s*$', open(os.path.join(build, 'captions.js'), encoding='utf-8').read(), re.S).group(1)).get('flips', []) if f and 9 <= int(f.get('mode', 0)) <= 11]
     except (OSError, ValueError, AttributeError, KeyError, TypeError): pass
     bad, seen = [], 0
     for k, fr in enumerate(frames):

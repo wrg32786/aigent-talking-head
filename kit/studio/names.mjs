@@ -1,11 +1,12 @@
 // The names in a video as the person writes them: from their messages ("words I use: aigent-os, Mike"), their word list (Words and brands) and the fixes of the
-// transcript. They are kept in jobs/<job>/names.json, and every draft and render writes them letter for letter (kit/names.cjs).
+// transcript. They are kept in jobs/<job>/names.json, and every draft and render writes them letter for letter (kit/names.cjs). One that was learned wrongly can be
+// taken back (change, the agent's studio_names): it stays out, wherever it was learned, until the person writes it again or it is added.
 // In: the session
-// Out: the names, and names.json before a draft or a render
+// Out: the names, names.json before a draft or a render, and the agent's tool to read them, take one back or add one
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
-import { ROOT } from './core.mjs';
+import { ROOT, load } from './core.mjs';
 import * as MEDIA from './media.mjs';
 import * as TXR from './tx-review.mjs';
 const N = createRequire(import.meta.url)('../names.cjs'), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -28,10 +29,25 @@ export function fromText(text) {
 export function fromFixes(changes, theirs = '') {
   return (changes || []).filter(c => !c.whole).map(c => [tidy(c.to), tidy(c.from)]).filter(([to, from]) => to && to !== from && to.split(/\s+/).length <= 6 && !SMALL.has(to.toLowerCase()) && (/\s/.test(to) ? theirs.includes(to) : own(to) || (/\p{Lu}/u.test(to) && theirs.includes(to)))).map(x => x[0]);
 }
+const fileOf = s => join(ROOT, 'jobs', s.job, 'names.json');
 export function of(s) {
-  const theirs = (s.chat || []).filter(m => m.role === 'user').map(m => String(m.text || '')), was = s.job && read(join(ROOT, 'jobs', s.job, 'names.json'));
-  const fixes = (s.footage || []).flatMap(f => { try { return (TXR.read(MEDIA.txFile(f)) || {}).changes || []; } catch { return []; } }), all = [...((was || {}).names || []), ...(s.glossary || []).map(e => e.say).filter(w => /\p{Lu}/u.test(w) || own(w)), ...fromFixes(fixes, theirs.join('\n')), ...theirs.flatMap(fromText)];
+  const mine = (s.chat || []).filter(m => m.role === 'user'), theirs = mine.map(m => String(m.text || '')), was = (s.job && read(fileOf(s))) || {}, gone = was.removed || {};
+  // removed: { letters: the newest message there was when it was taken back }. Only a later message of theirs brings it back
+  const out = n => Object.hasOwn(gone, letters(n)), back = (m, n) => !out(n) || m.id > gone[letters(n)];
+  const fixes = (s.footage || []).flatMap(f => { try { return (TXR.read(MEDIA.txFile(f)) || {}).changes || []; } catch { return []; } }), all = [...[...(was.names || []), ...(s.glossary || []).map(e => e.say).filter(w => /\p{Lu}/u.test(w) || own(w)), ...fromFixes(fixes, theirs.join('\n'))].filter(n => !out(n)), ...mine.flatMap(m => fromText(m.text).filter(n => back(m, n)))];
   return N.list([...new Map(all.map(n => [letters(n), n])).values()]); // written in two ways: the last one counts, and what they type in the chat goes over the rest
 }
+const write = (s, names, removed) => { mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(fileOf(s), JSON.stringify({ version: 1, names, ...(removed && Object.keys(removed).length ? { removed } : {}) }, null, 1) + '\n'); };
 // before a draft and a render
-export function save(s) { const names = of(s), f = join(ROOT, 'jobs', s.job, 'names.json'); if (!names.length || JSON.stringify(names) === JSON.stringify((read(f) || {}).names)) return names; mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ version: 1, names }, null, 1) + '\n'); return names; }
+export function save(s) { const names = of(s), was = read(fileOf(s)) || {}; if (!names.length || JSON.stringify(names) === JSON.stringify(was.names)) return names; write(s, names, was.removed); return names; }
+// a name that was learned wrongly is taken back (remove), or one that was not found is given (add). Returns the names as they are now
+export function change(s, { remove, add } = {}) {
+  if (!s.job) throw new Error('no video is open yet'); const gone = { ...(read(fileOf(s)) || {}).removed }; let names = of(s);
+  if (remove != null) { const k = letters(remove); if (!k || !names.some(n => letters(n) === k)) throw new Error(`"${remove}" is not a name of this video. Its names: ${names.join(', ') || 'none'}`); gone[k] = Math.max(0, ...(s.chat || []).map(m => +m.id || 0)); names = names.filter(n => letters(n) !== k); }
+  if (add != null) { const n = tidy(add), k = letters(n); if (!k || n.length > 60) throw new Error('add: the name as they write it, 60 letters at most'); delete gone[k]; names = [...names.filter(x => letters(x) !== k), n]; }
+  write(s, N.list(names), gone); return of(s);
+}
+// the agent's tool for it (kit/mcp.mjs spreads it into its list)
+export const tools = () => [{ name: 'studio_names', description: 'The names of this video. Studio writes each one on screen letter for letter, the way the person writes it, also where a style sets everything else in capitals. It learns them from what they wrote in the chat, their word list and the fixes of the transcript. With nothing: the list. remove: one that was learned wrongly, such as an ordinary word that now keeps its small letters in every title. It stays out, wherever it was learned, until they write it again or you add it. add: a name they use that is not in the list, as they write it. After a change, draft again: captions and titles are written anew.',
+  inputSchema: { type: 'object', properties: { remove: { type: 'string', description: 'one name from the list' }, add: { type: 'string', description: 'the name, letter for letter' } }, additionalProperties: false },
+  direct: a => { const s = load(), edit = a.remove != null || a.add != null; if (edit && s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish first'); return edit ? { names: change(s, a), next: 'Draft again: captions and titles are written anew.' } : { names: of(s) }; } }];

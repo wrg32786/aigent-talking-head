@@ -43,3 +43,10 @@ Two reels: the pair comes from the one that lays its brush word over its big wor
 ## When they say a font is off
 
 Match that role again from a better frame, or `pick` another one from the picture. Draft, and look at the storyboard preview next to the reel before you answer.
+
+## A font that was fetched
+
+- **What happens:** a font you had fetched is in the list of picks with all the others, as `fontFace:` and its name, and says when and where to use it like every other one: its kind, the role it fits, what goes with it, what to avoid and the reel it was fetched for. `studio_effect_catalog { kind: "fontFace" }` has it.
+- **When:** a reel they copy has letters none of ours comes near, and the picture in `look` shows the fetched one is nearer. Only then.
+- **Where:** one role of that video. A brush or a script is the accent word, never more. A plain heavy face is the big word or the line under it. The pair it makes is in the next draft by itself.
+- **Avoid:** a video that copies no reel with such letters: our own pairs are measured and each has a reason ([font-pairing.md](font-pairing.md)). Fetching one to have more to choose from. And counting on it elsewhere: it is on this computer only, so a look or a style saved with it needs it fetched again on another one.

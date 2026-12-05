@@ -114,7 +114,7 @@ def windows():
     src = open("captions.js", encoding="utf-8").read() if os.path.exists("captions.js") else ""
     m = re.search(r"window\.CAPTIONS\s*=\s*(\{.*\})\s*;?\s*$", src, re.S)
     flips = json.loads(m.group(1)).get("flips", []) if m else []
-    return [(max(0, f["start"] - 0.1), f["end"] + 0.1) for f in flips if f.get("mode") == 7]
+    return [(max(0, f["start"] - 0.1), f["end"] + 0.1) for f in flips if f and f.get("mode") == 7]  # an empty entry is no title
 
 def have_rembg():
     try:

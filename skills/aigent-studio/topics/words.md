@@ -10,7 +10,8 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** on every draft and render. Names come from their messages ("words I use: ...", "X is always lowercase"), their word list and the fixes of the transcript. What they typed last counts.
 - **Where:** titles, captions and labels. A B-roll card that sets its words in capitals (key words, the small line over a headline) leaves a name as it is written too. In a scene you build yourself, type it letter for letter.
 - **If one is wrong:** `signoff.fixFirst` and the judge's row **names** say which one and how it is written. Type it letter for letter, or leave `text` out of that title. A name Studio did not catch goes in the word list: `studio_set_selections` with `glossary`.
-- **Avoid:** another dash, other capitals or a space to make a name "match" the other big words. When they say a name looks different, change its font or size, never its letters.
+- **If a word was taken for a name and is none:** an ordinary word that now keeps its own letters in every title, such as "Title" from a line about the video. `studio_names` with nothing lists the names of the video, and `studio_names { remove: "Title" }` takes that one back. It stays out, wherever it was learned (their messages, the word list, the fixes of the transcript, an earlier draft), until they write it again as a name. You put one back with `add`. Then draft again: captions and titles are written anew.
+- **Avoid:** another dash, other capitals or a space to make a name "match" the other big words. When they say a name looks different, change its font or size, never its letters. Take a name back only when it is plainly no name. When it could be theirs, ask first.
 
 ## Captions that end where they pause
 
@@ -67,3 +68,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft that copies a look. The plan says what it took over in `carried`. A storyboard where every title stands still has a flag, "none of the titles moves", in `fixFirst`, and the judge has "title motion".
 - **Where:** one title only: `effect` with `entrance:stagger-rise`, `entrance:slide-left` or `entrance:pop-zoom` in `set_word_edits`. `lock` keeps a title where it is.
 - **Avoid:** taking all of it out for "less is more": that means fewer and cleaner, not still. When they do not want a ring or a flash, they unpick it (`studio_effect_pick`), and it stays out.
+
+## An empty entry in the captions
+
+- **What happens:** an entry that says nothing in the captions of a draft (`null`, `{}`, a gap between two commas) is left out wherever the captions are read. Every step of a draft and of a render, the storyboard and the page that draws the words work as if it were not there.
+- **When:** by itself, on every read. The first step that writes the captions leaves it out of the file too.
+- **Where:** the captions file of the draft. You never write that file: titles, graphics and cuts go on words with `set_word_edits`, and a card is changed with the card tools.
+- **Avoid:** putting an empty entry in to hold a place, or to switch a title off. Leave the title out of the word edits and draft again.

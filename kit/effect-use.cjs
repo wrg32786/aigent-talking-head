@@ -2,7 +2,8 @@
 //   { moments: [ids of MOMENTS], when, where, pairs, avoid, example }   plain words, one or two short sentences each
 // The 51 effects keep theirs in effects/catalog.json and the 20 spoken ones in kit/spoken-fx.json. Everything else is in
 // kit/effect-use.json: { <kind>: { _: { fields every item of the kind shares }, <id>: { its own }, <id>: "=other id" } }.
-// What the agent builds and saves carries its own (kit/studio/memory.mjs), checked by the same rules.
+// What the agent builds and saves carries its own (kit/studio/memory.mjs), checked by the same rules. A font that was fetched on this
+// computer (kit/font-fetch.mjs) has the block of its role (fontFace._fetched), with its name, its kind and the reel it was fetched for.
 'use strict';
 const fs = require('fs'), path = require('path');
 const MOMENTS = {
@@ -33,7 +34,13 @@ function useOf(id) {
   const i = String(id).indexOf(':'), kind = id.slice(0, i), name = id.slice(i + 1), d = data();
   if (kind === 'effect' || kind === 'spoken') return d[kind][name] || null;
   const K = d.rest[kind] || {}; let u = K[name]; if (typeof u === 'string') u = K[u.slice(1)];
+  if (!u && kind === 'fontFace') return fetchedUse(require('./rules.cjs').fontFaces()[name]);
   return u && typeof u === 'object' ? { ...K._, ...u } : null;
+}
+// face: an entry of kit/fonts/local/faces.json. Null for a font we ship (its block is its own) and for none
+function fetchedUse(face) {
+  if (!face || !/^local\//.test(face.file || '')) return null; const K = data().rest.fontFace, why = face.for && !HYPE.test(face.for) ? ` Fetched for the reel ${String(face.for).slice(0, 40)}.` : ' Fetched on this computer.';
+  return { ...K._, ...Object.fromEntries(Object.entries(K._fetched[(face.roles || []).includes('accent') ? 'accent' : 'hero']).map(([k, v]) => [k, v.replaceAll('{family}', face.family).replaceAll('{kind}', face.kind).replaceAll('{for}', why)])) };
 }
 // what can sit on one moment of the script, by moment: titles, graphics and transitions ("whole" things are not here)
 const PIN = ['titleStyle', 'titleBuild', 'titleEffect', 'titleLayer', 'graphic', 'transition'];
@@ -42,4 +49,4 @@ function restByMoment() {
   for (const kind of PIN) for (const [name, u] of Object.entries(data().rest[kind] || {})) if (name !== '_' && typeof u !== 'string') for (const m of useOf(`${kind}:${name}`).moments || []) (out[m] = out[m] || []).push(`${kind}:${name}`);
   return out;
 }
-module.exports = { MOMENTS, FIELDS, PIN, useErrs, useOf, restByMoment };
+module.exports = { MOMENTS, FIELDS, PIN, useErrs, useOf, fetchedUse, restByMoment };
