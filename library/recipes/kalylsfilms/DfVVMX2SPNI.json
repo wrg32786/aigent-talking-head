@@ -1,0 +1,1093 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfVVMX2SPNI",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "DfVVMX2SPNI",
+    "url": "https://www.instagram.com/reel/DfVVMX2SPNI/",
+    "views": 253000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 11.58,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 77.12,
+    "width": 1080,
+    "height": 1920,
+    "fps": 23.98
+  },
+  "summary": "A cinematic athlete story cut as a talking-head interview in a green outdoor gym mixed with fight and training B-roll. Gold heavy condensed caps sit in a band above the head, usually one word per spoken beat, with a red brush script for the word that carries the feeling (ATHLETES, MYSELF, 90%, GO, ONE, KILLER, SO MUCH). Small white name labels (DAD, BROTHER) and pointer callouts (ASRV SHORTS, MVP WRAPS, SPIDER KICK SHIRT, ADIDAS SHOES) sit on the B-roll. It works because the type stays in one place and one size, the script lands only on the emotional word, and long text-free B-roll stretches (about 36 s, then 18 s) let the footage carry the feeling.",
+  "topics": [
+    "sports",
+    "documentary / storytelling",
+    "B-roll montage",
+    "talking head",
+    "one word at a time",
+    "athlete",
+    "product callouts",
+    "end card"
+  ],
+  "pacing": {
+    "cuts": 33,
+    "cuts_per_sec": 0.43,
+    "avg_shot_s": 2.27,
+    "longest_hold_s": 7.84,
+    "text_beats_per_10s": 5.4,
+    "notes": "Opening burst 0.00 to 12.50 s: 23 gold or red typography swaps, typically every 0.25 to 0.50 s (OK / UP / IN A / HOUSE / HOUSE OF ATHLETES / AND / BEING / ONE / MYSELF / WORKING / IS / 90% / MY / LIFE / SO / SPEND / DAY / THE / WITH / ME / LET'S GO), with DAD (2.00 to 3.25) and BROTHER (3.25 to 4.25) labels on the fight cutaways. Product callouts 13.00 to 15.00 s (ASRV SHORTS, MVP WRAPS, SPIDER KICK SHIRT, ADIDAS SHOES). Then a text-free B-roll run from 15.00 to 50.75 s (about 36 s). Second burst 50.75 to 55.75 s: OK / DON'T / KNOW / CAME / WITH / ONE / BUT / IT'S / KILLER / I HATE IT / BUT I LOVE IT, then SO MUCH in red script under the last line at 55.50. Purple torn-edge wipe at 56.00, then another text-free run to 74.25 s (about 18 s, going black-and-white around 66.5 s). Close: WE (74.25, gold) / HERE (74.50 gold, flashes white at 74.75 with a posterized white face) / KALYL'S FILMS end card (76.00 to 76.50). 42 typography changes in 77.16 s is 5.4 text beats per 10 s. The long quiet stretches are intentional; inside a talking burst the words are as fast as 0.25 s."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps (Anton / Impact like), gold, in the top band",
+      "weight": "heavy",
+      "style": "upright; red brush script for the one feeling word, often laid across the bottom of the caps (HOUSE OF / ATHLETES, LET'S / GO, BUT I LOVE IT / SO MUCH) and sometimes used alone (MYSELF, 90%, ONE, KILLER)",
+      "case": "ALL CAPS",
+      "color_hex": "#F4B63A",
+      "color_hex_2": "#E03A22",
+      "size_pct_of_frame_height": 11.8,
+      "placement": "median centre 26% down the frame, x 20-84%",
+      "entrance": "hard cut on the spoken word; a two-word line can appear at once or grow by one word on the next beat",
+      "exit": "swap or cut",
+      "hold_s": 0.5,
+      "n_spans": 17
+    },
+    {
+      "role": "support",
+      "font_class": "small clean sans: white name labels on people (DAD, BROTHER) and gold or white product callouts with a thin pointer and a smaller item word underneath (ASRV SHORTS, MVP WRAPS, SPIDER KICK SHIRT, ADIDAS SHOES); closing white KALYL'S FILMS wordmark",
+      "weight": "bold",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#FFFFFF",
+      "color_hex_2": "#F4B63A",
+      "size_pct_of_frame_height": 5.0,
+      "placement": "median centre 48% down the frame, x 18-36%",
+      "entrance": "static on the cut",
+      "exit": "with the cut",
+      "hold_s": 0.5,
+      "n_spans": 13
+    },
+    {
+      "role": "caption",
+      "font_class": "none in this reel",
+      "weight": "n/a",
+      "style": "n/a",
+      "case": "ALL CAPS",
+      "color_hex": "#507030",
+      "color_hex_2": "#509030",
+      "size_pct_of_frame_height": 2.6,
+      "placement": "median centre 72% down the frame, x 19-33%",
+      "entrance": "n/a",
+      "exit": "n/a",
+      "hold_s": 0.5,
+      "n_spans": 5
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "gold heavy condensed caps (#F4B63A)",
+      "partner": "red dry-brush script (#E03A22) for one accent word, small white or gold sans for labels and callouts",
+      "display_role": "the spoken word or short line",
+      "partner_role": "the single emotional word (ATHLETES, MYSELF, 90%, GO, ONE, KILLER, SO MUCH)",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Kaushan Script",
+        "Permanent Marker",
+        "Inter Bold"
+      ],
+      "why_it_works": "Same bold-plus-script logic as the account's other reels. Gold stays readable over both the dark gym and the pale-sky B-roll. The script is reserved for the feeling word, including numbers (90%) and a two-word closer (SO MUCH)."
+    }
+  ],
+  "effects_by_word_kind": {
+    "spoken word (OK, UP, BEING, LIFE, SPEND)": {
+      "effect": "gold caps cut in on the beat in the top band; no animation",
+      "notes": "holds 0.25 to 0.75 s"
+    },
+    "identity or feeling word (HOUSE OF ATHLETES, LET'S GO, BUT I LOVE IT SO MUCH)": {
+      "effect": "gold caps with a red brush script word or short phrase laid across the bottom edge",
+      "notes": "script about the same height as the caps; SO MUCH is added 0.5 s after BUT I LOVE IT lands"
+    },
+    "standalone script (MYSELF, 90%, ONE, KILLER)": {
+      "effect": "red brush script alone, same top-band position, no gold caps underneath",
+      "notes": "used for the word that carries the sentence; 90% is a number in script"
+    },
+    "family or role (DAD, BROTHER)": {
+      "effect": "small white sans label placed on the person in the fight B-roll",
+      "notes": "DAD 2.00 to 3.25 s in the cage; BROTHER 3.25 to 4.25 s in a boxing ring"
+    },
+    "product callout (ASRV SHORTS, MVP WRAPS, SPIDER KICK SHIRT, ADIDAS SHOES)": {
+      "effect": "gold or white brand name, a smaller item word under it, and a thin pointer to the garment or shoes",
+      "notes": "one item at a time, 0.5 to 0.75 s each, over wide training B-roll at 13.00 to 15.00 s"
+    },
+    "closing line (WE / HERE)": {
+      "effect": "large gold caps over a black-and-white speed-bag close-up; HERE flashes from gold to white at 74.75 s as a posterized white face fills the lower frame",
+      "notes": ""
+    },
+    "end card": {
+      "effect": "static white KALYL'S FILMS wordmark on black, 76.00 to 76.50 s",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "gold caps and red script in the top band (about 6 to 16 percent down) above the head; over B-roll the band stays the same; name labels sit on the person; product callouts sit in the lower left or lower right with a pointer; end card is centred on black",
+    "layer": "front",
+    "safe_areas": "top band for hero type; lower corners for callouts; no typography in the bottom third during talking-head shots",
+    "avoid": "text on the face; typography during the long B-roll runs; more than one product callout at a time"
+  },
+  "captions": {
+    "style": "no subtitles; hero words and short lines only",
+    "position": "top band",
+    "color_hex": "#F4B63A",
+    "lines": 0,
+    "words_on_screen": "one to four words",
+    "edge": "none; subtle dark shadow",
+    "words_all_shown": false
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "hero gold",
+      "hex": "#F4B63A"
+    },
+    {
+      "role": "accent red",
+      "hex": "#E03A22"
+    },
+    {
+      "role": "label white",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "set green",
+      "hex": "#2A6B3C"
+    },
+    {
+      "role": "end-card black",
+      "hex": "#000000"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "OK gold caps, talking head on a green gym floor",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 0.75,
+      "kind": "text",
+      "what": "UP gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "IN A gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: HOUSE OF",
+      "detail": "10.6% tall, #F7C845, box [13, 12, 85, 22]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.25,
+      "kind": "text",
+      "what": "HOUSE gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 1.25,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "HOUSE OF gold caps with ATHLETES in red brush script underneath",
+      "detail": "word growth at 1.25 s"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "hero: HOUSEOF",
+      "detail": "10.2% tall, #050406, box [15, 12, 84, 22]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "hero: PAHIETES",
+      "detail": "12.8% tall, #F5C345, box [0, 17, 91, 30]"
+    },
+    {
+      "t0": 1.92,
+      "t1": 1.92,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.0,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: DAD",
+      "detail": "5.1% tall, #151012, box [43, 46, 58, 51]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 3.25,
+      "kind": "text",
+      "what": "DAD small white label on the fighter in a cage",
+      "detail": ""
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: HOS",
+      "detail": "13.1% tall, #F3DFEB, box [44, 52, 51, 65]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "support: BAN",
+      "detail": "2.9% tall, #8A221F, box [20, 47, 30, 50]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "support: BROTHER",
+      "detail": "4.3% tall, #171420, box [34, 46, 66, 51]"
+    },
+    {
+      "t0": 3.25,
+      "t1": 4.25,
+      "kind": "text",
+      "what": "BROTHER small white label on a boxer in a ring",
+      "detail": ""
+    },
+    {
+      "t0": 4.42,
+      "t1": 4.42,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "hero: BEING",
+      "detail": "14.9% tall, #F7C445, box [20, 15, 83, 30]"
+    },
+    {
+      "t0": 4.5,
+      "t1": 4.75,
+      "kind": "text",
+      "what": "AND gold caps, back on the talking head",
+      "detail": ""
+    },
+    {
+      "t0": 4.75,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "BEING gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 5.0,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "hero: MYSELF",
+      "detail": "12.9% tall, #E1392E, box [0, 16, 92, 29]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.25,
+      "kind": "text",
+      "what": "ONE gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 5.25,
+      "t1": 5.75,
+      "kind": "text",
+      "what": "MYSELF red brush script alone",
+      "detail": ""
+    },
+    {
+      "t0": 5.75,
+      "t1": 7.75,
+      "kind": "broll",
+      "what": "boxing B-roll, no editor typography",
+      "detail": ""
+    },
+    {
+      "t0": 5.76,
+      "t1": 5.76,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: Blu",
+      "detail": "5.2% tall, #90888E, box [78, 46, 83, 51]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "hero: StorageBly",
+      "detail": "18.9% tall, #785B66, box [83, 34, 91, 53]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "hero: WORKING",
+      "detail": "11.5% tall, #060407, box [8, 16, 91, 28]"
+    },
+    {
+      "t0": 7.63,
+      "t1": 7.63,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 7.75,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "WORKING gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.25,
+      "kind": "text",
+      "what": "IS gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 8.25,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "90% red brush script alone",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.25,
+      "kind": "text",
+      "what": "MY gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 9.25,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "LIFE gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "SO gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.25,
+      "kind": "text",
+      "what": "SPEND gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 10.25,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "DAY gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "hero: GYM",
+      "detail": "14.6% tall, #050407, box [28, 14, 72, 29]"
+    },
+    {
+      "t0": 10.5,
+      "t1": 10.75,
+      "kind": "text",
+      "what": "THE gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 10.75,
+      "t1": 11.0,
+      "kind": "text",
+      "what": "WITH gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.25,
+      "kind": "text",
+      "what": "ME gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 11.25,
+      "t1": 12.0,
+      "kind": "broll",
+      "what": "talking head, no typography",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.75,
+      "kind": "text",
+      "what": "LET'S gold caps with GO in red brush script underneath",
+      "detail": ""
+    },
+    {
+      "t0": 12.68,
+      "t1": 12.68,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "support: ASRV",
+      "detail": "5.5% tall, #467031, box [13, 65, 36, 71]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 13.5,
+      "kind": "text",
+      "what": "ASRV SHORTS gold callout with a pointer to the shorts",
+      "detail": ""
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: MVP",
+      "detail": "5.5% tall, #44692A, box [15, 75, 34, 81]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "MVP WRAPS white or gold callout with a pointer to the hand wraps",
+      "detail": ""
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: SPIDER KICK",
+      "detail": "3.6% tall, #5E8E3A, box [7, 60, 44, 64]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.75,
+      "kind": "text",
+      "what": "SPIDER KICK SHIRT gold callout with a pointer to the shirt",
+      "detail": ""
+    },
+    {
+      "t0": 14.64,
+      "t1": 14.64,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.75,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "ADIDAS SHOES gold callout with a pointer to the shoes",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 50.75,
+      "kind": "broll",
+      "what": "text-free training B-roll: jump rope, bag work, mitt work, pull-ups, medicine-ball drills, running under a bridge",
+      "detail": "about 36 s with no editor typography; hard cuts on motion"
+    },
+    {
+      "t0": 15.22,
+      "t1": 15.22,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.35,
+      "t1": 17.35,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.85,
+      "t1": 18.85,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 20.23,
+      "t1": 20.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 22.23,
+      "t1": 22.23,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "hero: UTSLAYER",
+      "detail": "9.1% tall, #1E1309, box [56, 63, 60, 72]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: ODISIAYER",
+      "detail": "3.1% tall, #749279, box [63, 37, 76, 40]"
+    },
+    {
+      "t0": 25.07,
+      "t1": 25.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 25.98,
+      "t1": 25.98,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.86,
+      "t1": 26.86,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 28.24,
+      "t1": 28.24,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 32.91,
+      "t1": 32.91,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 35.12,
+      "t1": 35.12,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 41.29,
+      "t1": 41.29,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 43.17,
+      "t1": 43.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 44.75,
+      "t1": 44.75,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 45.96,
+      "t1": 45.96,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 47.84,
+      "t1": 47.84,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 49.05,
+      "t1": 49.05,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 50.63,
+      "t1": 50.63,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 50.75,
+      "t1": 51.0,
+      "kind": "text",
+      "what": "OK gold caps over a wide training shot",
+      "detail": ""
+    },
+    {
+      "t0": 51.0,
+      "t1": 51.5,
+      "kind": "text",
+      "what": "hero: DON'T",
+      "detail": "8.9% tall, #212014, box [31, 21, 70, 30]"
+    },
+    {
+      "t0": 51.0,
+      "t1": 51.25,
+      "kind": "text",
+      "what": "DON'T gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 51.25,
+      "t1": 51.5,
+      "kind": "text",
+      "what": "KNOW gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 51.5,
+      "t1": 52.0,
+      "kind": "text",
+      "what": "hero: UP",
+      "detail": "8.6% tall, #1B1D12, box [41, 22, 60, 30]"
+    },
+    {
+      "t0": 51.5,
+      "t1": 51.75,
+      "kind": "text",
+      "what": "CAME gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 51.75,
+      "t1": 52.0,
+      "kind": "text",
+      "what": "WITH gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 52.0,
+      "t1": 52.5,
+      "kind": "text",
+      "what": "hero: ONE",
+      "detail": "11.8% tall, #E13930, box [31, 20, 70, 32]"
+    },
+    {
+      "t0": 52.0,
+      "t1": 52.75,
+      "kind": "text",
+      "what": "ONE red brush script alone",
+      "detail": ""
+    },
+    {
+      "t0": 52.5,
+      "t1": 53.5,
+      "kind": "text",
+      "what": "hero: BUT",
+      "detail": "8.8% tall, #202114, box [37, 21, 64, 30]"
+    },
+    {
+      "t0": 52.75,
+      "t1": 53.25,
+      "kind": "text",
+      "what": "BUT gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 53.25,
+      "t1": 53.5,
+      "kind": "text",
+      "what": "IT'S gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 53.5,
+      "t1": 54.0,
+      "kind": "text",
+      "what": "hero: KILLER",
+      "detail": "14.7% tall, #ACBCB4, box [9, 18, 89, 33]"
+    },
+    {
+      "t0": 53.5,
+      "t1": 54.0,
+      "kind": "text",
+      "what": "KILLER red brush script alone",
+      "detail": ""
+    },
+    {
+      "t0": 54.0,
+      "t1": 55.0,
+      "kind": "text",
+      "what": "I HATE IT gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 55.0,
+      "t1": 55.5,
+      "kind": "text",
+      "what": "hero: BUTI LOVEIT",
+      "detail": "8.9% tall, #24251A, box [9, 21, 91, 30]"
+    },
+    {
+      "t0": 55.0,
+      "t1": 55.5,
+      "kind": "text",
+      "what": "BUT I LOVE IT gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 55.5,
+      "t1": 56.0,
+      "kind": "text",
+      "what": "BUT I LOVE IT gold caps with SO MUCH in red brush script underneath",
+      "detail": "word growth at 55.50 s"
+    },
+    {
+      "t0": 56.0,
+      "t1": 56.25,
+      "kind": "transition",
+      "what": "purple torn-edge wipe",
+      "detail": ""
+    },
+    {
+      "t0": 56.01,
+      "t1": 56.01,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 56.25,
+      "t1": 74.25,
+      "kind": "broll",
+      "what": "text-free B-roll, then a black-and-white speed-bag close-up from about 66.5 s",
+      "detail": "about 18 s with no editor typography"
+    },
+    {
+      "t0": 58.31,
+      "t1": 58.31,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 60.19,
+      "t1": 60.19,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 62.31,
+      "t1": 62.31,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 64.11,
+      "t1": 64.11,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 66.48,
+      "t1": 66.48,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 66.5,
+      "t1": 67.0,
+      "kind": "text",
+      "what": "support: TITLE SHOT",
+      "detail": "4.9% tall, #4D4B4E, box [18, 32, 21, 37]"
+    },
+    {
+      "t0": 67.0,
+      "t1": 67.5,
+      "kind": "text",
+      "what": "support: TITLE SHO",
+      "detail": "5.1% tall, #4C4A4D, box [18, 32, 21, 37]"
+    },
+    {
+      "t0": 67.5,
+      "t1": 68.0,
+      "kind": "text",
+      "what": "support: TITLE SHOT",
+      "detail": "5.0% tall, #4D4B4E, box [18, 32, 21, 37]"
+    },
+    {
+      "t0": 68.0,
+      "t1": 69.0,
+      "kind": "text",
+      "what": "support: TITLE SHO",
+      "detail": "5.1% tall, #4C4A4D, box [18, 32, 21, 37]"
+    },
+    {
+      "t0": 74.25,
+      "t1": 74.5,
+      "kind": "text",
+      "what": "WE large gold caps over the black-and-white speed-bag shot",
+      "detail": ""
+    },
+    {
+      "t0": 74.32,
+      "t1": 74.32,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 74.5,
+      "t1": 75.0,
+      "kind": "text",
+      "what": "hero: HERE",
+      "detail": "20.2% tall, #F7C445, box [11, 17, 88, 38]"
+    },
+    {
+      "t0": 74.5,
+      "t1": 74.75,
+      "kind": "text",
+      "what": "HERE large gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 74.75,
+      "t1": 75.0,
+      "kind": "text",
+      "what": "HERE flashes to white as a posterized white face fills the lower frame",
+      "detail": ""
+    },
+    {
+      "t0": 74.82,
+      "t1": 74.82,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 75.99,
+      "t1": 75.99,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 76.0,
+      "t1": 76.5,
+      "kind": "text",
+      "what": "support: KALYL'S",
+      "detail": "2.8% tall, #010101, box [37, 48, 63, 50]"
+    },
+    {
+      "t0": 76.0,
+      "t1": 76.5,
+      "kind": "card",
+      "what": "KALYL'S FILMS white wordmark on black",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 1.92,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 4.42,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 5.76,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 7.63,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 12.68,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 14.64,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 15.22,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 17.35,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 18.85,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 20.23,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 22.23,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 25.07,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 25.98,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 26.86,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 28.24,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 32.91,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 35.12,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 41.29,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 43.17,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 44.75,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 45.96,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 47.84,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 49.05,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 50.63,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 56.01,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 58.31,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 60.19,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 62.31,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 64.11,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 66.48,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 74.32,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 74.82,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    },
+    {
+      "t": 75.99,
+      "type": "hard cut on motion; one purple torn-edge wipe at 56.00 s; grade goes to black-and-white for the speed-bag ending"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 26 dense contact sheets at 0.25 s steps (0.00 to 77.00 s, every sampled frame) plus the scene-cut keyframes on cuts_01.jpg, cuts_02.jpg and cuts_03.jpg, plus top-band and mid-band text strips built from those same frames)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; typography change times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s); in-camera logos on gloves, shorts and ring pads are not counted as editor typography",
+    "frames_read": "all 26 dense contact sheets at 0.25 s steps (0.00 to 77.00 s, every sampled frame) plus the scene-cut keyframes on cuts_01.jpg, cuts_02.jpg and cuts_03.jpg, plus top-band and mid-band text strips built from those same frames"
+  }
+}

@@ -2,9 +2,8 @@
 // cut; your one take is one long shot. recut() re-cuts what you kept to the reference's rhythm:
 //   - the reference's shot lengths are scaled to your edit's length (a 40 s reference on a 20 s take halves each shot)
 //   - each new cut goes on a word boundary: a seam you already have (a clip or a pause cut) when one is near, else the
-//     quiet between two words, read from the audio by kit/cutpoints.cjs. A cut never lands inside a word: the quiet must
-//     hold the 30 ms fade in and 50 ms fade out every segment gets (at least 0.14 s, cut in its middle). No quiet near
-//     the reference's cut: that cut is left out and the two shots play as one
+//     quiet between two words, read from the audio by kit/cutpoints.cjs. A cut never lands inside a word. No quiet
+//     near the reference's cut: it goes between two words that run together (anyWord), else it is left out
 //   - the audio runs on across a new cut (same file, out = in), so only the picture changes
 //   - each shot gets the reference's framing as a punch (close-up 1.16, extreme close-up 1.3, medium close-up 1.06,
 //     medium or wider 1), and two shots in a row never share one, or the cut would be invisible
@@ -57,7 +56,9 @@ function quietFrom(CP, env) {
 // shots: [{ dur, framing }] from the recipe; quiet(i, a, b) as above (null: the middle of the word gap, when the gap
 // is at least MIN_QUIET). Returns { segs, shotStart (a segment index per shot), shotOf (recipe shot per shot),
 // zoom (per shot), cuts, skipped, plan }.
-function recut(segs, words, shots, quiet) {
+// anyWord: a cut may also go between two words with no quiet between them (a pause near the wanted time still wins). The
+// voice runs on across it with no fade (kit/assemble.cjs), so only the picture changes.
+function recut(segs, words, shots, quiet, { anyWord = false } = {}) {
   const T = segs.reduce((a, s) => a + s.out - s.in, 0), R = shots.reduce((a, s) => a + Math.max(0, +s.dur || 0), 0);
   if (shots.length < 2 || !(R > 0) || !(T > 0)) return { segs, shotStart: [0], shotOf: [0], zoom: zooms(shots.slice(0, 1)), cuts: [], skipped: [], plan: [] };
   const off = []; { let t = 0; segs.forEach(s => { off.push(t); t += s.out - s.in; }); }
@@ -67,11 +68,12 @@ function recut(segs, words, shots, quiet) {
     const W = (words(i) || []).filter(w => w[1] > w[0] && w[0] >= s.in - 0.01 && w[1] <= s.out + 0.01).sort((a, b) => a[0] - b[0]);
     for (let k = 0; k + 1 < W.length; k++) {
       const a = W[k][1], b = W[k + 1][0];
-      if (b - a < MIN_QUIET - 0.06) continue;
-      let p = quiet ? quiet(i, a, b) : null;
+      let p = quiet && b - a >= MIN_QUIET - 0.06 ? quiet(i, a, b) : null;
       if (p == null && quiet === null && b - a >= MIN_QUIET) p = r3((a + b) / 2);
-      if (p == null || p < a || p > b || p - s.in < 0.3 || s.out - p < 0.3) continue;
-      cands.push({ t: off[i] + p - s.in, seg: i, at: p });
+      if (p != null && (p < a || p > b)) p = null;
+      const run = p == null && anyWord && b >= a - 0.001; if (run) p = r3((a + b) / 2); // words that overlap in the transcript have no known edge
+      if (p == null || p - s.in < 0.3 || s.out - p < 0.3) continue;
+      cands.push({ t: off[i] + p - s.in, seg: i, at: p, run });
     }
   });
   const scale = T / R, targets = []; { let c = 0; for (let k = 0; k + 1 < shots.length; k++) { c += Math.max(0, +shots[k].dur || 0); targets.push(c * scale); } }
@@ -82,7 +84,7 @@ function recut(segs, words, shots, quiet) {
     for (const c of cands) {
       if (c.t < last + MIN_SHOT || c.t > T - MIN_SHOT || chosen.includes(c)) continue;
       const d = Math.abs(c.t - B); if (d > tol) continue;
-      const cost = d - (c.edge ? EDGE_BONUS : 0);
+      const cost = d - (c.edge ? EDGE_BONUS : 0) + (c.run ? EDGE_BONUS : 0);
       if (cost < bc) { bc = cost; best = c; }
     }
     if (best) { chosen.push(best); best.k = k; last = best.t; } else skipped.push({ shot: k + 2, at: r3(B) });
@@ -107,7 +109,7 @@ function recut(segs, words, shots, quiet) {
   const z = zooms(shotOf.map(k => shots[k]));
   shotStart.forEach((k, j) => { for (let i = k; i < (shotStart[j + 1] ?? out.length); i++) out[i].zoom = z[j]; });
   const plan = []; { let t = 0; const st = out.map(s => { const x = t; t += s.out - s.in; return x; }); shotStart.forEach((k, j) => plan.push({ start: r3(st[k]), end: r3(shotStart[j + 1] != null ? st[shotStart[j + 1]] : t), ref: shotOf[j] + 1, zoom: z[j], ...(shots[shotOf[j]].framing ? { framing: shots[shotOf[j]].framing } : {}), ...(shots[shotOf[j]].cutaway ? { cutaway: true } : {}), ...(shots[shotOf[j]].cutaway && shots[shotOf[j]].broll ? { broll: shots[shotOf[j]].broll } : {}) })); }
-  return { segs: out, shotStart, shotOf, zoom: z, cuts: chosen.map(c => ({ t: r3(c.t), on: c.edge ? 'seam' : 'pause' })), skipped, plan };
+  return { segs: out, shotStart, shotOf, zoom: z, cuts: chosen.map(c => ({ t: r3(c.t), on: c.edge ? 'seam' : c.run ? 'word' : 'pause' })), skipped, plan };
 }
 
 // the reference's sound effects as the kit's sounds (kit/sfx/sfx.json ids)

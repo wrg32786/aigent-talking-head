@@ -8,7 +8,8 @@
 // What you can edit in choices.json: a beat's "transition" (null = the glitch seam default), "finish" and "bigPunch";
 // a title's "entrance", "place" and "layer"; a graphic's "layer", or "keep": false to drop it; captions "entrance".
 // Reasons: "locked" (a lock you set), "pack <name>" or "preset <name>" (its style), "recipe", "you" (set by hand or
-// by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order).
+// by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order). A title can also come in by
+// its effect, like every other title, or be there when it is said.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +18,6 @@ const B = require('./beats.cjs');
 const L = require('./locks.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
-const ENGINE_ORDER = ['stagger-rise', 'slam', 'blur-rise', 'slide-left', 'elastic', 'flip', 'pop-zoom', 'drop', 'typewriter']; // kit/overlay.html ENTR
 const r3 = x => Math.round(+x * 1000) / 1000;
 
 function buildDir(target, jobsDir) {
@@ -70,14 +70,14 @@ function explain(b) {
   });
   const flips = caps.flips || [];
   const titles = flips.filter(f => f.mode === R.TITLE_MODE).sort((a, b2) => a.start - b2.start);
-  const used = new Set(titles.map(f => f.entrance).filter(Boolean)), free = ENGINE_ORDER.filter(e => !used.has(e));
+  const drawn = R.resolveTitles(caps, cut); // what the render does with each of them
   const titleRows = titles.map((f, i) => {
     const row = { n: i + 1, start: r3(f.start), end: r3(f.end), text: String(f.text || '').replace(/\|/g, ' ') };
     if (f.entrance) {
       row.entrance = f.entrance;
       row.entranceWhy = (you.titles || []).includes(r3(f.start)) ? 'you' : locks.titles && locks.titles.includes(f.entrance) ? 'locked (' + locks.titles.join(', ') + ')' : (ps.entranceOrder || []).includes(f.entrance) ? (sn || 'style') + ' entrance order' : cut.recipe ? 'recipe' : 'set in captions.js';
-    } else { row.entrance = null; row.entranceWhy = `engine picks at render: ${free.shift() || ENGINE_ORDER[i % ENGINE_ORDER.length]} (next unused, fixed order)`; }
-    row.place = f.place || 'center'; row.layer = f.layer || caps.titleLayer || 'front';
+    } else { const { entrance, effect } = drawn[i]; row.entrance = null; row.entranceWhy = entrance === 'none' ? 'there when it is said' : effect ? `it comes in by its effect, ${effect}` : entrance === caps.titleEntrance ? `every title comes in with ${entrance}` : `engine picks at render: ${entrance} (next unused, fixed order)`; }
+    row.place = f.place || 'center'; row.layer = row.drawn = drawn[i].layer; // drawn stays as it is, so apply() knows a layer you edited
     return row;
   });
   const G = new Map(L.graphics().map(g => [g.mode, g]));
@@ -151,7 +151,7 @@ function apply(b, edited) {
       else { if (row.entrance) f.entrance = row.entrance; else delete f.entrance; mark('titles', r3(f.start)); log.push(`title at ${row.start}s: entrance ${row.entrance || '(engine picks)'}`); }
     }
     if (row.place && row.place !== (f.place || 'center')) { if (!['left', 'right', 'above', 'chest', 'face', 'center'].includes(row.place)) errs.push(`title at ${row.start}s: place "${row.place}"`); else { if (row.place === 'center') delete f.place; else f.place = row.place; log.push(`title at ${row.start}s: place ${row.place}`); } }
-    if (row.layer && row.layer !== (f.layer || caps.titleLayer || 'front')) { if (!R.TITLE_LAYERS.includes(row.layer)) errs.push(`title at ${row.start}s: layer "${row.layer}"`); else { f.layer = row.layer; log.push(`title at ${row.start}s: layer ${row.layer}`); } }
+    if (row.layer && row.layer !== (row.drawn || f.layer || caps.titleLayer || 'front')) { if (!R.TITLE_LAYERS.includes(row.layer)) errs.push(`title at ${row.start}s: layer "${row.layer}"`); else { f.layer = row.layer; log.push(`title at ${row.start}s: layer ${row.layer}`); } }
   }
   const G = new Map(L.graphics().map(g => [g.id, g]));
   let out = flips;
@@ -220,7 +220,7 @@ function selfTest() {
   return errs;
 }
 
-module.exports = { explain, printTable, apply, lockJob, buildDir, ENGINE_ORDER, selfTest };
+module.exports = { explain, printTable, apply, lockJob, buildDir, selfTest };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);

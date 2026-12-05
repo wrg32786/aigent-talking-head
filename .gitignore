@@ -15,7 +15,7 @@ inbox/*
 !inbox/README.md
 
 # effects pass
-effects/.venv/
+effects/.venv
 __pycache__/
 *.pyc
 

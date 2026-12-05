@@ -3,8 +3,6 @@
 // the MIT reel templates credited in THIRD_PARTY.md (staggered slats, a tile grid, a light leak, a zoom blur, a news
 // ribbon); no code is copied. No st()/ld() registers: xfade runs an expression on several threads at once. In an xfade expression P runs from 1 to 0 over the blend, A and B are the outgoing and
 // incoming pixel, X, Y, W and H are in the plane's own pixels and a0..a2, b0..b2 sample a plane at any point.
-const fs = require('fs'), path = require('path');
-
 // #rrggbb to 8-bit BT.709 limited-range Y, U, V (the pipeline is yuv420p)
 function yuv(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); const n = m ? parseInt(m[1], 16) : 0xffffff;
@@ -20,17 +18,17 @@ const at = (s, x, y) => `if(eq(PLANE,0),${s}0(${x},${y}),if(eq(PLANE,1),${s}1(${
 const CUSTOM = {
   // twelve vertical slats open one after another, left to right, each easing in and out
   slats: () => { const k = `clip((1-P-floor(X*12/W)*0.035)/0.6,0,1)`; return `if(lt(mod(X*12/W,1),${smooth(k)}),B,A)`; },
-  // a 6 by 10 grid flips on a diagonal: each tile grows as a square of the accent, then opens on the new shot as the
-  // accent fades out of it
-  checkerboard: o => {
-    const C = plane(yuv(o.color)), c = 'floor(X*6/W)', r = 'floor(Y*10/H)', fx = 'mod(X*6/W,1)', fy = 'mod(Y*10/H,1)';
+  // A transition never changes the colours of the picture (tests/reference-only.test.mjs): what it adds is white, black or grey.
+  // a 6 by 10 grid flips on a diagonal: each tile grows as a white square, then opens on the new shot as the white fades
+  checkerboard: () => {
+    const C = plane(yuv('#ffffff')), c = 'floor(X*6/W)', r = 'floor(Y*10/H)', fx = 'mod(X*6/W,1)', fy = 'mod(Y*10/H,1)';
     const k = `clip((1-P-(${c}+${r})/14*0.6)/0.4,0,1)`;
     return `if(lt(${k},0.5),if(lt(abs(${fx}-0.5),${k})*lt(abs(${fy}-0.5),${k}),${C},A),B*(${k}*2-1)+${C}*(2-${k}*2))`;
   },
-  // a warm soft glow drifts across the frame and blooms while the shots cross-fade under it
+  // a soft white glow drifts across the frame and blooms while the shots cross-fade under it
   'light-leak': () => {
     const g = `exp(-(pow(X/W-(1.25-1.5*(1-P)),2)*5+pow(Y/H-0.38,2)*2.2))*sin(PI*(1-P))`, mx = `(A*P+B*(1-P))`;
-    return `clip(${mx}+if(eq(PLANE,0),165,if(eq(PLANE,1),-44,50))*${g},0,255)`;
+    return `if(eq(PLANE,0),clip(${mx}+165*${g},0,235),${mx}+(128-${mx})*clip(1.2*${g},0,1))`;
   },
   // zooms into the outgoing shot and out of the incoming one with a radial blur (five samples toward the centre)
   'zoom-blur': () => {
@@ -38,6 +36,33 @@ const CUSTOM = {
     const s = (src, j) => `${at(src, `W/2+(X-W/2)/((${z})*(1+${sp}*${j}))`, `H/2+(Y-H/2)/((${z})*(1+${sp}*${j}))`)}`;
     const avg = src => `(${[0, 1, 2, 3, 4].map(j => s(src, j)).join('+')})/5`;
     return `if(lt(${q},0.5),${avg('a')},${avg('b')})`;
+  },
+  // a fast camera pan: the old shot smears off to the left and the new one smears in behind it
+  'whip-pan': () => {
+    const q = '(1-P)', e = smooth(q), s = j => { const x = `(X+W*${e}+0.16*W*sin(PI*${q})*${j})`; return `if(lt(${x},W),${at('a', x, 'Y')},${at('b', `${x}-W`, 'Y')})`; };
+    return `(${[-1, -0.6, -0.2, 0.2, 0.6, 1].map(j => s(`(${j})`)).join('+')})/6`;
+  },
+  // a hard cut that lands close and snaps back to the full frame
+  'zoom-punch': () => { const z = '(1+0.38*pow(P,3))'; return at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`); },
+  // a hard cut that hits: the new shot shakes and settles
+  shake: () => { const z = '(1+0.12*P)'; return at('b', `W/2+(X-W/2)/${z}+0.05*W*P*sin((1-P)*38)`, `H/2+(Y-H/2)/${z}+0.028*H*P*cos((1-P)*51)`); },
+  // the old shot tears away from top to bottom, a rough strip of white paper along the edge
+  'torn-paper': () => {
+    const u = '(X/W)', l = `(1.32*(1-P)-0.12+0.018*sin(${u}*31)+0.011*sin(${u}*77+1)+0.005*sin(${u}*190))`, in_ = `(${l}-0.05-0.012*sin(${u}*53+2)-0.005*sin(${u}*143))`;
+    return `if(lt(Y/H,${in_}),B,if(lt(Y/H,${l}),${plane(yuv('#f4f1ea'))},A))`;
+  },
+  // a film burn: the frame flares purple and pink with grain, then tears open in a rough round hole with the new shot behind it. Four frames at
+  // 24 a second, as a reference has it. The one transition with a color of its own: the burn is what it is
+  'film-burn': () => {
+    const q = '(1-P)', y = '(Y/H)', c = h => yuv(h), lerp = (a, b, t0, t1) => `(${a}+(${b - a})*clip((${y}-${t0})/${(t1 - t0).toFixed(3)},0,1))`;
+    // a color that runs down the frame: [[where, #color], ...]. One expression a plane
+    const down = S => { const g = k => S.slice(1).reduceRight((rest, [t1, hex], i) => { const [t0, was] = S[i], e = lerp(c(was)[k], c(hex)[k], t0, t1); return rest ? `if(lt(${y},${t1}),${e},${rest})` : e; }, ''); return `if(eq(PLANE,0),${g(0)},if(eq(PLANE,1),${g(1)},${g(2)}))`; };
+    const burn = `if(lt(${q},0.2),${down([[0, '#fffdf8'], [0.12, '#fff3fb'], [0.2, '#ee74ee'], [0.5, '#a03cf5'], [1, '#7d4af0']])},if(lt(${q},0.45),${down([[0, '#a9b6ea'], [0.22, '#3f74d8'], [0.32, '#efb9e6'], [1, '#f6c3ee']])},${down([[0, '#8a55a8'], [0.45, '#b065d8'], [1, '#62b4f2']])}))`;
+    const grain = `(if(eq(PLANE,0),22*(mod(abs(sin(floor(X*540/W)*12.9898+floor(Y*960/H)*78.233+floor(${q}*9)*37.7)*43758.5453),1)-0.5),0))`;
+    // the hole: it comes in from the left, sits in the middle, and opens over the frame. Its edge is torn, with a bright rim. The edge costs the most, so it is only worked out near it
+    const dx = `(X/W-(0.5-0.46*lt(${q},0.45)))`, dy = `((Y/H-(0.52-0.25*lt(${q},0.45)))*H/W)`, a = `atan2(${dy},${dx})`, d = `sqrt(${dx}*${dx}+${dy}*${dy})`, r0 = `if(lt(${q},0.2),0,if(lt(${q},0.45),0.4,0.455+2.1*max(0,${q}-0.5)))`;
+    const tear = (n, k) => `${k}*(mod(abs(sin(floor((${a}+4)*${n})*12.9898+${n})*43758.5453),1)-0.5)`, r = `(${r0})*(1+0.05*sin(${a}*3+1)+0.03*sin(${a}*7+2)+${tear(26, 0.045)}+${tear(90, 0.03)})`, light = `clip(${burn}+${grain},0,255)`;
+    return `if(lt(${d},(${r0})*0.87),B,if(gt(${d},(${r0})*1.13+0.02)+lt(${q},0.2),${light},if(lt(${d},${r}),B,if(lt(${d},${r}+0.008),${plane(yuv('#ffe6f7'))},${light}))))`;
   },
   // a diagonal broadcast ribbon (red and white stripes between a white and a dark edge) sweeps up across the frame and
   // leaves the new shot behind it; no text, no marks
@@ -65,19 +90,12 @@ const CUSTOM = {
   }
 };
 
-// the theme accent for drawn transitions: build/theme.js if there is one, else kit/themes/<THEME>.js (AIgent default)
-function accent(dir) {
-  for (const f of [path.join(dir || process.cwd(), 'theme.js'), path.join(__dirname, 'themes', (process.env.THEME || 'aigent') + '.js')]) {
-    try { const m = /accent:\s*'(#[0-9a-f]{6})'/i.exec(fs.readFileSync(f, 'utf8')); if (m) return m[1]; } catch {}
-  }
-  return '#ffffff';
-}
 const isCustom = m => m && typeof m === 'object' && CUSTOM[m.custom];
 // the xfade options for a mode from kit/transitions.json: "transition=<mode>" or "transition=custom:expr='...'"
-function xfadeOpts(m, o = {}) {
+function xfadeOpts(m) {
   if (typeof m === 'string') return `transition=${m}`;
   if (!isCustom(m)) throw new Error('unknown drawn transition ' + JSON.stringify(m));
-  return `transition=custom:expr='${CUSTOM[m.custom]({ color: o.color || m.color || accent(o.dir), ribbon: m.ribbon })}'`;
+  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
-module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv, accent };
+module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv };

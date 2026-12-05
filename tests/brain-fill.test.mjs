@@ -98,14 +98,14 @@ await ok('footageFor: story and claim lines with 2 concrete words want footage; 
 
 await ok('get_broll_research lists only footage shots, the libraries usable now, and the license rules in two lines', () => {
   const r = FILL.research([shot(), shot({ beat: 4, kind: 'counter' }), shot({ beat: 5, kind: 'clip' })], { type: 'story', deps: { keyOf: id => (id === 'pixabay' ? 'k' : null) } });
-  assert.deepStrictEqual(r.beats.map(b => [b.beat, b.kind]), [[3, 'photo'], [5, 'video']]);
+  assert.deepStrictEqual(r.beats.map(b => [b.beat, b.kind]), [[3, undefined], [5, undefined]], 'a clip comes first for each');
   assert.strictEqual(r.rules.length, 2); assert.strictEqual(r.contentType, 'story');
-  assert.deepStrictEqual(r.providers.photo, ['openverse', 'commons', 'nasa', 'pixabay']); assert.deepStrictEqual(r.providers.video, ['pixabay', 'commons', 'nasa']);
+  assert.deepStrictEqual(r.providers.photo, ['openverse', 'commons', 'nasa', 'pixabay']); assert.deepStrictEqual(r.providers.video, ['pixabay', 'commons', 'nps', 'nasa']);
   assert.ok(r.beats.every(b => b.avoid.includes('people')));
 });
 
 await ok('the provider order follows the spec: no-key first; Pixabay leads video only with a key', () => {
-  assert.deepStrictEqual(FL.usable('video', { keyOf: () => null }), ['commons', 'nasa']);
+  assert.deepStrictEqual(FL.usable('video', { keyOf: () => null }), ['commons', 'nps', 'nasa']);
   assert.deepStrictEqual(FL.usable('photo', { keyOf: () => null }), ['openverse', 'commons', 'nasa']);
 });
 

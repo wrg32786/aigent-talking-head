@@ -1,0 +1,40 @@
+# Choosing lines, clips and highlights
+
+Read this when they talk about what to keep, how long it should be, pacing or clips. These are the steps of the older page (/classic); on the chat page you do them with the same tools.
+
+## The Cut step
+
+The Cut page has three layers and uses only these words: **Raw take** (the full take), **Best lines** (every line, the ones we recommend marked Best) and **Clips** (lines stitched into the full edit and the short clips, each with Play and a tick to keep it; the kept clips move on). Use those words with the user. The tools keep their names: a line is a piece in `get_pieces`, the user's own clip is the Combo, our suggested clips are the candidates or cuts, and a clip you stitch from lines is a bite.
+
+**Highlights on Start.** When the user drops a long talk or podcast (about 3 minutes or longer), find complete moments with `find_highlights` (it transcribes locally if needed), read them with `get_highlights`, and send your scores with `score_highlights` (`id` or `start` and `end`, a 0 to 100 score and a short reason). Times snap to sentence ends. `pick_highlights` extracts the ticked ones as the take and moves on to Cut. Do not post anything. The local rules are the fallback when you do not score them.
+
+**The point of the video.** The user can write one line in "What's the point of this video?" at the top of Cut (and on Start when they pick Copy the look). `get_edit`, `get_cuts`, `get_pieces` and `studio_get_state` return it as `point` (empty when they left it blank); set it with `studio_set_selections` and `point` when they tell you in chat. Use it whenever you pick lines, clips or a hook: prefer the parts that serve it, and say so in your reason. `fits: true` in `get_pieces` marks the lines our rules think serve it ("Fits your point" on the page).
+
+**Pacing** is one control on Clips: Natural, Tight or Very tight. It takes out quiet between words and never cuts a word. `get_cuts` returns it as `pacing`; set it with `studio_set_selections` and `pace: { tighten: "off" | 0.45 | 0.25 }`.
+
+The user picks what to make from a take: format, length, full edit or clips or both, organic or ad. `set_output` changes it when they ask in words ("make five 30 second clips for an ad"). When a Studio message says "Pick the cuts for ...", read `get_cuts` (the transcript as numbered sentences with times, and the rules' candidates), pick the strongest parts for that goal (a hook in the first 1 to 2 s; for ads a clear call to action at the end; for organic shorts an ending that loops), and send them with `set_cuts`: time ranges in seconds, a 0 to 100 score and a short plain reason each. Sentence times are enough: Studio moves each edge to the quiet in the audio after the last word (or before the first), so no word is clipped and no breath is left hanging. They show on Clips, where the user plays, ticks and trims them; `render_cuts` renders the kept ones when they ask (`file: true` only saves plain clips). In the page nothing renders on Cut: Draft on the Review step makes one reel from the kept clips (cuts in order, then bites), and Render on the Render step can also make each clip its own reel (`studio_run` with `exports: { clips: true }`) or a plain clip (`plain: true`). Read `get_edit` first to see what the next draft uses. For a long recording, when they ask you to pick clips from the lines, read `get_lines` (every line with its number, times, text, keep and a retake or fragment hint), mark retakes with `keep: { n: false }`, and send `set_bites` with named bites of line numbers in the order they should play: one complete thought each, a strong first line, the call to action last for an ad. Add `clean: true` for one clean take of every kept line. Your bites show on Clips with your name, and `render_bites` renders them. A message that says "Adapt the script" asks you to rewrite it for their topic in the same structure, run script-craft and the humanizer on it, and save it with `write_script` as a new script.
+
+## Lines and the user's clip (pieces and the Combo in the tools)
+
+On Best lines every transcript line has a group: hook, story, tip, proof, list, cta, aside or retake. The tools call a line a piece and the user's own clip the Combo; the page says "lines" and "Your clip", so say those to the user. Read them with `get_pieces`, which also returns the topics (a few themes of two or more words that filter the lines) and `best` (the lines we would pick). When the user asks you to build the reel, `set_combo` with the ids in play order and one short reason each (no em dashes), or `choose_combo` for Studio's pick. The user's own clip drafts and renders ahead of the other kept clips. Lines are whole, with edges on the audio's quiet, so a clip never cuts a word: tighten by dropping or reordering lines or by changing Pacing, never by trimming one. `list_outputs` lists every rendered version with the look, length, pieces and files that made it; `reopen_reel` edits one again.
+
+## Dead air
+
+- **What happens:** after every draft Studio looks for pauses of a second or more with nobody talking, where a take ends or between two words. It tells the person where they are, once, in plain words, and offers to trim them. `get_storyboard` has the same as each card's `deadAir`.
+- **When they say yes** ("trim the pauses"): a pause between words goes with Pacing, `studio_set_selections` `pace: { tighten: 0.45 }`. A pause where a take ends is footage after its last word: end that take there (`set_cuts`, or `keepEnds: false` when they had asked to keep the ends and now say otherwise). Then draft again and say how much shorter the video is.
+- **Where:** nowhere on screen. A pause the person keeps on purpose (a beat before the ask) stays: ask when it is the only one.
+- **Avoid:** trimming without their yes, cutting into a word, and bringing it up again when Studio said it and nothing changed.
+
+## The last seconds
+
+- **What happens:** the closing title stands for two seconds. The picture behind it is the take running on after the last word, without its sound. It is never one frame held still.
+- **When:** on every render, quick preview and storyboard. Where a take really ends is measured when it is dropped in.
+- **A file that is damaged or stands still at its end:** the reel ends on its last good frame. `get_transcript` then has `tellThem`: say it in your next answer and ask if they have the original file, because the closing title has less time.
+- **Avoid:** holding the last frame, slowing the end down or adding seconds (`tail`) to get more time.
+
+## Every take is read by itself
+
+- **What happens:** every take that lands is transcribed in the background, one at a time: the take the clips come from first, then the others in the order they were added (kit/studio/tx-queue.mjs). A take that waits its turn behind another read, a draft or a reference shows as `queued` in `get_transcript`.
+- **When:** as soon as footage lands, and again when a read, a draft or a reference read ends. Not for footage marked already trimmed, and not for a video opened again with its draft.
+- **Where:** nothing on screen but the Transcript panel and the chat line that the words are being read.
+- **Avoid:** switching the take to cut (`set_output source`) or asking for clips only to start a read: a take that says `queued` is already in line. In Loop 4d two of three takes were read only after the agent did that, twenty minutes in.

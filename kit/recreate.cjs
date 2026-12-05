@@ -38,9 +38,9 @@ function recut({ recipe, segs, segClip, clipsDir, manyClips = false, log = conso
   const quiet = quietFn({ segClip, clipsDir });
   const plan0 = RM.shotSettings(recipe);
   if (manyClips) segs.forEach(x => { delete x.bigPunch; });
-  const rc = SPL.recut(segs, i => segClip[i].words || [], plan0, quiet);
+  const rc = SPL.recut(segs, i => segClip[i].words || [], plan0, quiet, { anyWord: true });
   segs.splice(0, segs.length, ...rc.segs);
-  log(`recut: ${rc.plan.length} shots from the recipe's ${plan0.length} (scaled to ${lengthOf(segs).toFixed(1)} s), cuts at ${rc.cuts.map(c => c.t + ' s (' + c.on + ')').join(', ') || 'none'}${rc.skipped.length ? `; no quiet near ${rc.skipped.map(x => x.at + ' s').join(', ')}, those shots play as one` : ''}`);
+  log(`recut: ${rc.plan.length} shots from the recipe's ${plan0.length} (scaled to ${lengthOf(segs).toFixed(1)} s), cuts at ${rc.cuts.map(c => c.t + ' s (' + c.on + ')').join(', ') || 'none'}${rc.skipped.length ? `; no gap between your words near ${rc.skipped.map(x => x.at + ' s').join(', ')}, those shots play as one` : ''}`);
   return rc;
 }
 
@@ -141,15 +141,35 @@ function frameSubject({ segs, build, python, sources = [], punch = 0.1, log = co
   log(`framing: you sit small in the frame, so we moved in ${c.zoom}x on your face, with headroom, the same on every cut${c.punchRoom ? '' : ' (no room left for the zoom punch on the cuts)'}`);
 }
 
+// A cut nobody sees: your take is already as close as the reference (kit/reframe.cjs "closer"), so both sides of the cut
+// have one framing. Every second such shot goes a step closer, or a step wider when it is already zoomed in, with the
+// head kept in the frame. In place; the plan entries follow.
+const STEP = 1.12;
+function showCuts(segs, rc) {
+  let n = 0;
+  rc.shotStart.forEach((k, j) => {
+    const s = segs[k], p = segs[k - 1], sh = rc.plan[j];
+    if (!j || s.file !== p.file || s.bigPunch || Math.abs((s.zoom || 1) - (p.zoom || 1)) >= 0.04) return;
+    const z0 = s.zoom || 1, wider = z0 / STEP >= 1, z = r3(wider ? z0 / STEP : z0 * STEP), h = s.head, room = 1 - 1 / z;
+    const py = wider || !h ? null : r3(Math.max(0, Math.min((h[0] + h[1]) / 2, (h[0] - 0.02) / room, 1)));
+    for (const x of segs.slice(k, rc.shotStart[j + 1])) Object.assign(x, { zoom: z, ...(py != null ? { punchY: py } : {}) });
+    rc.zoom[j] = z; n++;
+    if (sh) { sh.zoom = z; if (sh.crop) sh.crop = { ...sh.crop, zoom: z, ...(py != null ? { punchY: py } : {}) }; if (py != null && sh.headTop != null) sh.headTop = r3(h[0] * z - (z - 1) * py); }
+  });
+  return n;
+}
+
 // Each re-cut shot reframed to a face target and graded to a colour target. Recreate: the targets are the reference
 // shot's own (its Reel.md "face" and "lab"). Copy the look: pass faceTargets and labTargets (one per shot in rc) from
 // the look. Adds face, faceTarget, crop and grade to the plan entries (rc.plan). Returns { framing, grade } for the
 // read-out (kit/fidelity.cjs).
-function matchShots({ recipe, segs, rc, build, python, sources = [], reframe = true, grade = true, log = console.log, faceTargets = null, labTargets = null, what = 'the reference' }) {
+function matchShots({ recipe, segs, rc, build, python, sources = [], reframe = true, grade = true, punch = true, log = console.log, faceTargets = null, labTargets = null, what = 'the reference' }) {
   const shots = recipe ? RM.shotSettings(recipe) : [], out = { framing: null, grade: null };
   if (reframe) {
     const fr = reframeShots({ segs, shotStart: rc.shotStart, targets: faceTargets || rc.shotOf.map(k => (shots[k] || {}).face || null), build, python, sources, log, what });
     if (fr) { out.framing = fr; fr.forEach((f, j) => { if (!f || !rc.plan[j]) return; rc.zoom[j] = f.crop.zoom; Object.assign(rc.plan[j], { zoom: f.crop.zoom, face: f.framing, faceTarget: f.target, crop: f.crop, ...(f.headTop != null ? { headTop: f.headTop } : {}), ...(f.closer ? { closer: true } : {}), ...(f.clamped ? { clamped: true, ...(f.held ? { held: f.held } : {}) } : {}) }); }); }
+    const n = punch ? showCuts(segs, rc) : 0;
+    if (n) log(`cuts: ${n} with the same framing on both sides got a small zoom step, so they show`);
   } else log('reframe: off; framing by shot size');
   if (grade) {
     // a cutaway's colour is not the speaker's grade
@@ -201,9 +221,9 @@ function accentFor(preset) {
   const accent = hex.find(h => sat(h) > 0.3 && lum(h) > 0.25) || hex.find(h => lum(h) > 0.5);
   return accent ? accent.toLowerCase() : null;
 }
-// write the accent onto the job's theme
-function writeAccent(build, accent) {
-  fs.appendFileSync(path.join(build, 'theme.js'), `\n// the reference's accent (Reel.md brand kit colors), set by kit/reel.cjs\nwindow.THEME.colors.accent = '${accent}';\n`);
+// write the accent onto the job's theme, and when somebody chose it, that too (kit/look.cjs paintOf)
+function writeAccent(build, accent, chosen = true) {
+  fs.appendFileSync(path.join(build, 'theme.js'), `\n// the reference's accent (Reel.md brand kit colors), set by kit/reel.cjs\n${chosen ? 'window.THEME.chosen = true;\n' : ''}window.THEME.colors.accent = '${accent}';\n`);
 }
 
 // build/plan.json: what a recipe draft took from the recipe, on your edit's clock. shots is the re-cut plan (the same
@@ -241,4 +261,4 @@ function shotsOf(build, cut) {
   return cut && Array.isArray(cut.refShots) ? cut.refShots : [];
 }
 
-module.exports = { setMove, resizeMoves, motionLine, quietFn, reframeShots, frameSubject, matchShots, sourceSize, scaleOf, lengthOf, recut, applyShotPlan, refSounds, refShakes, addShakes, scaleGraphics, titleSlots, accentFor, writeAccent, planOf, writePlan, dropPlan, readPlan, shotsOf, PLAN_FILE, PLAN_VERSION };
+module.exports = { showCuts, setMove, resizeMoves, motionLine, quietFn, reframeShots, frameSubject, matchShots, sourceSize, scaleOf, lengthOf, recut, applyShotPlan, refSounds, refShakes, addShakes, scaleGraphics, titleSlots, accentFor, writeAccent, planOf, writePlan, dropPlan, readPlan, shotsOf, PLAN_FILE, PLAN_VERSION };

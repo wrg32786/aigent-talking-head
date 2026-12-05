@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfiRoIMP3D5",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "DfiRoIMP3D5",
+    "url": "https://www.instagram.com/reel/DfiRoIMP3D5/",
+    "views": 445000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 20.37,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 25.77,
+    "width": 720,
+    "height": 1280,
+    "fps": 30.0
+  },
+  "summary": "The account's biggest outlier: a cinematic fighter-training reel with almost no styled type. The only typography is one plain two-line white caption on a black plate at the top, 'POV: IT'S 1AM BUT YOU HAD AN IDEA', held unchanged for the whole 25.8 s. It works because the footage is the edit: night shadow boxing with water spray, a behind-the-scenes camera-monitor shot, then a letterboxed black-and-white close-up run, with a white flash at 23 s.",
+  "topics": [
+    "cinematic B-roll",
+    "POV hook",
+    "sports",
+    "behind the scenes",
+    "no talking head"
+  ],
+  "pacing": {
+    "cuts": 4,
+    "cuts_per_sec": 0.16,
+    "avg_shot_s": 5.15,
+    "longest_hold_s": 8.77,
+    "text_beats_per_10s": 0.4,
+    "notes": "Very slow typography: one static caption for the entire reel (0.4 text beats per 10 s). Picture cuts at about 6.3 s (to the monitor), 8.8 s (to letterboxed B&W), 14.9 s and 18.5 s inside the B&W close-ups, and a white flash at 23.0 s. The old 5.8 beats figure was OCR noise on the same caption plus in-camera monitor data (AF-C, shutter numbers), not editor typography."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "plain sans, white caps, regular weight, centred, on a black rounded plate",
+      "weight": "regular",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#D0F0F0",
+      "size_pct_of_frame_height": 2.7,
+      "placement": "median centre 18% down the frame, x 24-76%",
+      "entrance": "on screen from frame 0",
+      "exit": "stays to the end",
+      "hold_s": 1.0,
+      "n_spans": 15
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "none: one plain white sans caption",
+      "partner": "none",
+      "display_role": "the POV hook line",
+      "partner_role": "n/a",
+      "closest_free_fonts": [
+        "Inter",
+        "Helvetica Neue",
+        "Arial"
+      ],
+      "why_it_works": "The caption names the situation (POV: it's 1am but you had an idea) so the pictures do not need type. No pairing, no effects."
+    }
+  ],
+  "effects_by_word_kind": {
+    "hook line (POV: it's 1am...)": {
+      "effect": "one static two-line white caption on a black plate at the top, never animated",
+      "notes": "7 percent of frame height block at the top"
+    }
+  },
+  "placement": {
+    "vs_face": "top 6 to 12 percent of the frame, clear of the subject",
+    "layer": "front",
+    "safe_areas": "top band",
+    "avoid": "any extra text; type competing with the footage"
+  },
+  "captions": {
+    "style": "plain two-line white caps on a black plate, Instagram-style POV caption, no outline, no animation",
+    "position": "top of frame, held for the whole reel",
+    "color_hex": "#FFFFFF",
+    "lines": 2,
+    "words_on_screen": "POV: IT'S 1AM BUT YOU HAD AN IDEA",
+    "edge": "black plate",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; black plate instead"
+  },
+  "palette": [
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "plate",
+      "hex": "#000000"
+    },
+    {
+      "role": "night grade",
+      "hex": "#2B2623"
+    },
+    {
+      "role": "monitor red",
+      "hex": "#D8262C"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "2.7% tall, #FCFCFC, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 25.8,
+      "kind": "text",
+      "what": "static two-line white caption on a black plate: POV: IT'S 1AM BUT YOU HAD AN IDEA",
+      "detail": "never changes"
+    },
+    {
+      "t0": 0.0,
+      "t1": 6.2,
+      "kind": "camera",
+      "what": "night mid-shot, barefoot shadow boxing in a wet hoodie, water spray catching the light",
+      "detail": "colour footage"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: YOU HADANIDEA",
+      "detail": "2.5% tall, #FCFCFC, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: YOU HADAN IDEA",
+      "detail": "2.7% tall, #FCFCFC, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 6.25,
+      "t1": 8.7,
+      "kind": "camera",
+      "what": "behind-the-scenes shot of a camera monitor playing back the same boxing, with in-camera overlays (timecode, V/125, F2.8) that are not editor typography",
+      "detail": ""
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "3.1% tall, #FCFCFC, box [24, 16, 76, 19]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: AF-C",
+      "detail": "2.5% tall, #DCE0E0, box [38, 35, 45, 37]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: YOU HADAN IDEA",
+      "detail": "2.7% tall, #FCFCFD, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "support: YOU HADANIDEA",
+      "detail": "2.7% tall, #FCFCFC, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 8.77,
+      "t1": 8.77,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 8.8,
+      "t1": 25.8,
+      "kind": "camera",
+      "what": "letterboxed black-and-white close-ups: punching, water drops, back-of-head three stripes, then a low-angle close-up looking up in a cap; white flash at 23.0 s",
+      "detail": "caption stays in the letterbox top bar"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "support: YOU HADAN IDEA",
+      "detail": "2.5% tall, #FCFCFC, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "2.9% tall, #FCFCFC, box [24, 16, 76, 19]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: YOU HADAN IDEA",
+      "detail": "2.5% tall, #FDFDFD, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 13.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "2.9% tall, #FDFDFD, box [24, 16, 76, 19]"
+    },
+    {
+      "t0": 14.9,
+      "t1": 14.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 18.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: YOU HADANIDEA",
+      "detail": "2.5% tall, #FDFDFD, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "2.9% tall, #FDFDFD, box [24, 16, 76, 19]"
+    },
+    {
+      "t0": 23.07,
+      "t1": 23.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.0,
+      "kind": "text",
+      "what": "support: YOU HADAN IDEA",
+      "detail": "2.5% tall, #FDFDFD, box [24, 17, 76, 19]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: YOU HAD AN IDEA",
+      "detail": "2.9% tall, #FDFDFD, box [24, 16, 76, 19]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 8.77,
+      "type": "cinematic B-roll cut, letterbox, flash"
+    },
+    {
+      "t": 14.9,
+      "type": "cinematic B-roll cut, letterbox, flash"
+    },
+    {
+      "t": 18.5,
+      "type": "cinematic B-roll cut, letterbox, flash"
+    },
+    {
+      "t": 23.07,
+      "type": "cinematic B-roll cut, letterbox, flash"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 9 dense contact sheets at 0.25 s steps (0.00 to 25.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s) In-camera monitor data is not counted as typography.",
+    "frames_read": "all 9 dense contact sheets at 0.25 s steps (0.00 to 25.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

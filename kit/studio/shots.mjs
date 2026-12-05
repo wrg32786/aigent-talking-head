@@ -10,7 +10,7 @@ export const removedAt = (j, rs, line) => ((j && j.removed) || []).find(x => hit
 // the removed list without this shot (Put back, or you placed a clip there yourself)
 export const putBack = (j, rs, line) => ((j && j.removed) || []).filter(x => !hit(x, rs, line));
 export const KIND_LABEL = { counter: 'Counter', chart: 'Chart', quote: 'Quote', kinetic: 'Key words', list: 'List', icon: 'Icon', diagram: 'Diagram', versus: 'Versus', mockup: 'Screen', emoji: 'Emoji', headline: 'Headline', still: 'Picture', clip: 'Stock clip', photo: 'Photo' };
-const LIBS = { openverse: 'Openverse', commons: 'Wikimedia Commons', nasa: 'NASA', pexels: 'Pexels', pixabay: 'Pixabay' };
+const LIBS = { openverse: 'Openverse', commons: 'Wikimedia Commons', nasa: 'NASA', nps: 'National Park Service', pexels: 'Pexels', pixabay: 'Pixabay' };
 // the badge: what the row shows ("Counter", "Stock clip", "Your clip")
 export const typeLabel = (rs, c) => (c && LIBS[c.source] ? (c.kind === 'image' ? 'Photo' : 'Stock clip') : c && c.source !== 'agent' ? 'Your clip' : KIND_LABEL[rs.type] || 'B-roll');
 // the source and license line of a found asset ("Wikimedia Commons, CC BY 4.0, by Jane"); null for your own and made clips

@@ -132,7 +132,8 @@ try {
   });
 
   await t('a Teardowns link on its way, then failing, is never this video\'s reference: Look, picks and mode stay, and a draft is not refused', async () => {
-    const socks = new Set(), hang = http.createServer(() => {}); hang.on('connection', c => { socks.add(c); c.on('error', () => {}); }); await new Promise(r => hang.listen(0, '127.0.0.1', r)); // a link that never answers
+    // a link that never answers; once `gone` is set it hangs up on every new connection, as the download child may connect after the destroy below
+    const socks = new Set(), hang = http.createServer(() => {}); let gone = false; hang.on('connection', c => { c.on('error', () => {}); if (gone) return c.destroy(); socks.add(c); }); await new Promise(r => hang.listen(0, '127.0.0.1', r));
     try {
       const was = (await api('/api/state', { pack: 'magazine', reference: { mode: 'look' } })).state; assert.strictEqual(was.pack, 'magazine'); assert.strictEqual(was.reference.mode, 'look');
       const j = await api('/api/reference/url', { urls: [`http://127.0.0.1:${hang.address().port}/x.mp4`], alone: true }); assert.strictEqual(j.status, 202);
@@ -141,7 +142,7 @@ try {
       await until(async () => (await item()).status === 'downloading');
       const d = await api('/api/draft', {}); assert.ok(d.status !== 409 && !/reference is still/.test(d.error || ''), 'the draft is not refused: ' + JSON.stringify(d).slice(0, 200));
       await api('/api/task/cancel', {}); await until(async () => { const t = (await api('/api/state')).state.task; return !t || t.status !== 'running'; });
-      for (const c of socks) c.destroy();
+      gone = true; for (const c of socks) c.destroy();
       await until(async () => (await item()).status === 'failed');
       const s = (await api('/api/state')).state; assert.strictEqual(lookOf(s), lookOf(was)); assert.strictEqual(s.reference.mode, 'look'); assert.ok(!(await item()).note);
       await api('/api/reference/item', { id, action: 'remove' });
@@ -150,6 +151,7 @@ try {
 
   await t('the same file name on Start and then on Teardowns: two files, the reference in use is not overwritten', async () => {
     const a = await up('kind=reference', 'same.mp4'); assert.strictEqual(a.path, `teardown-in/studio/${job}/same.mp4`); made.push(join(ROOT, 'teardown-in', 'studio', job));
+    const ia = await until(async () => { const x = (await api('/api/state')).state.reference.queue.at(-1); return ['ready', 'failed'].includes(x.status) ? x : null; }); assert.strictEqual(ia.status, 'ready', 'a file from Start is read without a second press'); made.push(join(ROOT, ia.out));
     const b = await up('kind=reference&alone=1', 'same.mp4'); assert.strictEqual(b.path, `teardown-in/studio/${job}/same-2.mp4`);
     assert.strictEqual(b.state.reference.file, a.path); assert.ok(existsSync(join(ROOT, a.path)) && existsSync(join(ROOT, b.path)));
     const it = await until(async () => { const x = (await api('/api/state')).state.reference.queue.at(-1); return ['ready', 'failed'].includes(x.status) ? x : null; }); if (it.out) made.push(join(ROOT, it.out));

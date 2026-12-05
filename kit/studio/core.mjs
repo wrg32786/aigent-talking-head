@@ -15,8 +15,14 @@ import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
 import { brainOn } from './settings.mjs';
 import { dropFilled } from './brain-defaults.mjs';
+import * as RFX from './ref-effects.mjs';
+import * as FMT from './font-match.mjs';
+import * as NOTES from './notes.mjs';
+import * as CN from './chat-notes.mjs';
+import * as TASTE from './color-taste.mjs';
 
 const require = createRequire(import.meta.url);
+const SA = require('../safe-areas/index.cjs');
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
 export const KIT = dirname(STUDIO), ROOT = dirname(KIT);
 const L = require('../locks.cjs');
@@ -172,11 +178,19 @@ function oneBed(s) {
 }
 export function save(s) {
   mkdirSync(stateDir(), { recursive: true });
-  autoName(s);
+  autoName(s); try { NOTES.track(s); } catch (e) { console.error('notes: ' + e.message); }
   s.rev = (s.rev || 0) + 1; s.updated = new Date().toISOString();
   if (s.chat.length > 200) s.chat = s.chat.slice(-200);
   const tmp = statePath() + '.tmp'; writeFileSync(tmp, JSON.stringify(s, null, 2)); renameSync(tmp, statePath());
   return s;
+}
+
+// the person's own chat message with this id, sent after `since` (ms): what a yes given in the chat rests on
+export function personSaid(s, id, since = 0, what = 'what they are saying yes to') {
+  const m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui');
+  if (!m) throw Object.assign(new Error("message: the id of the person's own chat message that says so"), { code: 400 });
+  if (Date.parse(m.at) < since) throw Object.assign(new Error(`message ${m.id} is from before ${what}: show it to the person and wait for their answer`), { code: 409 });
+  return m;
 }
 
 const JOB_RE = /^[a-z0-9][a-z0-9-]{0,48}$/;
@@ -188,12 +202,20 @@ const ENERGY = ['auto', 'low', 'mid', 'high'];
 //     sound: { sfx: on|off, cap: on|off }, pace: { tighten: null|number, punch: on|off }, export, reference: { mode },
 //     say: "user chat line", reply: "assistant chat line", from: "ui" | "assistant" | "chat",
 //     footage: [paths from state.footage, in the order to use; leave one out to drop it], clips: "<clip.py folder>" | null,
-//     asIs: true | false (the footage is already cut: one clip per file), glossary: [{ say, heard, after? }] | "heard = say; ...",
+//     effort: quick | normal | best (EFFORT), asIs: true | false (the footage is already cut: one clip per file), glossary: [{ say, heard, after? }] | "heard = say; ...",
 //     brands: [{ word, logo }] (logo: a file added in Studio or the kit's kit/example/skool-logo.svg) }
 // Returns { errs, log, noop }: noop is true when the patch asked for a change and nothing changed, so a caller can say so
 // instead of reporting success.
 const CHAT_KEYS = ['say', 'reply', 'from', 'toAgent', 'replyTo', 'kind', 'attach'];
 const slash = x => String(x).replace(/\\/g, '/').replace(/^\.\//, '');
+// how much work goes into a video (the Effort switch). mask: the cutout of a render (kit/mask.py; none: the fast one). frames: how many
+// pictures a second of a reference are read, by the agent and by the text reader. quick also skips the second drawing for hard-to-read words. The video itself is encoded to match (kit/assemble.cjs)
+export const EFFORT = {
+  quick: { label: 'Quick', mask: 'mediapipe', frames: 3, text: 2, says: 'A rough cutout and a light look at references. The fastest, to try things out.' },
+  normal: { label: 'Normal', mask: null, frames: 5, text: 3, says: 'A clean cutout and every part of a reference read. What most videos need.' },
+  best: { label: 'Best', mask: 'best', frames: 10, text: 5, says: 'The finest cutout and a close read of references. Much slower: for the final render.' },
+};
+export const effortOf = s => ({ id: EFFORT[s && s.effort] ? s.effort : 'normal', ...EFFORT[EFFORT[s && s.effort] ? s.effort : 'normal'] });
 export const brandsDir = () => join(stateDir(), 'brands');
 export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 // Settings that rule out others (kit/studio/conflicts.mjs): after the change, a pick it ruled out is turned off and
@@ -202,6 +224,10 @@ export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 // and makes the one change it needs (the page's one click switch on a greyed option).
 //   useReferenceLook: true sets the board from the reference alone (kit/studio/reference.mjs useReferenceLook): an
 //   earlier look that was in use is set aside, your picks since the reference go. The same one Undo puts it back.
+// what the titles are set in: the pair of this video (kit/studio/font-match.mjs), with the faces that were picked one by one
+// A font listed among a reel's effects never goes over the pair: with two reels it would be half of one and half of the other
+export const fontsNow = s => { const p = FMT.pairOf(s), fx = ((s.reference || {}).effects || {}).fonts || {}; return R.fontRules({ ...(p || {}).roles, ...Object.fromEntries(Object.entries(s.fontRoles || {}).filter(([k, f]) => !p || fx[k] !== f)) }).roles; };
+export const fontRolesArg = s => Object.entries(fontsNow(s)).map(x => x.join('=')).join(',') || 'none';
 const SETTLE_KEYS = ['pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'reference', 'switchFor', 'keyWords', 'titles', 'transitionsWhen', 'finishWhen'];
 const lookSnap = s => JSON.parse(JSON.stringify({ styleLook: s.styleLook || null, pack: s.pack || null, lookAuto: !!s.lookAuto, picks: s.picks || {}, music: s.music, sound: s.sound, pace: s.pace,
   reference: s.reference ? { mode: s.reference.mode, added: s.reference.added, prev: s.reference.prev, auto: s.reference.auto, applied: s.reference.applied, lookFor: s.reference.lookFor || null, prevLook: s.reference.prevLook || null, fontFor: s.reference.fontFor || null, prevFont: s.reference.prevFont || null, copyMode: s.reference.copyMode || null } : null, entranceLock: !!s.entranceLock, fontLock: !!s.fontLock, boost: s.boost ?? null, titles: s.titles || 'auto', keyWords: s.keyWords || 'off', transitionsWhen: s.transitionsWhen || 'every-cut', finishWhen: s.finishWhen || 'none' }));
@@ -213,7 +239,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -295,7 +321,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     if (how === 'deny') { if (it.mode === 'one') { errs.push(`${ref}: pick another one instead of forbidding this`); continue; } slot.deny.push(it.id); }
     log.push(`${how === 'clear' ? 'cleared' : how === 'allow' ? 'picked' : 'forbade'} ${it.kind} ${it.id}`);
     // a font you pick yourself holds over a reference's font from here on (the lock); taking your last one back hands it back
-    if (it.kind === 'font' && !nested) s.fontLock = slot.allow.length > 0;
+    if (it.kind === 'font' && !nested) { s.fontLock = slot.allow.length > 0; delete s.fontPair; }
     // an entrance you pick yourself is a lock; the ones a reference read never are (kit/studio/reference.mjs)
     if (it.kind === 'entrance' && !nested) s.entranceLock = slot.allow.length > 0 || slot.deny.length > 0;
     // and any pick you change while a reference's style is copied is yours for this video, not your saved look
@@ -307,7 +333,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     if (m.bed !== undefined) { if (m.bed && m.bed !== 'auto' && m.bed !== 'none' && !cat.beds.some(b => b.id === m.bed) && m.bed !== 'upload') errs.push(`music.bed: no bed "${m.bed}"`); else { const was = s.music.bed; s.music.bed = m.bed || 'auto'; if (s.picks.bed) delete s.picks.bed; if (s.music.bed !== was) log.push(`bed ${s.music.bed}`); } }
     if (m.energy !== undefined) { if (!ENERGY.includes(m.energy)) errs.push('music.energy: auto, low, mid or high'); else { s.music.energy = m.energy; log.push(`music energy ${m.energy}`); } }
   }
-  if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { if (!['on', 'off'].includes(p.sound[k])) errs.push(`sound.${k}: on or off`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
+  if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { const can = k === 'sfx' ? ['on', 'cuts', 'off'] : ['on', 'off']; if (!can.includes(p.sound[k])) errs.push(`sound.${k}: ${can.join(', ')}`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
   if (p.pace) {
     if (p.pace.tighten !== undefined) { const t = p.pace.tighten; if (t !== null && t !== 'off' && !(+t >= 0.1 && +t <= 2)) errs.push('pace.tighten: null (preset decides), off, or 0.1 to 2 seconds'); else { s.pace.tighten = t === null ? null : t === 'off' ? 'off' : +t; log.push(`tighten ${s.pace.tighten ?? 'preset'}`); } }
     if (p.pace.energy !== undefined) { if (![null, 'calm', 'standard', 'punchy'].includes(p.pace.energy)) errs.push('pace.energy: calm, standard, punchy, or null (the kind of video decides)'); else { if (p.pace.energy) s.pace.energy = p.pace.energy; else delete s.pace.energy; log.push(`energy ${p.pace.energy || 'by the kind of video'}`); } }
@@ -319,6 +345,10 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // big titles: auto (the Look decides) or off (none at all, the builder's "no big titles")
   // how big the strongest word of a kinetic caption line gets (reel.cjs --key-words); off is the size it always had
   if (p.keyWords !== undefined) { if (!['off', 'subtle', 'strong', 'dramatic'].includes(p.keyWords)) errs.push('keyWords: off, subtle, strong or dramatic'); else if (p.keyWords !== (s.keyWords || 'off')) { s.keyWords = p.keyWords; log.push(`key words ${p.keyWords}`); } }
+  // the font of each title role (reel.cjs --font-roles, kit/fonts/faces.json); null goes back to the pairing's own
+  // fontPair: a named pair (kit/fonts/faces.json "pairs"), or the one of a reel; null: Studio chooses again
+  if (p.fontPair !== undefined) { if (p.fontPair === null) { delete s.fontPair; log.push('title fonts: Studio chooses'); } else { const r = FMT.choose(s, p.fontPair, p.from === 'ui' ? 'you' : 'agent'); errs.push(...r.errs); log.push(...r.log); if (!r.errs.length) clearFontPick(s); } }
+  if (p.fontRoles !== undefined) { const e = p.fontRoles === null ? [] : R.fontRoleErrs(p.fontRoles), r = R.fontRules(e.length ? {} : p.fontRoles); if (e.length) errs.push('fontRoles: ' + e.join('; ')); else if (p.fontRoles || s.fontRoles) { s.fontRoles = r.roles; log.push(`title fonts ${fontRolesArg(s)}`, ...r.log); } }
   // which seams keep a named transition (reel.cjs --transitions-when, kit/sections.cjs); every-cut is how it always was
   if (p.transitionsWhen !== undefined) { if (!['every-cut', 'topic', 'hook-cta'].includes(p.transitionsWhen)) errs.push('transitionsWhen: every-cut, topic or hook-cta'); else if (p.transitionsWhen !== (s.transitionsWhen || 'every-cut')) { s.transitionsWhen = p.transitionsWhen; log.push(`transitions ${p.transitionsWhen === 'every-cut' ? 'on every cut' : p.transitionsWhen === 'topic' ? 'on topic changes only' : 'on the hook and CTA only'}`); } }
   // where the filters show (reel.cjs --finish-when): on their own pieces of the video; none is how it always was
@@ -333,6 +363,21 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.reference && p.reference.mode !== undefined) { if (!SLK.MODES.includes(p.reference.mode)) errs.push('reference.mode: influence, recreate, look or off'); else { const was = s.reference.mode; s.reference.mode = p.reference.mode; if (was !== s.reference.mode) for (const q of s.reference.queue || []) delete q.note; /* "set to Just my footage" is no longer true */ log.push(`reference mode ${p.reference.mode}`);
     // Recreate or Influence sets the Look from the reference; Just my footage takes it back out (your own picks stay)
     if (was !== s.reference.mode || (s.reference.mode !== 'off' && s.reference.extracted && !s.reference.auto)) { const a = setReferenceLook(s, cat); if (a) log.push(`set the look from the reference (${a.n} change${a.n === 1 ? '' : 's'})`); else if (was !== 'off' && s.reference.mode === 'off') log.push('back to your own look'); } } }
+  // the reference's title colours, confirmed: "keep" for every one shown, or the ones to use as { key, small, accent }. An accent that is not named is left out
+  if (p.reference && p.reference.colors !== undefined) {
+    const found = Object.fromEntries((((s.reference || {}).extracted || {}).colors || []).map(c => [c.role, c.hex])), c = p.reference.colors === 'keep' ? {} : p.reference.colors;
+    const bad = !c || typeof c !== 'object' || Array.isArray(c) || Object.entries(c).some(([k, v]) => !['key', 'small', 'accent'].includes(k) || !/^#[0-9a-f]{6}$/i.test(v));
+    // the agent answers for the person only with the message they sent about these colours, like approve_transcript. The page is the person
+    const id = p.reference.message, m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), seen = (s.reference.colorsSeen || {}).at || 0;
+    const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']), accent = !bad && (p.reference.colors === 'keep' ? found.accent : c.accent);
+    if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }, with accent: "#rrggbb" when they want a third color');
+    else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
+    else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they click a swatch in the chat)");
+    else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
+    else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(accent ? { accent: accent.toLowerCase() } : {}), ...(m ? { message: m.id } : {}) }; log.push(`title colors: ${NOTES.colorWords(s.reference.colors)}`); }
+  }
+  // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
+  if (p.reference && p.reference.effects !== undefined) { const r = RFX.choose(s, p.reference.effects, { from: p.from, message: p.reference.message }); errs.push(...r.errs); log.push(...(r.log || []), ...(r.notes || [])); }
   if (p.reference && p.reference.parts !== undefined) {
     const q = p.reference.parts || {}, bad = Object.keys(q).filter(k => !REF_PARTS.some(x => x.id === k) || typeof q[k] !== 'boolean');
     if (bad.length) errs.push(`reference.parts: { ${REF_PARTS.map(x => x.id).join(', ')} } each true or false`);
@@ -341,11 +386,13 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   }
   // a saved style look for drafts with no reference in use; null clears it
   // the point of the video, one optional line (kit/studio/point.mjs): it steers what we pick on the Cut step
-  // the legibility shadow behind hard-to-read words: on, off, or null (we decide: on, unless the reference's captions have no outline or no shadow)
+  // the soft patch behind hard-to-read words: on, off, or null (on)
   if (p.boost !== undefined) { if (![null, 'on', 'off'].includes(p.boost)) errs.push('boost: on, off or null'); else if (p.boost !== (s.boost ?? null)) { s.boost = p.boost; log.push(p.boost === 'off' ? 'hard-to-read words are left as they are' : p.boost === 'on' ? 'hard-to-read words get a soft shadow' : 'hard-to-read words: we decide'); } }
   // the kind of video (kit/studio/brain-type.mjs); null: we guess. A plan keeps a copy, so a template made from it does too. A draft the brain planned is out of date after it.
   if (p.contentType !== undefined) { const v = p.contentType; if (v !== null && !PICKABLE.includes(v)) errs.push(`contentType: ${PICKABLE.join(', ')}, or null (we guess). A GitHub repo video is set by its repo link, not here`); else if (v !== pickedType(s)) { s.contentType = v; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = v; if (s.drafted && brainOn(s)) s.draftStale = true; log.push(v ? `kind of video: ${v}` : 'kind of video: we guess'); } }
   if (p.point !== undefined) { const v = cleanPoint(p.point); if (v !== (s.point || '')) { s.point = v; log.push(v ? `point: ${v}` : 'no point set'); } }
+  // the app the video is posted on (kit/safe-areas): { preset, paid, disclaimer }, a name alone, or null for Instagram Reels again
+  if (p.safe !== undefined) { try { const v = SA.choice(p.safe === null ? null : s.safe, p.safe || {}); if (JSON.stringify(v) !== JSON.stringify(s.safe || null)) { s.safe = v; log.push(`safe area: ${SA.get(v.preset).label}${v.paid ? ', paid ad' : ''}`); } } catch (e) { errs.push('safe: ' + e.message); } }
   if (p.styleLook !== undefined) {
     const n = p.styleLook === null || p.styleLook === '' ? null : p.styleLook;
     if (n !== null && !SLK.exists(n)) errs.push(`styleLook: no saved look named "${n}"${SLK.list().length ? ` (${SLK.list().map(x => x.name).join(', ')})` : ''}`);
@@ -382,6 +429,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
       else if (JSON.stringify(cur) !== JSON.stringify(s.finish)) { s.finish = cur; log.push(`finish ${cur.from}${cur.reel ? ', reel' : ''}${cur.clips ? ', clips' : ''}${cur.plain ? ', plain clips' : ''}`); }
     }
   }
+  if (p.effort !== undefined) { if (!EFFORT[p.effort]) errs.push(`effort: ${Object.keys(EFFORT).join(', ')}`); else if (p.effort !== effortOf(s).id) { s.effort = p.effort; log.push(`effort ${p.effort}`); } }
   if (p.asIs !== undefined) { const v = !!p.asIs; if (v !== !!s.asIs) { s.asIs = v; log.push(v ? 'footage used as it is (already cut)' : 'footage cut into lines'); } }
   // keepEnds: the draft leaves the two ends of the take as filmed (kit/reel.cjs --keep-ends): no trimmed intro or tail
   // noBroll: the person said no B-roll for this video: Studio does not pick or offer any after a draft
@@ -410,8 +458,10 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const at = new Date().toISOString();
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
+  if (p.say) TASTE.learn(p.say); // "I'm over lime": never offered again (kit/studio/color-taste.mjs)
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
-  if (p.reply) line({ role: 'assistant', text: String(p.reply).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
+  const told = p.reply && p.kind === 'action' ? CN.note(s, p.reply) : p.reply; // a note is said once, in plain words (kit/studio/chat-notes.mjs)
+  if (told) line({ role: 'assistant', text: String(told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
   let off = [];
   if (touches) {
     const st = CF.settle(s, p, cat, { before, effectsReady: effectsReady() });
@@ -429,6 +479,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
 const all = kind => kind === 'transition' ? L.transitionNames() : kind === 'entrance' ? R.ENTRANCES.slice() : kind === 'graphic' ? L.graphics().map(g => g.id) : kind === 'finish' ? Object.values(catalog().items).filter(i => i.kind === 'finish').map(i => i.id) : [];
 const allowed = (s, kind) => { const p = s.picks[kind]; if (!p) return null; if (p.allow.length) return p.allow.filter(x => !p.deny.includes(x)); if (p.deny.length) return all(kind).filter(x => !p.deny.includes(x)); return null; };
 
+// the app this video is posted on as reel.cjs flags (kit/safe-areas): only once it was picked, Instagram Reels is the kit's own default
+export const safeArgs = s => SA.flags(s.safe);
 export function compose(s, { refPack = null } = {}) {
   const args = [], notes = [], locks = {};
   // a pick another setting rules out is never sent to the reel (kit/studio/conflicts.mjs); the notes say which and why
@@ -459,14 +511,18 @@ export function compose(s, { refPack = null } = {}) {
   if (one('look')) args.push('--look', one('look'));
   if (one('theme')) args.push('--theme', one('theme'));
   if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
+  { const c = titleColors(s.reference); if (c) args.push('--title-colors', c); }
+  { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
+  { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
+  if (fontRolesArg(s) !== 'none') args.push('--font-roles', fontRolesArg(s));
   if (s.transitionsWhen && s.transitionsWhen !== 'every-cut') args.push('--transitions-when', s.transitionsWhen);
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not
   // picked a font since. Then the font the teardown matched is used and an older pick is never sent.
-  { const mine = (s.picks.font && s.picks.font.allow) || [], fonts = mine.filter(f => f !== 'theme'), copied = copiesStyle(s.reference) || (!!s.styleLook && !(s.reference && s.reference.mode !== 'off' && s.reference.extracted));
+  { const mine = (s.picks.font && s.picks.font.allow) || [], fonts = mine.filter(f => f !== 'theme'), copied = copiesLook(s);
     if (copied && !s.fontLock) { if (mine.length) notes.push('fonts: the reference sets them; pick a font on Text and graphics to use yours instead'); }
     else if (fonts.length) args.push('--fonts', fonts.join(','));
     else if (copied && mine.includes('theme')) args.push('--fonts', 'theme'); }
@@ -479,6 +535,7 @@ export function compose(s, { refPack = null } = {}) {
   if (MOTIONS.includes(s.pace.motion)) args.push('--motion', s.pace.motion);
   // the point of the video (kit/studio/point.mjs): the engine leans its big caption word and a look's stickers on it
   if (s.point) args.push('--goal', s.point);
+  args.push(...safeArgs(s));
   // the B-roll brain (kit/brain.cjs): on by default (settings.mjs brainOn), never in repo mode, which plans its own B-roll
   if (brainOn(s)) args.push('--brain');
   if (pickedType(s)) args.push('--content-type', pickedType(s)); // read by the brain; not set, it guesses
@@ -488,6 +545,7 @@ export function compose(s, { refPack = null } = {}) {
   if (s.pace.tighten === 'off' || off('tighten')) args.push('--no-tighten');
   else if (typeof s.pace.tighten === 'number' && !adOurs) args.push('--tighten', String(s.pace.tighten));
   else if (on('tighten')) args.push('--tighten', '0.3');
+  if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); // whooshes on cuts, no clicks on phrases
   if (s.sound.sfx === 'off') { args.push('--no-sfx'); locks.sfx = false; }
   if (s.sound.cap === 'off' || off('sfx-cap')) args.push('--no-sfx-cap');
   if (s.sound.sfx !== 'off' && on('sfx-map')) args.push('--sfx-map'); else if (off('sfx-map')) args.push('--no-sfx-map');
@@ -534,8 +592,10 @@ export function motionOf(s) {
     options: [{ id: 'subtle', label: 'Subtle' }, { id: 'medium', label: 'Medium' }, { id: 'strong', label: 'Strong' }] };
 }
 import * as VP from './wizard/plan.mjs';
-import { REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
+import { colorSig, titleColors, REF_PARTS, refParts, referencePicks, setReferenceLook, copiesStyle, clearFontPick, refEntrancesOnly, dropRefEntrances, useReferenceLook, styleKey, boostOf, ownLook } from './reference.mjs';
 
+// is a reference's look being copied: Recreate, Copy the look, or a saved look with no reference in use
+export const copiesLook = s => copiesStyle(s.reference) || (!!s.styleLook && !(s.reference && s.reference.mode !== 'off' && s.reference.extracted));
 // a pack whose style must sit inside its locks (pack validate refuses a style transition outside them)
 export function fitStyle(pack) {
   const l = pack.locks || {}, st = pack.style || (pack.style = {});
@@ -644,9 +704,9 @@ export function outputsOf(s) {
 // it again puts you back where you were. What carries over: your words (glossary) and the counters; with
 // keepLook, the look too (pack, picks, music, sound, pace, export, brand logos, the saved style look). Keys, settings and the agent
 // connection live in other files and are never touched here.
-export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'titles', 'keyWords', 'transitionsWhen', 'finishWhen', 'videoPlan'];
+export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'titles', 'keyWords', 'fontRoles', 'transitionsWhen', 'finishWhen', 'videoPlan'];
 // prompter: the latest script sent to the recorder's teleprompter (POST /api/prompter); a new video keeps it
-const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter'];
+const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter', 'effort'];
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i;
 export const videosDir = () => join(stateDir(), 'videos');
 const videoPath = job => join(videosDir(), job + '.json');
@@ -757,7 +817,7 @@ export function clearBrollTimeline(s) {
   if (s.job && s.broll && s.broll[s.job]) {
     const b = s.broll[s.job];
     b.slots = {}; b.ideas = {}; b.marks = []; b.cutins = []; b.removed = []; // removed shots are kept by time: new footage has new times
-    delete b.undo;
+    delete b.undo; delete b.pickTold; // and what was said about them (kit/studio/chat-notes.mjs picked)
   }
   s.drafted = null;
   s.draftStale = true;
@@ -924,10 +984,10 @@ export function autoName(s) {
   if (!s.job || !AUTO_RE.test(s.job)) return null;
   const base = nameFrom(s), old = s.job;
   // shortcut: once the words of a take are read (the Cut step) the name stays, the transcript cache is kept by path; move the cache too if late renames matter
-  if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || existsSync(join(ROOT, 'jobs', old)) || videoBusy(s)) return null;
+  if (!base || !JOB_RE.test(base) || s.drafted || s.cut || Object.keys(s.tx || {}).length || (s.outputs || []).length || NOTES.more(old) || videoBusy(s)) return null;
   if (s.reference && (s.reference.file || s.reference.out)) return null; // its breakdown folder carries the video's name (teardown/studio-<video>) and does not move
   const job = freeName(base), from = join(ROOT, 'inbox', 'studio', old);
-  try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); } catch { return null; }
+  try { if (existsSync(from)) renameSync(from, join(ROOT, 'inbox', 'studio', job)); NOTES.follow(old, job); } catch { return null; }
   const next = JSON.parse(JSON.stringify(s).split(`inbox/studio/${old}/`).join(`inbox/studio/${job}/`));
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, next, { job });

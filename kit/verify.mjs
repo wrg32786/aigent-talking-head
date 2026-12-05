@@ -10,6 +10,9 @@
 //   the middle of every graphic's window.
 //   Overlap: every element on screen at those moments is measured from its own pixels (render.mjs BOXES_AT); a graphic,
 //   caption or title that sits on another one fails (the layout pass in overlay.html moves or hides captions and titles).
+//   Safe area: with no --export, every title, caption, logo and card must sit clear of the bars and buttons of the app
+//   the reel is posted on (captions.js safeFrame, kit/safe-areas; Instagram Reels unless the job names another). A fail
+//   says which button it is under and which way to move it. Art that fills the frame may run edge to edge.
 //   ffprobe: 1080x1920, the frame rate, H.264 + AAC at 48 kHz, duration = the cut's length.
 //   Loudness: integrated LUFS and true peak (target -14 LUFS, peak <= -1 dBTP).
 //   Picture: more than three luminance or red flashes in any second fails, including across effects (WCAG 2.3.1).
@@ -31,6 +34,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 const R = createRequire(import.meta.url)('./rules.cjs');
 const X = createRequire(import.meta.url)('./exports.cjs');
+const SA = createRequire(import.meta.url)('./safe-areas/index.cjs');
 const PIC = createRequire(import.meta.url)('./picturecheck.cjs');
 const FC = createRequire(import.meta.url)('./flash_check.cjs');
 const JOINS = createRequire(import.meta.url)('./joins.cjs');
@@ -179,6 +183,10 @@ if (stills.length) {
     ok(!clash.length, `no overlap between graphics, captions and titles at ${BX.length} moments${clash.length ? ':' : ''}`);
     clash.forEach(c => lines.push('      ' + c));
     if (SAFE) { ok(!outside.length, `everything inside the ${EXN || FR.name} safe area${outside.length ? ':' : ''}`); outside.forEach(c => lines.push('      ' + c)); }
+    // the app the reel is posted on is the rule too (kit/safe-areas over the layout and the boxes just measured), but for a 4:5 or 1:1 export
+    if (!(FR && FR.reframed)) { const r = SA.checkBuild(build);
+      if (!r.laidOut) notes.push(`made before the safe-area rule, so not laid out for ${r.label}: npm run reel -- --rebuild --name ${name}`);
+      else { ok(r.ok, `every title, caption, logo and card clear of the bars and buttons of ${r.label}${r.ok ? '' : ':'}`); r.fails.forEach(f => lines.push(`      ${f.at == null ? '' : (+f.at).toFixed(2) + ' s: '}${f.plain}`)); r.notes.forEach(n => notes.push(n.plain)); } }
     try { const L = JSON.parse(readFileSync(join(build, 'layout.json'), 'utf8')).elements || []; const sh = L.filter(e => e.action === 'shift').length, hd = L.filter(e => e.action === 'hide').length; if (sh || hd) lines.push(`ok    layout pass: ${sh} moved clear of a graphic, ${hd} hidden while one is up`); } catch {}
   }
 }
@@ -198,6 +206,9 @@ if (stills.length) {
     ok(!tc.clashFrames, `no two words on the same spot on ${tc.frames} frames${tc.clashFrames ? `: ${tc.clashFrames} frames` : ''}${mv ? ` (layout stacked or held back ${mv} to keep them apart)` : ''}`);
     for (const e of tc.pairs || []) lines.push(`      "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'}, up to ${e.maxPx} px`);
   } }
+// 3d2. every word said is on screen as it is said (render.mjs -> wordcheck.json, kit/word-cover.cjs)
+{ let wc = null; try { wc = JSON.parse(readFileSync(join(build, 'wordcheck.json'), 'utf8')); } catch {}
+  if (wc && wc.words) { const m = wc.missing || []; ok(!m.length, `all ${wc.words} words said are on screen as they are said${m.length ? `, but ${m.length}` : ''}`); m.slice(0, 20).forEach(x => lines.push(`      "${x.word}" at ${(+x.at).toFixed(2)}s: ${x.why}`)); } }
 // 3e. round every title, on the drawn frames (kit/titlecheck.mjs): from two frames before a title's start to five after,
 // and the same at its end, no caption word in the bar while the title is up and none of its own words in the bar outside it
 if (!EXN || XBUILD || !X.isReframed(EXN)) { const tc = titleCheck(build, { dur: TL.total, fps: FPS });

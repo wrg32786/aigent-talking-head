@@ -21,7 +21,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // a 9 s take: tone bursts are the words, at the times the stand-in transcriber says
 const SYN = join(STATE, 'syn.mp4'), REAL = [[1.0, 1.6], [1.75, 2.4], [3.3, 4.0], [4.1, 4.8], [6.0, 6.7], [6.8, 7.5]];
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x303840:s=360x640:r=12:d=9', '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${REAL.map(([a, b]) => `between(t,${a},${b})`).join('+')})':s=48000:d=9`,
-  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', SYN], { stdio: 'pipe' });
+  '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', SYN], { stdio: 'pipe' });
 const TXW = join(STATE, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'rc-take': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.4, 'two.'], [3.3, 4.0, 'Three'], [4.1, 4.8, 'four.'], [6.0, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
 // a reference already broken down, on Recreate: the shipped cinematic recipe stands in for its teardown

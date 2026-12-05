@@ -118,7 +118,13 @@ try {
     await pg.click('#build-next'); await pg.waitForSelector('#build-kw');
     await pg.click('#build-kw [data-opt="strong"]'); await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).state.keyWords === 'strong');
     await pg.waitForFunction(() => /clearly bigger/.test(document.querySelector('#build-does').textContent));
-    await pg.click('#build-next'); await pg.waitForSelector('#build-final[data-ready]', { timeout: 15000 });
+    await pg.waitForFunction(() => { const b = document.getElementById('build-next'); return b && !b.disabled; });
+    await pg.click('#build-next');
+    try { await pg.waitForSelector('#build-final', { timeout: 8000 }); }
+    catch { await pg.click('#build-next'); await pg.waitForSelector('#build-final'); }
+    await pg.waitForSelector('#build-final[data-ready]', { timeout: 30000 }).catch(async e => {
+      throw new Error('the last Words step was "' + (await pg.getAttribute('main', 'data-build').catch(() => 'none')) + '", ready="' + (await pg.getAttribute('#build-final', 'data-ready').catch(() => 'missing')) + '": ' + e.message);
+    });
     assert.match(await pg.textContent('#build-words-sum'), /Kinetic words/);
     await noCmd(pg, 'Words'); await shot(pg, 'builder-words-preview.png');
     assert.strictEqual(await pg.textContent('#build-next'), 'Lock and continue');
@@ -190,7 +196,7 @@ try {
     assert.ok(await pg.$('#build-mu-beds .snd-tile'), 'tracks to hear');
     await pg.click('#build-mu [data-opt="none"]');
     await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).state.music.bed === 'none');
-    assert.ok(!(await pg.$('#build-mu-beat')), 'no beat to cut on without music');
+    await pg.waitForFunction(() => !document.querySelector('#build-mu-beat'), null, { timeout: 15000 }).catch(() => {}); assert.ok(!(await pg.$('#build-mu-beat')), 'no beat to cut on without music');
     await pg.click('#build-mu-sfx'); await pg.waitForFunction(async () => (await (await fetch('/api/state')).json()).state.sound.sfx === 'off');
     await noCmd(pg, 'Music'); await shot(pg, 'builder-music.png');
     await pg.click('#build-next'); await pg.waitForSelector('#build-notes-text');

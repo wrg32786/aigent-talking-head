@@ -8,6 +8,8 @@
 import assert from 'assert';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
+import { createHash } from 'crypto';
+import { createRequire } from 'module';
 import { join, dirname } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
@@ -56,6 +58,12 @@ await t('every kind draws from a good spec in both themes: no script, nothing lo
   for (const count of [1, 3]) assert.strictEqual((MAKE.html({ kind: 'emoji', emoji: 'heart', count }).match(/<img/g) || []).length, count);
 });
 
+await t('a card nobody chose colors or fonts for is drawn the way it always was', () => {
+  const OLD = { chart: { title: 'Views', bars: [{ label: 'May', value: 12 }, { label: 'June', value: 30 }], unit: 'k' }, counter: { to: 1500, prefix: '$', label: 'a month' }, quote: { text: 'It runs itself.', author: 'Ann' }, code: { code: 'a = 1\nb = 2', lang: 'py' }, terminal: { lines: ['$ npm i', 'added 12'] }, html: { html: '<h1>Hi</h1>', css: 'h1{font-size:9vmin}' } }, FRAMES = ['browser', 'phone', 'chat'].map(frame => ({ frame, title: 'app', lines: ['Open it', 'Press go', 'Done'] }));
+  const pages = Object.fromEntries(Object.entries({ ...OLD, ...GOOD }).filter(([k]) => k !== 'still').map(([k, s]) => [k, createHash('sha1').update([s, ...(k === 'mockup' ? FRAMES : [])].flatMap(x => ['dark', 'light'].map(theme => MAKE.html({ kind: k, ...x, theme }))).join('\n')).digest('hex').slice(0, 8)]));
+  assert.deepStrictEqual(pages, { chart: 'e92e0c44', counter: 'c49d36a9', quote: 'c1cc3053', code: 'e4ee9ecb', terminal: 'f7c14b6c', html: 'cf59c4c6', kinetic: '97a81068', list: 'a1043cad', icon: 'ee0777b9', diagram: 'a74a7a13', versus: 'bde86f39', mockup: 'a5518cb0', emoji: '276ec4ac', headline: '6c04bfdf' });
+});
+
 await t('a bad spec is refused with what is wrong', () => {
   for (const k of NEW) for (const [spec, re] of BAD[k]) if (k !== 'still' || ffmpeg || spec.file !== PIC) assert.throws(() => MAKE.html({ kind: k, ...spec }), e => e.code === 400 && re.test(e.message), `${k} ${JSON.stringify(spec)}`);
 });
@@ -89,6 +97,13 @@ if (chrome && existsSync(chrome) && ffmpeg) {
       assert.strictEqual(r.seconds, 1); assert.ok(existsSync(r.file), k);
       const count = parseInt(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', r.file]).toString(), 10);
       assert.strictEqual(count, 24, k + ': 24 frames'); assert.notStrictEqual(frame(r.file, 1), frame(r.file, 23), k + ': frame 2 and the last frame differ');
+    }
+  });
+  await t('with Chrome: a scene of your own fills its frame, in a reel with faces of its own too', async () => {
+    const face = { file: join(ROOT, 'kit', 'fonts', 'Oswald-VF.ttf'), weight: 700 }, plain = createRequire(import.meta.url)('../kit/look.cjs').paint();
+    for (const faces of [null, { hero: face, small: face }]) {
+      const r = await MAKE.make({ kind: 'html', html: '<div></div>', css: 'div{width:100vw;height:100vh;background:#f00}', seconds: 1 }, { out: join(TMP, 'full.mp4'), paint: { ...plain, faces } });
+      const [red, green] = execFileSync('ffmpeg', ['-v', 'error', '-i', r.file, '-frames:v', '1', '-vf', 'crop=8:8:iw-8:ih-8,scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); assert.ok(red > 200 && green < 60, `the last corner is ${red}, ${green}`);
     }
   });
 } else console.log('skip the render test (needs Chrome and ffmpeg)');

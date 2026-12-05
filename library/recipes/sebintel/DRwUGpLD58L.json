@@ -1,0 +1,667 @@
+{
+  "schema": 1,
+  "id": "sebintel/DRwUGpLD58L",
+  "source": {
+    "account": "sebintel",
+    "shortcode": "DRwUGpLD58L",
+    "url": "https://www.instagram.com/reel/DRwUGpLD58L/",
+    "views": 211000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 12.56,
+    "account_median_views": 16800.0
+  },
+  "video": {
+    "duration_s": 42.47,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A three-MCP tool list ('If you're making apps with AI, but not using MCPs...'). The host only appears twice: a 50/50 stack in the first 1.8 s (a generated Mango Juice site on top, a large rounded host window below, grey pill in the seam) and a full-frame talking head from 37.3 s with the word Coding building letter by letter on his chest. The whole middle sits on a dark-green field with no host: a title card (heavy white italic first line, lime-yellow italic second line, icon sharpening out of a blur) then stacked rounded demo cards of that tool. The three tools are introduced as Frist Up / Browser MCP (the on-screen spelling is Frist), Next / 21st Dev's MCP, and Finally / Git MCP. It works because each tool gets a clear title card before its proof.",
+  "topics": [
+    "MCP tools",
+    "tool list",
+    "title cards",
+    "stacked demo cards",
+    "caption pill",
+    "kinetic type CTA"
+  ],
+  "pacing": {
+    "cuts": 7,
+    "cuts_per_sec": 0.16,
+    "avg_shot_s": 5.31,
+    "longest_hold_s": 14.7,
+    "text_beats_per_10s": 21.2,
+    "notes": "Caption phrase swaps about every 0.5 s for the whole 42.5 s (89 swaps). Picture rhythm is slower: hook 0 to 1.8 s, a node-graph card 1.8 to 4.8 s, then three title-plus-demo blocks (Browser MCP, 21st Dev's MCP, Git MCP), then the host CTA from 37.3 s. 89 caption swaps plus the Coding word build is 21.2 text beats per 10 s."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 2.8,
+      "placement": "median centre 47% down the frame, x 41-57%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 39
+    },
+    {
+      "role": "caption",
+      "font_class": "small white medium sans on a translucent grey rounded pill",
+      "weight": "medium",
+      "style": "upright",
+      "case": "sentence",
+      "color_hex": "#FFFFFF",
+      "color_hex_2": null,
+      "size_pct_of_frame_height": 2.8,
+      "placement": "in the seam under the demo cards, or over the chest on the closing host shot",
+      "entrance": "phrase swap about every 0.5 s, no motion on the type",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 22
+    },
+    {
+      "role": "hero",
+      "font_class": "heavy italic display sans, white first line and lime-yellow second line, plus a dark display word (Coding) at the end",
+      "weight": "bold",
+      "style": "italic on the title cards, upright on Coding",
+      "case": "Capitalised",
+      "color_hex": "#FFFFFF",
+      "color_hex_2": "#D6FF00",
+      "size_pct_of_frame_height": 8.0,
+      "placement": "upper third of the dark-green field for titles; over the chest, just under the pill, for Coding",
+      "entrance": "title words fade or type on; Coding letters drop in from 40.25 s",
+      "exit": "title cards cut to the demo; Coding holds to the end",
+      "hold_s": 1.5,
+      "n_spans": 7
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy italic display sans, white then lime yellow",
+      "partner": "white sans in a grey pill, plus a dark display word for the CTA",
+      "display_role": "tool title cards",
+      "partner_role": "narration and the closing ask",
+      "closest_free_fonts": [
+        "Playfair Display Italic",
+        "Oswald Medium",
+        "Inter Medium",
+        "Outfit Bold"
+      ],
+      "why_it_works": "The title cards carry the name of each tool in a loud two-colour pair, so the caption can stay small and the demo cards can stay clean."
+    }
+  ],
+  "effects_by_word_kind": {
+    "narration": {
+      "effect": "grey caption pill, 1 to 3 words, swap every 0.5 s",
+      "notes": "same pill over title cards, demo cards and the host"
+    },
+    "tool title (Frist Up, Next, Finally)": {
+      "effect": "heavy white italic word fades in at the top of a dark-green field",
+      "notes": "Frist is the spelling on screen, almost certainly a typo for First"
+    },
+    "tool name (Browser MCP, 21st Dev's MCP, Git MCP)": {
+      "effect": "lime-yellow bold italic under the white line, icon sharpens out of a blur underneath",
+      "notes": "Protocol in the intro card is the same lime italic"
+    },
+    "CTA word (Coding)": {
+      "effect": "letters drop in one by one over the chest, dark display sans, under the pill",
+      "notes": "same mechanic as Motion in DRZmDiPjEnz"
+    },
+    "demo proof": {
+      "effect": "one or two stacked rounded cards of the product (browser, form filler, shader animation, GitHub, docs chat)",
+      "notes": "no host on these shots"
+    }
+  },
+  "placement": {
+    "vs_face": "face only in the first 1.8 s (large bottom window, pill in the seam, never over the face) and from 37.3 s (full-frame, pill and Coding on the chest below the chin). The middle has no face.",
+    "layer": "front",
+    "safe_areas": "title type in the top 35 percent; demo cards in the middle; caption around 70 to 80 percent down on the green field, about 70 percent down on the host CTA",
+    "avoid": "putting a camera bubble over the title cards; a third type style; covering the demo UI with a large caption"
+  },
+  "captions": {
+    "style": "phrase captions in a translucent grey rounded pill",
+    "position": "just under the demo or title, or over the chest on the closing host shot",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "1 to 3 words",
+    "edge": "grey pill",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "caption",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "pill grey",
+      "hex": "#8A8A8E"
+    },
+    {
+      "role": "field green",
+      "hex": "#0D3B24"
+    },
+    {
+      "role": "title lime",
+      "hex": "#D6FF00"
+    },
+    {
+      "role": "Coding word",
+      "hex": "#2A332C"
+    },
+    {
+      "role": "cream hook",
+      "hex": "#F3E6C8"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: If you're",
+      "detail": "2.7% tall, #FFFBF8, box [41, 56, 59, 59]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 1.75,
+      "kind": "broll",
+      "what": "generated Mango Juice landing page on top, large rounded host window in the bottom half, grey pill in the seam, warm cream gradient behind the card",
+      "detail": "50/50 stack, host present"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: appswith",
+      "detail": "2.6% tall, #FFFDFA, box [40, 56, 60, 59]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: JUICE.",
+      "detail": "4.5% tall, #040300, box [22, 34, 39, 38]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: MANGO",
+      "detail": "5.3% tall, #4B3B24, box [23, 29, 43, 33]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: IVIAINGU",
+      "detail": "2.5% tall, #FBF9F6, box [23, 18, 43, 20]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: JUICE",
+      "detail": "4.6% tall, #020100, box [22, 21, 39, 26]"
+    },
+    {
+      "t0": 1.73,
+      "t1": 1.73,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 1.75,
+      "t1": 4.75,
+      "kind": "broll",
+      "what": "dark-green field, a rounded card of a purple 3D node graph, no host, pill over the bottom of the card",
+      "detail": "hard cut, host gone"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "support: Model",
+      "detail": "5.7% tall, #314339, box [11, 12, 46, 18]"
+    },
+    {
+      "t0": 4.75,
+      "t1": 8.5,
+      "kind": "card",
+      "what": "title card Model Context / Protocol (Protocol in lime italic) with three icons sharpening in",
+      "detail": "caption continues under the icons"
+    },
+    {
+      "t0": 5.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: Model Context",
+      "detail": "5.8% tall, #FFFFFF, box [11, 12, 91, 18]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: Protocol",
+      "detail": "7.7% tall, #E3FF09, box [21, 19, 81, 26]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "hero: Frist Up",
+      "detail": "14.9% tall, #FFFFFF, box [9, 14, 91, 29]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 10.25,
+      "kind": "card",
+      "what": "title card Frist Up / Browser MCP (lime) with a robot icon sharpening in",
+      "detail": "on-screen spelling is Frist Up"
+    },
+    {
+      "t0": 9.0,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "support: Browser MCP",
+      "detail": "5.7% tall, #E3FF0D, box [13, 28, 87, 34]"
+    },
+    {
+      "t0": 10.25,
+      "t1": 16.75,
+      "kind": "broll",
+      "what": "stacked rounded cards: a browser checkout UI over a terminal or an Approve-action chip, then a G Pay form filling itself",
+      "detail": "warm flash at 16.75"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "support: testing",
+      "detail": "3.1% tall, #FDFEFE, box [42, 45, 57, 49]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "support: inside",
+      "detail": "2.6% tall, #FEFFFF, box [44, 46, 56, 48]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: G Pay",
+      "detail": "2.7% tall, #BBB3BD, box [45, 8, 54, 11]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: It clicks,",
+      "detail": "2.7% tall, #FDFFFE, box [41, 61, 59, 63]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: buttons,",
+      "detail": "2.6% tall, #FDFFFE, box [41, 61, 58, 63]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: forms,",
+      "detail": "2.8% tall, #FDFEFE, box [43, 61, 57, 63]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: GPay",
+      "detail": "2.6% tall, #C5BBC6, box [46, 8, 54, 11]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: logs",
+      "detail": "3.2% tall, #FEFEFE, box [45, 60, 55, 64]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: G Pay",
+      "detail": "2.8% tall, #D1CFD3, box [44, 9, 55, 11]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: grabs",
+      "detail": "3.0% tall, #FEFEFE, box [44, 56, 56, 59]"
+    },
+    {
+      "t0": 16.43,
+      "t1": 16.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 16.75,
+      "t1": 20.0,
+      "kind": "broll",
+      "what": "the filled form with a Processing button, still two stacked cards, no host",
+      "detail": ""
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: likea",
+      "detail": "2.9% tall, #FFFAEF, box [44, 56, 56, 59]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: real user,",
+      "detail": "2.8% tall, #FDFEFE, box [40, 56, 60, 59]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: saving",
+      "detail": "3.1% tall, #FEFDFE, box [43, 56, 57, 59]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: testing.",
+      "detail": "3.0% tall, #FEFEFE, box [42, 56, 57, 59]"
+    },
+    {
+      "t0": 19.93,
+      "t1": 19.93,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 20.0,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "hero: Next",
+      "detail": "11.0% tall, #FFFFFF, box [26, 11, 75, 22]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 22.75,
+      "kind": "card",
+      "what": "title card Next / 21st Dev's MCP (lime) with the 21 icon sharpening in",
+      "detail": ""
+    },
+    {
+      "t0": 20.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: MCP",
+      "detail": "5.1% tall, #E3FF09, box [37, 31, 63, 36]"
+    },
+    {
+      "t0": 22.75,
+      "t1": 27.25,
+      "kind": "broll",
+      "what": "two stacked cards of shader animations (Shader Animation, Shader Lines) and later a prompt panel under them",
+      "detail": ""
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: instantly",
+      "detail": "3.0% tall, #FDFFFE, box [41, 39, 59, 42]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: Shader Animation",
+      "detail": "2.6% tall, #FFFFFF, box [30, 22, 69, 25]"
+    },
+    {
+      "t0": 24.0,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: professional",
+      "detail": "3.0% tall, #FDFEFE, box [37, 39, 63, 42]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: Shader Lines",
+      "detail": "2.6% tall, #FFFEFF, box [36, 22, 62, 25]"
+    },
+    {
+      "t0": 25.0,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "support: ShaderA",
+      "detail": "4.7% tall, #000001, box [25, 58, 50, 63]"
+    },
+    {
+      "t0": 25.5,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: using",
+      "detail": "3.1% tall, #FCFEFD, box [44, 39, 56, 42]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "support: simple",
+      "detail": "2.7% tall, #FDFEFE, box [43, 39, 57, 42]"
+    },
+    {
+      "t0": 26.5,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: prompts.",
+      "detail": "2.7% tall, #FEFFFE, box [41, 39, 59, 42]"
+    },
+    {
+      "t0": 27.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: shader Lies",
+      "detail": "2.5% tall, #FEFEFF, box [37, 22, 63, 25]"
+    },
+    {
+      "t0": 27.25,
+      "t1": 28.75,
+      "kind": "card",
+      "what": "title card Finally / Git MCP (lime) with a git-style icon, warm orange wash at 28.75",
+      "detail": ""
+    },
+    {
+      "t0": 27.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: Finally",
+      "detail": "16.0% tall, #FFFFFF, box [18, 12, 88, 28]"
+    },
+    {
+      "t0": 28.0,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: Git MCP",
+      "detail": "6.8% tall, #EAFF11, box [22, 27, 78, 33]"
+    },
+    {
+      "t0": 28.75,
+      "t1": 33.5,
+      "kind": "broll",
+      "what": "GitHub repo and Playwright MCP pages in a rounded browser card on the green field",
+      "detail": ""
+    },
+    {
+      "t0": 29.0,
+      "t1": 29.0,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 33.5,
+      "t1": 33.5,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 33.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: your",
+      "detail": "2.7% tall, #FDFDFD, box [45, 59, 55, 62]"
+    },
+    {
+      "t0": 33.5,
+      "t1": 35.5,
+      "kind": "broll",
+      "what": "a light GitHub Documentation MCP card, then a zoom into a code block",
+      "detail": ""
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "support: to code",
+      "detail": "2.6% tall, #FDFEFF, box [42, 59, 58, 61]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 37.25,
+      "kind": "broll",
+      "what": "a dark chat window answering from the docs",
+      "detail": ""
+    },
+    {
+      "t0": 35.53,
+      "t1": 35.53,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 36.0,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "support: and",
+      "detail": "2.6% tall, #FEFEFF, box [46, 59, 54, 62]"
+    },
+    {
+      "t0": 37.25,
+      "t1": 42.5,
+      "kind": "broll",
+      "what": "full-frame host, caption on the chest, Coding builds letter by letter from 40.25 s under the pill (comment and I'll send you the full list)",
+      "detail": "kinetic type CTA, same mechanic as Motion on DRZmDiPjEnz"
+    },
+    {
+      "t0": 37.27,
+      "t1": 37.27,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 38.0,
+      "t1": 38.5,
+      "kind": "text",
+      "what": "support: MCP",
+      "detail": "2.5% tall, #FFFDFD, box [45, 60, 55, 63]"
+    },
+    {
+      "t0": 40.5,
+      "t1": 41.0,
+      "kind": "text",
+      "what": "hero: Codiig",
+      "detail": "14.7% tall, #303A3A, box [25, 58, 75, 73]"
+    },
+    {
+      "t0": 41.0,
+      "t1": 42.5,
+      "kind": "text",
+      "what": "hero: Coding",
+      "detail": "10.1% tall, #2E3939, box [27, 63, 74, 73]"
+    },
+    {
+      "t0": 41.0,
+      "t1": 41.5,
+      "kind": "text",
+      "what": "support: send you",
+      "detail": "2.8% tall, #FFFCFD, box [40, 60, 60, 63]"
+    },
+    {
+      "t0": 42.0,
+      "t1": 42.5,
+      "kind": "text",
+      "what": "support: list.",
+      "detail": "2.6% tall, #FFFDFC, box [46, 60, 54, 63]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 1.73,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 16.43,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 19.93,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 29.0,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 33.5,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 35.53,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    },
+    {
+      "t": 37.27,
+      "type": "hard cut between major blocks; title words and icons fade or sharpen in; a warm orange wash into the Git MCP demo"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 15 dense contact sheets at 0.25 s steps (0.00 to 42.25 s, every sampled frame) plus the 7 scene-cut keyframes on cuts_01.jpg)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s); the first tool title is spelled Frist Up on screen",
+    "frames_read": "all 15 dense contact sheets at 0.25 s steps (0.00 to 42.25 s, every sampled frame) plus the 7 scene-cut keyframes on cuts_01.jpg"
+  }
+}

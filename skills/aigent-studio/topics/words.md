@@ -1,0 +1,107 @@
+# Words on screen
+
+Read this when you type the text of a title, or when a word on screen looks wrong.
+
+Each part below works by itself on every draft and render. You only need it to know what Studio already does, and what not to work round.
+
+## Names, letter for letter
+
+- **What happens:** a name is on screen the way they write it, with the same capitals and the same dash, also in a style where everything else is in capitals. `aigent-os` is never AIGENT-OS.
+- **When:** on every draft and render. Names come from their messages ("words I use: ...", "X is always lowercase"), their word list and the fixes of the transcript. What they typed last counts.
+- **Where:** titles, captions and labels. A B-roll card that sets its words in capitals (key words, the small line over a headline) leaves a name as it is written too. In a scene you build yourself, type it letter for letter.
+- **If one is wrong:** `signoff.fixFirst` and the judge's row **names** say which one and how it is written. Type it letter for letter, or leave `text` out of that title. A name Studio did not catch goes in the word list: `studio_set_selections` with `glossary`.
+- **If a word was taken for a name and is none:** an ordinary word that now keeps its own letters in every title, such as "Title" from a line about the video. `studio_names` with nothing lists the names of the video, and `studio_names { remove: "Title" }` takes that one back. It stays out, wherever it was learned (their messages, the word list, the fixes of the transcript, an earlier draft), until they write it again as a name. You put one back with `add`. Then draft again: captions and titles are written anew.
+- **Avoid:** another dash, other capitals or a space to make a name "match" the other big words. When they say a name looks different, change its font or size, never its letters. Take a name back only when it is plainly no name. When it could be theirs, ask first.
+
+## Captions that end where they pause
+
+- **What happens:** a caption ends at a pause or the end of a thought, never on a word that leans on the next one ("with", "with only a", "each one"), never inside a name, and it is there whole, not letter by letter. A title takes the small words along that would be left hanging: a title on "Wavelink Mini" becomes "with only a / Wavelink Mini". What a title says leaves the captions.
+- **When:** on every draft. With a reference, the captions are where it has them, in its size and plain style: one caption style for the whole reel.
+- **When they want it another way:** "keep these words together" is `set_word_edits` with `together: ["numerous AI agents"]`.
+- **Avoid:** changing the transcript to move a break. No commas for that: they are never drawn, and the person would have to sign off again. Do not turn captions off by hand where a title says the same words, do not make captions out of titles, and pick a caption style only when they ask for one.
+
+## Every caption line is drawn, in one color, and reads
+
+- **What happens:** every line that no title shows is in a caption that is drawn, also where the copied reel has no running captions of its own (its phrase titles carry the words there, and the plan took most of them out). Captions keep the one color of the reel: the words of a title stay off the caption line. A small light word gets a darker soft shadow, and where the picture under a caption is close to its color (gold on a beige shirt) the draft gives that caption a soft dark shadow and patch, the treatment of the reel's own small captions, 3 to 1 or more.
+- **When:** every draft, storyboard and quick preview, by itself (kit/caption-breaks.cjs keeps the mark of a caption that must be drawn, kit/caption-contrast.cjs measures the picture under each caption, kit/text-ink.cjs draws the shadow). A render is measured again after it (kit/legibility.py).
+- **Where:** the caption line; the patch is behind the caption only.
+- **Avoid:** setting captions in by hand as small titles to get them on screen (Loop 4d: 12 of 18 lines were never drawn, the agent placed them as titles with no shadow); a `shadow` or `contrast` of your own on a caption unless they ask, as it switches the measured one off.
+
+## Words on a curve
+
+- **What happens:** a curved title sits over the middle of the head, the same on both sides, and no letter stands steeper than 42 degrees. Where there is no room for that at a size people can read, Studio sets the same words straight.
+- **When:** only when their reference bends words round the head, or they ask for it. The plan never picks it by itself.
+- **Where:** over the head, two to four words.
+- **Avoid:** a curve for a change of look, long sentences on it, and turning it by hand (`angle`). Words that stand steep, or a curve that hangs to one side, keep the storyboard from being ready.
+
+## Words that stand over each other
+
+- **What happens:** a short word that says something of its own ("AI", "3", "24/7") is on the line of the big word it belongs to, as big as it is: AI AGENTS is one unit. A brush word is about as wide as the word it lies on. Two big lines are about as wide and share their middle. That is how the references stack: the narrow line is 75 to 100 percent of the wide one.
+- **When:** on every title Studio lays out. Give `hero` both words ("AI agents") and no places.
+- **Where:** above the head, or where you lock the whole title (`lock` with `at` and `width`).
+- **Avoid:** setting `at` and `size` on single words to build a stack. A small piece on top of a big word, or a line off to one side, keeps the storyboard from being ready.
+
+## A stack of three lines, and the small line
+
+- **What happens:** three lines with no big word named are set as the reels stack them (ABSOLUTE / BIGGEST / GAME CHANGER): every line in the heavy letters of the big word, a shorter line bigger so all are about as wide, the middle one in the color of the brush word. A line beside a big word is a small clean line of capitals in the same family (MICROPHONE under GOOD), in the color the look has for it. No small plain lowercase text in a title.
+- **When:** every draft that takes its look from a reel. A stack: `text` with two `|` and no `hero`, for three things that belong together, each line a word or two ("newsletter|never|missed a send"). A small line: `text` with one `|` and the big word as `hero` ("Wavelink Mini|for internet").
+- **Where:** above the head, as wide as the frame lets it. The third line may stand behind the head when they picked that.
+- **Avoid:** a size, place or font of your own on a word of a stack (it is then no stack, and a small word comes out small and plain), a `hero` on a stack, and more than five words to a line.
+
+## A brush word over a bold word
+
+- **What happens:** the brush word covers about four tenths of the height of the bold word and is as wide as it is, the way the reels this style comes from do it, so both can be read: on its lower part (CONTENT with CREATION), or thinner across its middle with a small line of capitals on its foot (GOOD, AFFORDABLE, MICROPHONE). Where it meets the head or the cap, the head goes in front of it (see "The head is in front of the words", below). Studio checks the share it covers on every frame.
+- **When:** a title with `titleStyle:italic-over`, on two words or more, with the feeling as the brush word (never, free, away). One or two in a video.
+- **Where:** above the head, with room over the hair or cap. A close shot where the head is high in the frame has no room for it: set that title without a brush.
+- **Avoid:** a size, place or lock of your own on the brush word, a brush word on a title of four letters, and a brush title on the chest. "A brush word that covers what it lies on" keeps the storyboard from being ready.
+- **One brush word, as wide as the gold word** (kit/brush-title.cjs, kit/brush-check.cjs). How: the brush line is the first word next to the gold word that is not a small one (in, the, a), with the small ones before it only when the two fit on one line across the gold word; else that word alone, and the small words are left out of the title (the judge counts them as the title's). It is sized to the gold word's width, never wider, and alone it is up to as tall as the gold capitals, like CREATION over CONTENT. When: every brush title, by itself, in every draft. Where: the title only. Avoid: a phrase as the brush word (`words` with a brush font on three words, as in Loop 4d "IN THE / DUNES"), and setting the brush font on the line under it by hand. The gate flags a brush line under 70 percent or over 112 percent of the gold word's width, strokes under 9 px, and a brush color close to the gold one: give the title a longer key word, or no brush word.
+
+## Only the titles of the plan
+
+- **What happens:** once they said yes to the plan, the titles of the video are the ones in it. The draft leaves out every title it would make by itself (in Loop 4c that was BACK HERE, from the look), and the words of such a line get a caption.
+- **When:** every draft after their yes to `studio_plan_video`. A line the plan leaves plain has captions only.
+- **Where:** a title they ask for later goes on its words with `set_word_edits` and `asked`: the id of their message. One you want yourself goes in the plan first: plan again, tell them, wait for the yes.
+- **Avoid:** a title on words the plan has none on, without `asked`. The storyboard names it, "a title that is not in the plan they said yes to", and is not ready until it is out or asked for.
+
+## Word clusters from a kinetic reel
+
+- **What happens:** when most titles of a reel come in with a move (Studio measures it on the reel's frames) and they picked its word clusters, the plan has clusters on several lines by itself: a third as often as the reel, on two lines at least. Each is a short phrase whose words come on one by one round the head and shoulders, in mixed sizes, with one big word. It takes the place of the plain title of its line, so there is still one idea to a line.
+- **When:** every plan and draft that copies such a reel. A plan with fewer is not saved, and a draft with fewer has a flag, "titles that stand still", with how many lines need one.
+- **Where:** on lines of four words or more, spread over the video, never on the opening or the ask. `titleBuild:cluster` on the phrase, its big word as `hero`: each word on a spot of its own beside the head, above it or across the shoulders, off the face and inside the safe area. Where the reel's clusters were picked, a draft makes every `titleBuild:pile` a cluster too (kit/word-clusters.cjs): in Loop 4d the plan had piles and every title stood at the top, while the reel has 65 percent of its titles off the top (motion-match, `low`). A big word said last after three words or more still has them in one line over the head: put it first or in the middle when the line allows.
+- **Avoid:** one cluster for the whole video, turning a cluster into a normal title to make it "cleaner", and sending the list of their picks again with the clusters left off: that is refused. When they find it too busy, they unpick it (`studio_effect_pick`).
+
+## No caption that flashes by
+
+- **What happens:** a word or two left over next to a title ("I spent" before TWO WEEKS), or the start of a phrase whose end is the title ("with only a" before WAVELINK MINI), is read with the title: it becomes its small line, also over B-roll. A one-word caption next to another caption joins it. Studio does this on every draft and render.
+- **When:** you type the `text` of a title yourself and leave out words that are said right before or after it. You do not have to add them.
+- **Where:** the small line stands over the big word when it is said first, else under it. The word they are asked to write (the call to action) takes no small line.
+- **Avoid:** adding caption words by hand to cover them, and splitting a phrase so that three words stand alone over a cutaway.
+
+## Where text may stand
+
+- **What happens:** titles, captions, logos and cards stay out of the bars and buttons the app draws over a video. On Instagram Reels, the app unless they name another, nothing starts higher than 250 px from the top of a 1920 tall frame or sits in the lowest 430 px, and nothing low on the right ends under the like and comment buttons. Studio moves or shrinks what would, on the storyboard, the quick preview and the render alike.
+- **When:** every draft and render. The numbers of each app, how to name another app or a paid ad, and what the checks say are in [safe-areas.md](../safe-areas.md): that page is the rule, this is only where it meets the words.
+- **Where:** nothing to set. A title you `lock` stays where you locked it, so lock it inside that room. A title whose words you placed one by one (`each`) keeps its places too.
+- **Avoid:** a `lock` or a word's `at` above 0.13 or below 0.77 of the frame's height, and telling them a title is "at the very top": the top belongs to the app.
+
+## The head is in front of the words
+
+- **What happens:** whenever a word of a title lies on their head, the head and the hat are in front of it: Studio draws that title under the cut-out person, in the storyboard, the quick preview and the render alike. Legibility comes first. A title moves off the head instead, up over it, beside it or under the chin, when the head would hide a word of three letters or fewer, the whole first letter of a word, more than 12% of a small word (one under half as tall as the biggest of its title: MINI under WAVELINK in Loop 4d lost "ni" while the title lost 2%), or more of the title than the reels this is taken from hide (22%, `cut.json` `behindMax`). A big word may lose more, as the brush word HERE across a cap does in the reels. A caption never goes behind a head: it moves off it. On a split screen (`place: "top"` or `"frame"`) the head breaks out of the lower half and stands in front of the edge of the page or clip above it, in the previews too.
+- **When:** by itself, on every draft, and only where a word meets the head: a title that is clear of it stays in front as it was. Never while B-roll covers them, because there is no head then. Nothing to pick and nothing to call. It needs the cut-out of the person (`npm run effects:setup`): without it nothing can go behind a head. A title that could not be read there still moves off the head, the rest stays in front of it, and Studio says so in the log.
+- **Where:** everything stays inside the safe area of the app ([safe-areas.md](../safe-areas.md)). On a close shot a title may reach down onto the hair and tuck behind the head instead of shrinking. Tall titles still have no room there: sit further back, or keep them to two lines.
+- **Avoid:** a `lock` or places of your own (`each` with `at`) that put a title on the head: it goes behind the head where it is, and "a word that lies on the head, or is hidden behind it" keeps the storyboard from being ready when too much of it is gone. `layer: "front"` in `set_word_edits` puts a title in front of everything else, never of the head: the answer says so (`layer`), and the storyboard says where it ended up; check it there before you tell them it is fixed. Do not take a title's `layer: "behind"` off to "fix" a word on the head, and do not move a title on purpose to get it behind the head: that is theirs to pick from the reel ("the line behind the head"). `headFront: false` in `captions.js` switches it off for one video; do not set it to get round a flag.
+- **How it is made, and why this way:** the rule is `kit/head-front.cjs`. The page (`kit/overlay.html`) asks it during the layout pass and reports the titles that went behind (`layout.json` `head`); `kit/reel.cjs` and `kit/studio/quick-render.mjs` add those times to the person mask; `kit/word-checks.mjs` runs its check on every frame. Looked at before it was built (2026-12-05): `cloofsiu/text-behind-subject` (MIT, but built on ultralytics, which is AGPL: SAM 2 every few frames with optical flow between them, the shape `kit/mask.py` already has), `jacob6re/text-behind-subject` (an agent skill with no license, Apple Vision only), `RexanWONG/text-behind-image` (AGPL, pictures only), RobustVideoMatting (GPL-3.0), MatAnyone (not for commercial use), MODNet and SAM 2 (Apache-2.0). None decides when a word goes behind a head or whether it can still be read, and the kit already cuts the person out: rembg with BiRefNet lite (MIT) for the render, the MediaPipe selfie segmenter (Apache-2.0) for the previews. So the cut-out is reused and only the rule is new.
+
+## Titles that move like the reference
+
+- **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.
+- **When:** every draft that copies a look. The plan says what it took over in `carried`. A storyboard where every title stands still has a flag, "none of the titles moves", in `fixFirst`, and the judge has "title motion".
+- **Where:** one title only: `effect` with `entrance:stagger-rise`, `entrance:slide-left` or `entrance:pop-zoom` in `set_word_edits`. `lock` keeps a title where it is.
+- **Avoid:** taking all of it out for "less is more": that means fewer and cleaner, not still. When they do not want a ring or a flash, they unpick it (`studio_effect_pick`), and it stays out.
+
+## An empty entry in the captions
+
+- **What happens:** an entry that says nothing in the captions of a draft (`null`, `{}`, a gap between two commas) is left out wherever the captions are read. Every step of a draft and of a render, the storyboard and the page that draws the words work as if it were not there.
+- **When:** by itself, on every read. The first step that writes the captions leaves it out of the file too.
+- **Where:** the captions file of the draft. You never write that file: titles, graphics and cuts go on words with `set_word_edits`, and a card is changed with the card tools.
+- **Avoid:** putting an empty entry in to hold a place, or to switch a title off. Leave the title out of the word edits and draft again.

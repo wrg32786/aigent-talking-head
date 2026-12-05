@@ -4,29 +4,52 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { resolveFonts } from './fonts.mjs';
+import { resolveFonts, oneFace, spareFor } from './fonts.mjs';
 import { createRequire } from 'module';
-const SPL = createRequire(import.meta.url)('./split.cjs');
+const SPL = createRequire(import.meta.url)('./split.cjs'), RULES = createRequire(import.meta.url)('./rules.cjs');
 
 const KIT = dirname(fileURLToPath(import.meta.url));
 
 // fonts.js: a font pairing name (or several, "a,b,c", which titles take in turn) -> window.FONTS (and FONTSETS)
-export function fontsDoc(want) {
+// roles (captions.js "fontRoles"): one face for the key words (hero), the small words (small) or the accent word (accent), over the pairing's own
+// words: the faces single words ask for ("font" in a title's "each"), as window.WORDFONTS
+export const wordFonts = caps => [...new Set((caps.flips || []).flatMap(f => (f.each || []).map(e => e.font)))].filter(id => RULES.fontFaces()[id]);
+// A video has two fonts and one accent: a word that asks for another face gets the one of the video with its job. The first accent is the accent
+function inPair(words, fp, roles, kept) {
+  const F = RULES.fontFaces(), r = roles || {}, own = [fp && fp.display, fp && fp.secondary].filter(Boolean), hand = id => F[id].roles.includes('accent') && !F[id].roles.includes('hero'), first = words.find(id => hand(id) && !own.some(f => f.family === F[id].family));
+  const accent = r.accent ? oneFace(r.accent) : (fp && fp.script) || (first && oneFace(first)), mine = [...own, accent, F[r.sub]].filter(Boolean).map(f => f.family);
+  return id => {
+    const f = F[id], to = mine.includes(f.family) ? null : hand(id) ? accent : own.length < 2 ? null : f.roles.includes('hero') ? fp.display : fp.secondary; if (!to) return oneFace(id);
+    kept.push(`a word in ${f.family} is in ${to.family}: a video has two fonts and one accent. Make ${f.family} one of them (fontRoles) if it should stay`); return to;
+  };
+}
+// caps: captions.js. A face that lacks a letter of what it has to write comes with a spare face that has it
+export function fontsDoc(want, roles, words = [], caps = {}) {
   const names = (Array.isArray(want) ? want : String(want || 'theme').split(',')).map(s => String(s).trim()).filter(Boolean);
-  const sets = names.map(n => resolveFonts(n) || { name: 'theme' }), fp = resolveFonts(names[0]);
-  return { fp, sets, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') };
+  const R = roles && Object.keys(roles).length && !RULES.fontRoleErrs(roles).length ? Object.fromEntries(Object.entries(roles).map(([k, id]) => [k, oneFace(id)])) : null;
+  const dress = p => (R ? { ...(p || { name: 'theme' }), ...(R.hero ? { display: { ...R.hero, upper: (p && p.display || {}).upper, tracking: 0 } } : {}), // the spacing the font has: what the pairing takes off is for its own font, and heavy letters run together
+    ...(R.small ? { secondary: R.small } : {}), ...(R.accent ? { accent: R.accent, ...(p && p.script ? { script: { ...R.accent, scale: p.script.scale } } : {}) } : {}) } : p);
+  const said = (caps.flips || []).filter(f => f.mode === 0 || f.mode === RULES.TITLE_MODE), text = l => { const t = JSON.stringify(l); return t + t.toUpperCase(); };
+  const lend = p => { for (const [role, r] of Object.entries(p || {})) { const spare = said.length && r && r.url && spareFor(r, text(role === 'accent' ? said.filter(f => f.stack || f.keyFont) : said)); if (spare) r.spare = spare; } return p; };
+  const sets = names.map(n => lend(dress(resolveFonts(n))) || { name: 'theme' }), fp = lend(dress(resolveFonts(names[0]))), kept = [], face = inPair(words, sets.length > 1 ? null : fp, roles, kept);
+  return { fp, sets, kept, text: 'window.FONTS=' + JSON.stringify(fp) + ';\n' + (sets.length > 1 ? 'window.FONTSETS=' + JSON.stringify(sets) + ';\n' : '') + (words.length ? 'window.WORDFONTS=' + JSON.stringify(lend(Object.fromEntries(words.map(id => [id, { ...face(id) }])))) + ';\n' : '') };
 }
 
 // gfx.js: the graphic fonts, each graphic's default place and layer rule (kit/graphics.json), and the assets
 export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
   const F = join(KIT, 'fonts'), GJ = JSON.parse(readFileSync(join(KIT, 'graphics.json'), 'utf8'));
   const defaults = Object.fromEntries(GJ.graphics.map(g => [g.mode, g.defaults || {}])), panelModes = GJ.graphics.filter(g => g.mode >= 11).map(g => g.mode);
-  return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')), sans: url(join(F, 'InterTight-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
+  return { fonts: { serif: url(join(F, 'InstrumentSerif-Italic.ttf')), label: url(join(F, 'ArchivoBlack-Regular.ttf')), mono: url(join(F, 'RedHatMono-VF.ttf')), slam: url(join(F, 'Anton-Regular.ttf')), code: url(join(F, 'JetBrainsMono-VF.ttf')), sans: url(join(F, 'InterTight-VF.ttf')), over: url(join(F, 'PlayfairDisplay-Italic-VF.ttf')) }, defaults, autoBehindY: GJ.autoBehindY, panelModes, assets };
 }
 
-// lockover.js: font lockup overrides from cut.json, and where b-roll sits, so captions and titles keep off it and off
+// look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them. An empty entry goes too, as in every other reader (kit/rules.cjs readCaptions).
+// What draws by it comes along: brush over bold titles (kit/brush-title.cjs), lines that stand over each other (kit/title-stack.cjs), titles on a curve (kit/arc-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), which words it drew (kit/letter-runs.cjs), and how a logo sits on its tile (kit/logo-tile.cjs)
+const DRAWS = ['brush-title.cjs', 'title-stack.cjs', 'arc-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs', 'safe-fit.cjs', 'head-front.cjs', 'logo-tile.cjs'];
+export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];if(window.CAPTIONS&&Array.isArray(window.CAPTIONS.flips))window.CAPTIONS.flips=window.CAPTIONS.flips.filter(${RULES.realFlip});\n`;
+
+// lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
-export const lockoverDoc = C => ({ lockup: C.lockup || null, hero: C.hero || null, titleLayer: C.titleLayer || null,
+export const lockoverDoc = C => ({ hero: C.hero || null,
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
       cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face

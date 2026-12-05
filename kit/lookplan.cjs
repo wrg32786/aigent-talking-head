@@ -3,8 +3,8 @@
 //   shots()     a shot list for your take's length from the look's pace (shot lengths drawn from its spread, the hook
 //               first), each with a shot size from the look's framing mix, and the look's share of transitions, camera
 //               moves, shakes and cutaways
-//   cut()       your edit re-cut to that list by kit/shotplan.cjs recut(): every cut in the quiet between two of your
-//               words (never inside a word, never starting mid-word); no quiet near a wanted cut, no cut
+//   cut()       your edit re-cut to that list by kit/shotplan.cjs recut(): every cut between two of your words, in a
+//               quiet when one is near (never inside a word, never starting mid-word)
 //   stickers()  the look's sticker on your key words: ordinals first, then numbers and stats, then the words of your
 //               goal (--goal, "what is the point of this video"), then other strong keywords. Generic words never
 //               get one: with too few good words we place fewer stickers than the look has.
@@ -18,7 +18,7 @@ const S = require('./spoken.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
 const GW = require('./goalwords.cjs');
 
-const MIN_LEN = 1.2;       // no planned shot under this
+const MIN_LEN = SPL.MIN_SHOT; // no planned shot under this
 const STICKER_GAP = 2.5;   // seconds between two stickers
 const r2 = x => +(+x).toFixed(2), r3 = x => +(+x).toFixed(3);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -72,7 +72,7 @@ function shots(look, len, seed = '') {
 // quiet(i, a, b) as kit/shotplan.cjs wants it. Returns { rc, plan (the shot list), shakeAt, lines }.
 function cut({ look, segs, words, quiet, seed = '', motion = SPL.MOTION_DEFAULT }) {
   const len = segs.reduce((a, s) => a + s.out - s.in, 0), plan = shots(look, len, seed);
-  const rc = SPL.recut(segs, words, plan, quiet);
+  const rc = SPL.recut(segs, words, plan, quiet, { anyWord: true });
   segs.splice(0, segs.length, ...rc.segs);
   const shakeAt = [];
   rc.shotStart.forEach((k, j) => {
@@ -83,7 +83,7 @@ function cut({ look, segs, words, quiet, seed = '', motion = SPL.MOTION_DEFAULT 
     if (p.move && !sg.bigPunch) require('./recreate.cjs').setMove(sg, p.move, motion, +((look.moves || {}).size || {})[p.move] || null);
     if (p.shake) shakeAt.push(k);
   });
-  const lines = [`look: ${rc.plan.length || 1} shots on your ${len.toFixed(1)} s from the look's pace (a cut about every ${look.pace.shotMean} s), cuts at ${rc.cuts.map(c => c.t + ' s (' + c.on + ')').join(', ') || 'none'}${rc.skipped.length ? `; no quiet between your words near ${rc.skipped.map(x => x.at + ' s').join(', ')}, so no cut there` : ''}`];
+  const lines = [`look: ${rc.plan.length || 1} shots on your ${len.toFixed(1)} s from the look's pace (a cut about every ${look.pace.shotMean} s), cuts at ${rc.cuts.map(c => c.t + ' s (' + c.on + ')').join(', ') || 'none'}${rc.skipped.length ? `; no gap between your words near ${rc.skipped.map(x => x.at + ' s').join(', ')}, so no cut there` : ''}`];
   return { rc, plan, shakeAt, lines };
 }
 

@@ -108,7 +108,7 @@ function planHits(effects, opts = {}) {
       primary = pick(spec.category);
     }
     if (primary) {
-      rows.push({ id: primary.id, t: +hitAt.toFixed(3), gain: primary.gain, hit: primary.hit, fx: e.fx, role: 'primary' });
+      rows.push({ id: primary.id, t: +hitAt.toFixed(3), gain: primary.gain, hit: primary.hit, fx: e.fx, role: 'primary', ...(override ? { named: true } : {}) });
       lastT = hitAt;
     }
     // riser ends on the hit, only for moments marked riser in the manifest (hook builds, huge-strike, ...)
@@ -127,4 +127,9 @@ function planHits(effects, opts = {}) {
   return rows;
 }
 
-module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, soundPath, validateManifest, defaultMap, planHits };
+// the sounds of the effects, kept with the edit: kit/assemble.cjs mixes them in
+function keepHits(build, hits) {
+  const f = path.join(build, 'cut.json'); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), sfxHits: hits }, null, 1));
+}
+
+module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, soundPath, validateManifest, defaultMap, planHits, keepHits };

@@ -69,7 +69,18 @@ const ORD_WORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 's
 // [{start, end, word}] in reel time from cut.segs (file relative to build/, in/out in clip time) and each clip's
 // words in the clips.json next to it (or words.json in build/, keyed by file name).
 // the words of one clip file (absolute path): [[start, end, word]] in clip time
-function wordsReader(build) {
+// each word starts when it is first heard (kit/cutpoints.cjs onSound): one clock for captions, titles, cues and subtitles
+const HEARD = new Map();
+function wordsReader(build, { snap = true } = {}) {
+  const read = rawReader(build), CP = require('./cutpoints.cjs');
+  return file => {
+    const ws = read(file); if (!snap || !ws.length) return ws;
+    let key; try { const st = fs.statSync(file); key = [file, st.size, st.mtimeMs, JSON.stringify(ws)].join('|'); } catch { return ws; }
+    if (!HEARD.has(key)) HEARD.set(key, CP.onSound(ws, CP.envelopeSync(file)));
+    return HEARD.get(key);
+  };
+}
+function rawReader(build) {
   const cache = {}, W = (() => { try { return JSON.parse(fs.readFileSync(path.join(build, 'words.json'), 'utf8')); } catch { return {}; } })();
   return file => {
     const k = path.basename(file);
@@ -83,9 +94,11 @@ function wordsReader(build) {
 function timeline(segs, build) {
   const wordsFor = wordsReader(build);
   const out = []; let off = 0;
-  for (const s of segs || []) {
+  // a cut put on a word is in the middle of a piece: read as one, so no word is heard twice
+  for (const s of require('./card-edits.cjs').joined(segs)) {
     const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
-    for (const [ws, we, w] of wordsFor(f)) if (we > a && ws < b) out.push({ start: +(Math.max(ws, a) - a + off).toFixed(3), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w) });
+    // a word belongs to the piece its middle is in, so none is heard twice or lost at a cut
+    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: +(Math.max(ws, a) - a + off).toFixed(3), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w) });
     off += (b - a) + (s.pad || 0);
   }
   return out;

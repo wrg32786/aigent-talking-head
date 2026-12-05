@@ -105,12 +105,12 @@ function placeOf(cs) {
 
 // Outline and shadow of the caption words, from teardown.py's ring measures (caption_look samples) on the cues that
 // are the running captions: a hard dark band right at the letters is an outline (thick when it carries on into the
-// next ring), a milder darkening a soft shadow, else none. Samples on a dark background are skipped.
+// next ring), a milder darkening or one that fades (line: false) a soft shadow, else none. Samples on a dark background are skipped.
 function captionLook(samples, cues, layerSamples) {
   const key = c => `${r2(c.t0)}|${c.text}`, want = cues ? new Set([...cues].map(key)) : null;
   const vs = (samples || []).filter(m => !want || want.has(key(m))).map(m => {
     if (m.far < 70) return null;
-    if (m.near < 0.45 * m.far && m.near < 90) return m.mid < 0.55 * m.far ? 'thick' : 'thin';
+    if (m.near < 0.45 * m.far && m.near < 90 && m.line !== false) return m.mid < 0.55 * m.far ? 'thick' : 'thin';
     if (m.near < 0.85 * m.far || m.mid < 0.9 * m.far) return 'shadow';
     return 'none';
   }).filter(Boolean);

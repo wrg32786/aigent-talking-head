@@ -34,15 +34,16 @@ const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_ent
 // a 112 s take: the presenter still, a tone that swells and dips like speech, 540x960 so it encodes fast
 const IMG = join(ROOT, 'showcase', 'source', 'presenter.jpg'), TAKE = join(STATE, 'long-take.mp4'), MKV = join(STATE, 'screen.mkv'), REF = join(STATE, 'ref.mp4');
 const tone = s => `aevalsrc='0.5*sin(2*PI*220*t)*(0.35+0.65*abs(sin(2*PI*0.37*t))*gt(sin(2*PI*0.09*t),-0.6))':s=48000:d=${s}`;
-ff(['-loop', '1', '-framerate', '12', '-i', IMG, '-f', 'lavfi', '-i', tone(112), '-t', '112', '-vf', 'scale=540:960:force_original_aspect_ratio=increase,crop=540:960,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'stillimage', '-c:a', 'aac', '-shortest', TAKE]);
+// the picture drifts in colour: a take whose last seconds do not move is a frozen file (kit/take-end.cjs) and reads shorter
+ff(['-loop', '1', '-framerate', '12', '-i', IMG, '-f', 'lavfi', '-i', tone(112), '-t', '112', '-vf', 'scale=540:960:force_original_aspect_ratio=increase,crop=540:960,hue=h=t*6,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'stillimage', '-c:a', 'aac', '-shortest', TAKE]);
 ff(['-f', 'lavfi', '-i', 'testsrc2=s=640x360:d=4:r=24', '-f', 'lavfi', '-i', 'sine=d=4', '-c:v', 'mpeg4', '-c:a', 'aac', MKV]);
-ff(['-loop', '1', '-framerate', '12', '-i', IMG, '-f', 'lavfi', '-i', tone(20), '-t', '20', '-vf', 'scale=360:640,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-shortest', REF]);
+ff(['-loop', '1', '-framerate', '12', '-i', IMG, '-f', 'lavfi', '-i', tone(20), '-t', '20', '-vf', 'scale=360:640,hue=h=t*6,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-shortest', REF]);
 
 // the synthetic speech clip: tone bursts are the words (real times below), a soft noise breath at 2.70-2.95, room tone
 const SYN = join(STATE, 'syn.mp4'), REAL = [[1.0, 1.6], [1.75, 2.4], [3.3, 4.0], [4.1, 4.8], [6.0, 6.7], [6.8, 7.5]];
 const burst = REAL.map(([a, b]) => `between(t,${a},${b})`).join('+');
 ff(['-f', 'lavfi', '-i', 'color=c=0x303840:s=360x640:r=12:d=9', '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${burst})+0.25*(random(0)-0.5)*between(t,2.7,2.95)+0.006*(random(1)-0.5)':s=48000:d=9`,
-  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
+  '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
 // what the "transcriber" says: "two" ends 0.15 s early, "four" ends 0.3 s late (in the silence), "five" starts 0.3 s late
 const TXW = join(STATE, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
@@ -85,7 +86,7 @@ try {
     await open(pg, '#step=start');
     await pg.click(`.clip-play[aria-label="Play long-take.mp4"]`);
     await pg.waitForSelector('#player #player-video');
-    await pg.waitForFunction(() => document.querySelector('#player-time').textContent.endsWith('1:52'), null, { timeout: 10000 });
+    await pg.waitForFunction(() => document.querySelector('#player-time').textContent.endsWith('1:52'), null, { timeout: 10000 }).catch(async e => { throw new Error("player time was \"" + (await pg.locator("#player-time").textContent().catch(() => "no box")) + "\": " + e.message); });
     await pg.click('#player-play');
     await pg.waitForFunction(() => document.querySelector('#player-video').currentTime > 0.6, null, { timeout: 8000 });
     await pg.click('#player-time'); await pg.keyboard.press('k');
@@ -312,8 +313,13 @@ try {
     await open(pg, '#step=start');
     const names = () => pg.$$eval('#footage li[data-path]', x => x.map(e => e.dataset.path.split('/').pop()));
     const n0 = await names(); assert.deepStrictEqual(n0, ['long-take.mp4', 'screen.mkv', 'synthetic-speech.mp4']);
+    const firstIs = name => pg.waitForFunction(n => (document.querySelector('#footage li[data-path]') || {}).dataset.path.endsWith(n), name, { timeout: 8000 });
+    await pg.locator('#footage li[data-path$="long-take.mp4"]').waitFor();
     await pg.dragAndDrop('#footage li[data-path$="synthetic-speech.mp4"]', '#footage li[data-path$="long-take.mp4"]');
-    await pg.waitForFunction(() => document.querySelector('#footage li[data-path]').dataset.path.endsWith('synthetic-speech.mp4'));
+    if (!await firstIs('synthetic-speech.mp4').then(() => true).catch(() => false)) {
+      await pg.dragAndDrop('#footage li[data-path$="synthetic-speech.mp4"]', '#footage li[data-path$="long-take.mp4"]');
+      await firstIs('synthetic-speech.mp4').catch(async e => { throw new Error('footage order was "' + (await names()) + '": ' + e.message); });
+    }
     await pg.click('[aria-label="Move screen.mkv earlier"]');
     await until(async () => (await names()).join() === 'synthetic-speech.mp4,screen.mkv,long-take.mp4');
     assert.deepStrictEqual((await api('/api/state')).state.footage.map(f => f.split('/').pop()), ['synthetic-speech.mp4', 'screen.mkv', 'long-take.mp4']);

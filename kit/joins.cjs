@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const R = require('./rules.cjs');
+const LK = require('./look.cjs');
 
 const W = 36, H = 64, N = W * H * 3;
 // shortcut: a whole-frame difference stands in for "the face neither moved nor changed size"; use kit/framing.py per join if this proves too coarse
@@ -31,9 +32,9 @@ function compare(a, b) {
 }
 // what the plan says about the join into segment i: null when nothing is declared, else why it is not a finding
 function declared(C, CAP, i, TL) {
-  const s = C.segs[i], p = C.segs[i - 1], t = TL.segs[i].start;
-  if (s.transition && R.xfadeMode(s.transition)) return 'transition ' + s.transition;
-  if (CAP && R.titleExitSeams(CAP, C)[i]) return 'a title exit';
+  const s = C.segs[i], p = C.segs[i - 1], t = TL.segs[i].start, x = LK.cutsOf(C, CAP)[i];
+  if (x && x.exit) return 'a title exit';
+  if (x && x.m) return 'transition ' + s.transition;
   if ((s.finish || C.finish || '') !== (p.finish || C.finish || '') || (s.lut || '') !== (p.lut || '')) return 'a change of finish or grade';
   if ((C.inserts || []).some(x => Math.abs((+x.at || 0) - t) < 0.2 || Math.abs((+x.at || 0) + (+x.dur || 0) - t) < 0.2)) return 'an insert';
   if (((CAP && CAP.flips) || []).some(f => [4, 8].includes(f.mode) && t >= f.start - 0.1 && t <= f.end + 0.1)) return 'a card';

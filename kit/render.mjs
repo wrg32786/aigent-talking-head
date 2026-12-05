@@ -8,10 +8,14 @@ import { dirname, join, isAbsolute } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { findChrome } from './chrome.mjs';
 import * as FC from './framecap.mjs';
+import { oddLetters } from './fonts.mjs';
+import { checkWords } from './word-checks.mjs';
+import * as STILL from './clean-still.mjs';
+import * as PAGE from './page-card.mjs';
 // Run from the job's build/ folder (holds captions.js):  node <kit>/render.mjs <durationSec> [t1,t2,... for stills only]
 // Writes ovl/%04d.png (and ovlt/%04d.png when captions.js has kinetic titles), or stills/t<sec>.png.
 // STILLS_LAYERS=1 with a stills-only run writes stills-front/ and stills-titles/ so a mask can put titles behind the person.
-// If build/ has no theme.js yet, it is copied from the kit; overlay.html always is (see below). THEME=<name> picks kit/themes/<name>.js
+// If build/ has no theme.js yet, it is made from the kit's (kit/look.cjs); overlay.html is copied every time (see below). THEME=<name> picks kit/themes/<name>.js
 // (default aigent); after that, edit build/theme.js or delete it to switch. Chrome: CHROME_PATH, else auto-detected. THEME=neutral is the unbranded offline look.
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = process.cwd(), FPS = +(process.env.FPS || 24), DUR = +(process.argv[2] || 36.8);
 const only = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
@@ -21,28 +25,23 @@ if (!existsSync(join(ROOT, 'captions.js'))) { console.error('No captions.js here
 { const o = join(ROOT, 'overlay.html'), k = join(KIT, 'overlay.html');
   if (!existsSync(o)) { copyFileSync(k, o); console.log('copied kit/overlay.html'); }
   else if (!process.env.KEEP_OVERLAY && readFileSync(o, 'utf8') !== readFileSync(k, 'utf8')) { copyFileSync(k, o); console.log('overlay.html <- kit (KEEP_OVERLAY=1 keeps your copy)'); } }
-if (!existsSync(join(ROOT, 'theme.js'))) {
-  const t = join(KIT, 'themes', (process.env.THEME || 'aigent') + '.js');
-  if (existsSync(t)) { copyFileSync(t, join(ROOT, 'theme.js')); console.log('theme.js <-', t); }
-  else console.warn(`no theme.js and no ${t}; using the built-in neutral look`);
-}
+const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 // Font pairing -> fonts.js: FONTS=<name|path.json> wins, then "fonts" in captions.js, else the fonts.js already here
 // (none = the theme's own fonts). Several names ("literata,bricolage,michroma") cycle: the first is the base and
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
-  const CAP = createRequire(import.meta.url)('./rules.cjs').readCaptions(join(ROOT, 'captions.js'));
-  const want = process.env.FONTS || CAP.fonts;
-  if (want || !existsSync(join(ROOT, 'fonts.js'))) {
-    const { sets, fp, text } = OF.fontsDoc(want);
-    writeFileSync(join(ROOT, 'fonts.js'), text);
+  const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts({ flips: [...(CAP.flips || []), { each: [{ font: (W.fontRoles || {}).sub }] }] }); // the face only a brush over bold title has is loaded too
+  writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
+  if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
+    const { sets, fp, kept, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);
+    writeFileSync(join(ROOT, 'fonts.js'), text); for (const x of kept) console.warn('WARNING: ' + x);
     // Pairing rule (Will, 2026-11-18): a pair is bold with thin, the contrast is the pair. "contrast": "low" marks thin-with-thin pairs.
     for (const s of sets) if (s && s.contrast === 'low') console.warn(`note: font pairing "${s.name}" is thin with thin (low contrast); pair a bold face with a thin one, and set a script on top of a big bold word`);
     if (sets.length > 1) console.log('font cycle', sets.map(s => s.name).join(' > '));
     if (fp) console.log('fonts', fp.name, [fp.display, fp.secondary, fp.script].filter(Boolean).map(r => r.family).join(' + '));
   }
-  // font lockup overrides from cut.json ("lockup" for the job, "hero" per flip start) -> lockover.js
-  { let C = {}; try { C = JSON.parse(readFileSync(join(ROOT, 'cut.json'), 'utf8')); } catch {}
-    writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C)) + ';\n'); }
+  // where the B-roll sits, and the hero words set in cut.json -> lockover.js
+  writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C)) + ';\n');
   if (!existsSync(join(ROOT, 'fxzones.js'))) writeFileSync(join(ROOT, 'fxzones.js'), 'window.FXZONES=[];\n');
   // graphics (modes 10, 11, 19 and 26): icon and screen images as file URLs; a screen recording becomes a short frame list
   // (build/gfx/, 12 fps) so the card can play it frame-accurately. Fonts for the ordinal word, the label, the code
@@ -58,7 +57,7 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
         const XF = CAP.exportFrame && CAP.exportFrame.reframed ? CAP.exportFrame : null, fullScene = (+f.w || 1) >= 0.98 && (+f.h || 1) >= 0.98;
         const page = SC.page(f, f.text), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
-        const done = existsSync(join(dir, 'done')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
+        const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
         keys.push([f.mode + '@' + f.start, dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir });
       }
       if (jobs.length) {
@@ -67,7 +66,7 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
         for (const j of jobs) writeFileSync(join(j.dir, 'done'), '');
         console.log(`scenes: ${jobs.length} drawn in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
       }
-      for (const [key, dir] of keys) assets[key] = { fps: 24, scene: true, frames: readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => url(join(dir, x))) };
+      for (const [key, dir] of keys) assets[key] = { fps: 24, scene: true, words: JSON.parse(readFileSync(join(dir, 'words.json'), 'utf8')), frames: readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => url(join(dir, x))) };
     }
     for (const f of CAP.flips || []) {
       if (f.mode !== 10 && f.mode !== 11 && f.mode !== 19 && f.mode !== 26) continue;
@@ -86,13 +85,12 @@ if (!existsSync(join(ROOT, 'theme.js'))) {
         assets[key] = { fps: 12, frames: readdirSync(dir).filter(x => x.endsWith('.jpg')).sort().map(x => url(join(dir, x))) };
       } else assets[key] = f.mode === 11 ? { src: url(abs) } : { icon: url(abs) };
     }
-    // logos (captions.js "logo", a brand plate's "logo", theme.logo.src) go to the page as data URLs, not file URLs: an
+    // logos (the look's, a brand plate's "logo") go to the page as data URLs, not file URLs: an
     // image from a file taints the canvas, and the face check (getImageData) then throws and stops the render
     const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
     const dataUrl = abs => { const m = MIME[(abs.split('.').pop() || '').toLowerCase()]; return m ? `data:${m};base64,${readFileSync(abs).toString('base64')}` : null; };
-    let TH = {}; try { const g = {}; new Function('window', readFileSync(join(ROOT, 'theme.js'), 'utf8'))(g); TH = g.THEME || {}; } catch {}
     const DATAURLS = {};
-    for (const ref of [CAP.logo, CAP.theme && CAP.theme.logo && CAP.theme.logo.src, TH.logo && TH.logo.src, ...(CAP.flips || []).map(f => f && f.logo)]) {
+    for (const ref of [W.logo, ...(CAP.flips || []).map(f => f && f.logo)]) {
       if (typeof ref !== 'string' || !ref || /^(data|https?|file):/i.test(ref) || DATAURLS[ref]) continue;
       const abs = isAbsolute(ref) ? ref : join(ROOT, ref);
       if (!existsSync(abs)) { console.warn(`logo ${ref}: no such file`); continue; }
@@ -157,6 +155,14 @@ if ((!only || process.env.TEXTCHECK === 'only') && process.env.TEXTCHECK !== '0'
   for (const e of tc.pairs) console.warn(`WARNING: "${e.a}" and "${e.b}" overlap from ${e.from}s for ${e.frames} frame${e.frames === 1 ? '' : 's'} (up to ${e.maxPx} px)`);
   if (process.env.TEXTCHECK === 'only') { writeFileSync(join(ROOT, 'words.json'), JSON.stringify(await p.evaluate(() => window.__words || [])) + '\n'); await b.close(); process.exit(0); }
 }
+// word check (kit/word-cover.cjs): every word said that belongs on screen is drawn within two frames of when it is heard, after
+// the layout has moved things. wordcheck.json; npm run verify fails on any that is not. WORDCHECK=only writes it and stops
+if (!only || process.env.WORDCHECK === 'only') { let said = []; try { said = createRequire(import.meta.url)('./word-cover.cjs').plan(ROOT); } catch {}
+  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
+  writeFileSync(join(ROOT, 'wordcheck.json'), JSON.stringify({ words: said.length, missing: gone }, null, 1) + '\n');
+  if (gone.length) console.warn(`WARNING: ${gone.length} of ${said.length} words said are not on screen when they are said: ${gone.slice(0, 12).map(g => `"${g.word}" at ${g.at.toFixed(2)}s`).join(', ')}`);
+  else if (said.length) console.log(`word check: all ${said.length} words said are on screen as they are said`);
+  if (process.env.WORDCHECK === 'only') { await b.close(); process.exit(0); } }
 // face check (kit/facezone.py -> captions.js faceTrack): at 8 moments a second, every caption, title and kinetic word is
 // drawn alone with its layout and the letter pixels inside the face zone are counted. facecheck.json; npm run verify fails
 // on any hit, reel.cjs prints the count. FACECHECK=0 skips it.
@@ -175,6 +181,24 @@ if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.
   writeFileSync(join(ROOT, 'facecheck.json'), JSON.stringify(fc, null, 1) + '\n');
   console.log(`face check: ${fc.overlapMoments} of ${withFace} moments with text on the face zone (${fc.elements.length} element${fc.elements.length === 1 ? '' : 's'}); layout moved ${moved.filter(m => !/hide/.test(m.action)).length} and hid ${moved.filter(m => /hide/.test(m.action)).length} for the face (facecheck.json)`);
   for (const e of fc.elements) console.warn(`WARNING: ${e.kind} "${e.text}" at ${e.start}s covers the face zone at ${e.moments} moment${e.moments === 1 ? '' : 's'} (up to ${e.maxPx} px)`);
+}
+// letter check (kit/fonts.mjs): every letter of a title is in the font it is drawn in. One that is not comes from a spare font, and that is said
+const odd = oddLetters(await p.evaluate(() => (window.__titleFaces ? window.__titleFaces() : [])));
+for (const x of odd) console.warn(`WARNING: ${x.what}`);
+// FRAMECHECK=1 with stills: what each of them shows (framecheck.json), for the look at a draft (kit/studio/render-review.mjs)
+if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'), JSON.stringify((await p.evaluate(ts => ts.map(t => ({ t, ...window.__frameCheck(t) })), only)).map(f => ({ ...f, letters: odd.filter(x => f.t >= x.start && f.t < x.end).map(x => x.what) }))) + '\n');
+// every word on screen, frame by frame (shown.json): the judge of a render and a click on the picture read it. SHOWN=only writes it and stops
+if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
+  // and on the same frames what the word checks find (kit/word-checks.mjs): textflags.json
+  let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
+  const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  // words of a pile that had no free spot anywhere were left out, and that is said too
+  for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
+  flags.push(...await STILL.flags(ROOT), ...await PAGE.flags(ROOT), ...createRequire(import.meta.url)('./title-moves.cjs').flags(ROOT), ...createRequire(import.meta.url)('./word-clusters.cjs').flags(ROOT)); // the cutaways, the pages among them, titles that all stand still, and too few word clusters for a kinetic reel
+  writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
+  for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
+  console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);
+  if (process.env.SHOWN === 'only') { await b.close(); process.exit(0); }
 }
 // Behind-head titles (mode 7, layer behind) get their own layer, ovlt/, so assemble.cjs can draw them behind the person; ovl/ then
 // holds front titles, partner words and captions. Stills always show every layer together.

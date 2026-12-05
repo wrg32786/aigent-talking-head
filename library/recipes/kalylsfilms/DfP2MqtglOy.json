@@ -1,0 +1,534 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfP2MqtglOy",
+  "source": {
+    "account": "kalylsfilms",
+    "shortcode": "DfP2MqtglOy",
+    "url": "https://www.instagram.com/reel/DfP2MqtglOy/",
+    "views": 110000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 5.03,
+    "account_median_views": 21850.0
+  },
+  "video": {
+    "duration_s": 43.29,
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0
+  },
+  "summary": "An advice talk ('stay consistent, mess up, research, try again') in front of a green-lit plant wall. Gold heavy condensed caps sit in the top band, one word or short phrase at a time (OK, HONESTLY, EVERY, SINGLE, SHOOTING EVERY, SHOOT, MESS UP, RESEARCH, TRY AGAIN, FOR MORE STUFF), with red heavy caps (DO NOT) and a gold italic script overlay (KNOW WHAT, DAY, THING, KALYL) for the key line. Small white serif captions run almost the whole way in the lower third, swapping every 0.5 to 1.5 s. A fast-food meme cutaway and a black-bar zoom break the mid-shot, and a circular iris wipes to a KALYL'S FILMS end card. It works because the big words are gold, held and in the top band, and the captions are a calm white serif that never fights them.",
+  "topics": [
+    "creator advice",
+    "filmmaking",
+    "talking head",
+    "one word at a time",
+    "meme cutaway",
+    "consistency"
+  ],
+  "pacing": {
+    "cuts": 7,
+    "cuts_per_sec": 0.16,
+    "avg_shot_s": 5.41,
+    "longest_hold_s": 12.41,
+    "text_beats_per_10s": 15.5,
+    "notes": "Hero words arrive in bursts (OK / HONESTLY / I / DO NOT / KNOW WHAT / I'M DOING; EVERY / SINGLE / THING; SHOOTING EVERY DAY; SHOOT / MESS UP / RESEARCH / TRY AGAIN; NAME / KALYL / FOR / MORE / STUFF), with caption-only stretches between them. White serif captions swap about every 0.5 to 1.5 s from 4.50 s to 39.50 s. A meme cutaway at 3.00-4.25 s and a black-bar zoom at 18.50 s break the mid-shot; circular iris wipes at 4.25 and 41.75 s. 67 typography events across 43.3 s (24 hero or logo, 43 caption phrases), 15.5 text beats per 10 s. The previous 5.5 figure, from 3 of 5 sparse sheets, undercounted the caption swaps by about 3x and missed SHOOT before MESS UP plus the NAME / KALYL / FOR MORE STUFF close."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "italic script (Kaushan-like) in gold and heavy white condensed small word (I'M)",
+      "weight": "bold",
+      "style": "italic script",
+      "case": "ALL CAPS",
+      "color_hex": "#B0D0F0",
+      "color_hex_2": "#90D0D0",
+      "size_pct_of_frame_height": 5.7,
+      "placement": "median centre 67% down the frame, x 54-73%",
+      "entrance": "appears with the red word, overlapping it",
+      "exit": "with phrase",
+      "hold_s": 0.5,
+      "n_spans": 10
+    },
+    {
+      "role": "hero",
+      "font_class": "heavy condensed grotesque caps (Anton / League Gothic Bold like), gold, with a red variant for the negation (DO NOT)",
+      "weight": "heavy",
+      "style": "upright; gold italic script word under the red caps on the key line",
+      "case": "ALL CAPS",
+      "color_hex": "#F0D050",
+      "color_hex_2": "#101010",
+      "size_pct_of_frame_height": 13.2,
+      "placement": "median centre 22% down the frame, x 20-83%",
+      "entrance": "hard cut on the spoken word, no motion; stacks into two lines for TRY AGAIN",
+      "exit": "swap to the next word",
+      "hold_s": 0.5,
+      "n_spans": 18
+    },
+    {
+      "role": "caption",
+      "font_class": "small white serif (Playfair Display like), regular to bold weight, two phrase breaks per line",
+      "weight": "regular",
+      "style": "upright serif",
+      "case": "ALL CAPS",
+      "color_hex": "#B0D0F0",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.5,
+      "placement": "median centre 66% down the frame, x 54-71%",
+      "entrance": "phrase swap, soft fade between phrases",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 111
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "gold heavy condensed caps (#F4B63A), red variant (#D8281F) for negation",
+      "partner": "white serif caption (Playfair-like) at the bottom, plus a gold italic script for one accent word",
+      "display_role": "the one big word that carries the beat",
+      "partner_role": "the whole sentence as a quiet caption",
+      "closest_free_fonts": [
+        "Anton",
+        "League Gothic",
+        "Bebas Neue",
+        "Playfair Display",
+        "Kaushan Script"
+      ],
+      "why_it_works": "Gold caps give the loud word, white serif gives the calm full sentence. The two never sit in the same place (top band vs. bottom third), so they never compete."
+    }
+  ],
+  "effects_by_word_kind": {
+    "opener (OK, HONESTLY, EVERY)": {
+      "effect": "single gold caps word in the top band, hard cut in, 0.6 s hold",
+      "notes": ""
+    },
+    "negation (DO NOT)": {
+      "effect": "red heavy caps on the top band with a gold italic script line 'KNOW WHAT' laid over the bottom of the caps and a white small 'I'M' under it",
+      "notes": "the only time three fonts appear together"
+    },
+    "action list (MESS UP, RESEARCH, TRY AGAIN)": {
+      "effect": "gold caps one step at a time, each held about 0.6 to 1 s; TRY AGAIN breaks into two lines",
+      "notes": ""
+    },
+    "sentence in full": {
+      "effect": "white serif caption at the bottom, phrase by phrase",
+      "notes": ""
+    },
+    "reference moment (my phone)": {
+      "effect": "black-bar zoom cut with the caption alone on black",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "gold caps sit in the top band above the cap; captions in the lower third over the chest; face kept clear",
+    "layer": "front",
+    "safe_areas": "top band 4 to 16% down; captions 66 to 72% down",
+    "avoid": "text on the face; more than three lines in the top band"
+  },
+  "captions": {
+    "style": "white serif phrase captions, soft cross-fade",
+    "position": "lower third at chest height",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "3 to 5 words",
+    "edge": "none; light shadow",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none"
+  },
+  "palette": [
+    {
+      "role": "hero gold",
+      "hex": "#F4B63A"
+    },
+    {
+      "role": "negation red",
+      "hex": "#D8281F"
+    },
+    {
+      "role": "caption",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "set green",
+      "hex": "#1F8A63"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: AMBITIO",
+      "detail": "6.1% tall, #86AFC8, box [53, 63, 73, 69]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "hero: OK",
+      "detail": "20.0% tall, #F7C444, box [29, 13, 83, 33]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "OK in white italic then gold caps; HONESTLY gold; I in white italic; DO NOT in red caps; KNOW WHAT in gold italic script across them; I'M DOING in white under",
+      "detail": ""
+    },
+    {
+      "t0": 0.04,
+      "t1": 0.04,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: HONESTLY",
+      "detail": "9.0% tall, #080C10, box [17, 18, 83, 27]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "support: AMBITIO",
+      "detail": "5.8% tall, #9DC9DE, box [53, 64, 71, 70]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.0,
+      "kind": "text",
+      "what": "hero: KNOWWHAT",
+      "detail": "8.4% tall, #F7C84F, box [10, 22, 92, 30]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 4.25,
+      "kind": "broll",
+      "what": "TV meme cutaway of a fast-food worker, full frame, then a circular iris wipe back to the studio",
+      "detail": ""
+    },
+    {
+      "t0": 3.17,
+      "t1": 3.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.25,
+      "t1": 4.25,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.5,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "white serif captions: Every single / thing I learned / about filmmaking. / I mean",
+      "detail": ""
+    },
+    {
+      "t0": 7.0,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "hero: EVERY",
+      "detail": "13.0% tall, #F7C545, box [22, 16, 79, 29]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "EVERY, then SINGLE, in gold caps; THING in red brush script",
+      "detail": ""
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "hero: SINGLE",
+      "detail": "16.8% tall, #F7C545, box [11, 14, 90, 31]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: MB",
+      "detail": "5.7% tall, #A1D1E1, box [55, 67, 71, 72]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "captions: I learned from / watching other / people, / YouTube, Instagram, / and another one,",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "support: AMBITIO",
+      "detail": "5.5% tall, #A2CEE3, box [54, 64, 73, 69]"
+    },
+    {
+      "t0": 12.25,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "SHOOTING, then SHOOTING EVERY, then DAY in red italic script over the gold caps; captions 'literally every / single day.'",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "hero: SHOOTING",
+      "detail": "12.1% tall, #07060B, box [7, 9, 93, 21]"
+    },
+    {
+      "t0": 14.67,
+      "t1": 14.67,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.75,
+      "t1": 18.25,
+      "kind": "text",
+      "what": "caption-only: If you're not / new here, / you already know / this, / but when I first / started, / I started with / my phone.",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: MBITION",
+      "detail": "5.6% tall, #AAD7E6, box [53, 67, 77, 72]"
+    },
+    {
+      "t0": 18.21,
+      "t1": 18.21,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "black-bar zoom cut on 'my phone.'; captions continue: I would try to / recreate movie / scenes, / I would come up / with random ideas / and try to make / them look cinematic,",
+      "detail": ""
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: AMBITIOR",
+      "detail": "5.5% tall, #95C1D6, box [53, 64, 73, 69]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "captions: and I had no idea / what I was doing. / The point is, / you do not have / to know everything / before you start.",
+      "detail": ""
+    },
+    {
+      "t0": 27.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: TMBITIOI",
+      "detail": "5.7% tall, #A6D3E5, box [56, 66, 77, 72]"
+    },
+    {
+      "t0": 28.25,
+      "t1": 31.25,
+      "kind": "text",
+      "what": "SHOOT, then MESS UP, then RESEARCH, then TRY AGAIN, all gold caps in the top band",
+      "detail": ""
+    },
+    {
+      "t0": 28.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "hero: SHOOT",
+      "detail": "20.5% tall, #F7C545, box [3, 12, 99, 32]"
+    },
+    {
+      "t0": 29.0,
+      "t1": 30.0,
+      "kind": "text",
+      "what": "hero: MESS UP",
+      "detail": "16.3% tall, #F7C545, box [5, 14, 97, 30]"
+    },
+    {
+      "t0": 30.0,
+      "t1": 30.5,
+      "kind": "text",
+      "what": "hero: RESEARCH",
+      "detail": "12.4% tall, #07080D, box [6, 16, 95, 28]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.5,
+      "kind": "text",
+      "what": "hero: AMBIT.",
+      "detail": "7.2% tall, #A0CCDE, box [56, 67, 75, 72]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.0,
+      "kind": "text",
+      "what": "hero: IN",
+      "detail": "16.2% tall, #051914, box [58, 23, 89, 40]"
+    },
+    {
+      "t0": 30.5,
+      "t1": 31.0,
+      "kind": "text",
+      "what": "hero: TRY.",
+      "detail": "19.4% tall, #F7C545, box [24, 7, 79, 27]"
+    },
+    {
+      "t0": 30.62,
+      "t1": 30.62,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 31.0,
+      "t1": 31.5,
+      "kind": "text",
+      "what": "hero: TRY",
+      "detail": "19.3% tall, #F7C545, box [24, 7, 78, 27]"
+    },
+    {
+      "t0": 31.5,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "caption-only: Because the only / way that you're / gonna get better / is by being consistent / and learning / however you can. / I'm still learning, / so follow along, / Maybe you can / learn something / with me.",
+      "detail": ""
+    },
+    {
+      "t0": 33.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: AMBITIO",
+      "detail": "5.5% tall, #A2CEE2, box [54, 64, 74, 69]"
+    },
+    {
+      "t0": 38.5,
+      "t1": 39.0,
+      "kind": "text",
+      "what": "hero: AMBITI",
+      "detail": "6.7% tall, #87B5C9, box [55, 66, 77, 73]"
+    },
+    {
+      "t0": 39.0,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "support: TIMBITIO",
+      "detail": "5.9% tall, #A7D6E5, box [56, 66, 77, 72]"
+    },
+    {
+      "t0": 39.5,
+      "t1": 40.0,
+      "kind": "text",
+      "what": "hero: MY",
+      "detail": "11.9% tall, #F7C545, box [36, 16, 65, 28]"
+    },
+    {
+      "t0": 39.75,
+      "t1": 41.5,
+      "kind": "text",
+      "what": "NAME in gold, KALYL in red italic script, then FOR / MORE / STUFF in gold caps",
+      "detail": ""
+    },
+    {
+      "t0": 40.0,
+      "t1": 40.5,
+      "kind": "text",
+      "what": "hero: KALYL",
+      "detail": "13.3% tall, #E13B2F, box [17, 16, 82, 29]"
+    },
+    {
+      "t0": 40.5,
+      "t1": 41.0,
+      "kind": "text",
+      "what": "hero: FOLLOW",
+      "detail": "13.2% tall, #F7C545, box [14, 15, 86, 28]"
+    },
+    {
+      "t0": 41.0,
+      "t1": 41.5,
+      "kind": "text",
+      "what": "hero: COOL",
+      "detail": "13.6% tall, #F7C445, box [26, 15, 75, 29]"
+    },
+    {
+      "t0": 41.71,
+      "t1": 41.71,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 41.75,
+      "t1": 43.3,
+      "kind": "card",
+      "what": "circular iris wipe to black; KALYL'S FILMS stacked white logo",
+      "detail": ""
+    },
+    {
+      "t0": 42.0,
+      "t1": 42.5,
+      "kind": "text",
+      "what": "support: KALYL'S",
+      "detail": "3.3% tall, #000000, box [35, 47, 65, 51]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.04,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 3.17,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 4.25,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 14.67,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 18.21,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 30.62,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    },
+    {
+      "t": 41.71,
+      "type": "hard cut, zoom-in cut, or circular iris wipe"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 15 dense contact sheets at 0.25 s steps (0.00 to 43.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). Caption phrases are counted as each new lower-third line, not as each word inside the line.",
+    "frames_read": "all 15 dense contact sheets at 0.25 s steps (0.00 to 43.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

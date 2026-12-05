@@ -1,0 +1,11 @@
+/* The Memory page (/memory). It takes the page's tokens and the Vault's chips, with no colours of its own. */
+.mem { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+.mem-h { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; } .mem-h h1 { margin: 0; font-size: 20px; }
+.mem-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); font-size: 13px; font-weight: 600; text-decoration: none; } .mem-btn svg { width: 15px; height: 15px; }
+.mem-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mem-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font: inherit; color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; } .mem-item:hover { border-color: var(--primary); }
+.mem-item:focus-visible, .mem-btn:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+.mem-item img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; flex: none; } .mem-item > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .mem-item b { font-size: 14px; font-weight: 600; }
+.mem-entry { display: flex; flex-direction: column; gap: 12px; align-items: stretch; } .mem-entry > .linkish { align-self: flex-start; } .mem-entry .fine { margin: 0; }
+.mem-f { display: flex; flex-direction: column; gap: 4px; } .mem-f textarea { font: inherit; resize: vertical; padding: 8px 12px; border-radius: var(--radius-lg); border: 1px solid var(--input); background: var(--background); color: var(--foreground); }
+.mem-pics { display: flex; flex-wrap: wrap; gap: 8px; } .mem-pics img { height: 220px; max-width: 100%; object-fit: contain; border-radius: 8px; }

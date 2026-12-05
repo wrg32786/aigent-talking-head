@@ -8,7 +8,7 @@
 // both land with the local picture model.
 import { createRequire } from 'module';
 import * as V from './vault.mjs';
-const BB = createRequire(import.meta.url)('../broll-brief.cjs');
+const BB = createRequire(import.meta.url)('../broll-brief.cjs'), BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 export const BAR = 55;
 const DAY = 24 * 3600e3;
@@ -38,7 +38,9 @@ export function score(brief, it, { now = Date.now() } = {}) {
   const move = ['push', 'pull', 'drift'].includes(brief.motion) ? (still ? 5 : 3) : still ? 2 : 5;
   const from = it.rights === 'mine' ? (it.source === 'generate' ? 5 : 15) : it.rights === 'public-page' ? 12 : 8;
   const fresh = Math.max(0, 10 - 3 * (it.usedIn || []).length - (V.stale(it, now) ? 3 : 0));
-  const total = Math.round(Math.min(100, fit + shot + shape + long + move + from + fresh + 5));
+  // free footage of the wrong animal or the wrong kind of place falls under the bar; your own clips never do
+  const off = it.rights === 'licensed' && BF.fit({ title: it.name, tags: it.tags }, { subject: brief.subject, setting: brief.setting || '' }).clash ? 50 : 0;
+  const total = Math.round(Math.min(100, fit + shot + shape + long + move + from + fresh + 5) - off);
   const quote = inName || inText || hit.join(' ') || rhit.join(' ');
   const reason = inText ? `From your Vault: says "${inText}" on screen`
     : it.rights === 'mine' && it.from && it.from.type === 'link' && it.captured ? `From your Vault: your page "${String(it.name).slice(0, 40)}", captured ${when(it.captured, now)}`

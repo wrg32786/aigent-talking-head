@@ -302,7 +302,7 @@ function agentAsk(slot, { job = '', spot = null } = {}) {
 // a panel slot as a screen card (captions.js flip, mode 11): your clip in it when filled, else the calm card
 function flipOf(slot) {
   const fx = slot.fx || fxOf();
-  return { start: slot.start, end: slot.end, mode: 11, text: '', slot: slot.n, ...(slot.y != null ? { y: clamp(slot.y, 0.3, 0.86) } : {}), ...(slot.w != null ? { w: clamp(slot.w, 0.4, 0.92) } : {}), ...(slot.border ? { border: slot.border } : {}),
+  return { start: slot.start, end: slot.end, mode: 11, text: '', slot: slot.n, ...(slot.y != null ? { y: clamp(slot.y, 0.3, 0.86) } : {}), ...(slot.w != null ? { w: clamp(slot.w, 0.4, 0.92) } : {}), ...(slot.box ? { x: slot.box.x, y: slot.box.y, w: slot.box.w } : {}), ...(slot.border ? { border: slot.border } : {}),
     layer: slot.layer === 'behind' ? 'behind' : 'front', enter: fx.in, exit: fx.out, ...(fx.shake ? { shake: true } : {}), ...(fx.glitch ? { glitch: true } : {}), ...(fx.colour !== 'none' ? { tone: fx.colour } : {}),
     ...(fx.motion === 'push' || fx.motion === 'pull' ? { cam: fx.motion === 'push' ? `1 .5 .5; ${clamp(fx.zoom, 1.04, 1.4)} .5 .5` : `${clamp(2 - fx.zoom, 1.04, 1.4)} .5 .5; 1 .5 .5` } : fx.motion === 'drift' ? { cam: '1.08 .46 .5; 1.08 .54 .5' } : {}),
     ...(slot.file ? { src: slot.file, ...(slot.in ? { in: +slot.in } : {}) } : { need: (slot.what || slot.shot || 'B-roll').slice(0, 40) }) };
@@ -312,24 +312,4 @@ function insertOf(slot) {
   if (!slot.file) return null;
   return { file: slot.file, at: slot.start, dur: r3(slot.end - slot.start), in: +slot.in || 0, place: slot.kind === 'split' ? placeOf(slot) : slot.kind === 'pip' ? 'pip' : 'full', fx: { ...fxOf(slot.fx) }, slot: slot.n };
 }
-// a panel must not sit on the face: move it down (and make it smaller when the frame runs out) until its top edge is
-// under the chin. zones: build/facezone.json. Returns how many were moved.
-function clearFaces(flips, fz, H = 1920) {
-  if (!fz || !Array.isArray(fz.zones) || !fz.fps) return 0;
-  let moved = 0;
-  for (const f of flips) {
-    if (f.mode !== 11 || f.slot == null) continue;
-    const zs = fz.zones.slice(Math.max(0, Math.floor(f.start * fz.fps)), Math.ceil(f.end * fz.fps) + 1).filter(Boolean);
-    if (!zs.length) continue;
-    const chin = Math.max(...zs.map(z => +z[3])) / H, w = f.w ?? 0.66, h = Math.min(0.42, w * 1080 * 0.6 / H + 0.045), top = (f.y ?? 0.68) - h / 2;
-    if (top >= chin + 0.012) continue;
-    const y = Math.min(0.97 - h / 2, chin + 0.012 + h / 2);
-    if (y - h / 2 >= chin + 0.004) { f.y = r3(y); moved++; continue; }
-    // no room at this size: a smaller panel on the bottom edge
-    const h2 = Math.max(0.12, 0.965 - chin - 0.012), k = h2 / h;
-    f.w = r3(Math.max(0.36, w * k)); f.y = r3(0.965 - h2 / 2); moved++;
-  }
-  return moved;
-}
-
-module.exports = { fastRuns, RUN, KINDS, SPLIT_PLACES, KIND_PLACE, placeOf, MOTIONS, COLOURS, EDGES, BLOCK, BLOCK_NOTE, fxOf, kindOf, cleanWhat, detect, blockLines, appendBlock, fromRecipe, ownsCard, linesOf, snap, wantScore, forRecreate, forLook, forBrain, lookSummary, brief, agentAsk, flipOf, insertOf, clearFaces };
+module.exports = { fastRuns, RUN, KINDS, SPLIT_PLACES, KIND_PLACE, placeOf, MOTIONS, COLOURS, EDGES, BLOCK, BLOCK_NOTE, fxOf, kindOf, cleanWhat, detect, blockLines, appendBlock, fromRecipe, ownsCard, linesOf, snap, wantScore, forRecreate, forLook, forBrain, lookSummary, brief, agentAsk, flipOf, insertOf };
