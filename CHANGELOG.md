@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Your head is in front of the words.** A title that reaches onto your head or your cap now goes behind you, by itself, and the rest of it stays readable. If you would hide too much of it, a short word or its first letter, it moves off your head instead. On a split screen your head stands in front of the page above you, in the previews too. Never over B-roll.
 - **Studio videos keep to the app's safe area.** Studio lays every video out for the Reels export, and that layout now leaves no less room than the app you post to: nothing in its top bar, in its caption area or under its like and comment buttons. A title whose words you placed one by one keeps its places.
 - **No captions that flash by, and no silent seconds unsaid.** A word or two left over next to a title is read with the title, as its small line, and a phrase is not cut in two over a cutaway. After a draft Studio tells you where nobody talks for a second or more, and offers to trim it.
 - **A lively reel stays lively.** When the reel you send has words popping up round the head all the way through, and you picked that, your video has such word clusters on several lines, not on one. Still one idea to a line. Your agent cannot quietly drop them.

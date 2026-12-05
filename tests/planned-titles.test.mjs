@@ -51,7 +51,7 @@ try {
     assert.deepStrictEqual([flag.check, flag.what, flag.words, more], ['unplanned', 'the title "Mike and I" is not in the plan they said yes to', ['Mike', 'and', 'I'], undefined]); assert.match(flag.fix, /Take it out.*studio_plan_video.*asked: the id of their message/);
     const quick = PT.start({ fps: 24, flips }); quick.frame(0, 0, [word(flips[0])]); assert.deepStrictEqual(quick.end(), [], 'one frame of it is no title on screen');
     assert.match(SBR.textMessage({ text: [{ ...flag, n: 4, at: 17.3 }] }), /^The storyboard is not ready: one place has a title that is not in the plan they said yes to\. Card 4, 0:17\.3: the title "Mike and I"/);
-    assert.match(SBR.textMessage({ text: [{ n: 4, at: 17.3, check: 'brush', what: 'x' }] }), /one place has a brush word that covers what it lies on, or the head/);
+    assert.match(SBR.textMessage({ text: [{ n: 4, at: 17.3, check: 'brush', what: 'x' }] }), /one place has a brush word that covers what it lies on/); assert.match(SBR.textMessage({ text: [{ n: 4, at: 17.3, check: 'head', what: 'x' }] }), /one place has a word that lies on the head, or is hidden behind it/);
   });
 
   await t('a brush word covers four tenths of the bold word, as the reels have it: Loop 4c is flagged, both lockups of the reference are not', () => {
@@ -68,9 +68,9 @@ try {
     assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 170, 238, 640, 275), w('AFFORDABLE', 'Protest Revolution', 130, 338, 760, 120), w('MICROPHONE', 'Alumni Sans', 330, 470, 400, 60)]), [], 'thinner, across the middle');
     assert.deepStrictEqual(run([w('CREATION', 'Alumni Sans', 138, 226, 796, 185), w('CONTENT', 'Protest Revolution', 140, 150, 804, 150)]), [], 'a brush word said first lies on the upper part');
     assert.deepStrictEqual(run([w('TWO', 'Alumni Sans', 200, 200, 230, 110), w('WEEKS', 'Alumni Sans', 480, 200, 370, 110), w('in', 'Alumni Sans', 500, 120, 60, 50), w('WOODS', 'Protest Revolution', 300, 270, 480, 90)]), [], 'small words over it in the font of the bold word are no brush word');
-    // on the head or cap, in front of the person or behind
+    // where a brush word meets the head or the cap is no matter of this check: the head goes in front of every word that lies on it (kit/head-front.cjs, tests/head-front.test.mjs)
     const head = { x0: 380, y0: 460, x1: 700, y1: 800, crown: 330 }, on = [w('BACK', 'Alumni Sans', 248, 127, 591, 227), w('HERE', 'Protest Revolution', 316, 261, 485, 173)];
-    assert.deepStrictEqual(run(on, head), ['the brush word "HERE" lies on the head or cap']); assert.deepStrictEqual(run(on.map(q => ({ ...q, back: true })), head), ['the brush word "HERE" lies on the head or cap'], 'behind the head a thin word is half gone'); assert.deepStrictEqual(run(on, { ...head, crown: 470, y0: 560, y1: 900 }), []);
+    assert.deepStrictEqual(run(on, head), []); assert.deepStrictEqual(run(on.map(q => ({ ...q, back: true })), head), []);
     assert.deepStrictEqual(BT.clear(true, 2, 0), { li: 1, up: 0.45 }); assert.deepStrictEqual(BT.clear(false, 2, 1), { li: 1, up: 0.12 });
   });
 
@@ -79,10 +79,10 @@ try {
   const draw = (flip, o = {}) => { const d = join(work, 'd' + Math.random().toString(36).slice(2)), words = flip.text.split(/[ |]/).map((w, i) => [+(0.2 + i * 0.15).toFixed(2), +(0.33 + i * 0.15).toFixed(2), w]); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, ...o, flips: [{ start: 0.2, end: 2.6, mode: 7, phrase: true, snap: false, build: 'word', words, ...flip }] }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); const j = f => JSON.parse(readFileSync(join(d, f), 'utf8')), W = j('shown.json').words; return { of: w => { const x = W.find(q => q.w === w); return { y: x.box[1] * 1920, h: x.box[3] * 1920 }; }, flags: j('textflags.json').flags.map(f => [f.check, f.what]) }; };
-  if (chrome) await t('on the frames: BACK HERE as it is drawn now has no flag, on the cap it has one, and behind the head all of it stands clear of the head', () => {
+  if (chrome) await t('on the frames: BACK HERE as it is drawn now has no flag, on the cap it goes behind the head by itself, and a title set behind the head stands clear of it', () => {
     const brush = { text: 'Back here', stack: 'italic-over', place: 'above' }, a = draw(brush), top = a.of('BACK'), over = a.of('HERE'), share = (top.y + top.h - over.y) / top.h;
     assert.deepStrictEqual(a.flags, []); assert.ok(share > 0.3 && share < 0.5, `HERE lies over the lower ${Math.round(share * 100)} percent of BACK`);
-    assert.deepStrictEqual(draw(brush, zones([380, 460, 700, 800, 330])).flags, [['brush', 'the brush word "HERE" lies on the head or cap']]);
+    assert.deepStrictEqual(draw(brush, zones([380, 460, 700, 800, 330])).flags, [], 'HEAD IN FRONT: on the cap it goes behind the head or off it, and nothing is left to flag');
     const b = draw({ ...brush, layer: 'behind' }, zones([380, 560, 700, 900, 430])), foot = b.of('HERE').y + b.of('HERE').h; assert.deepStrictEqual(b.flags, []); assert.ok(foot < 430 - 40, `the foot of the brush word is at ${Math.round(foot)}, the bare crown at 430`);
     const three = draw({ text: 'Good affordable microphone', key: 'Good', stack: 'italic-over', place: 'above' }), g = three.of('GOOD'), af = three.of('AFFORDABLE'); assert.deepStrictEqual(three.flags, []); assert.ok(af.h < g.h * 0.75 && af.y > g.y && af.y + af.h < g.y + g.h + 8, `with a line under them the brush word crosses the middle, thinner: ${JSON.stringify([g, af])}`);
     const plain = draw({ text: 'Game changer', key: 'changer', place: 'above', layer: 'behind' }, zones([380, 560, 700, 900, 430])), f2 = plain.of('CHANGER').y + plain.of('CHANGER').h; assert.ok(f2 > foot && f2 < 440, `a bold word still tucks its foot behind the hair: ${Math.round(f2)}`);

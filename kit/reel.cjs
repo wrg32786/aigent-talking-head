@@ -1238,6 +1238,9 @@ if ((cut.titles || splitIns().length) && cut.mask) {
   // screen cards behind the head: mask their spans, then cut the head out of the person mask (kit/headmask.py)
   const panels = R.panelsBehind(capsNow).map(f => ({ start: f.start, end: Math.min(f.end, LEN) }));
   if (panels.length && cut.panels) { behind.push(...panels); console.log(`screen cards behind the top of the head: mask over ${panels.length} card span${panels.length > 1 ? 's' : ''}`); }
+  // HEAD IN FRONT: the titles the page put under you because they lie on your head (kit/head-front.cjs reads what the page reported)
+  let heads = []; try { heads = require('./head-front.cjs').windows(JSON.parse(fs.readFileSync(path.join(build, 'layout.json'), 'utf8')), LEN).map(([a, b]) => ({ start: a, end: b })); } catch { /* no report of this render */ }
+  if (heads.length) { behind.push(...heads); console.log(`head in front: mask over ${heads.length} span${heads.length > 1 ? 's' : ''} where a title lies on your head`); }
   const splits = splitIns().map(x => ({ start: +x.at, end: Math.min(+x.at + +x.dur, LEN) }));
   if (splits.length) { behind.push(...splits); console.log(`split b-roll: mask over ${splits.length} span${splits.length > 1 ? 's' : ''} so your head sits in front of the panel`); }
   if (!behind.length) {
@@ -1253,7 +1256,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       const maskArgs = [path.join(KIT, 'mask.py'), 'base.mp4', spec.file || 'mask.mkv', '--ids', 'frame-ids.json', ...(win ? ['--windows', win] : []), ...(spec.model ? ['--model', spec.model] : []), ...(spec.person ? ['--person', spec.person] : [])];
       // when only split b-roll wants the mask, a mask that cannot run (memory, a missing model) does not stop the reel:
       // the head stays under the panel (kit/split.cjs) instead
-      if (splits.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so on the split b-roll your head stays under the panel this render'); } }
+      if (splits.length + heads.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { if (splits.length) process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so this render your head stays under the split panel and under a title that lies on it'); } }
       else sh(fxPy, maskArgs, build);
       // a title behind the head stays readable: measure from the mask how much of its letters the head covers
       // (kit/cover.py); over cut.json "behindMax" (default 0.22) it moves in front, a face title to the slot above

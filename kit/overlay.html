@@ -469,7 +469,7 @@ const othersUp=(c,end)=>{if(CAP.layout===false)return[];return c.oth||(c.oth=fli
 function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,110)},M=18,ft=CAP.faceTrack||{},H=HEADB(),Z=faceSpan(c[0],end)||H,mid=(Z.x0+Z.x1)/2,
   zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):Z.y0-60,beh=c.layer==='behind',
   put=(k,s,x,y,m)=>{Object.assign(k,{size:s,track:k.key?TRK*s:0,x,y,w:m.w,asc:m.asc,al:true,box:[x,y-m.asc,x+m.w,y+m.desc]})},size=(k,s)=>meas(k.f,s,k.key?TRK*s:0,k.txt);
- let low=Z.y1+M,top=Z.y0-M;const key=toks.filter(k=>k.key);
+ let low=Z.y1+M,top=(HFPL?Math.min(Z.y0,crown):Z.y0)-M;const key=toks.filter(k=>k.key); // HEAD IN FRONT: a small word stands over the hat, not on it
  if(key.length){const floor=beh?crown:Math.min(Z.y0-M,crown+(Z.y0-crown)*.3),up=floor-S.y0>=90,wide=s=>key.reduce((a,k)=>a+size(k,s).w,0)+(key.length-1)*s*.24;let s=c[4].size||250;
   while(s>56&&(wide(s)>Math.min(900,S.x1-S.x0)||(up?Math.max(...key.map(k=>size(k,s).asc))*(beh?.88:1)>(floor-S.y0)*.75:Math.max(...key.map(k=>size(k,s).asc+size(k,s).desc))>S.y1-low)))s-=6;
   const asc=Math.max(...key.map(k=>size(k,s).asc)),y=up?floor+(beh?asc*.12:0):Math.min(low+asc,S.y1-Math.max(...key.map(k=>size(k,s).desc)));let x=Math.max(S.x0,Math.min(S.x1-wide(s),mid-wide(s)/2));
@@ -537,7 +537,7 @@ function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1
   const u=r.u,s=r.lock?s0:Math.max(34,Math.min(s0,(S.x1-S.x0)/u.bw*100)),q=s/100;for(const k of r.ks)Object.assign(k,{dx:k.u.x*q,w:k.u.w*q,track:k.f===G?TRK*s:0});return Object.assign(r,{s,tw:u.w*q,asc:u.asc*q,h:u.h*q,w:u.bw*q,H:u.bh*q})};
  const put=(r,x,y)=>{r.box={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};for(const k of r.ks)Object.assign(k,{size:r.s,x:x-r.tw/2+k.dx,y:y-r.h/2+r.asc,asc:r.asc,al:true,gl:null,box:[x-r.tw/2+k.dx,y-r.h/2,x-r.tw/2+k.dx+k.w,y+r.h/2]});bend(r.ks,r.ks[0].e);done.push(r)};
  const ok=(r,x,y)=>{const b={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};if(b.x0<S.x0-1||b.x1>S.x1+1||b.y0<S.y0-1||b.y1>S.y1+1||done.some(q=>q.a<r.z&&r.a<q.z&&(inter(q.box,b,4)||(q.ks[0].i<r.ks[0].i?flipped(q.box,b,few):flipped(b,q.box,few))))||othersUp(c,end).some(q=>q.a<Math.min(r.z,end)&&r.a<q.z&&inter(q.box,b,20))||inter(COLB,b))return false;
-  const Z=r.Z||(r.Z=headOver(c,r.a,Math.min(r.z,end)));return r.back?interA(b,{...Z,y0:Z.crown})<=area(b)*.2:!inter(b,Z,M)};
+  const Z=r.Z||(r.Z=headOver(c,r.a,Math.min(r.z,end)));return r.back?interA(b,{...Z,y0:Z.crown})<=area(b)*.2:!inter(b,HFPL&&Z.crown>0?{...Z,y0:Math.min(Z.y0,Z.crown)}:Z,M)};
  // a row holds one run, or (m) as many as fit side by side
  const rows=(a,m)=>a.reduce((R,r)=>{const l=R[R.length-1];if(m&&l&&l.length<3&&l.reduce((x,q)=>x+q.w+q.s*.28,0)+r.w<=S.x1-S.x0)l.push(r);else R.push([r]);return R},[]),g=r=>r.H+r.s*.12,tall=R=>R.reduce((x,l)=>x+Math.max(...l.map(g)),0);
  // no room where it should go: the free spot nearest to it, as big as that allows. With none at all the word is left out and said: never one over another
@@ -608,7 +608,7 @@ const polaroidAt=q=>{const a=Math.min(1,q/.55),e=a*a*(3-2*a),b=Math.max(0,(q-.45
 // the band shift of the glitch-slice exit, as a fraction of the width (kit/xfx.cjs "glitch-slice" uses the same)
 const sliceAt=(b,q)=>{const r=Math.abs(Math.sin((b+1)*12.9898)*43758.5453)%1,k=cl((q-r*.35)/.65);return(b%2?-1.1:1.1)*k*k};
 // is a word drawn under the person (when its title has that layer)? Its own layer says so, else the key word and all of an arc are
-const backK=(c,k)=>k.e.layer?k.e.layer==='behind':k.key||(c[4].build==='arc'&&!!k.gl);
+const backK=(c,k)=>(c.hf&&c.hf.has(k.i))||(!c.hfo&&(k.e.layer?k.e.layer==='behind':k.key||(c[4].build==='arc'&&!!k.gl))); // hf: the words that lie on the head (kit/head-front.cjs). hfo: nothing else of it goes under the person
 let NOBACK=false; // the face check: what is under the person cannot cover the face
 function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:placeOf(o),R=phLay(c,pl),end=c[1]>90?1e9:c[1],meas=ctx===MSX,set=RAW,tt=set?1e6:t,fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null),sd=Math.round(c[0]*100)+17;
  const xd=c.exit&&!meas&&!set?TEX[c.exit]:0,xe=xd?cl((t-(end-xd))/xd):0,kc=cd?cd.ink:R.kc,pc=cd?cd.ink:R.pc;
@@ -1621,6 +1621,9 @@ function faceAt(t){if(!FTRK)return null;const i=Math.round(t*FTRK.fps),z=FTRK.zo
 function faceSpan(s,e){if(!FTRK)return null;let b=null;const f=FTRK.fps,i0=Math.max(0,Math.floor(s*f)),i1=Math.min(FTRK.zones.length-1,Math.ceil(Math.min(e,s+30)*f));
  for(let i=i0;i<=i1;i++){const z=FTRK.zones[i];if(z)b=uni(b,{x0:z[0],y0:z[1],x1:z[2],y1:z[3]})}return b}
 const FACESAFE=CAP.faceSafe!==false&&!!FTRK;
+// HEAD IN FRONT (kit/head-front.cjs, switched through the look). HFPL: words that could not be read behind the head keep off it, cut-out or not, so a draft is laid out
+// the same wherever it is drawn. HFON: where the person can be cut out, a word that still lies on the head goes under them
+const HFPL=FACESAFE&&LOOK.headFront!==false,HFON=HFPL&&CAP.personMask!==false;
 let INK=0; // how many pixels the last boxNow() found drawn
 function boxNow(cs,t,raw,word){const keep=ctx,L=LAYER,R0=RAW,W0=WORDONLY;WORDONLY=!!word;MSX.setTransform(1,0,0,1,0,0);MSX.globalAlpha=1;MSX.clearRect(0,0,270,480);MSX.setTransform(.25,0,0,.25,0,0);ctx=MSX;LAYER='all';RAW=!!raw;
  try{flip(t,cs)}catch(e){}finally{ctx=keep;LAYER=L;RAW=R0;WORDONLY=W0}
@@ -1662,6 +1665,10 @@ const REPORT=[];
 const LOCKED=c=>c[3]===7&&!!c[4].lock,lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
+// the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
+function headWords(x,k){const c=x.c,toks=phLay(c,OWNP(c)?c[4].build:placeOf(c[4])).toks,t=x.s+.02,out=[];
+ try{for(ONLYW=0;ONLYW<toks.length;ONLYW++){const q=toks[ONLYW],b=boxNow([c],t,true,true);if(b)out.push({i:q.i,text:q.txt,box:k?xfBox(b,k):b,from:q.a??x.s,to:q.z??x.e})}}finally{ONLYW=null}return out}
+const headZones=x=>{const out=[];for(let t=x.s+.02;t<Math.min(x.e,x.s+30)-.01;t+=1/FTRK.fps){const z=faceAt(t);if(z&&!coverAt(t)&&!cardAt(t))out.push({t,...z})}return out};
 function boxesNow(c,t){const b=boxNow([c],t,false,true);if(!b||!OWNP(c)||cardAt(t))return b?[b]:[];use(c.ps);const R=phLay(c,c[4].build),n=R.toks.length,out=[];
  if(R.ring){const[sx,sy]=headShift(c,t);return c.layer==='behind'?[]:ringLetters(c,t,R.ring).map(g=>({x0:g.x+sx-g.s*.3,x1:g.x+sx+g.s*.3,y0:g.y+sy-g.s*.75,y1:g.y+sy+g.s*.2}))} /* under the person it takes nobody's place */
  try{for(ONLYW=0;ONLYW<n;ONLYW++){const w=boxNow([c],t,false,true);if(w)out.push(w)}}finally{ONLYW=null}return out}
@@ -1673,6 +1680,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // until the next one starts), so every step below works with that span
  if(OWSEQ)for(const w of OWSEQ){w.adj=null;w.hid=[];const x=els.find(q=>q.c===w.c);if(x){x.s=Math.min(x.s,w.s);x.e=Math.max(x.e,w.e)}}
  const live=(a,b)=>a.s<b.e-.04&&b.s<a.e-.04;
+ // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
+ const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
  for(const x of els)if(LOCKED(x.c)){x.xf=lockXf(x.c[4].lock,x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
  // 1. export frame and safe areas, every element but a full-frame takeover
  if(EXPF)for(const x of els){if(x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k=fitInto(x.raw,R);if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
@@ -1715,12 +1724,14 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // entrance and exit included (a slam title starts big): measured 8 times a second against the zone at that moment
  if(FACESAFE){const placed=[],f=FTRK.fps,tol=b=>Math.max(300,area(b)*.01);
   const order=els.filter(x=>isText(x.c)&&!x.takeover&&!OWNP(x.c)&&!LOCKED(x.c)).sort((a,b)=>(a.kind==='title'?0:1)-(b.kind==='title'?0:1)||a.s-b.s);
-  for(const x of order){const e=Math.min(x.e,x.s+30),Zu=faceSpan(x.s,e);
-   if(!Zu){placed.push(x);continue}
-   const S=[];for(let t=x.s+.02;t<e-.01;t+=1/f){const z=faceAt(t);if(!z)continue;const b=boxNow([x.c],t,true,true);if(b)S.push({t,b,z})}
+  // hd: off the whole head, the hat with it, for words that could not be read behind it. They only go where every moment is clear, else they stay and go behind
+  const keep=(x,hd)=>{const e=Math.min(x.e,x.s+30),FA=hd?'head':'face',put=()=>{if(!placed.includes(x))placed.push(x)};let Zu=faceSpan(x.s,e);
+   if(!Zu)return put();
+   const S=[];for(let t=x.s+.02;t<e-.01;t+=1/f){const z0=faceAt(t),z=hd&&z0?{...z0,...HeadFront.head(z0)}:z0;if(!z)continue;const b=boxNow([x.c],t,true,true);if(b)S.push({t,b,z})}
+   if(hd)Zu=S.map(q=>q.z).reduce(uni,null)||Zu;
    const bad=k=>S.filter(q=>interA(xfBox(q.b,k),q.z)>tol(q.b));
    const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1};
-   if(!bad(k0).length){placed.push(x);continue}
+   if(!bad(k0).length)return put();
    const obs=G.concat(placed).filter(o=>o!==x&&live(o,x)&&o.action!=='hide');
    const H=x.raw.y1-x.raw.y0,Wd=x.raw.x1-x.raw.x0,cand=[];
    // every moment's zone, as one box for placing (the union over the element's time on screen)
@@ -1733,13 +1744,16 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
     const k={cx:k0.cx,cy:k0.cy,s:s2,dx:Math.round(cx-k0.cx),dy:Math.round(c.cy-k0.cy)},B=xfBox(x.raw,k);
     if(B.y0<R.y0-1||B.y1>R.y1+1||B.x0<R.x0-1||B.x1>R.x1+1)continue;if(obs.some(o=>inter(o.box,B,M-2)))continue;
     const nb=bad(k).length;const cost=nb*1e5+Math.abs(k.dy-(k0.dy||0))+Math.abs(k.dx-(k0.dx||0))*1.2+(1-c.s)*600;if(!best||cost<best.cost)best={k,B,nb,cost}}
-   if(best&&best.nb===0){x.xf=best.k;x.box=best.B;x.action=x.action==='none'?'face':x.action+'+face';placed.push(x);continue}
+   if(best&&best.nb===0){x.xf=best.k;x.box=best.B;x.action=x.action==='none'?FA:x.action+'+'+FA;return put()}
+   if(hd)return put();
    // over a graphic before off the screen
-   if(spot(x,(k,B)=>!placed.some(o=>live(o,x)&&o.action!=='hide'&&inter(o.box,B,M-2))&&!bad(k).length)){x.over=true;x.action=x.action==='none'?'face':x.action+'+face';placed.push(x);continue}
+   if(spot(x,(k,B)=>!placed.some(o=>o!==x&&live(o,x)&&o.action!=='hide'&&inter(o.box,B,M-2))&&!bad(k).length)){x.over=true;x.action=x.action==='none'?'face':x.action+'+face';return put()}
    // nothing clears every moment: take the best place, and hide the element only for the moments still on the face
    const k=best?best.k:k0;if(best){x.xf=k;x.box=best.B}
    const hs=[];for(const q of bad(k)){const a=q.t-.5/f,b=q.t+.5/f,l=hs[hs.length-1];if(l&&a<=l[1]+.01)l[1]=b;else hs.push([a,b])}
-   x.hide=x.hide.concat(hs);x.action=(x.action==='none'?'':x.action+'+')+(best?'face+face-hide':'face-hide');placed.push(x)}}
+   x.hide=x.hide.concat(hs);x.action=(x.action==='none'?'':x.action+'+')+(best?'face+face-hide':'face-hide');put()};
+  for(const x of order){keep(x);if(!HFOK(x)||x.hide.length)continue;const Z=headZones(x); // legibility first: a title the head would hide too much of, and every caption, moves off the head
+   if(x.kind==='title'?HeadFront.plan(headWords(x,x.xf),Z,LOOK.behindMax).move:x.kind==='caption'&&!CAPBEH&&placeOf(x.c[4])!=='face'&&HeadFront.plan([{text:'',box:x.box}],Z).on)keep(x,true)}}
  // 3b. the app's button column and grid crop (safeExtra), before the words are kept apart, so step 4 measures them where they end up
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R);
  // 4. text clear of text: no two words share a spot at any moment. Every frame (24 a second) that two text elements are
@@ -1783,6 +1797,9 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  LAYOUT.clear();
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
  for(const x of els){if(x.xf||x.hide.length)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide});if(x.texts)x.rep={texts:x.texts};
+  // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
+  if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
+   if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF?EXPF.name||'custom':null,safe:safeRect(),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
 // With a safe frame the report's "safe" also says which app it is, its button column and grid crop, and what moved for it:
@@ -1831,7 +1848,7 @@ window.__shown=(dur,fps=24,each=null)=>{const live=[],out=[],on=[],N=Math.round(
    const near=(q,ok)=>{let u=null,d=1e9;for(const x of live)if(x.c===c&&x.f<f&&f-x.f<=4&&ok(x)){const g=Math.hypot(x.box.x-q.box.x,x.box.y-q.box.y);if(g<d){d=g;u=x}}return u};
    for(const q of L){const u=near(q,x=>x.w===q.w);if(u)keepOn(u,q,f);else fresh.push(q)}
    for(const q of fresh){let u=near(q,x=>q.w.startsWith(x.w)||x.w.startsWith(q.w));/* typed on or off letter by letter: one word */if(!u){u={c,w:q.w,a:f};live.push(u)}keepOn(u,q,f)}}
-  if(each)each(f,t,textSeen(t,all),cardAt(t)||cardUp(t)||fullPic(t)?null:faceAt(t));on.push(n);for(let i=live.length-1;i>=0;i--)if(f-live[i].f>4)out.push(...live.splice(i,1))}
+  if(each)each(f,t,textSeen(t,all),cardAt(t)||cardUp(t)||fullPic(t)||coverAt(t)?null:faceAt(t));on.push(n);for(let i=live.length-1;i>=0;i--)if(f-live[i].f>4)out.push(...live.splice(i,1))}
  return{fps,frames:N,on,words:out.concat(live).sort((p,q)=>p.a-q.a).map(u=>({w:u.w,a:u.a,b:u.f+1,full:u.best?[u.best[0],u.best[1]+1]:null,px:Math.round(u.at.box.px),color:u.at.color,box:[r(u.at.box.x/1080),r(u.at.box.y/1920),r(u.at.box.w/1080),r(u.at.box.h/1920)],at:u.c[0],mode:u.c[3],kind:kindOf(u.c),...(u.c.layer==='behind'||(u.c[3]!==7&&u.c[4].layer==='behind')?{behind:true}:{})}))}};
 // The words of one frame for the text check (kit/text-check.cjs), without the ones under a picture that fills the frame
 const FULLINK=new Map(),fullPic=t=>ORDER.filter(c=>c[3]===39&&FULLG(c)&&!BACKSC(c)&&!c[4].soft&&!c[4].draw&&t>=c[0]&&t<c[1]).filter(c=>{if(!FULLINK.has(c))FULLINK.set(c,inkOf(c)>1080*1920*.8);return FULLINK.get(c)}).pop();
@@ -1844,7 +1861,7 @@ const textSeen=(t,all)=>{const at=fullPic(t),from=at?ORDER.indexOf(at):-1;
 const INK2=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=360;return c.getContext('2d',{willReadFrequently:true})});
 function inkIn(k,q,R,z,grow){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,360,360);k.fillStyle=k.strokeStyle='#fff';k.lineJoin='round';for(const d of q.d||[]){const[a,b,c,e,f,g]=d.m;k.setTransform(a*z,b*z,c*z,e*z,(f-R.x0)*z,(g-R.y0)*z);k.font=d.font;k.letterSpacing=d.ls;k.textAlign=d.al;k.textBaseline=d.bl;k.fillText(d.s,d.x,d.y);if(grow){k.lineWidth=2*grow/Math.max(.05,Math.hypot(a,b));k.strokeText(d.s,d.x,d.y)}}
  return k.getImageData(0,0,Math.min(360,Math.ceil((R.x1-R.x0)*z)),Math.min(360,Math.ceil((R.y1-R.y0)*z))).data}
-window.__textTools={flipped,
+window.__textTools={flipped,headFront:HFON,most:LOOK.behindMax,
  meets(a,b,gap=0){const A=a.box,B=b.box,R={x0:Math.max(A.x,B.x)-gap-4,x1:Math.min(A.x+A.w,B.x+B.w)+gap+4,y0:Math.max(A.y,B.y)-gap-4,y1:Math.min(A.y+A.h,B.y+B.h)+gap+4},z=Math.min(1,360/Math.max(R.x1-R.x0,R.y1-R.y0));if(R.x1<=R.x0||R.y1<=R.y0)return false;
   const p=inkIn(INK2[0],a,R,z,gap),q=inkIn(INK2[1],b,R,z,0);let n=0;for(let i=3;i<p.length;i+=4)if(p[i]>110&&q[i]>110)n++;return n/z/z>Math.max(40,Math.min(A.w*A.h,B.w*B.h)*(gap?.002:.015))},
  inFace(a,Z){const z=360/Math.max(Z.x1-Z.x0,Z.y1-Z.y0),d=inkIn(INK2[0],a,Z,z,0);let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>110)n++;return n/z/z}};

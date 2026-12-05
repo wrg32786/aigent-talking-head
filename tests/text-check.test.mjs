@@ -56,7 +56,10 @@ t('what the agent had asked for, placed by Studio: nothing is on anything, and i
 // ---------- the other checks ----------
 t('text on the face, text cut off by the frame, and what is fine', () => {
   const T = (text, lock, o = {}) => ({ mode: 7, start: 0, end: 2, text, phrase: true, build: 'word', lock, ...o }), face = [380, 640, 700, 1000, 560];
-  const on = look([T('FREEDOM', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(has(on, 'on the face', 'FREEDOM') && /locked there/.test(on.flags[0].what), say(on));
+  // locked on the face. Where the person cannot be cut out it stays in front of the face, and that is said. Where they can, the head goes in front of it
+  // (kit/head-front.cjs), and what is said is that the head hides too much of it
+  const on = look([T('FREEDOM', { at: [0.5, 0.43], width: 0.6 })], { face, caps: { personMask: false } }); assert.ok(has(on, 'on the face', 'FREEDOM') && /locked there/.test(on.flags[0].what), say(on));
+  const under = look([T('FREEDOM', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(under.flags.length === 1 && has(under, 'head', 'freedom') && /the head hides \d+ percent of the title/.test(under.flags[0].what) && /locked/.test(under.flags[0].fix), say(under));
   const off = look([T('FREEDOM', { at: [0.95, 0.2], width: 0.5 })], { face }); assert.ok(has(off, 'cut off', 'FREEDOM'), say(off));
   const fine = look([T('FREEDOM', { at: [0.5, 0.2], width: 0.8 })], { face }); assert.deepStrictEqual(fine.flags, [], say(fine));
 });

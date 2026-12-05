@@ -9,8 +9,8 @@ import { fileURLToPath } from 'url';
 const KIT = dirname(fileURLToPath(import.meta.url));
 // text-check: text nobody can read. blob-check: letters that ran together. names: a name that is not written the way the person writes it.
 // title-stack: lines of a title that do not hold together. planned-titles: a title that is in no plan they said yes to. brush-check: a brush word that
-// covers the word under it, or the head or cap
-export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs', PlannedTitles: 'planned-titles.cjs', BrushCheck: 'brush-check.cjs' };
+// covers the word under it. head-front: a word that lies on the head in front of it, or that the head hides too much of
+export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs', PlannedTitles: 'planned-titles.cjs', BrushCheck: 'brush-check.cjs', HeadFront: 'head-front.cjs' };
 
 export async function checkWords(page, { seconds, fps, said = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });

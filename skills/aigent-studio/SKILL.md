@@ -45,7 +45,7 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | you talk on the chat page: the conversation step by step, and the reply style | [CHAT-FIRST.md](CHAT-FIRST.md) |
 | they give a reel to copy, a link, or want something real on screen | [topics/references.md](topics/references.md), then [EFFECT-INVENTORY.md](EFFECT-INVENTORY.md) |
 | titles, fonts or title colors come up: which fonts, why they go together, where they sit | [topics/font-pairing.md](topics/font-pairing.md) |
-| you type the text of a title, or a word on screen looks wrong | [topics/words.md](topics/words.md) |
+| you type the text of a title, a word on screen looks wrong, or a word lies on their head | [topics/words.md](topics/words.md) |
 | the fonts and colors of a reel's titles, or "that font is wrong" | [topics/fonts.md](topics/fonts.md) |
 | "make a style from this reel", "make it like ...", "use my usual style", something a reference does is missing | [topics/styles.md](topics/styles.md) |
 | a draft or render has flags, or they say it looks off | [topics/judge.md](topics/judge.md) |

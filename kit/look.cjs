@@ -13,7 +13,7 @@ const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut', 'frameColor', 'frameBg']; // cut.json inserts (B-roll)
 const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
-  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas)
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame', 'headFront']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas). headFront: false leaves a word that lies on the head in front of it (kit/head-front.cjs)
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -124,7 +124,7 @@ function adopt(build) {
 function seal(build) {
   const { look, cut, caps } = store(build), said = []; if (!look || !look.captions || !cut || !caps) return said;
   const back = (o, k, v, what) => { if (same(o[k], v)) return; said.push(`WARNING: the reference sets the look, so this was taken back: ${what || k} ${JSON.stringify(o[k] ?? null)}`.slice(0, 220)); if (v === undefined) delete o[k]; else o[k] = v; };
-  for (const k of WORDS) if (k !== 'safeFrame') back(caps, k, look.captions[k]); // the app is asked for when it renders, and no reference sets it
+  for (const k of WORDS) if (!['safeFrame', 'headFront'].includes(k)) back(caps, k, look.captions[k]); // the app is asked for when it renders, and no reference sets it or what stands behind a head
   for (const k of SEALED) back(cut, k, look.cut[k]);
   if ((cut.segs || [])[0]) back(cut.segs[0], 'fadeIn', look.fadeIn, 'a fade in of');
   for (const { at, s } of starts(cut).slice(1)) { const x = byHand(s) ? null : look.transitions.find(q => Math.abs(q.t - at) < 0.02); if (x) back(s, 'transition', x.name, `the cut at ${at}s by`); }
@@ -159,7 +159,7 @@ const TITLE = ['entrance', 'effect', 'exit', 'flicker', 'layer']; // what is dec
 function wordsOf(caps, cut = {}, theme = {}) {
   const th = merge(merge(PLAIN, theme), caps.theme), fonts = process.env.FONTS || caps.fonts; // FONTS=<pairing or .json> for one run
   // no outline round letters but one the look has: the reference shows it in its frames, or the person asked for it (kit/text-ink.cjs)
-  return { captionOutline: 'none', titleOutline: 'none', ...pick(caps, WORDS), titles: R.resolveTitles(caps, cut).map(t => pick(t, TITLE)), titleSizes: R.titleSizes(), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
+  return { captionOutline: 'none', titleOutline: 'none', ...pick(caps, WORDS), ...(typeof cut.behindMax === 'number' ? { behindMax: cut.behindMax } : {}) /* the share of a word a head may hide (kit/head-front.cjs) */, titles: R.resolveTitles(caps, cut).map(t => pick(t, TITLE)), titleSizes: R.titleSizes(), ...(fonts ? { fonts } : {}), glitchAt: [].concat(caps.glitchAt || []).filter(t => R.glitchAt(cut, t)), theme: th, logo: caps.logo || (th.logo && th.logo.src) || null, lockup: { ...cut.lockup, ...caps.lockup }, titleLayer: caps.titleLayer ?? cut.titleLayer ?? 'front' };
 }
 
 // ---------- the paint: B-roll cards (studio/broll-make.mjs) and the effects pass (fx.cjs), drawn outside the overlay's page ----------
