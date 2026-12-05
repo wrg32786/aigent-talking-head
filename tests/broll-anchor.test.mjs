@@ -43,6 +43,29 @@ await t('a title pinned to words lands on them after the trim too, and so does a
   const at = words => { const caps = { flips: [] }; WE.applyCaptions(caps, edits, words); return caps.flips.find(f => f.mode === 7).start; };
   assert.deepStrictEqual([at(before), at(after)], [6.53, 5.79], 'on "bow" before and after the 0.74 s that went');
 });
+await t('the whole path on a draft folder: after a pause is trimmed, the elk, the Skool page card and a pinned title start on their words in the cut that is rendered', async () => {
+  // the words of the take on its own clock (build/words.json), read as every draft reads them (kit/spoken.cjs), with the spots and inserts the render gets (kit/studio/lane.mjs)
+  const { mkdtempSync, writeFileSync, rmSync } = await import('fs'), { tmpdir } = await import('os'), req = (await import('module')).createRequire(import.meta.url), SPK = req('../kit/spoken.cjs'), WE = req('../kit/word-edits.cjs'), LANE = await import('../kit/studio/lane.mjs');
+  const build = mkdtempSync(join(tmpdir(), 'broll-anchor-')), take = [...said('with just my phone and our business kept running the whole time', 1.5), ...said('I was out bow hunting elk', 5.63), ...said('We teach this and more in the AIgent Academy on Skool', 9.4)];
+  writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take.map(w => [w.start, w.end, w.word]) }));
+  try {
+    // captions as the draft groups them, on the reel's clock; the trim takes 0.5 s of the pause before "I was out" out of the cut
+    const caps = words => ({ flips: [[0, 12], [12, 18], [18, 22], [22, 29]].map(([a, z]) => ({ mode: 0, start: words[a].start, end: words[z - 1].end, text: words.slice(a, z).map(w => w.word).join(' ') })) });
+    // two parts (the lines picked); the trim cuts the first in two, so the spots are numbered up: the elk goes from spot 1 to 2 while the page on 2 goes on to 3
+    const cut0 = { segs: [{ file: 'clip-001.mp4', in: 0, out: 8 }, { file: 'clip-001.mp4', in: 9.2, out: 14 }] }, cut1 = { segs: [{ file: 'clip-001.mp4', in: 0, out: 5.1 }, { file: 'clip-001.mp4', in: 5.6, out: 8 }, { file: 'clip-001.mp4', in: 9.2, out: 14 }] };
+    const w0 = SPK.timeline(cut0.segs, build), w1 = SPK.timeline(cut1.segs, build), at = (w, x, k = 0) => w.filter(q => q.word === x)[k].start, b0 = LANE.spots(cut0, caps(w0)), b1 = LANE.spots(cut1, caps(w1));
+    assert.ok(Math.abs(at(w1, 'bow') - (at(w0, 'bow') - 0.5)) < 0.01 && b1.length === b0.length + 1, 'the trim moved the words after it 0.5 s earlier, and the spots after it are numbered up');
+    // placed on the first draft as fill_slot does it: at a time in its spot, marked with the words said there
+    const put = (clip, t) => { const bt = b0.find(x => t >= x.start && t < x.end), sl = { clip, place: clip === 'page' ? 'top' : 'full', offset: +(t - bt.start).toFixed(2), at: +t.toFixed(2) }; sl.anchor = BA.mark(sl, w0); return [bt.n, sl]; };
+    const slots = Object.fromEntries([put('elk', at(w0, 'out') - 0.1), put('page', at(w0, 'the', 1))]);
+    const clipOf = id => (id === 'page' ? { id, kind: 'image', from: { what: 'page' }, name: 'The AIgent Academy', sourceUrl: 'https://www.skool.com/the-aigent-academy' } : { id, kind: 'image' });
+    const ins = s => Object.fromEntries(LANE.inserts(s, b1, clipOf, c => c.id).map(x => [x.clip, x])), was = ins(slots), now = ins(BA.follow(slots, b1, w1).slots);
+    assert.ok(!was.elk || Math.abs(was.elk.at - (at(w1, 'out') - 0.1)) > 0.3, 'without following its words the elk is off them after the trim (Loop 4d)');
+    assert.deepStrictEqual([now.elk.at, now.page.at, !!now.page.page], [+(at(w1, 'out') - 0.1).toFixed(2), +at(w1, 'the', 1).toFixed(2), true], 'on "out bow hunting" and "the AIgent Academy", and the page is still drawn as a page card');
+    // a title pinned to "bow hunting elk" (the plan's titles are pinned the same way, kit/studio/beat-plan.mjs editsOf) starts on "bow" in the trimmed cut
+    const c1 = caps(w1); WE.applyCaptions(c1, { ...WE.EMPTY(), titles: [{ say: 'bow hunting elk', effect: ['titleBuild:word'] }] }, w1); assert.strictEqual(c1.flips.find(f => f.mode === 7).start, at(w1, 'bow'));
+  } finally { rmSync(build, { recursive: true, force: true }); }
+});
 await t('it is wired in: a shot is marked when it is placed, and every draft takes the shots along', () => {
   const src = readFileSync(join(ROOT, 'kit/studio/broll-api.mjs'), 'utf8'); assert.ok(src.includes('BA.mark(b.slots[n], saidIn(s.job))') && src.includes('BA.follow(j.slots, d.beats, saidIn(job))'));
 });
