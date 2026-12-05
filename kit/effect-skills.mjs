@@ -108,7 +108,7 @@ Made by \`npm run effects:skills\` from kit/script-sense. Knowing when to do wha
 
 ## Hero words
 
-One line, one hero (two for a pair, one per item for a list): the word that still carries the claim if everything else is deleted. Numbers, prices and counts; a negation that turns the line (ISN'T); a verb that tells them to do it (TRY, ASK IT); each item of a list; the last word of a punchline (ONCE); else what the line is about (AVERAGE). Pronouns, articles, connectives, prepositions and fillers lead in, small; what trails the hero is its tail. One coloured group a shot: numbers, prices and "do this" words one color, the charged word the other, never the same twice in a row.
+One line, one hero (two for a pair, one per item for a list): the word that still carries the claim if everything else is deleted. Numbers, prices and counts; a negation that turns the line (ISN'T); a verb that tells them to do it (TRY, ASK IT); the product or brand a line names (AIGENT-OS); each item of a list (its thing when every item does something to one: CONTENT / COURSES / REELS); the last word of a punchline (ONCE); else what the line is about (AVERAGE). Pronouns, articles, connectives, prepositions and fillers lead in, small; what trails the hero is its tail. One coloured group a shot: numbers, prices and "do this" words one color, the charged word the other, never the same twice in a row.
 
 ## The kinds of line
 
@@ -125,6 +125,15 @@ ${c.does[0].toUpperCase()}${c.does.slice(1)}.
 ## Across the whole edit
 
 ${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
+
+## A title keeps what its line does
+
+Studio checks every title on a planned line, in \`studio_plan_video\` and in \`set_word_edits\`, changes what would lose what the line does, and says so (\`changed\`):
+
+- **The hero stays the big word.** When the hero is sure (a name, a number, the ask, a \"not\", or your own reading), a title in the hero's part of the line (no comma or full stop between them) has it as its big word, and one that left the hero out takes it in, up to ${SS.GUARD.MOST} words. When a brush word makes the hero hard to read, the brush goes on a word beside it or is left out: never move the gold off the hero. To change the hero, send your reading: \`studio_plan_video { beats: [{ n, hero }] }\`.
+- **A list is a list.** A title on a list line is the stacked list: each item comes up as it is said, its thing big.
+- **Words round the head need company.** Words that each take a spot of their own round the head (a cluster) need ${SS.GUARD.COMPANY} words besides the big ones that say something. With fewer the title is the big words alone, and the rest stays in the captions.
+- **Avoid:** moving the gold off the hero to fix a hard-to-read brush, one big item of a list, lone small words round the head on a calm take.
 `;
 export function files() {
   const all = builtIn(), by = m => all.filter(x => x.use.moments.includes(m)).map(x => x.name), rest = USE.restByMoment();

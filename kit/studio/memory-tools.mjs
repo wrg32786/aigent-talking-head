@@ -19,18 +19,22 @@ import * as PF from './preview-fails.mjs';
 import * as KEPT from './picked-kept.mjs';
 import { builtIn } from '../effect-skills.mjs';
 
-const require = createRequire(import.meta.url), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs'), USE = require('../effect-use.cjs');
+const require = createRequire(import.meta.url), SS = require('../script-sense/index.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs'), USE = require('../effect-use.cjs');
 const obj = (properties, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false }), str = description => ({ type: 'string', description }), tags = { type: 'array', items: { type: 'string' } };
 const needJob = s => { if (!s.job || !/^[a-z0-9][a-z0-9-]{0,80}$/.test(s.job)) throw new Error('name the job first (lowercase letters, numbers and dashes)'); return join(C.ROOT, 'jobs', s.job); };
 export const USE_SCHEMA = { type: 'object', description: 'when and where to use it', properties: { moments: { type: 'array', minItems: 1, items: { type: 'string', enum: Object.keys(USE.MOMENTS) } }, when: str('the kind of line it belongs on'), where: str('where it sits against the head, shoulders, safe area and caption band'), pairs: str('what goes well with it'), avoid: str('what it clashes with, how often is too often, the footage it fails on'), example: str('one line that is said, and what happens on which word') }, required: ['moments', ...USE.FIELDS], additionalProperties: false };
 
 // word edits into the open video: every phrase must be said in this cut, and a card the person locked is theirs.
 // early: before the first draft there is no cut yet, so they wait for it
-export function placeOnWords(s, edits, { replace = false, early = false, theySaid } = {}) {
+export function placeOnWords(s, edits, { replace = false, early = false, theySaid, changed = [] } = {}) {
   const dir = needJob(s), build = join(dir, 'build'), cut = existsSync(join(build, 'cut.json'));
   if (!cut && !early) throw new Error('make a draft first: there is no cut to find the words in yet');
   if (s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish first');
   const v = WE.validate(edits); if (v.errs.length) throw new Error(v.errs.join('; ')); const old = WE.read(dir);
+  // a title keeps what its line does (kit/script-sense guard, lap1): the line's hero stays the big word, a list stays a list, words round the head have company.
+  // changed: what was changed and why, said back to the agent
+  { const P = (() => { try { return NOTES.read(s.job).plan; } catch { return null; } })(), L = ((P || {}).beats || []).filter(b => b.sense).map(b => ({ said: b.said, class: b.sense.class, hero: b.sense.hero, kind: b.sense.kind }));
+    if (L.length) { const g = SS.guard(v.edits.titles, L), ok = !WE.validate({ ...v.edits, titles: g.titles }).errs.length; if (ok) { v.edits.titles = g.titles; changed.push(...g.notes); } } }
   for (const t of v.edits.titles) if (t.asked != null) C.personSaid(s, t.asked, 0, 'this title'); // a title outside the plan is theirs to ask for (kit/planned-titles.cjs)
   if (cut) {
     const words = SP.timeline(JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')).segs, build);

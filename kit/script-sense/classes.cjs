@@ -4,7 +4,7 @@
 // (line:..., kit/line-graphics). size: set-piece (rationed: each kind once), graphic (a small one), title (words only) or plain. fx: focus zoom and flicker,
 // the scarce effects (rules.cjs gives them to the strongest four words). later: what the treatment still needs that comes in a later run.
 // In:  the lines of a script ({ said }), the index of one, and what is known around it: the brand of the video, the lines that have B-roll
-// Out: TABLE, classify(lines, i, ctx) { id, how } (how: the rule that matched, in plain words)
+// Out: TABLE, classify(lines, i, ctx) { id, how, name } (how: the rule that matched, in plain words; name: the brand or product a brand or name line says)
 'use strict';
 const W = require('./words.cjs');
 const TABLE = [
@@ -80,23 +80,24 @@ function classify(lines, i, ctx = {}) {
   const has = list => list.find(b => b && new RegExp(`\\b${String(b).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t));
   const rules = [
     ['cta', () => i >= n - 2 && W.CTA.test(said) && 'it asks them to act, at the end'],
+    // a first line that lists is a list: each item lands as it is said, which is the hook (lap1: "content, courses and reels" got one big CONTENT)
+    ['list', () => (said.match(/,/g) || []).length >= 2 && / (?:and|or) /.test(t) && 'it lists parallel things'],
     ['hook', () => i === 0 && (QUESTIONY.test(t) ? 'the first line asks the hook question' : 'the first line has to make them stay')],
-    ['brand', () => { const b = has(ctx.brand || []); return b && `it says the video's own brand, ${b}`; }],
+    ['brand', () => { const b = has(ctx.brand || []); return b && { how: `it says the video's own brand, ${b}`, name: b }; }],
     ['contrast-pair', () => (MOST.test(t) && NEG.test(next) ? 'what most people do, before the line that says not to' : NEG.test(t) && MOST.test(prev) ? 'the "not this" answer to what most people do' : NEG.test(t) && POS.test(next) ? 'a "not this" line, answered by the next' : POS.test(t) && NEG.test(prev) && !NEG.test(t) ? 'the answer to the "not this" line before it' : / instead of | rather than |\bnot\b[^.]{1,40}\bbut\b/.test(t) && 'it puts one thing against another')],
     ['screen-action', () => SCREEN.test(t) && 'it says what someone does on a screen'],
     ['credential', () => CRED.test(t) && QTY.test(t) && 'what they did, with a number'],
     ['price', () => PRICE.test(t) && 'it says a price'],
-    ['list', () => (said.match(/,/g) || []).length >= 2 && / (?:and|or) /.test(t) && 'it lists parallel things'],
     ['count', () => COUNT.test(t) && 'it counts things'],
     ['turn', () => (ws.length <= 3 && (TURN.test(t) || W.IMPERATIVE.has(W.norm(ws[0])))) || (TURN.test(t) && ws.length <= 5) ? 'a short turn in the story' : null],
-    ['name', () => { const x = has((ctx.names || []).filter(m => /[a-z]/.test(m))); return x && `it names ${x}`; }], // a word only stressed in capitals is no name (kit/names.cjs)
+    ['name', () => { const x = has((ctx.names || []).filter(m => /[a-z]/.test(m))); return x && { how: `it names ${x}`, name: x }; }], // a word only stressed in capitals is no name (kit/names.cjs)
     ['symbol', () => { const w = ws.map(W.norm).find(x => W.SYMBOL[x]); return w && `"${w}" has a symbol everyone knows`; }],
     ['bad-consequence', () => i > 0 && ws.map(W.norm).some(x => W.BAD.has(x)) && 'it says what goes wrong'],
     ['tagline', () => i >= n * 0.6 && i >= n - 3 && ws.length >= 4 && !/\?/.test(said) && !(lines.slice(i + 1).some(l => !W.CTA.test(String(l.said || '')))) && 'the last claim before the ask'],
     ['bridge', () => i >= n * 0.25 && i <= n * 0.75 && BRIDGE.test(t) && !/\d/.test(t) && ws.length <= 10 && 'it links two parts and has nothing to show'],
     ['broll-line', () => ctx.broll && ctx.broll.has(i) && 'there is a clip that shows it'],
   ];
-  for (const [id, test] of rules) { const how = test(); if (how) return { id, how }; }
+  for (const [id, test] of rules) { const r = test(); if (r) return typeof r === 'string' ? { id, how: r } : { id, ...r }; } // name: the brand or product it names, its hero
   return { id: 'plain', how: ws.length <= 8 ? 'a short line that carries itself' : 'nothing in it asks for more than the words' };
 }
 module.exports = { TABLE, BY, classify };

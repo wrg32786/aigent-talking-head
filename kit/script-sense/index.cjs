@@ -3,18 +3,21 @@
 // then the rules across the whole edit (rules.cjs, 6.3) and one coloured word group per shot. Every decision says why in plain words, for the plan, the
 // storyboard cards and the log. Studio's agent classifies with the same table (skills/aigent-studio/topics/script-sense.md) and its reading wins; without
 // a model this makes the whole plan by itself. Nothing in it is about one ad: the Skool ad is a reference example in kit/library, not a rule here.
-// This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs, caption-hero.cjs (the bold word of a caption line).
+// This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs, caption-hero.cjs (the bold word of a caption line),
+// titles.cjs (a title put on a line keeps what the line does: its hero big, a list a list, words round the head with company).
 // In:  lines [{ n, start, end, said }] (the script as it is cut), and what is known: brand (the video's own brand names), names (products named), broll
 //      (numbers of the lines that have a clip), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
 // Out: sense(lines, o) { lines: [{ n, start, end, said, class, label, how, hero: { words, kind, roles, why }, tone, size, piece, fires, fields, fx, later,
 //      quiet, rules, why }], log: [plain lines] }; TABLE (the classes with their treatment, when, where, avoid), RULES (the rules in plain words), heroes;
 //      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4); words, the word tables
+//      guard(titles, lines) { titles, notes }: titles as word edits made to keep what their line does, and why, in plain words
 'use strict';
 const W = require('./words.cjs');
 const { heroes } = require('./heroes.cjs');
 const { TABLE, BY, classify } = require('./classes.cjs');
 const R = require('./rules.cjs');
 const { captionHero, captionHeroes } = require('./caption-hero.cjs');
+const { guard, MOST, COMPANY } = require('./titles.cjs');
 const RULES = [
   ['each set piece once', 'Panels, B-roll in full, a colour takeover, the brand moment and the end card each happen once, and no two work the same way.'],
   ['one takeover a chapter', 'A chapter ends at a turn or a bridge; a colour takeover marks that break, once.'],
@@ -25,6 +28,7 @@ const RULES = [
 ];
 const words = s => String(s || '').split(/\s+/).filter(Boolean), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const up = s => String(s).replace(/[^\p{L}\p{N}$'’%]+$/u, '').toUpperCase();
+const bare = w => String(w).replace(/^[^\p{L}\p{N}$£€]+|[^\p{L}\p{N}%]+$/gu, ''); // a hero word as it is said, without the comma or full stop after it
 // the agent's hero words, as indices of the line's words
 const own = (ws, want) => { const k = want.map(w => ws.findIndex(x => W.norm(x) === W.norm(w))).filter(i => i >= 0); return k.length ? { hero: k, kind: 'agent', roles: ws.map((_, i) => (i < k[0] ? 'lead' : k.includes(i) ? 'hero' : 'tail')), why: 'the agent read it so' } : null; };
 // one coloured group a shot: numbers, prices and "do this" words one tone, the charged word of a line the other; never the same tone twice in a row
@@ -47,11 +51,11 @@ function sense(lines, o = {}) {
   const ctx = { brand: o.brand || [], names: o.names || [], broll: new Set((o.broll || []).map(n => L0.findIndex(l => l.n === +n)).filter(i => i >= 0)) };
   const out = L0.map((l, i) => {
     const mine = o.classes && BY[o.classes[l.n]] ? { id: o.classes[l.n], how: 'the agent read it so' } : classify(L0, i, ctx), T = BY[mine.id], ws = words(l.said);
-    const h = (o.heroes && o.heroes[l.n] && own(ws, [].concat(o.heroes[l.n]))) || heroes(ws, mine.id);
-    return { ...l, class: mine.id, label: T.label, how: mine.how, hero: { words: h.hero.map(k => ws[k]), kind: h.kind, roles: h.roles, why: h.why }, glyph: mine.id === 'symbol' ? W.SYMBOL[W.norm(ws[h.hero[0]])] || null : null, size: T.size, piece: T.piece || null, fires: T.fires.slice(), fields: T.fields ? { ...T.fields } : null, fx: (T.fx || []).slice(), later: T.later || null, quiet: null, rules: [] };
+    const h = (o.heroes && o.heroes[l.n] && own(ws, [].concat(o.heroes[l.n]))) || heroes(ws, mine.id, mine.name);
+    return { ...l, class: mine.id, label: T.label, how: mine.how, hero: { words: h.hero.map(k => bare(ws[k])), kind: h.kind, roles: h.roles, why: h.why }, glyph: mine.id === 'symbol' ? W.SYMBOL[W.norm(ws[h.hero[0]])] || null : null, size: T.size, piece: T.piece || null, fires: T.fires.slice(), fields: T.fields ? { ...T.fields } : null, fx: (T.fx || []).slice(), later: T.later || null, quiet: null, rules: [] };
   });
   R.apply(out); tone(out);
   for (const L of out) L.why = whyOf(L);
   return { lines: out, log: out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`) };
 }
-module.exports = { sense, TABLE, RULES, heroes: (ws, cls) => heroes(ws, cls), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };
+module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };

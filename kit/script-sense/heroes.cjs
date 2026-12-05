@@ -3,23 +3,27 @@
 //   a number, price or count         the number, with the thing it counts ("3 THINGS", "MILLIONS")
 //   a "not this" line                its negation ("ISN'T", "EVERYONE ELSE'S")
 //   a turn or an order               the verb that opens it, with "it" or "this" ("TRY", "ASK IT")
-//   a list                           the first word of each item ("WRITES / TESTS / READS"), four at most
+//   a brand or a product name        the name itself ("AIGENT-OS"), without "the"
+//   a list                           the first word of each item ("WRITES / TESTS / READS"), four at most; when every item does something to a
+//                                    thing, the thing ("write our CONTENT, build our COURSES, post our REELS", lap1)
 //   a punchline, a tagline           its last word ("ONCE", "EXISTED")
 //   anything else                    what the line is about: its longest word that is no pronoun, article, connective, preposition or filler ("AVERAGE")
 // A line of only small words has no hero (brief26 B4: it joins its neighbour instead of becoming a big line).
-// In:  the words of a line (strings, as said) and its class (classes.cjs)
-// Out: heroes(words, cls) { hero: [indices], kind, roles: ['lead' | 'hero' | 'tail'], why }
+// In:  the words of a line (strings, as said), its class (classes.cjs) and the name it says, if any
+// Out: heroes(words, cls, name) { hero: [indices], kind, roles: ['lead' | 'hero' | 'tail'], why }
 'use strict';
 const W = require('./words.cjs');
 const WHY = { number: 'a number people should remember', negation: 'the word that turns the line', imperative: 'the line tells them to do it', list: 'one item of the list each',
-  punch: 'the last word lands the line', claim: 'what the line is about', ask: 'the word they should write', none: 'only small words: no word of its own to stand out' };
+  punch: 'the last word lands the line', claim: 'what the line is about', name: 'the name they should remember', ask: 'the word they should write', none: 'only small words: no word of its own to stand out' };
 
 const content = (ws, i) => W.kind(ws[i]) === 'content';
 const partner = (ws, i) => (i + 1 < ws.length && /^(it|them)$/.test(W.norm(ws[i + 1])) ? [i, i + 1] : [i]); // "ASK IT", "GIVE IT"; "TRY" with "this" as its tail
 // "one step" is no number to remember: "one" counts only in a line that counts
-function heroes(words, cls) {
+function heroes(words, cls, name) {
   const ws = (words || []).map(String), x = ws.map(W.norm), pick = (hero, kind) => ({ hero, kind, roles: ws.map((_, i) => (i < hero[0] ? 'lead' : hero.includes(i) ? 'hero' : i < hero[hero.length - 1] ? 'lead' : 'tail')), why: WHY[kind] });
   const q = x.findIndex(w => W.QUESTION.has(w)); // a question word is never small (brief26 B3): "Here's HOW"
+  if (name && ['name', 'brand'].includes(cls)) { const n = String(name).split(/\s+/).map(W.norm).filter((w, k, l) => !(k === 0 && l.length > 1 && w === 'the')), k = x.findIndex((_, i) => n.every((w, j) => x[i + j] === w));
+    if (k >= 0) return pick(n.map((_, j) => k + j), 'name'); }
   if (!ws.some((_, i) => content(ws, i) || W.isNumber(ws[i]) || W.kind(ws[i]) === 'negation')) return q >= 0 ? pick([q], 'claim') : { ...pick([], 'none'), roles: ws.map(() => 'lead') };
   const nums = ws.map((w, i) => (W.isNumber(w) && (x[i] !== 'one' || cls === 'count') ? i : -1)).filter(i => i >= 0), neg = x.map((w, i) => (W.NEGATION.has(w) && w !== 'no' ? i : -1)).filter(i => i >= 0);
   const opener = (() => { let i = 0; while (i < ws.length && /^(so|now|just|then|okay|ok|first|next)$/.test(x[i])) i++; return i < ws.length && W.IMPERATIVE.has(x[i]) ? i : -1; })(); // "and put" goes on a sentence, it opens none
@@ -32,7 +36,8 @@ function heroes(words, cls) {
   if (['price', 'credential', 'count'].includes(cls) && nums.length) return pick(number(), 'number');
   // a list: its items run from comma to comma; the first item's last word ("writes,"), then each item's first word that says something ("tests", "reads")
   if (cls === 'list') { const segs = [[]]; ws.forEach((w, i) => { segs[segs.length - 1].push(i); if (/[,;]$/.test(w)) segs.push([]); });
-    const items = segs.filter(g => g.length).map((g, k) => { const c = g.filter(i => content(ws, i)); return c.length ? (k ? c[0] : c[c.length - 1]) : g.find(i => !/^(and|or)$/.test(x[i])); }).filter(i => i != null);
+    const G = segs.filter(g => g.length), things = G.every(g => g.filter(i => content(ws, i)).length >= 2); // every item a verb and its thing: the things
+    const items = G.map((g, k) => { const c = g.filter(i => content(ws, i)); return c.length ? (k && !things ? c[0] : c[c.length - 1]) : g.find(i => !/^(and|or)$/.test(x[i])); }).filter(i => i != null);
     if (items.length >= 2) return pick(items.slice(0, 4), 'list'); }
   if (cls === 'symbol') { const k = x.findIndex(w => W.SYMBOL[w]); if (k >= 0) return pick([k], 'claim'); }
   if (cls === 'contrast-pair' && neg.length) return pick(negation(), 'negation');

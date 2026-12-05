@@ -21,7 +21,7 @@
     "kit/head_top.py": "The real top of the head over each tracked face, hair or a tall hat, from the person cut-out, so words keep off it or go behind it",
     "kit/line-graphics/index.cjs": "What a line of the script asks to see, tied to the words that say it: a brand named gets its real logo, or none that pretends to be one",
     "kit/word-onset/index.cjs": "When each word is heard (speech islands, the rise after a dip) and when what says it comes on screen: 0.06 s before, on the frame grid",
-    "kit/script-sense/index.cjs": "What each line of a script is doing, its hero words, the treatment that follows and the rules across the whole edit, each with its reason in plain words",
+    "kit/script-sense/index.cjs": "What each line of a script is doing, its hero words, the treatment that follows and the rules across the whole edit, each with its reason in plain words; a title put on a line keeps what the line does",
     "kit/line-graphics/typed-chat.cjs": "The chat box a typed line types in as it is said, drawn by the overlay page",
     "kit/head-front.cjs": "HEAD IN FRONT: a word that lies on the head goes behind it, or moves when it could not be read there",
     "kit/key-words-only.cjs": "Key words only: fast speech in a kinetic reel shows the main words of each caption line, never fewer than one every 0.6 s",
