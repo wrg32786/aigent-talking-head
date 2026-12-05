@@ -6,6 +6,8 @@
 //   fit(result, { subject, setting })   { score, clash }: clash is a plain reason not to use it, or null
 'use strict';
 const W = s => s.split(' ');
+// what a title says somebody or something does
+const acts = s => tok(s).filter(w => DOING.includes(w) || (/ing$/.test(w) && !NOUNS.includes(w)));
 const root = w => String(w).replace(/(ing|ed|es|s)$/, '').replace(/e$/, '');
 const tok = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
 const roots = s => new Set(tok(s).map(root));
@@ -24,6 +26,7 @@ const PARTS = W('forest mountain winter beach');
 const TROPHY = { elk: 'bull elk bugling', moose: 'bull moose antlers', deer: 'buck deer antlers', turkey: 'tom turkey strutting', sheep: 'ram sheep horns' };
 const MALE = W('bull bulls stag buck antler antlers male ram tom rooster lion'), FEMALE = W('cow cows doe hind calf calves fawn female hen ewe lioness');
 const DOING = W('bugling grazing sleeping resting eating feeding running walking swimming flying fighting drinking jumping howling roaring strutting standing');
+const NOUNS = W('during morning evening spring string building king ring wing'); // they end like an action
 const WIDE = W('herd aerial drone flock group groups');
 // hunting an animal, never a house, a job or a bargain
 const GAME = '(elk|moose|deer|turkey|sheep|big[- ]game)', HUNT = new RegExp(`\\bbow[- ]?hunt|\\b${GAME}[- ]hunt|\\bhunt(s|ed|ing)?( for)?( an?| some| wild)? ${GAME}\\b`, 'i');
@@ -48,7 +51,7 @@ function fit(r, { subject = '', setting = '' } = {}) {
   if (want) { const other = any(want === MALE ? FEMALE : MALE); if (any(want)) score += 2; else if (other) { score -= 6; clash = `shows "${other}", not ${subject}`; } }
   // what it does: another action is not this one
   const does = sw.find(w => DOING.includes(w));
-  if (does) { const now = DOING.filter(w => ws.includes(w) || title.has(root(w))); if (!now.some(w => root(w) === root(does)) && now.length) score -= 3; }
+  if (does) { const now = [...DOING.filter(w => ws.includes(w) || title.has(root(w))), ...acts(r.title)]; if (!now.some(w => root(w) === root(does)) && now.length) score -= 3; }
   if (!sw.some(w => WIDE.includes(w)) && any(WIDE)) score -= 3; // a herd from above is not one animal
   // the place: the one the line asks for, else the take's. One place word in the line allows that place, and rules out no other
   const own = sceneOf(subject), place = sceneOf(subject, 2) || sceneOf(setting);
@@ -60,4 +63,6 @@ function fit(r, { subject = '', setting = '' } = {}) {
   for (const w of roots(setting)) if (title.has(w) || tags.has(w)) score += 0.5;
   return { score, clash };
 }
-module.exports = { subjectOf, sceneOf, fit, SCENES };
+// the words that say what it is: "elk" of "bull elk bugling"
+const things = s => { const ws = tok(s), l = ws.filter(w => !/ing$/.test(w) && ![MALE, FEMALE, DOING, WIDE].some(x => x.includes(w))); return l.length ? l : ws; };
+module.exports = { subjectOf, sceneOf, fit, things, acts, root, SCENES };

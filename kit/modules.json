@@ -18,6 +18,7 @@
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
     "kit/still_check.py": "Finds play buttons and faces in a picture",
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
+    "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
     "kit/studio/color-taste.mjs": "The colors somebody does not want, remembered for every video",
     "kit/studio/font-match.mjs": "The one pair of title fonts of a video, measured from its reel or chosen",
     "kit/studio/footage-colors.mjs": "The strongest colors in somebody's own footage",

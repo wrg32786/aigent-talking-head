@@ -147,22 +147,14 @@ export async function fetchScreenshots({ name, url, github, hint, count = 9, pho
   return note(join(to, 'sources.json'), { found: true, name, sure: !guess, page: home, github: gh ? [gh.owner, gh.repo].filter(Boolean).join('/') : null, license: WEB_LICENSE.name, images: items.map(i => i.file), items, tried });
 }
 
-// free footage or a photo: searched in the libraries that need no key, its license checked, then kept
-export async function fetchClip({ query, kind: k = 'video', dir }, io = {}) {
-  const FL = io.lib || await import('./studio/freelib.mjs'), V = io.lib ? null : await import('./studio/vault.mjs'), tried = [];
-  const deps = io.deps || { add: V.add, findByExt: (p, id) => V.load().items.find(x => x.source === p && x.extId === id) || null };
-  for (const provider of FL.usable(k, deps)) {
-    let list = []; try { list = await FL.search(provider, query, { kind: k }, deps); } catch (e) { tried.push({ provider, why: e.message }); }
-    for (const r of list.filter(r => FL.matches(r, query) >= Math.min(2, query.split(/\s+/).length)).slice(0, 4)) {
-      const v = await FL.verify(r, deps); if (!v.ok) { tried.push({ provider, title: r.title, why: v.why }); continue; }
-      try {
-        const it = await FL.fetchAsset(v.result, { by: 'agent', query }, deps), from = io.pathOf ? io.pathOf(it) : V.pathOf(it), file = join(dir, slugOf(`${provider}-${r.extId}`) + extname(from));
-        mkdirSync(dir, { recursive: true }); copyFileSync(from, file);
-        return note(file.replace(/\.\w+$/, '.json'), { found: true, file, clip: it.id, title: r.title, seconds: r.seconds || it.seconds || null, source: r.pageUrl, license: v.license.name, credit: FL.creditLine(it) });
-      } catch (e) { tried.push({ provider, title: r.title, why: e.message }); }
-    }
-  }
-  return { found: false, query, message: 'Nothing free to use matched. Try other plain words for what is seen, or ask for a clip.', tried };
+// free footage: a clip before a photo, from every free library there is, its license checked (kit/studio/clip-search.mjs), then kept
+export async function fetchClip({ query, kind, take, dir }, io = {}) {
+  const CL = await import('./studio/clip-search.mjs'), FL = await import('./studio/freelib.mjs'), V = await import('./studio/vault.mjs'), KEYS = await import('./studio/keys.mjs');
+  const deps = io.deps || { keyOf: id => KEYS.get(id), add: V.add, findByExt: (p, id) => V.load().items.find(x => x.source === p && x.extId === id) || null };
+  const r = await CL.get(query, { kind, take, by: 'agent' }, deps, io), asked = CL.says(r.asked, deps); if (!r.item) return { found: false, query, message: `There is no free clip of that, and no photo. ${asked} Try other plain words for what is seen, or ask for a clip.`, tried: r.no };
+  const from = (io.pathOf || V.pathOf)(r.item), file = join(dir, slugOf(`${r.result.provider}-${r.result.extId}`) + extname(from)); mkdirSync(dir, { recursive: true }); copyFileSync(from, file);
+  const clip = r.kind === 'video', look = clip && r.item.seconds ? CL.look(file, r.item.seconds) : null, brief = x => ({ provider: x.provider, extId: x.extId, title: x.title, seconds: x.seconds });
+  return note(file.replace(/\.\w+$/, '.json'), { found: true, kind: r.kind, ...(clip ? {} : { message: 'No library has a clip of that, so this is a photo. Say so.' }), file, clip: r.item.id, title: r.result.title, seconds: clip ? r.item.seconds : null, ...(look ? { look } : {}), source: r.result.pageUrl, license: r.item.license.name, credit: FL.creditLine(r.item), asked, ...(r.no.length ? { tried: r.no } : {}), others: r.others.map(brief) });
 }
 
 const obj = (properties, required) => ({ type: 'object', properties, required, additionalProperties: false }), s = { type: 'string' };
@@ -177,6 +169,6 @@ export const TOOLS = [
   { name: 'fetch_screenshots', description: `The REAL screenshots of a project, app or site, for every one a video shows: its showcase and demo pages, the pictures in its README, its home page and its GitHub page, up to count (default 9). Give url or github (owner/repo) when you know it (sure: false means it was guessed from the name). Use these in a recreation wherever the reference shows a website, an app or a repo; draw cards only when it says found: false. phone: true takes the pages as a phone shows them, for full frame cutaways. ${USE} Read them, then build_scene with the returned scene. Takes up to a minute.`,
     inputSchema: obj({ name: s, url: s, github: s, hint: { type: 'string', description: 'a word or two on what it is, for a name alone' }, count: { type: 'number' }, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] } }, ['name']),
     direct: async a => { const r = await fetchScreenshots({ ...a, dir: artDir('screens') }); return r.found ? { ...r, scene: { template: 'screens', params: { images: r.images } } } : r; } },
-  { name: 'fetch_clip', description: `Free stock footage (kind video, the default) or a free photo, found in the public libraries that need no key (Wikimedia Commons, NASA, Openverse) and downloaded once its license is checked. query: plain words for what is seen ("ocean waves beach"), no brands or people. ${USE} Keep the credit it returns for the post.`,
-    inputSchema: obj({ query: s, kind: { type: 'string', enum: ['video', 'photo'] } }, ['query']), direct: a => fetchClip({ ...a, dir: artDir('clips') }) },
+  { name: 'fetch_clip', description: `Real footage, free to use, of exactly what a line says. It asks every free library (Wikimedia Commons, National Park Service, NASA, and Pexels and Pixabay with the person's own key), for the whole phrase and then for fewer of its words, and takes a photo only when none has a clip. query: what is seen and what it does ("bull elk bugling"), no brands or people. Read look: twelve frames with their times, as they fill an upright video. Pick the moment there and give it to fill_slot as in; never try clips out on the storyboard. others: more finds; call again with take: the extId of one. asked: where it looked, in a line you can pass on. kind: video or photo only when they ask for one. ${USE} Keep the credit it returns for the post.`,
+    inputSchema: obj({ query: s, kind: { type: 'string', enum: ['video', 'photo'] }, take: s }, ['query']), direct: a => fetchClip({ ...a, dir: artDir('clips') }) },
 ];

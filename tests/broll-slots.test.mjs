@@ -157,7 +157,7 @@ try {
     if (u.pathname.startsWith('/file/')) { r.writeHead(200, { 'content-type': 'image/jpeg' }); return r.end(readFileSync(JPG)); }
     r.writeHead(one || u.pathname === '/v1/images/' ? 200 : 404, { 'content-type': 'application/json' }); r.end(JSON.stringify(one || { results: rs })); });
   await new Promise(ok => lib.listen(0, '127.0.0.1', ok)); libUrl = `http://127.0.0.1:${lib.address().port}`;
-  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '', STUDIO_API_BASE_OPENVERSE: libUrl, STUDIO_OFFLINE: '0' };
+  const env = { ...process.env, CI: '1', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(STATE, 'no-chrome'), PEXELS_API_KEY: '', PIXABAY_API_KEY: '', STUDIO_BROLL_AUTO: '', STUDIO_API_BASE_OPENVERSE: libUrl, STUDIO_API_BASE_COMMONS: libUrl, STUDIO_API_BASE_NPS: libUrl, STUDIO_API_BASE_NASA: libUrl /* no clips there, so it is a photo */, STUDIO_OFFLINE: '0' };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
   let srvOut = '';
   const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });

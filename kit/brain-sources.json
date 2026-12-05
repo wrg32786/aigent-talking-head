@@ -4,12 +4,12 @@
   "deny": ["cc-by-sa", "cc-by-nc", "cc-by-nd", "all-rights-reserved", "unknown"],
   "order": {
     "photo": ["openverse", "commons", "nasa"],
-    "video": ["commons", "nasa"],
+    "video": ["commons", "nps", "nasa"],
     "keyedPhoto": ["pixabay", "pexels"],
     "keyedVideoFirst": ["pixabay"],
     "keyedVideo": ["pexels"]
   },
-  "budget": { "searchesPerBeat": 3, "beatsPerVideo": 8, "seconds": 90, "studioSearchMs": 8000 },
+  "budget": { "searchesPerBeat": 3, "beatsPerVideo": 8, "seconds": 90, "studioSearchMs": 20000 },
   "cacheHours": 24,
   "providers": {
     "openverse": { "name": "Openverse", "key": null, "media": ["photo"], "api": "https://api.openverse.org", "pageHost": "openverse.org",
@@ -19,6 +19,8 @@
     "nasa": { "name": "NASA Image and Video Library", "key": null, "media": ["photo", "video"], "api": "https://images-api.nasa.gov", "pageHost": "images.nasa.gov", "fileHosts": ["images-assets.nasa.gov", "images-api.nasa.gov"],
       "topics": ["space", "earth", "rocket", "science", "flight", "planet", "moon", "satellite", "climate", "star", "galaxy", "launch", "orbit", "mars", "sun", "aircraft", "ocean", "storm", "hurricane"],
       "skipWords": ["astronaut", "astronauts", "crew", "portrait", "people", "person", "man", "woman", "insignia", "logo", "patch", "emblem", "seal", "administrator", "ceremony", "press", "conference", "interview"] },
+    "nps": { "name": "National Park Service films", "key": null, "media": ["video"], "api": "https://archive.org", "pageHost": "archive.org", "fileHosts": ["archive.org", ".us.archive.org"], "only": "identifier:nps-video-*",
+      "skipWords": ["interview", "interviews", "chat", "chats", "meeting", "speaker", "series", "ranger", "program", "programs", "lecture", "webinar", "described", "orientation", "story", "history", "management", "classroom", "junior", "volunteer", "artist"] },
     "pixabay": { "name": "Pixabay", "key": "pixabay", "media": ["photo", "video"], "api": "https://pixabay.com", "pageHost": "pixabay.com", "fileHosts": ["pixabay.com", "cdn.pixabay.com"] },
     "pexels": { "name": "Pexels", "key": "pexels", "media": ["photo", "video"], "api": "https://api.pexels.com", "pageHost": "www.pexels.com", "fileHosts": ["images.pexels.com", "videos.pexels.com", "www.pexels.com", "pexels.com"] }
   },

@@ -86,7 +86,7 @@ test('free footage: the license is asked of the library, and a file it may not u
   const fetchImpl = async url => { url = String(url); const id = (url.match(/pageids=(\d)/) || [])[1]; got.push(url);
     return url.includes('api.php') ? { ok: true, json: async () => ({ query: { pages: id ? { [id]: all[id] } : all } }) } : { ok: true, url, headers: new Map(), body: new Response('video').body }; };
   const kept = join(d, 'kept.webm'), deps = { fetchImpl, cacheDir: dir(), tmpDir: dir(), env: {}, add: (f, m) => { writeFileSync(kept, readFileSync(f)); return { id: 'br9', name: m.title, license: m.license, sourceUrl: m.sourceUrl }; } };
-  const r = await W.fetchClip({ query: 'ocean waves', dir: d }, { lib: FL, deps, pathOf: () => kept });
+  const r = await W.fetchClip({ query: 'ocean waves', dir: d }, { deps, pathOf: () => kept });
   assert.equal(r.found, true); assert.equal(r.clip, 'br9'); assert.equal(r.license, 'CC0'); assert.equal(readFileSync(r.file, 'utf8'), 'video'); assert.match(r.credit, /ocean waves two/);
   assert.ok(got.some(u => u.startsWith('https://upload.wikimedia.org/2.ogv')), 'the film itself, not its thumbnail'); assert.ok(!got.some(u => u.startsWith('https://upload.wikimedia.org/1.')), 'share-alike is never downloaded');
 });

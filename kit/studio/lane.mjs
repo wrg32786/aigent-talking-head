@@ -32,7 +32,7 @@ export function timing(slot, beat, clip) {
   const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
 }
-const FREE = new Set(['openverse', 'commons', 'nasa', 'pixabay', 'pexels']);
+const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
 export function inserts(slots, bts, clipOf, pathOf) {
   const out = [];

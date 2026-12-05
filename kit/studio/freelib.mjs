@@ -63,26 +63,28 @@ export function peopleIn(r) {
 }
 // the file must be on one of the provider's own hosts (a test base url in env counts as the provider's)
 export function hostOk(provider, url, env = process.env) {
-  const p = SRC.providers[provider], h = hostOf(url); if (!p || !h) return false;
+  const p = SRC.providers[provider], h = hostOf(url); if (!p || !h) return false; // ".us.archive.org" is any host under it
   const base = env['STUDIO_API_BASE_' + provider.toUpperCase()]; if (base && hostOf(base) === h) return true;
-  return p.fileHosts.includes(h);
+  return p.fileHosts.some(f => (f[0] === '.' ? h.endsWith(f) : h === f));
 }
 // the two-stem bar for Studio's own search: 2 or more words of the query (or their stems) in the title or tags
 const stem = w => w.replace(/(ing|ed|es|s)$/, '');
 export function matches(r, query) {
-  const hay = new Set([...words(r.title), ...(r.tags || []).flatMap(words)].map(stem));
-  return [...new Set(words(query).map(stem))].filter(w => hay.has(w)).length;
+  const hay = new Set([...words(r.title), ...(r.tags || []).flatMap(words)].map(BF.root));
+  return [...new Set(words(query).map(BF.root))].filter(w => hay.has(w)).length;
 }
 export const nasaTopic = q => words(q).some(w => SRC.providers.nasa.topics.includes(w) || SRC.providers.nasa.topics.includes(stem(w)));
 
 // ---------- the providers ----------
 const keyOf = (deps, id) => (deps.keyOf ? deps.keyOf(id) : null);
 const apiBase = (provider, env) => String(env['STUDIO_API_BASE_' + provider.toUpperCase()] || SRC.providers[provider].api).replace(/\/$/, '');
-async function getJson(url, deps, headers = {}) {
+async function getJson(url, deps, headers = {}, again = true) {
   const r = await (deps.fetchImpl || fetch)(url, { headers: { 'User-Agent': 'aigent-talking-head (free library search)', ...headers }, signal: deps.signal });
+  if (again && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, deps.pause ?? 1500)); return getJson(url, deps, headers, false); } // busy: once more, a moment later
   if (!r.ok) throw bad(`${hostOf(url)} answered ${r.status}`, 502);
   return r.json();
 }
+const npsList = (q, n, env) => `${apiBase('nps', env)}/advancedsearch.php?q=${encodeURIComponent(q)}${['identifier', 'title', 'description', 'subject', 'creator', 'licenseurl'].map(f => `&fl%5B%5D=${f}`).join('')}&rows=${n}&output=json`;
 const ADAPT = {
   openverse: {
     url: (q, kind, n, env) => `${apiBase('openverse', env)}/v1/images/?q=${encodeURIComponent(q)}&license=${SRC.providers.openverse.licenseFilter}&page_size=${n}`,
@@ -113,6 +115,18 @@ const ADAPT = {
       return { extId: String(d.nasa_id || ''), kind: d.media_type === 'video' ? 'video' : 'photo', title: strip(d.title), tags: kw.slice(0, 20), thumb: th.href || null, url: null, manifest: x.href || null,
         pageUrl: d.nasa_id ? `https://images.nasa.gov/details/${encodeURIComponent(d.nasa_id)}` : null, w: null, h: null, seconds: null, author: { name: strip(d.photographer || d.secondary_creator) || `NASA${d.center ? ' ' + d.center : ''}`, url: null },
         license: licenseOf('nasa'), people: skip.some(w => all.has(w)) ? true : null }; },
+    file: (r, deps) => nasaFile(r, deps),
+  },
+  // what the US National Park Service filmed: public domain. Titles are searched by the root of each word (bugl* finds bugling and a bugle)
+  nps: {
+    url: (q, kind, n, env) => npsList(`${SRC.providers.nps.only} AND ${words(q).map(w => `title:${BF.root(w).length > 2 ? BF.root(w) : w}*`).join(' AND ')}`, n, env),
+    list: j => (j.response || {}).docs || [],
+    one: (id, env) => npsList(`identifier:${String(id).replace(/[^\w-]/g, '')}`, 1, env),
+    norm: x => { const title = strip(x.title).replace(/ \([^()]*NPS video\)$/, ''), about = strip([].concat(x.description || '').join(' ')).replace(/^.*?NPS video\)\.?/, ''), skip = SRC.providers.nps.skipWords;
+      return { extId: String(x.identifier || ''), kind: 'video', title, tags: [].concat(x.subject || []).map(String).filter(t => !/national park service|public domain|^nps$/i.test(t)).slice(0, 20), about: about.slice(0, 300), thumb: `${SRC.providers.nps.api}/services/img/${encodeURIComponent(x.identifier)}`, url: null,
+        pageUrl: `${SRC.providers.nps.api}/details/${encodeURIComponent(x.identifier)}`, w: null, h: null, seconds: null, author: { name: strip([].concat(x.creator || '')[0]) || 'National Park Service', url: null }, license: licenseOf(licenseId(x.licenseurl)), people: words(title).some(w => skip.includes(w)) ? true : null }; },
+    file: async (r, deps) => { const base = apiBase('nps', deps.env || process.env), v = ((await getJson(`${base}/metadata/${encodeURIComponent(r.extId)}`, deps)).files || []).filter(f => /\.mp4$/i.test(f.name) && +f.size < MAX_BYTES).sort((a, b) => Math.abs(a.height - 1080) - Math.abs(b.height - 1080))[0];
+      return v ? `${base}/download/${encodeURIComponent(r.extId)}/${v.name.split('/').map(encodeURIComponent).join('/')}` : null; },
   },
   pixabay: {
     url: (q, kind, n, env, key) => `${apiBase('pixabay', env)}/api/${kind === 'video' ? 'videos/' : ''}?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=${Math.max(3, n)}&safesearch=true`,
@@ -200,7 +214,7 @@ async function nasaFile(r, deps) {
 export async function fetchAsset(result, { by = 'studio', query = null, checkedAt = new Date().toISOString() } = {}, deps = {}) {
   const env = deps.env || process.env, p = SRC.providers[result.provider]; if (!p) throw bad('not a library Studio can use');
   const have = deps.findByExt ? deps.findByExt(result.provider, String(result.extId)) : null; if (have) return have;
-  let url = result.url; if (result.provider === 'nasa' && !url) url = await nasaFile(result, deps);
+  const A = ADAPT[result.provider]; let url = result.url; if (!url && A.file) url = await A.file(result, deps);
   if (!url || !hostOk(result.provider, url, env)) throw bad(`that file is not on ${p.name}`);
   const r = await (deps.fetchImpl || fetch)(url, { signal: deps.signal }); if (!r.ok || !r.body) throw bad(`${p.name} download failed (${r.status})`, 502);
   // a redirect must stay on the library's hosts, and nothing huge comes down for a 3 s shot

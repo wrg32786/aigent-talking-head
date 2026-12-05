@@ -25,7 +25,7 @@ import { createHash, randomBytes } from 'crypto';
 import * as S from './settings.mjs';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-export const SOURCES = ['upload', 'library', 'pexels', 'pixabay', 'agent', 'screen', 'capture', 'generate', 'run', 'openverse', 'commons', 'nasa'];
+export const SOURCES = ['upload', 'library', 'pexels', 'pixabay', 'agent', 'screen', 'capture', 'generate', 'run', 'openverse', 'commons', 'nasa', 'nps'];
 export const LICENSES = {
   pexels: { name: 'Pexels License (free to use, no attribution required; credit appreciated)', url: 'https://www.pexels.com/license/' },
   pixabay: { name: 'Pixabay Content License (free to use, no attribution required)', url: 'https://pixabay.com/service/license-summary/' },
@@ -39,6 +39,7 @@ export const LICENSES = {
   openverse: { name: 'Openverse (license per item)', url: 'https://openverse.org' },
   commons: { name: 'Wikimedia Commons (license per item)', url: 'https://commons.wikimedia.org' },
   nasa: { name: 'NASA media guidelines (not copyrighted in the US; no endorsement implied)', url: 'https://www.nasa.gov/nasa-brand-center/images-and-media/' },
+  nps: { name: 'National Park Service (public domain)', url: 'https://www.nps.gov/aboutus/disclaimer.htm' },
 };
 export const TYPES = ['testimonial', 'product-demo', 'screen-recording', 'lifestyle'];
 export const VIDEO = /\.(mp4|mov|m4v|webm|mkv)$/i, IMAGE = /\.(jpe?g|png|webp)$/i;
@@ -88,7 +89,7 @@ function keep(it, d = dir()) { try { mkdirSync(join(d, 'items', it.id), { recurs
 // a file or a folder. When a rename is refused (another drive, or Windows with a file of the folder still open in a
 // player) it is copied, and the old one is cleared as far as it lets us.
 const move = (a, b) => { mkdirSync(dirname(b), { recursive: true }); try { renameSync(a, b); } catch { cpSync(a, b, { recursive: true }); try { rmSync(a, { recursive: true, force: true, maxRetries: 3 }); } catch {} } };
-export const rightsOf = source => (['pexels', 'pixabay', 'openverse', 'commons', 'nasa'].includes(source) ? 'licensed' : source === 'capture' ? 'public-page' : 'mine');
+export const rightsOf = source => (['pexels', 'pixabay', 'openverse', 'commons', 'nasa', 'nps'].includes(source) ? 'licensed' : source === 'capture' ? 'public-page' : 'mine');
 const siteOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
 export function sha(f) {
   const h = createHash('sha256'), fd = openSync(f, 'r'), buf = Buffer.allocUnsafe(1 << 20);
@@ -123,7 +124,7 @@ export const get = id => load().items.find(x => x.id === id) || null;
 // may this go in a reel: never a reference only item, never one with no picture yet
 export const placeable = it => !!it && it.rights !== 'reference' && !!it.file && it.status !== 'getting';
 export const kindOf = it => (it.from && it.from.type === 'link' ? 'page' : it.source === 'screen' || it.type === 'screen-recording' ? 'screen' : it.kind === 'image' ? 'image' : 'video');
-export const fromOf = it => (it.from && it.from.type === 'link' || it.source === 'capture' ? 'links' : ['pexels', 'pixabay', 'openverse', 'commons', 'nasa'].includes(it.source) ? 'stock' : ['agent', 'generate', 'run'].includes(it.source) ? 'made' : 'uploaded');
+export const fromOf = it => (it.from && it.from.type === 'link' || it.source === 'capture' ? 'links' : ['pexels', 'pixabay', 'openverse', 'commons', 'nasa', 'nps'].includes(it.source) ? 'stock' : ['agent', 'generate', 'run'].includes(it.source) ? 'made' : 'uploaded');
 const STOP = new Set('a an the and or of to in on at for with by from is are this that video clip stock free hd 4k 1080p 720p mp4 mov webm final copy new img vid pexels pixabay www com https http'.split(' '));
 export const words = s => String(s || '').toLowerCase().replace(/https?:\/\/[^/]+\//, '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w));
 export const stem = w => w.replace(/(ings?|ed|es|s)$/, '').replace(/(.)\1$/, '$1');
