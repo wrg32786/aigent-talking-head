@@ -55,6 +55,13 @@ When that is not enough, Studio darkens the picture a little behind the words. D
 
 Studio draws every word at its final size and measures this before you show the storyboard, in your own scenes too. A card with a blob says which word and what to change, and the storyboard is not ready until it is fixed.
 
+## Colors they do not want
+
+- **What happens:** "I'm kinda over lime" or "no red" is remembered for every video of theirs, and no palette has that color again. What is left of a reel's colors is still offered, and the rest is built from the reel and from their own footage, so there are four or more to choose from.
+- **When:** as they write it. It is a lesson in `studio_memory_index`, and they can delete it on the Memory page. Asking for the color brings it back.
+- **Where:** the swatches of `studio_color_pick`. Keep it out of graphics and cards you make, too.
+- **Avoid:** offering a color from memory of another video, or saying colors as codes: say gold, not `#f3c45d`.
+
 ## Look before you show it
 
 Read the storyboard picture as small as a phone shows it. Squint: the big word should still win. Cover the accent: the title should still make sense. If not, take another pair, a shorter word, or no accent.

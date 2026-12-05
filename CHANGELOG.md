@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Colors you are over stay away.** Say "no red" or "I'm over lime" once, and no palette has it again, in any video. There are four or more to choose from, some from your own footage.
 - **A chat you can read.** One short note for each thing that really changed, in plain words. Your agent answers you before it starts a new draft.
 - **No frozen ending.** While the closing title stands, your own picture runs on. A file that is damaged at its end is found when you drop it in, and the reel ends on its last good frame.
 - **Titles that hold together.** A short word like "AI" stands on the line of the big word it belongs to. A brush word is about as wide as the word it lies on, like in the reels you send.

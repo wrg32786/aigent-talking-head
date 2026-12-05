@@ -19,6 +19,7 @@ import * as RFX from './ref-effects.mjs';
 import * as FMT from './font-match.mjs';
 import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
+import * as TASTE from './color-taste.mjs';
 
 const require = createRequire(import.meta.url);
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
@@ -454,6 +455,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const at = new Date().toISOString();
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
+  if (p.say) TASTE.learn(p.say); // "I'm over lime": never offered again (kit/studio/color-taste.mjs)
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
   const told = p.reply && p.kind === 'action' ? CN.note(s, p.reply) : p.reply; // a note is said once, in plain words (kit/studio/chat-notes.mjs)
   if (told) line({ role: 'assistant', text: String(told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });

@@ -1,17 +1,20 @@
-// Which colors do the titles get? Two to four named palettes, shown as swatches in the chat: one for each reel they gave, with the way its color
-// runs down the letters (kit/palette_read.py), and the colors they used before. They pick one. Each title role then has its color: the big bold
-// words, the brush word over them, the small words, and the line under them.
+// Which colors do the titles get? Four to six named palettes, shown as swatches in the chat: one for each reel they gave, with the way its color
+// runs down the letters (kit/palette_read.py), the colors they used before, and some built from the reel and from their own footage. A color they do
+// not want (kit/studio/color-taste.mjs) is in none. They pick one. Each title role then has its color: the big bold words, the brush word over them,
+// the small words, and the line under them.
 import { execFileSync } from 'child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import { colorsOf } from './reference.mjs';
 import { refsOf } from './ref-effects.mjs';
 import { sayCard, toDo } from './font-match.mjs';
 import { PY } from '../logo-fetch.mjs';
+import * as TASTE from './color-taste.mjs';
+import { footageColors } from './footage-colors.mjs';
 
 const RM = createRequire(import.meta.url)('../reelmd.cjs'), bad = (m, code = 400) => Object.assign(new Error(m), { code }), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const HEX = /^#[0-9a-f]{6}$/i, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => { const A = rgb(a), B = rgb(b), m = (A[0] + B[0]) / 2; return Math.sqrt((2 + m / 256) * (A[0] - B[0]) ** 2 + 4 * (A[1] - B[1]) ** 2 + (2 + (255 - m) / 256) * (A[2] - B[2]) ** 2); };
@@ -29,26 +32,33 @@ function runs(dir, video, colors) {
   } catch { return {}; /* flat colors, then */ } finally { rmSync(d, { recursive: true, force: true }); }
 }
 // [{ n, name, from, key, small, accent, sub, fills }], the lead reference first
+const MOST = 6, LEAST = 4;
 export function list(s) {
-  const out = [], add = p => { if (out.length < 4 && !out.some(q => far(q.key, p.key) < 60 && (!p.accent || !q.accent || far(q.accent, p.accent) < 90))) out.push({ n: out.length + 1, name: named(p), ...p }); }, refs = refsOf(s), lead = (s.reference || {}).out;
+  const no = TASTE.unwanted(), out = [], bad = c => !!c && no.includes(nameOf(c)), refs = refsOf(s), lead = (s.reference || {}).out, spare = [];
+  const add = p => {
+    if (bad(p.key)) { const other = p.accent && !bad(p.accent) ? p.accent : null; if (!other) return; p = { ...p, key: other, accent: undefined }; } // a reel without the color they are over: its next one leads
+    if (bad(p.accent)) p = { ...p, accent: undefined }; if (bad(p.small)) return;
+    if (out.length < MOST && !out.some(q => far(q.key, p.key) < 60 && (!p.accent || !q.accent || far(q.accent, p.accent) < 90)) && !out.some(q => q.name === named(p))) out.push({ n: out.length + 1, name: named(p), ...p });
+  };
   for (const t of [...refs].sort((a, b) => b.dir.endsWith(lead || '-') - a.dir.endsWith(lead || '-'))) {
     let r; try { r = RM.load(join(t.dir, 'Reel.md')); } catch { continue; } const c = Object.fromEntries(colorsOf(r).map(x => [x.role, x.hex])), key = c['key words']; if (!key) continue;
-    const small = HEX.test((r.style || {})['title-partner-color'] || '') ? r.style['title-partner-color'].toLowerCase() : '#ffffff', accent = c.accent && far(c.accent, small) > 90 ? c.accent : undefined;
-    add({ from: t.title, key, small, accent, sub: small, fills: runs(t.dir, t.video, [key, accent].filter(Boolean)) });
+    const small = HEX.test((r.style || {})['title-partner-color'] || '') ? r.style['title-partner-color'].toLowerCase() : '#ffffff', accent = c.accent && far(c.accent, small) > 90 ? c.accent : undefined, p = { from: t.title, key, small, accent, sub: small, fills: runs(t.dir, t.video, [key, accent].filter(Boolean)) };
+    add(p); spare.push(p);
   }
   for (const e of MEM.list('styles')) { const c = (e.on || {}).colors; if (c && HEX.test(c.key || '')) add({ from: `your style "${e.title}"`, key: c.key.toLowerCase(), small: (c.small || '#ffffff').toLowerCase(), sub: (c.small || '#ffffff').toLowerCase(), fills: {} }); }
-  // one reel and nothing saved: the same colors the other way round, and plain white
-  const a = out[0]; if (out.length === 1 && a.accent) add({ from: a.from, key: a.accent, small: a.small, accent: a.key, sub: a.sub, fills: a.fills }); if (out.length === 1) add({ from: a.from, key: '#ffffff', small: '#ffffff', accent: a.key, sub: '#ffffff', fills: {} });
+  // built from the reel and from what they filmed, until there is something to choose from
+  const a = spare.find(p => !bad(p.key)) || spare[0], brush = a && [a.accent, a.key].find(c => c && !bad(c)), own = () => footageColors((s.footage || []).map(f => resolve(C.ROOT, f)).filter(existsSync)), white = { small: '#ffffff', sub: '#ffffff' }, more = [
+    ...(a ? [() => [{ from: `${a.from}, the other way round`, key: a.accent, small: a.small, accent: a.key, sub: a.sub, fills: a.fills }], () => own().map(c => ({ from: 'your own video', key: c, ...white, accent: brush && far(brush, c) > 120 ? brush : undefined, fills: {} })), () => [{ from: a.from, key: '#ffffff', ...white, accent: brush, fills: {} }, { from: a.from, key: NAMES.cream, ...white, accent: brush, fills: {} }]] : [])];
+  for (const make of more) if (out.length < LEAST) for (const p of make()) if (p.key && out.length < LEAST) add(p);
   return out;
 }
-const says = p => [`bold words ${p.key}${(p.fills[p.key] || []).length ? ` running to ${p.fills[p.key][1]}` : ''}`, p.accent && `brush ${p.accent}`, `small words ${p.small}`].filter(Boolean).join(', ');
 // Posted in the chat: the one question about how the titles look. The text an agent or a plain client reads, with the swatches for the page. fonts: their
 // title fonts, shown above the colors (kit/studio/font-match.mjs card). noFonts: the words of a reel could not be matched
 export function ask(s, { fonts = null, noFonts } = {}) {
   const todo = noFonts ? [] : toDo(s); if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
   const L = C.copiesStyle(s.reference) ? list(s) : []; if (!L.length && !fonts) throw bad('this reference has no title colors to show');
   if (L.length) s.reference.palettes = { at: Date.now(), list: L };
-  return { palettes: L, text: [fonts && (L.length ? 'These are your title fonts. Keep them or swap them, then pick your colors.' : 'These are your title fonts. Keep them, or swap them.'), fonts && sayCard(fonts), L.length && `Which colors for your titles? Pick one, or tell me your own.\n\n${L.map(p => `${p.n}. ${p.name} (${p.from}): ${says(p)}`).join('\n')}`].filter(Boolean).join('\n\n') };
+  return { palettes: L, text: [fonts && (L.length ? 'These are your title fonts. Keep them or swap them, then pick your colors.' : 'These are your title fonts. Keep them, or swap them.'), fonts && sayCard(fonts), L.length && `Which colors for your titles? Pick one, or tell me your own.\n\n${L.map(p => `${p.n}. ${p.name} (${p.from})`).join('\n')}`].filter(Boolean).join('\n\n') };
 }
 // pick: the number of a palette, or their own colors { key, small, accent, sub }. The page is the person; an agent brings the id of their message
 export function answer(s, { pick, message, from }) {

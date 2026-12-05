@@ -8,7 +8,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'pal-')), SD = join(work, 'studio'); Object.assign(process.env, { STUDIO_DIR: SD, STUDIO_TX_SIGNOFF: '1' });
-const C = await import('../kit/studio/core.mjs'), PAL = await import('../kit/studio/palettes.mjs'), FM = await import('../kit/studio/font-match.mjs'), MEM = await import('../kit/studio/memory.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
+const C = await import('../kit/studio/core.mjs'), PAL = await import('../kit/studio/palettes.mjs'), FM = await import('../kit/studio/font-match.mjs'), MEM = await import('../kit/studio/memory.mjs'), TASTE = await import('../kit/studio/color-taste.mjs'), { footageColors } = await import('../kit/studio/footage-colors.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
 const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = w => { console.log('skip: ' + w); return 'skip'; };
 
@@ -24,9 +24,9 @@ v = cv2.VideoWriter(sys.argv[1], cv2.VideoWriter_fourcc(*'mp4v'), 24, (540, 960)
 const state = () => { const s = C.defaultState(); Object.assign(s, { job: 'pal' }); Object.assign(s.reference, { mode: 'look', status: 'ready', active: 1, queue: q, out: q[0].out, file: q[0].file, extracted: { colors: [{ hex: '#f0b840', role: 'key words' }, { hex: '#e8be5a', role: 'small words' }, { hex: '#e8462a', role: 'accent' }] } }); return s; };
 
 try {
-  await t('two to four palettes with names: each reel, and what the person used before', () => {
+  await t('four palettes or more with names: each reel, what the person used before, and some built from the reel', () => {
     MEM.put('styles', 'mint-on-black', { title: 'Mint on black', when: 'before', tags: [], on: { colors: { key: '#a8f0d0', small: '#ffffff' } } }); const L = PAL.list(state()), by = L.map(p => [p.n, p.name, p.from]);
-    assert.deepStrictEqual(by, [[1, 'Gold, red-orange brush and white', 'gold reel'], [2, 'Lime, red brush and white', 'lime reel'], [3, 'Mint and white', 'your style "Mint on black"']]); assert.deepStrictEqual([L[0].key, L[0].accent, L[0].small, L[0].sub], ['#f0b840', '#e8462a', '#ffffff', '#ffffff']);
+    assert.deepStrictEqual(by, [[1, 'Gold, red-orange brush and white', 'gold reel'], [2, 'Lime, red brush and white', 'lime reel'], [3, 'Mint and white', 'your style "Mint on black"'], [4, 'Red-orange, gold brush and white', 'gold reel, the other way round']]); assert.deepStrictEqual([L[0].key, L[0].accent, L[0].small, L[0].sub], ['#f0b840', '#e8462a', '#ffffff', '#ffffff']);
     for (const [hex, name] of [['#cffc00', 'lime'], ['#ffffff', 'white'], ['#e24830', 'red-orange'], ['#fbc03e', 'gold']]) assert.strictEqual(PAL.nameOf(hex), name, hex);
   });
   await t('the fonts and the colors are one question: the fonts are matched first, and the pair is in it', async () => {
@@ -44,9 +44,20 @@ im=np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(int); x,y,w,h=[flo
     const top = px(0.12), foot = px(0.88), want = run.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); for (const [got, c] of [[top, want[0]], [foot, want[1]]]) assert.ok(got.every((v, i) => Math.abs(v - c[i]) < 24), `${got} is not ${c}`);
     assert.strictEqual(w.color, '#f0b840', 'checks read the one color it is named by');
   });
+  await t('a color they are over is remembered, and never offered again, also in the next video, until they ask for it', () => {
+    const H = TASTE.hear, outs = { "not sure on colors, I'm kinda over lime, show me some": ['lime'], 'no red please': ['red'], 'I hate purple and pink': ['purple', 'pink'], 'anything but orange': ['orange'], 'the red over gold looks great now': [], 'lay the red word across the gold one': [], 'no red dot in the corner': [], 'use lime': [] };
+    for (const [text, out] of Object.entries(outs)) assert.deepStrictEqual(H(text).out, out, text); assert.deepStrictEqual([H('use lime').back, H("don't use lime").back], [['lime'], []]);
+    const s = state(); C.applyPatch(s, { say: "not sure on colors, I'm kinda over lime, show me some options", from: 'ui', toAgent: true }); assert.deepStrictEqual(TASTE.words(), ['lime']); assert.match(MEM.indexText(), /Never offer lime for titles or graphics: they said "I'm kinda over lime"/, 'every agent reads it first');
+    const L = PAL.list(state()), has = c => L.some(p => [p.key, p.accent, p.small].some(x => x && PAL.nameOf(x) === c)); assert.ok(L.length >= 4 && !has('lime'), JSON.stringify(L.map(p => p.name))); assert.ok(L.some(p => p.from === 'lime reel' && PAL.nameOf(p.key) === 'red'), 'the rest of that reel is still there'); assert.strictEqual(new Set(L.map(p => p.name)).size, L.length, 'each has its own name');
+    C.applyPatch(s, { say: 'ok use lime after all', from: 'ui', toAgent: true }); assert.deepStrictEqual(TASTE.words(), []); assert.ok(PAL.list(state()).some(p => PAL.nameOf(p.key) === 'lime'));
+  });
+  await t('colors from their own footage: the strong ones, and no skin or grey', () => {
+    if (!FF) return skip('no ffmpeg'); const clip = (name, c) => { const f = join(work, name); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=${c}:s=90x160:d=4`, '-pix_fmt', 'yuv420p', f]); return f; };
+    const sky = footageColors([clip('sky.mp4', '0x1f7ae0')]); assert.ok(sky.length === 1 && ['blue', 'sky blue'].includes(PAL.nameOf(sky[0])), sky.join()); assert.deepStrictEqual([footageColors([clip('skin.mp4', '0xc68a6a')]), footageColors([clip('wall.mp4', '0x777777')])], [[], []]);
+  });
   await t('their answer: a click on the page, or the number or their own colors with the message that says so', () => {
     const s = state(), say = (id, ms) => ({ id, role: 'user', from: 'ui', text: 'the first', at: new Date(Date.now() + ms).toISOString() }); s.chat = [say(1, -60e3), say(2, 2000)]; assert.throws(() => PAL.answer(s, { pick: 1, message: 2, from: 'agent' }), /show them the swatches first/);
-    const a = PAL.ask(s); assert.ok(/1\. Gold, red-orange brush and white \(gold reel\): bold words #f0b840/.test(a.text) && /tell me your own/.test(a.text), a.text); C.applyPatch(s, {});
+    const a = PAL.ask(s); assert.ok(/1\. Gold, red-orange brush and white \(gold reel\)\n/.test(a.text) && /tell me your own/.test(a.text) && !/#[0-9a-f]{6}/i.test(a.text), 'names, and no codes: ' + a.text); C.applyPatch(s, {});
     for (const message of [undefined, 1]) assert.throws(() => PAL.answer(s, { pick: 1, message, from: 'agent' }), /message/i); assert.throws(() => PAL.answer(s, { pick: 9, message: 2, from: 'agent' }), /no palette 9/); assert.strictEqual(C.needsColorOk(s.reference), true);
     PAL.answer(s, { pick: 2, message: 2, from: 'agent' }); assert.deepStrictEqual([s.reference.colors.key, s.reference.colors.accent, s.reference.colors.message, C.needsColorOk(s.reference)], ['#d1fc00', '#b50004', 2, false]);
     PAL.answer(s, { pick: { key: '#0000ff', small: '#ffffff', accent: '#ff0000', sub: '#a8f0d0' }, message: 2, from: 'agent' }); assert.deepStrictEqual([s.reference.colors.key, s.reference.colors.sub, s.reference.colors.fills], ['#0000ff', '#a8f0d0', undefined]);
