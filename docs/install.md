@@ -107,7 +107,7 @@ $env:PYTHON = "$PWD\.venv\Scripts\python.exe"
 npm run setup:all -- --yes
 ```
 
-If the venv does not exist yet, `setup:all` creates it. Keep `PYTHON` set for every later `npm run` command, or the installer already pointed the desktop launcher at the venv.
+If the venv does not exist yet, `setup:all` creates it. Agent shells often start fresh for each command, so set `PYTHON` again on any later command that needs it, like `check` and `smoke` in step 8. `studio_start`, `npm run studio:agent` and the desktop launcher find the venv by themselves.
 
 `setup:all` installs what is missing and skips what is there: Node packages, the Python venv and requirements, yt-dlp and instaloader (reference links), ffmpeg and ffprobe, Chrome, the Whisper model (small.en, about 470 MB), the effects pass and the person mask weights, the humanizer skill and the Studio page. It is safe to run again or stop halfway. It ends with a summary, a list of anything only the user can do (`forUser`), and a line to restart Studio if it is already running.
 
@@ -184,7 +184,7 @@ They can also double-click "Talking Head Studio" on the desktop (or run `studio.
 
 Call `setup_status` (or run `npm run setup:all -- --check`). Every core item should be ready (Node packages, the Python venv, ffmpeg with `drawtext`, Chrome, the Studio page). For each one that is not, fix it yourself if you can (run its fix line) and check again. What is left goes in the `forUser` list. Feature items (Whisper already cached, yt-dlp, instaloader, the effects pass, the person mask, rea-video) can be installed now with `npm run setup:all -- --yes` if they were skipped.
 
-Optional, a few minutes: `npm run check` must print `CHECK PASS`. A fuller check, several minutes, with no keys or network: `npm run smoke` must print `SMOKE PASS`. Do not tell them it is fully installed while a core item is still failing.
+Optional, a few minutes: `PYTHON="$PWD/.venv/bin/python" npm run check` must print `CHECK PASS`. A fuller check, several minutes, with no keys or network: `PYTHON="$PWD/.venv/bin/python" npm run smoke` must print `SMOKE PASS`. On Windows, start each one with `$env:PYTHON="$PWD\.venv\Scripts\python.exe";` instead. Do not tell them it is fully installed while a core item is still failing.
 
 You can also confirm the page itself: `curl -sI http://127.0.0.1:4757/` should be HTTP 200, and `curl -sf http://127.0.0.1:4757/api/state` should return JSON.
 
