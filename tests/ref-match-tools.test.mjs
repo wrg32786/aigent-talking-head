@@ -33,7 +33,8 @@ try {
     const caps = { flips: [{ mode: 0, start: at('two'), end: at('two') + 0.6, text: 'two weeks' }, { mode: 7, start: at('weeks'), end: 2.2, text: 'WEEKS' }] }, cut = { segs: [{ file: 'a.mp4', in: 1, out: 4 }, { file: 'a.mp4', in: 4, out: 7.5 }], hits: [[3, 24]], inserts: [{ file: 'b.mp4', at: at('plan') + 0.2, dur: 1 }] }, sig = JSON.stringify(CE.joined(cut.segs)), log = [];
     const go = () => { WE.applyCaptions(caps, edits.edits, words, log); WE.applyCut(cut, edits.edits, words, log); return JSON.stringify([caps, cut]); };
     const one = go(), f = caps.flips.find(x => x.stack === 'italic-over');
-    assert.deepStrictEqual([f.start, f.text, f.layer, f.shadow, f.contrast, f.words.length], [at('two'), 'two weeks', 'behind', 'soft', 0.4, 2]);
+    // the brush line is one word (kit/brush-title.cjs), so the words said just before it come along and do not flash by as a caption: it stays TWO over WEEKS
+    assert.deepStrictEqual([f.start, f.text, f.layer, f.shadow, f.contrast, f.words.length], [at('I'), 'I spent two weeks', 'behind', 'soft', 0.4, 4]);
     assert.ok(!caps.flips.some(x => x.text === 'WEEKS' || (x.mode === 0 && x.text === 'two weeks')), 'what was there gives way');
     assert.ok(caps.flips.some(x => x.stack === 'slash' && x.start === at('business')) && caps.flips.some(x => x.mode === 24 || x.graphic || (x.wordEdit && x.mode !== 7)));
     assert.deepStrictEqual(caps.shade, [{ start: at('and'), end: +(at('and') + 3).toFixed(3), shadow: 'strong' }]);
