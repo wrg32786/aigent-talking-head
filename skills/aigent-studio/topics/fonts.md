@@ -45,7 +45,7 @@ When every reel is matched, call `studio_color_pick` with nothing. It puts one q
 - **Where:** the chat, and every answer of yours about fonts.
 - **Avoid:** an id in anything they read (`reel:...-mp4`, `rugged`). Say the fonts, or the name.
 
-Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to.
+Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to. A reel that lays a brush word over a big one gives its pair also when the reference only guides the video and its look is not copied: that pairing is what people pick it for (lap1 led with a pair picked from the words). What the person chose still comes first.
 
 ## When they say a font is off
 
