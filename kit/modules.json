@@ -37,7 +37,7 @@
     "kit/teardown/phrases.cjs": "The phrase titles of a reference",
     "kit/text-ink.cjs": "What goes round the letters of titles and captions",
     "kit/title-moves.cjs": "How the titles of a reel come in and where they stand, like the reels it copies",
-    "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing",
+    "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing, set as the reels of the look stack them",
     "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
     "kit/word-checks.mjs": "Runs every check that looks at the words on every frame"
   }

@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Stacks like the reels you send.** Three lines over each other are all in the same heavy letters, about as wide, the middle one in the color of your brush word. A small line beside a big word is clean capitals in the same family. No more tiny plain words inside a title.
 - **Only the titles you agreed to.** Once you said yes to the plan, no other title comes up: what the draft would add by itself is left out, and a title your agent adds later is named until you asked for it. A brush word covers no more of the bold word than in the reels you send, and stays off your head and cap.
 - **A preview that fails stops nobody.** The quick preview no longer breaks when a camera move from your reel meets a title behind you. If it cannot be made twice in a row, Studio tells you once, in plain words, and your agent shows you the storyboard as it is. It takes out nothing you picked without asking you first.
 - **It moves like the reels you like.** How their titles come in is measured frame by frame, and yours move as often: some slide or rise in, some stand across your chest, the rest stay on top, one clear title at a time. Their rings and circles are in the plan too, once each.

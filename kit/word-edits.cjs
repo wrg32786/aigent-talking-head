@@ -19,7 +19,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
-const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs');
+const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs'), TS = require('./title-stack.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
@@ -159,7 +159,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {

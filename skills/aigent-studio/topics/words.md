@@ -33,6 +33,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** above the head, or where you lock the whole title (`lock` with `at` and `width`).
 - **Avoid:** setting `at` and `size` on single words to build a stack. A small piece on top of a big word, or a line off to one side, keeps the storyboard from being ready.
 
+## A stack of three lines, and the small line
+
+- **What happens:** three lines with no big word named are set as the reels stack them (ABSOLUTE / BIGGEST / GAME CHANGER): every line in the heavy letters of the big word, a shorter line bigger so all are about as wide, the middle one in the color of the brush word. A line beside a big word is a small clean line of capitals in the same family (MICROPHONE under GOOD), in the color the look has for it. No small plain lowercase text in a title.
+- **When:** every draft that takes its look from a reel. A stack: `text` with two `|` and no `hero`, for three things that belong together, each line a word or two ("newsletter|never|missed a send"). A small line: `text` with one `|` and the big word as `hero` ("Starlink Mini|for internet").
+- **Where:** above the head, as wide as the frame lets it. The third line may stand behind the head when they picked that.
+- **Avoid:** a size, place or font of your own on a word of a stack (it is then no stack, and a small word comes out small and plain), a `hero` on a stack, and more than five words to a line.
+
 ## A brush word over a bold word
 
 - **What happens:** the brush word covers about four tenths of the height of the bold word and is as wide as it is, the way the reels this style comes from do it, so both can be read: on its lower part (CONTENT with CREATION), or thinner across its middle with a small line of capitals on its foot (GOOD, AFFORDABLE, MICROPHONE). Behind the head the whole title stands clear of the hair or cap: a thin word half under a cap is gone. Studio checks both on every frame.
