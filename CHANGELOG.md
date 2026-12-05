@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **The bold word is the one that matters.** In kinetic captions the big word is now the number or price, the word to comment, a name, the question word, a "not", or the action ("build", "pay", "type"), never a filler like "Then", "Before" or "It's", and a lone filler no longer gets a big line of its own. A bold word you set yourself stays.
 - **Studio fetches the logos of what you name.** When your script names a product, Studio finds its real logo by itself and adds it to your brands, with where it came from, so its plate lands on the word. A logo it is not sure of is left for your agent to check.
 - **Short beats stack up as you say them.** A line of three or four short beats ("Squat, push, pull, and rest") becomes a stack of words, one line a beat, each on its word, and holds together for a moment before it goes.
 - **Effects hit on your voice.** A push-in, a punch or a graphic Studio puts on a line comes on one or two frames before you say its word, the same as the words on screen, not on a music beat.

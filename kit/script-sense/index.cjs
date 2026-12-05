@@ -3,16 +3,18 @@
 // then the rules across the whole edit (rules.cjs, 6.3) and one coloured word group per shot. Every decision says why in plain words, for the plan, the
 // storyboard cards and the log. Studio's agent classifies with the same table (skills/aigent-studio/topics/script-sense.md) and its reading wins; without
 // a model this makes the whole plan by itself. Nothing in it is about one ad: the Skool ad is a reference example in kit/library, not a rule here.
-// This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs.
+// This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs, caption-hero.cjs (the bold word of a caption line).
 // In:  lines [{ n, start, end, said }] (the script as it is cut), and what is known: brand (the video's own brand names), names (products named), broll
 //      (numbers of the lines that have a clip), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
 // Out: sense(lines, o) { lines: [{ n, start, end, said, class, label, how, hero: { words, kind, roles, why }, tone, size, piece, fires, fields, fx, later,
-//      quiet, rules, why }], log: [plain lines] }; TABLE (the classes with their treatment, when, where, avoid), RULES (the rules in plain words), heroes
+//      quiet, rules, why }], log: [plain lines] }; TABLE (the classes with their treatment, when, where, avoid), RULES (the rules in plain words), heroes;
+//      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4)
 'use strict';
 const W = require('./words.cjs');
 const { heroes } = require('./heroes.cjs');
 const { TABLE, BY, classify } = require('./classes.cjs');
 const R = require('./rules.cjs');
+const { captionHero, captionHeroes } = require('./caption-hero.cjs');
 const RULES = [
   ['each set piece once', 'Panels, B-roll in full, a colour takeover, the brand moment and the end card each happen once, and no two work the same way.'],
   ['one takeover a chapter', 'A chapter ends at a turn or a bridge; a colour takeover marks that break, once.'],
@@ -52,4 +54,4 @@ function sense(lines, o = {}) {
   for (const L of out) L.why = whyOf(L);
   return { lines: out, log: out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`) };
 }
-module.exports = { sense, TABLE, RULES, heroes: (ws, cls) => heroes(ws, cls), classes: TABLE.map(c => c.id) };
+module.exports = { sense, TABLE, RULES, heroes: (ws, cls) => heroes(ws, cls), classes: TABLE.map(c => c.id), captionHero, captionHeroes };

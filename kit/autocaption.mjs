@@ -17,6 +17,7 @@ import PG from './phrase-group.cjs';
 import BR from './caption-breaks.cjs';
 import S from './spoken.cjs';
 import WO from './word-onset/index.cjs';
+import SS from './script-sense/index.cjs';
 import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
@@ -65,10 +66,10 @@ const phrases = BR.group(words.map(w => ({ start: w.s, end: w.e, word: w.w, w })
 // --goal "<one line>": the point of the video. A word of the goal (kit/goalwords.cjs, by its stem) is the big word of
 // its phrase, ahead of a longer word; a number still wins.
 const GOAL = typeof opt('goal', null) === 'string' ? GW.contentWords(opt('goal', '')) : [];
-const heroIdx = ws => BR.big(ws, x => GOAL.length && GW.isGoalWord(GOAL, x));
+const isGoal = x => GOAL.length && GW.isGoalWord(GOAL, x), heroIdx = ws => { const h = SS.captionHero(ws, { goal: isGoal }); return h ? h.i : BR.big(ws, isGoal); }; // the bold word (kit/script-sense caption-hero)
 const clean = s => s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:]+$/g, '').trim();
 const segOf = p => p[p.length - 1].seg; // a phrase over a cut belongs to the shot it ends in
-const flips = phrases.map((p, i) => {
+let flips = phrases.map((p, i) => {
   const next = phrases[i + 1];
   const end = next ? Math.min(next[0].s, Math.max(p[p.length - 1].e + 0.25, p[0].s + 0.5)) : Math.min(total, p[p.length - 1].e + 0.6);
   const last = !next || segOf(next) !== segOf(p);
@@ -78,9 +79,10 @@ const flips = phrases.map((p, i) => {
   // kinetic: the phrase is set as a font lockup; "hero" = the word(s) in the display face (the longest non-filler
   // word, or a number), the rest in the pairing's partner face (script or secondary). Edit "hero" to change it.
   const kin = {};
-  if (STYLE === 'kinetic' || STYLE === 'oneword') kin.hero = [heroIdx(ws.map(w => w[2]))];
   return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: segOf(p) } : {}), words: ws, ...kin };
 });
+// the bold word of each kinetic line, and a line of only small words joined to the one before (kit/script-sense caption-hero)
+if (STYLE === 'kinetic' || STYLE === 'oneword') flips = SS.captionHeroes(flips, { goal: isGoal });
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).
 if (opt('titles', false)) {
