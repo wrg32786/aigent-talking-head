@@ -161,6 +161,54 @@ def hint_words():
     except Exception:
         return None
 
+def chunk_hints():
+    """The prompt for pieces Whisper hears nothing in: TX_PROMPT, else the effect names in chat-first Studio."""
+    return os.environ.get("TX_PROMPT") or (hint_words() if os.environ.get("STUDIO_TX_SIGNOFF", "").lower() in ("1", "on", "true", "yes") else None)
+
+def read_chunk(m, wav, t0, hints=None):
+    """The words of one chunk of a take ([start, end, word] in take seconds) and whether the dense re-read won. The
+    same reading runs in the cloud (kit/cloud/modal_app.py imports this), so a cloud transcript matches a local one."""
+    ws = [w for g in hear(m, wav, t0, language="en") for w in g]
+    sp = sum(e - s for s, e in pieces(wav)[0])
+    if sparse(ws, sp):
+        print(f"note: only {len(ws)} words in {sp:.0f} s of speech, so we read it again in short pieces.", file=sys.stderr, flush=True)
+        again = [w for g in dense(m, wav, t0, hints) for w in g]
+        if len(again) > len(ws): return again, True
+    return ws, False
+
+def cloud_whisper():
+    """kit/cloud/cloud_whisper.py when STUDIO_CLOUD has a cloud on and set up, else None."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from cloud import cloud_whisper as CW
+        return CW if CW.active() else None
+    except Exception:
+        return None
+
+def cloud_chunks(CW, src, chunk, todo, model_name, st, out, n):
+    """Every chunk still to do, read at once on the cloud GPU; True when the transcript is done, False to read here."""
+    tmp = tempfile.mkdtemp(prefix="studio-tx-cloud-")
+    try:
+        wavs = []
+        for k in todo:
+            wav = os.path.join(tmp, f"c{k}.wav")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(k * chunk), "-t", str(chunk), "-i", src, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
+            wavs.append(wav)
+        res = CW.chunks(wavs, model_name, [k * chunk for k in todo], chunk_hints())
+        if res is None:
+            return False
+        for k, (ws, was_dense) in zip(todo, res):
+            st["words"] = sorted(st["words"] + [list(w) for w in ws], key=lambda w: w[0])
+            st["done"].append(k)
+            if was_dense: st["dense"] = True
+        st["cloud"] = True
+        json.dump(st, open(out + ".tmp", "w", encoding="utf-8"))
+        os.replace(out + ".tmp", out)
+        print(f"progress {len(st['done'])} {n}", flush=True)
+        return True
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 def main():
     a = sys.argv[1:]
     # tx_chunks.py --pieces <video>: the speech pieces (pieces()) as JSON [[start, end, onset], ...] in seconds, for lining up
@@ -224,7 +272,8 @@ def main():
     if dur <= 0:
         print("error: could not read the length of " + src); sys.exit(1)
     n = max(1, int((dur + chunk - 0.001) // chunk))
-    model_name = pick_tx_model()
+    CW = cloud_whisper()
+    model_name = CW.cloud_model(os.environ.get("TX_MODEL") or "small.en") if CW else pick_tx_model()
     st = {"file": src, "duration": round(dur, 2), "chunk": chunk, "total": n, "done": [], "words": [], "model": model_name, "vad": VAD_VERSION}
     if os.path.exists(out):
         try:
@@ -236,6 +285,8 @@ def main():
     print(f"progress {len(st['done'])} {n}", flush=True)
     if not todo:
         return
+    if CW and cloud_chunks(CW, src, chunk, todo, model_name, st, out, n):
+        return
     from faster_whisper import WhisperModel
     m = WhisperModel(model_name, device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
     tmp = tempfile.mkdtemp(prefix="studio-tx-")
@@ -243,14 +294,8 @@ def main():
         t0 = k * chunk
         wav = os.path.join(tmp, f"c{k}.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t0), "-t", str(chunk), "-i", src, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
-        ws = [w for g in hear(m, wav, t0, language="en") for w in g]
-        sp = sum(e - s for s, e in pieces(wav)[0])
-        if sparse(ws, sp):
-            print(f"note: only {len(ws)} words in {sp:.0f} s of speech, so we read it again in short pieces.", file=sys.stderr, flush=True)
-            hints = os.environ.get("TX_PROMPT") or (hint_words() if os.environ.get("STUDIO_TX_SIGNOFF", "").lower() in ("1", "on", "true", "yes") else None)  # effect names only in chat-first Studio
-            again = [w for g in dense(m, wav, t0, hints) for w in g]
-            if len(again) > len(ws): ws = again; st["dense"] = True
-
+        ws, was_dense = read_chunk(m, wav, t0, chunk_hints())
+        if was_dense: st["dense"] = True
         st["words"] = sorted(st["words"] + ws, key=lambda w: w[0])
         st["done"].append(k)
         os.remove(wav)

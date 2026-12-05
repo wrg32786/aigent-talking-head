@@ -9,13 +9,18 @@ for _s in (sys.stdout, sys.stderr):   # the words are printed: utf-8, whatever t
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-from faster_whisper import WhisperModel
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cloud import cloud_whisper as CW  # STUDIO_CLOUD=modal: Whisper on a cloud GPU, else here (kit/cloud/README.md)
 files = sys.argv[1:] or sorted(glob.glob("seg*.mp4") + glob.glob("clip-*.mp4"))
-m = WhisperModel(os.environ.get("TX_MODEL", "small.en"), device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
-out = {}
+OPTS = dict(language="en", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=os.environ.get("TX_PROMPT") or None)
+out = (CW.plain(files, os.environ.get("TX_MODEL", "small.en"), OPTS) if CW.active() else None) or {}
+if not out:
+    from faster_whisper import WhisperModel
+    m = WhisperModel(os.environ.get("TX_MODEL", "small.en"), device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
+    for f in files:
+        segs, _ = m.transcribe(f, **OPTS)
+        out[os.path.basename(f)] = [[round(w.start, 2), round(w.end, 2), w.word.strip()] for g in segs for w in g.words]
 for f in files:
-    segs, _ = m.transcribe(f, language="en", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=os.environ.get("TX_PROMPT") or None)
-    out[os.path.basename(f)] = [[round(w.start, 2), round(w.end, 2), w.word.strip()] for g in segs for w in g.words]
     words = [w[2] for w in out[os.path.basename(f)]]
     rep = [words[i] for i in range(1, len(words)) if words[i].lower().strip(",.?!") == words[i-1].lower().strip(",.?!")]
     print(os.path.basename(f), " ".join(words), ("  <<REPEATED: " + ", ".join(rep) + ">>") if rep else "")
