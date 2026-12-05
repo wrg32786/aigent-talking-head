@@ -18,6 +18,7 @@ import BR from './caption-breaks.cjs';
 import S from './spoken.cjs';
 import WO from './word-onset/index.cjs';
 import SS from './script-sense/index.cjs';
+import LT from './land-together.cjs';
 import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
@@ -83,6 +84,8 @@ let flips = phrases.map((p, i) => {
 });
 // the bold word of each kinetic line, and a line of only small words joined to the one before (kit/script-sense caption-hero)
 if (STYLE === 'kinetic' || STYLE === 'oneword') flips = SS.captionHeroes(flips, { goal: isGoal });
+// a short lockup (a price, an ask, a quoted phrase) lands at once on its hero and holds (kit/land-together.cjs)
+if (STYLE === 'kinetic' || STYLE === 'oneword') { const L = LT.land(flips); flips = L.flips; for (const x of L.log) console.log('land: ' + x); }
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).
 if (opt('titles', false)) {
