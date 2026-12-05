@@ -152,9 +152,9 @@ try {
     S.stop();
   });
   await t('Find highlights asked during the read is answered when the read ends', async () => {
-    const S = await studio('hl', { env: { FAKE_TX_DELAY: '3000' } }), rel = await S.upload('rol-take.mp4'); // long enough that a busy machine still asks during the read
+    const go = join(TMP, 'hl-go'), S = await studio('hl', { env: { FAKE_TX_HOLD: go } }), rel = await S.upload('rol-take.mp4'); // the read holds until the question is asked: a delay of 3 s still ran out under a load of 17
     await until(async () => { const x = await S.txOf(rel); return x && x.status === 'running'; });
-    const f = await S.api('/api/highlights/find', {}); assert.strictEqual(f.status, 202, JSON.stringify(f).slice(0, 300));
+    const f = await S.api('/api/highlights/find', {}); writeFileSync(go, ''); assert.strictEqual(f.status, 202, JSON.stringify(f).slice(0, 300));
     await until(async () => { const h = await S.api('/api/highlights'); return h.pending === null && h.tx && h.tx.status === 'ready'; });
     await until(async () => (await S.api('/api/cut')).candidates.length > 0); // and our clips are still found
     S.stop();
