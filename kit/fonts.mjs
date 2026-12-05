@@ -9,7 +9,7 @@ export function listPairings() {
   const read = f => (existsSync(f) ? Object.entries(JSON.parse(readFileSync(f, 'utf8')).pairings || {}).map(([k, v]) => [k, v, dirname(f)]) : []);
   return Object.fromEntries([...read(join(FONTS, 'pairings.json')), ...read(join(FONTS, 'local', 'pairings.json'))].map(([k, v, d]) => [k, { ...(v || {}), _dir: d, _null: v === null }]));
 }
-const HAND = family => (Object.values(FACES()).some(f => f.family === family && SCRIPT.test(f.kind)) ? { hand: true } : {}); // a brush or a script
+const HAND = family => { const k = Object.values(FACES()).filter(f => f.family === family).map(f => f.kind).join(' '); return { ...(SCRIPT.test(k) ? { hand: true } : {}), ...(/brush/.test(k) ? { brush: true } : {}) }; }; // a brush or a script; a brush may be made heavier in the page (kit/brush-title.cjs thick)
 // one face of kit/fonts/faces.json, as overlay.html loads it. A face that leans is asked for in italic, which its file does not have, so the browser slants it. as: what the
 // file is. A width is one point of a variable file, and a size makes up for small capitals.
 export function oneFace(id) {
