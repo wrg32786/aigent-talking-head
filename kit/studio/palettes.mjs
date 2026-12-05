@@ -37,7 +37,8 @@ export function list(s) {
   const no = TASTE.unwanted(), out = [], bad = c => !!c && no.includes(nameOf(c)), refs = refsOf(s), lead = (s.reference || {}).out, spare = [];
   const add = p => {
     if (bad(p.key)) { const other = p.accent && !bad(p.accent) ? p.accent : null; if (!other) return; p = { ...p, key: other, accent: undefined }; } // a reel without the color they are over: its next one leads
-    if (bad(p.accent)) p = { ...p, accent: undefined }; if (bad(p.small)) return;
+    if (bad(p.accent)) p = { ...p, accent: undefined };
+    if (bad(p.small) && nameOf(p.small) !== 'white') p = { ...p, small: '#ffffff', sub: '#ffffff' }; // the small words are white then. White itself stays: "no white" is about the big words, and the words you read have no other color
     if (out.length < MOST && !out.some(q => far(q.key, p.key) < 60 && (!p.accent || !q.accent || far(q.accent, p.accent) < 90)) && !out.some(q => q.name === named(p))) out.push({ n: out.length + 1, name: named(p), ...p });
   };
   for (const t of [...refs].sort((a, b) => b.dir.endsWith(lead || '-') - a.dir.endsWith(lead || '-'))) {

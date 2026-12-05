@@ -7,8 +7,10 @@ import * as MEM from './memory.mjs';
 // a word they use, and the names of colors it stands for (kit/studio/palettes.mjs NAMES)
 const WORDS = { gold: ['gold'], yellow: ['yellow'], lime: ['lime'], 'lime green': ['lime'], neon: ['lime', 'yellow'], 'neon green': ['lime'], green: ['green', 'lime', 'mint'], mint: ['mint'], teal: ['teal'], turquoise: ['teal'], 'sky blue': ['sky blue'], 'light blue': ['sky blue'], blue: ['blue', 'sky blue'], purple: ['purple'], violet: ['purple'], pink: ['pink'], red: ['red', 'red-orange'], orange: ['orange', 'red-orange'], white: ['white'], cream: ['cream'], beige: ['cream'], gray: ['gray'], grey: ['gray'], black: ['black'], brown: ['brown'] };
 const COLOR = `(${Object.keys(WORDS).sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`, MORE = `(?:\\s*(?:,|and|or|&)\\s*(?:no |any )?${COLOR})?`;
-// "red over gold" is a title, and "no red dot" is a thing: only a color that stands for itself counts
-const OUT = new RegExp(`(?:\\b(?:i'?m|im|i am|kinda|kind of|sorta|so|really|totally|getting|pretty)\\s+over|\\b(?:sick|tired) of|\\bhate|\\b(?:don'?t|do not|dont) (?:like|want|use|love)|\\bnot a fan of|\\banything but|\\bno more|\\bwithout|\\b(?:skip|avoid|drop|lose)|\\bno)\\s+(?:the |any |that |so much )?${COLOR}${MORE}(?!\\s+(?:dot|box|card|line|light|car|shirt|hat|arrow|circle|button|screen))`, 'gi');
+// "red over gold" is a title, and "no red dot", "no white outline" and "no black bars" are things: only a color that stands for itself counts. It does when the
+// sentence ends there or goes on about something else, or when the next word is the text itself ("no red titles"). It is remembered for every video, so when in doubt it is not
+const ITSELF = `(?=\\s*(?:$|[.,;:!?)\\n]|(?:please|pls|anymore|any more|at all|either|again|though|tho|thanks|thank you|this time|anywhere|ever|in|on|for|and|or|but|so|text|titles?|words?|letters?|captions?|fonts?|colou?rs?|palettes?|swatch(?:es)?|ones?|stuff)\\b))`;
+const OUT = new RegExp(`(?:\\b(?:i'?m|im|i am|kinda|kind of|sorta|so|really|totally|getting|pretty)\\s+over|\\b(?:sick|tired) of|\\bhate|\\b(?:don'?t|do not|dont) (?:like|want|use|love)|\\bnot a fan of|\\banything but|\\bno more|\\bwithout|\\b(?:skip|avoid|drop|lose)|\\bno)\\s+(?:the |any |that |so much )?${COLOR}${MORE}${ITSELF}`, 'gi');
 const BACK = new RegExp(`\\b(?:i (?:do )?(?:like|love|want)|use|go with|make (?:it|them|the \\w+)|back to|try)\\s+(?:the |some |more )?${COLOR}(?:\\s+(?:again|back|after all))?`, 'gi');
 
 // what one message says: { out: [words], back: [words] }

@@ -45,11 +45,15 @@ im=np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(int); x,y,w,h=[flo
     assert.strictEqual(w.color, '#f0b840', 'checks read the one color it is named by');
   });
   await t('a color they are over is remembered, and never offered again, also in the next video, until they ask for it', () => {
-    const H = TASTE.hear, outs = { "not sure on colors, I'm kinda over lime, show me some": ['lime'], 'no red please': ['red'], 'I hate purple and pink': ['purple', 'pink'], 'anything but orange': ['orange'], 'the red over gold looks great now': [], 'lay the red word across the gold one': [], 'no red dot in the corner': [], 'use lime': [] };
+    const H = TASTE.hear, outs = { "not sure on colors, I'm kinda over lime, show me some": ['lime'], 'no red please': ['red'], 'I hate purple and pink': ['purple', 'pink'], 'anything but orange': ['orange'], 'the red over gold looks great now': [], 'lay the red word across the gold one': [], 'no red dot in the corner': [], 'use lime': [],
+      // a color is only over when it stands for itself: these are things, and one wrong guess would be kept for every video
+      'no white outline on the text': [], 'no black bars please': [], 'no blue is fine': [], 'do it without the white background': [], 'drop the black shadow': [], 'I do not want red text': ['red'], 'no lime in the titles': ['lime'], 'no more green': ['green'], "I don't like the gold, too flashy": ['gold'] };
     for (const [text, out] of Object.entries(outs)) assert.deepStrictEqual(H(text).out, out, text); assert.deepStrictEqual([H('use lime').back, H("don't use lime").back], [['lime'], []]);
     const s = state(); C.applyPatch(s, { say: "not sure on colors, I'm kinda over lime, show me some options", from: 'ui', toAgent: true }); assert.deepStrictEqual(TASTE.words(), ['lime']); assert.match(MEM.indexText(), /Never offer lime for titles or graphics: they said "I'm kinda over lime"/, 'every agent reads it first');
     const L = PAL.list(state()), has = c => L.some(p => [p.key, p.accent, p.small].some(x => x && PAL.nameOf(x) === c)); assert.ok(L.length >= 4 && !has('lime'), JSON.stringify(L.map(p => p.name))); assert.ok(L.some(p => p.from === 'lime reel' && PAL.nameOf(p.key) === 'red'), 'the rest of that reel is still there'); assert.strictEqual(new Set(L.map(p => p.name)).size, L.length, 'each has its own name');
     C.applyPatch(s, { say: 'ok use lime after all', from: 'ui', toAgent: true }); assert.deepStrictEqual(TASTE.words(), []); assert.ok(PAL.list(state()).some(p => PAL.nameOf(p.key) === 'lime'));
+    // "no white titles": the big words are never white, and there is still something to choose from, with small words people can read
+    C.applyPatch(s, { say: 'no white titles please', from: 'ui', toAgent: true }); const W = PAL.list(state()); assert.ok(W.length >= 2 && W.every(p => PAL.nameOf(p.key) !== 'white'), JSON.stringify(W.map(p => p.name))); C.applyPatch(s, { say: 'use white again', from: 'ui', toAgent: true }); assert.deepStrictEqual(TASTE.words(), []);
   });
   await t('colors from their own footage: the strong ones, and no skin or grey', () => {
     if (!FF) return skip('no ffmpeg'); const clip = (name, c) => { const f = join(work, name); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=${c}:s=90x160:d=4`, '-pix_fmt', 'yuv420p', f]); return f; };
