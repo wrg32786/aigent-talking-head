@@ -46,9 +46,11 @@ const open = job => { const s = C.load(); Object.assign(s, { job, clips: 'clips'
 
 try {
   await t('every effect the agent can pick says when, where, what it goes with, what to avoid, and an example', () => {
-    const ids = [...FX.effectCatalog().map(x => x.id), ...require('../kit/spoken-fx.json').effects.map(e => 'spoken:' + e.id)], bad = ids.map(id => [id, USE.useErrs(USE.useOf(id))]).filter(x => x[1].length);
+    // a font somebody fetched for one video (kit/fonts/local, never committed) is in the list too, with no guidance of ours
+    const own = new Set(Object.entries(R.fontFaces()).filter(([, f]) => /^local\//.test(f.file)).map(([id]) => 'fontFace:' + id));
+    const ids = [...FX.effectCatalog().map(x => x.id), ...require('../kit/spoken-fx.json').effects.map(e => 'spoken:' + e.id)].filter(id => !own.has(id)), bad = ids.map(id => [id, USE.useErrs(USE.useOf(id))]).filter(x => x[1].length);
     assert.ok(ids.length > 300); assert.deepStrictEqual(bad.slice(0, 5), []); assert.deepStrictEqual(checkSkills(), [], 'the skill files follow the catalogs');
-    const hook = FX.guide({ moment: 'hook' }); assert.ok(hook.length > 5 && hook.every(x => x.use.moments.includes('hook') && x.use.example)); assert.ok(FX.guide().every(x => x.moments && !x.use), 'the whole list stays short');
+    const hook = FX.guide({ moment: 'hook' }); assert.ok(hook.length > 5 && hook.every(x => x.use.moments.includes('hook') && x.use.example)); assert.ok(FX.guide().every(x => (x.moments || own.has(x.id)) && !x.use), 'the whole list stays short');
   });
 
   await t('lessons: the same point is merged and counted, another one is not', () => {

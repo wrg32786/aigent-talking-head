@@ -9,7 +9,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { lacking, oddLetters, oneFace, spareFor } from '../kit/fonts.mjs';
-const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), R = createRequire(import.meta.url)('../kit/rules.cjs'), FACES = R.fontFaces(), IDS = Object.keys(FACES);
+const KIT = join(dirname(dirname(fileURLToPath(import.meta.url))), 'kit'), R = createRequire(import.meta.url)('../kit/rules.cjs'), FACES = R.fontFaces(), IDS = Object.keys(FACES).filter(id => !/^local\//.test(FACES[id].file)); // the ones we ship: a font somebody fetched (kit/fonts/local) may lack a letter, and then it comes from the nearest font
 const d = mkdtempSync(join(tmpdir(), 'letters-')); process.env.STUDIO_DIR = join(d, 'studio');
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
 try {
