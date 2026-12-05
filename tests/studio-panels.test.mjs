@@ -12,18 +12,20 @@ const P = await import('../kit/studio/web/src/panels.js');
 const read = f => readFileSync(f, 'utf8');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 
-// localStorage, and just enough of a page for mount(): a row with the two panels and the bar between them
+// localStorage, and just enough of a page for mount(): a row with the two panels and the bar between them. Each element
+// keeps its own styles, and only the row (as wide as the page) and the 12 px bar can be measured, so a size written on
+// the wrong element or a width read from the wrong one fails here, not only in Chrome
 const store = (saved) => { const m = new Map(saved === undefined ? [] : [[P.KEY, saved]]); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, get saved() { return m.has(P.KEY) ? m.get(P.KEY) : null; } }; };
 function page(id, rowWidth, { wide = true, saved } = {}) {
-  const st = store(saved), el = elId => ({ id: elId, attrs: {}, on: {}, css: {}, captured: null,
-    style: { setProperty(k, v) { pg.row.css[k] = v; } }, setAttribute(k, v) { this.attrs[k] = String(v); },
+  const st = store(saved), el = (elId, rect) => { const e = { id: elId, attrs: {}, on: {}, css: {}, captured: null,
+    style: { setProperty: (k, v) => { e.css[k] = v; } }, setAttribute(k, v) { this.attrs[k] = String(v); },
     addEventListener(k, f) { this.on[k] = f; }, removeEventListener(k, f) { if (this.on[k] === f) delete this.on[k]; },
-    setPointerCapture(pid) { this.captured = pid; }, getBoundingClientRect: () => ({ width: pg.width }) });
-  const pg = { st, width: rowWidth, row: el('row'), bar: el('bar'), before: el(id === 'chat' ? 'chatcol' : 'main'), after: el(id === 'chat' ? 'side' : 'chat'), queries: [] };
+    setPointerCapture(pid) { this.captured = pid; }, getBoundingClientRect: rect }; return e; };
+  const pg = { st, width: rowWidth, row: el('row', () => ({ width: pg.width })), bar: el('bar', () => ({ width: 12 })), before: el(id === 'chat' ? 'chatcol' : 'main'), after: el(id === 'chat' ? 'side' : 'chat'), queries: [] };
   pg.bar.parentElement = pg.row; pg.bar.previousElementSibling = pg.before; pg.bar.nextElementSibling = pg.after;
   pg.win = { on: {}, matchMedia: q => { pg.queries.push(q); return { get matches() { return pg.wide; } }; }, addEventListener(k, f) { this.on[k] = f; }, removeEventListener(k, f) { if (this.on[k] === f) delete this.on[k]; } };
   pg.wide = wide;
-  pg.fire = (type, props = {}) => { const e = { button: 0, clientX: 0, pointerId: 7, key: '', prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, ...props }; pg.bar.on[type](e); return e; };
+  pg.fire = (type, props = {}) => { const e = { button: 0, buttons: 1, clientX: 0, pointerId: 7, key: '', prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }, ...props }; pg.bar.on[type](e); return e; };
   pg.size = () => +/^clamp\(\d+px, (-?[\d.e+]+)px, /.exec(pg.row.css['--chat-w'])[1]; // the size the page was given
   pg.now = () => +pg.bar.attrs['aria-valuenow'];                                        // the size that shows
   pg.off = P.mount(pg.bar, id, st, pg.win);
@@ -129,6 +131,9 @@ t('dragging resizes live, stops at both ends and saves when the pointer lets go'
   assert.strictEqual(cl.st.saved, '{"classic":300}');
   // a page that cannot capture the pointer still starts the drag
   const old = page('chat', 1440); old.bar.setPointerCapture = () => { throw new Error('NotFoundError'); }; old.fire('pointerdown', { clientX: 380 }); old.fire('pointermove', { clientX: 390 }); assert.strictEqual(old.size(), 390);
+  // and when its pointerup goes unseen, the next move with no button held ends the drag, so hovering does not resize
+  old.fire('pointermove', { clientX: 420, buttons: 0 }); assert.strictEqual(old.size(), 390); assert.strictEqual(old.st.saved, '{"chat":390}', 'what was dragged is kept');
+  old.fire('pointermove', { clientX: 450 }); assert.strictEqual(old.size(), 390, 'the drag is over');
 });
 
 t('the keyboard moves a focused bar: arrows by 16 px, Home and End to the ends, and every move is saved', () => {
@@ -215,8 +220,9 @@ t('the chat page: the bar sits between the chat and the storyboard side, and onl
   assert.ok(css.includes('.resizer{display:none}'), 'no bar unless the window is wide');
   for (const needle of ['--chat-w', '.resizer{display:block', '.resizer:', '#tabs,#ask{flex-wrap:wrap}']) onlyWide(css, needle, 'chat.html');
   assert.ok(/\.resizer\{display:block[^}]*touch-action:none[^}]*\}/.test(css), 'a finger drags the bar instead of scrolling the page');
-  assert.ok(/\.resizer\{display:block[^}]*cursor:col-resize/.test(css) && /\(pointer:coarse\)\{\.resizer\{width:28px\}\}/.test(css), 'easy to grab: 12 px for a mouse, 28 px for a finger');
+  assert.ok(/\.resizer\{display:block[^}]*cursor:col-resize/.test(css) && /\(pointer:coarse\)\{\.resizer\{width:28px[;}]/.test(css), 'easy to grab: 12 px for a mouse, 28 px for a finger');
   assert.ok(/\.resizer:hover::after,\.resizer:active::after,\.resizer:focus-visible::after\{/.test(css), 'the grip lights up on hover, while dragging and on keyboard focus');
+  assert.ok(css.includes('.resizer:focus-visible{outline:2px solid transparent;') && /\(forced-colors:active\)\{\.resizer::after\{background:CanvasText[;}]/.test(css), 'high contrast still shows the focus mark and the grip');
   assert.ok(css.includes('@media (min-width:901px) and (prefers-reduced-motion:reduce){.resizer::after{transition:none}}'));
 });
 
@@ -229,7 +235,9 @@ t('the step-by-step page: the bar is drawn only while the chat is docked, and on
   assert.ok(app.includes("localStorage.getItem('studio.chat') !== 'open'") && app.includes("localStorage.setItem('studio.chat', 'away')") && app.includes("<div className={'layout' + (chatAway ? ' nochat' : '')}>"));
   assert.ok(/^\.resizer \{ display: none; \}$/m.test(css), 'no bar unless the page is wide');
   for (const needle of ['--chat-w', '.layout', '.resizer { display: block', '.resizer:']) onlyWide(css, needle, 'panels.css');
-  assert.ok(css.includes('.layout:has(> .resizer) { grid-template-columns: minmax(0, 1fr) 0 var(--chat-w, var(--chat)); }'), 'the chat track is the saved size; without the bar the layout is the old one');
+  assert.ok(css.includes('.layout:not(.nochat) { grid-template-columns: minmax(0, 1fr) 0 var(--chat-w, var(--chat)); }'), 'the chat track is the saved size; with the chat away the layout is the old one');
+  assert.ok(!css.includes(':has('), 'no :has(): a browser without it would drop the columns and still draw the bar');
+  assert.ok(css.includes('.resizer:focus-visible { outline: 2px solid transparent;') && /\(forced-colors: active\) \{ \.resizer::after \{ background: CanvasText;/.test(css), 'high contrast still shows the focus mark and the grip');
   assert.ok(/\.resizer \{ display: block;[^}]*position: sticky;[^}]*touch-action: none;/.test(css) && /\(pointer: coarse\) \{ \.resizer \{ width: 28px; \} \}/.test(css));
   assert.ok(/\.resizer:hover::after, \.resizer:active::after, \.resizer:focus-visible::after \{[^}]*var\(--primary\)/.test(css), 'the accent of both themes');
   // the resize logic lives in its own small file; the big files only call it

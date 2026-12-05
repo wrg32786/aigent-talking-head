@@ -58,7 +58,8 @@ export function mount(bar, id, st = box(), win = window) {
       drag = { x: e.clientX, from: now(), moved: false };
       try { bar.setPointerCapture(e.pointerId); } catch {} // the drag goes on when the pointer leaves the bar
     },
-    pointermove: e => { if (!drag) return; drag.moved = true; set(drag.from + p.grow * (e.clientX - drag.x)); },
+    // no button held: the pointerup was missed (no pointer capture), so hovering must not go on resizing
+    pointermove: e => { if (!drag) return; if (!e.buttons) return drop(); drag.moved = true; set(drag.from + p.grow * (e.clientX - drag.x)); },
     pointerup: drop, pointercancel: drop, lostpointercapture: drop,
     dblclick: () => { if (wide.matches) reset(); },
     // the arrows move the bar the way they point, so on the step-by-step page left makes the chat wider
