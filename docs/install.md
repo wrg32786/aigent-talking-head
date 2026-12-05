@@ -103,7 +103,7 @@ npm run setup:all -- --yes
 Windows (PowerShell):
 
 ```
-$env:PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+$env:PYTHON = "$PWD\.venv\Scripts\python.exe"
 npm run setup:all -- --yes
 ```
 
