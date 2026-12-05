@@ -28,6 +28,14 @@ await t('asked while a draft runs: it is shown when that draft ends; asked while
   reply(45, 92.5, 'It is on the right, card by card.'); assert.match(DL.wait(s), /message 44/, 'a reply is no look at it: the draft waits for their word'); say(46, 95, 'ok, take the elk out'); assert.strictEqual(DL.wait(s), null, 'they answered');
   assert.deepStrictEqual(['trim the pauses', 'make FREEDOM bigger', 'the colors are off'].map(x => DL.asked({ job: 'j', chat: [{ id: 1, role: 'user', at: at(1), text: x }] })), [null, null, null], 'an ordinary message asks for nothing');
 });
+await t('an edit that names "it" is no ask to see the board, and "make it bigger and show me the storyboard" after a draft is for that draft', () => {
+  // read as asks, these held the agent's draft until the person wrote again
+  const after = text => { const x = { job: 'j', chat: [{ id: 1, role: 'user', at: at(1), text: 'make my reel' }] }; DL.ended(x, T(2)); x.chat.push({ id: 2, role: 'user', at: at(3), text }); return x; };
+  for (const x of ['give it more energy', 'I want to see it in gold', 'show the logo bigger on it', 'send it to me when the render is done', 'leave it as it is now', 'can you see if the draft can be shorter']) { const v = after(x); assert.deepStrictEqual([DL.asked(v), DL.wait(v)], [null, null], x); }
+  for (const x of ['can I see the storyboard?', 'let me see it', 'show me what you have so far', 'send me the draft']) assert.match(DL.wait(after(x)) || '', /^They asked to see the storyboard as it is now \(message 2\)/, x);
+  const both = after('ok, make the title bigger and show me the storyboard'); assert.strictEqual(DL.wait(both), null, 'the draft they asked for goes');
+  assert.match(DL.ended(both, T(4)), /^Your storyboard is ready on the right/); assert.match(DL.wait(both), /^Studio showed them the storyboard at the end of the last draft, as they asked \(message 2\)/);
+});
 await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
   const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x)'));
 });

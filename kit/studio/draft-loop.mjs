@@ -9,7 +9,13 @@
 // Out: asked(s) the message that asks to see it, or null; ended(s) when a draft is done: the line for the chat when it is shown, or null; wait(s) why the
 //      agent's next draft waits, or null
 export const MOST = 3;
-const ASK = /\b(show|see|send|give|let me (see|look))\b[^.?!\n]{0,40}\b(storyboard|board|draft|cards?|it|what you (have|got)|where (it|you) (is|are))\b|\b(how|as) it is (right )?now\b/i;
+// they ask to see it: "show me the storyboard", "can I see what you have", "send me the draft", "let me see it". An edit that only names "it" asks for a change,
+// not a look ("give it more energy", "I want to see it in gold", "show the logo bigger on it"): read as an ask, it held the agent's draft until they wrote again
+const BOARD = String.raw`(?:story ?board|board|cards|drafts?|preview|what you(?:'ve| have)? (?:got|have|made|done)|where (?:it|you) (?:is|are)|how it (?:looks|is))`;
+const NOW = String.raw`(?=\s*(?:[.?!,;]|$|now\b|first\b|please\b|when\b|before\b|again\b|so far\b|as it is\b|how it is\b|right now\b))`, SEE = String.raw`(?:let me|lemme|can i|could i|may i|can we|i want to|i'd like to|i wanna) (?:see|look at|view|check)`;
+const ASK = new RegExp(String.raw`\b(?:show|send|give) (?:me|us)\b[^.?!\n]{0,40}?\b${BOARD}\b|\b${SEE}\b[^.?!\n]{0,30}?\b${BOARD}\b|\b(?:show|send) (?:me|us) (?:it|this|that)\b${NOW}|\b${SEE} (?:it|this|that)\b${NOW}`, 'i');
+// a message that also asks for a change ("make FREEDOM bigger and show me the storyboard") is for the draft it asks for: that draft goes, and shows the board
+const CHANGE = /\b(?:make|change|fix|add|take(?! a look)|remove|move|put|swap|trim|cut|use|try|redo|turn|set|drop|replace|bigger|smaller|louder|quieter|shorter|longer|faster|slower)\b/i;
 const ms = v => (typeof v === 'number' ? v : Date.parse(v) || 0);
 const loop = s => { const b = (s || {}).boardLoop; return b && b.job === s.job ? b : { job: s.job, ends: [], shown: null }; };
 const theirs = s => (s.chat || []).filter(m => m.role === 'user');
@@ -27,7 +33,7 @@ export function ended(s, now = Date.now()) {
 export function wait(s) {
   const b = loop(s), m = asked(s), drafted = b.ends.length > 0, last = b.ends.length ? b.ends[b.ends.length - 1] : 0;
   // they asked while the storyboard was there: it is shown before anything else, as it is
-  if (m && drafted && last < ms(m.at) && !theirs(s).some(x => ms(x.at) > ms(m.at))) return `They asked to see the storyboard as it is now (message ${m.id}). Show it to them first, as it is: tell them in one line it is on the right and walk them through the cards. Draft again after they answer.`;
+  if (m && drafted && last < ms(m.at) && !CHANGE.test(String(m.text || '')) && !theirs(s).some(x => ms(x.at) > ms(m.at))) return `They asked to see the storyboard as it is now (message ${m.id}). Show it to them first, as it is: tell them in one line it is on the right and walk them through the cards. Draft again after they answer.`;
   if (b.shown && !theirs(s).some(x => ms(x.at) > b.shown.at)) return `Studio showed them the storyboard at the end of the last draft, as they asked (message ${b.shown.message}). Wait for what they say about it before you draft again.`;
   // drafts since the agent last told them anything
   const told = Math.max(0, ...(s.chat || []).filter(x => x.role === 'assistant' && x.kind !== 'action' && x.from !== 'studio').map(x => ms(x.at))), n = b.ends.filter(t => t > told).length;
