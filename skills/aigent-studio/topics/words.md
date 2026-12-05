@@ -69,6 +69,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** the small line stands over the big word when it is said first, else under it. The word they are asked to write (the call to action) takes no small line.
 - **Avoid:** adding caption words by hand to cover them, and splitting a phrase so that three words stand alone over a cutaway.
 
+## Where text may stand
+
+- **What happens:** on an upright video no title, caption or graphic starts higher than about 230 px from the top of a 1920 tall frame, or sits in the lowest 420 px, where the app has its caption and buttons. Studio moves or shrinks what would, on the storyboard, the quick preview and the render alike.
+- **When:** every draft, for Reels, TikTok and Shorts. A 4:5 or square post has no bars over it and keeps its own margins.
+- **Where:** nothing to set. A title you `lock` stays where you locked it, so lock it inside that room.
+- **Avoid:** a `lock` or a word's `at` above 0.12 or below 0.78 of the frame's height, and telling them a title is "at the very top": the top belongs to the app.
+
 ## Titles that move like the reference
 
 - **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.

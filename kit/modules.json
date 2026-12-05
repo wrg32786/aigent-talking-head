@@ -20,6 +20,7 @@
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
     "kit/planned-titles.cjs": "The titles of a video are the ones in the plan somebody said yes to",
+    "kit/safe-floor.cjs": "The least room every app leaves at the top and the foot of an upright video",
     "kit/still_check.py": "Finds play buttons and faces in a picture",
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
