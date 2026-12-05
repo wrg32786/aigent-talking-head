@@ -11,14 +11,14 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
 ## Call these without being asked
 
 - `fetch_screenshots`: the site, app or repo they name
-- `capture_page`: one exact page, with phone true and find, so it fills the upright frame
+- `capture_page`: one exact page, with phone true. On a spot it is a page card: its own top with its name and picture, never its body text
 - `search_vault`: a testimonial or screen recording they own
 
 ## Try these first
 
-- `cutaway:phone-page`: You name or show a website, an app or a post. A page shaped like a phone fills an upright video, and people can read it.
-  - Where: Full frame, or in a phone on a blurred copy of the page. capture_page with phone and find scrolls to the part you mean.
-  - Avoid: Wide tables and dashboards, which a phone cuts off: take the wide picture and show it whole. Pages behind a sign in.
+- `cutaway:phone-page`: You name or show a website, an app or a post. People see the page they know: its own top, with its name and its picture.
+  - Where: Full frame, or the top half with you under it. Put the capture on the spot (capture_page with phone, then fill_slot): Studio shows it as a page card, clear of the captions, and it cuts in and out.
+  - Avoid: The body text of a page, and its fine print: a price, a member count, a guarantee, a discount. Wide tables and dashboards, which a phone cuts off: take the wide picture and show it whole. Pages behind a sign in.
 - `graphic:quote-card`: Words of someone else, read out loud: a client, a review, a book. The slanted serif says it is a quote.
   - Where: A card across the chest, about 67% down.
   - Avoid: Their own opinions, and quotes over about 20 words.

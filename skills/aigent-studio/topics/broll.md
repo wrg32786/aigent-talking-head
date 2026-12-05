@@ -19,5 +19,12 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 
 - **What happens:** a page you capture loses its videos (anything with a play button on it) and the faces of people who are not the speaker. It closes up, so its own header, name, logo and text fill the picture. A picture from the web, a README or a free library that has one is refused.
 - **When:** on every `capture_page`, `fetch_screenshots`, `fetch_image` and `add_broll` with a url. The storyboard checks the cutaways again: one that still shows a play button, or a picture with a stranger's face, is in `fixFirst`. A photo or clip they dropped in themselves is never checked: the people in it are theirs to show.
-- **Where:** for a cutaway, `capture_page` with `phone: true`, so it fills the frame. "Don't show the price or the member count" is `without: ["$", "members"]`. Put that clip on the spot as it is.
+- **Where:** for a cutaway, `capture_page` with `phone: true`. A price, a member count, a guarantee and a discount are left out by themselves (`taken_out` says "its fine print"); `without` is for other words they do not want seen. Put that clip on the spot: it is shown as a page card, see below.
 - **Avoid:** cutting a page up in a scene to hide a line, and a page small on black. `as_is: true` is only for a video or a person they asked to see, or their own portrait.
+
+## A page on screen is a page card
+
+- **What happens:** a captured page on a spot is shown as its page card, and Studio makes it by itself. It is the top of the page, cut out of the capture: its bar, its name and its picture. When the capture has no picture left (a page of text, or one whose picture was a video or a stranger), the card has the name of the page, its mark and its address, in the colors and fonts of the reel. The body text of a page is never shown, and neither is its fine print.
+- **When:** every time a page goes on a spot: `capture_page`, then `fill_slot` with that clip. There is nothing else to call and no scene to build. When the look changes, the card is drawn again.
+- **Where:** `place: "full"` fills the frame and leaves the line of the captions free. `place: "top"` gives it the top half, the person under it and the caption between them. `pip` and `card` put it in a box beside them. It cuts in and out: a page that covers the person never fades.
+- **Avoid:** a screenshot of text as B-roll, a page rebuilt in a scene of your own, and `as_is: true` to get a price or a member count back in. The storyboard is not ready while a page is shown another way: a block of page text, fine print, a caption on the page or a fade over the face is in `fixFirst`, each with what to do.

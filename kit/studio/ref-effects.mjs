@@ -155,7 +155,7 @@ const OWN = [
   ['titleBuild:card', 'a full card in the accent color with tall words that stretch in, then the card snaps down to a strip on black with the next words on it'],
   ['titleDensity:dense', 'words on screen all the time: wherever somebody talks and nothing is written, what they say piles up round them'],
   ...Object.values(SCN.BUILT).map(x => ['graphic:' + x.id, x.what]),
-  ['cutaway:phone-page', 'a web page or app as a phone shows it, scrolled to the part you mean, so the cutaway fills the upright frame'],
+  ['cutaway:phone-page', 'a web page or app as a page card: the top of the page with its name and its picture, or its name in the look of the reel, full frame or in the top half'],
   ['titleBuild:cluster', 'word clusters: the words come in one by one as they are said, each in its own spot around the head and shoulders'],
   ['titleBuild:word', 'a title of one to three lines that builds word by word as it is said'],
   ['titleBuild:letter', 'a title that builds letter by letter'],

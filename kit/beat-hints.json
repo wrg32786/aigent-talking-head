@@ -18,7 +18,7 @@
    "spot": "A result, a customer, a screenshot or somebody else's words.",
    "does": "The real thing is shown while it is said: the page, the post, the message. The words stay short.",
    "first": ["cutaway:phone-page", "graphic:quote-card", "graphic:highlight", "effect:messages", "effect:broll-split", "titleBuild:word"],
-   "tools": [{ "tool": "fetch_screenshots", "for": "the site, app or repo they name" }, { "tool": "capture_page", "for": "one exact page, with phone true and find, so it fills the upright frame" }, { "tool": "search_vault", "for": "a testimonial or screen recording they own" }],
+   "tools": [{ "tool": "fetch_screenshots", "for": "the site, app or repo they name" }, { "tool": "capture_page", "for": "one exact page, with phone true. On a spot it is a page card: its own top with its name and picture, never its body text" }, { "tool": "search_vault", "for": "a testimonial or screen recording they own" }],
    "when": "Right on the words that name the proof, and long enough to read it: 1.5 to 3 seconds.",
    "where": "Full frame for a page, beside or under the head for a quote. The face comes back on the next line.",
    "avoid": "A drawn stand-in for something that exists, a wall of text, or proof they did not give you."
@@ -40,7 +40,7 @@
    "spot": "A person, product, app, company or repo is named.",
    "does": "Its real logo, page or handle comes up as the name is said, small, and goes after a second or two.",
    "first": ["graphic:app-label", "graphic:lower-third", "effect:led-sign", "graphic:logo-bug"],
-   "tools": [{ "tool": "fetch_logo", "for": "every product or company named, before you draw anything" }, { "tool": "capture_page", "for": "its page, when the line is about what it does" }, { "tool": "match_mascot", "for": "a character from the reference" }],
+   "tools": [{ "tool": "fetch_logo", "for": "every product or company named, before you draw anything" }, { "tool": "capture_page", "for": "its page, when the line is about what it does. It comes up as a page card with its name" }, { "tool": "match_mascot", "for": "a character from the reference" }],
    "when": "The first time it is named. After that only when the line is about it.",
    "where": "Beside the head at eye height, or in the top corner. Never on the mouth.",
    "avoid": "A logo you drew from memory, a logo for a word that only sounds like a brand, or two names at once."

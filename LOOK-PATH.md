@@ -24,6 +24,7 @@ One module decides the look of a reel: `kit/look.cjs`. Everything that draws ask
 | `kit/overlay.html`, `kit/render.mjs` | Captions, titles and graphics on screen | `look.js`, which `open()` fills |
 | `kit/rules.cjs` | Each title's entrance, effect, exit, flicker and layer, decided once | What the look and the title say |
 | `kit/studio/broll-make.mjs` | Drawing a B-roll card | The colors and fonts it is handed (`paint()`) |
+| `kit/page-card.mjs`, `kit/page_card.py` | Drawing the card of a web page: the top of the page, or its name | `open()`: the colors of its cards, its fonts, and the line of its captions |
 | `kit/fx.cjs`, `effects/fx_runner.py` | Drawing the effects of the last pass | `open()` |
 | `kit/autocaption.mjs` | Grouping the words into captions | Times from `open()`, its style as arguments |
 

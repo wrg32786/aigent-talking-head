@@ -1,5 +1,5 @@
 // Pictures over the video without somebody's video or a stranger in them (kit/clean-still.mjs, kit/still_check.py): a page loses its video with the play button and
-// the faces, closes up, and keeps its header, name and text; words nobody may see are left out; a headline on a picture stays readable; a picture that has one is not
+// the faces, closes up, and keeps its header, name and text; its fine print and words nobody may see are left out; a headline on a picture stays readable; a picture that has one is not
 // taken from the web, a README or a free library; and the storyboard says so when one is on a spot all the same.
 // Run: node tests/clean-still.test.mjs   (npm run check runs it too; needs Chrome, ffmpeg and Python with OpenCV, and says so without)
 import assert from 'assert';
@@ -47,7 +47,9 @@ const JPG = f => readFileSync(F(f));
 
 try {
   await t('a page loses its video and the small ones under it, closes up, and keeps its header, name and text', async () => {
-    const r = await after('/academy'); assert.deepStrictEqual(r.ids, ['text']); assert.ok(r.left && /Private/.test(r.text) && /\$9/.test(r.text), r.text); assert.deepStrictEqual(r.out, ['the picture of a video, with its play button']);
+    const r = await after('/academy'); assert.deepStrictEqual(r.ids, ['text']); assert.ok(r.left && /Private/.test(r.text) && /By Sam/.test(r.text) && /Elk Academy/.test(r.text), r.text);
+    // and its fine print, by itself: nobody has to ask for the price and the member count to go (kit/page-card.mjs has how a page is then shown)
+    assert.ok(!/\$|24|members|JOIN/.test(r.text), r.text); assert.deepStrictEqual(r.out, ['the picture of a video, with its play button', 'its fine print']); assert.match((await after('/academy', { asIs: true })).text, /\$\s*9[\s\S]*JOIN \$9\/month/, 'as it is, when they asked to see it');
     assert.deepStrictEqual((await after('/player')).ids, ['text'], 'a player from a video site');
   });
   await t('words nobody may see are left out with the box they are in', async () => {

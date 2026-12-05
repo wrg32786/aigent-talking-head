@@ -19,6 +19,8 @@
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
+    "kit/page-card.mjs": "A web page over the video as a page card: its own top with its name and picture, or its name in the look of the reel",
+    "kit/page_card.py": "Reads the picture of a page, and draws its page card",
     "kit/planned-titles.cjs": "The titles of a video are the ones in the plan somebody said yes to",
     "kit/safe-floor.cjs": "The least room every app leaves at the top and the foot of an upright video",
     "kit/still_check.py": "Finds play buttons and faces in a picture",

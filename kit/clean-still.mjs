@@ -3,16 +3,19 @@
 // the same. kit/still_check.py finds them. Nobody can tell a speaker's face from a stranger's here, so asIs keeps a page or a picture as it is.
 // In: an open web page, a picture file, or a build with its cutaways
 // Out: what was taken out of the page, why the picture cannot be used, or one flag for each cutaway that has one
+// The fine print of a page goes too, always: a price, a member count, a guarantee, a discount, a countdown (FINE). How a page is then shown: kit/page-card.mjs
 import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, isAbsolute, join, resolve } from 'path';
 
+// words whose lines no page shows over a video, whoever asks. asIs keeps them, like the rest of a page somebody asked to see as it is
+export const FINE = ['$', '€', '£', 're:\\d\\s?\\/\\s?(?:mo|month|yr|year|week)\\b', 'per month', 'per year', 're:\\d[\\d.,]*\\s?[km]?\\+?\\s+members?\\b', 'money back', 'money-back', 'guarantee', 'guaranteed', 'refund', 'refunds', 're:\\d\\s?%\\s?off\\b', 'discount', 'coupon', 'ends in', 'expires in', 'days left', 'hours left'];
 const PICTURE = /\.(jpe?g|png|webp)$/i, PLAYERS = ['youtube', 'youtu.be', 'vimeo', 'wistia', 'loom.com'].map(h => `iframe[src*="${h}"]`).join();
 // [{ w, h, marks }] for pictures and clips ("clip.mp4@2.5"), or none where the picture tools are missing
 async function look(files) { try { const { py } = await import('./logo-fetch.mjs'); return (await py('still_check.py', files, 90e3)).pictures; } catch { return files.map(() => null); } }
 // big enough that people see it: an icon in a button is no video, and somebody far away is nobody
 const seen = p => (p ? p.marks.filter(m => m.w >= p.w * (m.what === 'play' ? 0.018 : 0.05)) : []);
-const SAYS = { play: 'the picture of a video, with its play button', face: "a stranger's face" }, why = marks => { const m = marks.find(x => x.what === 'play') || marks[0]; return m ? SAYS[m.what] : null; };
+const SAYS = { play: 'the picture of a video, with its play button', face: "a stranger's face", fine: 'its fine print' }, why = marks => { const m = marks.find(x => x.what === 'play') || marks[0]; return m ? SAYS[m.what] : null; };
 
 // ---------- in the page ----------
 // marks: where they are, in points from the top of the page. Each goes with its picture and the box round that. One that a headline lies on keeps its place, in a plain color
@@ -37,23 +40,25 @@ function takeOut([marks, players]) {
   });
   out.forEach(f => f()); return found.map(x => x.what);
 }
-// the lines of the page that say one of these words, with the box they are alone in and the number beside them. "$" is every price, also one in two pieces
+// how a word is looked for in a text. "$" is every price, also one in two pieces, and "re:" starts a pattern of our own
+export const wordRe = t => (t.startsWith('re:') ? t.slice(3) : /^[$€£]$/.test(t) ? `\\${t}\\s*\\d|\\d\\s*\\${t}` : (/^\w/.test(t) ? '\\b' : '') + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\w$/.test(t) ? '\\b' : ''));
+// the lines of the page that say one of these words ([[word, its pattern]]), with the box they are alone in and the number beside them. Code is left as it is
 function leaveOut(texts) {
-  const all = [...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName)), says = e => (e.innerText || '').trim();
-  return texts.filter(t => {
-    const word = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp(/^[$€£]$/.test(t) ? `${word}\\s*\\d|\\d\\s*${word}` : (/^\w/.test(t) ? '\\b' : '') + word + (/\w$/.test(t) ? '\\b' : ''), 'i'), on = e => re.test(e.textContent) && re.test(says(e)), hit = all.filter(e => on(e) && ![...e.children].some(c => all.includes(c) && on(c)));
+  const all = [...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName) && !e.closest('pre,code')), says = e => (e.innerText || '').trim();
+  return texts.filter(([, src]) => {
+    const re = new RegExp(src, 'i'), on = e => re.test(e.textContent) && re.test(says(e)), hit = all.filter(e => on(e) && ![...e.children].some(c => all.includes(c) && on(c)));
     for (let e of hit) { for (let p; (p = e.parentElement) && p !== document.body && !says(p).replace(says(e), '').replace(/[\d\s.,:;+$€£%/()·-]+/g, '');) e = p; e.style.setProperty('display', 'none', 'important'); }
     return hit.length;
-  });
+  }).map(([t]) => t);
 }
 
 // ---------- the three ways in ----------
 // page: a Playwright page. go: scrolls it to what is shown (asked again when the page closed up), and says if that is there. tall: how many points from there on are
 // shown. without: words whose lines must not be seen ("$", "members"). Returns { found, out: what is gone }
 export async function page(p, { go = async () => true, tall = 0, without = [], asIs = false } = {}) {
-  let found = await go(); const out = new Set(), texts = [].concat(without || []).map(t => String(t).trim()).filter(Boolean), dir = mkdtempSync(join(tmpdir(), 'still-')), f = join(dir, 'p.jpg');
+  let found = await go(); const out = new Set(), asked = [].concat(without || []).map(t => String(t).trim()).filter(Boolean), texts = [...new Set([...asked, ...(asIs ? [] : FINE)])], dir = mkdtempSync(join(tmpdir(), 'still-')), f = join(dir, 'p.jpg');
   try {
-    if (texts.length) (await p.evaluate(leaveOut, texts)).forEach(t => out.add(`"${t}"`));
+    if (texts.length) (await p.evaluate(leaveOut, texts.map(t => [t, wordRe(t)]))).forEach(t => out.add(asked.includes(t) ? `"${t}"` : SAYS.fine));
     for (let i = 0; i < 4 && !asIs; i++) {
       if (out.size) found = await go();
       const v = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, y: scrollY, all: document.documentElement.scrollHeight })), h = Math.min(Math.max(v.h, tall), v.all - v.y);
@@ -63,7 +68,7 @@ export async function page(p, { go = async () => true, tall = 0, without = [], a
       gone.forEach(g => out.add(SAYS[g])); await p.waitForTimeout(300);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
-  return { found: out.size ? await go() : found, out: [...out] };
+  return { found: out.size ? await go() : found, out: [...out].sort((a, b) => (a === SAYS.fine) - (b === SAYS.fine)) }; // the pictures first, as before
 }
 // why a picture cannot be shown, or null
 export const still = async file => why(seen((await look([file]))[0]));

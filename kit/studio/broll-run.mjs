@@ -9,6 +9,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, relative, resolve, isAbsolute, sep } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import * as PAGE from '../page-card.mjs';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url)))), ME = fileURLToPath(import.meta.url);
 // B-roll slots (kit/broll-slots.cjs): the plan's slots and any clip placed as a panel are drawn as screen cards in the
@@ -22,8 +23,9 @@ const BS = require('../broll-slots.cjs'), R = require('../rules.cjs');
 export function applyLane({ cut, caps, rplan, plan, build }, log = () => {}) {
   const slots = (rplan && Array.isArray(rplan.broll) ? rplan.broll : []), skipped = new Set((plan.skipped || []).map(Number)), cards = [], state = {};
   const add = [];
-  for (const x of plan.inserts || []) {
+  for (let x of plan.inserts || []) {
     if (!x.file || !existsSync(x.file)) { log(`b-roll: beat ${x.beat}: no file ${x.file}, skipped`); continue; }
+    x = PAGE.onLane(x, build); // a captured page is shown as its page card
     const sl = x.slot != null ? slots.find(q => q.n === +x.slot) : null;
     if (sl) state[sl.n] = { state: 'filled', file: x.file, clip: x.clip };
     if (x.place === 'card') {
