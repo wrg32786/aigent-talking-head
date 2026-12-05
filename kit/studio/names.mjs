@@ -9,13 +9,16 @@ import { createRequire } from 'module';
 import { ROOT, load } from './core.mjs';
 import * as MEDIA from './media.mjs';
 import * as TXR from './tx-review.mjs';
-const N = createRequire(import.meta.url)('../names.cjs'), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+const N = createRequire(import.meta.url)('../names.cjs'), R = createRequire(import.meta.url)('../rules.cjs'), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 
 const letters = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), own = w => /\p{L}/u.test(w) && (/\p{Ll}\p{Lu}|\p{Lu}\p{Lu}\p{Ll}/u.test(w) || /[\p{L}\p{N}][-.][\p{L}\p{N}]/u.test(w)); // letters of its own: AIgent, ChatGPT, aigent-os, claude.ai
 const SMALL = new Set('a an and are as at be but by for from he her his i if in is it its my no not of on or our she so that the their there they this to up us was we what when who will with you your'.split(' '));
 const tidy = w => String(w).trim().replace(/^["'“‘(]+|["'”’).,;:!?]+$/g, '').trim();
 // what people talk about when they look at a video: "the title is all caps" and "everything is written twice" name nothing
 const THING = new Set('title titles text texts caption captions subtitle subtitles word words name names font fonts logo line lines letter letters headline card cards video reel hook sentence part bit rest thing stuff everything nothing something anything all one first second third last'.split(' '));
+// words people stress in a message ("the music is TOO loud", "make the hook BIG"): said in the take, such a word would stand in capitals all through the video
+// shortcut: a list of the usual ones, not every word; upgrade to a word-frequency list if the kit ever has one
+const STRESS = new Set('really very so too super way much more most less least only just even still also never ever always any every each both now today asap please pls plz stop wait yes yeah yep nope ok okay sure must should need want love like hate big bigger biggest small smaller tiny huge large long longer short shorter loud louder quiet quieter fast faster slow slower bright brighter dark darker bold bolder good better best bad worse worst great nice cool awesome amazing perfect wrong right same different new old next again here there these those them me you him one two three don can won do does did make keep take put use add remove cut move change fix lot lots totally actually literally definitely seriously exactly'.split(' '));
 
 // what one message of theirs says about names: a list after "words I use:", "X is always lowercase", "it is called X"
 export function fromText(text) {
@@ -24,7 +27,10 @@ export function fromText(text) {
   for (const m of T.matchAll(/([^\s,;:!?"“”]+)["”]?\s+is\s+(?:always\s+|just\s+)?(?:all\s+)?(?:lower ?case|upper ?case|caps|written|spelled|spelt|one word)\b/gi)) if (!SMALL.has(m[1].toLowerCase()) && !THING.has(tidy(m[1]).toLowerCase())) add(m[1], true);
   for (const m of T.matchAll(/\b(?:spelled|spelt|spell it|written|called|named)\s+(?:as\s+|like\s+)?(["“])?([^\s,;:!?"”]+)/gi)) if (m[1] || own(tidy(m[2])) || /^\p{Lu}\p{Ll}/u.test(m[2])) add(m[2]);
   // a word in capitals where the rest is in small letters ("end on Comment FREEDOM") keeps them, in the transcript and on screen. A message in capitals shouts: it names nothing. A word on a dash (AIGENT-OS) is how a name should not look
-  if ((T.match(/\p{Ll}/gu) || []).length > 2 * (T.match(/\p{Lu}/gu) || []).length) for (const [w] of T.matchAll(/(?<![\p{L}\p{N}@#/.\p{Pd}])\p{Lu}{2,}(?![\p{L}\p{N}\p{Pd}])/gu)) if (!SMALL.has(w.toLowerCase()) && !THING.has(w.toLowerCase()) && !out.includes(w)) add(w);
+  // A message whose words are mostly in capitals shouts (its ask word aside: "DM me GUIDE" is no shout), and a word they stress (STRESS) names nothing, but for the word
+  // they ask people to comment (kit/rules.cjs ctaWord: Comment FREEDOM, also Comment YES)
+  const ws = T.split(/\s+/).filter(w => /\p{L}/u.test(w)), k = R.ctaWord(ws), ask = k >= 0 ? tidy(ws[k]) : null, loud = ws.filter((w, i) => i !== k && !/\p{Ll}/u.test(w) && (w.match(/\p{Lu}/gu) || []).length > 1).length;
+  if (loud * 2 <= ws.length - (k >= 0 ? 1 : 0)) for (const [w] of T.matchAll(/(?<![\p{L}\p{N}@#/.\p{Pd}])\p{Lu}{2,}(?![\p{L}\p{N}\p{Pd}])/gu)) { const l = w.toLowerCase(); if (!out.includes(w) && (w === ask || (!SMALL.has(l) && !THING.has(l) && !STRESS.has(l)))) add(w); }
   return out;
 }
 // the fixes of a transcript: a spelling of its own, or one the person has in their messages too. A comma, a time or an ordinary word is no name

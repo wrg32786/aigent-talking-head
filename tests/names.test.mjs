@@ -40,6 +40,10 @@ try {
   await t('Loop 4d: a word they write in capitals keeps them in the transcript and in the draft, with no fix by hand', () => {
     // "end on Comment FREEDOM" came back from Whisper as "Comment freedom." and the agent had to fix it and ask for a second sign-off
     assert.deepStrictEqual([SN.fromText('ok. FREEDOM in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['FREEDOM'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
+    // a word they stress is no name: said in the take it would stand in capitals all through the video. The word they ask people to comment always is, also in a
+    // short message (its own capitals made "end on Comment FREEDOM" a shout), and also when it is a word people stress (Comment YES)
+    assert.deepStrictEqual(['the music is TOO loud, turn it down', 'make the hook BIG and gold', 'NEVER use that font again please', "please DON'T cut my intro"].flatMap(SN.fromText), []);
+    assert.deepStrictEqual([SN.fromText('end on Comment FREEDOM'), SN.fromText('DM me GUIDE at the end'), SN.fromText('close with Comment YES for the guide')], [['FREEDOM'], ['DM', 'GUIDE'], ['YES']]);
     const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'freedom.'], [19, 19.3, 'mike'], [19.3, 19.6, 'starlink'], [19.6, 19.9, 'mini']];
     assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'FREEDOM.', 'mike', 'Starlink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
     const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment freedom.', words: take.slice(0, 2), status: 'pending' });
