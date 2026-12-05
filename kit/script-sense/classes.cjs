@@ -14,7 +14,7 @@ const TABLE = [
   { id: 'contrast-pair', label: 'Not this, that', size: 'title', fires: ['transition:whip-pan', 'titleBuild:word'], later: 'the speaker moves side to side with the words (camera, run 2)',
     does: 'two mirrored side shots joined by a whip: the words swap sides with the speaker', why: 'two halves of one thought: the eye follows them across',
     when: 'a "not this" line and the line that answers it ("It isn\'t the AI. It\'s how you ask it.")', where: 'a column beside the head, the other side for the second half', avoid: 'a versus card for one thought, a shake on every "but"' },
-  { id: 'screen-action', label: 'Done on a screen', size: 'graphic', fires: ['line:typed-chat', 'titleBuild:word'],
+  { id: 'screen-action', label: 'Done on a screen', size: 'graphic', fires: ['graphic:typed-chat', 'titleBuild:word'],
     does: 'a small mock of that screen doing the thing: the line types in as it is said', why: 'they see the thing done, not a word about it',
     when: 'the line says what someone types, asks, clicks or searches', where: 'the lower middle, inside the safe area, never on the face', avoid: 'a whole app drawn from memory, more than ten words typed' },
   { id: 'bad-consequence', label: 'A bad consequence', size: 'title', fires: ['effect:moody', 'titleBuild:word'], fields: { grade: 'bw' },

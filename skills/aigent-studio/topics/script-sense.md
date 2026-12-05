@@ -38,7 +38,7 @@ A small mock of that screen doing the thing: the line types in as it is said.
 - **Where:** the lower middle, inside the safe area, never on the face
 - **Avoid:** a whole app drawn from memory, more than ten words typed
 - **Why:** they see the thing done, not a word about it
-- **Fires:** `line:typed-chat`, `titleBuild:word`
+- **Fires:** `graphic:typed-chat`, `titleBuild:word`
 
 ### A bad consequence: `bad-consequence`
 

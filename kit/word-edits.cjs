@@ -167,7 +167,8 @@ function applyCaptions(caps, edits, words, log = []) {
     if (!g) { // a scene you built: its own look, with the words said there
       if (!sc) { log.push(`WARNING: the scene ${e.graphic} on "${e.say}" left out: it is not in the library any more`); continue; }
       const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
-      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color }), ...(sc.lead ? { at: r3(w.start) } : {}), wordEdit: true });
+      const typed = sc.typed ? words.slice(w.i, w.i + w.n).map(x => r3(x.start)) : null; // a typed line types word by word as they are said, and ends on the last (kit/line-graphics/typed-chat.cjs)
+      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color }), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
     }
     flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });

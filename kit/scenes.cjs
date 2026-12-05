@@ -61,12 +61,14 @@ function page(sc, text) {
 // like a scene you made. lead: how long before the word it starts.
 const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
   'drifting-light': { id: 'drifting-light', name: 'Drifting light', kind: 'effect', draw: 'drifting-light', soft: true, seconds: 6, box: FULL, what: 'a soft warm light that drifts slowly over the picture, blurred and faint' },
+  // a chat box where the line someone types comes in as it is said (kit/line-graphics/typed-chat.cjs): on the chest, under the face and over the captions
+  'typed-chat': { id: 'typed-chat', name: 'Typed chat line', kind: 'graphic', draw: 'typed-chat', typed: true, lead: 0.5, seconds: 3, box: { x: 0.08, y: 0.575, w: 0.7, h: 0.07 }, what: 'a chat box where the line types in as it is said, and the send button is pressed as it ends' },
   iris: { id: 'iris', name: 'Iris', kind: 'effect', draw: 'iris', lead: 0.35, seconds: 0.6, box: FULL, what: 'the frame closes to a circle on your face and opens again on the word' },
 };
 // a light over the whole frame is soft, whatever its HTML draws: blurred, faint and slow (kit/overlay.html "soft"). soft: false on the scene says no
 const isSoft = sc => (sc.soft !== undefined ? !!sc.soft : sc.box.w * sc.box.h > 0.55 && /\b(light|lights|glow|leak|haze|flare|sun|sunlight|sunbeams?|bokeh|shimmer)\b/i.test(sc.name));
 // a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}; layer behind puts it under the person
-const asFlip = (sc, text, { layer = 'front', color } = {}) => ({ mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+const asFlip = (sc, text, { layer = 'front', color } = {}) => ({ mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && (needsText(sc) || sc.typed) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
 const needsText = sc => /\{\{\s*text\s*\}\}/.test(sc.html || '');
 
 function list() {
