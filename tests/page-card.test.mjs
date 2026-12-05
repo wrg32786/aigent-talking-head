@@ -149,7 +149,7 @@ try {
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, source: 'upload', from: { type: 'file' } }), () => F('text.jpg'))[0].page, undefined, 'a file of their own is no captured page');
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, sourceUrl: 'https://x.test/photos/elk.jpg?w=1200' }), () => F('photo.jpg'))[0].page, undefined, 'nor is a picture that was taken by its own address');
     const cut = { segs: [] }, caps = { flips: [] }; applyLane({ cut, caps, rplan: null, plan: { inserts: [ins], skipped: [] }, build });
-    assert.ok(/^pages\/page-[\w-]+\.jpg$/.test(cut.inserts[0].file) && existsSync(resolve(build, cut.inserts[0].file)), cut.inserts[0].file); assert.deepStrictEqual([cut.inserts[0].fx.out, cut.inserts[0].y, cut.inserts[0].card], ['cut', 1536, true]);
+    assert.ok(/^pages\/page-[\w-]+\.jpg$/.test(cut.inserts[0].file) && existsSync(resolve(build, cut.inserts[0].file)), cut.inserts[0].file); assert.deepStrictEqual([cut.inserts[0].fx.out, cut.inserts[0].place, cut.inserts[0].y, cut.inserts[0].card], ['cut', 'top', 1440, true], 'a page on the talking take is the split, its captions on the person\'s half (Loop 4e, kit/studio/lane.mjs placeFor)');
     // under the person as a panel it is the card too
     const c2 = { segs: [] }, p2 = { flips: [] }; applyLane({ cut: c2, caps: p2, rplan: null, plan: { inserts: [{ ...ins, place: 'card' }], skipped: [] }, build }); assert.ok(/pages[\\/]page-/.test(p2.flips[0].src) && note({ file: p2.flips[0].src }).size[0] === 960);
   });
