@@ -8,6 +8,13 @@ Read this when the person gives a reel to copy, a link, or wants something real 
 
 Before you draft from a reference look, match the fonts of every reference ([fonts.md](fonts.md)), then ask how the titles look: `studio_color_pick` posts one question in the chat, the pair of title fonts as a picture with named palettes as swatches, one from each reel and the colors they used before. Wait for a click or an answer. Then ask which effects they want: `studio_effect_pick`. Studio refuses a draft until both are answered. Tell the user every line in `warnings`.
 
+## The color of the captions
+
+- **What happens:** the captions of a draft have the color of the captions of the reel it copies, by themselves. Gold captions under gold titles stay gold, in the gold the person picked. White, grey or black captions stay as they are.
+- **When:** every draft from a reference look, and every look saved from one. Picking title colors (`studio_color_pick`) changes the captions only where the reel's captions have the color of its big words: then they follow the big words.
+- **Where:** nothing to set. The "small words" color in the palette question is for the small words of a title, not for the captions.
+- **Avoid:** saying "white captions" because the palette has white in it, and setting a caption color of your own to match a reel: it is read off the reel. Only when they ask for another color, say which.
+
 Effects: before a draft that copies a reference, go through it frame by frame and save every effect ([EFFECT-INVENTORY.md](../EFFECT-INVENTORY.md)). Then plan from those lists with `studio_plan_video` and show the plan in plain words: people never pick effects from a list.
 
 Logos and mascots in a recreated reel match the real ones: call `fetch_logo` for every product the reel names or shows and `match_mascot` for every character, by default and before you build scenes (CHAT-FIRST.md, 4c). Draw a stand-in only when the tool finds nothing, and pass on its message.

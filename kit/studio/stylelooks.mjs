@@ -15,7 +15,7 @@ import * as TPL from './templates.mjs';
 import { refTitle } from './teardown-layers.mjs';
 
 const require = createRequire(import.meta.url);
-const SL = require('../stylelook.cjs'), RL = require('../ref-look.cjs');
+const SL = require('../stylelook.cjs'), RL = require('../ref-look.cjs'), CL = require('../caption-look.cjs');
 const FID = require('../fidelity.cjs');
 
 export const MODES = ['influence', 'recreate', 'look', 'off'];
@@ -67,8 +67,8 @@ export function saveFrom(dir, name, { label, title, internal, colors } = {}) {
   let look; try { look = SL.fromTeardown(dir, { name }); } catch (e) { throw fail(`We could not read the look of this reference: ${e.message}`); }
   if (colors) { // the colours the person kept or switched to, and no other: a saved look must not bring back one they left out
     const mine = [colors.key, colors.small, colors.accent].filter(Boolean), list = [...new Set(mine)];
-    look = RL.recolor(look, mine, RL.ownColors(look.style));
-    look = { ...look, style: { ...look.style, 'title-key-color': colors.key, 'title-partner-color': colors.small }, brand: { ...look.brand, colors: list }, titles: { ...look.titles, colors: list }, captions: { ...look.captions, accent: colors.key } };
+    const cap = CL.color(look.style, mine); look = RL.recolor(look, mine, RL.ownColors(look.style)); // the captions keep the reel's own color, in theirs (kit/caption-look.cjs)
+    look = { ...look, style: { ...look.style, 'title-key-color': colors.key, 'title-partner-color': colors.small, ...(cap ? { 'caption-color': cap } : {}) }, brand: { ...look.brand, colors: list }, titles: { ...look.titles, colors: list }, captions: { ...look.captions, accent: colors.key, ...(cap ? { color: cap } : {}) } };
   }
   return SL.save({ ...look, ...(label ? { label } : {}), ...(internal ? { internal: true } : {}), from: { ...(look.from || {}), ...(title ? { title } : {}) } }, name);
 }

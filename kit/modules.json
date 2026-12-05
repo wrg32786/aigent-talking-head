@@ -6,7 +6,7 @@
     "kit/brush-check.cjs": "Finds a brush word that covers the word under it, or the head",
     "kit/brush-title.cjs": "How a brush over bold title is put together",
     "kit/caption-breaks.cjs": "Where captions break, and which words a title takes along",
-    "kit/caption-look.cjs": "Where a reel keeps its captions and how big they are",
+    "kit/caption-look.cjs": "Where a reel keeps its captions, how big they are and what color",
     "kit/clean-still.mjs": "Pictures over the video without somebody's video or a stranger in them",
     "kit/font-fetch.mjs": "One more open font from Google Fonts, with its license",
     "kit/font-pairs.mjs": "Which fonts go together, and why",

@@ -6,7 +6,7 @@
 //                       of the look as .look. tests/look-boundary.test.mjs fails when a renderer looks elsewhere
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), P = require('./preset.cjs'), RM = require('./reelmd.cjs'), RL = require('./ref-look.cjs');
+const R = require('./rules.cjs'), P = require('./preset.cjs'), RM = require('./reelmd.cjs'), RL = require('./ref-look.cjs'), CL = require('./caption-look.cjs');
 
 // the style settings of each file. Everything else in it is the edit
 const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'hits', 'dropHits', 'lockup', 'titleLayer']; // cut.json
@@ -67,6 +67,7 @@ function resolve({ picks: p = {}, confirmed = null, reference = null, recipe = n
   // the reference's third colour is drawn until the person says which colours to use. From then on only one they kept or picked is
   const chose = !!(key0 || said.key), accent = chose ? (key0 ? third : said.accent) : ref.colors.palette.find(x => HEX.test(x) && ![key, small].includes(x.toLowerCase())), colors = { key, small, ...(accent ? { accent: accent.toLowerCase() } : {}) };
   const preset = chose ? { ...RL.recolor(ref.preset, Object.values(colors), RL.ownColors((recipe || {}).style)), colors: Object.values(colors) } : ref.preset;
+  if (chose && captions.captionColor && !p['caption-color']) captions.captionColor = CL.color({ 'caption-color': captions.captionColor }, Object.values(colors)); // the reel's caption color, in the colors they picked
   // a font pairing picked by name goes over the matched faces, unless faces were picked too
   const fonts = p.fonts && !p['font-roles'] ? {} : { ...ref.fonts, ...(p['font-roles'] || yes.fonts || {}) };
   return freeze(structuredClone({ version: 1, ...look, preset, reference: ref.reference, mode: ref.mode, signedOff: confirmed || {}, colors, fontRoles: fonts,

@@ -76,7 +76,7 @@ function fontRoles(dir, recipe) {
 // become theirs. Any other colour becomes the one of theirs, or black, nearest in brightness, so words stay readable on their box. White, grey and black stay
 const recolor = (x, mine, was = []) => JSON.parse(JSON.stringify(x).replace(/#[0-9a-f]{6}\b/gi, h => (satOf(h) < 0.2 || mine.includes(h.toLowerCase()) ? h : mine[was.indexOf(h.toLowerCase())] || [...mine, '#111111'].reduce((a, b) => (Math.abs(lum(b) - lum(h)) < Math.abs(lum(a) - lum(h)) ? b : a)))));
 // the key and the small colour of a reference, from its recipe's or look's Style lines
-const ownColors = (st = {}) => [st['title-key-color'], st['title-partner-color'] || st['caption-color']].map(x => String(x || '').toLowerCase());
+const ownColors = (st = {}) => [st['title-key-color'], st['title-partner-color'] || CL.small(st)].map(x => String(x || '').toLowerCase()); // captions with a hue are no small words (kit/caption-look.cjs)
 // the graphics a reference brought, recoloured. What the person or their agent put on a word or made keeps the colours it was given
 const dress = (flips, mine, was) => flips.map(f => (f.mode === 0 || f.mode === R.TITLE_MODE || (f.scene ? (SCN.get(f.scene) || {}).by === 'agent' : f.wordEdit) ? f : recolor(f, mine, was)));
 
