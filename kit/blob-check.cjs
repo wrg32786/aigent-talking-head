@@ -40,7 +40,7 @@
     for (const [n, len, at] of [[H, W, (y, x) => y * W + x], [W, H, (x, y) => y * W + x]]) for (let i = 0; i < n; i++) for (let j = 0, last = -1e9; j < len; j++) if (M[at(i, j)]) { if (j - last > 1 && j - last <= far) for (let q = last + 1; q < j; q++) G[at(i, q)] = 1; last = j; }
     const inside = (p, ok) => ok(p) && ok(p - 1) && ok(p + 1) && ok(p - W) && ok(p + W), solid = p => M[p], free = p => G[p], open = p => G[p] && !full(p); let ink = 0, drawn = 0, kept = 0, gap = 0, room = 0, left = 0;
     for (let p = W; p < N - W; p++) { drawn += F[p]; if (M[p]) { ink++; if (inside(p, solid) || inside(p - 1, solid) || inside(p + 1, solid) || inside(p - W, solid) || inside(p + W, solid)) kept++; } if (G[p]) { gap++; if (inside(p, free)) { room++; if (inside(p, open)) left++; } } }
-    return { px: Math.round(px), fat: r2(drawn / Math.max(1, ink)), open: r2(room ? left / room : 1), joined: r2(joined(d, z, R, px, mask)), room: r2(gap > px * px * 0.02 ? room / gap : 1), thin: r2(1 - kept / Math.max(1, ink)) };
+    return { px: Math.round(px), n: d.reduce((a, q) => a + [...q.s].filter(ch => ch.trim()).length, 0), fat: r2(drawn / Math.max(1, ink)), open: r2(room ? left / room : 1), joined: r2(joined(d, z, R, px, mask)), room: r2(gap > px * px * 0.02 ? room / gap : 1), thin: r2(1 - kept / Math.max(1, ink)) };
   }
   // every second letter on a canvas of its own, a pixel bigger all round: where the two meet, letters touch. Once as they are set, once as the font sets them.
   // shortcut: words on a curve are drawn letter by letter with no spacing written down, so tight ones pass there. Write it down (overlay.html bend) when that shows
@@ -58,7 +58,8 @@
     const font = touch(true); return font > 0.05 ? 0 : touch(false) - font; // a script's letters join by themselves
   }
   // what is wrong with what was measured: the limit it is over, or null
-  const wrong = m => m && (m.fat > LIMIT.fat ? 'fat' : m.open < LIMIT.open ? 'open' : m.joined > LIMIT.joined ? 'joined' : m.room < LIMIT.room ? 'room' : m.thin > LIMIT.thin ? 'thin' : null);
+  // one thin letter alone (an "I" of a small line) is a stem a dozen pixels wide: one pixel of rounding is more than the limit, so it is not judged for thickness
+  const wrong = m => m && (m.fat > LIMIT.fat && !(m.n === 1 && m.px < 90) ? 'fat' : m.open < LIMIT.open ? 'open' : m.joined > LIMIT.joined ? 'joined' : m.room < LIMIT.room ? 'room' : m.thin > LIMIT.thin ? 'thin' : null);
 
   // every word once, as it stands when it is all there and still. frame() takes what the text check takes
   function start() {

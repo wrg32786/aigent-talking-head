@@ -26,16 +26,21 @@ try {
     const st = caps.flips.find(f => /Starlink/.test(f.text)); assert.deepStrictEqual([st.key, st.keep, st.end], ['Starlink Mini', ['Starlink', 'Mini'], 9.18], 'the title keeps its big word, its name and its end');
   });
   await t('what reads well stays: a whole phrase, a word said alone, a title whose words stand in their own places', () => {
-    const keep = (flips, style = 'classic') => { const caps = { flips }, was = JSON.stringify(caps); assert.deepStrictEqual(CF.tidy(caps, style), []); assert.strictEqual(JSON.stringify(caps), was); };
+    const keep = (flips, style = 'classic') => { const caps = { flips }, was = show(caps); CF.tidy(caps, style); assert.deepStrictEqual(show(caps), was, 'the same captions and titles, with the same words'); return caps; };
     keep([cap('Every night I check in', 11.3, 12.3), cap('from camp', 12.32, 12.9), title('newsletter|never|missed a send', 13.9, 15.8)]); // together they would be more than a caption holds
     const two = { flips: [cap('Every night I check in', 11.3, 12.3), cap('from camp', 12.6, 13.0), cap('in the Claude app', 13.1, 14)] }; CF.tidy(two); assert.deepStrictEqual(show(two), ['c 11.3 Every night I check in', 'c 12.6 from camp in the Claude app'], 'a blink joins the caption it fits in');
-    keep([cap('Mike', 26.6, 27.2), cap('just set the direction.', 28.4, 29.4)]); // a word said alone, with a pause round it, long enough to read
+    assert.strictEqual(keep([cap('Mike', 26.6, 27.2), cap('just set the direction.', 28.4, 29.4)]).flips[0].end, 27.35, 'a word said alone, with a pause round it, stays up long enough to read');
+    const held = { flips: [cap('from camp in the Claude app', 12.32, 13.75), cap('and the', 13.75, 13.94), title('newsletter|never|missed a send', 13.92, 15.86, { lines: 'stack', each: [{ i: 1, n: 1, color: '#ffffff' }] })] }; assert.deepStrictEqual(CF.tidy(held), ['"and the" stays up long enough to read']); assert.deepStrictEqual([held.flips[1].end, held.flips[2].text], [14.5, 'newsletter|never|missed a send'], 'a stack with a word of its own look takes no line, so the two words stay under it for a moment');
+    assert.strictEqual(keep([cap('I', 1, 1.1), cap('a b c d e f', 1.6, 3)]).flips[0].end, 1.58, 'never into the next caption');
     keep([title('each one owns a job', 19.5, 21.2, { build: 'pile' }), cap('and', 19.3, 19.5)]); keep([title('two weeks', 1, 2.8, { each: [{ i: 0, n: 1, at: [0.5, 0.2] }] }), cap('I', 0.95, 1.07)]); keep([title('two weeks', 1, 2.8, { lock: { at: [0.5, 0.2] } }), cap('I spent', 0.5, 0.95)]);
     keep([{ ...cap('I', 0.95, 1.07), pinned: true }, title('two weeks', 1, 2.8)]); // what the person wrote by hand is theirs
     // after a title: a blink goes to its foot, and the times of its words go along when it has them
-    for (const style of ['kinetic', 'oneword', 'one-word', 'hormozi']) keep(draft7().flips, style); // where captions come a word or two at a time on purpose, that is the style
+    for (const style of ['kinetic', 'oneword', 'one-word', 'hormozi']) { const caps = draft7(), was = JSON.stringify(caps); assert.deepStrictEqual(CF.tidy(caps, style), []); assert.strictEqual(JSON.stringify(caps), was); } // where captions come a word or two at a time on purpose, that is the style
     const caps = { flips: [title('never missed', 6, 8, { words: W('never missed', 6) }), cap('it', 6.7, 6.9, { fill: true })] }; CF.tidy(caps); assert.deepStrictEqual([caps.flips.length, caps.flips[0].text, caps.flips[0].words.map(w => w[2])], [1, 'never missed|it', ['never', 'missed', 'it']]);
-    const four = { flips: [title('a|b|c|d', 1, 3), cap('I', 1, 1.1)] }; assert.deepStrictEqual(CF.tidy(four), [], 'a title of four lines takes no fifth');
+    const four = { flips: [title('a|b|c|d', 1, 3), cap('I', 1, 1.1)] }; CF.tidy(four); assert.strictEqual(four.flips[0].text, 'a|b|c|d', 'a title of four lines takes no fifth');
+    // where a leftover goes in a title with typed text: where it is said, by what is heard. "aigent-os is their operating system"
+    const heard = 'aigent-os is their operating system'.split(' ').map((word, i) => ({ start: [24.45, 24.97, 25.2, 25.6, 26.1][i], end: 0, word })), os = { flips: [title('aigent-os|operating system', 24.445, 26.73, { key: 'aigent-os' }), { start: 24.97, end: 25.6, mode: 0, text: 'is their', words: [[24.97, 25.1, 'is'], [25.2, 25.5, 'their']], fill: true }] };
+    CF.tidy(os, 'classic', heard); assert.deepStrictEqual(show(os), ['T 24.445 aigent-os|is their|operating system'], 'in the order it is said, never "is their aigent-os"');
   });
   await t('a draft: captions.js is tidied in place and the log says what was joined', () => {
     const b = join(work, 'build'); mkdirSync(b); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', ...draft7() }) + ';\n'); writeFileSync(join(b, 'cut.json'), '{"segs":[]}');

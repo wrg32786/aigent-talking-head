@@ -58,5 +58,10 @@ try {
     const two = draw({ text: 'Starlink Mini|for internet', key: 'Starlink Mini', wordEdit: true, build: 'line' }, look), f = two.of('FOR'), i = two.of('INTERNET'); assert.ok(f.h >= 40 && Math.abs(f.h - i.h) < 6, 'small capitals, never tiny: ' + f.h); assert.strictEqual(two.color('INTERNET'), '#e1ecdb'); assert.deepStrictEqual(two.flags, []);
     const house = draw({ text: 'Starlink Mini|for internet', key: 'Starlink Mini', wordEdit: true, build: 'line' }, { fontRoles: undefined }); assert.ok(house.has('for') && !house.has('FOR'), 'a reel that copies nobody keeps its small words as they are');
   });
+  await t('the big word under a small line is no piece that fell off: "and each one owns a" over JOB', () => {
+    const w = (word, x, y, ww, h) => ({ kind: 'title', alpha: 1, el: '7@19.5#0', start: 19.5, w: word, font: 'Alumni Sans', box: { x, y, w: ww, h, px: h } }), run = L => { const c = S.start({ fps: 24 }); for (let f = 0; f < 12; f++) c.frame(f, f / 24, L); return c.end().map(x => x.what); };
+    assert.deepStrictEqual(run([w('AND', 300, 1220, 110, 72), w('EACH', 425, 1220, 140, 72), w('ONE', 580, 1220, 110, 72), w('OWNS', 705, 1220, 150, 72), w('A', 870, 1220, 40, 72), w('JOB', 470, 1310, 190, 112)]), []);
+    assert.deepStrictEqual(run([w('AI', 480, 400, 110, 110), w('AGENTS', 300, 520, 480, 112)]), ['"AI" over "AGENTS" looks like a piece that fell off'], 'a short line as big as the one under it still is');
+  });
   console.log(`\ntitle stack: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

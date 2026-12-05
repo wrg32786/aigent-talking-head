@@ -28,6 +28,8 @@ try {
         gold: look('GOOD GEAR', '220px Anton'), brush: look('AFFORDABLE', 'italic 150px Protest', { color: '#ed4729' }), small: look('this is the', '62px Anton', { color: '#ffffff' }), thin: look('GOOD GEAR', '220px Anton', { under: [line(4)] }) };
     }, { Anton: pathToFileURL(join(KIT, 'fonts', 'Anton-Regular.ttf')).href, Protest: pathToFileURL(join(KIT, 'fonts', 'ProtestRevolution-Regular.ttf')).href }); await p.close();
     assert.deepStrictEqual(Object.fromEntries(Object.entries(got).map(([k, [why]]) => [k, why])), { bold: 'fat', outline: 'open', tight: 'joined', tiny: 'room', gold: null, brush: null, small: null, thin: null }, JSON.stringify(got));
+    // one thin letter alone is a stem a dozen pixels wide, where one pixel of rounding is over the limit: in Loop 4c the "I" of "I spent" kept card 1 from being ready
+    const B = createRequire(import.meta.url)('../kit/blob-check.cjs'); assert.deepStrictEqual([B.wrong({ fat: 1.2, n: 1, px: 52, open: 1, joined: 0, room: 1, thin: 0 }), B.wrong({ fat: 1.2, n: 1, px: 150, open: 1, joined: 0, room: 1, thin: 0 }), B.wrong({ fat: 1.2, n: 5, px: 52, open: 1, joined: 0, room: 1, thin: 0 }), B.wrong({ fat: 1.2, px: 52, open: 1, joined: 0, room: 1, thin: 0 })], [null, 'fat', 'fat', 'fat']);
   });
 
   await t('every title and caption Studio draws is clean, and no bold is made up on its page', async () => {
