@@ -1,6 +1,14 @@
 # Set up with your AI assistant
 
-You can install aigent-talking-head and open Studio without typing commands yourself. Ask your assistant (Claude Code, Codex, Cursor, or any agent that can run commands on your computer):
+You can install aigent-talking-head and open Studio without typing commands yourself. Ask your assistant (Claude Code, Codex, Cursor, or any agent that can run commands on your computer). The easiest way is to paste this:
+
+> Read https://github.com/wrg32786/aigent-talking-head/blob/main/docs/install.md and follow it to install, set up and connect Talking Head Studio in this agent, then open Studio.
+
+You can also hand it the GitHub link or a downloaded zip and say:
+
+> Run and install this, and when it's ready open it for me.
+
+Or, if the kit is already on the computer:
 
 > Install aigent-talking-head, set up Studio and run the Studio chat loop.
 
@@ -8,7 +16,7 @@ Your agent installs the kit, registers itself in its own config, starts Studio, 
 
 ## For the assistant
 
-Do these in order and tell the user what happened at each step.
+The complete numbered steps, including a zip, Claude Desktop, keys, a health check, updates, common errors, and a short line to say to the person at each stage, are in [install.md](install.md). Do these in order and tell the user what happened at each step.
 
 1. **Run the installer for their OS.** It is safe to run again; it updates an existing install.
    - macOS or Linux: `curl -fsSL https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/install/install.sh | bash -s -- --yes`

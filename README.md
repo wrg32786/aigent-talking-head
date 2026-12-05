@@ -26,13 +26,15 @@ Our 58-second Studio ad. [Watch the full video](https://github.com/wrg32786/aige
 
 ## Quick start
 
-**One line for your agent.** Paste this into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands:
+**Easiest way: give this to your AI.** Paste this into Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that runs commands:
 
 ```
 Read https://github.com/wrg32786/aigent-talking-head/blob/main/docs/install.md and follow it to install, set up and connect Talking Head Studio in this agent, then open Studio.
 ```
 
-It detects your OS, clones the kit (or reuses your copy), installs everything, connects itself to Studio over MCP, opens Studio and tells you only what it can't do itself ([docs/install.md](docs/install.md)).
+Or hand it the [repo link](https://github.com/wrg32786/aigent-talking-head) or a downloaded zip and say: "run and install this, and when it's ready open it for me."
+
+It detects your OS, clones the kit (or reuses your copy, or unzips the folder you pointed it at), installs everything, connects itself to Studio over MCP, opens Studio and tells you only what it can't do itself ([docs/install.md](docs/install.md)).
 
 **Just the command-line kit and skills.** Paste this instead:
 
