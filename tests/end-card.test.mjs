@@ -40,6 +40,7 @@ try {
     writeFileSync(join(build, 'words.json'), JSON.stringify({ 'take.mp4': WORDS.map(w => [w.start, w.end, w.word]) })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [card] }) + ';\n');
     const B = SB.storyboard(ROOT, { ...C.defaultState(), job: JOB }, C.catalog()), z = B.cards[B.cards.length - 1];
     assert.ok(z.endCard && z.said === card.text && z.n === B.cards.length, JSON.stringify(z).slice(0, 300));
+    for (const [k, v] of Object.entries(B.cards[0])) if (Array.isArray(v)) assert.ok(Array.isArray(z[k]), `the end card has ${k} as every card has: the storyboard page and the render estimate loop over it`);
   });
   let chrome = true; try { findChrome(); } catch { chrome = false; } const py = spawnSync(PY, ['-c', 'import PIL, numpy'], { stdio: 'ignore' }).status === 0;
   if (!chrome || !py) console.log('skipped the frames: no Chrome or no Python with Pillow and numpy');
