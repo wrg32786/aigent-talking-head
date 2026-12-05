@@ -263,9 +263,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (asked) { try { await askAgent(`Find free footage for ${asked} B-roll shot${asked === 1 ? '' : 's'}. Read get_broll_research, search with search_free_library and place picks with use_found_asset. Pick nothing rather than a weak match.`, { kind: 'broll-research', shots: asked }); } catch {} }
       // one count that matches the step: what was placed, what waits for a yes, and the slots that need a clip from you
       const vw = view(C.load()), needs = vw.beats.filter(x => x.need && !x.need.skipped).length, waits = ideas.length - placed;
-      if (!ideas.length && !needs) return;
-      const parts = [placed ? `${placed} placed from what you said` : null, waits ? `${waits} idea${waits === 1 ? ' waits' : 's wait'} for you` : null, needs ? `${needs} slot${needs === 1 ? '' : 's'} need${needs === 1 ? 's' : ''} a clip` : null].filter(Boolean);
-      update(st => { if (st.job === job) C.applyPatch(st, { reply: `B-roll picked itself: ${parts.join(', ')}. See the B-roll step.`, from: 'assistant', kind: 'action' }); });
+      // said the first time, and again only when something new is there (kit/studio/chat-notes.mjs picked)
+      update(st => { const x = st.job === job && CN.picked(jobState(st, job), { placed, waits, needs }); if (x) C.applyPatch(st, { reply: x, from: 'assistant', kind: 'action' }); });
     }).catch(e => console.error('b-roll auto: ' + e.message));
     return autoRun;
   }
@@ -335,7 +334,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const st = S.load(); GEN.check(a, st);
     return update(s => { const b = jobState(s), id = 'g' + randomBytes(3).toString('hex');
       b.asks.push({ id, provider: a.provider, kind: a.kind || null, prompt: clean(a.prompt), seconds: a.seconds || null, aspect: a.aspect || null, model: a.model || null, beat: a.beat != null ? +a.beat : null, place: a.place || null, estimate: a.estimate || null, by: a.by || 'your agent', at: Date.now() });
-      if (a.by) C.applyPatch(s, { reply: `${a.by} asks to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${KEYS.byId(a.provider).name}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
+      if (a.by) C.applyPatch(s, { reply: `I would like to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${KEYS.byId(a.provider).name}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
       return id; });
   }
   function startGen(job, r, est) {
@@ -421,7 +420,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const sl = d && pl && Array.isArray(pl.broll) ? pl.broll.find(x => x.n === b.slot) : null, bt = sl && d.beats.find(x => x.ref && x.ref.slot && x.ref.slot.n === b.slot);
       if (!sl || !bt) throw bad(`no B-roll slot ${b.slot} in this draft (list_broll shows them)`, 404);
       sl.brief = BB.merge(briefFor(s, bt), b, by); writeFileSync(f, JSON.stringify(pl, null, 1) + '\n');
-      const v = update(st => { st.vaultRev = (st.vaultRev || 0) + 1; if (by !== 'you') C.applyPatch(st, { reply: `${by} rewrote what slot ${b.slot} should show: ${sl.brief.subject}.`, from: 'assistant', kind: 'action' }); });
+      const v = update(st => { st.vaultRev = (st.vaultRev || 0) + 1; if (by !== 'you') C.applyPatch(st, { reply: `I rewrote what slot ${b.slot} should show: ${sl.brief.subject}.`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { slot: b.slot, brief: { ...sl.brief, slot: b.slot, text: BB.text(sl.brief) }, broll: view(v) });
     }
     if (p === '/api/broll/library' && M === 'GET') return json(res, 200, { dir: BR.libDir(), clips: BR.search(q('q') || '', { source: q('source') || null, kind: q('kind') || null }).map(clipBrief) });
@@ -498,7 +497,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (!Array.isArray(b.ideas)) throw bad('ideas: [{ beat, idea, query or clip or card, place }]');
       for (const x of b.ideas) { beatOk(s, x.beat); if (x.clip && !BR.get(x.clip)) throw bad(`no b-roll ${x.clip}`); if (x.card) MAKE.html(x.card); if (x.place && !LANE.PLACES.includes(x.place)) throw bad(`place: ${LANE.PLACES.join(', ')}`); }
       const v = update(st => { const j = jobState(st); for (const x of b.ideas.slice(0, 60)) j.ideas[+x.beat] = { idea: clean(x.idea || x.query || (x.card && x.card.kind + ' card')), why: x.why ? clean(x.why) : null, query: x.query ? clean(x.query).slice(0, 80) : null, clip: x.clip || null, card: x.card || null, place: x.place || null, offset: x.offset != null && Number.isFinite(+x.offset) ? Math.max(0, +x.offset) : null, source: x.source || null, by };
-        if (b.by) C.applyPatch(st, { reply: `${by} suggested b-roll for ${b.ideas.length} spot${b.ideas.length === 1 ? '' : 's'}. Approve or dismiss each on the B-roll step.`, from: 'assistant', kind: 'action' }); });
+        if (b.by) C.applyPatch(st, { reply: `I suggested b-roll for ${b.ideas.length} spot${b.ideas.length === 1 ? '' : 's'}. Approve or dismiss each on the B-roll step.`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { broll: view(v), state: v });
     }
     if (p === '/api/broll/suggest' && M === 'POST') {

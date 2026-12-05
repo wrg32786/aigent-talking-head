@@ -5,6 +5,7 @@
 //   note(s, text)        kit/studio/core.mjs asks for every note
 //   jargon(text, own)    names of settings, tools and files in a text: an answer with one is refused (kit/studio/channel.mjs). own: what they wrote themselves (theirs(s))
 //   broll(s, nameOf)     what the agent changed on the B-roll spots since it was last said, when it answers
+//   picked(b, n)         B-roll that picked itself after a draft: said the first time, and again only when something new is there
 //   effects(...)         what is not in a draft of the effects they picked
 //   checked(...)         the judge's numbers on a finished video, in words
 //   answerFirst(s)       why the agent's draft has to wait: somebody wrote something and has no answer yet
@@ -40,6 +41,14 @@ export function broll(s, nameOf) {
   const b = ((s || {}).broll || {})[s.job]; if (!b || !b.told) return null; const was = b.told, now = spots(b); delete b.told;
   const put = new Map(), off = []; for (const n of new Set([...Object.keys(was), ...Object.keys(now)])) { if (n in was && was[n] === undefined) continue; if ((was[n] || null) === (now[n] || null)) continue; if (now[n]) { const k = tidy(nameOf(now[n])); put.set(k, [...(put.get(k) || []), n]); } else off.push(n); }
   const at = l => `spot${l.length > 1 ? 's' : ''} ${list(l)}`, out = [...[...put].map(([k, l]) => `${k} on ${at(l)}`), ...(off.length ? [`${at(off)} cleared`] : [])]; return out.length ? `B-roll: ${out.join('; ')}.` : null;
+}
+
+// B-roll picks itself after every draft. In Loop 4c that was said five times, three of them with nothing new. b: the B-roll of the video (kit/studio/broll-api.mjs),
+// where what was said last is kept. n: { placed: shots it put on a spot in this run, waits: ideas that wait for a yes, needs: slots that need a clip }
+export function picked(b, { placed = 0, waits = 0, needs = 0 }) {
+  const was = b.pickTold, news = placed > 0 || (waits + needs > 0 && (!was || waits > was.waits || needs > was.needs)); b.pickTold = { waits, needs }; if (!news) return null;
+  const parts = [placed ? `${placed} placed from what you said` : null, waits ? `${waits} idea${waits === 1 ? ' waits' : 's wait'} for you` : null, needs ? `${needs} slot${needs === 1 ? '' : 's'} need${needs === 1 ? 's' : ''} a clip` : null].filter(Boolean);
+  return `B-roll picked itself: ${parts.join(', ')}. See the B-roll step.`;
 }
 
 // ---------- the effects they picked ----------

@@ -38,6 +38,13 @@ The pair is in the next draft by itself, in every title of the video. `leftOut` 
 
 When every reel is matched, call `studio_color_pick` with nothing. It puts one question in the chat: the reel's title next to theirs, why the pair works, other pairs to swap it for, and the colors to choose from. Wait for the click or the answer. The same picture is on the storyboard.
 
+**A pair has a name people can say.**
+
+- **How:** the question calls each pair by its fonts and by where it is from: "Poppins Italic + Kristi (from DfcnXbpOozx)", "Oswald + Protest Revolution (Trail map)".
+- **When:** they answer in words ("the trail map one", "the ones from the first reel"): pass what the question calls that pair as `fonts` ("Trail map", "DfcnXbpOozx"), with `message`. The name of the reel, the name of the pair and the fonts themselves all work, and so does the id in the tool's answer.
+- **Where:** the chat, and every answer of yours about fonts.
+- **Avoid:** an id in anything they read (`reel:...-mp4`, `rugged`). Say the fonts, or the name.
+
 Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to.
 
 ## When they say a font is off

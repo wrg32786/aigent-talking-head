@@ -767,7 +767,7 @@ async function setCuts(b) {
       score: x.score == null ? null : Math.max(0, Math.min(100, Math.round(+x.score))), reason: String(x.reason || '').replace(/\u2014/g, ', ').slice(0, 200), text: CUT.textIn(words, ranges), keep: x.keep !== false, order: k };
   }).map(c => snapOne(c, words, env, dur));
   const by = CH.prettyName(String(b.by || CH.presence().client || 'your agent'));
-  return update(x => { x.cut = { source: rel, summary: CUT.summary(outputOf(x), dur), candidates: list, scoredBy: by, pending: null, at: Date.now() }; C.applyPatch(x, { reply: `${by} picked ${list.length} clip${list.length > 1 ? 's' : ''} on the Cut step.`, from: 'assistant', kind: 'action' }); });
+  return update(x => { x.cut = { source: rel, summary: CUT.summary(outputOf(x), dur), candidates: list, scoredBy: by, pending: null, at: Date.now() }; C.applyPatch(x, { reply: `I picked ${list.length} clip${list.length > 1 ? 's' : ''} on the Cut step.`, from: 'assistant', kind: 'action' }); });
 }
 // ---------- the Lines view: a long take as lines, keep or retake, grouped into named bites (kit/studio/cut.mjs lines) ----------
 const LINES = new Map(); // source -> { key, lines }, the snapped lines of a transcript
@@ -809,7 +809,7 @@ async function editLines(b) {
       const fresh = b.bites.slice(0, 30).map(y => { ls.seq++; return { id: 'b' + ls.seq, name: name(y.name, `Clip ${ls.seq}`), lines: lineList(y.lines), by: by || 'your agent', kind: 'clip', reason: y.reason ? String(y.reason).replace(/\u2014/g, ', ').slice(0, 160) : null }; });
       ls.bites = b.replace === false ? ls.bites.concat(fresh) : keepTake.concat(fresh); ls.by = by;
       if (b.clean) { const take = CUT.cleanTake(L, ls.keep); if (take.length) { ls.bites = ls.bites.filter(y => y.id !== 'take'); ls.bites.unshift({ id: 'take', name: 'Clean take', lines: take, by: by || 'your agent', kind: 'full' }); } }
-      note = `${by || 'Your agent'} made ${fresh.length} clip${fresh.length === 1 ? '' : 's'} from your lines on the Cut step${b.clean ? ', plus the clean take' : ''}.`; }
+      note = `I made ${fresh.length} clip${fresh.length === 1 ? '' : 's'} from your lines on the Cut step${b.clean ? ', plus the clean take' : ''}.`; }
     else if (b.action) {
       const k = ls.bites.findIndex(y => y.id === b.id); if (k < 0) throw Object.assign(new Error(`no bite ${b.id}`), { code: 404 }); const it = ls.bites[k];
       if (b.action === 'update') { if (b.name != null) it.name = name(b.name, it.name); if (b.lines) it.lines = lineList(b.lines); }
@@ -1282,7 +1282,7 @@ async function chatTurn(text, offline, attach) {
   const st = S.load(), backend = offline ? 'keywords' : st.chat.backend;
   if (backend === 'agent') {
     // queued for the terminal agent; it reads it with studio_wait_for_message or studio_get_pending and answers with studio_reply
-    const s = update(x => { C.applyPatch(x, { say: text, from: 'ui', toAgent: true, attach }); });
+    const s = update(x => { C.applyPatch(x, { say: text, from: 'ui', toAgent: true, attach }); RFX.saidMore(x); }); // "more" under the list of effects: Studio shows the next part itself
     const a = CH.presence();
     return { via: 'agent', queued: true, agent: a, reply: null, ...view(s) };
   }
@@ -1757,7 +1757,7 @@ async function api(req, res, u) {
       if (b.cats) for (const [id, c] of Object.entries(b.cats)) { if (c === null) delete x.cats[id]; else x.cats[id] = c; }
       if (b.choose) { const ch = PIECES.choose(piecesOf(st, rel).pieces, CUT.bestRange(outputOf(st))); x.ids = ch.ids; x.reasons = ch.reasons; x.by = 'ai'; note = `Picked ${ch.ids.length} lines, ${Math.round(ch.seconds)} s, for your clip. Drag to reorder, click x to drop.`; }
       if (Array.isArray(b.ids)) { x.ids = [...new Set(b.ids.map(String))]; x.reasons = b.reasons && typeof b.reasons === 'object' ? Object.fromEntries(Object.entries(b.reasons).filter(([k]) => x.ids.includes(k)).map(([k, v]) => [k, String(v).replace(/\u2014/g, ', ').slice(0, 160)])) : {}; x.by = who === 'you' ? 'you' : who;
-        if (who !== 'you') C.applyPatch(st, { reply: `${who} picked the lines for your clip: ${x.ids.length} line${x.ids.length === 1 ? '' : 's'}.`, from: 'assistant', kind: 'action' }); }
+        if (who !== 'you') C.applyPatch(st, { reply: `I picked the lines for your clip: ${x.ids.length} line${x.ids.length === 1 ? '' : 's'}.`, from: 'assistant', kind: 'action' }); }
       if (b.add != null && !x.ids.includes(b.add)) { x.ids.push(String(b.add)); x.by = x.by === 'ai' ? 'ai, changed by you' : x.by || 'you'; }
       if (b.remove != null) { x.ids = x.ids.filter(i => i !== b.remove); delete x.reasons[b.remove]; }
       if (b.move) { const k = x.ids.indexOf(b.move.id); if (k >= 0) { x.ids.splice(k, 1); x.ids.splice(Math.max(0, Math.min(x.ids.length, +b.move.to || 0)), 0, b.move.id); } }
@@ -2070,7 +2070,7 @@ async function api(req, res, u) {
         const ok = new Set(P.pieces.map(p => p.id)), ids = g.combo.ids.map(String).filter(i => ok.has(i));
         x.pieces = x.pieces || {}; x.pieces[rel] = { ...piecesState(x, rel), ids, reasons: Object.fromEntries(Object.entries(g.combo.reasons || {}).filter(([k]) => ids.includes(k)).map(([k, v]) => [k, String(v).slice(0, 160)])), by: mm.from || 'agent' }; log.push(`combo: ${ids.length} pieces`); }
       mm.applied = new Date().toISOString();
-      C.applyPatch(x, { reply: `Applied ${mm.from || 'your agent'}'s change${log.length ? ': ' + log.slice(0, 4).join(', ') : ''}.`, from: 'Studio', kind: 'action' }); });
+      C.applyPatch(x, { reply: `Applied the change${log.length ? ': ' + log.slice(0, 4).join(', ') : ''}.`, from: 'Studio', kind: 'action' }); });
     if (errs.length) return json(res, 400, { error: errs.join('; ') });
     return json(res, 200, { ...view(st), applied: log });
   }
@@ -2084,9 +2084,9 @@ async function api(req, res, u) {
       if (s.task && s.task.status === 'running' && act !== 'approve') throw Object.assign(new Error(`wait for the ${s.task.kind} to finish`), { code: 409 });
       const tf = MEDIA.txFile(rel), who = b.by ? CH.prettyName(String(b.by)) : 'the agent', secs = durOf(rel) || t.duration;
       let note;
-      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `${who} corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
-      else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `${who} rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
-      else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what Whisper heard. It needs your sign-off again.`; }
+      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `I corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
+      else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `I rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
+      else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what was first heard in your take. It needs your sign-off again.`; }
       else if (act === 'approve') {
         let by = 'page', message = null;
         if (b.by && b.by !== 'page') { // the agent approves for the person: only on a message the person sent after the last change

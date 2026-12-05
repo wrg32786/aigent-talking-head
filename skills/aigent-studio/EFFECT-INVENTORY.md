@@ -74,6 +74,13 @@ Before you save, go over your notes once more: every line must be in an entry. T
 
 This is a hard stop, like the transcript: Studio refuses a plan and a draft (409) until they answered. List every reference first. Then call `studio_effect_pick` with nothing. It posts the numbered list of every reference in the chat, in plain words, with what Studio cannot do yet marked. Add nothing to it and wait.
 
+**A long list is short.** Two reels can have 50 effects, and nobody reads 50 lines.
+
+- **How:** with more than 10, Studio shows the 8 the reels do most (what is on screen longest, each reel in turn), under plain headings: Words on screen, How things move, Cuts, Pictures and graphics, Color and light, Music and sound. The fonts, the music and what Studio cannot make yet come later, they have questions of their own.
+- **When:** each time they write "more", Studio shows the next 24 by itself, at once. They ask in other words ("what else is there?"): call `studio_effect_pick` with `more: true`.
+- **Where:** every effect has one number, the same in every part, so "2, 8 and 15" means what they saw. "All you can do" is all of the list, also what they did not look at.
+- **Avoid:** pasting the list yourself, numbering it again, or reading it back to them. Wait for their numbers.
+
 Their answer can be "all you can do", some numbers, or words you can match to the list. Record it with `studio_effect_pick`, `use` (`"all"`, `"none"`, or the numbers) and `message`, the id of their chat message. Never answer for them. A new reference, or a new effect on a list, asks again.
 
 ## 4b. Plan with those, and show them the plan

@@ -81,9 +81,13 @@ export function fit(s, said) {
   return pairOf(s);
 }
 const rank = (s, said) => FP.forVideo(said, { point: s.point || '', type: pickedType(s) || B.guessType(said.split(/\s+/).map(word => ({ word })), s.point || '').type, energy: (s.pace || {}).energy });
+// what a pair is called in the chat: the reel it is from, or its own name. Never its id
+const called = p => (p.reel ? `from ${p.reel.title}` : p.name), plain = v => String(v || '').toLowerCase().replace(/^from\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// id: the id of a pair, or what the chat calls it (the name of the reel, the name of the pair, or its fonts)
 export function choose(s, id, by) {
-  if (!FP.library().pairs[id] && !reels(s).some(x => x.id === id)) return { errs: [`fontPair: no pair ${id} (${[...reels(s).map(x => x.id), ...Object.keys(FP.library().pairs)].join(', ')})`], log: [] };
-  s.fontPair = { id, by }; s.fontRoles = {}; return { errs: [], log: [`title fonts ${pairOf(s).fonts}`] };
+  const all = [...reels(s), ...Object.entries(FP.library().pairs).map(([k, p]) => of(k, p))], hit = all.find(p => p.id === id) || all.find(p => [called(p), p.fonts].some(v => plain(v) === plain(id)));
+  if (!hit) return { errs: [`fontPair: no pair ${id} (${all.map(p => p.id).join(', ')})`], log: [] };
+  s.fontPair = { id: hit.id, by }; s.fontRoles = {}; return { errs: [], log: [`title fonts ${pairOf(s).fonts}`] };
 }
 
 // ---------- the question in the chat: the pair as a picture, why it works, and others to swap it for ----------
@@ -110,7 +114,8 @@ export async function card(s, { said = '', title = [] } = {}) {
   const say = p => ({ id: p.id, name: p.name, ...(p.reel ? { from: p.reel.title } : {}), fonts: p.fonts, why: p.why, picture: pics.pairs[key(p)] || null }), F = R.fontFaces();
   return { ...say(on), picture: pics.picture || null, faces: { hero: F[on.roles.hero], accent: F[on.roles.accent] }, swaps: others.map(say) };
 }
-export const sayCard = c => `Title fonts: ${c.fonts}. ${c.why}${c.swaps.length ? `\nOr: ${c.swaps.map(x => `${x.fonts} (${x.id})`).join('; ')}.` : ''}`;
+// the text of it, for a chat that shows no pictures: every pair by a name people can say back
+export const sayCard = c => `Title fonts: ${c.fonts}. ${c.why}${c.swaps.length ? `\nOr: ${c.swaps.map(x => `${x.fonts} (${x.from ? `from ${x.from}` : x.name})`).join('; ')}.` : ''}`;
 
 // ---------- what a draft gets of it ----------
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));

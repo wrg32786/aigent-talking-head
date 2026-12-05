@@ -84,13 +84,13 @@ export function reply({ text, replyTo, patch, suggest, picture, agent, changes }
   C.save(s);
   return { errs: [], changed: log, answered: target, ...(told ? { told } : {}), ...(noChange ? { noChange: true, note: 'The patch changed nothing: those settings were already set, or the field does nothing. Do not tell the user it changed.' } : {}) };
 }
-// a one-line action note for an edit made from another channel (the terminal). Never conversation text.
-export function actionNote(s, changes, agent) {
+// a one-line action note for an edit made from another channel (the terminal). Never conversation text, and never the name of the program the agent runs in
+export function actionNote(s, changes) {
   if (!changes || !changes.length) return null;
   const KINDS = { captionStyle: 'caption style', captionEntrance: 'caption entrance', entrance: 'title entrance', titleLayer: 'title layer', beatSync: 'beat sync', bed: 'music bed' };
   const words = changes.map(c => c.replace(/\b(captionStyle|captionEntrance|entrance|titleLayer|beatSync|bed)\b/g, k => KINDS[k]));
-  const text = `${prettyName(agent)}: ${words.slice(0, 6).join(', ')}${words.length > 6 ? ` and ${words.length - 6} more` : ''} (from your agent).`;
-  C.applyPatch(s, { reply: text, from: prettyName(agent), kind: 'action' });
+  const text = `Changed: ${words.slice(0, 6).join(', ')}${words.length > 6 ? ` and ${words.length - 6} more` : ''} (from your agent).`;
+  C.applyPatch(s, { reply: text, from: 'assistant', kind: 'action' });
   return text;
 }
 // for the Claude Code hook and studio_get_pending: a peek that does not mark anything seen

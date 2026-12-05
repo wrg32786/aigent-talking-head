@@ -11,6 +11,7 @@ import { applyPatch, catalog, copiesStyle, personSaid, stateDir, ROOT } from './
 import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
+import { listOf, MORE } from './effect-list.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
@@ -269,15 +270,26 @@ export const refsOf = s => { const r = s.reference || {}, q = (r.queue || []).fi
 // list and posts it in the chat, so it cannot be skipped. An answer counts for the references and lists it was given for.
 const pickFor = s => refsOf(s).map(t => { const L = get(t); return `${t.key}:${L ? L.effects.map(e => e.id).join() : ''}`; }).join('|');
 export const pickOf = s => { const p = ((s && s.reference) || {}).effectPick; return p && p.for === pickFor(s) ? p : null; };
-// { text, items: [{ n, ref, id, status }] }
+// { text, items: [{ n, ref, id, status }], more: [texts] }: a long list is the 8 the reels do most, in groups, and more of it each time they say "more" (kit/studio/effect-list.mjs)
 export function pickList(s) {
-  const refs = refsOf(s), items = [], out = []; let n = 0;
-  refs.forEach((t, i) => { const L = get(t); if (!L) throw bad(`the effects of ${t.title} are not listed yet: go through it frame by frame first (skills/aigent-studio/EFFECT-INVENTORY.md)`);
-    out.push(`${refs.length > 1 ? `Reel ${i + 1}: ` : ''}${t.title}`); for (const e of L.effects) { items.push({ n: ++n, ref: t.key, id: e.id, status: e.status }); out.push(`${n}. ${e.description.replace(/[.\s]+$/, '')}${e.status === 'missing' ? ' (not yet, I can try to build it)' : e.status === 'partial' ? ' (nearly)' : ''}`); } out.push(''); });
-  return { items, text: `Here is what your ${refs.length > 1 ? 'reels do' : 'reel does'}. Which of these do you want in yours? Say "all you can do", or the numbers.\n\n${out.join('\n').trim()}` };
+  return listOf(refsOf(s).map(t => { const L = get(t); if (!L) throw bad(`the effects of ${t.title} are not listed yet: go through it frame by frame first (skills/aigent-studio/EFFECT-INVENTORY.md)`); return { key: t.key, title: t.title, effects: L.effects }; }));
 }
 // the list was posted: an answer has to come after it
-export function asked(s) { const L = pickList(s); s.reference.effectAsk = { for: pickFor(s), at: Date.now(), items: L.items }; return L; }
+export function asked(s) { const L = pickList(s); s.reference.effectAsk = { for: pickFor(s), at: Date.now(), items: L.items, parts: L.more.length }; return L; }
+// the next part of a long list: its text, or null when all of it is in the chat (a list from before there were parts was shown whole).
+// A list that would be numbered another way now (an effect was timed again) is not the one they saw: it is asked again
+export function more(s) {
+  const q = s.reference.effectAsk, again = () => bad('show them the list first: call studio_effect_pick with nothing', 409); if (!q || q.for !== pickFor(s)) throw again();
+  const k = q.shown || 0; if (k >= (q.parts || 0)) return null; const L = pickList(s); if (L.items.some((x, i) => x.ref !== q.items[i].ref || x.id !== q.items[i].id)) throw again();
+  q.shown = k + 1; return L.more[k];
+}
+// they wrote "more" under the list and nothing else: Studio shows the next part itself, at once, and that is the answer to their message.
+// With nothing more to show, or after they picked, the message is the agent's
+export function saidMore(s) {
+  const m = s.chat[s.chat.length - 1], q = (s.reference || {}).effectAsk; if (!m || m.role !== 'user' || !MORE.test(m.text) || !q || pickOf(s)) return;
+  let t; try { t = more(s); } catch { return; } // another list than the one they were shown: the agent asks again
+  if (!t) return; applyPatch(s, { reply: t, from: 'assistant' }); if (m.to === 'agent') Object.assign(m, { status: 'answered', answeredAt: new Date().toISOString() });
+}
 // use: 'all', 'none', or the numbers they said
 export function answer(s, { use, message }) {
   const q = s.reference.effectAsk; if (!q || q.for !== pickFor(s)) throw bad('show them the list first: call studio_effect_pick with nothing', 409);

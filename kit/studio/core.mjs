@@ -811,7 +811,7 @@ export function clearBrollTimeline(s) {
   if (s.job && s.broll && s.broll[s.job]) {
     const b = s.broll[s.job];
     b.slots = {}; b.ideas = {}; b.marks = []; b.cutins = []; b.removed = []; // removed shots are kept by time: new footage has new times
-    delete b.undo;
+    delete b.undo; delete b.pickTold; // and what was said about them (kit/studio/chat-notes.mjs picked)
   }
   s.drafted = null;
   s.draftStale = true;
