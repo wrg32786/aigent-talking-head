@@ -54,14 +54,19 @@ function along(words, i, n, free = () => true) {
 }
 
 // The flips of captions.js once its titles are in place: what a title says while it is up leaves the captions, and the rest is grouped again. style: how captions are
-// drawn. said: everything that is said. together: phrases the person wants in one caption. What was edited by hand stays as it is. Returns { flips, n }: n of them changed
+// drawn. said: everything that is said. together: phrases the person wants in one caption. running: false where the look has no running captions. What was
+// edited by hand stays as it is. Returns { flips, n }: n of them changed
 const PLAIN = new Set(['start', 'end', 'text', 'mode', 'words', 'hero', 'fill', 'keep', 'was']), r2 = x => +(+x).toFixed(2);
-function regroup(flips = [], { style = 'kinetic', said = [], together = [] } = {}) {
+function regroup(flips = [], { style = 'kinetic', said = [], together = [], running = true } = {}) {
   const two = ['kinetic', 'oneword'].includes(style), own = flips.filter(f => f.mode === 0 && Array.isArray(f.words) && f.words.length && Object.keys(f).every(k => PLAIN.has(k))); if (style === 'one-word' || !own.length) return { flips, n: 0 };
   const titles = flips.filter(f => f.mode === 7), T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));
   const shown = w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => (a != null && Math.abs(a - w.start) < 0.06) /* "2" for "two" */ || (b === bare(w.word) && (a == null || Math.abs(a - w.start) < 0.3))));
   const mark = w => { const x = said.find(q => Math.abs(q.start - w.start) < 0.15 && bare(q.word) === bare(w.word)); return x ? /[.?!,;:]*["\u201d)]?$/.exec(x.word)[0] : ''; };
-  const W = own.flatMap(f => f.words.map(x => ({ start: x[0], end: x[1], word: String(x[2]), fill: !!f.fill }))).sort((a, b) => a.start - b.start).filter((w, i, l) => !shown(w) && !(i && Math.abs(l[i - 1].start - w.start) < 0.02 && bare(l[i - 1].word) === bare(w.word)));
+  // a word twice at one time (a running caption and the "fill" one kit/word-cover.cjs made for it) is one word, and it keeps "fill": in Loop 4d the hidden
+  // running caption was kept, the caption grouped from it lost "fill", and where the reference has no running captions 12 of 18 lines were never drawn
+  const W = own.flatMap(f => f.words.map(x => ({ start: x[0], end: x[1], word: String(x[2]), fill: !!f.fill }))).sort((a, b) => a.start - b.start).filter(w => !shown(w))
+    .reduce((l, w) => { const p = l[l.length - 1]; if (p && Math.abs(p.start - w.start) < 0.02 && bare(p.word) === bare(w.word)) p.fill = p.fill || w.fill; else l.push(w); return l; }, [])
+    .filter(w => running || w.fill); // with no running captions only the fill words are drawn: a hidden one in their group would hide them all ("app" of APP AND THE NEWSLETTER)
   const apart = new Set(W.flatMap((w, i) => (W[i + 1] && titles.some(t => t.start > w.start && t.start <= W[i + 1].start + 0.02) ? [i] : []))), one = [];
   for (const p of together) { const want = String(p).split(/\s+/).map(bare).filter(Boolean); for (let i = 0; want.length > 1 && i + want.length <= W.length; i++) if (want.every((x, k) => bare(W[i + k].word) === x)) one.push([i, i + want.length - 1]); }
   const groups = group(W.map(w => ({ ...w, word: w.word.replace(/[.?!,;:]+$/, '') + mark(w), w })), { ...(two ? { maxWords: 4, maxChars: 22 } : {}), apart, together: one }).map(g => g.map(x => x.w));

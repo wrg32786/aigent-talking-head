@@ -6,6 +6,7 @@
     "kit/brush-check.cjs": "Finds a brush word that covers the word under it, or the head",
     "kit/brush-title.cjs": "How a brush over bold title is put together",
     "kit/caption-breaks.cjs": "Where captions break, and which words a title takes along",
+    "kit/caption-contrast.cjs": "A caption reads against the picture under it: under 3 to 1 it gets a soft dark shadow and patch, as the copied reel's have",
     "kit/caption-flashes.cjs": "No caption that flashes by or stops in the middle of a phrase next to a title",
     "kit/caption-look.cjs": "Where a reel keeps its captions, how big they are and what color",
     "kit/clean-still.mjs": "Pictures over the video without somebody's video or a stranger in them",

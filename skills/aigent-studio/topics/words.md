@@ -20,6 +20,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When they want it another way:** "keep these words together" is `set_word_edits` with `together: ["numerous AI agents"]`.
 - **Avoid:** changing the transcript to move a break. No commas for that: they are never drawn, and the person would have to sign off again. Do not turn captions off by hand where a title says the same words, do not make captions out of titles, and pick a caption style only when they ask for one.
 
+## Every caption line is drawn, in one color, and reads
+
+- **What happens:** every line that no title shows is in a caption that is drawn, also where the copied reel has no running captions of its own (its phrase titles carry the words there, and the plan took most of them out). Captions keep the one color of the reel: the words of a title stay off the caption line. A small light word gets a darker soft shadow, and where the picture under a caption is close to its color (gold on a beige shirt) the draft gives that caption a soft dark shadow and patch, the treatment of the reel's own small captions, 3 to 1 or more.
+- **When:** every draft, storyboard and quick preview, by itself (kit/caption-breaks.cjs keeps the mark of a caption that must be drawn, kit/caption-contrast.cjs measures the picture under each caption, kit/text-ink.cjs draws the shadow). A render is measured again after it (kit/legibility.py).
+- **Where:** the caption line; the patch is behind the caption only.
+- **Avoid:** setting captions in by hand as small titles to get them on screen (Loop 4d: 12 of 18 lines were never drawn, the agent placed them as titles with no shadow); a `shadow` or `contrast` of your own on a caption unless they ask, as it switches the measured one off.
+
 ## Words on a curve
 
 - **What happens:** a curved title sits over the middle of the head, the same on both sides, and no letter stands steeper than 42 degrees. Where there is no room for that at a size people can read, Studio sets the same words straight.

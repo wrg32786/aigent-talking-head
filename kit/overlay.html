@@ -128,7 +128,7 @@ let BOOST=false;const boosted=t=>(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);
 // reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. The patch and the shadows are kit/text-ink.cjs.
 let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);return{s:o.shadow??z.shadow,k}};
 // what goes round the letters is kit/text-ink.cjs: a soft shadow, and an outline or a glow only when the look has one
-const shadow=(c,fs)=>TextInk.shadow(c,fs,FLAT?'none':BOOST?'soft':SH&&SH.s);
+const shadow=(c,fs)=>TextInk.shadow(c,fs,FLAT?'none':BOOST?'soft':SH&&SH.s,c.fillStyle); // a small light word gets a darker soft shadow (kit/text-ink.cjs)
 const COUT=LOOK.captionOutline,TOUT=LOOK.titleOutline,letters=(how,fs,s,x,y,col)=>TextInk.text(ctx,FLAT?null:how,fs,s,x,y,col),aura=(o,col,fs)=>{if(glowing(o))TextInk.glow(ctx,fs,LOOK.glowColor||(col&&col!==IV?col:CY),GV);else shadow(ctx,fs)};
 // words on a moment that read under 3:1 (a bright cutaway, fog): one soft patch behind all of them, dark behind light letters and light behind dark ones
 const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink)};
@@ -526,7 +526,8 @@ function spotOf(pl,Z,w,h,S,arc){const U=Z.x1-Z.x0,mx=(Z.x0+Z.x1)/2,my=(Z.y0+Z.y1
 // and clear together. Words with a place go there first (moved to the nearest free spot when it is taken), the rest fill the
 // room above the head, beside it and on the chest in reading order. No word sits on the face or on another word. A phrase
 // with more words than fit clears half way and goes on.
-function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1:Math.min(S0.x1,1036),y0:Math.max(S0.y0,110),y1:Math.min(S0.y1,1600)},M=16,beh=c.layer==='behind',done=[];
+function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1:Math.min(S0.x1,1036),y0:Math.max(S0.y0,110),y1:Math.min(S0.y1,1600,CPOS==='top'||CPOS==='middle'?1e9:Math.min(Y,POSY||Y)-CSZ*1.2)}, // the line of the captions is theirs: a word of a title there reads as a caption in another color (Loop 4d: AWAY TOO in white)
+ M=16,beh=c.layer==='behind',done=[];
  const strong=k=>k.key||/\d/.test(k.txt)||(normW(k.txt).length>4&&!STOP.has(normW(k.txt)));
  // one run of words on one line: the words of one "each" entry, the key words, a strong word, or up to three small ones
  const runs=[];for(const k of toks){const l=runs[runs.length-1],set=k.e.i!=null&&(k.e.place||k.e.at||k.e.size||k.e.angle||k.e.curve),b=strong(k);if(l&&(set?l.ks[0].e===k.e:!l.set&&(l.key&&k.key||!l.big&&!b&&l.ks.length<3&&l.ks.reduce((a,q)=>a+q.txt.length,0)+k.txt.length<15)))l.ks.push(k);else runs.push({ks:[k],set,big:b,key:k.key})}

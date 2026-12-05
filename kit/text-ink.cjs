@@ -13,8 +13,12 @@
   const none = c => { c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0; };
   // the outline under a text that is drawn next. With one there is no shadow
   function edge(c, how, size, text, x, y, color) { const w = outline(how, size); if (!w || [...hands].some(f => c.font.includes(f))) return; none(c); const was = [c.strokeStyle, c.lineWidth, c.lineJoin]; c.strokeStyle = color || '#000'; c.lineWidth = w * 2; c.lineJoin = 'round'; c.strokeText(text, x, y); [c.strokeStyle, c.lineWidth, c.lineJoin] = was; }
-  // how: none, soft (what every text has), or strong, a wide one that somebody asked for
-  function shadow(c, size, how) { none(c); if (how === 'none') return; const strong = how === 'strong'; c.shadowColor = `rgba(0,0,0,${strong ? 0.6 : 0.35})`; c.shadowBlur = strong ? Math.min(72, size * 0.24) : Math.min(22, size * 0.16); c.shadowOffsetY = Math.min(4, size * 0.025); }
+  // how: none, soft (what every text has), or strong, a wide one that somebody asked for. ink: the color of the letters. A small light word (a caption, the
+  // small line of a title, under SMALL px) gets a darker soft shadow by itself, as the reel copied in Loop 4d has under its small gold captions: with the plain
+  // one "for internet back at camp" in gold on a beige shirt could not be read. Dark letters and big ones keep the plain one
+  const SMALL = 72;
+  function shadow(c, size, how, ink) { none(c); if (how === 'none') return; const strong = how === 'strong', dark = !how && size < SMALL && typeof ink === 'string' && light(ink);
+    c.shadowColor = `rgba(0,0,0,${strong ? 0.6 : dark ? 0.62 : 0.35})`; c.shadowBlur = strong ? Math.min(72, size * 0.24) : dark ? Math.min(26, size * 0.3) : Math.min(22, size * 0.16); c.shadowOffsetY = Math.min(4, size * (dark ? 0.04 : 0.025)); }
   // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1
   function shade(c, [x0, y0, x1, y1], k, ink) { c.save(); none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 56, y0 - 56, x1 - x0 + 112, y1 - y0 + 112); c.restore(); }
   // a glow in a color, how strong it is from 0 to 1
@@ -28,5 +32,5 @@
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';
-  return { hands, outline, shadow, shade, glow, text, css };
+  return { hands, outline, shadow, shade, glow, text, css, SMALL };
 });
