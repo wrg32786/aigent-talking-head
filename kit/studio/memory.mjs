@@ -7,8 +7,9 @@
 //   effects/<name>/          what the agent built and saved, with its parameters, its "use" block and a small picture
 // Each entry is entry.json plus small text and pictures. Video is never kept. An entry is made in a temp folder, checked,
 // then moved into place, so a stop half way leaves the old one.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
-import { spawnSync } from 'child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
+import { execFile, spawnSync } from 'child_process';
+import { promisify } from 'util';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -160,7 +161,13 @@ else:
         if sum(i.file_size for i in f.infolist())>int(sys.argv[4]): sys.exit('too big')
         f.extractall(d)`;
 const py = (PY, a) => { const r = spawnSync(PY, ['-c', PYZIP, ...a], { encoding: 'utf8' }); if (r.status !== 0) throw bad(/too big/.test(r.stderr) ? 'That file is bigger than the memory may be.' : 'That is not a memory export (a zip file), or Python is missing.'); };
-export function exportZip(PY, out) { index(); rmSync(out, { force: true }); py(PY, ['c', out, dir()]); return out; }
+// a folder of its own each time, so two exports never share a file (the zip skips it: its name starts with a dot), and
+// zipped in a child process the server does not wait on. The caller removes dirname(the file) once it is sent
+export async function exportZip(PY) {
+  index(); const out = join(mkdtempSync(join(dir(), '.export-')), 'memory.zip');
+  try { await promisify(execFile)(PY, ['-c', PYZIP, 'c', out, dir()]); return out; }
+  catch { rmSync(dirname(out), { recursive: true, force: true }); throw bad('The memory could not be zipped: Python is missing, or the disk is full.', 500); }
+}
 // adds what the file has. An entry you already have stays yours, unless replace is true
 export function importZip(PY, zip, { replace = false } = {}) {
   const tmp = join(dir(), `.in-${process.pid}`), added = [], kept = []; rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });

@@ -165,7 +165,12 @@ try {
   await t('the memory page: the person changes, deletes, exports and imports; nobody else deletes', async () => {
     const page = { 'x-studio-page': '1' }, v = (await post('/api/memory')).j; assert.ok(v.entries.length > 4 && /<div id="root"/.test(await (await fetch(url + '/memory')).text())); const L = v.entries.find(x => x.kind === 'lessons');
     assert.strictEqual((await post('/api/memory/item', { kind: 'lessons', name: L.name, action: 'delete' })).status, 403); assert.strictEqual((await post('/api/memory/item', { kind: 'lessons', name: L.name, title: 'A clearer lesson' }, page)).status, 200); assert.strictEqual(MEM.get('lessons', L.name).title, 'A clearer lesson');
-    const zip = Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()); assert.strictEqual(zip.subarray(0, 2).toString(), 'PK'); for (const k of ['lessons', 'effects']) rmSync(join(MEM.dir(), k), { recursive: true, force: true });
+    const zip = Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()); assert.strictEqual(zip.subarray(0, 2).toString(), 'PK'); assert.ok(!zip.includes('.export-'), 'the zip leaves its own file out');
+    // another site cannot start an export (an <img> is a plain GET); two at once each get the whole memory, from a folder of their own that is gone once sent
+    assert.strictEqual((await post('/api/memory/export', undefined, { 'sec-fetch-site': 'cross-site' })).status, 403);
+    const two = await Promise.all([0, 1].map(async () => Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()))); assert.ok(two.every(z => z.equals(zip)), 'two exports at once are each whole');
+    for (let i = 0; readdirSync(MEM.dir()).some(f => f.startsWith('.export')); i++) { assert.ok(i < 50, 'the export folders are removed'); await new Promise(r => setTimeout(r, 100)); }
+    for (const k of ['lessons', 'effects']) rmSync(join(MEM.dir(), k), { recursive: true, force: true });
     const send = b => fetch(url + '/api/memory/import', { method: 'POST', headers: page, body: b }); const r = await (await send(zip)).json(); assert.ok(r.added.includes('effects/bent-chalk-words') && MEM.learnedBy('learned:bent-chalk-words')); assert.strictEqual((await send(Buffer.from('not a zip'))).status, 400);
   });
 

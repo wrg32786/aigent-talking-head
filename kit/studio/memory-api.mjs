@@ -3,7 +3,7 @@
 // those calls carry the page header and no agent tool makes them.
 import { createReadStream, createWriteStream, existsSync, rmSync } from 'fs';
 import { pipeline } from 'stream/promises';
-import { basename, join } from 'path';
+import { basename, dirname, join } from 'path';
 import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
@@ -64,8 +64,10 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       return json(res, 200, view());
     }
     if (p === '/api/memory/export' && M === 'GET') {
-      const f = join(MEM.dir(), `.export-${process.pid}.zip`); MEM.exportZip(PY, f); res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="studio-memory-${new Date().toISOString().slice(0, 10)}.zip"` });
-      return pipeline(createReadStream(f), res).finally(() => rmSync(f, { force: true }));
+      // a plain GET, so any website could start one with an <img>: a cross-site one is refused, as on the folder routes
+      if (req.headers['sec-fetch-site'] === 'cross-site') throw bad('An export starts only from the Memory page.', 403);
+      const f = await MEM.exportZip(PY); res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="studio-memory-${new Date().toISOString().slice(0, 10)}.zip"` });
+      return pipeline(createReadStream(f), res).finally(() => rmSync(dirname(f), { recursive: true, force: true }));
     }
     if (p === '/api/memory/import' && M === 'POST') {
       page(req); const f = join(MEM.dir(), `.import-${process.pid}.zip`); MEM.index(); let n = 0; req.on('data', d => { n += d.length; if (n > MEM.CAPS.total) req.destroy(); });
