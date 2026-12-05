@@ -96,6 +96,10 @@ When the user built the video in the builder (`get_video_plan`), check that the 
 
 With no agent connected, Review still runs the measured checks; the looked-at checks need you.
 
+## Safe areas
+
+Titles, captions, logos and cards stay clear of the app's bars and buttons on every storyboard and render, Instagram Reels unless the user names another app or says it is an ad (`studio_set_selections` with `safe`). How, when and the numbers: [safe-areas.md](safe-areas.md).
+
 ## Rules
 
 - Only names from the Studio menu (`studio_get_state` with `catalog: true`); the tools refuse anything else.

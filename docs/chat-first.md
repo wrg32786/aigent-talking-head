@@ -79,6 +79,7 @@ The storyboard appears after the first draft. Before that it says "not drafted y
   - the cut into it (for example "whip cut")
   - titles, graphics, B-roll and effects that land on it
   - a **Lock** box and an **Edit by hand** fold (see below)
+- **Show safe zones**, a box at the top. Tick it and every card picture and the draft get the app's own bars and buttons laid over them: red for the top bar, the caption line and the side margins, amber for the like and comment buttons, and a dashed box for what your profile grid shows. The list next to it picks the app (Instagram Reels until you change it, or tell the agent "this one is for TikTok" or "it runs as an ad"). The zones are drawn on this page only and are never in a draft or a render. The kit keeps titles, captions, logos and cards out of them by itself; when something still sits in one, the card says so in a red line, for example "This title runs 40 px into the like and comment buttons on Instagram Reels. Move it left or up." The numbers and where they come from are in [skills/aigent-studio/safe-areas.md](../skills/aigent-studio/safe-areas.md).
 
 The agent sees more than the page draws. Ask it:
 
