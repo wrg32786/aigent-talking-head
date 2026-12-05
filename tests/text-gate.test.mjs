@@ -17,6 +17,9 @@ await t('a card with text nobody can read is never ready, whoever checked it; th
   const job = 'gate', cards = [{ n: 1, start: 0, end: 3, said: 'a', problems: [flag] }, { n: 2, start: 3, end: 5, said: 'b', problems: [] }]; mkdirSync(join(work, 'jobs', job), { recursive: true });
   for (const c of cards) SBR.setReady(work, job, c, true); const s = SBR.summary(work, job, cards);
   assert.deepStrictEqual([s.allReady, s.readyCount, s.text.length, s.open[0].n], [false, 1, 1, 1]); assert.match(SBR.gateMessage(s), /not ready: one place has text nobody can read\. Card 1, 0:02\.2: the title "PHONE" sits on/);
+  // what is wrong is called what it is: a cutaway or titles that stand still are no "text nobody can read"
+  const says = l => SBR.textMessage({ text: l.map(check => ({ n: 2, at: 4, check, what: 'x' })) }).split('. ')[0]; assert.deepStrictEqual([says(['still']), says(['motion', 'motion']), says(['stack']), says(['still', 'small'])].map(x => x.replace('The storyboard is not ready: ', '')),
+    ['one place has a cutaway with something in it that does not belong there', '2 places have titles that stand still', 'one place has lines of a title that do not hold together', '2 places have something to fix first']);
   SBR.textOk(work, job, [cards[0]], { by: 'page' }); assert.strictEqual(SBR.summary(work, job, cards).allReady, true);
   cards[0].problems = [{ ...flag, words: ['ELK', 'bow'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
   assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: { why: 'its text is still being checked' } }])[0].why, /still being checked/);

@@ -82,8 +82,9 @@ export function summary(root, job, cards) {
   return { total: st.length, readyCount: st.length - open.length, allReady: st.length > 0 && !open.length, open: open.map(x => ({ n: x.n, why: x.why })), cards: st, text: st.flatMap(x => (x.text || []).map(p => ({ n: x.n, ...p }))) };
 }
 // the one thing that comes before showing a storyboard
-const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it' };
-export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || 'text nobody can read'}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Fix each one (its "fix" says how) and draft again before you show it.`;
+// a cutaway that shows somebody's video, or titles that all stand still, is no text nobody can read: the agent passes these words on
+const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still' };
+export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Fix each one (its "fix" says how) and draft again before you show it.`;
 export function gateMessage(sum) {
   if (!sum || sum.allReady) return null;
   if ((sum.text || []).length) return textMessage(sum);
