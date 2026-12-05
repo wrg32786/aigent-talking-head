@@ -43,18 +43,22 @@ try {
     const need = CC.plan(caps, cut, '/b', { color: '#f3c45d', y: 1300 }, (f, t) => (t < 9 ? [214, 200, 176] : [28, 30, 34])); assert.deepStrictEqual(need.map(x => [x.f.text, x.under]), [['for internet back at camp', 1.01]], 'a shadow set by hand stays');
     assert.deepStrictEqual(CC.plan(caps, { ...cut, inserts: [{ at: 7, dur: 4 }] }, '/b', { color: '#f3c45d', y: 1300 }, () => [214, 200, 176]), [], 'over B-roll the picture is another one');
     // the real step on a draft: a clip that is beige where the captions stand, read with ffmpeg
+    let ff = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { ff = false; console.log('skipped: no ffmpeg to measure the picture under the captions'); }
     const job = join(work, 'job'), build = join(job, 'build'), clips = join(job, 'clips'); mkdirSync(build, { recursive: true }); mkdirSync(clips);
+    if (ff) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xd6c8b0:s=540x960:r=12:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(clips, 'clip-001.mp4')]);
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 4 }] })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionColor: '#f3c45d', flips: [{ mode: 0, start: 1, end: 2.5, text: 'for internet back at camp' }] }) + ';\n');
     const log = CC.into(build); assert.match(log[0], /^captions: 1 on a picture close to their color \("for internet back at camp" 1\.\d+:1\)/, log.join()); assert.deepStrictEqual(['shadow', 'contrast'].map(k => R.readCaptions(join(build, 'captions.js')).flips[0][k]), ['strong', 1]);
+    }
     assert.ok(/CC\.into\(build\)/.test(readFileSync(join(KIT, 'reel.cjs'), 'utf8')) && (readFileSync(join(KIT, 'reel.cjs'), 'utf8').match(/\.\.\.CC\.into\(build\)/g) || []).length === 2, 'every draft and every render');
   });
 
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
+  let pil = true; try { execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3'), ['-c', 'from PIL import Image; import numpy']); } catch { pil = false; console.log('skipped: no Pillow/numpy to read caption frames'); }
   const draw = (flips, more = {}, env = {}) => { const d = join(work, 'd' + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionPosition: 'bottom', captionColor: '#f3c45d', captionSize: 'small', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'tiktok-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, ...more, flips }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '4', ...(env.SHOWN ? [] : ['1.6'])], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', ...env } }); return d; };
-  if (chrome) await t('on the frames: a small gold caption over the beige of the shirt in Loop 4d reads at 3:1 or more against the picture round its letters', () => {
+  if (chrome && pil) await t('on the frames: a small gold caption over the beige of the shirt in Loop 4d reads at 3:1 or more against the picture round its letters', () => {
     const contrast = more => { const d = draw([{ start: 0.2, end: 3.5, mode: 0, text: 'for internet back at camp', words: at('for internet back at camp', 0.2), fill: true, ...more }], { runningCaptions: false });
     // the front layer laid on the shirt's color (measured on the board), then the letters against a ring of picture just outside them, as kit/legibility.py does
     const r = +execFileSync(PY, ['-c', `import sys, numpy as np
@@ -69,7 +73,7 @@ ring &= ~a; hi, lo = max(L[a].mean(), L[ring].mean()), min(L[a].mean(), L[ring].
     const plain = contrast({ shadow: 'soft' }), treated = contrast({ shadow: 'strong', contrast: 1 }); // the treatment the draft gives it there (kit/caption-contrast.cjs)
     assert.ok(plain < 3 && treated >= 3, `with the faint shadow ${plain.toFixed(2)}:1, with the soft dark shadow and patch ${treated.toFixed(2)}:1`);
   });
-  if (chrome) await t('on the frames: the words of a title stay off the caption line, so nothing on it has another color than the captions (AWAY TOO in Loop 4d)', () => {
+  if (chrome && pil) await t('on the frames: the words of a title stay off the caption line, so nothing on it has another color than the captions (AWAY TOO in Loop 4d)', () => {
     const d = draw([{ start: 0.2, end: 3.6, mode: 7, phrase: true, snap: false, build: 'pile', text: 'Want two weeks away too', key: 'weeks', words: at('Want two weeks away too', 0.2), wordEdit: true }], {}, { SHOWN: 'only' });
     const sh = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.filter(w => w.kind === 'title'), Y = 1300 - 76 * 1.2; assert.ok(sh.length >= 4, JSON.stringify(sh.map(w => w.w)));
     for (const w of sh) assert.ok((w.box[1] + w.box[3]) * 1920 <= Y + 2, `"${w.w}" ends at ${Math.round((w.box[1] + w.box[3]) * 1920)}, the caption line starts at ${Y}`);

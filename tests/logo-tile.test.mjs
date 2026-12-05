@@ -36,7 +36,8 @@ try {
   });
 
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
-  if (chrome) {
+  let pil = true; try { execFileSync(PY, ['-c', 'from PIL import Image']); } catch { pil = false; console.log('skipped: no Pillow to make or read logo fixtures'); }
+  if (chrome && pil) {
     const logos = join(work, 'logos'); mkdirSync(logos);
     execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
 import sys

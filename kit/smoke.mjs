@@ -682,7 +682,9 @@ try {
     if (existsSync(fxPy) && !existsSync(join(b, 'mask.mkv'))) fail('no person mask with the effects venv present');
     const out = join(work, 'jobs', 'muse', 'reel-v1.mp4'); if (!existsSync(out)) fail('no muse reel');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - R.timeline(cut).total) > 0.1 || Math.abs(d - 8.15) > 0.2) fail('muse reel duration ' + d); // with the closing title's 2 s
+    const spoken = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), plan = R.timeline(cut).total;
+    if (Math.abs(d - plan) > 0.1) fail('muse reel duration ' + d + ' vs plan ' + plan);
+    if (!(plan > spoken + 0.2)) fail('the closing title should hold after the last word: spoken ' + spoken + ' plan ' + plan);
   });
   step('Reel.md: shipped recipes check, compile, export round-trip, VIDEO.md package', () => {
     const RM = createRequire(import.meta.url)('./reelmd.cjs');

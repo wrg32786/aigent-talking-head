@@ -81,6 +81,7 @@ try {
   });
 
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
+  let pil = true; try { execFileSync(PY, ['-c', 'from PIL import Image']); } catch { pil = false; console.log('skipped: no Pillow to read the frames'); }
   const ink = (png, box) => +execFileSync(PY, ['-c', 'import sys,json\nfrom PIL import Image\nb=json.loads(sys.argv[2])\na=Image.open(sys.argv[1]).convert("RGBA").crop(b).getchannel("A")\nprint(sum(a.histogram()[129:]))', png, JSON.stringify(box.map(Math.round))]).toString();
   const draw = (flips, more = {}, zone = ZONE) => { const d = join(work, 'd' + Math.random().toString(36).slice(2)), words = f => f.text.split(/[ |]/).map((x, i) => [+(f.start + i * 0.15).toFixed(2), +(f.start + 0.13 + i * 0.15).toFixed(2), x]); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionPosition: 'bottom', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, safeFrame: SA.frame(), exportFrame: X.frameOf('reels'), faceTrack: { fps: 8, zones: Array.from({ length: 40 }, () => zone) }, ...more, flips: flips.map(f => ({ phrase: true, snap: false, mode: 7, build: 'word', words: words(f), ...f })) }) + ';\n');
@@ -89,26 +90,26 @@ try {
     return { e, b, flags: j('textflags.json').flags.map(f => [f.check, f.what]), front: ink(join(d, 'stills-front', 't1.60.png'), b), under: ink(join(d, 'stills-titles', 't1.60.png'), b) }; };
   const R = SA.rect(), safe = b => b[0] >= R.x0 - 1 && b[2] <= R.x1 + 1 && b[1] >= R.y0 - 1 && b[3] <= R.y1 + 1, H = HF.head(ZONE), onHead = b => b[0] < H.x1 && b[2] > H.x0 && b[1] < H.y1 && b[3] > H.y0;
   const BRUSH = { start: 0.2, end: 2.8, text: 'Back here', stack: 'italic-over', place: 'above', y: 640 };
-  if (chrome) await t('on the frames: BACK HERE on the cap is drawn under the person, all of it, with nothing to flag and nothing moved off', () => {
+  if (chrome && pil) await t('on the frames: BACK HERE on the cap is drawn under the person, all of it, with nothing to flag and nothing moved off', () => {
     const a = draw([BRUSH]); assert.ok(a.e.head && a.e.head.share > 0.02 && a.e.head.share <= HF.MOST && !a.e.head.why, JSON.stringify(a.e)); assert.ok(onHead(a.b) && safe(a.b), 'it stays on the cap, in the safe area: ' + a.b);
     assert.ok(a.under > 20000 && a.front === 0, `every letter is on the layer under the person: ${a.under} there, ${a.front} in front`); assert.deepStrictEqual(a.flags, []);
     // the same title clear of the head is in front, as it always was
     const up = draw([{ ...BRUSH, y: undefined }]); assert.ok(!up.e.head && !onHead(up.b) && up.front > 20000 && up.under === 0, JSON.stringify([up.e.head, up.b, up.front, up.under]));
   });
-  if (chrome) await t('legibility first: a short word and a stack the head would hide too much of move off the head, inside the safe area; a locked one goes behind and is named', () => {
+  if (chrome && pil) await t('legibility first: a short word and a stack the head would hide too much of move off the head, inside the safe area; a locked one goes behind and is named', () => {
     const job = draw([{ start: 0.2, end: 2.8, text: 'build our|job', key: 'job', place: 'above', y: 700, wordEdit: true }]); assert.match(job.e.action, /head/); assert.ok(!job.e.head && !onHead(job.b) && safe(job.b) && job.front > 5000 && job.under === 0, JSON.stringify([job.e, job.front, job.under])); assert.deepStrictEqual(job.flags, []);
     const stack = draw([{ start: 0.2, end: 2.8, text: 'newsletter|never|missed a send', key: 'newsletter', lines: 'stack', wordEdit: true, build: 'line', place: 'above', size: 230 }]); assert.match(stack.e.action, /head/); assert.ok(!stack.e.head && !onHead(stack.b) && safe(stack.b), JSON.stringify(stack.e)); assert.deepStrictEqual(stack.flags, []);
     const lock = draw([{ ...BRUSH, y: undefined, lock: { at: [0.62, 0.36], width: 0.5 } }]); assert.ok(lock.e.action === 'locked' && lock.e.head && lock.e.head.why && lock.under > 5000 && lock.front === 0, JSON.stringify([lock.e, lock.front, lock.under]));
     assert.ok(lock.flags.length >= 1 && lock.flags.every(f => f[0] === 'head' && /behind the head|the head hides \d+ percent of the title/.test(f[1])), JSON.stringify(lock.flags));
   });
-  if (chrome) await t('on the frames: Loop 4d, STARLINK with MINI under it on the cap moves off the head, and nothing is left to flag', () => {
+  if (chrome && pil) await t('on the frames: Loop 4d, STARLINK with MINI under it on the cap moves off the head, and nothing is left to flag', () => {
     const a = draw([{ start: 0.2, end: 2.8, text: 'with only a|Starlink|Mini', key: 'Starlink', place: 'above', y: 522, wordEdit: true }], {}, [430, 695, 747, 1022, 638]);
     assert.match(a.e.action, /head/, JSON.stringify(a.e)); assert.ok(!a.flags.some(f => f[0] === 'head'), JSON.stringify(a.flags)); assert.ok(safe(a.b), 'inside the safe area: ' + a.b);
   });
-  if (chrome) await t('never on B-roll, never where nobody can be cut out, and the look can switch it off: the title is drawn in front, and nothing is flagged', () => {
+  if (chrome && pil) await t('never on B-roll, never where nobody can be cut out, and the look can switch it off: the title is drawn in front, and nothing is flagged', () => {
     for (const [why, more] of [['B-roll covers the person', { cover: [[0, 4]] }], ['no cut-out of the person', { personMask: false }], ['headFront: false', { headFront: false }]]) { const a = draw([BRUSH], more); assert.ok(!a.e.head && a.front > 20000 && a.under === 0, `${why}: ${JSON.stringify([a.e.head, a.front, a.under])}`); assert.deepStrictEqual(a.flags, [], why); }
   });
-  if (chrome) await t('a close-up: a title that reaches onto the hair goes behind the head, and it is not made smaller or hidden for that', () => {
+  if (chrome && pil) await t('a close-up: a title that reaches onto the hair goes behind the head, and it is not made smaller or hidden for that', () => {
     // the kit's sample presenter: eyebrows at 585, the crown at 449, and the app's top bar ends at 250
     const P = [222.3, 584.9, 827.6, 1255.1, 448.8], a = draw([{ start: 0.2, end: 2.8, text: 'They write our|content', key: 'content', wordEdit: true, place: 'above' }], {}, P);
     assert.ok(a.e.head && !a.e.head.why && a.e.head.share <= HF.MOST && a.under > 5000 && a.front === 0 && safe(a.b) && !/hide|head/.test(a.e.action) && !(a.e.move && a.e.move.s < 1), JSON.stringify([a.e, a.front, a.under])); assert.deepStrictEqual(a.flags, []);
