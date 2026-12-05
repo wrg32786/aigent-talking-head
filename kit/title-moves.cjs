@@ -3,18 +3,19 @@
 // In: the titles of captions.js with what else is on screen, and how much the titles of those reels move
 // Out: the same titles, some with an entrance or a place, and a flag when they all stand still while the reels' titles move
 'use strict';
-const fs = require('fs'), path = require('path'), R = require('./rules.cjs');
+const fs = require('fs'), path = require('path'), R = require('./rules.cjs'), LK = require('./look.cjs');
 const WAYS = ['stagger-rise', 'slide-left'], r3 = x => +(+x).toFixed(3), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const titles = caps => (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start), plain = f => !f.build || f.build === 'word', hits = (a, b) => a.start < b.end - 0.15 && b.start < a.end - 0.15;
 // n of them, spread over the whole row, the first and the last of it among them
 const spread = (n, of) => (n < 1 ? [] : n < 2 ? [0] : [...new Set(Array.from({ length: Math.min(n, of) }, (_, k) => Math.round(k * (of - 1) / (Math.min(n, of) - 1))))]);
 
-// want: { moves, low, ways }: the shares of titles that move and that stand low, and the entrances to use. inserts: the B-roll
-function give(caps, want, { inserts = [] } = {}) {
+// want: { moves, low, ways }: the shares of titles that move and that stand low, and the entrances to use. inserts: the B-roll. all: the one entrance the look has
+// for every title, when somebody picked one
+function give(caps, want, { inserts = [], all = null } = {}) {
   const T = titles(caps), log = []; if (!want || T.length < 2) return log;
   const can = T.slice(0, -1).filter(f => plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
-  // one entrance picked for every title (captions.js "titleEntrance"): they all move already, the way somebody chose
-  if (!R.ENTRANCES.includes(caps.titleEntrance)) spread(Math.round(want.moves * T.length), can.length).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
+  // one entrance picked for every title: they all move already, the way somebody chose
+  if (!R.ENTRANCES.includes(all)) spread(Math.round(want.moves * T.length), can.length).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
   // across the chest: with nothing else down there, and never the opening, the last title, or two in a row. A brush word over a bold one needs the room above the head. The
   // short caption that comes up meanwhile is a small line of the title; when the next words come while it only lingers, it leaves as they come
   const other = [...(caps.flips || []).filter(f => f.mode !== R.TITLE_MODE && f.text && !f.sound), ...inserts.filter(x => !x.skip).map(x => ({ start: +x.at, end: +x.at + +x.dur }))]; let left = Math.min(Math.round(want.low * T.length), Math.floor(T.length / 3)), last = -2;
@@ -31,7 +32,7 @@ function give(caps, want, { inserts = [] } = {}) {
 function into(build) {
   const file = path.join(build, 'captions.js'), want = json(path.join(path.dirname(path.resolve(build)), 'motion.json')); if (!want || !fs.existsSync(file)) return [];
   const caps = R.readCaptions(file); if (titles(caps).some(f => f.moved)) return [];
-  const on = f => (json(path.join(build, f)) || {}).inserts || [], g = give(caps, want, { inserts: [...on('cut.json'), ...on(path.join('storyboard', 'lane.json'))] }); if (!g.length) return []; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  const on = f => (json(path.join(build, f)) || {}).inserts || [], g = give(caps, want, { inserts: [...on('cut.json'), ...on(path.join('storyboard', 'lane.json'))], all: LK.open(build).look.words.titleEntrance }); if (!g.length) return []; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   const n = g.filter(f => f.entrance).length, low = g.filter(f => f.place).length; return [`titles that move like the reference: ${n} come in with a move${low ? `, ${low} stand${low > 1 ? '' : 's'} across the chest` : ''}`];
 }
 // the plan against the reels, before anybody sees the storyboard: titles that all stand still are one flag

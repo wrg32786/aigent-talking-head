@@ -24,7 +24,9 @@ try {
   t('ours get the same share of moves, spread over the video, in two ways and no more', () => {
     const c = reel(); TM.give(c, { moves: 0.5, low: 0 }); const T = c.flips.filter(f => f.mode === 7), on = T.filter(f => f.entrance); assert.deepStrictEqual([on.length, T[0].entrance, T[7].entrance, new Set(on.map(f => f.entrance)).size], [4, 'stagger-rise', undefined, 2]);
     const d = reel(); TM.give(d, { moves: 0.5, low: 0, ways: ['drop'] }); assert.ok(d.flips.some(f => f.entrance === 'drop') && !d.flips.some(f => f.entrance === 'slide-left'), 'one they picked'); const z = reel(); TM.give(z, { moves: 0, low: 0 }); assert.ok(!z.flips.some(f => f.entrance || f.place), 'a reel whose titles stand still');
-    const own = { ...reel(), titleEntrance: 'pop-zoom' }; TM.give(own, { moves: 0.5, low: 0 }); assert.ok(!own.flips.some(f => f.entrance), 'one entrance they picked for every title is not changed on half of them');
+    const own = reel(); TM.give(own, { moves: 0.5, low: 0 }, { all: 'pop-zoom' }); assert.ok(!own.flips.some(f => f.entrance), 'one entrance they picked for every title is not changed on half of them');
+    const b = join(TMP, 'own', 'build'); mkdirSync(b, { recursive: true }); writeFileSync(join(b, 'cut.json'), '{"segs":[]}'); writeFileSync(join(TMP, 'own', 'motion.json'), '{"moves":0.5,"low":0}'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ ...reel(), titleEntrance: 'pop-zoom' }) + ';\n');
+    assert.deepStrictEqual(TM.into(b), [], 'in a draft too: the look says which one they picked (kit/look.cjs)');
   });
   t('some stand across the chest: the short caption goes along as a line of the title, never two in a row, a brush word stays above the head', () => {
     const c = reel(); TM.give(c, { moves: 0, low: 0.6 }); const low = c.flips.filter(f => f.place === 'chest'); assert.deepStrictEqual(low.map(f => f.text), ['kept|running|the whole time', 'we have|AI agents']); assert.ok(!c.flips.some(f => f.text === 'the whole time.') && low[0].words.length === 5 && low[0].end >= 4.4);
