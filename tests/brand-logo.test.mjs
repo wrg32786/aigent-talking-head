@@ -4,7 +4,7 @@
 // could not get one; the agent's own plan with a name label and no logo is refused with that reason.
 // Run: node tests/brand-logo.test.mjs   (part of npm run check; no network: the marks are files the test puts there)
 import assert from 'assert';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -41,6 +41,21 @@ try {
     assert.ok(BP.check(P, s).some(e => /there is no real logo of "Claude" yet, and a name label without one draws its first letter/.test(e)), JSON.stringify(BP.check(P, s)));
     mkdirSync(join(DIR, 'assets', 'logos'), { recursive: true }); writeFileSync(join(DIR, 'assets', 'logos', 'claude.png'), PNG);
     assert.ok(!BP.check(P, s).some(e => /real logo/.test(e))); assert.strictEqual(P.beats[1].fires[0].fields.icon, join(DIR, 'assets', 'logos', 'claude.png'));
+  });
+  await t('A4: Studio gets a named product\'s logo by itself, marks where it came from, and the plate lands on "Meta ads"; no fetch leaves the test', async () => {
+    const BF = await import('../kit/studio/brand-fetch.mjs'), BR = require('../kit/brands.cjs'), asked = [];
+    rmSync(join(DIR, 'brands.json'), { force: true }); rmSync(join(DIR, 'assets'), { recursive: true, force: true }); // no mark for Meta in this video yet
+    C.save({ ...C.defaultState(), job: JOB }); const s = C.load();
+    const fetch = async ({ name, dir }) => { asked.push(name); mkdirSync(dir, { recursive: true }); const png = join(dir, name.toLowerCase() + '.png'); writeFileSync(png, PNG); return name === 'Meta' ? { found: true, sure: true, png, source: 'https://about.meta.com/brand' } : { found: true, sure: false, png }; };
+    const r = await BF.fetchNamed(s, ['Meta', 'Mike', 'PASTA'], { fetch });
+    assert.deepStrictEqual(asked, ['Meta', 'Mike'], 'a word only stressed in capitals is no name to fetch'); assert.deepStrictEqual(r.map(x => [x.name, x.added]), [['Meta', true], ['Mike', false]]); assert.match(r[1].why, /left for the agent to check/);
+    const st = C.load(), b = st.brands.find(x => x.word === 'Meta'); assert.ok(b && b.logo === 'fetched-meta.png', JSON.stringify(st.brands));
+    assert.strictEqual(JSON.parse(readFileSync(join(C.brandsDir(), 'fetched-meta.json'), 'utf8')).from, 'https://about.meta.com/brand', 'where it came from, beside it');
+    assert.deepStrictEqual(await BF.fetchNamed(C.load(), ['Meta'], { fetch }), [], 'once: it has it now'); assert.strictEqual(asked.length, 2);
+    const said = "I've spent millions on Meta ads, Meta ads again, then Skool".split(' ').map((w, i) => ({ start: 1 + i * 0.35, end: 1.3 + i * 0.35, word: w }));
+    const plates = BR.plan(said, [{ word: 'Meta', logo: join(C.brandsDir(), b.logo), heard: [] }]).flips; assert.deepStrictEqual(plates.map(f => [f.brand, f.start]), [['Meta', +said[4].start.toFixed(2)]], 'one plate on the word, none 2 s later, none for an unlisted name');
+    assert.ok(C.compose(st).args.join(' ').includes('fetched-meta.png'), 'the render gets it as one of their brands');
+    process.env.CI = '1'; assert.strictEqual(BF.off(), true, 'never in CI');
   });
   console.log(`\nreal logos only: ${n} tests passed`);
 } finally { rmSync(DIR, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }

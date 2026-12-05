@@ -49,6 +49,7 @@
     "kit/studio/ref-clusters.mjs": "Word clusters on several lines of a video that copies a kinetic reel",
     "kit/studio/ref-motion.mjs": "How much the references of a video move, for its plan and its draft",
     "kit/studio/state-read.mjs": "What the agent reads of the Studio session, under a size budget, with the person's unread words on top of every result, and the hold they asked for",
+    "kit/studio/brand-fetch.mjs": "The real logo of a product named in the script, fetched by Studio itself and added to the brand list with where it came from",
     "kit/studio/tx-queue.mjs": "Which take is read next: every take of a video, one at a time, the take the clips come from first",
     "kit/studio/wizard/api.mjs": "The builder's plan over HTTP",
     "kit/studio/wizard/from-look.mjs": "A saved look as a builder plan",

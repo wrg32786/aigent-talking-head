@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Studio fetches the logos of what you name.** When your script names a product, Studio finds its real logo by itself and adds it to your brands, with where it came from, so its plate lands on the word. A logo it is not sure of is left for your agent to check.
 - **Short beats stack up as you say them.** A line of three or four short beats ("Squat, push, pull, and rest") becomes a stack of words, one line a beat, each on its word, and holds together for a moment before it goes.
 - **Effects hit on your voice.** A push-in, a punch or a graphic Studio puts on a line comes on one or two frames before you say its word, the same as the words on screen, not on a music beat.
 - **A chat box types what you say is typed.** When a line says what someone types or asks ("you just type one line"), a chat box on your chest types those words as you say them, the last letter on the last word, presses send and goes. It keeps off your face and the captions, and a line too long for a chat box gets none, with the reason.
