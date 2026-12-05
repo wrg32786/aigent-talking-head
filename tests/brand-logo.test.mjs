@@ -62,6 +62,8 @@ try {
     const said = "I've spent millions on Meta ads, Meta ads again, then Skool".split(' ').map((w, i) => ({ start: 1 + i * 0.35, end: 1.3 + i * 0.35, word: w }));
     const plates = BR.plan(said, [{ word: 'Meta', logo: join(C.brandsDir(), b.logo), heard: [] }]).flips; assert.deepStrictEqual(plates.map(f => [f.brand, f.start]), [['Meta', +said[4].start.toFixed(2)]], 'one plate on the word, none 2 s later, none for an unlisted name');
     assert.ok(C.compose(st).args.join(' ').includes('fetched-meta.png'), 'the render gets it as one of their brands');
+    const cred = BP.suggest(st, ['You think AI gives average answers?', "I've spent millions on Meta ads,", 'Comment GROW.'].map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }))).beats[1].sense;
+    assert.strictEqual(cred.class, 'credential', 'a logo Studio fetched is a product named, not their own brand: the line keeps its number, not the brand moment');
     process.env.CI = '1'; assert.strictEqual(BF.off(), true, 'never in CI');
   });
   console.log(`\nreal logos only: ${n} tests passed`);

@@ -4,7 +4,7 @@
 // brands do (kit/brands.cjs, on a tile it stands out from, kit/logo-tile.cjs), with where it came from beside the file. One it is not sure of (a person's
 // name, a word that only sounds like a brand) is left for the agent to check: the plan already asks it to (fetch_logo in toDo). Never in CI or offline.
 // In:  the session (its job and brand list), the names said, and a fetcher ({ name, dir } -> { found, sure, png, source })
-// Out: fetchNamed(s, names, { fetch }) a promise of [{ name, added, from, why }]; off() true where nothing is fetched
+// Out: fetchNamed(s, names, { fetch }) a promise of [{ name, added, from, why }]; off() true where nothing is fetched; fetched(brand) true for one it added
 import { copyFileSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
@@ -12,6 +12,8 @@ import * as C from './core.mjs';
 const LG = createRequire(import.meta.url)('../line-graphics/index.cjs');
 const tried = new Set(), slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 export const off = () => !!process.env.CI || process.env.STUDIO_OFFLINE === '1' || process.env.STUDIO_FETCH_LOGOS === '0';
+// a brand of their list that Studio fetched itself: a product the script names, not their own brand (kit/script-sense reads those as the video's brand)
+export const fetched = b => /^fetched-/.test(String((b && b.logo) || ''));
 export async function fetchNamed(s, names, { fetch } = {}) {
   if (!s || !s.job || typeof fetch !== 'function') return [];
   const out = [], has = n => (s.brands || []).some(b => String(b.word).toLowerCase() === n.toLowerCase()) || !LG.logoFor(s.job, n, C.brandFiles(s)).missing;

@@ -133,7 +133,7 @@ export function suggest(s, beats, o = {}) {
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards
 // a focus zoom the rules allowed is the push-in with the room going soft (effect slow-push)
 function senseInto(s, out, o) {
-  const S = SS.sense(out, { brand: (s.brands || []).map(b => (b && (b.word || b.name)) || b).filter(x => typeof x === 'string'), names: [...new Set([...out.map(b => named(b.said)).filter(Boolean), ...products(s)])], broll: o.broll, classes: o.classes, heroes: o.heroes });
+  const S = SS.sense(out, { brand: (s.brands || []).filter(b => !BF.fetched(b)).map(b => (b && (b.word || b.name)) || b).filter(x => typeof x === 'string'), /* their own brands: a logo Studio fetched is a product named, so "millions on Meta ads" stays a credential */ names: [...new Set([...out.map(b => named(b.said)).filter(Boolean), ...products(s)])], broll: o.broll, classes: o.classes, heroes: o.heroes });
   out.forEach((b, i) => { const L = S.lines[i]; b.sense = { class: L.class, label: L.label, how: L.how, hero: L.hero.words, kind: L.hero.kind, tone: L.tone, size: L.size, ...(L.piece ? { piece: L.piece } : {}), fires: [...L.fires, ...(L.fx.includes('focus-zoom') ? ['effect:slow-push'] : [])], ...(L.fields ? { fields: L.fields } : {}), ...(L.fx.length ? { fx: L.fx } : {}), ...(L.later ? { later: L.later } : {}), ...(L.quiet ? { quiet: L.quiet } : {}), rules: L.rules, why: L.why, ...(L.glyph ? { glyph: L.glyph } : {}) }; });
 }
 // the video's own names that are a product or a brand ("aigent-os", "The AIgent Academy"; lap1: aigent-os in small letters was no name to the planner): a name
