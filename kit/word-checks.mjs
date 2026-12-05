@@ -8,13 +8,14 @@ import { fileURLToPath } from 'url';
 
 const KIT = dirname(fileURLToPath(import.meta.url));
 // text-check: text nobody can read. blob-check: letters that ran together. names: a name that is not written the way the person writes it.
-// title-stack: lines of a title that do not hold together
-export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs' };
+// title-stack: lines of a title that do not hold together. planned-titles: a title that is in no plan they said yes to. brush-check: a brush word that
+// covers the word under it, or the head or cap
+export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs', PlannedTitles: 'planned-titles.cjs', BrushCheck: 'brush-check.cjs' };
 
 export async function checkWords(page, { seconds, fps, said = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
   return page.evaluate(([seconds, fps, said, all]) => {
-    const on = all.map(n => window[n].start({ fps, said, names: window.CAPTIONS.names, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
+    const on = all.map(n => window[n].start({ fps, said, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
     return { shown, flags: on.flatMap(c => c.end()) };
   }, [seconds, fps, said, Object.keys(CHECKS)]);
 }

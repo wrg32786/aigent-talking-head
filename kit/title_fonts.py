@@ -210,8 +210,8 @@ def label():
 
 
 def lockup(F, pair, words, fill, H, W):
-    """A title in a pair of fonts, as the video sets it (kit/brush-title.cjs): the accent over the middle of the big word, the line under them
-    on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
+    """A title in a pair of fonts, as the video sets it (kit/brush-title.cjs): the accent over the lower part of the big word, or across its middle
+    and thinner with a line under them on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
     import cv2, numpy as np
     sizes = json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["sizes"]
     K, put, top = 300, [], 0.0
@@ -227,9 +227,9 @@ def lockup(F, pair, words, fill, H, W):
         if role == "hero":
             k, y = K / rise, 0
         else:
-            lo, hi = sizes[role]
+            lo, hi = (sizes["reach"] - 0.06, sizes["reach"] + 0.05) if three and role == "accent" else sizes[role]  # across the middle it is thinner
             wide = put[0][0].shape[1] * (1.04 if role == "accent" else 0.6) / m.shape[1]
-            k = max((lo + 0.02) * K / rise, min((lo + 0.16 if three and role == "accent" else hi - 0.01) * K / rise, wide))
+            k = max((lo + 0.02) * K / rise, min((hi - 0.01) * K / rise, wide))
             y = K - sizes["foot"] * k * len(m) if role == "sub" else ((1 - sizes["middle"]) * K - k * rise / 2 if three else (1 - sizes["reach"]) * K)
         m = cv2.resize(m * 255, (max(2, round(m.shape[1] * k)), max(2, round(len(m) * k))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         put.append((m, y, fill.get(role) or ["#ffffff"]))

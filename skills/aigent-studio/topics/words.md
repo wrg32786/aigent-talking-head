@@ -33,6 +33,20 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** above the head, or where you lock the whole title (`lock` with `at` and `width`).
 - **Avoid:** setting `at` and `size` on single words to build a stack. A small piece on top of a big word, or a line off to one side, keeps the storyboard from being ready.
 
+## A brush word over a bold word
+
+- **What happens:** the brush word covers about four tenths of the height of the bold word and is as wide as it is, the way the reels this style comes from do it, so both can be read: on its lower part (CONTENT with CREATION), or thinner across its middle with a small line of capitals on its foot (GOOD, AFFORDABLE, MICROPHONE). Behind the head the whole title stands clear of the hair or cap: a thin word half under a cap is gone. Studio checks both on every frame.
+- **When:** a title with `titleStyle:italic-over`, on two words or more, with the feeling as the brush word (never, free, away). One or two in a video.
+- **Where:** above the head, with room over the hair or cap. A close shot where the head is high in the frame has no room for it: set that title without a brush.
+- **Avoid:** a size, place or lock of your own on the brush word, a brush word on a title of four letters, and a brush title on the chest or over the head. "A brush word that covers what it lies on, or the head" keeps the storyboard from being ready.
+
+## Only the titles of the plan
+
+- **What happens:** once they said yes to the plan, the titles of the video are the ones in it. The draft leaves out every title it would make by itself (in Loop 4c that was BACK HERE, from the look), and the words of such a line get a caption.
+- **When:** every draft after their yes to `studio_plan_video`. A line the plan leaves plain has captions only.
+- **Where:** a title they ask for later goes on its words with `set_word_edits` and `asked`: the id of their message. One you want yourself goes in the plan first: plan again, tell them, wait for the yes.
+- **Avoid:** a title on words the plan has none on, without `asked`. The storyboard names it, "a title that is not in the plan they said yes to", and is not ready until it is out or asked for.
+
 ## Titles that move like the reference
 
 - **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.

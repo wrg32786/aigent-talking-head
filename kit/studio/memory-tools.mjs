@@ -31,6 +31,7 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
   if (!cut && !early) throw new Error('make a draft first: there is no cut to find the words in yet');
   if (s.task && s.task.status === 'running') throw new Error('wait for the draft or render to finish first');
   const v = WE.validate(edits); if (v.errs.length) throw new Error(v.errs.join('; ')); const old = WE.read(dir);
+  for (const t of v.edits.titles) if (t.asked != null) C.personSaid(s, t.asked, 0, 'this title'); // a title outside the plan is theirs to ask for (kit/planned-titles.cjs)
   if (cut) {
     const words = SP.timeline(JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')).segs, build);
     for (const e of WE.KINDS.flatMap(k => v.edits[k])) { const w = WE.find(words, e.say, e.nth || 1); if (!w) throw new Error(`"${e.say}"${e.nth > 1 ? ` (time ${e.nth})` : ''} is not said in this cut. Read get_spoken_words.`); PINS.guardRange(dir, w.start, w.end, 'titles and cuts'); }

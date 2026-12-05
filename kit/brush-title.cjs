@@ -26,10 +26,12 @@
   // of its font's capitals (cap), and if it has any (caps): a word with no tall letters is not blown up to look like one
   const size = (t, tall, lo, hi, wide) => { const h = t.asc + (t.caps ? Math.max(0, t.desc) : 0); return 100 * Math.max((lo * tall) / (t.caps ? h : Math.max(h, t.cap)), Math.min((hi * tall) / h, wide / Math.max(1, t.w))); };
   // font sizes of the word laid over the key word and of the line under them. tall, wide: the key word's capitals and its width. A long word makes the whole title
-  // smaller later on, never the key word small beside it
-  const fit = (S, { tall, wide, over, under }) => ({ over: size(over, tall, S.accent[0] + 0.04, under ? S.accent[0] + 0.16 : S.accent[1], wide * 1.04), under: under ? size(under, tall, S.sub[0] + 0.02, S.sub[1] - 0.01, wide * 0.6) : 0 });
+  // smaller later on, never the key word small beside it. A brush word that crosses the middle (a line stands under them) is about S.reach as tall as the key
+  // word, so it never covers more of it than one that lies on its lower part
+  const fit = (S, { tall, wide, over, under }) => ({ over: under ? size(over, tall, S.reach - 0.04, S.reach + 0.04, wide * 1.04) : size(over, tall, S.accent[0] + 0.04, S.accent[1], wide * 1.04), under: under ? size(under, tall, S.sub[0] + 0.02, S.sub[1] - 0.01, wide * 0.6) : 0 });
   // the room under line i, less than nothing where the next line lies on it, null where it is like any other. ls: [{ asc, desc }] from the top, key: which lines are
-  // the key word, over: the line laid over it. apart: the line under them has another color than the key word, else it stands clear of it
+  // the key word, over: the line laid over it. apart: the line under them has another color than the key word, else it stands clear of it. As in the reels the
+  // style is from: a brush word alone reaches S.reach up the key word (CONTENT with CREATION), with a line under them it crosses the middle (GOOD, AFFORDABLE, MICROPHONE)
   function room(S, ls, key, over, i, apart) {
     const below = over > 0 && key[over - 1], K = below ? ls[over - 1] : ls[over + 1], O = ls[over], U = below && ls[over + 1];
     if (over < 0 || !K || !(below || key[over + 1])) return null;
@@ -44,5 +46,8 @@
       draw.call(this, text, x, y, max); if (run) this.fillStyle = was;
     };
   }
-  return { colors, rows, dress, fit, room, runs };
+  // behind the head a bold word tucks its foot behind the hair or cap. A brush word is thin: all of its title stays clear of the head. lines: how many the title
+  // has, key: the line of the key word. Returns the line whose foot counts, and how far over the bare crown it stays, in heights of the key word
+  const clear = (stack, lines, key) => (stack ? { li: lines - 1, up: 0.45 } : { li: key, up: 0.12 });
+  return { colors, rows, dress, fit, room, clear, runs };
 });

@@ -1,6 +1,7 @@
 // Effects, graphics and cuts pinned to a word you say: jobs/<job>/word-edits.json, applied on every draft and render
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
 //   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds }],   a title on those words
+//       asked: the id of their chat message that asks for this title, when the plan they said yes to has none there (kit/planned-titles.cjs)
 //       hero: the big word (key is the older name). words: each word's own look and place, [{ word, place, size, angle, curve, font,
 //       color, layer, delay, stay, at }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
 //       lock: { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is. at on a word: the same for that word.
@@ -18,12 +19,12 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
-const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs');
+const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -75,7 +76,7 @@ function validate(x) {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
       if (!e || typeof e !== 'object' || !norm(e.say).length) return no('say: the word or phrase as it is said');
       for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
-      num('nth', 1, 99); num('contrast', 0, 1); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
+      num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
@@ -158,7 +159,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
@@ -259,6 +260,7 @@ function applyToBuild(build) {
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
   const edits = read(jobDir), cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
   if (edits) { applyCaptions(caps, edits, words, log); applyCut(cut, edits, words, log); }
+  PLAN.only(caps, { jobDir, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled'; if (want && max != null) log.push(`WARNING: dense text left out: you set at most ${max} titles`);

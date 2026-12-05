@@ -3,6 +3,7 @@
   "modules": {
     "kit/arc-title.cjs": "A title on a curve, balanced over the head, or none",
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
+    "kit/brush-check.cjs": "Finds a brush word that covers the word under it, or the head",
     "kit/brush-title.cjs": "How a brush over bold title is put together",
     "kit/caption-breaks.cjs": "Where captions break, and which words a title takes along",
     "kit/caption-look.cjs": "Where a reel keeps its captions and how big they are",
@@ -17,6 +18,7 @@
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
+    "kit/planned-titles.cjs": "The titles of a video are the ones in the plan somebody said yes to",
     "kit/still_check.py": "Finds play buttons and faces in a picture",
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",

@@ -27,8 +27,10 @@ try {
     const pile = (...l) => ({ text: l.map(x => x[0]).join(' '), key: l[l.length - 1][0], build: 'pile', each: l.map(([, size, at], i) => ({ i, n: 1, size, font: 'alumni-sans', color: '#f3c45d', at })) }), what = (...l) => draw(pile(...l)).flags.filter(f => f.check === 'stack').map(f => f.what);
     assert.deepStrictEqual(what(['AI', 160, [0.4, 0.25]], ['AGENTS', 160, [0.4, 0.335]]), ['"AI" over "AGENTS" looks like a piece that fell off']); assert.deepStrictEqual(what(['ABSOLUTE', 200, [0.5, 0.2]], ['BIGGEST', 200, [0.5, 0.3]]), []); assert.match(what(['ABSOLUTE', 170, [0.36, 0.2]], ['BIGGER', 170, [0.62, 0.285]])[0] || '', /does not stand over the middle/);
   });
-  if (chrome) await t('the brush word is about as wide as the big word it lies on', () => {
-    const r = draw({ text: 'never missed a send', key: 'never', stack: 'italic-over' }, { titleRoles: { caps: ['hero', 'accent', 'sub'] } }), a = r.of('NEVER'), b = r.of('MISSED'); assert.ok(b.w / a.w > 0.75, `${(b.w / a.w).toFixed(2)} as wide`); assert.deepStrictEqual(r.flags, []);
+  if (chrome) await t('the brush word is about as wide as the big word it lies on, and never tiny where it crosses the middle', () => {
+    const two = draw({ text: 'content creation', key: 'content', stack: 'italic-over' }, { titleRoles: { caps: ['hero', 'accent', 'sub'] } }), k = two.of('CONTENT'), o = two.of('CREATION'); assert.ok(o.w / k.w > 0.75, `${(o.w / k.w).toFixed(2)} as wide`); assert.deepStrictEqual(two.flags, []);
+    // with a line under them the brush word crosses the middle, thinner, so it covers no more of the big word than the reels do (kit/brush-check.cjs)
+    const r = draw({ text: 'never missed a send', key: 'never', stack: 'italic-over' }, { titleRoles: { caps: ['hero', 'accent', 'sub'] } }), a = r.of('NEVER'), b = r.of('MISSED'); assert.ok(b.w / a.w > 0.5 && b.h / a.h > 0.33, `${(b.w / a.w).toFixed(2)} as wide, ${(b.h / a.h).toFixed(2)} as tall`); assert.deepStrictEqual(r.flags, []);
   });
   console.log(`\ntitle stack: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
