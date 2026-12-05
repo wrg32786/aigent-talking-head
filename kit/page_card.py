@@ -4,11 +4,14 @@
     python kit/page_card.py read <picture> [--words]     what the picture holds
     python kit/page_card.py make <spec.json>             the card, as a picture
 
-A page is a flat ground with lines of text on it. Its header ends under its first big picture (the hero). Three or more small lines that follow each other are
-body text, and a picture that is mostly body text is a wall of text. The words are read when rapidocr is there (kit/scene_look.py), else "words" is null.
+A page is a flat ground with lines of text on it. Its header ends under its first big picture (the hero). A page with no picture has a head of its own: its
+bar and its name, the lines before its body text. Three or more small lines that follow each other are body text, and a picture that is mostly body text is a
+wall of text. The words are read when rapidocr is there (kit/scene_look.py), else "words" is null.
 In: a picture of a page. For make: { picture, out, size: [w, h], free: [x0, y0, x1, y1], crop: [x, y, w, h] or null, logo: [x, y, w, h] or null, name, address,
     colors: { ground, panel, line, name, small }, faces: { name: { file, weight }, small: { file, weight } } }, all colors and fonts from the look of the reel
-Out: one JSON line. read: { w, h, page, hero, header, logo, wall, words } with boxes in pixels as [x, y, w, h], or { error }. make: { content: [x0, y0, x1, y1] }
+Out: one JSON line. read: { w, h, page, hero, header, head, logo, wall, words } with boxes in pixels as [x, y, w, h], or { error }. head: the heights at which
+     the head of a page with no picture can be cut, under each of its lines, the last one under all of it; null with a picture or with no head.
+     make: { content: [x0, y0, x1, y1] }
 """
 import json, os, sys
 import cv2
@@ -89,6 +92,10 @@ def read(path, words=False):
     # the hero: the first big picture, near the top and before any body text
     hero = next((l for l in L if l["kind"] == "picture" and l["y0"] < min(first, 1.2 * A)), None)
     pictures = sum(l["y1"] - l["y0"] for l in L if l["kind"] == "picture")
+    # the head of a page with no picture: what stands before its body text, no taller than most of its width. It is cut in the room under a line
+    top = [l for l in L if l["y1"] <= min(first, 0.8 * A)] if body and not hero else []
+    after = lambda l: min([m["y0"] for m in L if m["y0"] >= l["y1"]] or [H])
+    head = [l["y1"] + min((after(l) - l["y1"]) / 2, 0.04 * A) for l in top] if len(top) >= 2 and top[-1]["y1"] >= 0.12 * A else None
     px = lambda v: int(round(v / k))
     box = lambda x0, y0, x1, y1: [px(x0), px(y0), px(x1 - x0), px(y1 - y0)]
     out = {
@@ -96,6 +103,7 @@ def read(path, words=False):
         "page": bool(ground >= 0.25 and sum(l["kind"] == "text" for l in L) >= 3),
         "hero": box(hero["x0"], hero["y0"], hero["x1"], hero["y1"]) if hero else None,
         "header": min(h0, px(hero["y1"] + 6)) if hero else None,
+        "head": [min(h0, px(y)) for y in head] if head else None,
         "logo": (lambda m: box(*m) if m else None)(logo_of(L)),
         "wall": bool(len(body) >= 6 and sum(l["y1"] - l["y0"] for l in body) >= 0.12 * H and body[-1]["y1"] - body[0]["y0"] >= 0.3 * H and pictures < 0.15 * H),
         "words": None,

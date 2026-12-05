@@ -1,5 +1,6 @@
 // A web page that is shown over the video looks like the page: the top of it with its name and its picture, cut out of the capture. Where the capture has no picture
-// to show (a page of text, or one whose picture was a video or a stranger) it is a card with the name of the page, in the colors and fonts of the reel. Never the
+// to show (a page of text, or one whose picture was a video or a stranger) it is the head of the page, its own bar and name, as far as there is no fine print in it.
+// A page with neither is a card with the name of the page, in the colors and fonts of the reel. Never the
 // body text of the page, and never its fine print: a price, a member count, a guarantee, a discount (kit/clean-still.mjs FINE). The card leaves the line of the
 // captions free, and it cuts in and out, so nothing fades over a face. Studio does this by itself when a captured page goes on a spot (kit/studio/broll-run.mjs),
 // and the storyboard is not ready while a page is shown another way (kit/render.mjs). kit/page_card.py reads the pictures and draws the cards.
@@ -14,10 +15,10 @@ import { createRequire } from 'module';
 import { PY, py, slugOf } from './logo-fetch.mjs';
 import { FINE, wordRe } from './clean-still.mjs';
 
-const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs');
-const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 1; // of the reading and the drawing: a higher one makes every card again
+const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs'), SF = require('./safe-fit.cjs');
+const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 2; // of the reading and the drawing: a higher one makes every card again
 // these cover the person, so nothing on them may be half there; and the room the captions need on each side of their line
-const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, SAFE = X.frameOf('reels').safe, SIDE = Math.max(SAFE.left, SAFE.right) + 10;
+const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, GROWS = 1.08; // a still grows by that much while it is up (kit/assemble.cjs)
 const PLAIN = join(KIT, 'fonts', 'InterTight-VF.ttf'); // for a reel that has no fonts of its own yet
 const json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } }, key = (...x) => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10);
 const stamp = f => { const s = statSync(f); return [s.size, Math.round(s.mtimeMs)]; };
@@ -36,13 +37,22 @@ const nameOf = (title, names, url) => {
 const addressOf = url => { try { const u = new URL(url), host = u.hostname.replace(/^www\./, ''), a = (host + u.pathname).replace(/\/(?:about|home|index(?:\.\w+)?)?\/*$/i, ''); return a.length > 44 ? host : a; } catch { return ''; } };
 // the line the captions of a reel keep (as kit/overlay.html has it), and the room a card has in each place: the size of its picture and the part of it that is free
 const lineOf = w => Math.round(+w.captionAt ? +w.captionAt * 1920 : { top: 300, middle: 1000, bottom: 1320 }[w.captionPosition] || (w.captionStyle === 'pill' ? +w.pillY || 1480 : +w.kineticY || +w.captionY || 1320));
+// the part of a free room [x0, y0, x1, y1] in a picture w wide and h tall that is still inside it when the picture has grown: from its middle, and on the top half
+// maybe from its foot (low), so each side takes the case that asks for more
+const held = ([x0, y0, x1, y1], w, h, low = h / 2) => [w / 2 - (w / 2 - x0) / GROWS, low - (low - y0) / GROWS, w / 2 + (x1 - w / 2) / GROWS, y1 > h / 2 ? h / 2 + (y1 - h / 2) / GROWS : y1].map(Math.round);
 export function room(place, words = {}, x = {}) {
+  // the frame Studio lays a video out in: the Reels export and the app it is posted on (kit/safe-fit.cjs), so a card keeps out of that app's bars and buttons too
+  const F = SF.frame(X.frameOf('reels'), words.safeFrame), SAFE = F.safe, SIDE = Math.max(SAFE.left, SAFE.right) + 10, col = SF.column(F);
   // half the frame or a framed card (kit/split.cjs): the captions keep the line that layout has, which is low on the top half, over the head
-  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; return { size: [p.w, p.h], free: [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y] }; }
+  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; const free = [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y]; return { size: [p.w, p.h], free: place === 'top' ? held(free, p.w, p.h, p.h) : free }; }
   if (place !== 'full') return { size: [960, 600], free: [40, 40, 920, 560] }; // a box beside the person: the captions are somewhere else
-  const line = lineOf(words), top = SAFE.top + 10, low = 1920 - SAFE.bottom;
-  return { size: [1080, 1920], line, free: line - BAND - top >= low - line - BAND ? [SIDE, top, 1080 - SIDE, line - BAND] : [SIDE, line + BAND, 1080 - SIDE, low] };
+  const line = lineOf(words), top = SAFE.top + 10, low = 1920 - SAFE.bottom, [y0, y1] = line - BAND - top >= low - line - BAND ? [top, line - BAND] : [line + BAND, low];
+  // the app's buttons stand low on the right. The card ends over them when that leaves it most of its room, else it is as much narrower on both sides
+  const under = col && y1 > col.y0, over = under && col.y0 - 10 - y0 >= 0.55 * (y1 - y0), side = under && !over ? Math.max(SIDE, 1080 - col.x0 + 10) : SIDE;
+  return { size: [1080, 1920], line, free: held([side, y0, 1080 - side, over ? col.y0 - 10 : y1], 1080, 1920) };
 }
+// where the head of a page with no picture ends: under its last line that has no fine print over it, with its bar and its name still in it. 0: no head to show
+const headOf = R => { if (!R.head) return 0; const bad = (R.words || []).filter(l => fine(l.text)).map(l => l.box[1]), end = Math.max(0, ...R.head.filter(y => !bad.some(b => b < y))); return end && (!R.words || R.words.filter(l => l.box[1] + l.box[3] <= end).length >= 2) ? end : 0; };
 // what a picture holds (kit/page_card.py read), kept beside the build so a page is read once
 function reading(file, dir) { const f = join(dir, `rd-${key(VERSION, file, stamp(file))}.json`); let r = json(f); if (!r) { r = draw('read', file, '--words'); mkdirSync(dir, { recursive: true }); writeFileSync(f, JSON.stringify(r)); } return r; }
 
@@ -53,8 +63,8 @@ export function onLane(x, build) {
   try {
     const dir = join(build, 'pages'), file = isAbsolute(x.file) ? x.file : resolve(build, x.file), R = reading(file, dir); if (!R.page) return x; // a photo that came from a page stays a photo
     const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
-    // the top of the page down to the foot of its picture, unless the reader finds fine print in it
-    const read = R.hero ? (R.words || []).filter(l => l.box[1] < R.header).map(l => l.text) : [], crop = R.hero && !read.some(fine) ? [0, 0, R.w, R.header] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
+    // the top of the page down to the foot of its picture, or with no picture down to the foot of its head, unless the reader finds fine print in it
+    const top = R.hero ? R.header : headOf(R), read = top ? (R.words || []).filter(l => l.box[1] < top).map(l => l.text) : [], crop = top && !read.some(fine) ? [0, 0, R.w, top] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
     const spec = { picture: file, size, free, crop, logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
