@@ -34,7 +34,7 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **What happens:** a B-roll shot keeps the words said where it comes in (kit/studio/broll-anchor.mjs). After a new cut (pauses trimmed, a line taken out) it moves to where those words are now, on whatever spot holds them, with the same timing.
 - **When:** every shot that is placed (fill_slot, Approve, the B-roll brain), and after every draft, by itself.
 - **Where:** the B-roll step and the reel.
-- **Avoid:** clearing and placing a shot again after a trim to put it back (Loop 4d: the elk and the Skool page slid off their words and were moved back by hand). A shot whose words were cut out stays where it was: take it off or place it again.
+- **Avoid:** clearing and placing a shot again after a trim to put it back (Loop 4d: the elk and the Skool page slid off their words and were moved back by hand). A shot whose words were cut out stays where it was: take it off or place it again. A spot holds one shot: when a trim puts the words of two shots in one spot (a long part that had two spots is short enough after it to have one), the second keeps its old spot. `list_broll` shows it on words it was not put on: split that spot between the words of the two shots (`add_spot`; a split within 1.5 s of where a part starts or ends is not made) and place it on the half that holds its words with `fill_slot`.
 
 ## A page on a split screen fills the top half
 
