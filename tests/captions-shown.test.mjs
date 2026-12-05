@@ -50,6 +50,16 @@ try {
     assert.ok(/CC\.into\(build\)/.test(readFileSync(join(KIT, 'reel.cjs'), 'utf8')) && (readFileSync(join(KIT, 'reel.cjs'), 'utf8').match(/\.\.\.CC\.into\(build\)/g) || []).length === 2, 'every draft and every render');
   });
 
+  await t('the shadow the draft gives a caption is no hand edit: a later regroup (a render after a title came in) still groups it, and no caption runs into it', () => {
+    const said = [['So', 0, 0.25], ['I', 0.3, 0.4], ['went', 0.42, 0.7], ['out', 0.72, 1], ['to', 1.05, 1.15], ['the', 1.17, 1.3], ['camp.', 1.32, 1.8], ['It', 2, 2.2], ['was', 2.22, 2.5], ['cold', 2.52, 2.9], ['and', 2.95, 3.1], ['dark.', 3.12, 3.6]].map(([word, start, end]) => ({ word, start, end }));
+    const first = CB.regroup([{ start: 0, end: 4, text: said.map(w => w.word).join(' '), mode: 0, words: said.map(w => [w.start, w.end, w.word]) }], { style: 'classic', said }).flips, title = { start: 2.52, end: 3.6, text: 'COLD', mode: 7, words: [[2.52, 2.9, 'cold']] };
+    const marked = JSON.parse(JSON.stringify(first)); Object.assign(marked.find(f => f.text === 'to the camp.'), { shadow: 'strong', contrast: 1, contrastRead: 1.3 }); // what kit/caption-contrast.cjs into() writes
+    const show = l => l.filter(f => f.mode === 0).map(f => `${f.start}-${f.end} ${f.text}`), again = CB.regroup([...marked, title], { style: 'classic', said }).flips;
+    assert.deepStrictEqual(show(again), show(CB.regroup([...first, title], { style: 'classic', said }).flips), 'grouped as if it had no shadow (the draft reads it again after)');
+    const caps = again.filter(f => f.mode === 0); for (let i = 1; i < caps.length; i++) assert.ok(caps[i].start >= caps[i - 1].end - 1e-9, `"${caps[i - 1].text}" runs into "${caps[i].text}"`);
+    assert.strictEqual(CB.regroup([...JSON.parse(JSON.stringify(first)).map(f => (f.text === 'to the camp.' ? { ...f, shadow: 'strong' } : f)), title], { style: 'classic', said }).flips.find(f => f.text === 'to the camp.').shadow, 'strong', 'a shadow set by hand stays as it is');
+  });
+
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
   const draw = (flips, more = {}, env = {}) => { const d = join(work, 'd' + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionPosition: 'bottom', captionColor: '#f3c45d', captionSize: 'small', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'tiktok-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, ...more, flips }) + ';\n');

@@ -57,8 +57,11 @@ function along(words, i, n, free = () => true) {
 // drawn. said: everything that is said. together: phrases the person wants in one caption. running: false where the look has no running captions. What was
 // edited by hand stays as it is. Returns { flips, n }: n of them changed
 const PLAIN = new Set(['start', 'end', 'text', 'mode', 'words', 'hero', 'fill', 'keep', 'was']), r2 = x => +(+x).toFixed(2);
+// the shadow and patch a draft gives a caption that reads poorly (kit/caption-contrast.cjs, which marks it contrastRead and runs again after this) are no hand edit:
+// kept as one, the caption stood still while the rest was grouped round it, and the caption before it ran 0.2 s into it
+const READ = ['shadow', 'contrast', 'contrastRead'], plain = f => Object.keys(f).every(k => PLAIN.has(k) || (f.contrastRead != null && READ.includes(k)));
 function regroup(flips = [], { style = 'kinetic', said = [], together = [], running = true } = {}) {
-  const two = ['kinetic', 'oneword'].includes(style), own = flips.filter(f => f.mode === 0 && Array.isArray(f.words) && f.words.length && Object.keys(f).every(k => PLAIN.has(k))); if (style === 'one-word' || !own.length) return { flips, n: 0 };
+  const two = ['kinetic', 'oneword'].includes(style), own = flips.filter(f => f.mode === 0 && Array.isArray(f.words) && f.words.length && plain(f)); if (style === 'one-word' || !own.length) return { flips, n: 0 };
   const titles = flips.filter(f => f.mode === 7), T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));
   const shown = w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => (a != null && Math.abs(a - w.start) < 0.06) /* "2" for "two" */ || (b === bare(w.word) && (a == null || Math.abs(a - w.start) < 0.3))));
   const mark = w => { const x = said.find(q => Math.abs(q.start - w.start) < 0.15 && bare(q.word) === bare(w.word)); return x ? /[.?!,;:]*["\u201d)]?$/.exec(x.word)[0] : ''; };

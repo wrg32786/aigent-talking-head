@@ -5,7 +5,7 @@
 // (shadow "strong", contrast 1, drawn by kit/text-ink.cjs: 3.4 to 1 on that shirt). Over a dark picture nothing changes. kit/legibility.py does the same for a
 // finished render, after it; this is the draft, the storyboard and the quick preview, before anybody looks.
 // In: the folder of a draft (cut.json, captions.js, its clips) and the look's caption color and line (kit/look.cjs)
-// Out: those captions with shadow and contrast where the picture is close to their color; a line for the log
+// Out: those captions with shadow and contrast where the picture is close to their color (and contrastRead, the ratio read); a line for the log
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), R = require('./rules.cjs'), LK = require('./look.cjs');
 // floor: the least contrast. band: the height of the caption line that is read, and how much of the width (the middle of it)
@@ -39,7 +39,8 @@ function into(build, read = band) {
   // where the caption line is drawn: its height in the look, and never under the app's caption area (the layout pass keeps it above that)
   const y0 = +w.captionAt ? +w.captionAt * 1920 : +w.captionY || 1300, sb = +(((w.safeFrame || {}).safe || {}).bottom) || 0, y = sb ? Math.min(y0, 1920 - sb - LIMIT.band / 2) : y0;
   const need = plan(caps, JSON.parse(fs.readFileSync(cutF, 'utf8')), build, { color, y }, read); if (!need.length) return [];
-  for (const { f } of need) Object.assign(f, { shadow: 'strong', contrast: 1 });
+  // contrastRead: what it was read at, so the regroup of a later pass (kit/caption-breaks.cjs) knows the shadow is the draft's and no hand edit
+  for (const { f, under } of need) Object.assign(f, { shadow: 'strong', contrast: 1, contrastRead: under });
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return [`captions: ${need.length} on a picture close to their color (${need.slice(0, 3).map(x => `"${x.f.text}" ${x.under}:1`).join(', ')}${need.length > 3 ? ', ...' : ''}) get a soft dark shadow and patch, as the reel's captions have`];
 }
