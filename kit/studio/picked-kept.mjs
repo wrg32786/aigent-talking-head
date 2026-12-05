@@ -12,7 +12,7 @@ import { chosen } from './ref-effects.mjs';
 
 const list = v => (Array.isArray(v) ? v : v ? [v] : []);
 export const carried = E => new Set([
-  ...list((E || {}).titles).flatMap(t => [...list(t.effect), ...(t.layer === 'behind' || list(t.words).some(w => w.layer === 'behind') ? ['titleLayer:behind'] : []), ...(t.shadow ? ['titleShadow:' + t.shadow] : []), ...(t.hero || t.key ? ['titleStyle:hero-word'] : [])]),
+  ...list((E || {}).titles).flatMap(t => [...list(t.effect), ...(t.layer === 'behind' || list(t.words).some(w => w.layer === 'behind') ? ['titleLayer:behind'] : []), ...(t.hero || t.key ? ['titleStyle:hero-word'] : [])]), // a shadow is on every title by itself, so leaving the word out takes nothing away
   ...list((E || {}).effects).map(e => 'effect:' + e.effect), ...list((E || {}).graphics).map(g => 'graphic:' + g.graphic), ...list((E || {}).cuts).filter(c => c.transition).map(c => 'transition:' + c.transition),
   ...((E || {}).density ? ['titleDensity:' + E.density] : []),
 ]);

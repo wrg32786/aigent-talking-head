@@ -260,7 +260,7 @@ function applyToBuild(build) {
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
   const edits = read(jobDir), cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
   if (edits) { applyCaptions(caps, edits, words, log); applyCut(cut, edits, words, log); }
-  PLAN.only(caps, { jobDir, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
+  PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled'; if (want && max != null) log.push(`WARNING: dense text left out: you set at most ${max} titles`);

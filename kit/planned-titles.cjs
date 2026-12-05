@@ -2,7 +2,7 @@
 // by itself from the look it copied, in no plan. With a plan that is signed off the draft makes no title of its own, and a title an edit puts on words where the
 // plan has none is named on the storyboard until they are asked. It runs in the draft (kit/word-edits.cjs) and, as a check of every frame, in the overlay's page
 // (kit/word-checks.mjs).
-// In: the folder of the video (the plan and their yes are in notes.json, kit/studio/notes.mjs), what is said with its times, and the captions of a draft
+// In: the folder of the video (the plan and their yes are in notes.json, kit/studio/notes.mjs) and of its draft, what is said with its times, and the captions of a draft
 // Out: the captions without the titles nobody planned, "unplanned" on a title that stands where the plan has none; and a flag for each of those that is on screen
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.PlannedTitles = make(); })(this, () => {
   const TITLE = 7, text = f => String(f.text).replace(/\|/g, ' '), FIX = 'Take it out. If they want it, plan it and wait for their yes (studio_plan_video), or when they asked for it themselves put asked: the id of their message on it.';
@@ -15,8 +15,9 @@
     return out;
   }
   // caps: changed in place. density: the edits ask for words on screen all the time (then the piles are theirs). Returns the titles that went, or null with no signed plan
-  function only(caps, { jobDir, words = [], find, density } = {}, log = []) {
-    const plan = signed(jobDir); if (!plan) { for (const f of caps.flips || []) delete f.unplanned; return null; }
+  function only(caps, { jobDir, build, words = [], find, density } = {}, log = []) {
+    // a remake has the titles of its reel where the reel has them: those are its plan, and they stay (kit/look.cjs knows which kind of draft this is)
+    const remake = build && ((require('./look.cjs').kept(build) || {}).mode === 'recreate'), plan = remake ? null : signed(jobDir); if (!plan) { for (const f of caps.flips || []) delete f.unplanned; return null; }
     // what an edit, the person's own hand or the call to action put there stays. The rest was made by the draft
     const kept = f => f.mode !== TITLE || f.wordEdit || f.pinned || f.cardEdit || f.made === 'cta', gone = (caps.flips || []).filter(f => !kept(f)); caps.flips = (caps.flips || []).filter(kept);
     if (!density) delete caps.density; // words on screen all the time are planned too, or they are not there
