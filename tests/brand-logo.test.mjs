@@ -1,0 +1,46 @@
+// A brand named in the script gets its real logo on screen, or nothing that pretends to be one (kit/line-graphics brand-logo, called by the planner,
+// kit/studio/beat-plan.mjs). Loop 4e: the plan promised the real Claude icon and the video showed a "C" on a tile, the letter the name label draws when it has
+// no logo. Now the plan puts a name label on only with the real mark the video keeps (fetch_logo's, or the person's own brand list), and says plainly when it
+// could not get one; the agent's own plan with a name label and no logo is refused with that reason.
+// Run: node tests/brand-logo.test.mjs   (part of npm run check; no network: the marks are files the test puts there)
+import assert from 'assert';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
+import { tmpdir } from 'os';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'brand-logo-')), JOB = `brand-logo-${process.pid}`, DIR = join(ROOT, 'jobs', JOB);
+process.env.STUDIO_DIR = join(work, 'studio');
+const C = await import('../kit/studio/core.mjs'), BP = await import('../kit/studio/beat-plan.mjs'), LG = require('../kit/line-graphics/index.cjs');
+let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex'); // a file is enough: the plan only names it
+const lines = ['I spent ten years building apps by hand', 'Now I build them with Claude in an afternoon', 'Comment BUILD and I send you the prompt'];
+const plan = () => BP.suggest({ ...C.defaultState(), job: JOB }, lines.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }))).beats;
+const logos = P => P.flatMap(b => b.fires).filter(f => /^graphic:(app-label|logo-bug)$/.test(f.id));
+try {
+  await t('Loop 4e: with no real Claude logo there is no name label that would draw a "C", and the plan says so plainly', () => {
+    const P = plan(); assert.deepStrictEqual(logos(P), []); const b = P[1];
+    assert.deepStrictEqual(b.notes, ['I could not get the real Claude logo yet, so no logo shows for it. If you have it, drop it in and I will put it on.']);
+    assert.ok((b.tools || []).some(x => x.tool === 'fetch_logo' && x.for === 'Claude'), 'and the agent is still told to fetch it');
+    assert.match(BP.sayPlan({ beats: P, missing: [] }, { ...C.defaultState(), job: JOB }), /I could not get the real Claude logo yet/);
+  });
+  await t('with the real mark fetched for this video, the name label carries it, and why says so', () => {
+    mkdirSync(join(DIR, 'assets', 'logos'), { recursive: true }); writeFileSync(join(DIR, 'assets', 'logos', 'claude.png'), PNG);
+    writeFileSync(join(DIR, 'assets', 'logos', 'claude.json'), JSON.stringify({ found: true, name: 'Claude', slug: 'claude', source: 'https://claude.ai/favicon.svg' }));
+    const L = logos(plan()); assert.ok(L.length >= 1, 'a name label fires'); assert.strictEqual(L[0].fields.icon, join(DIR, 'assets', 'logos', 'claude.png')); assert.match(L[0].why, /real logo \(from https:\/\/claude\.ai/);
+    assert.strictEqual(L[0].say, 'Claude');
+  });
+  await t('their own brand list counts too, "Meta ads" finds the Meta mark, and a name nobody has a mark for stays without', () => {
+    writeFileSync(join(DIR, 'meta.png'), PNG); writeFileSync(join(DIR, 'brands.json'), JSON.stringify([{ word: 'Meta', logo: 'meta.png' }]));
+    assert.deepStrictEqual([LG.logoFor(JOB, 'Meta ads').icon, LG.logoFor(JOB, 'Meta ads').from], [join(DIR, 'meta.png'), 'your brand list']);
+    assert.ok(LG.logoFor(JOB, 'Skool').missing && !LG.logoFor(JOB, 'Skool').icon); assert.ok(LG.logoFor('../etc', 'Claude').missing, 'a job name that is no job name reads nothing');
+  });
+  await t('the agent\'s own plan: a name label with no real logo is refused with the reason, one with a mark gets it put on', () => {
+    rmSync(join(DIR, 'assets'), { recursive: true, force: true });
+    const P = { beats: plan().map(b => ({ ...b, fires: b.n === 2 ? [{ id: 'graphic:app-label', say: 'Claude', why: 'the name' }] : b.fires })) }, s = { ...C.defaultState(), job: JOB };
+    assert.ok(BP.check(P, s).some(e => /there is no real logo of "Claude" yet, and a name label without one draws its first letter/.test(e)), JSON.stringify(BP.check(P, s)));
+    mkdirSync(join(DIR, 'assets', 'logos'), { recursive: true }); writeFileSync(join(DIR, 'assets', 'logos', 'claude.png'), PNG);
+    assert.ok(!BP.check(P, s).some(e => /real logo/.test(e))); assert.strictEqual(P.beats[1].fires[0].fields.icon, join(DIR, 'assets', 'logos', 'claude.png'));
+  });
+  console.log(`\nreal logos only: ${n} tests passed`);
+} finally { rmSync(DIR, { recursive: true, force: true }); rmSync(work, { recursive: true, force: true }); }

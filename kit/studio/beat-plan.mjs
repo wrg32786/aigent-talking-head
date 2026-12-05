@@ -19,7 +19,7 @@ import { logosToFetch } from './td-bank.mjs';
 import { BEATS } from '../effect-skills.mjs';
 
 const require = createRequire(import.meta.url);
-const USE = require('../effect-use.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs');
+const USE = require('../effect-use.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), LG = require('../line-graphics/index.cjs');
 const FXC = JSON.parse(readFileSync(join(C.ROOT, 'effects', 'catalog.json'), 'utf8')).effects, GFX = JSON.parse(readFileSync(join(C.KIT, 'graphics.json'), 'utf8')).graphics;
 export const MOMENTS = USE.MOMENTS;
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -75,6 +75,7 @@ const ALONE = ['titleStyle:hero-word', 'titleStyle:italic-over', 'titleBuild:clu
 // the words themselves, big, in its colors and fonts. The cuts are its own too, the draft places them
 const PLAIN = ['titleStyle:hero-word', 'titleBuild:word'];
 const COUNTS = /:(count-up|slot-roll|stat-callout|price-tag|data-chart)$/; // these need a number that is said
+const LOGO = /^graphic:(app-label|logo-bug)$/; // these show a brand's mark: the real one (kit/line-graphics brand-logo), never its first letter on a tile
 const WHY = { hook: 'the first seconds decide if people stay', claim: 'this is the promise', proof: 'this is what proves it', number: 'people should remember this number', name: 'so they can find it', list: 'so they can follow along', reveal: 'this is the turn', objection: 'this is where people disagree', story: 'it carries the story', cta: 'this is what they should do', transition: 'a new part starts here' };
 // everything the planner may choose from: { id, what, use, from (why it is worth choosing) , bonus }
 function shelf(s) {
@@ -93,14 +94,16 @@ export function refsOf(s) {
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats) {
   const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && (it.from.ref || it.from.style)) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
+  const marks = {}, markOf = b => { const n = named(b.said); return n ? marks[n] || (marks[n] = LG.logoFor(s.job, n)) : null; }; // a name's real mark, or why there is none (kit/line-graphics)
   const pick = (b, ok, must = null) => { let best = null; const first = typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first); // what the hints say to try first on this kind of line. Under a copied reference they only order what the reference does
     for (const it of items.values()) {
       const m = it.use.moments, hit = b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(own(it) || (!copies && f >= 0))) continue;
+      if (LOGO.test(it.id) && !(markOf(b) || {}).icon) { const mk = markOf(b); if (mk && !(b.notes || []).includes(mk.missing)) b.notes = [...(b.notes || []), mk.missing]; continue; } // never a letter on a tile for a logo
       const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - 4 * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
     } return best && best.it; };
   const fire = (b, it, say = phrase(b.said)) => { used[it.id] = (used[it.id] || 0) + 1; const f = fxOf(it.id), g = nameOf(it.id), m = b.moments.find(x => it.use.moments.includes(x)), name = named(b.said);
-    if (g === 'app-label' && name) say = name; const num = say.split(' ');
-    b.fires.push({ id: it.id, say, why: it.from ? it.from.why : WHY[m] || WHY.story, ...(f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
+    if (g === 'app-label' && name) say = name; const num = say.split(' '), mk = LOGO.test(it.id) && markOf(b);
+    b.fires.push({ id: it.id, say, why: mk ? mk.why : it.from ? it.from.why : WHY[m] || WHY.story, ...(mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
   const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] })); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b); if (x.length) b.tools = x; }
   out.forEach((b, i) => {
@@ -133,6 +136,7 @@ export function check(plan, s) {
     for (const f of b.fires) {
       const it = items.get(f.id); if (!it) { errs.push(`${at}: ${f.id} is not something you can put on a line (studio_effect_catalog has the ids)`); continue; }
       if (!WE.find(words, f.say)) errs.push(`${at}: "${f.say}" is not said in "${b.said}"`); if (!String(f.why || '').trim()) errs.push(`${at}: say why ${f.id} fires there`);
+      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say); if (mk.icon) f.fields = { ...(f.fields || {}), icon: mk.icon }; else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
     }
     const need = b.moments.filter(m => MUST.includes(m)); if (need.length && !b.plain && !b.fires.some(f => ((items.get(f.id) || { use: {} }).use.moments || []).some(m => b.moments.includes(m)))) errs.push(`${at} is the ${need.join(' and ')}: nothing on it fits that. Choose something whose moments include it, or say plain: why it stays plain`);
   }
@@ -170,6 +174,7 @@ export function sayPlan(plan, s) {
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
     L.push(`${cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${why ? ` Why: ${why.why}.` : ''}`);
   });
+  for (const x of [...new Set(plan.beats.flatMap(b => b.notes || []))]) L.push(x);
   const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(C.copiesLook(s) ? 'Every other line has captions only, in the style you are copying: no title that is not in this plan comes up.' : `${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
   if (plan.missing.length) L.push('', `Your references also do this, and I can't yet: ${plan.missing.map(m => m.description).join('; ')}.`);
   L.push('', 'Anything you want different?');

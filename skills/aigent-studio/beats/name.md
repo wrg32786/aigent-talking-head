@@ -6,7 +6,7 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
 **What happens:** Its real logo, page or handle comes up as the name is said, small, and goes after a second or two.
 **When:** The first time it is named. After that only when the line is about it.
 **Where:** Beside the head at eye height, or in the top corner. Never on the mouth.
-**Avoid:** A logo you drew from memory, a logo for a word that only sounds like a brand, or two names at once.
+**Avoid:** A logo you drew from memory, a letter on a tile in place of the logo (with no real logo the plan shows none and says so plainly), a logo for a word that only sounds like a brand, or two names at once.
 
 ## Call these without being asked
 
