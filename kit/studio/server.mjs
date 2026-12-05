@@ -680,7 +680,7 @@ function readOnLand({ now = false } = {}) {
 // whole take without saying so, so it waits (draftWaiting) and starts by itself when the clips are there
 const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {})[rel] || {}).status !== 'failed'; };
 // note: why the draft uses the whole take after all, one plain line for Review
-function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
+function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); if (w === 'agent' && DL.held(C.load())) return; try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
 function beginDraft(s = C.load(), d = draftSteps(s), auto = false) {
   startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); BD.checkDraft(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
   return d;
@@ -1741,7 +1741,7 @@ async function api(req, res, u) {
     if (b && b.by === 'agent') planGateErr(s);
     const miss = needFor('draft'); if (miss) return json(res, 400, miss);
     // the words are still being read: the draft waits for our clips instead of quietly using the whole take
-    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
+    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : b && b.by === 'agent' ? 'agent' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
     { const rel = autoTake(s), lost = !!rel && ((s.tx || {})[rel] || {}).status === 'failed'; if (lost || s.draftNote) update(x => { if (lost) x.draftNote = NO_WORDS; else delete x.draftNote; }); } // the read failed earlier: say why this draft is the whole take
     beginDraft(s, d, b && b.auto === true);
     return json(res, 202, { ...view(C.load()), from: d.from, effectWarnings: RFX.warnings(C.load()) });

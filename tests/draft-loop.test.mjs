@@ -36,7 +36,14 @@ await t('an edit that names "it" is no ask to see the board, and "make it bigger
   const both = after('ok, make the title bigger and show me the storyboard'); assert.strictEqual(DL.wait(both), null, 'the draft they asked for goes');
   assert.match(DL.ended(both, T(4)), /^Your storyboard is ready on the right/); assert.match(DL.wait(both), /^Studio showed them the storyboard at the end of the last draft, as they asked \(message 2\)/);
 });
+await t('a bare "stop" holds like "hold off" until a go; "stop" inside an edit or a remark does not', () => {
+  const one = (...texts) => DL.held({ job: 'j', chat: texts.map((text, i) => ({ id: i + 1, role: 'user', at: at(i), text })) });
+  for (const x of ['stop', 'STOP!', 'please stop', 'ok stop, why is my page tiny?', 'that looks wrong. stop.', 'stop for now']) assert.match(one(x) || '', /^They asked you to hold off \(message 1/, x);
+  for (const x of ['stop the music at 0:12', 'the brush words stop too early', 'make it stop on the last word', 'non-stop energy please']) assert.strictEqual(one(x), null, x);
+  assert.strictEqual(one('stop', 'why did it do that?'), one('stop'), 'a question keeps it'); assert.strictEqual(one('stop', 'ok go ahead'), null, 'their go lifts it');
+});
 await t('it is wired in: the agent\'s draft passes the gate, and a draft that ends tells it', () => {
   const src = readFileSync(join(ROOT, 'kit/studio/server.mjs'), 'utf8'); assert.ok(src.includes('(PF.wait(s) || DL.wait(s))') && src.includes('const sb = DL.ended(x)'));
+  assert.ok(src.includes("if (w === 'agent' && DL.held(C.load())) return;") && src.includes("b && b.by === 'agent' ? 'agent' : true"), 'the agent\'s draft that waits for the words does not start by itself during a hold');
 });
 console.log(`\ndraft loop: ${n} tests passed`);
