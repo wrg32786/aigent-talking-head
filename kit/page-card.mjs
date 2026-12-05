@@ -5,7 +5,8 @@
 // captions free, and it cuts in and out, so nothing fades over a face. Studio does this by itself when a captured page goes on a spot (kit/studio/broll-run.mjs),
 // and the storyboard is not ready while a page is shown another way (kit/render.mjs). kit/page_card.py reads the pictures and draws the cards.
 // In: a B-roll insert of the lane that is a captured page ({ file, place, page: { name, url } }) and its build; or a build with its cutaways
-// Out: the insert as it is shown (the card as its file, the line its captions keep, plain cuts), or one flag for each page that is shown another way
+// Out: the insert as it is shown (the card as its file, the line its captions keep, plain cuts; on a split screen the top of the page fills the top half and the
+//      captions stand on the person's half), or one flag for each page that is shown another way
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
@@ -16,7 +17,7 @@ import { PY, py, slugOf } from './logo-fetch.mjs';
 import { FINE, wordRe } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs'), SF = require('./safe-fit.cjs');
-const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 2; // of the reading and the drawing: a higher one makes every card again
+const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 3; // of the reading and the drawing: a higher one makes every card again
 // these cover the person, so nothing on them may be half there; and the room the captions need on each side of their line
 const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, GROWS = 1.08; // a still grows by that much while it is up (kit/assemble.cjs)
 const PLAIN = join(KIT, 'fonts', 'InterTight-VF.ttf'); // for a reel that has no fonts of its own yet
@@ -44,7 +45,7 @@ export function room(place, words = {}, x = {}) {
   // the frame Studio lays a video out in: the Reels export and the app it is posted on (kit/safe-fit.cjs), so a card keeps out of that app's bars and buttons too
   const F = SF.frame(X.frameOf('reels'), words.safeFrame), SAFE = F.safe, SIDE = Math.max(SAFE.left, SAFE.right) + 10, col = SF.column(F);
   // half the frame or a framed card (kit/split.cjs): the captions keep the line that layout has, which is low on the top half, over the head
-  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; const free = [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y]; return { size: [p.w, p.h], free: place === 'top' ? held(free, p.w, p.h, p.h) : free }; }
+  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; const free = [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y]; return place === 'top' ? { size: [p.w, p.h], free: held(free, p.w, p.h, p.h), fill: true, line: Math.min(lineOf(words), 1920 - SAFE.bottom - 60) } : { size: [p.w, p.h], free }; } // a split screen: the page fills the top half and the captions stand on the person's half, on time
   if (place !== 'full') return { size: [960, 600], free: [40, 40, 920, 560] }; // a box beside the person: the captions are somewhere else
   const line = lineOf(words), top = SAFE.top + 10, low = 1920 - SAFE.bottom, [y0, y1] = line - BAND - top >= low - line - BAND ? [top, line - BAND] : [line + BAND, low];
   // the app's buttons stand low on the right. The card ends over them when that leaves it most of its room, else it is as much narrower on both sides
@@ -62,10 +63,10 @@ export function onLane(x, build) {
   if (!x || !x.page || !PICTURE.test(x.file || '') || failed.has(x.file)) return x;
   try {
     const dir = join(build, 'pages'), file = isAbsolute(x.file) ? x.file : resolve(build, x.file), R = reading(file, dir); if (!R.page) return x; // a photo that came from a page stays a photo
-    const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
+    const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line, fill } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
     // the top of the page down to the foot of its picture, or with no picture down to the foot of its head, unless the reader finds fine print in it
     const top = R.hero ? R.header : headOf(R), read = top ? (R.words || []).filter(l => l.box[1] < top).map(l => l.text) : [], crop = top && !read.some(fine) ? [0, 0, R.w, top] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
-    const spec = { picture: file, size, free, crop, logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
+    const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
       const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content } = draw('make', ask);

@@ -7,7 +7,7 @@
 A page is a flat ground with lines of text on it. Its header ends under its first big picture (the hero). A page with no picture has a head of its own: its
 bar and its name, the lines before its body text. Three or more small lines that follow each other are body text, and a picture that is mostly body text is a
 wall of text. The words are read when rapidocr is there (kit/scene_look.py), else "words" is null.
-In: a picture of a page. For make: { picture, out, size: [w, h], free: [x0, y0, x1, y1], crop: [x, y, w, h] or null, logo: [x, y, w, h] or null, name, address,
+In: a picture of a page. For make: { picture, out, size: [w, h], free: [x0, y0, x1, y1], crop: [x, y, w, h] or null, fill (a split screen: the crop covers it all), logo: [x, y, w, h] or null, name, address,
     colors: { ground, panel, line, name, small }, faces: { name: { file, weight }, small: { file, weight } } }, all colors and fonts from the look of the reel
 Out: one JSON line. read: { w, h, page, hero, header, head, logo, wall, words } with boxes in pixels as [x, y, w, h], or { error }. head: the heights at which
      the head of a page with no picture can be cut, under each of its lines, the last one under all of it; null with a picture or with no head.
@@ -137,11 +137,35 @@ def rounded(im, r):
     return m
 
 
+def fill(spec, W, H, crop):
+    """The top of the page over the whole panel: as wide as it, the rest of the page left out. Its top starts under the app's top bar (the top of free, which
+    leaves room for the 8 percent a still grows), with the color of the page's own top above it, so its name bar is never under the bar. Loop 4d: a phone-tall
+    capture of a Skool page fitted whole into the top half was a card 45 percent as wide, on dark ground."""
+    from PIL import Image
+    x, y, w, h = crop
+    x0, top, x1, y1 = spec["free"]  # what must be read stays in free: the page runs on under it to the seam
+    src = Image.open(spec["picture"]).convert("RGB").crop((x, y, x + w, y + h))
+    k = W / w  # as wide as the half: no word of the page is cut at its sides. A short page runs on in its own color under it, a long one is cut at the seam
+    big = src.resize((W, max(1, round(h * k))), Image.LANCZOS)
+    color = lambda b: tuple(int(v) for v in np.median(np.array(b).reshape(-1, 3), axis=0))
+    im = Image.new("RGB", (W, H), color(big.crop((0, 0, W, max(1, round(4 * k))))))
+    if big.height < H - top:
+        im.paste(color(big.crop((0, big.height - max(1, round(4 * k)), W, big.height))), (0, round(top) + big.height, W, H))
+    im.paste(big.crop((0, 0, W, min(big.height, H - round(top)))), (0, round(top)))
+    os.makedirs(os.path.dirname(os.path.abspath(spec["out"])), exist_ok=True)
+    tmp = spec["out"] + ".tmp.jpg"
+    im.save(tmp, quality=92)
+    os.replace(tmp, spec["out"])
+    return {"content": [round(x0), round(top), round(x1), round(y1)]}
+
+
 def make(spec):
     from PIL import Image, ImageDraw, ImageFilter
     W, H = spec["size"]
     x0, y0, x1, y1 = spec["free"]
     C, F, crop = spec["colors"], spec["faces"], spec.get("crop")
+    if spec.get("fill") and crop:  # a split screen: the top of the page covers the whole half, from its top, as a page in a real split screen
+        return fill(spec, W, H, crop)
     fw, fh = x1 - x0, y1 - y0
     im = Image.new("RGB", (W, H), C["ground"])
     d = ImageDraw.Draw(im)

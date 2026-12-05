@@ -35,3 +35,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** every shot that is placed (fill_slot, Approve, the B-roll brain), and after every draft, by itself.
 - **Where:** the B-roll step and the reel.
 - **Avoid:** clearing and placing a shot again after a trim to put it back (Loop 4d: the elk and the Skool page slid off their words and were moved back by hand). A shot whose words were cut out stays where it was: take it off or place it again.
+
+## A page on a split screen fills the top half
+
+- **What happens:** a captured page on a split screen (`fill_slot` place `top`) is the top of the page as wide as the frame, filling the top half, its own top color above its name bar so the app's top bar hides nothing of it; the person is on the bottom half with the head in front of the page's lower edge, and the captions stand on the person's half, under the chin, so they show on time (kit/page-card.mjs, kit/page_card.py).
+- **When:** every page card on a `top` split, in the storyboard, the quick preview and the render, by itself.
+- **Where:** the top half; a page shown `full` covers the person and stays a card on the reel's ground.
+- **Avoid:** a page `full` when the line is about the person (Loop 4d: the Skool page full screen hid them, then on the split it was a card 45 percent as wide on dark ground and the caption waited for it); give it the top half.

@@ -115,7 +115,10 @@ try {
     for (const f of ['hero.jpg', 'text.jpg', 'bar.jpg']) {
       const full = PAGE.onLane(lane(F(f), 'full'), build), a = note(full).content; assert.strictEqual(full.y, 1536, 'the captions keep their own line while it is up');
       assert.ok(a[0] >= 120 && a[2] <= 960 && a[1] >= 225 && a[3] <= 1536 - 160, `${f} full: ${a}`);
-      const top = PAGE.onLane(lane(F(f), 'top'), build), b = note(top); assert.deepStrictEqual(b.size, [1080, 960]); assert.ok(b.content[1] >= 225 && b.content[3] <= 778 - 115 && top.y === undefined, `${f} top, above the captions on the panel: ${b.content}`);
+      // a split screen (Loop 4d: the Skool page was a card 45 percent as wide on dark ground): the top of the page fills the top half, and the captions stand
+      // on the person's half, under the chin, so they show on time and on nothing they cannot be read on
+      const top = PAGE.onLane(lane(F(f), 'top'), build), b = note(top); assert.deepStrictEqual(b.size, [1080, 960]); assert.strictEqual(top.y, 1920 - 420 - 60, `${f}: the captions on the person's half, over the export's bottom margin`);
+      assert.ok(b.content[1] >= 225 && b.content[3] <= 960, `${f} top: ${b.card} ${b.content}`); if (b.card === 'page') assert.ok(b.content[2] - b.content[0] >= 0.65 * 1080, `${f}: the page fills the half from side to side: ${b.content}`);
       const box = PAGE.onLane(lane(F(f), 'pip'), build), p = note(box); assert.ok(p.content[0] >= 0 && p.content[1] >= 0 && p.content[2] <= p.size[0] && p.content[3] <= p.size[1], `${f} in a box: ${p.content} of ${p.size}`);
     }
     // a wide capture of a dark page, as a desktop shows it, is the same kind of card
@@ -128,7 +131,7 @@ try {
     const inApp = (b, app) => { const R = SA.rect(app), c = R.column; return b[0] >= R.x0 - 1 && b[2] <= R.x1 + 1 && b[1] >= R.y0 - 1 && b[3] <= R.y1 + 1 && (!c || b[3] <= c.y0 || b[2] <= c.x0); };
     for (const more of [{}, { captionAt: undefined, captionPosition: 'top' }]) { writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ ...CAPS, ...more, safeFrame: SA.frame() }) + ';\n');
       for (const f of ['hero.jpg', 'text.jpg', 'bar.jpg']) { const b = note(PAGE.onLane(lane(F(f), 'full'), build)).content; assert.ok(inApp(b) && inApp(grown(b)), `${f} ${JSON.stringify(more)}: ${b}, grown ${grown(b).map(Math.round)}`); }
-      const b = note(PAGE.onLane(lane(F('text.jpg'), 'top'), build)).content; assert.ok(inApp(b) && inApp(grown(b)) && inApp(grown(b, 480)) && b[3] <= 778 - 115, 'on the top half: ' + b); }
+      const b = note(PAGE.onLane(lane(F('text.jpg'), 'top'), build)).content; assert.ok(inApp(b) && inApp(grown(b)) && inApp(grown(b, 480)) && b[3] <= 960, 'on the top half: ' + b); }
     const tt = PAGE.room('full', { safeFrame: SA.frame('tiktok') }).free; assert.ok(inApp(tt, 'tiktok') && inApp(grown(tt), 'tiktok') && tt[3] <= 830, 'TikTok has its buttons higher up and wider: ' + tt);
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(CAPS) + ';\n');
   });
