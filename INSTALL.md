@@ -1,5 +1,7 @@
 # Install aigent-talking-head (for agents)
 
+For Talking Head Studio (install, connect yourself over MCP, and open the page), follow [docs/install.md](docs/install.md) instead. This file is the command-line kit: skills, smoke test and the inbox-to-reel flow, without starting Studio.
+
 You are installing aigent-talking-head for the user in this agent. It turns a phone clip into a styled 9:16 talking-head reel. Follow these steps in order, report each result honestly, and do not render anything or post anything until the user asks.
 
 ## 1. Check the machine
