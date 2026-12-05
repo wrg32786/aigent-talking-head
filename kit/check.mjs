@@ -231,6 +231,15 @@ if (target) {
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'facewindow.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { fwerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
     results.push({ label: 'Instagram Feed 4:5 and square 1:1 tests (tests/facewindow.test.cjs: the face-tracked window stays inside the picture, follows the face, holds still on a still shot, eases at a cut; the ffmpeg formula matches; file names and plain labels; split and framed b-roll fitted to the frame; a short reel rendered to 1080x1350 with everything inside the safe area and off the face)', errs: fwerrs, warns: [] });
+    // the app's bars and buttons (kit/safe-areas): the rule and its numbers, then the layout pass keeping to it in Chrome
+    for (const [f, what] of [
+      ['safe-areas.test.cjs', 'safe areas (tests/safe-areas.test.cjs: the margins of Instagram Reels, Stories and posts, Facebook Reels, TikTok and Shorts, the larger ones for a paid ad, the part every app leaves clear, the grid crops, one plain sentence for a box under a button, full-frame art allowed to bleed, the choice kept in cut.json, the plan check row, the differences from kit/exports.json, the sources, and the storyboard zones as boxes on the page that no render can read)'],
+      ['safe-areas-layout.test.mjs', 'the layout pass keeps clear of the app\'s buttons (tests/safe-areas-layout.test.mjs: a title and a sticker low on the right end left of the button column, a logo leaves the top bar, a card that fills the frame is left alone, nothing moves and the frames are the same pixels when everything was inside, an export keeps its own margins, the opening title inside the grid crop)']]) {
+      const e = [];
+      try { execFileSync(process.execPath, [join(ROOT, 'tests', f)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
+      catch (x) { e.push(String(x.stderr || x.stdout || x.message).trim().split('\n').slice(0, 8).join(' | ')); }
+      results.push({ label: what, errs: e, warns: [] });
+    }
     const slerrs = [];
     try { execFileSync(process.execPath, [join(ROOT, 'tests', 'stylelook.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
     catch (e) { slerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }

@@ -150,6 +150,8 @@ Every option lives in exactly one of 9 layers (`layers` in `kit/studio/categorie
 
 **Text and graphics.** Captions and titles, the type they use, and the graphics that sit over you. Scenes made from a reference show here in Graphics, or in Color and finish on Picture.
 
+**Clear of the app's buttons.** Every draft and render keeps titles, captions, logos and cards out of the parts the app covers with its own bars and buttons: the top bar, the caption line, and the like and comment buttons down the right. The app is Instagram Reels until you name another (Facebook Reels, Stories, a 4:5 post, TikTok, YouTube Shorts, or everywhere at once) or say it runs as an ad, which needs more room at the bottom. There is nothing to switch on. On the chat page, **Show safe zones** on the storyboard draws the zones over the pictures so you can see them; they are never in a render. `npm run verify` fails a reel that still has something under a button and says which one. The numbers, their sources and how an agent sets the app: [skills/aigent-studio/safe-areas.md](../skills/aigent-studio/safe-areas.md).
+
 **Music and sounds.** The music under your voice and the sounds on the cuts:
 
 - **Music.** The bed (**Picked for you**, **No music**, your upload or a named bed, with a play button and **Your own** to upload one), **Energy** (Auto, Low, Mid, High) and the switch **Land the cuts and sounds on the beat**, which is off when there is no music to follow.

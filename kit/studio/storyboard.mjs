@@ -67,7 +67,16 @@ function pumpStills() {
 }
 export const stillsPending = () => stillBusy.size;
 
+// The app's bars and buttons (kit/safe-areas) go out with every board: "safe" is the zones the page can draw over each
+// picture (never into a render), for the app picked in this session (state.safe) or else the one the job was made
+// for, and "safeIssues" is what sits in them now, each in one plain sentence with the card it is on.
+const SA = require('../safe-areas/index.cjs');
 export function storyboard(root, s, catalog) {
+  const b = boardOf(root, s, catalog); if (!b.ready) return b;
+  const r = SA.checkBuild(join(root, 'jobs', s.job, 'build'), { asked: s.safe || undefined });
+  return { ...b, safe: SA.board(r.choice.preset, r.choice), safeIssues: [...r.fails, ...r.notes].map(x => ({ at: x.at, what: x.what, plain: x.plain, card: (b.cards.find(c => x.at >= c.start && x.at < c.end) || {}).n || null })) };
+}
+function boardOf(root, s, catalog) {
   if (!s || !s.job) return { ready: false, why: 'no video open yet' };
   // the job is a folder name under jobs/: anything else could send thumbnails outside it
   if (typeof s.job !== 'string' || basename(s.job) !== s.job || s.job.startsWith('.')) return { ready: false, why: 'no video open yet' };

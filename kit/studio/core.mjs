@@ -22,6 +22,7 @@ import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 
 const require = createRequire(import.meta.url);
+const SA = require('../safe-areas/index.cjs');
 export const STUDIO = dirname(fileURLToPath(import.meta.url));
 export const KIT = dirname(STUDIO), ROOT = dirname(KIT);
 const L = require('../locks.cjs');
@@ -238,7 +239,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'fontPair', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -390,6 +391,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // the kind of video (kit/studio/brain-type.mjs); null: we guess. A plan keeps a copy, so a template made from it does too. A draft the brain planned is out of date after it.
   if (p.contentType !== undefined) { const v = p.contentType; if (v !== null && !PICKABLE.includes(v)) errs.push(`contentType: ${PICKABLE.join(', ')}, or null (we guess). A GitHub repo video is set by its repo link, not here`); else if (v !== pickedType(s)) { s.contentType = v; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = v; if (s.drafted && brainOn(s)) s.draftStale = true; log.push(v ? `kind of video: ${v}` : 'kind of video: we guess'); } }
   if (p.point !== undefined) { const v = cleanPoint(p.point); if (v !== (s.point || '')) { s.point = v; log.push(v ? `point: ${v}` : 'no point set'); } }
+  // the app the video is posted on (kit/safe-areas): { preset, paid, disclaimer }, a name alone, or null for Instagram Reels again
+  if (p.safe !== undefined) { try { const v = SA.choice(p.safe === null ? null : s.safe, p.safe || {}); if (JSON.stringify(v) !== JSON.stringify(s.safe || null)) { s.safe = v; log.push(`safe area: ${SA.get(v.preset).label}${v.paid ? ', paid ad' : ''}`); } } catch (e) { errs.push('safe: ' + e.message); } }
   if (p.styleLook !== undefined) {
     const n = p.styleLook === null || p.styleLook === '' ? null : p.styleLook;
     if (n !== null && !SLK.exists(n)) errs.push(`styleLook: no saved look named "${n}"${SLK.list().length ? ` (${SLK.list().map(x => x.name).join(', ')})` : ''}`);
@@ -476,6 +479,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
 const all = kind => kind === 'transition' ? L.transitionNames() : kind === 'entrance' ? R.ENTRANCES.slice() : kind === 'graphic' ? L.graphics().map(g => g.id) : kind === 'finish' ? Object.values(catalog().items).filter(i => i.kind === 'finish').map(i => i.id) : [];
 const allowed = (s, kind) => { const p = s.picks[kind]; if (!p) return null; if (p.allow.length) return p.allow.filter(x => !p.deny.includes(x)); if (p.deny.length) return all(kind).filter(x => !p.deny.includes(x)); return null; };
 
+// the app this video is posted on as reel.cjs flags (kit/safe-areas): only once it was picked, Instagram Reels is the kit's own default
+export const safeArgs = s => SA.flags(s.safe);
 export function compose(s, { refPack = null } = {}) {
   const args = [], notes = [], locks = {};
   // a pick another setting rules out is never sent to the reel (kit/studio/conflicts.mjs); the notes say which and why
@@ -530,6 +535,7 @@ export function compose(s, { refPack = null } = {}) {
   if (MOTIONS.includes(s.pace.motion)) args.push('--motion', s.pace.motion);
   // the point of the video (kit/studio/point.mjs): the engine leans its big caption word and a look's stickers on it
   if (s.point) args.push('--goal', s.point);
+  args.push(...safeArgs(s));
   // the B-roll brain (kit/brain.cjs): on by default (settings.mjs brainOn), never in repo mode, which plans its own B-roll
   if (brainOn(s)) args.push('--brain');
   if (pickedType(s)) args.push('--content-type', pickedType(s)); // read by the brain; not set, it guesses

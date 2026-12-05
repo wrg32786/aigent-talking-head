@@ -10,6 +10,9 @@
 //   the middle of every graphic's window.
 //   Overlap: every element on screen at those moments is measured from its own pixels (render.mjs BOXES_AT); a graphic,
 //   caption or title that sits on another one fails (the layout pass in overlay.html moves or hides captions and titles).
+//   Safe area: with no --export, every title, caption, logo and card must sit clear of the bars and buttons of the app
+//   the reel is posted on (captions.js safeFrame, kit/safe-areas; Instagram Reels unless the job names another). A fail
+//   says which button it is under and which way to move it. Art that fills the frame may run edge to edge.
 //   ffprobe: 1080x1920, the frame rate, H.264 + AAC at 48 kHz, duration = the cut's length.
 //   Loudness: integrated LUFS and true peak (target -14 LUFS, peak <= -1 dBTP).
 //   Picture: more than three luminance or red flashes in any second fails, including across effects (WCAG 2.3.1).
@@ -31,6 +34,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 const R = createRequire(import.meta.url)('./rules.cjs');
 const X = createRequire(import.meta.url)('./exports.cjs');
+const SA = createRequire(import.meta.url)('./safe-areas/index.cjs');
 const PIC = createRequire(import.meta.url)('./picturecheck.cjs');
 const FC = createRequire(import.meta.url)('./flash_check.cjs');
 const JOINS = createRequire(import.meta.url)('./joins.cjs');
@@ -179,6 +183,10 @@ if (stills.length) {
     ok(!clash.length, `no overlap between graphics, captions and titles at ${BX.length} moments${clash.length ? ':' : ''}`);
     clash.forEach(c => lines.push('      ' + c));
     if (SAFE) { ok(!outside.length, `everything inside the ${EXN || FR.name} safe area${outside.length ? ':' : ''}`); outside.forEach(c => lines.push('      ' + c)); }
+    // no export: the app the reel is posted on is the rule (kit/safe-areas over the layout and the boxes just measured)
+    else { const r = SA.checkBuild(build);
+      if (!r.laidOut) notes.push(`made before the safe-area rule, so not laid out for ${r.label}: npm run reel -- --rebuild --name ${name}`);
+      else { ok(r.ok, `every title, caption, logo and card clear of the bars and buttons of ${r.label}${r.ok ? '' : ':'}`); r.fails.forEach(f => lines.push(`      ${f.at == null ? '' : (+f.at).toFixed(2) + ' s: '}${f.plain}`)); r.notes.forEach(n => notes.push(n.plain)); } }
     try { const L = JSON.parse(readFileSync(join(build, 'layout.json'), 'utf8')).elements || []; const sh = L.filter(e => e.action === 'shift').length, hd = L.filter(e => e.action === 'hide').length; if (sh || hd) lines.push(`ok    layout pass: ${sh} moved clear of a graphic, ${hd} hidden while one is up`); } catch {}
   }
 }

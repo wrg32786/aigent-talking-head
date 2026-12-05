@@ -64,6 +64,10 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 
 **Two channels.** The Studio chat and your terminal are separate. Answer each where it was asked, and never paste one into the other. A change asked for in the terminal: `studio_set_selections` with `origin: "terminal"`.
 
+## Safe areas
+
+Titles, captions, logos and cards stay clear of the app's bars and buttons on every storyboard and render, Instagram Reels unless the user names another app or says it is an ad (`studio_set_selections` with `safe`). How, when and the numbers: [safe-areas.md](safe-areas.md).
+
 ## Rules
 
 - Only names from the Studio menu (`studio_get_state` with `catalog: true`); the tools refuse anything else. When a pick rules out another, say the reason in one line and offer the switch (`switchFor`), or say what it turned off.
