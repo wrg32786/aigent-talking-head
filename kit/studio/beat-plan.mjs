@@ -228,9 +228,14 @@ export function plan(s, beats, o = {}) {
   const saved = NOTES.read(s.job).plan;
   if (o.message !== undefined) return agree(s, saved, o.message);
   // a change to some beats is made on the plan there is, so the others stay as they were agreed
-  const read = { classes: {}, heroes: {} }; for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero); }
-  const key = keyOf(beats), base = suggest(s, beats, read), on = o.beats && saved && saved.for === key ? saved : null, P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
-  for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`); for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; b.fires = b.fires || []; }
+  // the agent's own reading (class, hero): what it sends now over what it sent for the plan there is, so a reading sent after the first plan is not lost
+  const key = keyOf(beats), on = o.beats && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
+  for (const b of on ? on.beats : []) { const x = b.sense || {}; if (x.how === 'the agent read it so') read.classes[b.n] = x.class; if (x.kind === 'agent') read.heroes[b.n] = x.hero; }
+  for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero).flatMap(h => String(h).split(/\s+/)).filter(Boolean); } // "ask it" is two words
+  const base = suggest(s, beats, read), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
+  for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
+    const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
+    for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; b.fires = b.fires || []; }
   const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)

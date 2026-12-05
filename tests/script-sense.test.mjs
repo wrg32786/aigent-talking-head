@@ -69,6 +69,13 @@ try {
     assert.ok(r.read.includes('skills/aigent-studio/topics/script-sense.md') && /send your own class and hero/.test(r.next));
     assert.throws(() => BP.plan(s, lines(GYM), { beats: [{ n: 2, class: 'meme' }] }), /class "meme" is none of hook, contrast-pair/);
   });
+  await t('through the tool, a reading sent after the plan is made reaches it, a hero of two words in one string too, and the earlier reading stays', async () => {
+    const s = { ...C.defaultState(), job: JOB }, tool = (await import('../kit/studio/memory-tools.mjs')).tools({ seen() {}, agentName: () => 'test', studioPost: async (a, p, body) => BP.plan(s, lines(GYM), body) }).find(x => x.name === 'studio_plan_video');
+    const item = tool.inputSchema.properties.beats.items; assert.ok(item.properties.class.enum.includes('screen-action') && item.properties.hero, 'the tool takes class and hero on a beat');
+    const r = await tool.direct({ beats: [{ n: 2, hero: 'your effort' }, { n: 9, class: 'plain' }] }), b = n => r.plan.beats.find(x => x.n === n);
+    assert.deepStrictEqual([b(2).sense.hero, b(2).sense.kind], [['your', 'effort'], 'agent']); assert.deepStrictEqual([b(9).sense.class, b(9).sense.how], ['plain', 'the agent read it so']);
+    assert.deepStrictEqual([b(8).sense.class, b(8).sense.hero, b(10).sense.hero], ['screen-action', ['Track'], ['Strong']], 'the reading sent with the first plan stays');
+  });
   await t('the storyboard cards say what each line is doing and why', () => {
     const build = join(ROOT, 'jobs', JOB, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 33 }] }));
     writeFileSync(join(build, 'words.json'), JSON.stringify({ 'take.mp4': GYM.flatMap((l, k) => l.split(' ').map((w, i, a) => [+(k * 3 + i * (2.6 / a.length)).toFixed(2), +(k * 3 + (i + 1) * (2.6 / a.length) - 0.05).toFixed(2), w])) }));
