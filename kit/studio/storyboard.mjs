@@ -98,7 +98,7 @@ function boardOf(root, s, catalog) {
   const grid = (rd(join(build, 'beat-grid.json')) || {}).beats;
   const beatTimes = Array.isArray(grid) ? grid.map(Number).filter(t => t >= 0) : null;
   // every gap before a word (the first one from 0), in word order: cards and pace read dead air from this one list
-  const gaps = words.map((w, k) => ({ at: k ? words[k - 1].end : 0, seconds: w.start - (k ? words[k - 1].end : 0) }));
+  const gaps = words.map((w, k) => ({ at: k ? words[k - 1].end : 0, seconds: (w.heard ?? w.start) - (k ? words[k - 1].end : 0) })); // a pause is in the sound: from a word's end to when the next is heard (kit/word-onset draws it earlier)
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
@@ -132,7 +132,7 @@ function boardOf(root, s, catalog) {
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
       // and before its first word; at is where the silence starts. beats: null when there is no beat grid.
       // wps is 0 for a card with no words or under 0.25 s of speech (a word clipped at a cut gives a silly rate)
-      wps: L.words.length && L.end - L.start >= 0.25 ? r2(L.words.length / (L.end - L.start)) : 0,
+      wps: (sp => (L.words.length && L.end - sp >= 0.25 ? r2(L.words.length / (L.end - sp)) : 0))((L.words[0] && L.words[0].heard) ?? L.start), // from when the first word is heard
       deadAir: gaps.filter(g => g.seconds > PAUSE && g.at >= a && g.at < b).map(g => ({ at: r2(g.at), seconds: r2(g.seconds) })),
       beats: beatTimes ? beatTimes.filter(t => t >= a && t < b).map(r2) : null,
       cutIn: (seams.find(x => x.at >= a - 0.05 && x.at < b) || {}).transition || null,

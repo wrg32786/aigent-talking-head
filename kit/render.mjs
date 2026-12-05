@@ -156,9 +156,11 @@ if ((!only || process.env.TEXTCHECK === 'only') && process.env.TEXTCHECK !== '0'
   if (process.env.TEXTCHECK === 'only') { writeFileSync(join(ROOT, 'words.json'), JSON.stringify(await p.evaluate(() => window.__words || [])) + '\n'); await b.close(); process.exit(0); }
 }
 // word check (kit/word-cover.cjs): every word said that belongs on screen is drawn within two frames of when it is heard, after
-// the layout has moved things. wordcheck.json; npm run verify fails on any that is not. WORDCHECK=only writes it and stops
+// the layout has moved things (a word drawn 0.06 s ahead of its sound, kit/word-onset, is checked from when it is heard). wordcheck.json; npm run verify fails
+// on any that is not. WORDCHECK=only writes it and stops
 if (!only || process.env.WORDCHECK === 'only') { let said = []; try { said = createRequire(import.meta.url)('./word-cover.cjs').plan(ROOT); } catch {}
-  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
+  const LEAD = createRequire(import.meta.url)('./word-onset/index.cjs').LEAD; // a word is drawn LEAD before it is heard: it is checked from when it is heard
+  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said.map(w => ({ in: w.in, start: w.start + LEAD }))) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
   writeFileSync(join(ROOT, 'wordcheck.json'), JSON.stringify({ words: said.length, missing: gone }, null, 1) + '\n');
   if (gone.length) console.warn(`WARNING: ${gone.length} of ${said.length} words said are not on screen when they are said: ${gone.slice(0, 12).map(g => `"${g.word}" at ${g.at.toFixed(2)}s`).join(', ')}`);
   else if (said.length) console.log(`word check: all ${said.length} words said are on screen as they are said`);

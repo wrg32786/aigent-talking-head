@@ -99,7 +99,7 @@ function timeline(segs, build) {
   for (const s of require('./card-edits.cjs').joined(segs)) {
     const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
     // a word belongs to the piece its middle is in, so none is heard twice or lost at a cut
-    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: Math.max(off, WO.show(Math.max(ws, a) - a + off)), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w) });
+    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: Math.max(off, WO.show(Math.max(ws, a) - a + off)), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w), heard: +(Math.max(ws + WO.LEAD, a) - a + off).toFixed(3) }); // heard: when the sound starts, for pauses
     off += (b - a) + (s.pad || 0);
   }
   return out;
