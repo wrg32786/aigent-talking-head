@@ -13,6 +13,7 @@
     "kit/letter-runs.cjs": "Letters drawn one by one, put together as the words they are",
     "kit/library/card.mjs": "A recipe of the creator library as a short card",
     "kit/library/index.mjs": "The creator library: recipes of real top reels, and the closest ones",
+    "kit/motion-match/index.mjs": "Measures how the text of a video moves, against its reference",
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",

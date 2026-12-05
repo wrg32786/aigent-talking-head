@@ -58,6 +58,7 @@
     "look": "node kit/stylelook.cjs",
     "motion": "node kit/motion/render.mjs",
     "motion:forge": "node kit/motion/motionforge.mjs",
+    "motion-match": "node kit/motion-match/cli.mjs",
     "motion:mf-setup": "node kit/motion/motionforge.mjs setup"
   },
   "dependencies": {
