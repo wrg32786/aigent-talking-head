@@ -55,7 +55,14 @@ try {
     const { L, W } = draw(FLIPS, more); assert.deepStrictEqual([L.safe.y0, L.safe.y1, L.safe.x0, L.safe.x1], [R.y0, R.y1, R.x0, R.x1], JSON.stringify(L.safe));
     assert.ok(W.length >= 14 && W.some(x => x.kind === 'caption'), JSON.stringify(W.map(x => x.w)));
     for (const x of W) assert.ok(x.top >= R.y0 - 6 && x.foot <= R.y1 + 6, `"${x.w}" stands from ${Math.round(x.top)} to ${Math.round(x.foot)}: the app's top bar ends at ${R.y0} and its caption area starts at ${R.y1}`);
-    assert.ok(Math.min(...W.map(x => x.top)) < R.y0 + 30, 'and the titles are not pushed further down than they have to be');
+    const top = Math.min(...W.map(x => x.top)); assert.ok(top >= R.y0 + SF.GAP - 8 && top < R.y0 + SF.GAP + 30, `the titles start under the top bar with room (${SF.GAP} px, Loop 4d had them touch it), and no further down than that: ${Math.round(top)}`);
+  });
+  if (chrome) await t('Loop 4d: a title is set under the top bar from the start, with room where the head leaves it, never set into the bar and pushed down onto the head', () => {
+    // the face of the forest take: crown at 638. Titles were set round a middle 345 px down, so a title began in the bar and the pass pushed it down to touch it
+    const face = { faceTrack: { fps: 8, zones: Array.from({ length: 40 }, () => [430, 695, 747, 1022, 638]) } }, { L, W } = draw([{ mode: 7, start: 0.2, end: 2.6, text: 'I spent two|weeks', key: 'weeks', place: 'above', build: 'word' }], { exportFrame: X.frameOf('reels'), ...face });
+    const e = L.elements.find(x => x.kind === 'title'), top = Math.min(...W.filter(x => x.kind === 'title').map(x => x.top));
+    assert.ok(!/safe-area/.test(e.action) && top >= R.y0 + SF.GAP - 8, `set inside, with room under the bar: ${Math.round(top)} (${e.action})`);
+    assert.deepStrictEqual([SF.top(SA.frame(), { crown: 638, height: 300 }), SF.top(SA.frame(), { crown: 638, height: 400 }), SF.top(null)], [R.y0 + SF.GAP, R.y0, 70], 'a title that would reach the head with the room starts at the bar itself');
   });
   if (chrome) await t('a title whose words found their own spots keeps its place in the column step, and a plain title there ends left of the buttons', () => {
     const each = [{ i: 0, n: 1, size: 150, at: [0.3, 0.62] }, { i: 1, n: 1, size: 150, at: [0.72, 0.64] }], { L } = draw([{ mode: 7, start: 0.2, end: 2, text: 'AWAY TOO', build: 'pile', each }, { mode: 7, start: 3, end: 5, text: 'THE LONGEST BIG TITLE EVER', y: 1180 }]);
