@@ -28,6 +28,7 @@ import { spawn } from 'child_process';
 import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
 import { typeOf } from './brain-type.mjs';
+import * as CN from './chat-notes.mjs';
 import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
@@ -152,7 +153,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const bt = beatOk(s0, n);
     if (clipId && !BR.get(clipId)) { const it = V.get(clipId); throw it && it.rights === 'reference' ? bad('That is saved as reference only. It is someone else\'s, so it is never placed in a reel.', 403) : it ? bad('That link has no picture yet, so it cannot be placed.') : bad(`no b-roll ${clipId}`, 404); }
     if (o.box && !['x', 'y', 'w'].every(k => +o.box[k] >= 0 && +o.box[k] <= 1)) throw bad('box: { x, y, w } as shares of the frame, 0 to 1');
-    return update(s => { const b = jobState(s);
+    return update(s => { const b = jobState(s); CN.touched(b, n, o.quiet ? 'you' : o.by);
       if (!clipId) { delete b.slots[n]; return; }
       // on a reference B-roll slot the clip sits the way the reference's did, unless you pick another way
       const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs);
@@ -161,7 +162,6 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
         ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
       delete b.ideas[n];
-      if (o.by && o.by !== 'you' && !o.quiet) C.applyPatch(s, { reply: `${o.by} put ${BR.get(clipId).name} on spot ${n} (${LANE.PLACE_LABEL[place].toLowerCase()}).`, from: 'assistant', kind: 'action' });
     });
   }
   // ---------- the rules: what to show on each spot, picked from what you said ----------
@@ -464,7 +464,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const b = await readBody(req).catch(() => ({}));
       if (!b.undo) lockGuardAll(req, s); else if (!fromPage(req) && s.job && PINS.read(join(ROOT, 'jobs', s.job)).locks.cards.length) throw bad('Locked by the user: a card is locked, so you can\'t put cleared B-roll back (it could land on a locked card). Ask the user.', 423);
       const v = update(st => {
-        const j = jobState(st);
+        const j = jobState(st); if (!fromPage(req)) CN.touched(j);
         if (b.undo) {
           if (!j.undo || !j.undo.slots) throw bad('nothing to undo');
           j.slots = { ...j.undo.slots }; delete j.undo; return;
@@ -480,7 +480,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (b.clear && (b.all || b.beat == null)) lockGuardAll(req, s); else if (b.beat != null) lockGuard(req, s, beatOk(s, b.beat));
       if (b.clear && (b.all || b.beat == null)) {
         const v = update(st => {
-          const j = jobState(st);
+          const j = jobState(st); if (!fromPage(req)) CN.touched(j);
           if (!Object.keys(j.slots || {}).length) throw bad('no b-roll on the timeline to clear');
           j.undo = { slots: JSON.parse(JSON.stringify(j.slots)), at: Date.now() };
           j.slots = {};

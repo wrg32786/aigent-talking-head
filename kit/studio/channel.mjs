@@ -9,6 +9,8 @@ import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from '
 import { join } from 'path';
 import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
+import * as CN from './chat-notes.mjs';
+import { get as clipOf } from './broll.mjs';
 
 export const presencePath = () => join(C.stateDir(), 'agent.json');
 export const CONNECTED_MS = 120e3, LISTENING_MS = 20e3;
@@ -61,6 +63,7 @@ export function take(limit = 20) {
 export function reply({ text, replyTo, patch, suggest, picture, agent, changes } = {}) {
   const s = C.load();
   if (picture && !(/^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(picture) && !picture.includes('..') && existsSync(join(C.ROOT, picture)))) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
+  { const j = CN.jargon(text); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file.`] }; }
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false, told = null;
   if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
@@ -73,7 +76,7 @@ export function reply({ text, replyTo, patch, suggest, picture, agent, changes }
       ...(suggest.step ? { step: String(suggest.step) } : {}), label: String(suggest.label || 'Apply').replace(/\u2014/g, ', ').slice(0, 40) };
     if (!sg.patch && !sg.combo) sg = null;
   }
-  if (text) { C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
+  if (text) { const spots = CN.broll(s, id => (clipOf(id) || {}).name); if (spots) C.applyPatch(s, { reply: spots, from: 'assistant', kind: 'action' }); C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
   // the page shows it too, so the user is never told about a change that did not happen
   if (noChange) C.applyPatch(s, { reply: 'Studio: that change did nothing (it was already set that way).', from: 'Studio', kind: 'action' });
   const at = new Date().toISOString();

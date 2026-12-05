@@ -296,8 +296,11 @@ export function waiting(s) {
   return pickOf(s) ? null : 'Waiting for your pick: you have not said which effects of your references you want. Agent: call studio_effect_pick. It posts the list of every reference in the chat. Wait for the answer ("all you can do", or some of them), then call it again with use and the id of their message. Plan after that.';
 }
 // a saved effect sits on the words the agent put it on (studio_use_library_item); one that is on none is said
-const notPlaced = (s, c) => { const want = c.use.filter(e => /^learned:/.test(e.studio_effect || '') || (PLACED.has(e.studio_effect) && e.studio_effect !== 'cutaway:phone-page')); if (!want.length) return []; let on = []; try { const E = WE.read(join(ROOT, 'jobs', s.job)) || {}; on = [...WE.KINDS.flatMap(k => E[k] || []).flatMap(e => ['learned:' + e.learned, 'graphic:' + e.graphic, ...(e.hero ? ['titleStyle:hero-word'] : []), ...[].concat(e.effect || [])]), 'titleDensity:' + E.density]; } catch {}
-  return want.filter(e => !on.includes(e.studio_effect)).map(e => `Not on any word yet: ${e.description}`); };
+const unplaced = (s, c) => { const want = c.use.filter(e => /^learned:/.test(e.studio_effect || '') || (PLACED.has(e.studio_effect) && e.studio_effect !== 'cutaway:phone-page')); if (!want.length) return []; let on = []; try { const E = WE.read(join(ROOT, 'jobs', s.job)) || {}; on = [...WE.KINDS.flatMap(k => E[k] || []).flatMap(e => ['learned:' + e.learned, 'graphic:' + e.graphic, ...(e.hero ? ['titleStyle:hero-word'] : []), ...[].concat(e.effect || [])]), 'titleDensity:' + E.density]; } catch {}
+  return want.filter(e => !on.includes(e.studio_effect)); };
+const notPlaced = (s, c) => unplaced(s, c).map(e => `Not on any word yet: ${e.description}`);
+// the ones a draft does not have at all, for the person: [{ ref, id, description }]
+export const leftOut = s => { const c = chosen(s); return c ? [...unplaced(s, c), ...c.use.filter(e => e.status === 'missing')] : []; };
 // chosen effects the draft will not have, or has only in part
 export const warnings = s => { const c = chosen(s); return c ? [...notPlaced(s, c), ...c.use.filter(e => e.status !== 'has').map(e => `${e.status === 'missing' ? 'Not in this draft' : 'Only partly in this draft'}: ${e.description} (${e.missing_detail})`), ...(c.notes || [])] : []; };
 // kit/reel.cjs --title-mix, or null

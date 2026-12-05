@@ -70,6 +70,7 @@ import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
 import * as NAMES from './names.mjs';
+import * as CN from './chat-notes.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
 import * as BEATS from './beat-plan.mjs';
@@ -359,6 +360,7 @@ function effectsGateErr(s) {
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
+const answerGate = b => { const why = b && b.by === 'agent' && CN.answerFirst(C.load()); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it
 function planGateErr(s) { const why = TXR.gateOn() && BEATS.waiting(s, beatsNow(s)); if (why) throw Object.assign(new Error(why), { code: 409, plan: true }); }
 // the lines of the video as they are now: the storyboard's, or before a draft the words it will use
 function beatsNow(s) {
@@ -471,9 +473,8 @@ function startDraft(d, done) {
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
   if (sl && sl.note) { tk.lines.push(sl.note); send('log', { id: tk.id, line: sl.note }); }
-  // chosen effects Studio cannot draw are said in the chat and in the task's notes, never left out in silence
-  const gone = RFX.warnings(C.load());
-  if (gone.length) { tk.notes.push(...gone); update(st => { C.applyPatch(st, { reply: 'About the effects you chose. ' + gone.join('. ') + '.', from: 'assistant', kind: 'action' }); }); }
+  // chosen effects Studio cannot draw are in the task's notes, all of it, and in the chat in one plain line when it is something new
+  tk.notes.push(...RFX.warnings(C.load())); update(st => { const x = CN.effects(st, RFX.leftOut(st), ((st.reference || {}).effectAsk || {}).items); if (x) C.applyPatch(st, { reply: x, from: 'assistant', kind: 'action' }); });
   return tk;
 }
 // the builder plan beside the draft, for the agent and the plan check (docs/specs/studio-builder.md section 10)
@@ -544,7 +545,7 @@ function renderSteps(s) {
 }
 // every render and quick render is judged right away (kit/studio/judge.mjs); not with a stand-in engine (the tests) or when it is turned off
 const judges = () => !process.env.STUDIO_REEL && process.env.STUDIO_JUDGE !== 'off';
-const judgedNote = (s, file) => { const l = judges() && file && JUDGE.labelOf(s, file); if (l) update(st => { C.applyPatch(st, { reply: `${/quick\.mp4$/.test(file) ? 'The quick render' : basename(file)}: ${JUDGE.inWords(l)}.`, from: 'studio', kind: 'action' }); }); };
+const judgedNote = (s, file) => { const x = judges() && file && CN.checked(file, JUDGE.labelOf(s, file)); if (x) update(st => { C.applyPatch(st, { reply: x, from: 'studio', kind: 'action' }); }); };
 const choicesPath = s => join(ROOT, 'jobs', s.job || '-', 'choices.json');
 // ---------- review: what to swap, the clean-up pass, comments on the preview (kit/studio/review.mjs) ----------
 let swapCache = { key: '', val: null };
@@ -1724,7 +1725,7 @@ async function api(req, res, u) {
   if (p === '/api/draft' && M === 'POST') {
     // { plan: true } from the builder's Make my video: a session with no plan of its own keeps the plan read from it, as
     // it is (nothing is applied again, so classic picks keep who made them), and the draft writes it beside the cut
-    const b = await readBody(req).catch(() => ({}));
+    const b = await readBody(req).catch(() => ({})); answerGate(b);
     if (b && b.plan === true) update(x => { if (!x.videoPlan) x.videoPlan = { ...VP.normalize(planOf(x, C.catalog())), guessed: true }; });
     update(BD.brainDefaults); // the energy's pace, music and sound, on fields you have not set (kit/studio/brain-defaults.mjs)
     const s = C.load();
@@ -1775,7 +1776,7 @@ async function api(req, res, u) {
   if (p === '/api/render' && M === 'POST') {
     // the one Render: the reel (from the draft), and in the same run the exports you ticked in Finish: each piece as its
     // own reel (clips) or as a plain clip (plain). Body { exports: { reel, clips, plain } } overrides finish for this run.
-    const b = await readBody(req).catch(() => ({})), s0 = (await BRL.redrawn(), C.load());
+    const b = await readBody(req).catch(() => ({})), s0 = (answerGate(b), await BRL.redrawn(), C.load());
     const fin = { ...C.defaultState().finish, ...(s0.finish || {}), ...(b.exports && typeof b.exports === 'object' ? Object.fromEntries(['reel', 'clips', 'plain'].filter(k => b.exports[k] !== undefined).map(k => [k, !!b.exports[k]])) : {}) };
     if (!fin.reel && !fin.clips && !fin.plain) return json(res, 400, { error: 'pick something to make: the reel, clips or plain clips' });
     const combo = comboOf(s0);
@@ -1810,6 +1811,7 @@ async function api(req, res, u) {
   // the quick render: the whole draft small and rough, then judged, before the real render (kit/studio/quick-render.mjs). It needs no
   // storyboard sign-off, because it is made to look at
   if (p === '/api/quick' && M === 'POST') {
+    answerGate(await readBody(req).catch(() => ({})));
     const s = (await BRL.redrawn(), C.load()); if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) return json(res, 409, { error: 'make a draft first' });
     txGateErr(s, { render: true }); const miss = needFor('render'); if (miss) return json(res, 400, miss); laneNow(s);
     runTask('quick render', () => [['kit/studio/quick-render.mjs', ['--name', s.job]], ...(judges() ? [['kit/studio/judge.mjs', ['--name', s.job, '--on', 'quick']]] : [])], () => { const st = C.load(), f = slash(QR.fileOf(st.job).slice(ROOT.length + 1)); judgedNote(st, f); return { quick: f, judged: JUDGE.labelOf(st, f) }; });

@@ -15,6 +15,7 @@
     "kit/motion/engine.cjs": "Motion tracks: the animated panel of a split-screen reel",
     "kit/motion/tools.mjs": "The agent's tools for motion tracks",
     "kit/names.cjs": "Names on screen, letter for letter as the person writes them",
+    "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/font-match.mjs": "The one pair of title fonts of a video, measured from its reel or chosen",
     "kit/studio/library-tools.mjs": "The agent's tool for the creator library",
     "kit/studio/names.mjs": "Finds the names of a video in what the person wrote",
