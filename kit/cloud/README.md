@@ -58,10 +58,12 @@ are unchanged. Whisper on the cloud runs `tx_chunks.read_chunk()`, the same VAD,
 
 ## Cost (Modal list prices, December 2026; L4 about $0.80 an hour)
 
-Measured on a 6 s window of the office take: 22 keyframes, 24 s wall, about 19 GPU-seconds plus cold starts. A
+Measured on the office take (December 2026). A 12 s title window (289 frames, 43 keyframes): the keyframes took 21 s
+on four L4s, the whole mask step 2 min 31 s, against 10 min for the same size of window on this box's processor
+(55 keyframes at 8.8 s each); what is left is the local flow and cleanup. A 6 s window: 22 keyframes in 19 to 24 s. A
 full lap (a 60 s reel with around 60 keyframes, plus a transcript) is about 2 to 3 GPU-minutes with cold starts,
-roughly 3 to 5 cents. Whisper on a 68 s take is a few GPU-seconds. A 166-file test shard run across 12 containers
-is around 15 to 25 CPU-container minutes, roughly 10 to 20 cents.
+roughly 3 to 5 cents. Whisper on a 68 s take is a few GPU-seconds. A 167-file test shard run across 12 containers
+took 303 s wall (2,199 s of test time), roughly 10 to 20 cents.
 
 ## Not on the cloud yet (and why)
 
