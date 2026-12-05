@@ -6,7 +6,8 @@
 //   a list is a list              a title on a list line is the stacked list: each item comes up as it is said, its thing big (kit/line-graphics stickyOf)
 //   words round the head need     a cluster puts each word in a spot of its own: it needs COMPANY words besides its big ones that say something; with fewer
 //   company                       the title is its big words alone and the rest stays in the captions, so no lone small word floats over the shot
-// In:  titles as word edits ({ say, effect: [ids], hero, words, text }, kit/word-edits.cjs), and the lines ({ said, class, hero: [words], kind }, index.cjs
+// A title the person asked for (asked: the id of their message) is theirs and stays as it is.
+// In:  titles as word edits ({ say, effect: [ids], hero, words, text, asked }, kit/word-edits.cjs), and the lines ({ said, class, hero: [words], kind }, index.cjs
 //      sense: kind is how the hero was found; only a name, a number, the ask, a "not" or the agent's own reading wins over a title's big word)
 // Out: guard(titles, lines) { titles (new objects, same order), notes: [what changed and why, in plain words, for the agent] }
 'use strict';
@@ -21,7 +22,7 @@ function guard(titles, lines) {
   const notes = [], LG = require('../line-graphics/index.cjs'); // here, not on top: line-graphics reads this module's word tables
   const out = (titles || []).map(t0 => {
     const t = { ...t0 }, fx = [].concat(t.effect || []), sw = toks(t.say).map(W.norm);
-    if (t.text || t.learned || !sw.length) return t; // its own text, or an effect learned from a reel: theirs as it is
+    if (t.text || t.learned || t.asked != null || !sw.length) return t; // its own text, an effect learned from a reel, or one the person asked for (asked: their message): theirs as it is
     const L = (lines || []).find(l => at(toks(l.said).map(W.norm), sw) >= 0); if (!L) return t;
     const raw = toks(L.said), ws = raw.map(W.norm), p = at(ws, sw), H = (L.hero || []).map(W.norm).filter(Boolean);
     if (L.class === 'list') {

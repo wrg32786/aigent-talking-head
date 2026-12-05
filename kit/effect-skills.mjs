@@ -128,7 +128,7 @@ ${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
 
 ## A title keeps what its line does
 
-Studio checks every title on a planned line, in \`studio_plan_video\` and in \`set_word_edits\`, changes what would lose what the line does, and says so (\`changed\`):
+Studio checks every title on a planned line, in \`studio_plan_video\` and in \`set_word_edits\`, changes what would lose what the line does, and says so (\`changed\`). A title the person asked for themselves stays as they asked: give it \`asked\` with the id of their message.
 
 - **The hero stays the big word.** When the hero is sure (a name, a number, the ask, a \"not\", or your own reading), a title in the hero's part of the line (no comma or full stop between them) has it as its big word, and one that left the hero out takes it in, up to ${SS.GUARD.MOST} words. When a brush word makes the hero hard to read, the brush goes on a word beside it or is left out: never move the gold off the hero. To change the hero, send your reading: \`studio_plan_video { beats: [{ n, hero }] }\`.
 - **A list is a list.** A title on a list line is the stacked list: each item comes up as it is said, its thing big.
