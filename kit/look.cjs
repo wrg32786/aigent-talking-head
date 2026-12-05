@@ -13,7 +13,7 @@ const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut', 'frameColor', 'frameBg']; // cut.json inserts (B-roll)
 const WORDS = ['captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
-  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts']; // captions.js
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas)
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -124,7 +124,7 @@ function adopt(build) {
 function seal(build) {
   const { look, cut, caps } = store(build), said = []; if (!look || !look.captions || !cut || !caps) return said;
   const back = (o, k, v, what) => { if (same(o[k], v)) return; said.push(`WARNING: the reference sets the look, so this was taken back: ${what || k} ${JSON.stringify(o[k] ?? null)}`.slice(0, 220)); if (v === undefined) delete o[k]; else o[k] = v; };
-  for (const k of WORDS) back(caps, k, look.captions[k]);
+  for (const k of WORDS) if (k !== 'safeFrame') back(caps, k, look.captions[k]); // the app is asked for when it renders, and no reference sets it
   for (const k of SEALED) back(cut, k, look.cut[k]);
   if ((cut.segs || [])[0]) back(cut.segs[0], 'fadeIn', look.fadeIn, 'a fade in of');
   for (const { at, s } of starts(cut).slice(1)) { const x = byHand(s) ? null : look.transitions.find(q => Math.abs(q.t - at) < 0.02); if (x) back(s, 'transition', x.name, `the cut at ${at}s by`); }

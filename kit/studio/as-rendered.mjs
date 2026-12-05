@@ -6,19 +6,20 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
 import { applyLane } from './broll-run.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), X = require('../exports.cjs'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), X = require('../exports.cjs'), SA = require('../safe-areas/index.cjs'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 
 export const laneFile = build => join(build, 'storyboard', 'lane.json'), aheadFile = build => join(build, 'storyboard', 'ahead.json');
 function put(build, f, t, none) { if (!existsSync(join(build, 'cut.json')) || (existsSync(f) ? readFileSync(f, 'utf8') === t : none)) return; mkdirSync(join(build, 'storyboard'), { recursive: true }); writeFileSync(f, t); }
 // plan: kit/studio/broll-api.mjs plan(s, { dry: true }), or null for none. Written only when it changed
 export const keepLane = (build, plan) => put(build, laneFile(build), JSON.stringify(plan ? { inserts: plan.inserts, skipped: plan.skipped } : null), !plan);
-// size: the --export of the next render. effects: the plan of its last pass (kit/fx.cjs)
-export const keepAhead = (build, { size, effects }) => put(build, aheadFile(build), JSON.stringify({ size: size || null, effects: effects || [] }));
+// size: the --export of the next render. effects: the plan of its last pass (kit/fx.cjs). safe: the app picked in this session, when one was (kit/safe-areas)
+export const keepAhead = (build, { size, effects, safe }) => put(build, aheadFile(build), JSON.stringify({ size: size || null, effects: effects || [], ...(safe ? { safe } : {}) }));
 export const ahead = build => json(aheadFile(build)) || { size: (json(join(build, 'cut.json')) || {}).export || null, effects: [] };
 // cut and caps may be handed in (already read); they are changed in place
 export function placeLane(build, cut, caps) { const plan = json(laneFile(build)); if (plan && cut) applyLane({ cut, caps, rplan: json(join(build, 'plan.json')), plan, build }); return { cut, caps }; }
 export function asRendered(build) {
-  const out = placeLane(build, json(join(build, 'cut.json')), existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : null), size = X.parseList(ahead(build).size);
+  const out = placeLane(build, json(join(build, 'cut.json')), existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : null), A = ahead(build), size = X.parseList(A.size);
   if (out.caps && size.main) out.caps.exportFrame = X.frameOf(size.main); else if (out.caps && !(out.caps.exportFrame && !X.isReframed(out.caps.exportFrame.name))) delete out.caps.exportFrame;
+  if (out.caps) SA.intoCaps(out.caps, out.cut, A.safe); // and in the frame of the app, as that render writes it
   return out;
 }

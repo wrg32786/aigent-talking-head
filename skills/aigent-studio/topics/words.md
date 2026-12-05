@@ -71,10 +71,10 @@ Each part below works by itself on every draft and render. You only need it to k
 
 ## Where text may stand
 
-- **What happens:** on an upright video no title, caption or graphic starts higher than about 230 px from the top of a 1920 tall frame, or sits in the lowest 420 px, where the app has its caption and buttons. Studio moves or shrinks what would, on the storyboard, the quick preview and the render alike.
-- **When:** every draft, for Reels, TikTok and Shorts. A 4:5 or square post has no bars over it and keeps its own margins.
-- **Where:** nothing to set. A title you `lock` stays where you locked it, so lock it inside that room.
-- **Avoid:** a `lock` or a word's `at` above 0.12 or below 0.78 of the frame's height, and telling them a title is "at the very top": the top belongs to the app.
+- **What happens:** titles, captions, logos and cards stay out of the bars and buttons the app draws over a video. On Instagram Reels, the app unless they name another, nothing starts higher than 250 px from the top of a 1920 tall frame or sits in the lowest 430 px, and nothing low on the right ends under the like and comment buttons. Studio moves or shrinks what would, on the storyboard, the quick preview and the render alike.
+- **When:** every draft and render. The numbers of each app, how to name another app or a paid ad, and what the checks say are in [safe-areas.md](../safe-areas.md): that page is the rule, this is only where it meets the words.
+- **Where:** nothing to set. A title you `lock` stays where you locked it, so lock it inside that room. A title whose words you placed one by one (`each`) keeps its places too.
+- **Avoid:** a `lock` or a word's `at` above 0.13 or below 0.77 of the frame's height, and telling them a title is "at the very top": the top belongs to the app.
 
 ## Titles that move like the reference
 

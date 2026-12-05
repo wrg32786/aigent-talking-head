@@ -183,8 +183,8 @@ if (stills.length) {
     ok(!clash.length, `no overlap between graphics, captions and titles at ${BX.length} moments${clash.length ? ':' : ''}`);
     clash.forEach(c => lines.push('      ' + c));
     if (SAFE) { ok(!outside.length, `everything inside the ${EXN || FR.name} safe area${outside.length ? ':' : ''}`); outside.forEach(c => lines.push('      ' + c)); }
-    // no export: the app the reel is posted on is the rule (kit/safe-areas over the layout and the boxes just measured)
-    else { const r = SA.checkBuild(build);
+    // the app the reel is posted on is the rule too (kit/safe-areas over the layout and the boxes just measured), but for a 4:5 or 1:1 export
+    if (!(FR && FR.reframed)) { const r = SA.checkBuild(build);
       if (!r.laidOut) notes.push(`made before the safe-area rule, so not laid out for ${r.label}: npm run reel -- --rebuild --name ${name}`);
       else { ok(r.ok, `every title, caption, logo and card clear of the bars and buttons of ${r.label}${r.ok ? '' : ':'}`); r.fails.forEach(f => lines.push(`      ${f.at == null ? '' : (+f.at).toFixed(2) + ' s: '}${f.plain}`)); r.notes.forEach(n => notes.push(n.plain)); } }
     try { const L = JSON.parse(readFileSync(join(build, 'layout.json'), 'utf8')).elements || []; const sh = L.filter(e => e.action === 'shift').length, hd = L.filter(e => e.action === 'hide').length; if (sh || hd) lines.push(`ok    layout pass: ${sh} moved clear of a graphic, ${hd} hidden while one is up`); } catch {}

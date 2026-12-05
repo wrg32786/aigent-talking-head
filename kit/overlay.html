@@ -476,7 +476,7 @@ function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,11
   for(const k of key){const m=size(k,s);put(k,s,x,y,m);x+=m.w+s*.24}if(up)top=y-asc-M;else low=y+M}
  // the free spots: where each starts, and how far across its words sit
  const R=(x0,x1,y0,y1,from,at)=>({x0,x1,y1,y:Math.max(y0,from),at,n:0}),face=Z.y1-Z.y0,above=[R(S.x0,mid-M,S.y0,top,top-235,[.6,.3]),R(mid+M,S.x1,S.y0,top,top-235,[.4,.7])],
-  side=[R(S.x0,Z.x0-M,Z.y0,Z.y1,Z.y0+face*.45,[.5,.2]),R(Z.x1+M,S.x1,Z.y0,Z.y1,Z.y0+face*.45,[.5,.8])],low2=[R(S.x0,mid-M,low,S.y1,low,[.35,.7,.1]),R(mid+M,S.x1,low,S.y1,low,[.65,.2,.9])];
+  side=[R(S.x0,Z.x0-M,Z.y0,Z.y1,Z.y0+face*.45,[.5,.2]),R(Z.x1+M,S.x1,Z.y0,Z.y1,Z.y0+face*.45,[.5,.8])],low2=[R(S.x0,mid-M,low,S.y1,low,[.35,.7,.1]),R(mid+M,COLB?Math.min(S.x1,COLB.x0-M):S.x1,low,S.y1,low,[.65,.2,.9])];
  const k1=key.length?key[0].i:-1,pre=top<Z.y0-M?toks.filter(k=>k.i<k1):[];
  // more than two words before the key word: one line over it, as there is no order to read in a scatter
  if(pre.length>2){const z=[92,104,80],W=S.x1-S.x0,w=q=>pre.reduce((a,k,i)=>a+size(k,z[i%3]*q).w+30,-30);let q=1;while(q>.5&&(w(q)>W||top-8-104*q<S.y0))q-=.05;const gap=30+Math.max(0,Math.min(60,(W-w(q))/pre.length));let x=Math.max(S.x0,Math.min(S.x1-w(q)-(gap-30)*(pre.length-1),mid-(w(q)+(gap-30)*(pre.length-1))/2));
@@ -484,7 +484,7 @@ function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,11
  toks.filter(k=>!k.key&&!(pre.length>2&&k.i<k1)).forEach((k,i)=>{const want=[92,104,80][i%3],spots=(k.i<k1?[...above,...side,...low2]:[...side,...low2,...above]).map((r,q)=>[r,q]).sort((a,b)=>a[0].n-b[0].n||a[1]-b[1]);
   const fits=r=>{const m=size(k,want),s=Math.floor(Math.min(want,want*(r.x1-r.x0)/m.w));return s>=50&&r.y+s*1.15<=r.y1?s:0};
   const go=(r,s)=>{const m=size(k,s),a=r.at[r.n%r.at.length],x=Math.max(S.x0,Math.min(S.x1-m.w,r.x0+(r.x1-r.x0-m.w)*a)),y=Math.min(S.y1-s*.25,r.y+s*.85);return{m,x,y,b:{x0:x,x1:x+m.w,y0:y-m.asc,y1:y+m.desc}}};
-  const good=r=>{const s=fits(r),b=s&&go(r,s).b;return!!b&&!toks.some(o=>{if(o===k||!o.box)return false;const q={x0:o.box[0],y0:o.box[1],x1:o.box[2],y1:o.box[3]};return o.i<k.i?flipped(q,b,true):flipped(b,q,true)})&&!othersUp(c,end).some(o=>inter(o.box,b,16))};
+  const good=r=>{const s=fits(r),b=s&&go(r,s).b;return!!b&&!toks.some(o=>{if(o===k||!o.box)return false;const q={x0:o.box[0],y0:o.box[1],x1:o.box[2],y1:o.box[3]};return o.i<k.i?flipped(q,b,true):flipped(b,q,true)})&&!othersUp(c,end).some(o=>inter(o.box,b,16))&&!inter(COLB,b)};
   const r=(spots.find(([r])=>good(r))||spots.find(([r])=>fits(r))||[low2[i%2]])[0],s=fits(r)||50,g=go(r,s);put(k,s,g.x,g.y,g.m);r.y+=s*1.15;r.n++})}
 // build "arc": the words bend over the head, each letter turned with the curve (kit/arc-title.cjs). "arc" on the title is the line over you for as long as the title
 // is up (kit/outline.py; kit/reel.cjs puts it here). Behind the person, the feet of the letters tuck behind the hair. false: a curve would not be balanced
@@ -536,7 +536,7 @@ function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1
    const w=x-24,h=asc+desc,e=r.ks[0].e,a=Math.abs((e.angle||0)*Math.PI/180),cv=Math.abs((e.curve||0)*Math.PI/180),H=h+(cv?w/cv*(1-Math.cos(cv/2)):0),sn=Math.sin(a),cs=Math.abs(Math.cos(a));r.u={w,h,asc,bw:w*cs+H*sn,bh:w*sn+H*cs}}
   const u=r.u,s=r.lock?s0:Math.max(34,Math.min(s0,(S.x1-S.x0)/u.bw*100)),q=s/100;for(const k of r.ks)Object.assign(k,{dx:k.u.x*q,w:k.u.w*q,track:k.f===G?TRK*s:0});return Object.assign(r,{s,tw:u.w*q,asc:u.asc*q,h:u.h*q,w:u.bw*q,H:u.bh*q})};
  const put=(r,x,y)=>{r.box={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};for(const k of r.ks)Object.assign(k,{size:r.s,x:x-r.tw/2+k.dx,y:y-r.h/2+r.asc,asc:r.asc,al:true,gl:null,box:[x-r.tw/2+k.dx,y-r.h/2,x-r.tw/2+k.dx+k.w,y+r.h/2]});bend(r.ks,r.ks[0].e);done.push(r)};
- const ok=(r,x,y)=>{const b={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};if(b.x0<S.x0-1||b.x1>S.x1+1||b.y0<S.y0-1||b.y1>S.y1+1||done.some(q=>q.a<r.z&&r.a<q.z&&(inter(q.box,b,4)||(q.ks[0].i<r.ks[0].i?flipped(q.box,b,few):flipped(b,q.box,few))))||othersUp(c,end).some(q=>q.a<Math.min(r.z,end)&&r.a<q.z&&inter(q.box,b,20)))return false;
+ const ok=(r,x,y)=>{const b={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};if(b.x0<S.x0-1||b.x1>S.x1+1||b.y0<S.y0-1||b.y1>S.y1+1||done.some(q=>q.a<r.z&&r.a<q.z&&(inter(q.box,b,4)||(q.ks[0].i<r.ks[0].i?flipped(q.box,b,few):flipped(b,q.box,few))))||othersUp(c,end).some(q=>q.a<Math.min(r.z,end)&&r.a<q.z&&inter(q.box,b,20))||inter(COLB,b))return false;
   const Z=r.Z||(r.Z=headOver(c,r.a,Math.min(r.z,end)));return r.back?interA(b,{...Z,y0:Z.crown})<=area(b)*.2:!inter(b,Z,M)};
  // a row holds one run, or (m) as many as fit side by side
  const rows=(a,m)=>a.reduce((R,r)=>{const l=R[R.length-1];if(m&&l&&l.length<3&&l.reduce((x,q)=>x+q.w+q.s*.28,0)+r.w<=S.x1-S.x0)l.push(r);else R.push([r]);return R},[]),g=r=>r.H+r.s*.12,tall=R=>R.reduce((x,l)=>x+Math.max(...l.map(g)),0);
@@ -1599,9 +1599,9 @@ let LAYER='all';
 // window.__layout() reports what moved or hid; window.__boxesAt(t) measures every element on screen at t (npm run verify).
 const LAYOUT=new Map();let RAW=false;
 const MSC=document.createElement('canvas');MSC.width=270;MSC.height=480;const MSX=MSC.getContext('2d',{willReadFrequently:true});
-// with no export frame the app the reel is posted on is the frame (captions.js "safeFrame", kit/safe-areas through reel.cjs),
-// so the same pass keeps every element clear of that app's bars and buttons
-const EXPF=CAP.exportFrame&&typeof CAP.exportFrame==='object'?CAP.exportFrame:CAP.safeFrame&&typeof CAP.safeFrame==='object'?CAP.safeFrame:null;
+// the app the reel is posted on is the frame (the look's safeFrame, kit/safe-areas through reel.cjs), and a 9:16 export leaves no less room
+// than it (kit/safe-fit.cjs), so the same pass keeps every element clear of that app's bars and buttons
+const EXPF=SafeFit.frame(CAP.exportFrame,LOOK.safeFrame),COLB=SafeFit.column(EXPF); // COLB: the app's buttons, which words that find their own spots keep clear of
 // the face zone a moved caption or title never moves further into: from the hairline to below the chin on a typical
 // 9:16 talking head (reel.cjs measures yours into faceTop and faceBottom when the person mask is set up)
 const FACEZ={x0:200,x1:880,y0:CAP.faceTop||400,y1:CAP.faceBottom||1180};
@@ -1647,19 +1647,12 @@ function LXF(c,t){if(RAW)return null;const L=LAYOUT.get(c);if(!L)return null;let
 // the safe rect: the export's (crop window less the platform's UI zones), else the frame less the 5% title-safe margin
 function safeRect(){if(!EXPF)return{x0:24,x1:1056,y0:24,y1:1896};const sf=EXPF.safe||{},y0=+EXPF.y0||0,h=+EXPF.h||1920;
  return{x0:+sf.left||0,x1:1080-(+sf.right||0),y0:y0+(+sf.top||0),y1:y0+h-(+sf.bottom||0)}}
-// Beyond the four margins (captions.js "safeFrame", kit/safe-areas): the opening title, the cover in the profile grid, stays
-// inside the grid crop, and whatever reaches below the top of the app's button column ends left of it. It is fitted again
-// where the earlier steps left it, never smaller than 60% in all. A text stays put when the move would put more of it on
-// the face (npm run verify then says which button it is under), and so does a title locked in place.
-function safeExtra(x,R){const c=EXPF.column,g=EXPF.gridCrop,cx=c?1080-c.width:0;let r=R;
- if(g&&x.kind==='title'&&x.s<1.5)r={x0:Math.max(r.x0,g.x0),x1:Math.min(r.x1,g.x1),y0:Math.max(r.y0,g.y0),y1:Math.min(r.y1,g.y1)};
- if(c&&x.box.y1>(+EXPF.y0||0)+c.fromY&&x.box.x1>cx)r={...r,x1:Math.min(r.x1,cx)};
- if(r===R||x.takeover||x.action==='locked')return;const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1},W=x.raw.x1-x.raw.x0,H=x.raw.y1-x.raw.y0;
- const s=Math.floor(Math.max(.6,Math.min(k0.s||1,(r.x1-r.x0)/W,(r.y1-r.y0)/H))*1e3+1e-9)/1e3,w=W*s,h=H*s,at=(v,a,b)=>Math.max(a,Math.min(b,v)); // rounded down, so it does fit
- const k={cx:k0.cx,cy:k0.cy,s,dx:Math.round(at(k0.cx+(k0.dx||0),r.x0+w/2,r.x1-w/2)-k0.cx),dy:Math.round(at(k0.cy+(k0.dy||0),r.y0+h/2,r.y1-h/2)-k0.cy)},B=xfBox(x.raw,k);
- if(Math.abs(B.x0-x.box.x0)<1&&Math.abs(B.x1-x.box.x1)<1&&Math.abs(B.y0-x.box.y0)<1&&Math.abs(B.y1-x.box.y1)<1)return;
- const Z=FACESAFE&&isText(x.c)?faceSpan(x.s,Math.min(x.e,x.s+30)):null;if(Z&&interA(B,Z)>interA(x.box,Z)+area(B)*.01)return;
- x.xf=k;x.box=B;if(!/safe-area/.test(x.action))x.action=x.action==='none'?'safe-area':x.action+'+safe-area'}
+// Beyond the four margins (kit/safe-fit.cjs extra): the opening title stays inside the grid crop, and whatever reaches below the top of the
+// app's button column ends left of it. A text stays put when the move would put more of it on the face (npm run verify then says which
+// button it is under), and so does a title locked in place, one whose words found their own spots, and a drawing with no words in it.
+function safeExtra(x,R){if(x.takeover||x.action==='locked'||OWNP(x.c)||DECO(x.c))return;const m=SafeFit.extra(EXPF,R,{raw:x.raw,box:x.box,xf:x.xf,open:x.kind==='title'&&x.s<1.5});if(!m)return;
+ const Z=FACESAFE&&isText(x.c)?faceSpan(x.s,Math.min(x.e,x.s+30)):null;if(Z&&interA(m.box,Z)>interA(x.box,Z)+area(m.box)*.01)return;
+ x.xf=m.xf;x.box=m.box;if(!/safe-area/.test(x.action))x.action=x.action==='none'?'safe-area':x.action+'+safe-area'}
 function fitInto(b,R){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=b.x1-b.x0,h=b.y1-b.y0;let s=Math.min(1,(R.x1-R.x0)/w,(R.y1-R.y0)/h);s=Math.max(.6,s);
  let dy=0,dx=0;
  const B=xfBox(b,{cx,cy,dx,dy,s});if(B.y0<R.y0)dy+=R.y0-B.y0;else if(B.y1>R.y1)dy-=B.y1-R.y1;if(B.x0<R.x0)dx+=R.x0-B.x0;else if(B.x1>R.x1)dx-=B.x1-R.x1;
@@ -1794,7 +1787,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
 window.__layout=()=>({export:EXPF?EXPF.name||'custom':null,safe:safeRect(),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
 // With a safe frame the report's "safe" also says which app it is, its button column and grid crop, and what moved for it:
 // from and to, so a reader can ask kit/safe-areas check() which bar or button the box was in. "export" stays the name of an export.
-if(EXPF&&EXPF===CAP.safeFrame){const lay=window.__layout;window.__layout=()=>{const L=lay();L.export=null;Object.assign(L.safe,{preset:EXPF.name||'custom',column:EXPF.column||null,gridCrop:EXPF.gridCrop||null,moved:L.elements.filter(e=>/safe-area/.test(e.action)).map(e=>({kind:e.kind,start:e.start,text:e.text,from:e.box,to:e.final}))});return L}}
+if(EXPF&&EXPF===LOOK.safeFrame){const lay=window.__layout;window.__layout=()=>{const L=lay();L.export=null;Object.assign(L.safe,{preset:EXPF.name||'custom',column:EXPF.column||null,gridCrop:EXPF.gridCrop||null,moved:L.elements.filter(e=>/safe-area/.test(e.action)).map(e=>({kind:e.kind,start:e.start,text:e.text,from:e.box,to:e.final}))});return L}}
 // the face check: every caption, title and kinetic word on screen at t, drawn alone with its layout, and how many of its
 // letter pixels land inside the face zone at t (full-frame pixels; 0 is clean). render.mjs samples it into facecheck.json.
 window.__faceInk=t=>{const z=faceAt(t);if(!z)return null;const q={x0:Math.floor(z.x0/4),y0:Math.floor(z.y0/4),x1:Math.ceil(z.x1/4),y1:Math.ceil(z.y1/4)},out=[];

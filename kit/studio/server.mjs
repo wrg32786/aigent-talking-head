@@ -377,7 +377,7 @@ function laneNow(s) {
   if (!s.job || (task && task.status === 'running')) return; const build = join(ROOT, 'jobs', s.job, 'build');
   try { keepLane(build, BRL.plan(s, { dry: true })); } catch (e) { console.error('b-roll on the storyboard: ' + e.message); }
   // and what the render does after the draft: the safe area it lays the words out in, and the effects of its last pass
-  try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [] }); } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
+  try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [], safe: s.safe }); } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
 }
 function boardNow(s) { laneNow(s); try { return storyboardOf(ROOT, s, C.catalog()); } catch { return { ready: false }; } }
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };

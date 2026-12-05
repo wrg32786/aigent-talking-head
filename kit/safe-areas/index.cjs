@@ -7,7 +7,7 @@
 // Out: get() an app's margins, rect() the rect a kind of thing must sit in, check() one box with a plain sentence,
 //      gate() a list of placed things, frame() what the layout pass reads (captions.js "safeFrame"), board() the zones
 //      the storyboard draws, choice() and flags() the app a job is made for, intoBuild() and checkBuild() the same
-//      over a job's own files (cut.json, captions.js, and what a render left)
+//      over a job's own files (cut.json, captions.js, and what a render left), intoCaps() the frame on captions already read
 // Geometry and the rule only: no colors, no fonts, nothing about how a thing looks, and nothing here draws.
 // Where the numbers come from (presets.json "sources", checked 2026-12-04): Will's measured Instagram chart for the
 // organic margins. The Meta Ads Guide for paid Reels and Stories: 14% top, 35% bottom, 6% sides, and 40% bottom with
@@ -133,6 +133,6 @@ function choice(saved, asked = {}) {
 function flags(c) { if (!c || typeof c !== 'object') return []; const k = choice(c); return ['--platform', k.preset, ...(k.paid ? ['--paid-ad'] : []), ...(k.disclaimer ? ['--ad-disclaimer'] : [])]; }
 
 // a job's own files (build.cjs, which needs this file, so it is loaded when first called)
-const checkBuild = (build, opts) => require('./build.cjs').checkBuild(build, opts), intoBuild = (build, asked) => require('./build.cjs').intoBuild(build, asked);
+const checkBuild = (build, opts) => require('./build.cjs').checkBuild(build, opts), intoBuild = (build, asked) => require('./build.cjs').intoBuild(build, asked), intoCaps = (caps, cut, asked) => require('./build.cjs').intoCaps(caps, cut, asked);
 
-module.exports = { PRESETS, NAMES, DEFAULT, EVERY, names, get, everywhere, rect, gridCrop, check, gate, frame, board, choice, flags, checkBuild, intoBuild };
+module.exports = { PRESETS, NAMES, DEFAULT, EVERY, names, get, everywhere, rect, gridCrop, check, gate, frame, board, choice, flags, checkBuild, intoBuild, intoCaps };

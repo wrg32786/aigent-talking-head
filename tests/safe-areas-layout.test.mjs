@@ -6,7 +6,7 @@
 //   inside is not touched; the drawn boxes agree, and the gate passes
 // - the same reel with no frame is the old behavior: nothing moves, and the gate says what is under the buttons
 // - when everything is already inside, nothing moves and the frames are the same pixels with and without the frame
-// - an --export keeps its own frame and margins
+// - a 9:16 --export leaves no less room than the app and has its button column; a 4:5 one keeps its own frame
 // - the opening title also stays inside the grid crop; a later title does not have to
 // - what the pass cannot fix (a sticker that starts partly off the frame) fails the gate in one plain sentence
 // Run: node tests/safe-areas-layout.test.mjs   (needs Chrome; part of npm run check)
@@ -111,12 +111,16 @@ try {
     if (close) console.log(`note: ${times.length - close} of ${times.length} frames are the same pixels, ${close} the same picture within Chrome's own run to run difference`);
   });
 
-  t('an export keeps its own frame and margins', () => {
-    const r = draw({ ...BASE, flips, exportFrame: X.frameOf('reels'), safeFrame: SA.frame() }, 9, { at: [1.5] }), S = X.safeRect('reels');
-    assert.strictEqual(r.L.export, 'reels'); assert.deepStrictEqual(r.L.safe, S, 'the export\'s rect, with nothing of the safe frame in it');
+  t('a 9:16 export leaves no less room than the app and has its button column; a 4:5 export keeps its own frame', () => {
+    // Studio lays every video out for the Reels export: without this the app's safe area was never asked there (kit/safe-fit.cjs)
+    const r = draw({ ...BASE, flips, exportFrame: X.frameOf('reels'), safeFrame: SA.frame() }, 9, { at: [1.5, 3.6, 5.5, 7.5] }), S = (({ column, ...m }) => m)(R);
+    assert.strictEqual(r.L.export, 'reels'); assert.deepStrictEqual(r.L.safe, S, 'the app\'s margins: on every edge they are the larger ones');
     const title = r.el('THE LONGEST BIG TITLE EVER'), stat = r.el('42%');
-    assert.ok(inside(title.final, S) && inside(stat.final, S) && stat.final.x1 > COL.x0 + 20, 'as before: inside the export\'s margins, which know no button column: ' + JSON.stringify(stat.final));
-    assert.deepStrictEqual([SA.checkBuild(r.d).ok, SA.checkBuild(r.d).export], [true, 'reels'], 'the gate leaves an export to npm run verify -- --export');
+    assert.ok(inside(title.final, S) && inside(stat.final, S) && title.final.x1 <= COL.x0 + 1 && stat.final.x1 <= COL.x0 + 1, 'inside the margins and left of the button column: ' + JSON.stringify([title.final, stat.final]));
+    assert.deepStrictEqual([SA.checkBuild(r.d).ok, SA.checkBuild(r.d).export], [true, undefined], 'and the gate judges it like any other layout');
+    const f = draw({ ...BASE, flips, exportFrame: X.frameOf('feed45'), safeFrame: SA.frame() }, 9, { at: [1.5] });
+    assert.strictEqual(f.L.export, 'feed45'); assert.deepStrictEqual(f.L.safe, X.safeRect('feed45'), 'the post\'s own rect, with nothing of the app\'s frame in it');
+    assert.deepStrictEqual([SA.checkBuild(f.d).ok, SA.checkBuild(f.d).export], [true, 'feed45'], 'the gate leaves it to npm run verify -- --export');
   });
 
   t('the opening title also stays inside the grid crop, a later title does not have to', () => {

@@ -4,7 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
-- **Titles out of the app's top bar.** On an upright video nothing you read starts higher than about 230 px from the top, or sits where the app has its caption and buttons, whichever app you post to.
+- **Studio videos keep to the app's safe area.** Studio lays every video out for the Reels export, and that layout now leaves no less room than the app you post to: nothing in its top bar, in its caption area or under its like and comment buttons. A title whose words you placed one by one keeps its places.
 - **No captions that flash by, and no silent seconds unsaid.** A word or two left over next to a title is read with the title, as its small line, and a phrase is not cut in two over a cutaway. After a draft Studio tells you where nobody talks for a second or more, and offers to trim it.
 - **A lively reel stays lively.** When the reel you send has words popping up round the head all the way through, and you picked that, your video has such word clusters on several lines, not on one. Still one idea to a line. Your agent cannot quietly drop them.
 - **Captions in the color of the reel's captions.** A reel with gold captions gives you gold captions, in the gold you picked. Picking white for the small words of a title no longer turns the captions white.

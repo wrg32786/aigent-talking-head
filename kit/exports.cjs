@@ -7,7 +7,6 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const EX = JSON.parse(fs.readFileSync(path.join(__dirname, 'exports.json'), 'utf8')).presets;
-for (const p of Object.values(EX)) p.safe = require('./safe-floor.cjs').floor(p.safe, p); // no frame leaves less room than every app needs (kit/safe-floor.cjs)
 const NAMES = Object.keys(EX);
 const get = n => EX[String(n || '').toLowerCase()] || null;
 // the sizes that are their own version of the reel (the frame follows the face, the layout is made again)

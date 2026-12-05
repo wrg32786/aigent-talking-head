@@ -197,6 +197,9 @@ t('a job: the frame goes into captions.js on every run, the choice into cut.json
   // a later --rebuild with no flag keeps it; a platform named again is the whole choice, so it is organic again
   assert.deepStrictEqual(SA.intoBuild(b, {}).pick, { preset: 'tiktok', paid: true, disclaimer: false });
   assert.deepStrictEqual(SA.intoBuild(b, { preset: 'instagram-reel' }).pick, { preset: 'instagram-reel', paid: false, disclaimer: false }); assert.deepStrictEqual(capsOf(b).safeFrame, SA.frame());
+  // captions somebody read already (Studio shows a draft as its next render lays it out): the app of the job, or the one picked since, which is the whole choice
+  assert.deepStrictEqual(SA.intoCaps({ flips: [] }, { safe: { preset: 'tiktok', paid: true } }).safeFrame, SA.frame('tiktok', { paid: true })); assert.deepStrictEqual(SA.intoCaps({ flips: [] }, { safe: { preset: 'tiktok', paid: true } }, { preset: 'instagram-reel', paid: false, disclaimer: false }).safeFrame, SA.frame());
+  assert.deepStrictEqual([SA.intoCaps({}, null, 'youtube-shorts').safeFrame, SA.intoCaps({ safeFrame: 'old' }, {}).safeFrame], [SA.frame('youtube-shorts'), SA.frame()]);
   assert.deepStrictEqual(SA.intoBuild(b, { disclaimer: true }).pick, { preset: 'instagram-reel', paid: true, disclaimer: true });
   assert.deepStrictEqual(capsOf(b).flips, [{ start: 0.2, end: 2, text: 'hello', mode: 0 }], 'the captions themselves are untouched');
   assert.throws(() => SA.intoBuild(b, { preset: 'myspace' }), /the platform must be one of/);
@@ -247,9 +250,13 @@ t('a job after a render: the layout it measured is the judge, and a layout from 
   assert.deepStrictEqual([sq.ok, sq.notes.map(x => x.what)], [true, ['title "Three things to know"']], 'hidden for a moment is not worth a line');
   assert.strictEqual(sq.notes[0].plain, 'This title is hidden most of the time: between the bars of Instagram Reels and your face there is no room for it. Make it shorter, or sit further from the camera.');
   assert.match(sq.plain, /^Every title, caption, logo and card is clear .* This title is hidden most of the time: .* \(at 5\.4 s\)$/);
-  // an explicit export keeps its own margins: the two never fight
-  const x = job('export', { flips: [{ start: 3, end: 5, text: 'logo', mode: 5, x: 0.8, y: 0.6, w: 0.2, h: 0.1 }], exportFrame: X.frameOf('reels'), safeFrame: SA.frame() }), xr = SA.checkBuild(x);
-  assert.deepStrictEqual([xr.ok, xr.export, xr.fails], [true, 'reels', []]); assert.strictEqual(xr.plain, 'Laid out for the reels export, which keeps its own margins.');
+  // a 4:5 or 1:1 export is a frame of its own and keeps its own margins, and so does an export from before the rule. A 9:16 export is laid out for
+  // the app too (kit/safe-fit.cjs), and Studio lays every video out for one, so it is judged like any other
+  const logo = { flips: [{ start: 3, end: 5, text: 'logo', mode: 5, x: 0.8, y: 0.6, w: 0.2, h: 0.1 }] };
+  for (const [name, caps] of [['feed45', { exportFrame: X.frameOf('feed45'), safeFrame: SA.frame() }], ['reels', { exportFrame: X.frameOf('reels') }]]) { const xr = SA.checkBuild(job('export-' + name + (caps.safeFrame ? '' : '-old'), { ...logo, ...caps }));
+    assert.deepStrictEqual([xr.ok, xr.export, xr.fails], [true, name, []]); assert.strictEqual(xr.plain, `Laid out for the ${name} export, which keeps its own margins.`); }
+  const xr = SA.checkBuild(job('export', { ...logo, exportFrame: X.frameOf('reels'), safeFrame: SA.frame() }));
+  assert.deepStrictEqual([xr.ok, xr.export, xr.fails.length], [false, undefined, 1]); assert.strictEqual(xr.plain, 'This logo runs 200 px into the like and comment buttons on Instagram Reels. Move it left. (at 3.0 s)');
   // a job made before the rule says so (npm run verify then asks for a rebuild instead of failing it)
   assert.strictEqual(SA.checkBuild(job('before', { flips: [] })).laidOut, false);
 });
@@ -270,8 +277,9 @@ t('the plan check has the row, and fails it in plain words', async () => {
 });
 
 t('where the kit\'s export presets differ from these, on purpose', () => {
-  // kit/exports.json keeps its own margins for --export (an export is unchanged). Each preset here names the export
-  // for the same app, and this is the whole list of differences: change either file and this list has to change too.
+  // kit/exports.json keeps its own numbers. The layout of a 9:16 export takes the larger margin of the two on each edge
+  // (kit/safe-fit.cjs), so where a preset here asks for more, it gets it. Each preset names the export for the same app,
+  // and this is the whole list of differences: change either file and this list has to change too.
   const diff = {};
   for (const [n, p] of Object.entries(DATA.presets)) { if (!p.export) continue; const e = X.get(p.export), s = SA.get(n).safe; assert.ok(e, `${n}: no export called ${p.export}`); assert.deepStrictEqual([e.w, e.h], [SA.get(n).w, SA.get(n).h]);
     for (const k of ['top', 'bottom', 'left', 'right']) if (e.safe[k] !== s[k]) (diff[`${n} / ${p.export}`] = diff[`${n} / ${p.export}`] || []).push(`${k} ${s[k]} here, ${e.safe[k]} in the export`); }
@@ -302,7 +310,7 @@ t('the module keeps to itself: one door, no look of its own', () => {
   let lines = 0;
   for (const f of files) { const s = fs.readFileSync(path.join(KIT, 'safe-areas', f), 'utf8'); lines += s.split('\n').length - 1;
     assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|font-family|\bfont\s*[:=]|fillStyle|strokeStyle/i.test(s), `${f}: a color or a font`);
-    for (const m of s.matchAll(/require\(\s*'([^']+)'\s*\)/g)) assert.ok(['fs', 'path', './presets.json', './index.cjs', './build.cjs'].includes(m[1]), `${f} requires ${m[1]}`); }
+    for (const m of s.matchAll(/require\(\s*'([^']+)'\s*\)/g)) assert.ok(['fs', 'path', './presets.json', './index.cjs', './build.cjs', ...(f === 'build.cjs' ? ['../look.cjs'] : [])].includes(m[1]), `${f} requires ${m[1]}`); } // the frame is a setting of the words: build.cjs reads and writes it through kit/look.cjs
   assert.ok(lines <= 400, `kit/safe-areas has ${lines} lines`);
   const head = fs.readFileSync(path.join(KIT, 'safe-areas', 'index.cjs'), 'utf8').slice(0, 4000); assert.ok(/^\W*In:/m.test(head) && /^\W*Out:/m.test(head), 'index.cjs says what goes in and what comes out');
   // everyone else comes in through index.cjs
