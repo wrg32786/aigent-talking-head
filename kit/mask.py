@@ -257,7 +257,7 @@ def cache_name(buf, k):
 
 def birefnet(rgb, at):
     """Raw matte for one frame: from the cache, else BiRefNet (then cached). at: (the frame's bytes, its number)."""
-    global next_box, matter
+    global next_box, matter, CLOUD_ON
     h, (buf, k) = None, at
     if cache_dir:
         h = cache_name(buf, k)
@@ -274,7 +274,7 @@ def birefnet(rgb, at):
         raw, next_box = m.boxed(rgb, next_box) if hasattr(m, "boxed") else R.matte_raw_boxed(m, rgb, next_box)
     except Exception as e:  # the cloud went away mid-run: the rest of the frames are matted here
         print(f"note: cloud cut-out stopped ({e}); going on with the model on this machine", flush=True)
-        m.close(); matter = None
+        m.close(); matter = None; CLOUD_ON = False  # session() would open the cloud again, and the local matte has no cloud session
         if R.avail_gb() is not None and R.avail_gb() < R.matte_need_gb(model) and os.environ.get("MASK_FORCE") not in ("1", "true"):
             print("ERROR: not enough free memory to go on with the person mask on this machine. MASK_FORCE=1 tries anyway.", flush=True); sys.exit(3)
         m = session(); passes = m.passes
