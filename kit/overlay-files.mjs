@@ -43,8 +43,8 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
 }
 
 // look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them.
-// What draws by it comes along: brush over bold titles (kit/brush-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), and which words it drew (kit/letter-runs.cjs)
-const DRAWS = ['brush-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs'];
+// What draws by it comes along: brush over bold titles (kit/brush-title.cjs), titles on a curve (kit/arc-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), and which words it drew (kit/letter-runs.cjs)
+const DRAWS = ['brush-title.cjs', 'arc-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs'];
 export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];\n`;
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off

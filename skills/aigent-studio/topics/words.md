@@ -18,3 +18,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** on every draft. With a reference, the captions are where it has them, in its size and plain style: one caption style for the whole reel.
 - **When they want it another way:** "keep these words together" is `set_word_edits` with `together: ["numerous AI agents"]`.
 - **Avoid:** changing the transcript to move a break. No commas for that: they are never drawn, and the person would have to sign off again. Do not turn captions off by hand where a title says the same words, do not make captions out of titles, and pick a caption style only when they ask for one.
+
+## Words on a curve
+
+- **What happens:** a curved title sits over the middle of the head, the same on both sides, and no letter stands steeper than 42 degrees. Where there is no room for that at a size people can read, Studio sets the same words straight.
+- **When:** only when their reference bends words round the head, or they ask for it. The plan never picks it by itself.
+- **Where:** over the head, two to four words.
+- **Avoid:** a curve for a change of look, long sentences on it, and turning it by hand (`angle`). Words that stand steep, or a curve that hangs to one side, keep the storyboard from being ready.

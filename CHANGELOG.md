@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Curved titles that are balanced.** A curve sits over the middle of your head, the same on both sides. Where there is no room for that, the words are set straight.
 - **The judge asks for what you picked.** It no longer wants an effect of a reel you left out, and it sees every word on screen, so it stops saying one is missing when it is there.
 - **Captions end where you pause.** Each one is a natural phrase, there whole, never ending on "with" or "each one". They sit where the reel you like has them, in its size. Nothing in your transcript has to change for it.
 - **Names the way you write them.** A name you give is on screen letter for letter, with its own capitals and dash, also where everything else is in capitals. Studio checks it on every frame.

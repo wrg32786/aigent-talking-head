@@ -68,7 +68,7 @@ const low = t => (/^[A-Z][a-z' ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t)
 // a catalog line as one would say it: without what is in brackets, the name in front and the second half
 const plainWhat = t => { let x = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\)+/g, '').replace(/^exit: /, '').trim(); const k = x.indexOf(': '); if (k > 0 && x.slice(0, k).split(' ').length < 5) x = x.slice(k + 2); const c = x.slice(18).search(/[,;.]/); return low((c >= 0 ? x.slice(0, 18 + c) : x).trim()); };
 // what the planner chooses by itself when no reference and nothing you built speaks for another. The agent chooses from all of it
-const ALONE = ['titleStyle:hero-word', 'titleStyle:italic-over', 'titleBuild:cluster', 'titleBuild:arc', 'titleBuild:word', 'titleEffect:count-up', 'graphic:stat-callout', 'graphic:app-label', 'graphic:cta-button', 'effect:lean-in', 'effect:slow-push', 'effect:spotlight', 'transition:whip-pan', 'transition:zoom-punch'];
+const ALONE = ['titleStyle:hero-word', 'titleStyle:italic-over', 'titleBuild:cluster', 'titleBuild:word', 'titleEffect:count-up', 'graphic:stat-callout', 'graphic:app-label', 'graphic:cta-button', 'effect:lean-in', 'effect:slow-push', 'effect:spotlight', 'transition:whip-pan', 'transition:zoom-punch'];
 // A reference whose look is copied sets the look alone (kit/ref-look.cjs): by itself the planner then takes only what the references do, else
 // the words themselves, big, in its colors and fonts. The cuts are its own too, the draft places them
 const PLAIN = ['titleStyle:hero-word', 'titleBuild:word'];

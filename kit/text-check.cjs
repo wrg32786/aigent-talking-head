@@ -3,16 +3,20 @@
 // What it finds is written to textflags.json, each with its time, its words and a plain reason. The storyboard is not ready while one is open.
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.TextCheck = make(); })(this, () => {
   // seconds a thing has to last to count: an entrance may cross another word or stretch for a moment
-  const LAST = { touch: 0.15, stretch: 0.25, order: 0.15, face: 0.2, cut: 0.25 }, STRETCH = 1.12, FIX = {
+  const LAST = { touch: 0.15, stretch: 0.25, order: 0.15, face: 0.2, cut: 0.25, lean: 0.25 }, STRETCH = 1.12, LEAN = 50, SIDE = 34, FIX = {
     'letters on letters': 'Show one of them at a time, or give each its own room.',
     'text on text': 'Move one of them to a free spot, end it before the other starts, or leave the smaller one out.',
     stretched: 'Set the letters in their own shape: pick a size, and never force a width or a height (no textLength, preserveAspectRatio none or scaleY).',
     'word order': 'Put the words in the order they are said: the first one above or to the left.',
     'on the face': 'Give the words another place (above, chest, left, right), or put them behind the person.',
     'cut off': 'Make it smaller, or move it in from the edge.',
+    steep: 'Set it straight. A curve goes over the middle of the head, and no letter of it stands steeper than 42 degrees.',
+    'a curve to one side': 'Put the middle of the curve over the middle of the head, or set the title straight.',
   };
   const norm = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), box = b => ({ x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h, px: b.px });
   const over = (a, b, m = 0) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > -m && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > -m;
+  // how each letter of a word leans, in degrees
+  const leans = q => (q.d || []).filter(x => x.m).map(x => Math.atan2(x.m[1], x.m[0]) * 180 / Math.PI), avg = l => l.reduce((a, b) => a + b, 0) / (l.length || 1);
   const quote = l => `"${l.join(' ')}"`;
   const far = (a, b) => { const v = c => { const m = /^#([0-9a-f]{6})$/i.exec(c) ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : (String(c).match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); return m; }, A = v(a), B = v(b); return Math.hypot(...A.map((x, i) => x - B[i])); };
 
@@ -48,9 +52,12 @@
         const s = q.st || 1, k = Math.max(s, 1 / s); if (k > STRETCH && !q.fx && !q.ring) hit('stretched', q.id, f, { p: q, wa: [q.w], k, tall: s > 1 });
         const b = box(q.box), R = q.room || { x0: 0, y0: 0, x1: W, y1: H }, m = (lo, hi) => Math.max(6, (hi - lo) * 0.04);
         if (!q.ring && (b.x0 < R.x0 - m(b.x0, b.x1) || b.x1 > R.x1 + m(b.x0, b.x1) || b.y0 < R.y0 - m(b.y0, b.y1) || b.y1 > R.y1 + m(b.y0, b.y1)) && over(b, R)) hit('cut off', q.el, f, { p: q, wa: [q.w], own: !!q.room });
+        if (!q.ring && !q.fx && !q.part && Math.abs(avg(leans(q))) > LEAN) hit('steep', q.el, f, { p: q, wa: [q.w] });
         if (zone && !q.back && over(b, zone) && inFace(q, zone) > Math.max(200, q.box.w * q.box.h * 0.02)) hit('on the face', q.el, f, { p: q, wa: [q.w] });
       }
       for (const [el, l] of els) {
+        // a curve: its letters lean from one side to the other, and as far on both
+        const A = l.some(q => q.ring || q.fx) ? [] : l.flatMap(leans), lo = Math.min(...A), hi = Math.max(...A); if (A.length > 5 && l.length >= (seq.get(el) || []).length && hi - lo > 45 && Math.abs(hi + lo) > SIDE) hit('a curve to one side', el, f, { p: l[0], wa: l.map(q => q.w) });
         if (l.length < 2 || l.some(q => q.ring || q.fx || q.stack) || !(l[0].kind === 'title' || l[0].kind === 'scene')) continue;
         const n = order(el, l), s = l.map((q, i) => ({ q, n: n[i] })).filter(x => x.n >= 0).sort((a, b) => a.n - b.n);
         for (let i = 0; i + 1 < s.length; i++) if (s[i + 1].n - s[i].n < 4 && flipped(box(s[i].q.box), box(s[i + 1].q.box), l.length < 4 && l[0].kind === 'title')) hit('word order', el + s[i].q.w + s[i + 1].q.w, f, { p: s[i].q, wb: [s[i + 1].q.w, s[i].q.w] });
@@ -59,14 +66,14 @@
     }
     // the flags, the first in time first
     function end() {
-      const out = [], long = [...shut, ...open.values()].filter(r => r.n / fps >= { 'letters on letters': LAST.touch, 'text on text': LAST.touch, stretched: LAST.stretch, 'word order': LAST.order, 'on the face': LAST.face, 'cut off': LAST.cut }[r.check] - 1e-6);
+      const out = [], long = [...shut, ...open.values()].filter(r => r.n / fps >= { 'letters on letters': LAST.touch, 'text on text': LAST.touch, stretched: LAST.stretch, 'word order': LAST.order, 'on the face': LAST.face, 'cut off': LAST.cut, steep: LAST.lean, 'a curve to one side': LAST.lean }[r.check] - 1e-6);
       // each word stretches for itself (they come in one after the other), and the ones that stay stretched are one flag
       const L = long.filter(r => { const m = r.check === 'stretched' && long.find(x => x.check === r.check && x.p.el === r.p.el); if (!m || m === r) return true; m.a = Math.min(m.a, r.a); m.z = Math.max(m.z, r.z); for (const w of r.A.keys()) m.A.set(w, 1); if (r.k > m.k) Object.assign(m, { k: r.k, tall: r.tall }); return false; });
       for (const r of L) {
         const list = (m, q) => { const l = seq.get((q || r.p).el) || []; return q && q.ring ? [q.text] : [...m.keys()].sort((x, y) => l.indexOf(x) - l.indexOf(y)); }, a = list(r.A, r.p), b = r.check === 'word order' ? [...r.B.keys()] : list(r.B, r.q), name = q => ({ caption: 'the caption', title: 'the title', graphic: 'the graphic', scene: q.small ? 'the small caption' : 'the graphic' })[q.kind] || 'the text', at = r.a / fps, to = (r.z + 1) / fps;
         const what = r.check === 'letters on letters' ? `the letters of ${quote([...new Set([...a, ...b])])} lie on each other, so nobody can read them` : r.check === 'text on text' ? `${name(r.p)} ${quote(a)} sits on ${name(r.q)} ${quote(b)}`
           : r.check === 'stretched' ? `${quote(a)} is ${r.tall ? 'stretched tall' : 'squeezed flat'}: ${r.k.toFixed(1)} times off the shape of its font` : r.check === 'word order' ? `it reads "${b.join(' ')}", and "${b.slice().reverse().join(' ')}" is what is said`
-            : r.check === 'on the face' ? `${quote(a)} covers the face` : `${quote(a)} is cut off by the edge of ${r.own ? 'its own box' : 'the frame'}`;
+            : r.check === 'on the face' ? `${quote(a)} covers the face` : r.check === 'steep' ? `${quote(a)} stands so steep that people have to tilt their head` : r.check === 'a curve to one side' ? `the curve of ${quote(a)} hangs to one side` : `${quote(a)} is cut off by the edge of ${r.own ? 'its own box' : 'the frame'}`;
         const held = r.p.lock || (r.q && r.q.lock); // what was locked stays, and is said
         out.push({ check: r.check, at: +at.toFixed(2), end: +to.toFixed(2), words: [...new Set([...a, ...b])], what: held ? `${what} (it is locked there)` : what, fix: held ? 'Its place is locked, so Studio did not move it: lock it somewhere free, or take the lock off.' : FIX[r.check], start: r.p.start });
       }

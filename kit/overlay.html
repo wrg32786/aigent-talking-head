@@ -451,9 +451,9 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // typing: 12 letters a second, one word after another; a word said later waits for its start
  const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=Math.max(tt,W?k.a:c[0]);tt=k.ta+(k.txt.length+1)*per}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
- let ring=null,card=null;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster'||(pl==='arc'&&!arcWords(c,toks,end)))cluster(c,toks,end);
+ let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- return c.PL[ck]={ring,card,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
+ return c.PL[ck]={ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
 // any: a title of two or three words is read as one, so there every distance counts. px: how tall the letters are (a bent word has a big box)
 const flipped=(A,B,any)=>{const ha=A.y1-A.y0,hb=B.y1-B.y0,x=Math.min(A.x1,B.x1)-Math.max(A.x0,B.x0),y=Math.min(A.y1,B.y1)-Math.max(A.y0,B.y0),w=Math.min(A.x1-A.x0,B.x1-B.x0),n=any?1e9:Math.max(A.px||ha,B.px||hb);
@@ -486,22 +486,15 @@ function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,11
   const go=(r,s)=>{const m=size(k,s),a=r.at[r.n%r.at.length],x=Math.max(S.x0,Math.min(S.x1-m.w,r.x0+(r.x1-r.x0-m.w)*a)),y=Math.min(S.y1-s*.25,r.y+s*.85);return{m,x,y,b:{x0:x,x1:x+m.w,y0:y-m.asc,y1:y+m.desc}}};
   const good=r=>{const s=fits(r),b=s&&go(r,s).b;return!!b&&!toks.some(o=>{if(o===k||!o.box)return false;const q={x0:o.box[0],y0:o.box[1],x1:o.box[2],y1:o.box[3]};return o.i<k.i?flipped(q,b,true):flipped(b,q,true)})&&!othersUp(c,end).some(o=>inter(o.box,b,16))};
   const r=(spots.find(([r])=>good(r))||spots.find(([r])=>fits(r))||[low2[i%2]])[0],s=fits(r)||50,g=go(r,s);put(k,s,g.x,g.y,g.m);r.y+=s*1.15;r.n++})}
-// build "arc": the words run along a line that bends over the head and shoulders, left to right, each letter turned with it.
-// "arc" on the title is that line (kit/outline.py reads it off the person for as long as the title is up; kit/reel.cjs puts
-// it here), else a bell over the face. Behind the person, the feet of the letters tuck behind the hair. Where the line
-// leaves the safe area (a head at the top of the frame) the words go on past the gap. false: there is no room for them.
-function arcWords(c,toks,end){const S=safeRect(),Z=faceSpan(c[0],end)||HEADB(),mid=(Z.x0+Z.x1)/2,hw=(Z.x1-Z.x0)/2,ft=CAP.faceTrack||{},cr=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0).map(z=>z[4]),top=(cr.length?Math.min(...cr):Z.y0-60)-50;
- const P=Array.isArray(c[4].arc)&&c[4].arc.length>4&&!(cr.length&&Math.min(...c[4].arc.map(p=>p[1]))<top-(Z.y1-Z.y0)*.55)/* an outline far over the head, more than a hat, took in the wall behind */?c[4].arc:Array.from({length:99},(_,i)=>{const x=40+i*10.2;return[x,top+(1-Math.exp(-Math.pow((x-mid)/(hw*1.6),4)))*(Z.y1-top)]});
- const beh=c.layer==='behind',gapk=.3,ws=s=>toks.map(k=>{const z=k.key?s*1.25:s,f=k.f;ctx.save();ctx.letterSpacing='0px';ctx.font=fnt(f,z);const cw=[...k.txt].map((ch,i)=>ctx.measureText(k.txt.slice(0,i+1)).width-ctx.measureText(k.txt.slice(0,i)).width+z*.02);ctx.restore();return{k,z,f,cw,w:cw.reduce((a,b)=>a+b,0)}});
- for(let s=Math.min(c[4].size||118,170);s>=40;s-=4){const W=ws(s),tall=Math.max(...W.map(w=>w.z))*.8,runs=[];let run=null;
-  for(const [x,y] of P){if(x<S.x0+tall*.45||x>S.x1-tall*.45||y-tall<S.y0||y>S.y1-20){run=null;continue}if(!run)runs.push(run=[]);const l=run[run.length-1];run.push({x,y,d:l?l.d+Math.hypot(x-l.x,y-l.y):0})}
-  let i=0;const rows=[];for(const r of runs){const L=r[r.length-1].d*.97,row=[];let u=0;while(i<W.length&&u+W[i].w<=L){row.push(W[i]);u+=W[i].w+s*gapk;i++}if(row.length)rows.push([r,row,u-s*gapk])}
-  if(i<W.length)continue;
-  for(const [r,row,u] of rows){const at=d=>{let j=r.findIndex(p=>p.d>=d);if(j<1)j=j<0?r.length-1:1;const a=r[j-1],b=r[j],q=(d-a.d)/Math.max(1e-6,b.d-a.d);return[a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q]};let d=(r[r.length-1].d-u)/2;
-   for(const w of row){const k=w.k;k.gl=w.cw.map((cw,n)=>{const e=Math.min(cw*.5,12),m=d+cw/2,[x,y]=at(m),[x0,y0]=at(m-e),[x1,y1]=at(m+e),an=Math.atan2(y1-y0,x1-x0),t=beh?w.z*.1:0;d+=cw;return{ch:k.txt[n],x:x-Math.sin(an)*t,y:y+Math.cos(an)*t,an}});
-    Object.assign(k,{f:w.f,size:w.z,track:0,box:[Math.min(...k.gl.map(g=>g.x))-w.z*.4,Math.min(...k.gl.map(g=>g.y))-w.z*.8,Math.max(...k.gl.map(g=>g.x))+w.z*.4,Math.max(...k.gl.map(g=>g.y))+w.z*.2]});d+=s*gapk}}
-  return true}
- return false}
+// build "arc": the words bend over the head, each letter turned with the curve (kit/arc-title.cjs). "arc" on the title is the line over you for as long as the title
+// is up (kit/outline.py; kit/reel.cjs puts it here). Behind the person, the feet of the letters tuck behind the hair. false: a curve would not be balanced
+function arcWords(c,toks,end){const Z=faceSpan(c[0],end)||HEADB(),ft=CAP.faceTrack||{},cr=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0).map(z=>z[4]),big=k=>k.key?ArcTitle.LIMIT.key:1,crown=cr.length?Math.min(...cr):Z.y0-60;
+ const wide=s=>toks.map(k=>{ctx.save();ctx.letterSpacing='0px';ctx.font=fnt(k.f,s*big(k));const w=[...k.txt].map((ch,i)=>ctx.measureText(k.txt.slice(0,i+1)).width-ctx.measureText(k.txt.slice(0,i)).width+s*big(k)*.02);ctx.restore();return w}),line=Array.isArray(c[4].arc)&&c[4].arc.length>4&&!(cr.length&&Math.min(...c[4].arc.map(p=>p[1]))<crown-50-(Z.y1-Z.y0)*.55)/* an outline far over the head, more than a hat, took in the wall behind */?c[4].arc:null;
+ const A=ArcTitle.lay({letters:wide,keyed:toks.some(k=>k.key),head:{...Z,crown},line,safe:safeRect(),max:Math.min(c[4].size||136,170)});if(!A)return false;
+ toks.forEach((k,i)=>{const z=A.size*big(k),t=c.layer==='behind'?z*.1:0;k.gl=A.words[i].map((g,n)=>({ch:k.txt[n],x:g.x-Math.sin(g.an)*t,y:g.y+Math.cos(g.an)*t,an:g.an}));
+  Object.assign(k,{size:z,track:0,box:[Math.min(...k.gl.map(g=>g.x))-z*.4,Math.min(...k.gl.map(g=>g.y))-z*.8,Math.max(...k.gl.map(g=>g.x))+z*.4,Math.max(...k.gl.map(g=>g.y))+z*.2]})});return true}
+// a curve that would not be balanced is a straight title, with everything else it has
+const straighten=()=>{for(const c of TITLES)if(c[4].build==='arc'&&(use(c.ps),!phLay(c,'arc').bent)){c[4].build='word';c[2]=ArcTitle.straight(c[2],c[4].key);c.PL={}}};
 // Words set one by one ("each" on a title: kit/word-edits.cjs "words"): [{ i, n, place, size, angle, curve, font, color,
 // layer, delay, stay }] for the n words from word i on. Works on any title; a word with a place makes it a pile.
 const WSIZE={small:72,medium:120,big:200,huge:320},wpx=v=>WSIZE[v]||Math.max(30,Math.min(520,+v||120)),WF=window.WORDFONTS||{};for(const r of Object.values(WF))face(r);
@@ -1889,5 +1882,5 @@ window.__titles=TITLES.map(c=>({start:c[0],end:c[1],text:c[2],entrance:c.entr,fl
 for(const r of SHIPPED)if(r.as)for(const f of document.fonts)if(f.family.replace(/"/g,'')===r.family)Object.assign(f,r.as);
 // Fonts: optional web-font stylesheet from the theme, then wait for every face we draw with, then the logo.
 const css=TH.fontCss?new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href=TH.fontCss;l.onload=r;l.onerror=r;document.head.appendChild(l)}):Promise.resolve();
-css.then(()=>Promise.all(FACES)).then(()=>Promise.all([...Object.values(SETS).flatMap(s=>[...(s.SCF?[document.fonts.load(fnt(s.SCF,90))]:[]),document.fonts.load(fnt(s.S,CSZ)),document.fonts.load(fnt(s.G,160)),document.fonts.load(fnt(s.F,150)),document.fonts.load(fnt(s.K,46))]),document.fonts.ready,new Promise(r=>{if(!LOGO||SK.complete)return r();SK.onload=r;SK.onerror=r}),...IMGP])).finally(()=>{window.__logo=LOGO?SK.naturalWidth>0:null;window.__skool=window.__logo;window.__theme=TH.name||'custom';window.__fonts=CYC.length>1?CYC.map(s=>s.name).join(','):BASE.name;try{if(CAP.layout!==false)layoutPass()}catch(e){console.warn('layout pass failed',e);LAYOUT.clear()}window.seek(0);window.__ready=true});
+css.then(()=>Promise.all(FACES)).then(()=>Promise.all([...Object.values(SETS).flatMap(s=>[...(s.SCF?[document.fonts.load(fnt(s.SCF,90))]:[]),document.fonts.load(fnt(s.S,CSZ)),document.fonts.load(fnt(s.G,160)),document.fonts.load(fnt(s.F,150)),document.fonts.load(fnt(s.K,46))]),document.fonts.ready,new Promise(r=>{if(!LOGO||SK.complete)return r();SK.onload=r;SK.onerror=r}),...IMGP])).finally(()=>{window.__logo=LOGO?SK.naturalWidth>0:null;window.__skool=window.__logo;window.__theme=TH.name||'custom';window.__fonts=CYC.length>1?CYC.map(s=>s.name).join(','):BASE.name;try{straighten();if(CAP.layout!==false)layoutPass()}catch(e){console.warn('layout pass failed',e);LAYOUT.clear()}window.seek(0);window.__ready=true});
 </script></body></html>

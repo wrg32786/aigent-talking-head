@@ -53,13 +53,13 @@ try {
     const ids = new Set(FX.effectCatalog().map(x => x.id)); for (const id of ['titleBuild:arc', 'titleLayer:behind', 'titleStyle:slash', 'titleShadow:soft', 'fontFace:caveat-brush', ...Object.values(FX.TX_TYPES).filter(Boolean).map(x => 'transition:' + x)]) assert.ok(ids.has(id), id);
   });
 
-  await t('arc: the words follow the outline, on the layer asked for; a title has its own shadow and font', () => {
+  await t('arc: the words bend over the head, clear of the outline, on the layer asked for; a title has its own shadow and font', () => {
     if (!CHROME || !CV) return skip('no Chrome or no Python with OpenCV for the overlay test');
     const arc = Array.from({ length: 53 }, (_, i) => { const x = 20 + i * 20; return [x, Math.round(420 + Math.pow((x - 540) / 520, 2) * 620)]; });
     const T = (start, o) => ({ start, end: start + 1.5, mode: 7, phrase: true, text: 'every effect lands right here', key: 'lands', ...o }), L = { start: 0, end: 1.5 };
-    const d = stills('arc', { fontRoles: { accent: 'caveat-brush' }, flips: [T(0, { ...L, build: 'arc', layer: 'behind', arc }), T(1.5, { text: 'GOOD thing', key: 'GOOD', stack: 'italic-over' }), T(3, { text: 'GOOD', key: 'GOOD', shadow: 'none' }), T(4.5, { text: 'GOOD', key: 'GOOD', shadow: 'strong' })] }, '1.3,2.8,4.3,5.8');
+    const d = stills('arc', { fontRoles: { accent: 'caveat-brush' }, flips: [T(0, { ...L, text: 'it lands here', build: 'arc', layer: 'behind', arc }), T(1.5, { text: 'GOOD thing', key: 'GOOD', stack: 'italic-over' }), T(3, { text: 'GOOD', key: 'GOOD', shadow: 'none' }), T(4.5, { text: 'GOOD', key: 'GOOD', shadow: 'strong' })] }, '1.3,2.8,4.3,5.8');
     const [b, px] = alpha(join(d, 'stills-titles', 't1.30.png')); assert.ok(b && px > 300, 'drawn behind'); assert.strictEqual(alpha(join(d, 'stills-front', 't1.30.png'))[0], null, 'and nothing of it in front');
-    assert.ok(b[1] > 250 && b[2] - b[0] > 600 && b[3] - b[1] > 180, `it bends: ${b}`); // the crown is at 420, the sides lower
+    assert.ok(b[2] - b[0] > 450 && b[3] - b[1] > 150 && Math.abs((b[0] + b[2]) / 2 - 540) < 40, `it bends, over the middle of the head: ${b}`);
     const under = JSON.parse(py('-c', `import sys,json
 from PIL import Image
 a=Image.open(sys.argv[1]).convert('RGBA').getchannel('A');p=json.loads(sys.argv[2]);print(max(a.getpixel((x,min(1919,y+70))) for x,y in p))`, join(d, 'stills-titles', 't1.30.png'), JSON.stringify(arc)));
