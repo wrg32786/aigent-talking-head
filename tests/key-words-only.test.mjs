@@ -31,5 +31,10 @@ try {
     assert.match(fast.out, /key words only: 4\.\d words a second/); assert.ok(fast.n < 21, `fast: ${fast.n} words shown of 21`); assert.match(fast.out, /dropped: /);
     assert.strictEqual(slow.n, 21, 'slow speech keeps every word'); assert.strictEqual(all.n, 21, '"all" keeps every word');
   });
+  await t('a look says it: "caption-words: all" or "key" in a Reel.md is a caption-words value next to the pill\'s number of words at once, and only a number reaches autocaption as --words', () => {
+    const RM = require('../kit/reelmd.cjs'), md = v => `---\nname: x\n---\n# x\n\n## Style\n- captions: kinetic\n- caption-words: ${v}\n`, bad = r => RM.validate(r).errs.filter(e => /caption-words/.test(e));
+    for (const v of ['all', 'key', '3']) { const r = RM.parse(md(v)); assert.deepStrictEqual(bad(r), [], v); assert.strictEqual(RM.toPreset(r).captionWords, v); } assert.strictEqual(bad(RM.parse(md('nine'))).length, 1);
+    assert.match(readFileSync(join(ROOT, 'kit/reel.cjs'), 'utf8'), /\.\.\.\(\+CAPWORDS > 0 \? \['--words', CAPWORDS\] : \[\]\)/, 'key or all is no number of words a caption (it was --words key: no word limit at all)');
+  });
   console.log(`\nkey words only: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
