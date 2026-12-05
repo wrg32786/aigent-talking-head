@@ -33,7 +33,7 @@ export async function snap(url, out, { w = 1440, h = 900, full = false, selector
     await page.waitForTimeout(1500); // fonts and entrance animations
     if (await page.evaluate(() => !!document.querySelector('input[type="password"]'))) throw new Error('a sign in page');
     const el = selector ? page.locator(selector).first() : page, part = selector && await el.boundingBox().catch(() => null);
-    const { found, out: gone } = await STILL.page(page, { go: () => (phone || find ? aim(page, find) : part ? el.scrollIntoViewIfNeeded().then(() => true, () => true) : true), tall: part ? part.height : full ? 6000 : 0, without, asIs }); if (!found) throw new Error(`"${find}" is not on that page`);
+    const { found, out: gone } = await STILL.page(page, { go: () => (phone || find ? aim(page, find) : part ? el.scrollIntoViewIfNeeded().then(() => true, () => true) : true), tall: part ? part.height + h : full ? 6000 : 0, without, asIs }); if (!found) throw new Error(`"${find}" is not on that page`);
     if (part && gone.length && !(await el.isVisible())) throw new Error(`that part of the page is ${gone.join(' and ')}. Take the top of the page, or a part with its name or text`);
     if (phone) {
       const shot = await page.screenshot({ type: 'jpeg', quality: 92, path: phone === 'frame' ? undefined : out }), img = `data:image/jpeg;base64,${shot.toString('base64')}`;

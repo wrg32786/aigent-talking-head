@@ -17,7 +17,7 @@ const KIT = dirname(dirname(fileURLToPath(import.meta.url))), BF = createRequire
 export function wider(subject) {
   const W = words(subject), core = BF.things(subject), more = W.filter(w => !core.includes(w)).reverse(), only = l => W.filter(w => l.includes(w)).join(' '), out = [W.join(' '), ...more.map(m => only([...core, m])), only(core)];
   if (core.length > 2) core.forEach((_, i) => { for (let j = i + 1; j < core.length; j++) out.push(`${core[i]} ${core[j]}`); });
-  return [...new Set(out)].filter(Boolean).slice(0, 7);
+  const l = [...new Set(out)].filter(Boolean).slice(0, 7); return l.length ? l : [String(subject || '').trim()].filter(Boolean);
 }
 // alone: nobody looks at the find before it is in the video, so two of its words have to be there, one of them in the title, and nothing else is being done in it
 export async function find(subject, { kind = 'video', setting = '', alone = false } = {}, deps = {}, search = FL.search) {

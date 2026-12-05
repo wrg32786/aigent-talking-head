@@ -9,7 +9,7 @@ const titles = caps => (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).s
 // n of them, spread over the whole row, the first and the last of it among them
 const spread = (n, of) => (n < 1 ? [] : n < 2 ? [0] : [...new Set(Array.from({ length: Math.min(n, of) }, (_, k) => Math.round(k * (of - 1) / (Math.min(n, of) - 1))))]);
 
-// want: { moves, low, ways }: the shares of titles that move and that stand low, and the entrances to use. inserts: the B-roll of cut.json
+// want: { moves, low, ways }: the shares of titles that move and that stand low, and the entrances to use. inserts: the B-roll
 function give(caps, want, { inserts = [] } = {}) {
   const T = titles(caps), log = []; if (!want || T.length < 2) return log;
   const can = T.slice(0, -1).filter(f => plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
@@ -30,7 +30,7 @@ function give(caps, want, { inserts = [] } = {}) {
 function into(build) {
   const file = path.join(build, 'captions.js'), want = json(path.join(path.dirname(path.resolve(build)), 'motion.json')); if (!want || !fs.existsSync(file)) return [];
   const caps = R.readCaptions(file); if (titles(caps).some(f => f.moved)) return [];
-  const g = give(caps, want, json(path.join(build, 'cut.json')) || {}); if (!g.length) return []; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  const on = f => (json(path.join(build, f)) || {}).inserts || [], g = give(caps, want, { inserts: [...on('cut.json'), ...on(path.join('storyboard', 'lane.json'))] }); if (!g.length) return []; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   const n = g.filter(f => f.entrance).length, low = g.filter(f => f.place).length; return [`titles that move like the reference: ${n} come in with a move${low ? `, ${low} stand${low > 1 ? '' : 's'} across the chest` : ''}`];
 }
 // the plan against the reels, before anybody sees the storyboard: titles that all stand still are one flag

@@ -177,8 +177,9 @@ export async function search(provider, query, { kind = 'photo', perPage = 8, sub
   try { const c = JSON.parse(readFileSync(cf, 'utf8')); if (now - c.at < DAY) items = c.items; } catch {}
   if (!items) {
     const j = await getJson(A.url(q, kind, Math.max(perPage, 20), env, key), deps, A.headers ? A.headers(key) : {});
+    if (j && j.error) throw bad(`${p.name} is busy`, 502); // Commons says so with a 200
     items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind) })).filter(x => x.extId);
-    try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {}
+    if (items.length) try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {} // nothing found is asked again: it may only have been a bad moment
   }
   const out = items.map(x => ({ ...x, people: peopleIn(x), ...BF.fit(x, { subject: subject || q, setting: setting || '' }) })).sort((a, b) => b.score - a.score).slice(0, perPage);
   for (const x of out) SEEN.set(`${provider}:${x.extId}`, { ...x, query: q });

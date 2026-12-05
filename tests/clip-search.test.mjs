@@ -39,7 +39,8 @@ try {
   });
   await t('alone, two of the words have to be there, and nothing else is being done in it', async () => assert.deepStrictEqual((await CL.find('bull elk bugling', { alone: true }, deps())).list.map(x => x.title), ['Elk Bugle Two']));
   await t('a busy library is asked once more, and one that does not answer is named', async () => {
-    busy = 1; assert.strictEqual((await FL.search('nps', 'elk bugle', { kind: 'video' }, deps())).length, 1); down = true; const r = await CL.find('elk', {}, deps()); down = false; assert.ok(!r.list.length); assert.match(CL.says(r.asked), /No answer from Wikimedia Commons and National Park Service films/);
+    busy = 1; const d = deps(), one = () => FL.search('nps', 'elk bugle', { kind: 'video' }, d); assert.strictEqual((await one()).length, 1); const k = asked.length; await one(); assert.strictEqual(asked.length, k, 'kept for a day');
+    const none = () => FL.search('nps', 'unicorn', { kind: 'video' }, d); await none(); const q = asked.length; await none(); assert.strictEqual(asked.length, q + 1, 'nothing found is asked again'); down = true; const r = await CL.find('elk', {}, deps()); down = false; assert.ok(!r.list.length); assert.match(CL.says(r.asked), /No answer from Wikimedia Commons and National Park Service films/);
   });
   await t('a photo is taken only when no library has a clip', async () => {
     const seen = [], search = async (p, q, o) => { seen.push(o.kind); return o.kind === 'photo' ? [{ provider: p, extId: p, kind: 'photo', title: 'Old mill', tags: [], license: { id: 'cc0' } }] : []; }, io = { search, verify: async x => ({ ok: true, result: x }), fetchAsset: async x => ({ id: x.extId }) };

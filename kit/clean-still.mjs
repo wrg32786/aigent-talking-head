@@ -37,12 +37,12 @@ function takeOut([marks, players]) {
   });
   out.forEach(f => f()); return found.map(x => x.what);
 }
-// the lines of the page that say one of these words, with the box they are alone in
+// the lines of the page that say one of these words, with the box they are alone in and the number beside them. "$" is every price, also one in two pieces
 function leaveOut(texts) {
+  const all = [...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName)), says = e => (e.innerText || '').trim();
   return texts.filter(t => {
-    const re = new RegExp((/^\w/.test(t) ? '\\b' : '') + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\w$/.test(t) ? '\\b' : ''), 'i'), says = e => (e.innerText || '').trim();
-    const hit = [...document.body.querySelectorAll('*')].filter(e => re.test(says(e)) && ![...e.children].some(c => re.test(says(c))));
-    for (let e of hit) { while (e.parentElement && e.parentElement !== document.body && says(e.parentElement) === says(e)) e = e.parentElement; e.style.setProperty('display', 'none', 'important'); }
+    const word = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp(/^[$€£]$/.test(t) ? `${word}\\s*\\d|\\d\\s*${word}` : (/^\w/.test(t) ? '\\b' : '') + word + (/\w$/.test(t) ? '\\b' : ''), 'i'), on = e => re.test(e.textContent) && re.test(says(e)), hit = all.filter(e => on(e) && ![...e.children].some(c => all.includes(c) && on(c)));
+    for (let e of hit) { for (let p; (p = e.parentElement) && p !== document.body && !says(p).replace(says(e), '').replace(/[\d\s.,:;+$€£%/()·-]+/g, '');) e = p; e.style.setProperty('display', 'none', 'important'); }
     return hit.length;
   });
 }

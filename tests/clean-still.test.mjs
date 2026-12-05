@@ -30,7 +30,7 @@ const play = w => `<svg style="position:absolute;left:50%;top:50%;width:${w}px;h
 const css = '<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#fff;font:15px sans-serif;color:#202124}main,.p{padding:13px}.m{position:relative;height:188px;border-radius:10px;overflow:hidden}.m>div,.t>div{background:url(/plain.jpg) center/cover}.m>div{position:absolute;inset:0}.t{display:flex;gap:8px;margin-top:8px}.t>div{position:relative;width:60px;height:60px}.f{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}img{max-width:100%}</style>';
 const PAGES = {
   // built like the page that showed a stranger's "watch this" in a reel: no face is needed to see that it is a video
-  '/academy': `${css}<header class="p"><b>The Elk Academy</b></header><main><h1>The Elk Academy</h1><div><div class="m" id="video"><div></div>${play(64)}<span>3:55</span></div><div class="t"><div>${play(38)}</div><div></div></div></div><div class="f"><div>Private</div><div>24 members</div><div><b>$9/month</b></div><div>By Sam</div></div><button>JOIN $9/month</button><p id="text">Run your business from the woods.</p></main>`,
+  '/academy': `${css}<header class="p"><b>The Elk Academy</b></header><main><h1>The Elk Academy</h1><div><div class="m" id="video"><div></div>${play(64)}<span>3:55</span></div><div class="t"><div>${play(38)}</div><div></div></div></div><div class="f"><div>Private</div><div><i>24</i> <span>members</span></div><div><b><span>$</span><span>9</span>/month</b><script>"$9"</script></div><div>By Sam</div></div><button>JOIN $9/month</button><p id="text">Run your business from the woods.</p></main>`,
   '/team': `${css}<main><h1>The team</h1><figure><img src="/face.jpg"><figcaption>Jane</figcaption></figure><img src="/plain.jpg" id="map"><p id="text">Say hello.</p></main>`,
   '/coach': `${css}<section style="background:url(/face.jpg) center/cover;color:#fff;height:260px" class="p"><h1 id="text">Coach Sam</h1></section>`,
   '/player': `${css}<main><h1>How it works</h1><iframe src="/youtube-player" id="video"></iframe><p id="text">Three steps.</p></main>`,
@@ -51,7 +51,7 @@ try {
     assert.deepStrictEqual((await after('/player')).ids, ['text'], 'a player from a video site');
   });
   await t('words nobody may see are left out with the box they are in', async () => {
-    const r = await after('/academy', { without: ['$', 'members'] }); assert.ok(!/\$|members|JOIN/.test(r.text) && /Private/.test(r.text) && /By Sam/.test(r.text) && /Elk Academy/.test(r.text), r.text);
+    const r = await after('/academy', { without: ['$', 'members'] }); assert.ok(!/\$|9|24|members|JOIN/.test(r.text) && /Private/.test(r.text) && /By Sam/.test(r.text) && /Elk Academy/.test(r.text), r.text);
   });
   await t("a stranger's face goes with its caption, a picture without one stays, and a headline on one stays readable", async () => {
     const r = await after('/team'); assert.deepStrictEqual(r.ids, ['map', 'text']); assert.ok(!/Jane/.test(r.text) && r.left);
