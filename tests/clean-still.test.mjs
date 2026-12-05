@@ -76,7 +76,10 @@ try {
   });
   await t('the storyboard says so when one is on a spot all the same: a play button in a clip, a face on a picture, never the faces of a video', async () => {
     const b = F('build'); mkdirSync(b); await WEB.snap(url('/academy'), F('build/old.jpg'), { phone: true, asIs: true, lookup }); ff('-loop', '1', '-i', F('build/old.jpg'), '-t', '2', '-pix_fmt', 'yuv420p', F('build/old.mp4')); ff('-loop', '1', '-i', F('face.jpg'), '-t', '2', '-vf', 'scale=640:-2', '-pix_fmt', 'yuv420p', F('build/face.mp4'));
-    const x = (file, at) => ({ file, at, dur: 1, in: 0 }); writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [], inserts: [x('old.mp4', 1), x('face.mp4', 3), x('../face.jpg', 5), x('../plain.jpg', 7)] }));
+    const x = (file, at) => ({ file, at, dur: 1, in: 0 }); writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [], inserts: [x('old.mp4', 1), x('face.mp4', 3), x('../face.jpg', 5), x('../plain.jpg', 7), { ...x('../face.jpg', 9), own: true }] }));
+    // a photo they dropped in themselves is theirs to show: Studio marks it, and it is never called a stranger
+    const LANE = await import('../kit/studio/lane.mjs'), put = source => LANE.inserts({ 1: { clip: 'c' } }, [{ n: 1, start: 0, seconds: 3 }], id => ({ id, kind: 'image', source }), () => F('face.jpg'))[0].own;
+    assert.deepStrictEqual(['upload', 'screen', 'capture', 'openverse', 'agent'].map(put), [true, true, undefined, undefined, undefined]);
     const f = await STILL.flags(b); assert.deepStrictEqual(f.map(q => [q.check, q.at, q.end, /video/.test(q.what), /capture_page/.test(q.fix)]), [['still', 1, 2, true, true], ['still', 5, 6, false, true]]); assert.deepStrictEqual(await STILL.flags(F('none')), []);
   });
   console.log(`${n} clean picture tests passed`);

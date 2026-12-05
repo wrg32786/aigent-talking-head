@@ -67,9 +67,10 @@ export async function page(p, { go = async () => true, tall = 0, without = [], a
 }
 // why a picture cannot be shown, or null
 export const still = async file => why(seen((await look([file]))[0]));
-// the cutaways of a build (cut.json) that have one. A video of people is a video: only its play buttons count, and the faces on pictures
+// the cutaways of a build (cut.json) that have one. A video of people is a video: only its play buttons count, and the faces on pictures. A file the person put in
+// themselves ("own", kit/studio/lane.mjs) is never looked at: their family and their team are no strangers
 export async function flags(build) {
   let cut; try { cut = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')); } catch { return []; }
-  const L = (cut.inserts || []).filter(x => x.file && !x.skip && +x.dur > 0), P = L.length ? await look(L.map(x => { const f = isAbsolute(x.file) ? x.file : resolve(build, x.file); return PICTURE.test(f) ? f : `${f}@${((+x.in || 0) + x.dur / 2).toFixed(2)}`; })) : [];
+  const L = (cut.inserts || []).filter(x => x.file && !x.skip && !x.own && +x.dur > 0), P = L.length ? await look(L.map(x => { const f = isAbsolute(x.file) ? x.file : resolve(build, x.file); return PICTURE.test(f) ? f : `${f}@${((+x.in || 0) + x.dur / 2).toFixed(2)}`; })) : [];
   return L.flatMap((x, i) => { const w = why(seen(P[i]).filter(m => m.what === 'play' || PICTURE.test(x.file))); return w ? [{ check: 'still', at: +(+x.at).toFixed(2), end: +(+x.at + +x.dur).toFixed(2), words: [basename(x.file)], what: `the cutaway shows ${w}`, fix: 'Show the page itself instead: capture_page takes such pictures out and keeps its header, name and text. Then put the new capture on that spot.', start: +x.at }] : []; });
 }

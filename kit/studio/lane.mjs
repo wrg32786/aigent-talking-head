@@ -32,7 +32,7 @@ export function timing(slot, beat, clip) {
   const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
 }
-const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']);
+const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']), OWN = new Set(['upload', 'screen']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
 export function inserts(slots, bts, clipOf, pathOf) {
   const out = [];
@@ -43,6 +43,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
     // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
     out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full', ...(sl.box ? { box: sl.box } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+      ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.

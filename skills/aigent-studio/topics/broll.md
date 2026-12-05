@@ -18,6 +18,6 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 ## Pages and pictures without strangers
 
 - **What happens:** a page you capture loses its videos (anything with a play button on it) and the faces of people who are not the speaker. It closes up, so its own header, name, logo and text fill the picture. A picture from the web, a README or a free library that has one is refused.
-- **When:** on every `capture_page`, `fetch_screenshots`, `fetch_image` and `add_broll` with a url. The storyboard checks the cutaways again: one that still shows a play button, or a picture with a stranger's face, is in `fixFirst`.
+- **When:** on every `capture_page`, `fetch_screenshots`, `fetch_image` and `add_broll` with a url. The storyboard checks the cutaways again: one that still shows a play button, or a picture with a stranger's face, is in `fixFirst`. A photo or clip they dropped in themselves is never checked: the people in it are theirs to show.
 - **Where:** for a cutaway, `capture_page` with `phone: true`, so it fills the frame. "Don't show the price or the member count" is `without: ["$", "members"]`. Put that clip on the spot as it is.
 - **Avoid:** cutting a page up in a scene to hide a line, and a page small on black. `as_is: true` is only for a video or a person they asked to see, or their own portrait.
