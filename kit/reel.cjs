@@ -140,7 +140,7 @@ const RF = require('./reframe.cjs');
 const FID = require('./fidelity.cjs');
 const RL = require('./ref-look.cjs');
 const LOOKS = require('./look.cjs');
-const WC = require('./word-cover.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs');
+const WC = require('./word-cover.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 // every Python step we start reads, writes and prints utf-8, whatever the Windows code page (a word outside it in the
@@ -999,7 +999,7 @@ if (!flag('rebuild')) {
   wordEdits(build);
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); NAMES.into(build).forEach(l => console.log(l));
+  coverWords(build); [...NAMES.into(build), ...TM.into(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1197,7 +1197,7 @@ behindMask(build, cut);
 // shadow (captions.js "boost") go too, so a rebuild draws every word in the style as picked
 if (flag('no-boost')) { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF)) { const caps = R.readCaptions(capF); if (Array.isArray(caps.boost) && caps.boost.length) { console.log(`legibility: off for this reel, ${caps.boost.length} marked moment${caps.boost.length > 1 ? 's' : ''} cleared`); delete caps.boost; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
-NAMES.into(build).forEach(l => console.log(l)); titlesInto(build);
+[...NAMES.into(build), ...TM.into(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)

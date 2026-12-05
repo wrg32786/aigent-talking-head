@@ -4,6 +4,8 @@ When a draft copies a reel (Recreate), Studio checks that the text moves when th
 
 The workflow an agent follows is [skills/motion-match/SKILL.md](../skills/motion-match/SKILL.md). The code is in [kit/motion-match/](../kit/motion-match/README.md). The method, the 80 ms and 2 % limits, the activity curve, the easing fit and the sheet layout come from [reanimate](https://github.com/NiazMorshed2007/reanimate) (MIT, Copyright (c) 2026 Niaz Morshed). The compare is rewritten in Node, scores text boxes instead of whole frames, and fixes reanimate's issue #9 (a negative auto-align offset gave a wrong timing error).
 
+A video that only copies the look has its own words at its own times, so it is held to something else: how its titles move. `manner` measures how many of a reel's big titles take three frames or more to come in, and how many do not stand above the head. A draft gets the same shares (`kit/title-moves.cjs`), and titles that all stand still are flagged on the storyboard and by the judge ("title motion").
+
 ## What it measures
 
 For each of the reference's biggest pieces of text (the breakdown's `frames.json` knows where each is and from which frame to which), it watches the box and finds the stretch of motion where the text comes in and the one where it goes out, in the reference and in the render. Then, per move:

@@ -32,3 +32,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** on every title Studio lays out. Give `hero` both words ("AI agents") and no places.
 - **Where:** above the head, or where you lock the whole title (`lock` with `at` and `width`).
 - **Avoid:** setting `at` and `size` on single words to build a stack. A small piece on top of a big word, or a line off to one side, keeps the storyboard from being ready.
+
+## Titles that move like the reference
+
+- **What happens:** Studio measures on the reference's own frames how many of its titles come in with a move, and where they stand. Yours get the same share: some rise or slide in, some stand across the chest with the rest of the phrase as a small line, the others stay above the head. Still one clear title at a time. What else moves there (a ring of words, a circle that closes, a curve) is in the plan, once each, and the draft has its flashes and zooms on the cuts.
+- **When:** every draft that copies a look. The plan says what it took over in `carried`. A storyboard where every title stands still has a flag, "none of the titles moves", in `fixFirst`, and the judge has "title motion".
+- **Where:** one title only: `effect` with `entrance:stagger-rise`, `entrance:slide-left` or `entrance:pop-zoom` in `set_word_edits`. `lock` keeps a title where it is.
+- **Avoid:** taking all of it out for "less is more": that means fewer and cleaner, not still. When they do not want a ring or a flash, they unpick it (`studio_effect_pick`), and it stays out.

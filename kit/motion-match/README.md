@@ -9,6 +9,7 @@ Proves that a render moves the way its reference moves, frame by frame, on the p
 | `easing.mjs` | Fit a measured series to a named easing; diff two series |
 | `sheets.mjs`, `png.mjs` | Reference / render / difference contact sheets, no browser, no Python |
 | `timeline.mjs` | Fill the optional `motion_timeline` of a recipe from `frames.json` (and the video's frames) |
+| `manner.mjs` | How the big titles of a video come in and where they stand, whatever they say |
 | `judge-rows.mjs` | The one call `kit/studio/judge.mjs` makes |
 | `cli.mjs` | `npm run motion-match -- compare|easing|timeline` |
 

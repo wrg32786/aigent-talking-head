@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **It moves like the reels you like.** How their titles come in is measured frame by frame, and yours move as often: some slide or rise in, some stand across your chest, the rest stay on top, one clear title at a time. Their rings and circles are in the plan too, once each.
 - **Real footage first.** "Show a big bull elk bugling" now finds a real clip of one. Every free library is searched, the National Park Service's films too, and you get a photo only when none has a clip. Your agent tells you where it looked.
 - **No strangers in your B-roll.** A page on screen shows its own header, name and text, never somebody's video thumbnail or a face you don't know. Say what must not be seen, like a price, and those lines are left out.
 - **Colors you are over stay away.** Say "no red" or "I'm over lime" once, and no palette has it again, in any video. There are four or more to choose from, some from your own footage.

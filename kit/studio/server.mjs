@@ -70,6 +70,7 @@ import * as BRLIB from './broll.mjs';
 import * as RN from './render-notes.mjs';
 import * as TXR from './tx-review.mjs';
 import * as NAMES from './names.mjs';
+import * as MOTION from './ref-motion.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
@@ -432,7 +433,7 @@ function draftSteps0(s) {
   const wait = refWait(s); if (wait) throw Object.assign(new Error(wait), { code: 409 });
   colorGateErr(s);
   effectsGateErr(s);
-  writeLookChoices(s); NAMES.save(s);
+  writeLookChoices(s); NAMES.save(s); MOTION.save(s);
   const recreate = C.recreateRecipe(s, ROOT); // Recreate: the reference's Reel.md, your take re-cut to it (kit/studio/reference.mjs)
   const ref = recreate ? null : writeRefPack(s);
   const comp = C.compose(s, { refPack: ref });
