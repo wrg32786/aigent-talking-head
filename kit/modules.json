@@ -13,6 +13,7 @@
     "kit/cloud/cloud_matte.py": "The person cut-out's keyframes on a cloud GPU, into kit/mask.py's cache, with a local fallback",
     "kit/cloud/cloud_whisper.py": "Whisper word timings on a cloud GPU for kit/tx.py and tx_chunks.py, with a local fallback",
     "kit/cloud/index.cjs": "Whether the cloud boost (Modal) is set up and on, for the setup page",
+    "kit/cloud/shards.mjs": "The test files spread over cloud containers for a fast lap",
     "kit/font-fetch.mjs": "One more open font from Google Fonts, with its license",
     "kit/font-pairs.mjs": "Which fonts go together, and why",
     "kit/font-roles.cjs": "The fonts and colors of titles a reel is asked for, checked and kept",

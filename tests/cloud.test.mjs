@@ -1,5 +1,6 @@
 // The cloud boost (kit/cloud/): off unless asked, a malformed token never beats a good ~/.modal.toml, no Modal set up
-// means everything runs here, the keyframes sent ahead are exactly the ones kit/mask.py's loop asks for, and the steps that use the cloud only call it through thin hooks. No network: nothing here calls Modal.
+// means everything runs here, the keyframes sent ahead are exactly the ones kit/mask.py's loop asks for, test shards
+// are balanced, and the steps that use the cloud only call it through thin hooks. No network: nothing here calls Modal.
 // Run: node tests/cloud.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawnSync } from 'child_process';
@@ -8,6 +9,7 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { balance, testFiles } from '../kit/cloud/shards.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), CLOUD = join(ROOT, 'kit', 'cloud');
 const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
@@ -58,6 +60,14 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
   assert.deepStrictEqual(two, [0, 7, 14, 21, 24, 48, 49, 56, 60]);
   assert.deepStrictEqual(cut, [0, 7, 14, 21, 28, 29], 'a window cut off by the end of the file ends on a keyframe');
   assert.deepStrictEqual(shot, [0, 4, 11, 18, 24], 'keyframes count from the start of their shot');
+}
+
+// shards: longest first into the emptiest shard
+{
+  const g = balance(['a', 'b', 'c', 'd'], 2, { a: 100, b: 60, c: 50, d: 10 });
+  assert.deepStrictEqual(g, [['a', 'd'], ['b', 'c']]);
+  assert.ok(testFiles(ROOT).includes('tests/cloud.test.mjs'));
+  assert.strictEqual(balance(['x'], 8).length, 1, 'no empty shards');
 }
 
 // modules, not a monolith: every part says In and Out, only modal_bridge.py and modal_app.py import modal, the steps

@@ -36,9 +36,11 @@ whisper_image = (
 )
 shard_image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg", "curl", "ca-certificates", "xz-utils", "git")
+    .apt_install("ffmpeg", "curl", "ca-certificates", "xz-utils", "git", "chromium", "fonts-liberation")
+    .env({"CHROME_PATH": "/usr/bin/chromium"})  # the tests that draw frames find Chrome here
     .run_commands("curl -fsSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar -xJ -C /opt && ln -s /opt/node-v22.12.0-linux-x64/bin/node /usr/local/bin/node && ln -s /opt/node-v22.12.0-linux-x64/bin/npm /usr/local/bin/npm")
     .pip_install("numpy==2.5.5", "opencv-python-headless==5.1.0.95")
+    .pip_install_from_requirements(os.path.join(os.path.dirname(KIT), "requirements.txt"))  # the kit's own Python tools
 )
 app = modal.App(APP_NAME)
 
@@ -133,7 +135,7 @@ def shard(tar_name, tests, env=None):
         p = subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"], cwd=root, capture_output=True, text=True)
         if p.returncode != 0:  # every test of the shard fails with the reason, instead of an exception the caller cannot read
             return [(t, False, 0.0, "npm ci failed in the container: " + (p.stdout + p.stderr)[-1200:]) for t in tests]
-        open(root + "/.unpacked", "w").close()
+        open(root + "/.unpacked", "w", encoding="utf-8").close()
     out = []
     for t in tests:
         s = time.time()

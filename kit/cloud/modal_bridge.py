@@ -109,7 +109,7 @@ def run_shards(job, job_dir):
     groups = job["groups"]
     f = fn("shard")
     res = []
-    for g in f.starmap([(name, grp, job.get("env")) for grp in groups]):
+    for g in f.starmap([(name, grp, job.get("env")) for grp in groups], order_outputs=False):
         res.extend(g); note(f"shards: {len(res)} test files back")
     return {"results": res, "call_s": round(time.time() - t, 2), "tar": name}
 
