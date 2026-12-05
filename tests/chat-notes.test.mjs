@@ -16,6 +16,8 @@ try {
   await t('what belongs together is one note, and what was said a moment ago is not said again', () => {
     const s = { ...C.defaultState(), chat: [] }, fixes = k => `Claude Code corrected the transcript (${k} fix${k > 1 ? 'es' : ''}). It needs your sign-off.`; for (const k of [4, 3, 5, 1]) say(s, fixes(k)); assert.deepStrictEqual(texts(s), [fixes(13)]);
     for (let i = 0; i < 3; i++) say(s, 'Transcript signed off (you said ok in the chat). Draft, captions and effects can use it now.'); assert.strictEqual(s.chat.length, 2); say(s, 'Here is what I changed.', 'reply'); say(s, fixes(2)); assert.deepStrictEqual(texts(s).slice(-1), [fixes(2)], 'after an answer it is a new one');
+    // the same thing done again after they asked for it is a real change: it is said again. Without their word in between it is not
+    const b = { ...C.defaultState(), chat: [] }, on = 'B-roll: Elk on spot 3.'; say(b, on); say(b, 'Sure.', 'reply'); say(b, on); assert.strictEqual(b.chat.length, 2); C.applyPatch(b, { say: 'take it off' }); say(b, 'B-roll: spot 3 cleared.'); C.applyPatch(b, { say: 'no, put it back' }); say(b, on); assert.deepStrictEqual(texts(b).filter(x => x === on).length, 2);
   });
 
   await t('no names of settings, tools or files: a note loses that sentence, an answer with one is refused', () => {

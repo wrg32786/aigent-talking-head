@@ -24,7 +24,7 @@ const same = (text, re) => re.exec(text), TOPICS = [
 // the note as it goes in, or null when it says nothing new. A note it takes the place of leaves the chat
 export function note(s, text) {
   const chat = s.chat || [], own = theirs(s), clean = String(text).split(/(?<=[.!?])\s+/).filter(x => !jargon(x, own).length).join(' ').trim(); if (!clean) return null;
-  let i = chat.length - 1; for (let k = 0; i >= 0 && k < 8; i--, k++) if (chat[i].kind === 'action' && chat[i].text === clean) return null; // said a moment ago
+  let i = chat.length - 1; for (let k = 0; i >= 0 && k < 8 && chat[i].role !== 'user'; i--, k++) if (chat[i].kind === 'action' && chat[i].text === clean) return null; // said since they last wrote. After that it happened again
   const topic = TOPICS.find(t => same(clean, t.re)); if (!topic) return clean;
   for (i = chat.length - 1; i >= 0 && chat[i].kind === 'action'; i--) { const a = same(chat[i].text, topic.re); if (!a) continue; chat.splice(i, 1); return topic.join ? topic.join(a, same(clean, topic.re)) : clean; }
   return clean;
