@@ -635,8 +635,8 @@ function startTranscribe(rel, then, fail) {
   });
 }
 // ---------- read the words as soon as footage lands ----------
-// Nobody has to press Find the clips: the take's words are read in the background, one take at a time and after a
-// running task or reference read, and then our suggested clips are found (the local rules, what Find the clips makes),
+// Nobody has to press Find the clips: the take's words are read in the background, one take at a time, after a running
+// draft or render and while a reference is read, and then our suggested clips are found (the local rules, what Find the clips makes),
 // so the reel defaults to them and not to the whole take. Not for footage that is already trimmed. With several takes
 // we read the words and leave the clips to you, because clips come from one take and the draft uses every take.
 // STUDIO_AUTOREAD=0 switches it off; the tests that stand in for the reel but not for Whisper never start a real read.
@@ -670,8 +670,8 @@ function readOnLand({ now = false } = {}) {
   // every take is read, one at a time, the take the clips come from first (kit/studio/tx-queue.mjs)
   const done = f => !!MEDIA.transcript(f) || ((s.tx || {})[f] || {}).status === 'failed', takes = s.footage.filter(f => existsSync(join(ROOT, f))), rel = TXQ.next(takes, src, done); if (!rel) return;
   const auto = autoTake(s) === rel, queue = but => { for (const f of TXQ.waiting(takes, but, done)) if (((s.tx || {})[f] || {}).status !== 'queued') txProgress(f, { status: 'queued' }); };
-  // one heavy job at a time: behind a draft, a render or a reference being read (unless a draft is waiting for the words)
-  if (!now && !s.draftWaiting && ((task && task.status === 'running') || (refTask && refTask.status === 'running'))) return queue(null);
+  // behind a draft or a render (unless a draft is waiting for the words); not behind a reference being read: the person checks their words first (lap1 waited 10 min)
+  if (!now && !s.draftWaiting && task && task.status === 'running') return queue(null);
   queue(rel);
   if (auto && !(s.cut && s.cut.source === rel)) update(x => { x.cut = { source: rel, candidates: [], scoredBy: null, pending: 'transcript' }; });
   startTranscribe(rel); // when it ends, startTranscribe comes back here and the clips are found

@@ -3,9 +3,9 @@
 // stand-in transcriber, reel and teardown):
 // - a take that lands is read by itself and our clips are found (the rules), with no click on the Cut step
 // - a Draft pressed before that is done waits for the clips and then drafts from them, never from the whole take
-// - a read waits behind a reference that is being read, then runs
+// - a take is read while a reference is being read (lap1: the take waited ten minutes behind reading a reel)
 // - several takes: the words of every take are read, one at a time, the clips stay yours to find (the draft uses every take);
-//   Loop 4d: three takes that landed behind a reference read are all read after it (kit/studio/tx-queue.mjs)
+//   Loop 4d: three takes that landed during a reference read are all read, one at a time (kit/studio/tx-queue.mjs)
 // - My clips are already trimmed: the clips we found go and the draft uses the files whole; STUDIO_AUTOREAD=0 switches the read off
 // - a read that fails never drops a waiting draft; a read cut off by a restart is read again; a read never blocks
 //   New video; Find highlights asked during the read is answered; your keep and drop picks survive "already trimmed"
@@ -67,16 +67,15 @@ try {
     assert.ok(/\/cuts\/\S+\.mp4/.test(L) && /--as-is/.test(L) && !/rol-take\.mp4/.test(L), 'the draft is our clips, not the whole take: ' + L);
     S.stop();
   });
-  await t('a read waits behind a reference that is being read, then runs and finds the clips', async () => {
+  await t('lap1: a take is read while a reference is being read, and its clips are found before the reference is done', async () => {
     const S = await studio('queue', { env: { FAKE_TEARDOWN_HOLD: HOLD } });
     await S.upload('ref.mp4', 'reference', '&alone=1');
     await until(async () => ((await S.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'));
     const rel = await S.upload('rol-take.mp4');
-    await until(async () => { const x = await S.txOf(rel); return x && x.status === 'queued'; });
-    await wait(700); assert.strictEqual((await S.txOf(rel)).status, 'queued', 'still waiting while the reference is read');
-    writeFileSync(join(HOLD, 'go-all'), '');
     await until(async () => (await S.api('/api/cut')).candidates.length > 0);
     assert.strictEqual((await S.txOf(rel)).status, 'ready');
+    assert.ok(((await S.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'), 'the reference is still being read');
+    writeFileSync(join(HOLD, 'go-all'), '');
     S.stop();
   });
   await t('several takes: the words are read, the clips are left to you, and a draft does not wait', async () => {
@@ -87,16 +86,15 @@ try {
     await until(async () => { const x = await S.api('/api/state'); return x.task && x.task.status !== 'running'; }, 60000);
     S.stop();
   });
-  await t('Loop 4d: three takes that land while a reference is read are all read after it, one at a time, with no take picked by hand', async () => {
+  await t('Loop 4d: three takes that land while a reference is read are all read, one at a time, with no take picked by hand (lap1: while it is read)', async () => {
     const S = await studio('three', { env: { FAKE_TEARDOWN_HOLD: join(TMP, 'hold3'), FAKE_TX_DELAY: '700' } }); mkdirSync(join(TMP, 'hold3'));
     await S.upload('ref.mp4', 'reference', '&alone=1');
     await until(async () => ((await S.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'));
     const takes = []; for (const n of ['rol-forest.mp4', 'rol-camp.mp4', 'rol-office-long.mp4']) takes.push(await S.upload(n));
-    await until(async () => { const x = (await S.api('/api/state')).state.tx || {}; return takes.every(f => x[f] && x[f].status === 'queued'); });
-    writeFileSync(join(TMP, 'hold3', 'go-all'), '');
     const seen = new Set(); let most = 0;
     await until(async () => { const x = (await S.api('/api/state')).state.tx || {}, run = takes.filter(f => x[f] && x[f].status === 'running'); run.forEach(f => seen.add(f)); most = Math.max(most, run.length); return takes.every(f => x[f] && x[f].status === 'ready'); }, 40000);
-    assert.ok(most <= 1, 'one read at a time');
+    assert.ok(most <= 1, 'one read at a time'); assert.ok(((await S.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'), 'all read while the reference is still being read');
+    writeFileSync(join(TMP, 'hold3', 'go-all'), '');
     for (const f of takes) { const v = await S.api('/api/transcript?path=' + encodeURIComponent(f)); assert.ok(v.words && v.words.length, f + ' has its words: ' + JSON.stringify(v).slice(0, 200)); }
     S.stop();
   });
@@ -166,14 +164,13 @@ try {
     await S.api('/api/state', { asIs: true }); await wait(800);
     assert.strictEqual((await S.api('/api/cut')).candidates.length, cut.candidates.length, 'your picks stay');
     S.stop();
-    const Q = await studio('unqueue', { env: { FAKE_TEARDOWN_HOLD: join(TMP, 'hold2') } }); mkdirSync(join(TMP, 'hold2'));
-    await Q.upload('ref.mp4', 'reference', '&alone=1');
-    await until(async () => ((await Q.api('/api/state')).state.reference.queue || []).some(q => q.status === 'tearing'));
-    const rel = await Q.upload('rol-take.mp4');
-    await until(async () => { const x = await Q.txOf(rel); return x && x.status === 'queued'; });
+    // two takes: one is read, the other waits its turn (a take no longer waits behind a reference, lap1)
+    const go = join(TMP, 'hold2-go'), two = job => ['rol-take.mp4', 'rol-take-b.mp4'].map(f => { const rel = `inbox/studio/${job}/${f}`; mkdirSync(join(ROOT, dirname(rel)), { recursive: true }); copyFileSync(SYN, join(ROOT, rel)); return rel; });
+    const Q = await studio('unqueue', { state: job => ({ footage: two(job) }), env: { FAKE_TX_HOLD: go } });
+    const waits = await until(async () => { const x = (await Q.api('/api/state')).state.tx || {}; return Object.keys(x).find(k => x[k] && x[k].status === 'queued'); });
     await Q.api('/api/state', { asIs: true });
-    await until(async () => (await Q.txOf(rel)) === null);
-    writeFileSync(join(TMP, 'hold2', 'go-all'), ''); Q.stop();
+    await until(async () => (await Q.txOf(waits)) === null);
+    writeFileSync(go, ''); Q.stop();
   });
   console.log(`\nstudio-read-on-land: ${n} passed`);
 } finally {
