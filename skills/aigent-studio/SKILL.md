@@ -55,6 +55,7 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | footage, pictures, testimonials | [topics/broll.md](topics/broll.md) |
 | a look picked by hand, the builder, templates | [topics/looks.md](topics/looks.md) |
 | a cover, post copy, posting | [topics/posting.md](topics/posting.md) |
+| renders or transcripts are slow, the person mask is skipped for memory, or they ask about the cloud or Modal | [topics/cloud.md](topics/cloud.md) |
 
 ## The loop
 
