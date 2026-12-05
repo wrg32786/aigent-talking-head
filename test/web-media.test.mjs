@@ -67,6 +67,17 @@ test('a page cannot reach this computer through a redirect, in a frame or itself
   } finally { site.closeAllConnections(); site.close(); }
 });
 
+test('a tunnel is closed when the browser goes away, also to an address that never hangs up', async () => {
+  // the far side takes the call and keeps it: the proxy waited for it, so a test or Studio never let go of the socket
+  const net = await import('net'), { publicProxy } = await import('../kit/capture.mjs'), socks = [], far = net.createServer({ allowHalfOpen: true }, s => { socks.push(s); s.on('error', () => {}); });
+  await new Promise(ok => far.listen(0, '127.0.0.1', ok));
+  const proxy = await publicProxy((h, o, cb) => cb(null, '127.0.0.1', 4)), c = net.connect(proxy.address().port, '127.0.0.1', () => c.write(`CONNECT far.test:${far.address().port} HTTP/1.1\r\n\r\n`));
+  try {
+    c.on('error', () => {}); await new Promise(ok => c.once('data', ok)); c.end(); const closed = new Promise(ok => proxy.close(() => ok('closed'))); // the proxy is closed once nothing is connected to it
+    assert.equal(await Promise.race([closed, new Promise(ok => setTimeout(() => ok('still open'), 3000))]), 'closed');
+  } finally { c.destroy(); socks.forEach(s => s.destroy()); far.close(); }
+});
+
 test('a project\'s screenshots: its showcase pages, README pictures, home and repo page, with where each came from', async () => {
   const raw = 'https://raw.githubusercontent.com/acme/tool/HEAD/', pages = { 'https://api.github.com/repos/acme/tool': ['application/json', JSON.stringify({ homepage: 'acme.test' })],
     [raw + 'README.md']: ['text/plain', '![CI](https://img.shields.io/x.png)\n![The app](docs/app.png)\n![small](docs/small.png)\n![move](docs/demo.gif)'], [raw + 'docs/app.png']: ['image/png', png(1200, 800)], [raw + 'docs/small.png']: ['image/png', png(100, 100)] };

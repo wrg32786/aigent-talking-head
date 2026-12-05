@@ -61,13 +61,14 @@ function recipeSources(file) {
 
 // Chrome's way out: a proxy that connects only to the address safeLookup checked, so a redirect, a frame or a changed DNS
 // answer never reaches this computer or its network (Playwright's route sees only the first address of a redirect)
-function publicProxy(lookup) {
+export function publicProxy(lookup) {
   const to = (url, client, go) => { client.on('error', () => {}); try { const u = new URL(url); lookup(u.hostname.replace(/^\[|\]$/g, ''), {}, (err, ip) => (err ? client.destroy() : go(u, ip))); } catch { client.destroy(); } };
   const proxy = createServer((q, r) => to(q.url, r, (u, ip) => {
     const up = request({ host: ip, port: u.port || 80, method: q.method, path: u.pathname + u.search, headers: { ...q.headers, connection: 'close' }, agent: false }, a => { try { r.writeHead(a.statusCode, a.headers); } catch { return r.destroy(); } pipeline(a, r, () => {}); });
     up.on('error', () => r.destroy()); r.on('close', () => up.destroy()); q.pipe(up);
   }));
-  proxy.on('connect', (q, sock) => to('http://' + q.url, sock, (u, ip) => { const up = connect(u.port || 80, ip, () => sock.write('HTTP/1.1 200 OK\r\n\r\n')); pipeline(sock, up, sock, () => {}); }));
+  // a tunnel is over when the browser's side ends: an address that never hangs up would keep it open, and this program with it
+  proxy.on('connect', (q, sock) => to('http://' + q.url, sock, (u, ip) => { const up = connect(u.port || 80, ip, () => sock.write('HTTP/1.1 200 OK\r\n\r\n')); sock.on('end', () => up.destroy()); pipeline(sock, up, sock, () => {}); }));
   return new Promise((ok, bad) => proxy.on('error', bad).listen(0, '127.0.0.1', () => ok(proxy)));
 }
 
