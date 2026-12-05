@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Short beats stack up as you say them.** A line of three or four short beats ("Squat, push, pull, and rest") becomes a stack of words, one line a beat, each on its word, and holds together for a moment before it goes.
 - **Effects hit on your voice.** A push-in, a punch or a graphic Studio puts on a line comes on one or two frames before you say its word, the same as the words on screen, not on a music beat.
 - **A chat box types what you say is typed.** When a line says what someone types or asks ("you just type one line"), a chat box on your chest types those words as you say them, the last letter on the last word, presses send and goes. It keeps off your face and the captions, and a line too long for a chat box gets none, with the reason.
 - **Studio knows what each line is doing.** The plan reads every line of your script for what it is doing (a hook question, a "not this, that", a credential with a number, a list, a turn, a price, the tagline, the ask and more), picks the words to accent, and gives each the treatment of its kind, with rules across the whole video: each big moment once, a quiet line before a loud one, the focus zoom only on the four strongest words. The storyboard cards say why each line got what it got, in plain words, and your agent can read a line differently and it wins.

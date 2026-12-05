@@ -68,7 +68,7 @@ One panel or bar per item, each lighting up on its word.
 - **Where:** full frame panels, the face kept in one of them
 - **Avoid:** more than four items, a list with no words to light
 - **Why:** they can follow along and count with you
-- **Fires:** `line:count-frames`, `line:sticky-stack`, `graphic:checklist`
+- **Fires:** `line:count-frames`, `titleBuild:line`, `graphic:checklist`
 
 ### Shows what it says: `broll-line`
 
