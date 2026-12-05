@@ -69,13 +69,14 @@ cd $HOME\aigent-talking-head
 npm install
 ```
 
-**They gave you a downloaded zip.** There is no separate zip installer yet. Use the GitHub source zip (the repo's Code button, "Download ZIP", or a GitHub release's source zip). Unzip it, then go into the folder that contains `package.json` with the name `aigent-talking-head` (a GitHub zip of the main branch unpacks to `aigent-talking-head-main/`). Then run `npm install` in that folder and continue at step 4.
+**They gave you a downloaded zip.** There is no separate zip installer yet. Use the GitHub source zip (the repo's Code button, "Download ZIP", or a GitHub release's source zip). Unzip it into their home folder and rename the folder it makes (a GitHub zip of the main branch unpacks to `aigent-talking-head-main/`) to `aigent-talking-head`, so step 1 finds it again after the restart in step 6. Then run `npm install` in that folder and continue at step 4.
 
 macOS or Linux:
 
 ```
 unzip ~/Downloads/aigent-talking-head-main.zip -d "$HOME"
-cd ~/aigent-talking-head-main
+mv ~/aigent-talking-head-main ~/aigent-talking-head
+cd ~/aigent-talking-head
 npm install
 ```
 
@@ -83,11 +84,12 @@ Windows PowerShell:
 
 ```
 Expand-Archive -LiteralPath $HOME\Downloads\aigent-talking-head-main.zip -DestinationPath $HOME
-cd $HOME\aigent-talking-head-main
+Rename-Item $HOME\aigent-talking-head-main aigent-talking-head
+cd $HOME\aigent-talking-head
 npm install
 ```
 
-If the zip name or the folder name is different (for example a release tag like `aigent-talking-head-1.32.1`), use the real names. Confirm `package.json` is in the folder you `cd` into. Do not clone a second copy on top of it.
+If the zip name or the folder name is different (for example a release tag like `aigent-talking-head-1.32.1`), use the real names, and still rename the folder to `aigent-talking-head`. Confirm `package.json` is in the folder you `cd` into. Do not clone a second copy on top of it.
 
 ## 4. Install everything up front
 
@@ -164,7 +166,7 @@ A local model (Ollama, LM Studio or llama.cpp) can also answer the chat, with no
 
 ## 6. Reload if the tools are not there yet
 
-**Say to the person:** Please restart me once so I can see Studio's tools. Then paste the same install line again and I'll pick up from here.
+**Say to the person:** Please restart me once so I can see Studio's tools. Then send me the same message again and I'll pick up from here.
 
 New MCP servers load when a session starts. If `setup_status` and `studio_start` are not in your tools yet, tell them that one line (Claude Code: `/exit`, then `claude` again, or `/mcp` to reconnect; Codex, Cursor, Gemini CLI and OpenCode: a new session; Claude Desktop: a full quit and reopen). If you added ffmpeg-full to `~/.zprofile` in step 2, ask them to start you again from a new terminal window (`/mcp` is not enough), so Studio sees the new `PATH`. You pick up from here; every step above is safe to repeat.
 
