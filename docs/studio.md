@@ -523,7 +523,7 @@ Folders must be full paths; Studio makes them if needed and checks it can write 
 
 The chat has a Close button at every width. On a wide screen it puts the chat away and the page takes the room; the chat button in the top bar brings it back, and a reload keeps it where you left it. On a phone it closes the chat sheet.
 
-On a wide screen you can also change how wide the chat is: drag the bar on its left edge. It starts 340 px wide and goes from 300 to 480 px. Double-click the bar to go back to 340, and your browser remembers the size. With the keyboard, Tab to the bar and use the left and right arrows, Home and End, or Enter to reset. The chat page has the same bar between the chat and the storyboard: see [chat-first.md](chat-first.md).
+On a wide screen you can also change how wide the chat is: drag the bar on its left edge. It starts 340 px wide and goes from 300 px up to 480 px; in a smaller window it stops sooner, so the steps keep at least 560 px. Double-click the bar to go back to 340, and your browser remembers the size. With the keyboard, Tab to the bar and use the left and right arrows, Home and End, or Enter to reset. The chat page has the same bar between the chat and the storyboard: see [chat-first.md](chat-first.md).
 
 The Studio chat is answered by one of these, picked in Settings:
 
