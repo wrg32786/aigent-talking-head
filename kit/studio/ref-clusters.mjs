@@ -44,14 +44,14 @@ export function carry(beats, s) {
   const w = need(s, beats); if (!w) return []; const titles = b => (b.fires || []).filter(f => TITLE.test(f.id)), free = beats.filter((b, i) => can(b, i) && !has(b) && !b.broll && titles(b).length <= 1 && titles(b).every(f => PLAIN.test(f.id))), added = [];
   for (const i of spread(w.n - beats.filter(has).length, free.length)) {
     const b = free[i], say = sayOf(b.said), hero = say.reduce((a, x) => (x.length > a.length ? x : a), '');
-    b.fires = (b.fires || []).filter(f => !TITLE.test(f.id)); b.fires.push({ id: 'titleBuild:pile', say: say.join(' '), why: `${w.title} has words like these all through it, ${w.times} times, so yours has them on ${w.n} lines`, fields: { hero } }); delete b.plain; added.push({ beat: b.n, id: 'titleBuild:pile' });
+    b.fires = (b.fires || []).filter(f => !TITLE.test(f.id)); b.fires.push({ id: 'titleBuild:cluster', say: say.join(' '), why: `${w.title} has words like these all through it, ${w.times} times, round the head and shoulders, so yours has them on ${w.n} lines`, fields: { hero } }); delete b.plain; added.push({ beat: b.n, id: 'titleBuild:cluster' });
   }
   return added;
 }
 // why a plan is not saved, or null
 export function short(beats, s) {
   const w = need(s, beats), n = (beats || []).filter(has).length; if (!w || n >= w.n) return null;
-  return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:pile on ${w.n} lines at least, a short phrase each with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
+  return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:cluster on ${w.n} lines at least, a short phrase each with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
 }
 // beside the draft, for the check of what it really has
 export function save(s, beats) {

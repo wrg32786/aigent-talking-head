@@ -2,7 +2,7 @@
 // its reel calls for is worked out with the plan (jobs/<job>/clusters.json, kit/studio/ref-clusters.mjs). This counts the ones a draft really has, so a draft
 // with one, or none, as in Loop 4c, is named before anybody sees the storyboard (kit/render.mjs puts it with the flags of the word checks).
 // In: the folder of a draft (its captions.js, and clusters.json beside the build)
-// Out: how many of its titles are word clusters, and a flag when that is fewer than its reel calls for
+// Out: how many of its titles are word clusters, a flag when that is fewer than its reel calls for, and (into) its piles round the head and shoulders
 'use strict';
 const fs = require('fs'), path = require('path'), R = require('./rules.cjs');
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -13,6 +13,15 @@ function flags(build) {
   const dir = path.resolve(build), want = json(path.join(path.dirname(dir), 'clusters.json')) || json(path.join(path.dirname(path.dirname(dir)), 'clusters.json')), file = path.join(dir, 'captions.js'); if (!want || !(want.need > 1) || !fs.existsSync(file)) return [];
   const caps = R.readCaptions(file), T = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start), n = count(caps); if (n >= want.need || !T.length) return [];
   return [{ check: 'motion', at: +T[0].start.toFixed(2), end: +T[0].end.toFixed(2), words: [], what: `${n === 1 ? 'only one title is' : n ? `only ${n} titles are` : 'no title is'} a cluster of words round the head and shoulders, and ${want.from || 'the reel'} has them all through it (${want.times} in ${Math.round(want.seconds)} s): ${want.need} lines should have one`,
-    fix: `Plan again (studio_plan_video puts them on ${want.need} lines), or put titleBuild:pile on a short phrase of ${want.need - n} more line${want.need - n > 1 ? 's' : ''}, each with its big word as hero. One idea to a line. To leave them out, the person unpicks them.`, start: T[0].start }];
+    fix: `Plan again (studio_plan_video puts them on ${want.need} lines), or put titleBuild:cluster on a short phrase of ${want.need - n} more line${want.need - n > 1 ? 's' : ''}, each with its big word as hero. One idea to a line. To leave them out, the person unpicks them.`, start: T[0].start }];
 }
-module.exports = { is, count, flags };
+// Loop 4d: they picked the clusters of the kinetic reel, the plan carried them as piles, and a pile stacks its words from the top: every title stood at the
+// top. Where the reel's clusters were picked (clusters.json), a pile is a cluster: each word on a spot of its own beside the head, above it or across the
+// shoulders, off the face (kit/overlay.html cluster). A draft is done: its captions.js, changed in place. Returns a line for the log
+function into(build) {
+  const dir = path.resolve(build), want = json(path.join(path.dirname(dir), 'clusters.json')), file = path.join(dir, 'captions.js'); if (!want || !(want.need > 1) || !fs.existsSync(file)) return [];
+  const caps = R.readCaptions(file), piles = (caps.flips || []).filter(f => f && f.mode === R.TITLE_MODE && f.build === 'pile'); if (!piles.length) return [];
+  for (const f of piles) f.build = 'cluster'; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
+  return [`titles: ${piles.length} word pile${piles.length === 1 ? '' : 's'} round the head and shoulders, as ${want.from || 'the reel'} has its clusters`];
+}
+module.exports = { is, count, flags, into };
