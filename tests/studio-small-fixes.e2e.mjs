@@ -97,6 +97,9 @@ try {
     const fits = await pg.evaluate(() => { const s = document.querySelector('.stepper ol').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return s.left >= m.left && s.right <= m.right; });
     assert.ok(fits, 'the step bar still fits beside the widest chat'); await shot(pg, 'panels-classic-widest-dark.png');
     await pg.keyboard.press('Home'); assert.strictEqual(await chatW(), c0 - 40, 'and at 300 px'); await shot(pg, 'panels-classic-narrowest-dark.png');
+    // that leaves 288 px of chat beside its 12 px gap, narrower than the 320 px phone sheet: its header and message box still fit
+    const spill = await pg.evaluate(() => ['#chat .ch', '#chatform'].map(q => { const e = document.querySelector(q); return e.scrollWidth - e.clientWidth; }));
+    assert.deepStrictEqual(spill, [0, 0], 'nothing in the chat header or the message box runs over the side of the narrowest chat');
     await pg.dblclick('.resizer'); assert.strictEqual(await mainW(pg), m0, 'a double click is the default again'); assert.strictEqual(await saved(), null);
     await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' }); assert.strictEqual(await pg.locator('.resizer').count(), 0, 'no bar while the chat is away');
     await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' }); assert.ok(await pg.isVisible('.resizer')); assert.strictEqual(await mainW(pg), m0);

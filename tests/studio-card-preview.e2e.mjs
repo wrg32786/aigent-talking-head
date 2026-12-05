@@ -136,6 +136,7 @@ try {
   await t('the bar between the chat and the storyboard: the arrow keys resize, a reload keeps the size, a double click resets it, a narrow window has none', async () => {
     const w = () => pg.evaluate(() => [Math.round(document.getElementById('chatcol').getBoundingClientRect().width), Math.round(document.getElementById('side').getBoundingClientRect().width), localStorage.getItem('studio.panels')]);
     assert.deepStrictEqual(await w(), [380, 980, null], 'the chat starts 380 px wide and the storyboard side has the rest');
+    assert.ok(await pg.evaluate(() => document.getElementById('resizer').getBoundingClientRect().left >= document.getElementById('chatcol').getBoundingClientRect().right), 'the bar lies over the storyboard side, clear of the chat scrollbar');
     await pg.focus('#resizer'); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowLeft');
     assert.deepStrictEqual(await w(), [348, 1012, '{"chat":348}']);
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.thumbbox', { timeout: 20000 });
