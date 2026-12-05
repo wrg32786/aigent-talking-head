@@ -210,6 +210,19 @@ t('a job: the frame goes into captions.js on every run, the choice into cut.json
   assert.strictEqual(SA.checkBuild(b).preset, 'tiktok');
 });
 
+t('a job that names no app is made for the app of its 9:16 export: --export tiktok lays it out for TikTok, and the gate judges TikTok', () => {
+  assert.deepStrictEqual(['tiktok', 'shorts', 'reels', 'feed45', 'square', 'shorts,feed45', 'feed45,tiktok', ''].map(SA.appOf), [{ preset: 'tiktok' }, { preset: 'youtube-shorts' }, { preset: 'instagram-reel' }, null, null, { preset: 'youtube-shorts' }, { preset: 'tiktok' }, null], 'a 4:5 or 1:1 size names no app');
+  const b = job('export-app', { flips: [{ start: 0.2, end: 2, text: 'hello', mode: 0 }] }), before = fs.readFileSync(path.join(b, 'cut.json'), 'utf8');
+  assert.deepStrictEqual(SA.intoBuild(b, { exported: 'tiktok' }).pick, { preset: 'tiktok', paid: false, disclaimer: false }); assert.deepStrictEqual(capsOf(b).safeFrame, SA.frame('tiktok'));
+  assert.strictEqual(fs.readFileSync(path.join(b, 'cut.json'), 'utf8'), before, 'it follows the export, so nothing is saved as their choice');
+  // the export is kept in cut.json for a later --rebuild, and the gate reads the same
+  fs.writeFileSync(path.join(b, 'cut.json'), JSON.stringify({ segs: [], export: 'tiktok,feed45' })); assert.strictEqual(SA.intoBuild(b, {}).pick.preset, 'tiktok'); assert.strictEqual(SA.checkBuild(b).preset, 'tiktok');
+  assert.deepStrictEqual(SA.intoBuild(b, { exported: 'reels' }).pick.preset, 'instagram-reel', 'another export now: its app');
+  // an app they named wins: now, or saved before
+  assert.strictEqual(SA.intoBuild(b, { preset: 'youtube-shorts', exported: 'tiktok' }).pick.preset, 'youtube-shorts'); assert.strictEqual(SA.intoBuild(b, { exported: 'tiktok' }).pick.preset, 'youtube-shorts'); assert.strictEqual(SA.checkBuild(b).preset, 'youtube-shorts');
+  assert.deepStrictEqual(SA.intoBuild(job('export-paid', { flips: [] }), { exported: 'tiktok', paid: true }).pick, { preset: 'tiktok', paid: true, disclaimer: false }, 'a paid ad for the app of the export');
+});
+
 t('a job before a render: what the plan places by itself is checked, the rest is said to need a render', () => {
   const good = job('plan-good', { flips: [{ start: 0.2, end: 2, text: 'hello', mode: 0 }, { start: 2, end: 4, text: 'Chart', mode: 13, x: 0.2, y: 0.3, w: 0.4, h: 0.2 }, { start: 5, end: 7, text: 'full', mode: 39, x: 0, y: 0, w: 1, h: 1 }] });
   const g = SA.checkBuild(good);
@@ -324,7 +337,7 @@ t('the module keeps to itself: one door, no look of its own', () => {
   for (const f of [...walk(KIT), ...walk(path.join(ROOT, 'tests'))]) for (const m of fs.readFileSync(f, 'utf8').matchAll(/['"`]([^'"`\n]*safe-areas\/[^'"`\n]*)['"`]/g)) { users.push(path.relative(ROOT, f)); if (!f.endsWith('safe-areas.test.cjs')) assert.ok(/safe-areas\/index\.cjs$/.test(m[1]), `${path.relative(ROOT, f)} reaches into ${m[1]}`); }
   for (const f of ['kit/reel.cjs', 'kit/verify.mjs', 'kit/plan-check.mjs', 'kit/studio/storyboard.mjs', 'kit/studio/core.mjs']) assert.ok(users.includes(f), `${f} does not use the module`);
   // the three big files only call it
-  const reel = fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8'); assert.ok(reel.includes(".intoBuild(build, { preset: opt('platform'), paid: flag('paid-ad'), disclaimer: flag('ad-disclaimer') })") && !/exportFrame = .*safe/.test(reel));
+  const reel = fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8'); assert.ok(reel.includes(".intoBuild(build, { preset: opt('platform'), paid: flag('paid-ad'), disclaimer: flag('ad-disclaimer'), exported: EXPORT })") && !/exportFrame = .*safe/.test(reel));
 });
 
 t('"Show safe zones" is boxes on the page: no draft, sample or render can read the switch', () => {

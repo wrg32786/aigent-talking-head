@@ -4,6 +4,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **A TikTok or Shorts export keeps clear of that app.** `npm run reel -- ... --export tiktok` with no `--platform` lays the words out for TikTok, its wider button rail and its taller caption line included, and the check judges TikTok. Before, it was laid out and judged for Instagram Reels. An app you name, or named before, still wins.
 - **The app you name reaches a captions file you edited by hand.** A comment or a trailing comma in `captions.js` no longer stops `--platform` on a rebuild: the words are laid out for that app, and the check judges them against the same one.
 - **Your head is in front of the words.** A title that reaches onto your head or your cap now goes behind you, by itself, and the rest of it stays readable. If you would hide too much of it, a short word or its first letter, it moves off your head instead. On a split screen your head stands in front of the page above you, in the previews too. Never over B-roll.
 - **Studio videos keep to the app's safe area.** Studio lays every video out for the Reels export, and that layout now leaves no less room than the app you post to: nothing in its top bar, in its caption area or under its like and comment buttons. A title whose words you placed one by one keeps its places.

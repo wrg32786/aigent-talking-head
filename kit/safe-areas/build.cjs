@@ -52,7 +52,7 @@ const squeezed = (lay, p) => (lay.elements || []).filter(e => /face-hide/.test(e
 function checkBuild(build, { asked, fresh, tol = 6 } = {}) {
   const at = n => { try { return fs.statSync(path.join(build, n)).mtimeMs; } catch { return 0; } }, isFresh = fresh || (n => at(n) >= at('captions.js') - 2000);
   const cut = readJson(path.join(build, 'cut.json')) || {}, caps = readCaps(build) || {};
-  const c = SA.choice(cut.safe, asked), p = SA.get(c.preset, c), laid = laidFor(build), base = { preset: p.name, label: p.label, choice: c, laidOut: !!laid };
+  const c = SA.choice(savedOf(cut), asked), p = SA.get(c.preset, c), laid = laidFor(build), base = { preset: p.name, label: p.label, choice: c, laidOut: !!laid };
   // a 4:5 or 1:1 export is a frame of its own, with its own margins (kit/exports.json), and so is an export from before the rule. A 9:16 export
   // is laid out for the app too (kit/safe-fit.cjs frame), so it is judged like any other: Studio lays every video out for one
   if (caps.exportFrame && caps.exportFrame.name && (caps.exportFrame.reframed || !laid)) return { ...base, ok: true, fails: [], notes: [], measured: false, export: caps.exportFrame.name, plain: `Laid out for the ${caps.exportFrame.name} export, which keeps its own margins.` };
@@ -67,14 +67,16 @@ function checkBuild(build, { asked, fresh, tol = 6 } = {}) {
 }
 // reel.cjs calls this on every draft and render. A choice asked for by name is kept in cut.json "safe", so a later
 // --rebuild keeps it, and its frame goes into captions.js as "safeFrame" for the layout pass (kit/overlay.html).
-// Nothing is written when nothing changed. A platform named now is the whole choice: it is organic unless paid is asked too.
-const pickOf = (cut, { preset, paid, disclaimer } = {}) => SA.choice(preset ? null : cut && cut.safe, { preset, paid: paid || undefined, disclaimer: disclaimer || undefined });
+// Nothing is written when nothing changed. A platform named now is the whole choice: it is organic unless paid is asked too. exported: the --export of
+// this run. A job that names no app is made for the app of its 9:16 export (TikTok for --export tiktok), else for Instagram Reels
+const savedOf = (cut, exported) => (cut && cut.safe) || SA.appOf(exported || (cut && cut.export));
+const pickOf = (cut, { preset, paid, disclaimer, exported } = {}) => SA.choice(preset ? null : savedOf(cut, exported), { preset, paid: paid || undefined, disclaimer: disclaimer || undefined });
 // The same frame on captions somebody has read already (changed in place): Studio shows a draft as its next render lays it out, with the app picked
 // since the draft (kit/studio/as-rendered.mjs). Without it a draft from before the rule had other margins on the storyboard than in the render.
 const intoCaps = (caps, cut, asked) => { const pick = pickOf(cut, typeof asked === 'string' ? { preset: asked } : asked || {}); return Object.assign(caps, { safeFrame: SA.frame(pick.preset, pick) }); };
-function intoBuild(build, { preset, paid, disclaimer } = {}) {
+function intoBuild(build, { preset, paid, disclaimer, exported } = {}) {
   const cf = path.join(build, 'cut.json'), cut = readJson(cf), caps = readCaps(build);
-  const pick = pickOf(cut, { preset, paid, disclaimer }), p = SA.get(pick.preset, pick), fr = SA.frame(p);
+  const pick = pickOf(cut, { preset, paid, disclaimer, exported }), p = SA.get(pick.preset, pick), fr = SA.frame(p);
   if (cut && (preset || paid || disclaimer) && JSON.stringify(cut.safe || null) !== JSON.stringify(pick)) fs.writeFileSync(cf, JSON.stringify({ ...cut, safe: pick }, null, 1));
   if (caps && JSON.stringify(laidFor(build)) !== JSON.stringify(fr)) LK.setWords(build, { safeFrame: fr });
   return { pick, label: p.label, line: `safe area: ${p.label}${pick.paid ? ', paid ad' : ''}. Titles, captions, logos and cards stay clear of its bars and buttons (--platform names another app)` };

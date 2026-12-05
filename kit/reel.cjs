@@ -11,9 +11,10 @@
 //            follows your face (kit/facewindow.cjs) and the captions, titles, graphics and b-roll are laid out again
 //            inside it, off your face (kit/export-frame.cjs, jobs/<job>/build-<name>/). The timing is the same.
 //          --platform instagram-reel|facebook-reel|instagram-story|instagram-post|tiktok|youtube-shorts|safe-everywhere
-//            the app the reel is posted on (default instagram-reel; kit/safe-areas): every title, caption, logo and card
+//            the app the reel is posted on (default: the app of a 9:16 --export, else instagram-reel; kit/safe-areas): every title, caption, logo and card
 //            stays clear of that app's bars and buttons. --paid-ad when it runs as an ad (larger margins), --ad-disclaimer
-//            when the ad carries a disclaimer. Kept in cut.json "safe" for a later --rebuild. An --export keeps its own margins.
+//            when the ad carries a disclaimer. Kept in cut.json "safe" for a later --rebuild. A 9:16 --export takes the larger margin of
+//            the two (kit/safe-fit.cjs); a 4:5 or 1:1 export keeps its own.
 //          --json  print one JSON result line at the end ({ ok, job, reel, export, layout, verify }), for agents and the MCP server
 //          After a successful render (not --draft), a one-line star reminder may print on the first
 //            render and once more after 5 renders. Skipped with --json, a non-TTY stdout, CI, or AIGENT_NO_STAR=1.
@@ -232,7 +233,7 @@ function keyWordsInto(build) {
 }
 // The app this reel is posted on (kit/safe-areas): its frame goes into captions.js as "safeFrame", a key of its own beside
 // exportFrame, and the layout pass keeps everything clear of that app's bars and buttons. Every draft and render, asked or not.
-const safeInto = build => { try { console.log(require('./safe-areas/index.cjs').intoBuild(build, { preset: opt('platform'), paid: flag('paid-ad'), disclaimer: flag('ad-disclaimer') }).line); } catch (e) { die('--platform: ' + e.message); } };
+const safeInto = build => { try { console.log(require('./safe-areas/index.cjs').intoBuild(build, { preset: opt('platform'), paid: flag('paid-ad'), disclaimer: flag('ad-disclaimer'), exported: EXPORT }).line); } catch (e) { die('--platform: ' + e.message); } };
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const sh = (cmd, args, cwd, env) => { console.log('>', path.basename(cmd), args.map(a => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')); execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } }); };
 const JSON_OUT = flag('json');

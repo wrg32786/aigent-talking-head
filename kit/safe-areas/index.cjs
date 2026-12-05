@@ -6,7 +6,8 @@
 //      youtube-shorts, or safe-everywhere), { paid, disclaimer }, and boxes { x0, x1, y0, y1 } in reel pixels (1080x1920)
 // Out: get() an app's margins, rect() the rect a kind of thing must sit in, check() one box with a plain sentence,
 //      gate() a list of placed things, frame() what the layout pass reads (captions.js "safeFrame"), board() the zones
-//      the storyboard draws, choice() and flags() the app a job is made for, intoBuild() and checkBuild() the same
+//      the storyboard draws, choice() and flags() the app a job is made for, appOf() the app of a 9:16 export when the job
+//      names none, intoBuild() and checkBuild() the same
 //      over a job's own files (cut.json, captions.js, and what a render left), intoCaps() the frame on captions already read
 // Geometry and the rule only: no colors, no fonts, nothing about how a thing looks, and nothing here draws.
 // Where the numbers come from (presets.json "sources", checked 2026-12-04): Will's measured Instagram chart for the
@@ -131,8 +132,12 @@ function choice(saved, asked = {}) {
   return { preset, paid: !!(s.paid || s.disclaimer), disclaimer: !!s.disclaimer };
 }
 function flags(c) { if (!c || typeof c !== 'object') return []; const k = choice(c); return ['--platform', k.preset, ...(k.paid ? ['--paid-ad'] : []), ...(k.disclaimer ? ['--ad-disclaimer'] : [])]; }
+// the app a 9:16 export is made for (presets.json "export"), for a job that names no app: --export tiktok is a reel for TikTok. exported: the export
+// of a run ("tiktok", or a list: "shorts,feed45"). { preset } of the first one that has an app, or null. A 4:5 or 1:1 size is a frame of its own and names none
+const APPS = Object.fromEntries(Object.entries(DATA.presets).filter(([, p]) => p.export && p.h === H).map(([n, p]) => [p.export, n]));
+function appOf(exported) { const n = String(exported || '').toLowerCase().split(',').map(x => x.trim()).find(x => APPS[x]); return n ? { preset: APPS[n] } : null; }
 
 // a job's own files (build.cjs, which needs this file, so it is loaded when first called)
 const checkBuild = (build, opts) => require('./build.cjs').checkBuild(build, opts), intoBuild = (build, asked) => require('./build.cjs').intoBuild(build, asked), intoCaps = (caps, cut, asked) => require('./build.cjs').intoCaps(caps, cut, asked);
 
-module.exports = { PRESETS, NAMES, DEFAULT, EVERY, names, get, everywhere, rect, gridCrop, check, gate, frame, board, choice, flags, checkBuild, intoBuild, intoCaps };
+module.exports = { PRESETS, NAMES, DEFAULT, EVERY, names, get, everywhere, rect, gridCrop, check, gate, frame, board, choice, flags, appOf, checkBuild, intoBuild, intoCaps };
