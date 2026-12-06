@@ -57,10 +57,24 @@ function along(words, i, n, free = () => true) {
 // drawn. said: everything that is said. together: phrases the person wants in one caption. running: false where the look has no running captions. What was
 // edited by hand stays as it is. Returns { flips, n }: n of them changed
 const PLAIN = new Set(['start', 'end', 'text', 'mode', 'words', 'hero', 'fill', 'keep', 'was']), r2 = x => +(+x).toFixed(2);
+// the shadow and patch a draft gives a caption that reads poorly (kit/caption-contrast.cjs, which marks it contrastRead and runs again after this) are no hand edit:
+// kept as one, the caption stood still while the rest was grouped round it, and the caption before it ran 0.2 s into it
+const READ = ['shadow', 'contrast', 'contrastRead'], plain = f => Object.keys(f).every(k => PLAIN.has(k) || (f.contrastRead != null && READ.includes(k)));
+// a said word a title shows at its time: lifted out of the captions into the title. titles: the mode 7 flips; w: { start, word }
+function liftedBy(titles) {
+  const T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));
+  return w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => (a != null && Math.abs(a - w.start) < 0.06) /* "2" for "two" */ || (b === bare(w.word) && (a == null || Math.abs(a - w.start) < 0.3))));
+}
+// A caption never reads with a hole (lap5d: TEACH was lifted into its own title and the caption read "We this and more"). A lifted word between the first and the
+// last word of a caption goes back into it; at its edge it stays out, the caption still reads. words [[start, end, word]], said [{ start, end, word }]
+function keepWhole(words, said, lifted) {
+  if (!Array.isArray(words) || words.length < 2) return words; const a = words[0][0], z = words[words.length - 1][0];
+  const back = (said || []).filter(w => w.start > a + 0.02 && w.start < z - 0.02 && bare(w.word) && !words.some(x => Math.abs(x[0] - w.start) < 0.05) && lifted(w)).map(w => [r2(w.start), r2(w.end), String(w.word).replace(/[,;:]+$/, '')]);
+  return back.length ? [...words, ...back].sort((p, q) => p[0] - q[0]) : words;
+}
 function regroup(flips = [], { style = 'kinetic', said = [], together = [], running = true } = {}) {
-  const two = ['kinetic', 'oneword'].includes(style), own = flips.filter(f => f.mode === 0 && Array.isArray(f.words) && f.words.length && Object.keys(f).every(k => PLAIN.has(k))); if (style === 'one-word' || !own.length) return { flips, n: 0 };
-  const titles = flips.filter(f => f.mode === 7), T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));
-  const shown = w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => (a != null && Math.abs(a - w.start) < 0.06) /* "2" for "two" */ || (b === bare(w.word) && (a == null || Math.abs(a - w.start) < 0.3))));
+  const two = ['kinetic', 'oneword'].includes(style), own = flips.filter(f => f.mode === 0 && Array.isArray(f.words) && f.words.length && plain(f)); if (style === 'one-word' || !own.length) return { flips, n: 0 };
+  const titles = flips.filter(f => f.mode === 7), shown = liftedBy(titles);
   const mark = w => { const x = said.find(q => Math.abs(q.start - w.start) < 0.15 && bare(q.word) === bare(w.word)); return x ? /[.?!,;:]*["\u201d)]?$/.exec(x.word)[0] : ''; };
   // a word twice at one time (a running caption and the "fill" one kit/word-cover.cjs made for it) is one word, and it keeps "fill": in Loop 4d the hidden
   // running caption was kept, the caption grouped from it lost "fill", and where the reference has no running captions 12 of 18 lines were never drawn
@@ -70,9 +84,9 @@ function regroup(flips = [], { style = 'kinetic', said = [], together = [], runn
   const apart = new Set(W.flatMap((w, i) => (W[i + 1] && titles.some(t => t.start > w.start && t.start <= W[i + 1].start + 0.02) ? [i] : []))), one = [];
   for (const p of together) { const want = String(p).split(/\s+/).map(bare).filter(Boolean); for (let i = 0; want.length > 1 && i + want.length <= W.length; i++) if (want.every((x, k) => bare(W[i + k].word) === x)) one.push([i, i + want.length - 1]); }
   const groups = group(W.map(w => ({ ...w, word: w.word.replace(/[.?!,;:]+$/, '') + mark(w), w })), { ...(two ? { maxWords: 4, maxChars: 22 } : {}), apart, together: one }).map(g => g.map(x => x.w));
-  const next = groups.map((g, i) => { const n = groups[i + 1], last = g[g.length - 1], words = g.map(w => [r2(w.start), r2(w.end), w.word]), t = titles.map(q => q.start).filter(x => x >= last.start + 0.1);
+  const next = groups.map((g, i) => { const n = groups[i + 1], last = g[g.length - 1], words = keepWhole(g.map(w => [r2(w.start), r2(w.end), w.word]), said, shown), t = titles.map(q => q.start).filter(x => x >= last.start + 0.1);
     const end = Math.min(n ? n[0].start : Infinity, ...t, Math.max(last.end + (n ? 0.25 : 0.6), g[0].start + 0.5)); return { start: r2(g[0].start), end: r2(Math.max(end, last.start + 0.12)), text: words.map(w => w[2]).join(' ').replace(/[,;:]+$/, ''), mode: 0, words, ...(two ? { hero: [big(words.map(w => w[2]))] } : {}), ...(g.every(w => w.fill) ? { fill: true } : {}) }; });
   const is = l => l.map(f => f.text + '@' + f.start).join('|'); if (is(next) === is(own)) return { flips, n: 0 };
   return { flips: [...flips.filter(f => !own.includes(f)), ...next].sort((a, b) => a.start - b.start || a.mode - b.mode), n: next.filter(f => !own.some(o => o.text === f.text && o.start === f.start)).length };
 }
-module.exports = { MAX, group, leans, big, along, regroup };
+module.exports = { MAX, group, leans, big, along, regroup, liftedBy, keepWhole };

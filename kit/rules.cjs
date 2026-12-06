@@ -121,6 +121,8 @@ function readCaptions(file) {
   const c = g.CAPTIONS || { flips: [] }; if (Array.isArray(c.flips)) c.flips = c.flips.filter(realFlip); return c;
 }
 
+// Only plain cuts: the cut's transition lock holds nothing but hard cuts. Then nothing moves the picture at a cut, a title's exit neither (lap5d)
+const plainCuts = cut => { const t = cut && cut.locks && cut.locks.transitions; return Array.isArray(t) && t.length > 0 && t.every(x => xfadeMode(x) === null); };
 // Titles in order of their start, with the entrance, effect, exit, flicker and layer of each. They are decided here and nowhere else: the page and
 // every preview are told (look.js, kit/look.cjs wordsOf).
 // layer is always 'front' or 'behind' after this (auto is resolved). Job default: CAP.titleLayer or cut.titleLayer, else front.
@@ -130,7 +132,8 @@ function resolveTitles(CAP, cut) {
   const free = ENTRANCES.filter(e => !used.has(e));
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
-  const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
+  const plain = plainCuts(cut), moves = x => plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
+  const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = moves(TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null);
     const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
   // no person mask: nothing sits behind you. A card is always in front. A ring is half behind you, and a title placed at your face is behind your head, whatever its layer says
@@ -216,6 +219,8 @@ function ctaWord(words) {
 const flat = t => String(t).split(/[\s|]+/).filter(Boolean);
 // the hero word alone on its line, so it is the big one
 const heroLine = (toks, i, n = 1) => [toks.slice(0, i), toks.slice(i, i + n), toks.slice(i + n)].filter(x => x.length).map(x => x.join(' ')).join('|');
+// the text with its k-th word (the big one's last) without the full stop or comma of the sentence: FREEDOM., never FREEDOM (fx26 run 2b item 9). A question mark stays
+const heroBare = (text, k) => { let i = -1; return String(text).replace(/[^\s|]+/g, w => (++i === k ? w.replace(/[.,;:!…]+$/u, '') || w : w)); };
 // The title that says that word: the word is its hero (big, accent color), it is in front of the person, and "ask" is when the
 // word is said, which holdCta counts from. No title says it, and the reel has titles: one is made. Returns the title, or null
 function heroCta(CAP, words) {
@@ -228,7 +233,7 @@ function heroCta(CAP, words) {
     const says = flat(f.text).map(bare); // the caption that says just these words goes, the title says them
     CAP.flips = CAP.flips.filter(q => !(q.mode === 0 && q.start >= f.start - 0.1 && q.start < f.end && flat(q.text).every(w => says.includes(bare(w)))) && !(q.mode === TITLE_MODE && q.start < f.end && q.end > f.start && q.start >= f.start - 0.05)).map(q => (q.mode === TITLE_MODE && q.start < f.start && q.end > f.start ? { ...q, end: f.start } : q)).concat(f).sort((a, b) => a.start - b.start);
   }
-  const k = at(f), tk = flat(f.text), set = f.phrase || f.build;
+  const k = at(f); f.text = heroBare(f.text, k); const tk = flat(f.text), set = f.phrase || f.build;
   Object.assign(f, { cta: true, ask: x.start, layer: 'front' }); if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
   if (set && !FREE_BUILDS.includes(f.build) && !f.stack) f.text = heroLine(tk, k);
   return f;
@@ -242,6 +247,8 @@ function heroCta(CAP, words) {
 // seconds. What would come up over it waits, or is left out when nothing of it would be left.
 const CTA_HOLD = 2;
 function holdAsk(CAP, cut, f, spoken) {
+  // an end card after the ask takes over: the ask word is on the card, once (lap3d: FREEDOM on the held title and on the card)
+  const card = (CAP.flips || []).find(q => q.mode === 39 && q.scene === 'end-card' && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
   const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
   if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
   if (f.end < want) f.end = want >= spoken ? 99 : want;
@@ -265,6 +272,8 @@ function holdCta(CAP, cut) {
     if (own < Math.min(want, next)) { f.end = next === Infinity && want >= spoken ? 99 : Math.min(want, next); f.held = [own, f.end]; }
   };
   ts.forEach((f, i) => { const end = f.end, tail = cut.tail; hold(f, i); if (f.end !== end || cut.tail !== tail) out.push(f); });
+  // a closing title that asks the last frame to hold ("hold", kit/word-edits.cjs): the take may end right after it, and the picture stands under it that long
+  const hl = (CAP.flips || []).filter(f => +f.holdLast > 0).pop(); if (hl) { const want = +(Math.max(hl.start, ...(hl.words || []).map(w => +w[0] || 0)) + +hl.holdLast - spoken).toFixed(3); if (want > (cut.tail ?? 0.3)) cut.tail = want; cut.holdLast = true; } else delete cut.holdLast;
   return out;
 }
 
@@ -278,7 +287,7 @@ function holdCta(CAP, cut) {
 // references/seam-presets.py.txt (MIT; Seam)).
 const TITLE_EXIT_MOVES = Object.fromEntries(TITLE_TABLE.filter(r => r.kind === 'exit').map(r => [r.id, { m: r.xfade, d: r.dur, lead: r.lead, sound: r.sound || null }]));
 function titleExitSeams(CAP, cut) {
-  const out = {}, segs = timeline(cut || {}).segs;
+  const out = {}, segs = timeline(cut || {}).segs; if (plainCuts(cut)) return out; // plain cuts asked for: every cut stays a hard cut (lap5d)
   for (const t of resolveTitles(CAP || {}, cut)) {
     if (!t.exit || !(t.end < 90)) continue;
     let best = null;
@@ -396,4 +405,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

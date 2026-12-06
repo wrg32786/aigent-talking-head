@@ -31,7 +31,7 @@ const PRIVATE = {
 const STYLE = {
   'part of the look: kit/look.cjs asks it': 'ref-look.cjs rules.cjs',
   'keeps our presets, packs and saved looks': 'brand-import.mjs packs.cjs preset.cjs stylelook.cjs',
-  'plans or edits a reel: it writes style into the two files, and open() reads it there': 'autocaption.mjs beats.cjs choices.cjs locks.cjs recreate.cjs reel.cjs reelmd.cjs reframe.cjs sections.cjs title-mix.cjs word-edits.cjs',
+  'plans or edits a reel: it writes style into the two files, and open() reads it there': 'autocaption.mjs beats.cjs choices.cjs grade-pick.cjs locks.cjs recreate.cjs reel.cjs reelmd.cjs reframe.cjs sections.cjs title-mix.cjs word-edits.cjs',
   'writes captions, so it has to know which words already show': 'word-cover.cjs',
   'a check: it judges what the two files say': 'check.mjs fidelity.cjs joins.cjs legibility.py picturecheck.cjs plan-check.mjs smoke.mjs verify.mjs studio/judge.mjs studio/render-review.mjs',
   'has to know if a picture can be used again': 'export-frame.cjs placing.cjs',

@@ -10,10 +10,13 @@ stats  per span, the colour of a few frames in Lab (L 0..100): mean and spread p
        own graphics (a yellow burst, a screen card) are not its grade.
 fit    your spans against the targets (one {"mean": [L, a, b], "std": [..]} or null per span; null borrows the mean
        of the others). The transfer is per channel in Lab: (x - your mean) * (their spread / your spread) + their
-       mean, with the spread ratio held between 0.6 and 1.6. On skin (a soft YCrCb range) only --skin of the change is
-       applied, so faces do not go orange or green. The strength drops until under 1 percent of your pixels would
-       clip. The result is baked as a 3D LUT (.cube): one for the spans whose targets agree (the same grade, seen
-       in different shots), and one more for each span that differs.
+       mean, with the spread ratio held between 0.6 and 1.6. On skin (a soft YCrCb range) only --skin of the change
+       of colour (a, b) is applied, so faces do not go orange or green; their lightness goes with the room (lap5e: a
+       bright office whose browns read as skin stayed light under a dark reference). The strength drops until under
+       1 percent of your pixels would blow out, and no more of them go black than the reference has black itself
+       (lap5e: its own deep shadows cut the match to 35 percent, reported as blow-out). Each shot says which of the
+       two held it ("limit"). The result is baked as a 3D LUT (.cube): one for the spans whose targets agree (the
+       same grade, seen in different shots), and one more for each span that differs.
 
 Frames are scaled to cover 9:16 and centre cropped first, like kit/framing.py. Needs only opencv and numpy.
 """
@@ -24,7 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from framing import cover_frame, sample_times, parse_spans  # noqa: E402
 
 GAIN = (0.6, 1.6)      # the spread ratio stays inside this
-MAX_CLIP = 0.01        # share of your pixels allowed to clip
+MAX_CLIP = 0.01        # share of your pixels allowed to blow out (and to go black, when the reference has no black of its own)
+MAX_BLACK = 0.2        # at most this share goes black, however dark the reference is
 AGREE_L, AGREE_AB = 12.0, 4.0   # targets this close in lightness and in a, b are one grade and share one LUT
 
 
@@ -117,12 +121,17 @@ def params(ours, target):
     return {'g': g, 'mo': list(ours['mean']), 'mt': list(target['mean'])}
 
 
+def weights(rgb01, strength, skin):
+    """How much of the change each pixel takes, per Lab channel: the whole strength in lightness, less of it in colour on skin."""
+    w = strength * (1 - (1 - skin) * skin_weight(rgb01))
+    return np.stack([np.full(len(w), float(strength)), w, w], axis=1)
+
+
 def transfer(rgb01, p, strength, skin):
     """The graded RGB (not clipped) for RGB 0..1 pixels."""
     lab = to_lab(rgb01)
     t = (lab - np.array(p['mo'])) * np.array(p['g']) + np.array(p['mt'])
-    w = strength * (1 - (1 - skin) * skin_weight(rgb01))
-    return to_rgb(lab + (t - lab) * w[:, None])
+    return to_rgb(lab + (t - lab) * weights(rgb01, strength, skin))
 
 
 def lab_transfer_mean(rgb01, p, strength, skin):
@@ -130,24 +139,32 @@ def lab_transfer_mean(rgb01, p, strength, skin):
     return to_lab(out).mean(axis=0)
 
 
-def cap_strength(px, p, strength, skin):
-    """Lower the strength until under MAX_CLIP of the pixels leave 0..1 (pixels already at the ends do not count)."""
+def black_share(target):
+    """How much of the reference's own picture is black, from its lightness (a normal guess), at most MAX_BLACK."""
+    import math
+    m, sd = target['mean'][0], max(1.0, target['std'][0])
+    return min(MAX_BLACK, 0.5 * (1 + math.erf((1 - m) / (sd * math.sqrt(2)))))
+
+
+def cap_strength(px, p, strength, skin, black=MAX_CLIP):
+    """Lower the strength until under MAX_CLIP of the pixels blow out and under black of them go black (pixels already at
+    the ends do not count). Returns the strength and what held it: 'blow-out', 'black' or None."""
     sub = px[:: max(1, len(px) // 20000)]
     inside = (sub.min(axis=1) > 0.004) & (sub.max(axis=1) < 0.996)
-    s = strength
+    s, why = strength, None
     while s > 0.3:
         # the Lab maths are not clipped, so going out of range shows as under 0 or over 1 after the way back
         lab = to_lab(sub)
         t = (lab - np.array(p['mo'])) * np.array(p['g']) + np.array(p['mt'])
-        w = s * (1 - (1 - skin) * skin_weight(sub))
-        lab2 = lab + (t - lab) * w[:, None]
-        over = (lab2[:, 0] > 100.5) | (lab2[:, 0] < -0.5)
+        lab2 = lab + (t - lab) * weights(sub, s, skin)
         rgb = to_rgb(lab2)
-        over |= (rgb.max(axis=1) > 1.01) | (rgb.min(axis=1) < -0.01)
-        if float((over & inside).mean()) <= MAX_CLIP:
+        hi = float((((lab2[:, 0] > 100.5) | (rgb.max(axis=1) > 1.01)) & inside).mean())
+        lo = float((((lab2[:, 0] < -0.5) | (rgb.min(axis=1) < -0.01)) & inside).mean())
+        if hi <= MAX_CLIP and lo <= max(MAX_CLIP, black):
             break
+        why = 'blow-out' if hi > MAX_CLIP else 'black'
         s = round(s * 0.88, 3)
-    return round(max(s, 0.3), 3)
+    return round(max(s, 0.3), 3), why
 
 
 def write_cube(path, p, strength, skin, size=33):
@@ -198,16 +215,16 @@ def fit(video, spans, targets, out_dir, strength=0.85, skin=0.35, size=33, sampl
         ours = stats_of(allpx)
         tg = {'mean': [float(np.mean([r['target']['mean'][k] for r in common])) for k in range(3)], 'std': [float(np.mean([r['target']['std'][k] for r in common])) for k in range(3)]}
         p = params(ours, tg)
-        s = cap_strength(allpx, p, strength, skin)
+        s, why = cap_strength(allpx, p, strength, skin, black_share(tg))
         f = os.path.join(out_dir, 'grade.cube')
         write_cube(f, p, s, skin, size)
         luts.append(f)
         for r in common:
-            r.update(p=p, s=s, lut=f, target=tg)
+            r.update(p=p, s=s, why=why, lut=f, target=tg)
     for i, r in enumerate(rows):
         if not r or r['common']:
             continue
-        r['s'] = cap_strength(r['px'], r['p'], strength, skin)
+        r['s'], r['why'] = cap_strength(r['px'], r['p'], strength, skin, black_share(r['target']))
         r['lut'] = os.path.join(out_dir, f'shot-{i + 1:02d}.cube')
         write_cube(r['lut'], r['p'], r['s'], skin, size)
         luts.append(r['lut'])
@@ -220,7 +237,7 @@ def fit(video, spans, targets, out_dir, strength=0.85, skin=0.35, size=33, sampl
         after = lab_transfer_mean(sub, r['p'], r['s'], skin)
         shots.append({'lut': r['lut'], 'strength': r['s'], 'ours': r['ours'], 'target': {'mean': [round(v, 2) for v in r['target']['mean']], 'std': [round(v, 2) for v in r['target']['std']]},
                       'before': dist(r['ours']['mean'], r['target']['mean']), 'after': dist(after, r['target']['mean']),
-                      'skin_share': round(float((skin_weight(sub) > 0.5).mean()), 3), **({'borrowed': True} if r['borrowed'] else {})})
+                      'skin_share': round(float((skin_weight(sub) > 0.5).mean()), 3), **({'limit': r['why']} if r.get('why') else {}), **({'borrowed': True} if r['borrowed'] else {})})
     return {'ok': True, 'single': agree, 'skin': skin, 'size': size, 'luts': luts, 'shots': shots}
 
 

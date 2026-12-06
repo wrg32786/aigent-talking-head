@@ -25,7 +25,7 @@ try {
     C.save({ ...C.defaultState(), job: 'x' }); for (const text of ['I put it on with set_word_edits.', 'titleStyle:hero-word is on now', 'See word-edits.json']) { const r = CH.reply({ text, agent: 'claude' }); assert.ok(r.errs.length && /plain words/.test(r.errs[0]), text); }
     assert.deepStrictEqual(CH.reply({ text: 'The gold words are nearly edge to edge now. Your page: https://www.skool.com/the_aigent.json', agent: 'claude' }).errs, []);
     // a name of their own is no file of ours: one they wrote themselves, one from their word list, and one in quotes (what they said, shown for a sign-off)
-    assert.match(CH.reply({ text: 'Next.js is on screen at the start.', agent: 'claude' }).errs[0], /in quotes/); const mine = C.load(); C.applyPatch(mine, { say: 'I built it with Next.js and a script called main.py', toAgent: true }); mine.glossary = [{ say: 'Three.js', heard: ['3 js'] }]; C.save(mine);
+    assert.match(CH.reply({ text: 'Next.js is on screen at the start.', agent: 'claude' }).errs[0], /in quotes/); const mine = C.load(); C.applyPatch(mine, { say: 'I built it with Next.js and a script called main.py', toAgent: true }); mine.glossary = [{ say: 'Three.js', heard: ['3 js'] }]; C.save(mine); CH.take(); // the agent reads it (a reply answers only what it was shown, Loop 4e)
     for (const text of ['Next.js is on screen at the start, and main.py right after it.', 'Three.js is written the way you write it now.', 'This is what I heard: "we moved it to Node.js last year". Is that right?']) assert.deepStrictEqual(CH.reply({ text, agent: 'claude' }).errs, [], text);
     assert.match(CH.reply({ text: 'Next.js is in, see captions.js', agent: 'claude' }).errs[0], /"captions\.js"/, 'the one that is ours is still refused'); say(mine, 'Next.js is written as one word now.'); assert.deepStrictEqual(texts(mine).slice(-1), ['Next.js is written as one word now.']);
   });
@@ -58,6 +58,9 @@ try {
   await t('the effects they picked: short, in their words and numbers, only when it changed. The judge: in words, and only about a finished video', () => {
     const s = {}, miss = [{ ref: 'a', id: 'rings', description: 'Rings of heavy red capitals turn round the person, and fly out past the camera' }, { ref: 'b', id: 'fade', description: 'Titles leave with a short plain fade' }], items = [{ n: 9, ref: 'a', id: 'rings' }, { n: 46, ref: 'b', id: 'fade' }], x = CN.effects(s, miss, items);
     assert.strictEqual(x, 'Not in this draft from what you picked: 9 (rings of heavy red capitals) and 46 (titles leave with a short plain fade).'); assert.strictEqual(CN.effects(s, miss, items), null, 'the same is not said again'); assert.match(CN.effects(s, miss.slice(1), items), /: 46 /); assert.strictEqual(CN.effects(s, [], items), null);
+    // lap3: "some words come late" twice named no word, and on the second render the word came early
+    assert.strictEqual(CN.checked('jobs/x/reel-v2.mp4', { open: 1, flags: ['word timing'], timing: [{ word: 'Comment', off: 0.33 }, { word: 'content,', off: -0.63 }] }), 'I checked the finished video. Not like your reel yet: "Comment" comes up 0.33 s after you say it and "content" 0.63 s before.');
+    assert.strictEqual(CN.checked('jobs/x/reel-v2.mp4', { open: 1, flags: ['word timing'] }), 'I checked the finished video. Not like your reel yet: some words come up off their time.');
     assert.strictEqual(CN.checked('jobs/x/build/quick/quick.mp4', { open: 3, flags: ['pace'] }), null); assert.strictEqual(CN.checked('jobs/x/reel-v1.mp4', { open: 2, flags: ['pace', 'missing words'] }), 'I checked the finished video. Not like your reel yet: the pace of the cuts and a few words are not on screen.'); assert.match(CN.checked('jobs/x/reel-v1.mp4', { open: 0, flags: [] }), /in order/);
   });
 

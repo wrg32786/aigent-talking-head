@@ -50,7 +50,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
     // scenes (mode 39, kit/scenes.cjs): drawn once to clear PNG frames at their box's size with the Make card renderer
     // (kit/broll-make.mjs), cached by what they draw in build/gfx/scene-<hash>/, then played frame by frame
     { const SC = createRequire(import.meta.url)('./scenes.cjs'), jobs = [], keys = [];
-      for (const f of CAP.flips || []) {
+      for (const [i, f] of (CAP.flips || []).entries()) {
         if (f.mode !== 39 || !f.html) continue;
         // a full-frame scene on a 4:5 or 1:1 version (captions.js exportFrame, reframed) is drawn at that frame's size, so
         // its HTML lays itself out again instead of being cropped (kit/overlay.html places it on the frame)
@@ -58,7 +58,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
         const page = SC.page(f, f.text), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
         const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
-        keys.push([f.mode + '@' + f.start, dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir });
+        keys.push([SC.key(i), dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir }); // each scene its own frames, by its place in captions.js (fleet 53)
       }
       if (jobs.length) {
         const t0 = Date.now(); for (const j of jobs) rmSync(j.dir, { recursive: true, force: true });
@@ -123,8 +123,8 @@ console.log('theme', await p.evaluate(() => window.__theme));
   if (await p.evaluate(() => window.CAPTIONS && window.CAPTIONS.layout === false)) console.log('layout: off ("layout": false in captions.js): captions and titles are not moved off graphics, and verify will flag every overlap');
   if (LAY) {
     writeFileSync(join(ROOT, 'layout.json'), JSON.stringify(LAY, null, 1) + '\n');
-    const n = a => LAY.elements.filter(e => e.action === a).length, sh = n('shift'), hd = n('hide'), sa = n('safe-area');
-    if (sh || hd) console.log(`layout: ${sh} caption or title moved clear of a graphic, ${hd} hidden while a graphic is up (layout.json)`);
+    const sa = LAY.elements.filter(e => e.action === 'safe-area').length, said = createRequire(import.meta.url)('./layout-report.cjs').lines(LAY); // every hide and big move in plain words (fleet 41)
+    if (said.length) console.log(`layout: ${said.length} thing${said.length === 1 ? '' : 's'} moved, hidden or sent elsewhere (layout.json):\n${said.map(x => '  ' + x.line).join('\n')}`);
     if (LAY.export) console.log(`export ${LAY.export}: safe area ${JSON.stringify(LAY.safe)}, ${sa} element${sa === 1 ? '' : 's'} placed inside it`);
   }
   if (process.env.BOXES_AT) {
@@ -156,9 +156,11 @@ if ((!only || process.env.TEXTCHECK === 'only') && process.env.TEXTCHECK !== '0'
   if (process.env.TEXTCHECK === 'only') { writeFileSync(join(ROOT, 'words.json'), JSON.stringify(await p.evaluate(() => window.__words || [])) + '\n'); await b.close(); process.exit(0); }
 }
 // word check (kit/word-cover.cjs): every word said that belongs on screen is drawn within two frames of when it is heard, after
-// the layout has moved things. wordcheck.json; npm run verify fails on any that is not. WORDCHECK=only writes it and stops
+// the layout has moved things (a word drawn 0.06 s ahead of its sound, kit/word-onset, is checked from when it is heard). wordcheck.json; npm run verify fails
+// on any that is not. WORDCHECK=only writes it and stops
 if (!only || process.env.WORDCHECK === 'only') { let said = []; try { said = createRequire(import.meta.url)('./word-cover.cjs').plan(ROOT); } catch {}
-  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
+  const LEAD = createRequire(import.meta.url)('./word-onset/index.cjs').LEAD; // a word is drawn LEAD before it is heard: it is checked from when it is heard
+  const seen = said.length ? await p.evaluate(l => l.map(w => window.__seen(w.in, w.start)), said.map(w => ({ in: w.in, start: w.start + LEAD }))) : [], gone = said.filter((w, i) => !seen[i]).map(w => ({ word: w.word, at: w.start, why: w.in.length ? 'what says it is not drawn then' : 'nothing says it' }));
   writeFileSync(join(ROOT, 'wordcheck.json'), JSON.stringify({ words: said.length, missing: gone }, null, 1) + '\n');
   if (gone.length) console.warn(`WARNING: ${gone.length} of ${said.length} words said are not on screen when they are said: ${gone.slice(0, 12).map(g => `"${g.word}" at ${g.at.toFixed(2)}s`).join(', ')}`);
   else if (said.length) console.log(`word check: all ${said.length} words said are on screen as they are said`);
@@ -191,10 +193,11 @@ if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'),
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   // and on the same frames what the word checks find (kit/word-checks.mjs): textflags.json
   let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
-  const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  const PFI = createRequire(import.meta.url)('./plan-fidelity/index.cjs'), plan = PFI.linesFor(ROOT); // the planned lines, so the words are held to the plan too (kit/plan-fidelity)
+  const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said, plan }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
   // words of a pile that had no free spot anywhere were left out, and that is said too
   for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
-  flags.push(...await STILL.flags(ROOT), ...await PAGE.flags(ROOT), ...createRequire(import.meta.url)('./title-moves.cjs').flags(ROOT), ...createRequire(import.meta.url)('./word-clusters.cjs').flags(ROOT)); // the cutaways, the pages among them, titles that all stand still, and too few word clusters for a kinetic reel
+  flags.push(...await STILL.flags(ROOT), ...await PAGE.flags(ROOT), ...createRequire(import.meta.url)('./title-moves.cjs').flags(ROOT), ...createRequire(import.meta.url)('./word-clusters.cjs').flags(ROOT), ...PFI.flags(ROOT, { lines: plan })); // the cutaways, the pages among them, titles that all stand still, too few word clusters for a kinetic reel, and the camera and pages against the plan
   writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
   for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
   console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);

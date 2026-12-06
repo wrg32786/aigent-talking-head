@@ -127,9 +127,4 @@ function planHits(effects, opts = {}) {
   return rows;
 }
 
-// the sounds of the effects, kept with the edit: kit/assemble.cjs mixes them in
-function keepHits(build, hits) {
-  const f = path.join(build, 'cut.json'); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), sfxHits: hits }, null, 1));
-}
-
-module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, soundPath, validateManifest, defaultMap, planHits, keepHits };
+module.exports = { CATEGORIES, MANIFEST, loadManifest, lookup, soundPath, validateManifest, defaultMap, planHits };

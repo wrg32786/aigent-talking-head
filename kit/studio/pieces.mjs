@@ -66,7 +66,7 @@ const REASON = {
 };
 // Let AI choose: a hook, the best middle up to the length you picked (in the take's order), then the CTA
 export function choose(pieces, { min = 30, max = 60 } = {}) {
-  const ok = pieces.filter(p => p.category !== 'aside' && p.category !== 'retake' && p.seconds >= 0.8);
+  const ok = pieces.filter(p => p.category !== 'aside' && p.category !== 'retake' && (p.seconds >= 0.8 || p.category === 'cta')); // the ask may be short: "Comment FREEDOM" is half a second (lap5c)
   const best = cat => ok.filter(p => p.category === cat).sort((a, b) => b.score - a.score || a.start - b.start)[0] || null;
   const hook = best('hook') || ok.slice().sort((a, b) => a.start - b.start)[0] || null, cta = best('cta');
   const aim = Math.max(min, Math.min(max, (min + max) / 2)), used = new Set([hook, cta].filter(Boolean).map(p => p.id));

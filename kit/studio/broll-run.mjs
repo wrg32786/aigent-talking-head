@@ -19,6 +19,18 @@ const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url)))), ME = fil
 const require = createRequire(import.meta.url);
 const BS = require('../broll-slots.cjs'), R = require('../rules.cjs');
 
+// the same picture on two spots one after the other is one shot (lap4a: the Skool page on spots 3 and 4 went off for 0.2 s between them, 0:08.6 to 0:08.8):
+// the first runs on to the end of the second, coming in as the first does and going as the second does. BLINK: the longest gap that is a blink, not a cut back
+const BLINK = 0.6;
+export function joined(list) {
+  const out = [];
+  for (const x of [...list].sort((p, q) => p.at - q.at)) {
+    const l = out[out.length - 1], gap = l ? +x.at - (+l.at + +l.dur) : Infinity;
+    if (l && l.file === x.file && l.place === x.place && gap > -0.05 && gap <= BLINK) { l.dur = +(Math.max(+l.at + +l.dur, +x.at + +x.dur) - +l.at).toFixed(3); l.fx = { ...(l.fx || {}), ...((x.fx || {}).out ? { out: x.fx.out } : {}) }; if (x.cutOut) l.cutOut = x.cutOut; else delete l.cutOut; continue; }
+    out.push({ ...x });
+  }
+  return out;
+}
 // the lane's plan (kit/studio/broll-api.mjs plan) into cut, caps (or null) and rplan (plan.json, or null), in place
 export function applyLane({ cut, caps, rplan, plan, build }, log = () => {}) {
   const slots = (rplan && Array.isArray(rplan.broll) ? rplan.broll : []), skipped = new Set((plan.skipped || []).map(Number)), cards = [], state = {};
@@ -53,7 +65,7 @@ export function applyLane({ cut, caps, rplan, plan, build }, log = () => {}) {
     const needs = slots.filter(x => x.state === 'needs');
     if (needs.length) log(`b-roll: ${needs.length} slot${needs.length === 1 ? '' : 's'} still need${needs.length === 1 ? 's' : ''} a clip (${needs.map(x => '#' + x.n + ' ' + BS.brief(x).what).join('; ')}); you stay on screen there`);
   }
-  cut.inserts = [...keep, ...add].sort((p, q) => p.at - q.at);
+  cut.inserts = [...keep, ...joined(add)].sort((p, q) => p.at - q.at);
   if (!cut.inserts.length) delete cut.inserts;
   return { cards, add, keep, panels, slots: !!(rplan && slots.length) };
 }

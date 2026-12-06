@@ -17,10 +17,14 @@
   // small line of a title, under SMALL px) gets a darker soft shadow by itself, as the reel copied in Loop 4d has under its small gold captions: with the plain
   // one "for internet back at base" in gold on a beige shirt could not be read. Dark letters and big ones keep the plain one
   const SMALL = 72;
+  // which shadow a word gets, in order: none on a colour card (flat ink), soft on a moment the legibility pass boosted (kit/reel.cjs), the title's own
+  // (or a shade pinned to a word, kit/word-edits.cjs), then the reel's captionShadow: none there takes it off every caption and title (fleet 2). undefined is the default
+  const how = ({ flat, boost, own, look } = {}) => (flat ? 'none' : boost ? 'soft' : own || (look === 'none' ? 'none' : undefined));
   function shadow(c, size, how, ink) { none(c); if (how === 'none') return; const strong = how === 'strong', dark = !how && size < SMALL && typeof ink === 'string' && light(ink);
     c.shadowColor = `rgba(0,0,0,${strong ? 0.6 : dark ? 0.62 : 0.35})`; c.shadowBlur = strong ? Math.min(72, size * 0.24) : dark ? Math.min(26, size * 0.3) : Math.min(22, size * 0.16); c.shadowOffsetY = Math.min(4, size * (dark ? 0.04 : 0.025)); }
-  // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1
-  function shade(c, [x0, y0, x1, y1], k, ink) { c.save(); none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 56, y0 - 56, x1 - x0 + 112, y1 - y0 + 112); c.restore(); }
+  // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1.
+  // It reaches 80 px past the words, so its blurred edge is not under their own edges (read at the 20th percentile since fleet 19)
+  function shade(c, [x0, y0, x1, y1], k, ink) { c.save(); none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 80, y0 - 80, x1 - x0 + 160, y1 - y0 + 160); c.restore(); }
   // a glow in a color, how strong it is from 0 to 1
   function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffffff; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
   // how often a glow is drawn: once for heavy letters, whose holes it would fill, more for thin ones, which hardly glow. By how much of their room is ink
@@ -32,5 +36,5 @@
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';
-  return { hands, outline, shadow, shade, glow, text, css, SMALL };
+  return { hands, outline, how, shadow, shade, glow, text, css, SMALL };
 });

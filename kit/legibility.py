@@ -4,7 +4,8 @@
 
 For each sampled frame, the text layers (build/ovl/NNNN.png, and build/ovlt/ for words behind the person) say where the letters are. The script compares the
 letters' brightness in the finished reel with a ring of picture just outside them (WCAG contrast ratio, the measure for
-text on a background). Under --min (3.0, the floor for large text) the moment is listed. Frames where the caption layer
+text on a background), read pixel by pixel at the 20th percentile (kit/band_ink.py, fleet 19: a busy ground passed on its average
+and failed in practice). Under --min (3.0, the floor for large text) the moment is listed. Frames where the caption layer
 is a type card or a glitch frame are skipped, since their ink is set against a flat colour. Exit code 1 when any moment is
 under the floor, so npm run verify and the smoke test can use it.
 
@@ -14,6 +15,8 @@ this catches the rest.
 import json, os, re, subprocess, sys
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from band_ink import p20  # noqa: E402
 
 W, H = 1080, 1920
 PATCH = 2.0
@@ -48,7 +51,7 @@ def check(alpha, frame):
     ring = dilate(core, 4) & ~dilate(core, 1)
     if ring.sum() < 30: return None
     L = lum(f)
-    whole = ratio(float(np.median(L[core])), float(np.median(L[ring])))
+    whole = p20(float(np.median(L[core])), L[ring])
     # a bright patch under part of the words (a campfire in a cutaway): read the letters in small squares. When three or
     # more are under PATCH the moment is as bad as the third worst, however dark the picture is under the rest.
     S, rs = 24, []
@@ -57,7 +60,7 @@ def check(alpha, frame):
             c, r = core[y:y + S, x:x + S], ring[y:y + S, x:x + S]
             if c.sum() >= 15 and r.sum() >= 15:
                 p = L[y:y + S, x:x + S]
-                rs.append(ratio(float(np.median(p[c])), float(np.median(p[r]))))
+                rs.append(p20(float(np.median(p[c])), p[r]))
     rs.sort()
     return min(whole, rs[2]) if len(rs) > 2 and rs[2] < PATCH else whole
 
@@ -72,6 +75,9 @@ def selftest():
     for x in range(100, 1000, 60): a[900:1000, x:x + 30] = 1; f[900:1000, x:x + 30] = 255
     r = check(a, f); assert r < PATCH, r
     assert check(np.ones((H, W), np.float32), f) is None  # a card
+    a[:] = 0; f[:] = 0; a[900:1000, 400:700] = 1; f[900:1000, 400:700] = 255  # white letters, and white in 3 of every 10 columns round them:
+    f[860:1040, 360:740][:, np.arange(380) % 10 < 3] = 255; f[900:1000, 400:700] = 255  # the average ring is dark, the 20th percentile is not
+    r = check(a, f); assert r < 3, r
 
 
 def main():

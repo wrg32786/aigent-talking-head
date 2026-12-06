@@ -108,5 +108,8 @@ if (chrome && existsSync(chrome) && ffmpeg) {
   });
 } else console.log('skip the render test (needs Chrome and ffmpeg)');
 
+// Studio stops when it is told to: every Chrome it starts with Playwright leaves SIGTERM to Node (Playwright's own handler only closes the browser, and a
+// Studio stopped while it drew a card ran on with no parent)
+for (const m of readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'kit', 'studio', 'broll-make.mjs'), 'utf8').matchAll(/chromium\.launch\(\{[^\n]*\}\)/g)) assert.ok(/handleSIGTERM: false/.test(m[0]), m[0]);
 rmSync(TMP, { recursive: true, force: true });
 console.log(`\nbroll-make: ${n} tests passed`);

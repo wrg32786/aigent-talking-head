@@ -12,7 +12,8 @@ import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
 import { listOf, MORE } from './effect-list.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
+import { saidOf } from './pick-said.mjs';
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), RC = require('../read-cache.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
 export const TX_TYPES = require('../ref-look.cjs').TX_TYPES;
@@ -74,13 +75,15 @@ const readFile = t => join(t.dir, 'frames-read.json'), jobKey = s => (s && s.job
 export async function frameLog(t) {
   const f = join(t.dir, 'frames.json'), have = readJson(f); if (have && have.frames) return have;
   await seconds(t);
-  try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'read', t.video, '--out', f], { maxBuffer: 1 << 24 }); } catch { const all = readJson(readFile(t), {}); atomic(readFile(t), { ...all, cannot: OLD }); throw bad(OLD); }
+  try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'read', t.video, '--out', f], { maxBuffer: 1 << 24 }); RC.keep(t.dir, 'frames.json'); } catch { const all = readJson(readFile(t), {}); atomic(readFile(t), { ...all, cannot: OLD }); throw bad(OLD); }
   return readJson(f);
 }
 // what is left to read for this job: { frames, read, left } with frame numbers, or null when there is nothing to read
 export function coverage(t, job) {
   if (!t.video || !existsSync(t.video)) return null;
-  const all = readJson(readFile(t), {}), n = (readJson(join(t.dir, 'frames.json')) || {}).frames || 0, mine = all[job] || { read: [] }; if (all.cannot && !n) return null;
+  // a folder copied from another job's reading of the same reel (kit/read-cache.cjs) brings that job's frame by frame read along: it counts here too
+  const all = readJson(readFile(t), {}), n = (readJson(join(t.dir, 'frames.json')) || {}).frames || 0, cov = v => v.read.reduce((k, [x, y]) => k + y - x + 1, 0), done = Object.values(all).filter(v => v && Array.isArray(v.read)).sort((p, q) => cov(q) - cov(p))[0];
+  const mine = all[job] || (done ? { read: done.read, notes: done.notes || [] } : { read: [] }); if (all.cannot && !n) return null;
   const read = mine.read.slice().sort((a, b) => a[0] - b[0]), left = []; let at = 0;
   for (const [a, b] of read) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); }
   if (at < n || !n) left.push([at, Math.max(at, n - 1)]);
@@ -89,7 +92,7 @@ export function coverage(t, job) {
 const says = e => `${e.t.toFixed(2)}s ${e.type}${e.looks ? ` (looks like ${e.looks.join(' or ')})` : ''}${e.place ? `: ${e.size} ${e.color} text ${e.place}, until ${e.until}s` : ''}${e.by ? ` by ${Math.round(e.by * 100)} percent, to ${e.to}s` : ''}`;
 // the next chunk nobody has read in this job, or the stretch from, to (seconds). saw: what the last one showed, in the agent's own words
 export async function everyFrame(t, job, { saw, from, to } = {}) {
-  const log = await frameLog(t), all = readJson(readFile(t), {}), mine = all[job] || (all[job] = { read: [], notes: [] }), keep = () => atomic(readFile(t), all);
+  const log = await frameLog(t), all = readJson(readFile(t), {}), mine = all[job] || (all[job] = { read: [], notes: [] }), keep = () => { atomic(readFile(t), all); RC.keep(t.dir, 'frames-read.json'); };
   if (mine.open && saw) { if (String(saw).trim().length < 15) throw bad('Say what those frames showed: the text, how it came on, the cuts and any effect.'); mine.read.push(mine.open); mine.notes.push({ frames: mine.open, saw: String(saw).trim().slice(0, 600) }); mine.open = null; keep(); }
   const c = coverage(t, job), total = { frames: log.frames, read: c.read.reduce((n, [a, b]) => n + b - a + 1, 0) };
   const f = x => Math.max(0, Math.min(log.frames - 1, Math.round(x * log.fps))), a0 = Number.isFinite(from) ? f(from) : null; if (a0 != null && !(a0 < (Number.isFinite(to) ? f(to) : Infinity))) throw bad(`Those times are outside this reference (it is ${log.seconds} s long).`);
@@ -198,7 +201,7 @@ export function check(effects) {
   return errs;
 }
 export const library = () => readJson(libFile(), {});
-export function get(t) { const f = readJson(join(t.dir, 'effects.json')); return library()[t.key] || (f && f.ref === t.key ? f : null); }
+export function get(t) { const f = readJson(join(t.dir, 'effects.json')); return library()[t.key] || (f && (f.ref === t.key || existsSync(join(t.dir, '.read-from'))) ? f : null); } // a reading copied from another job's (kit/read-cache.cjs) has that job's list
 // the agent built what Studio could not make: the lists that miss it say so from now on
 export function nowBuilt(L) {
   const lib = library(), hit = []; for (const d of Object.values(lib)) for (const e of d.effects) if (e.status !== 'has' && ((L.from && L.from.ref === d.ref && L.from.id === e.id) || MEM.alike(L.what, e.description) >= 0.7)) { e.status = 'has'; e.studio_effect = MEM.id(L); delete e.missing_detail; hit.push({ ref: d.ref, id: e.id }); }
@@ -210,7 +213,7 @@ export function save(t, effects, by) {
   effects = effects.map(e => { const L = e.status !== 'has' && MEM.madeFor(e); return L ? { ...e, status: 'has', studio_effect: MEM.id(L), missing_detail: undefined } : e; });
   const keep = ({ id, times, kind, type, description, studio_effect, status, missing_detail }) => ({ id, ref: t.key, times: times.map(({ start, end, on }) => ({ start, end, ...(on ? { on } : {}) })).sort((a, b) => a.start - b.start), kind, ...(type ? { type } : {}), description: description.trim(), studio_effect: studio_effect || null, status, ...(missing_detail ? { missing_detail } : {}) });
   const doc = { ref: t.key, title: t.title, url: t.url, by: by || 'agent', savedAt: Date.now(), effects: effects.map(keep) };
-  atomic(join(t.dir, 'effects.json'), doc);
+  atomic(join(t.dir, 'effects.json'), doc); RC.keep(t.dir, 'effects.json');
   mkdirSync(stateDir(), { recursive: true }); atomic(libFile(), { ...library(), [t.key]: doc });
   return { ...doc, missed: missed(t, doc.effects) };
 }
@@ -238,9 +241,14 @@ export function choose(s, p, { from, message } = {}) {
   if (from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
   if (errs.length) return { errs };
   // what the menu has is switched on there, and off again when it is no longer chosen
-  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
+  // a caption style borrowed from a reel is the one its frames show: small plain lines stay plain captions (kit/caption-look.cjs borrowed; lap5e)
+  const shown = e => { const m = /^captionStyle:(.+)$/.exec(e.studio_effect); if (!m) return e.studio_effect; let dir = null; try { dir = target(s, e.ref).dir; } catch { /* no breakdown here: as it was saved */ } return 'captionStyle:' + require('../caption-look.cjs').borrowed(dir, m[1]); };
+  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(shown))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
-  for (const r of old.filter(x => !want.includes(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
+  // one they switched off stays off: a yes to a plan, or another reference taking the lead, never switches it on again (lap5d); allowing it brings it back
+  const off = r => { const [kind, id] = r.split(':'); return kind !== 'bed' && (((s.picks[kind] || {}).deny) || []).includes(id); };
+  for (const r of want.filter(off)) { notes.push(`${r} is switched off by you, so it stays off`); want.splice(want.indexOf(r), 1); }
+  for (const r of old.filter(x => !want.includes(x) && !off(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
   const mine = want.filter(r => !on(r) || old.includes(r)), why = Object.fromEntries(want.filter(r => !on(r)).map(r => [r, applyPatch(s, { picks: { [r]: 'allow' } }, cat).errs.join('; ')]));
   // looked at when all are in: some rule each other out, and only one caption style can be on
   for (const r of want) { if (!on(r)) notes.push(`${r} was chosen but is not on: ${why[r] || 'another choice rules it out'}`); else if (mine.includes(r)) picks.push(r); }
@@ -296,6 +304,8 @@ export function answer(s, { use, message }) {
   const m = personSaid(s, message, q.at, 'the list of effects'), all = use === 'all', nums = all || use === 'none' ? [] : [].concat(use).map(Number), miss = nums.filter(k => !q.items.some(x => x.n === k));
   if (!all && use !== 'none' && (!nums.length || nums.some(k => !(k > 0)))) throw bad('use: "all", "none", or the numbers they said'); if (miss.length) throw bad(`no number ${miss.join(', ')} on the list (1 to ${q.items.length})`);
   const mine = q.items.filter(x => (all ? x.status !== 'missing' : nums.includes(x.n))), r = choose(s, { use: mine.map(({ ref, id }) => ({ ref, id })) }, { from: 'agent', message: m.id }); if (r.errs.length) throw bad(r.errs.join('; '));
+  // what they said after a number goes with that pick: "1 but only 2 or 3 words at a time" (kit/studio/pick-said.mjs; lap5e)
+  const said = saidOf(m.text, nums); for (const e of s.reference.effects.use || []) { const x = mine.find(y => y.id === e.id && (!e.ref || y.ref === e.ref)); if (x && said[x.n]) Object.assign(e, said[x.n]); }
   s.reference.effectPick = { for: q.for, at: Date.now(), message: m.id, all, use: mine.map(({ ref, id }) => ({ ref, id })) }; return { ...r, picked: s.reference.effectPick };
 }
 

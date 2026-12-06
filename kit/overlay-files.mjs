@@ -43,8 +43,8 @@ export function gfxDoc(assets = {}, url = f => pathToFileURL(f).href) {
 }
 
 // look.js: the look of the words (kit/look.cjs). Loaded after captions.js, it takes every style setting out of CAPTIONS, so the page has one place to read them. An empty entry goes too, as in every other reader (kit/rules.cjs readCaptions).
-// What draws by it comes along: brush over bold titles (kit/brush-title.cjs), lines that stand over each other (kit/title-stack.cjs), titles on a curve (kit/arc-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), which words it drew (kit/letter-runs.cjs), and how a logo sits on its tile (kit/logo-tile.cjs)
-const DRAWS = ['brush-title.cjs', 'title-stack.cjs', 'arc-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs', 'safe-fit.cjs', 'head-front.cjs', 'logo-tile.cjs'];
+// What draws by it comes along: brush over bold titles (kit/brush-title.cjs), lines that stand over each other (kit/title-stack.cjs), titles on a curve (kit/arc-title.cjs), what goes round the letters (kit/text-ink.cjs) names as they are written (kit/names.cjs), which words it drew (kit/letter-runs.cjs), how a logo sits on its tile (kit/logo-tile.cjs), how a big word comes on (kit/entrance.cjs), and which titles a text card holds back (kit/split-cards.cjs)
+const DRAWS = ['brush-title.cjs', 'title-stack.cjs', 'arc-title.cjs', 'text-ink.cjs', 'names.cjs', 'letter-runs.cjs', 'safe-fit.cjs', 'head-front.cjs', 'logo-tile.cjs', 'line-graphics/typed-chat.cjs', 'end-card.cjs', 'entrance.cjs', 'split-cards.cjs', 'lockup-rules.cjs', 'place-side.cjs'];
 export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8')).join('') + `window.LOOK=Object.freeze(${JSON.stringify(words)});for(const k in window.LOOK)if(window.CAPTIONS)delete window.CAPTIONS[k];if(window.CAPTIONS&&Array.isArray(window.CAPTIONS.flips))window.CAPTIONS.flips=window.CAPTIONS.flips.filter(${RULES.realFlip});\n`;
 
 // lockover.js: the hero words set in cut.json, and where b-roll sits, so captions and titles keep off it and off
@@ -53,4 +53,6 @@ export const lockoverDoc = C => ({ hero: C.hero || null,
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
       cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face
-      ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => ({ at: +s.at, dur: +s.dur, y: s.y || SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }).capY, tint: s.tint, split: s.place, light: SPL.lightBg(s), ...(s.card || s.repo ? { card: true } : {}) }))] });
+      // a page on the split: its panel, which a title that comes with it keeps off (kit/split-cards.cjs)
+      ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => { const g = SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }), p = g.panel;
+        return { at: +s.at, dur: +s.dur, y: s.y || g.capY, tint: s.tint, split: s.place, light: SPL.lightBg(s), ...(s.card || s.repo ? { card: true, panel: [p.x, p.y, p.x + p.w, p.y + p.h], ...(Array.isArray(s.pic) ? { pic: [p.x + s.pic[0], p.y + s.pic[1], p.x + s.pic[2], p.y + s.pic[3]] } : {}) } : {}) }; })] });

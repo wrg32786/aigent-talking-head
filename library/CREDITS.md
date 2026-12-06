@@ -8,6 +8,8 @@ The reels come from these accounts: @barsolmedia, @justyn.ai, @kalylsfilms, @nic
 
 This project is not affiliated with or endorsed by any of these creators. The style skills named after them in `skills/` describe how their reels are edited; the creators did not make, review or approve them.
 
+One recipe is our own: `aigent/skool-ad-v4` is the AIgent x Skool ad as Higgsfield cut it, written from the edit plan its maker shared with us. Its `sentence_classes` say what each line was doing, what it got and why: a reference example for the sentence classes of `kit/script-sense`, not a rule of it.
+
 The recipes teach pacing and layout ideas. Studio's AI uses them as a starting point and writes its own words, picks its own logos and uses the person's own footage.
 
 If you are a creator listed here and want a recipe removed, open an issue and it goes.

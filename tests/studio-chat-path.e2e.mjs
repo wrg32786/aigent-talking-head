@@ -65,11 +65,12 @@ try {
       // and it was set there, not set in the bar and pushed out of it, which made the titles of Loop 4d smaller and put them on the head
       assert.ok(!(/safe-area/.test(e.action || '') && e.move && e.move.dy > 0 && (e.box || {}).y0 < L.safe.y0 - 4), `"${e.text}" was set in the bar at ${Math.round((e.box || {}).y0)} and pushed down ${e.move && e.move.dy} px`); } // the box has a margin of a few px
   });
-  await t('three drafts with no word to them, and the fourth waits until the agent says what it is fixing; asked again, the storyboard comes first', async () => {
+  await t('lap2: one draft for each go and every draft shown, and asked again, the storyboard comes first', async () => {
     const fix = await say('make the gold words bigger'); await call('studio_reply', { replyTo: fix, text: 'Making them bigger.' });
-    for (let i = 0; i < 3; i++) await draft();
-    await assert.rejects(call('studio_run', { action: 'draft' }), /3 drafts since you last told them anything/);
-    await call('studio_reply', { text: 'The words are bigger now, I am checking the last card.' });
+    await draft();
+    await assert.rejects(call('studio_run', { action: 'draft' }), /You have not shown them the draft you just made/);
+    await call('studio_reply', { text: 'The words are bigger now, have a look at card 2.' });
+    await assert.rejects(call('studio_run', { action: 'draft' }), /They have not answered the draft you showed them yet/);
     const ask = await say('just show me the storyboard how it is right now, I will look it over'); await call('studio_reply', { replyTo: ask, text: 'It is on the right, card by card.' });
     await assert.rejects(call('studio_run', { action: 'draft' }), /They asked to see the storyboard as it is now/);
   });

@@ -77,6 +77,8 @@ Not used: animate.css (Hippocratic License 2.1, not on this repo's list). The en
 
 ## Ideas adapted (no code copied)
 
+- **Typed chat line and end card** (`kit/line-graphics/typed-chat.cjs`, `kit/end-card.cjs`): the beats of a typed prompt (the caret, typing by slicing the text by frame, the send press) and of a closing card (a sweep in, the ask, a button pressed on the last word) follow [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) (Apache-2.0) components typed-prompt, chat-message, cta-close and cta-lockup, and [remotion-dev/typewriter](https://github.com/remotion-dev/typewriter) (MIT). Both are JavaScript timelines; Studio draws its own in the overlay page, so only the timing ideas are used and no code is included.
+- **The Higgsfield method** (`kit/word-onset/`, `kit/script-sense/`, `kit/line-graphics/`, `kit/head_top.py`, `kit/brush-title.cjs` thick): how the AIgent x Skool ad was edited, written up by its maker for Studio (`higgsfield-fable.md`, 2026-12-05): word times corrected against speech islands and the 0.06 s lead (section 4), the hero word table (4.4), the sentence classes and their treatments (6.2), the rules across the whole edit (6.3), the cap top from the matte (5.3). Rules and numbers only; none of its tools (`@higgsfield/higgsedit`, Robust Video Matting, its sound files) is used. The brief26 reuse table (librosa onsets, hyperframes components) was read for the same parts.
 - **Font pairs** (`kit/font-pairs.mjs`, `kit/fonts/faces.json`, `skills/aigent-studio/topics/font-pairing.md`): the rules, reasons and pairs are written for short, huge words over moving video. The ideas behind them come from four places, read on Dec 4, 2026. No text, code or data was copied.
   - [wondelai/skills](https://github.com/wondelai/skills) `web-typography` (MIT, Copyright (c) 2025 Wondel.ai sp. z o.o.; it credits Jason Santa Maria's *On Web Typography*), commit `436074a61568d7805e94607bdedec4a73784a6da`: kinds of contrast, one family in several weights as the safe choice, and looking at a title with your eyes half shut.
   - [sliday/google-fonts-skill](https://github.com/sliday/google-fonts-skill) (MIT, Copyright (c) 2026 Stas Kulesh; its pair data comes from ui-ux-pro-max, MIT, Copyright (c) 2024 Next Level Builder), commit `f86afc07d1cf28a36ab4f2807cee91c9c651b4da`: measured traits and mood words for each font, and Google Fonts as a library to take more from (`kit/font-fetch.mjs` reads github.com/google/fonts itself).
@@ -136,6 +138,17 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 
 - **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): the idea of finding highlight moments in a long talk, then packing a cover, post copy and a ZIP publish kit with the finished reel. Our scoring, covers, copy and ZIP are written here; no AutoClip code is included.
 
+## Ideas from (the final render in time chunks, Dec 5, 2026; no code copied)
+
+`kit/cloud/render-chunks.mjs` and `render_chunk` in `kit/cloud/modal_app.py` were written here. Licences were read from each repo's own licence file on Dec 5, 2026; why each idea was or was not taken is in `kit/cloud/README.md`.
+
+- **[Revideo](https://github.com/redotvideo/revideo)** (MIT, Copyright (c) 2022 motion-canvas): a render split into partial renders, one per worker (`renderPartialVideo`), joined with ffmpeg's concat demuxer and `-c copy` (`concatenateMedia`), with the sound made apart and put on once (`mergeAudioWithVideo`).
+- **[martindisch/shepherd](https://github.com/martindisch/shepherd)** (MIT or Apache-2.0): chunks of picture alone, and the sound encoded once and added at the join, so no chunk edge cuts an AAC frame.
+- **[Remotion](https://github.com/remotion-dev/remotion) Lambda** (the Remotion License: free only for individuals and companies of up to 3 people, and it does not allow copying its code into a derivative like this kit): read for how it sets frames per function and why its AAC joins need extra packets and the encoder's priming samples. Not copied; the kit sidesteps the AAC join by never cutting the sound.
+- **[wistia/seamless-aac-split-and-stitch-demo](https://github.com/wistia/seamless-aac-split-and-stitch-demo)** (MIT): seamless AAC joins with libfdk_aac, which is the reason Remotion's are built as they are. Not needed here, for the same reason.
+- **[modal-labs/modal-examples](https://github.com/modal-labs/modal-examples)** (MIT) `06_gpu_and_ml/blender/blender_video.py`: fanning one render out over containers with `.map`.
+- Looked at and not used: [Av1an](https://github.com/rust-av/Av1an) and [dve](https://github.com/patademahesh/dve) (GPL-3.0); [editly](https://github.com/mifi/editly) (MIT), [timecut](https://github.com/tungs/timecut) (BSD-3-Clause), [puppeteer-capture](https://github.com/alexey-pelykh/puppeteer-capture) (MIT) and [Motion Canvas](https://github.com/motion-canvas/motion-canvas) (MIT), which capture in one process with nothing chunked to learn from.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.
@@ -169,7 +182,7 @@ Not used: BiRefNet_HR / HR-matting (MIT, but the slowest tier, 2048x2048 input) 
 
 | What | From | Licence |
 |---|---|---|
-| `@modelcontextprotocol/sdk` 1.32.2 (the MCP server in `kit/mcp.mjs`) | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk), [LICENSE](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE) | MIT, Copyright (c) 2024 Anthropic, PBC. Its own dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause (checked from each package's `license` field, Nov 16, 2026). |
+| `@modelcontextprotocol/sdk` 1.32.2 (the MCP server in `kit/mcp.mjs`, and over HTTP at Studio's `/mcp` in `kit/studio/mcp-http.mjs`: its Streamable HTTP server transport, set up as in the SDK's stateless server example, a server and a transport per request) | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk), [LICENSE](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE) | MIT, Copyright (c) 2024 Anthropic, PBC. Its own dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause (checked from each package's `license` field, Nov 16, 2026). |
 | `playwright-core` (drives Chrome to render the overlay) | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0, Copyright (c) Microsoft Corporation. |
 
 Whisper `small.en` (the default transcription model, about 0.5 GB) and `large-v3` (opt-in) are downloaded by faster-whisper (MIT) from Hugging Face on first use: OpenAI Whisper weights, MIT, converted to CTranslate2 by Systran (MIT). Nothing from them ships in the repo.

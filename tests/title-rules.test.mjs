@@ -84,6 +84,10 @@ const report = { ...base, flips: [
   ok(f[3].start === 20 && f[3].end === 21, '"snap": false keeps a title where it is');
   ok(lines.length === 1 && lines[0].startsWith("title 'for it' 12.84 to 12.77, on the beat"), 'one line per snapped title: ' + JSON.stringify(lines));
   ok(caps.flips[1].words[0][0] === 12.84, 'the captions passed in are not changed in place');
+  // lap3 (item 7 of fx26 run 2b): a title never lands on a beat after its first word is said, or the word comes up late; on one before it, it may
+  const late = { flips: [{ start: 5, end: 6, text: 'Comment FREEDOM', mode: 7, words: [[5, 5.3, 'Comment'], [5.4, 5.8, 'FREEDOM']] }, { start: 7, end: 8, text: 'no words', mode: 7 }, { start: 9.05, end: 10, text: 'early', mode: 7, words: [[9.05, 9.3, 'early']] }] };
+  const g = B.applySync({ segs: [{ file: 'a.mp4', in: 0, out: 40 }] }, late, { beats: [5.1, 7.08, 8.96], downbeats: [], tempo_bpm: 120 }).captions.flips;
+  ok(g[0].start === 5 && g[1].start === 7, `no title moves later than its first word (${g[0].start}, ${g[1].start})`); ok(g[2].start === 8.96, `a beat just before it is fine (${g[2].start})`);
 }
 // ---- 6 the partner line in the one-word style
 { const flips = [{ start: 1, end: 2.4, text: 'if we made $30K', mode: 7, hero: '$30K' }, { start: 3, end: 4.4, text: "I don't know how to pitch", mode: 7, hero: 'how to pitch' }];

@@ -8,6 +8,7 @@
 //      the app's button column and grid. Studio lays every video out for an export, so without this the app's safe area would never be asked.
 //      extra() where that thing goes to end left of the column and, the opening title, inside the grid: { xf, box }, or null when it stays.
 //      column() the box the buttons take, or null: a title that places its own words one by one keeps them out of it by itself
+//      land() how far below its place a slam title may land: inside the safe rect; offFace() a safe-area move for a graphic that keeps off the eyes, or null
 //      top() where a title starts at the highest: under the app's top bar, with room to spare where the head leaves room. In Loop 4d titles were set round a middle 345 px down,
 //      so a title of three lines began at 145, inside Instagram's 250; the pass moved it down the least it could, to touch the bar, and made it smaller,
 //      which put its foot on the head (MINI)
@@ -33,5 +34,25 @@
     const k = { cx: k0.cx, cy: k0.cy, s, dx: Math.round(at(k0.cx + (k0.dx || 0), r.x0 + w / 2, r.x1 - w / 2) - k0.cx), dy: Math.round(at(k0.cy + (k0.dy || 0), r.y0 + h / 2, r.y1 - h / 2) - k0.cy) }, B = moved(raw, k);
     return ['x0', 'x1', 'y0', 'y1'].every(e => Math.abs(B[e] - box[e]) < 1) ? null : { xf: k, box: B };
   }
-  return { frame, extra, column, top, GAP };
+  // A graphic is never slid onto the face (fleet 30, brief26 C2: a scene past the Reels safe edge was slid 191 px left onto the face). k: the move
+  // the safe area asks for; Z: the eyes of the face over its time (a card may cover the chin). When k puts it on the eyes and it was not there,
+  // it shrinks where it stands, else it goes to the other side of the face, else under the chin, no smaller than 60%. null when none fits
+  const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, over = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  function offFace({ raw, k, R, Z, M = 18 }) {
+    if (!k || !Z || over(moved(raw, k), Z) <= over(raw, Z) + (raw.x1 - raw.x0) * (raw.y1 - raw.y0) * 0.01) return k;
+    const W = raw.x1 - raw.x0, H = raw.y1 - raw.y0, cx = (raw.x0 + raw.x1) / 2, cy = (raw.y0 + raw.y1) / 2, side = cx >= (Z.x0 + Z.x1) / 2 ? 1 : -1;
+    let best = null; const keep = (x, y, s, cost) => { const q = { cx, cy, s: +s.toFixed(3), dx: Math.round(x - cx), dy: Math.round(y - cy) }, B = moved(raw, q);
+      if (B.x0 < R.x0 - 1 || B.x1 > R.x1 + 1 || B.y0 < R.y0 - 1 || B.y1 > R.y1 + 1 || meets(B, Z)) return; if (!best || cost < best.cost) best = { q, cost }; };
+    for (let s = Math.min(1, k.s || 1); s >= LEAST - 1e-6; s -= 0.05) {
+      const w = W * s, h = H * s, y = Math.min(R.y1 - h / 2, Math.max(R.y0 + h / 2, cy + (k.dy || 0))), lose = (1 - s) * 600;
+      keep(Math.min(R.x1 - w / 2, Z.x1 + M + w / 2), y, s, lose + (side > 0 ? 0 : 400)); // right of the face
+      keep(Math.max(R.x0 + w / 2, Z.x0 - M - w / 2), y, s, lose + (side < 0 ? 0 : 400)); // left of it
+      keep(Math.min(R.x1 - w / 2, Math.max(R.x0 + w / 2, cx + (k.dx || 0))), Z.y1 + M + h / 2, s, lose + 800); // under the chin
+    }
+    return best ? best.q : null;
+  }
+  // how far below its place a slam title may land before it rises there (kit/overlay.html riseOff): never past the frame's safe bottom (fleet 10:
+  // in a 4:5 Feed frame a low title landed under the crop and rose into it). box: where it rests, R: the safe rect, d: the look's drop
+  const land = (box, R, d) => Math.max(0, Math.min(d, Math.floor(R.y1 - box.y1)));
+  return { frame, extra, column, top, land, offFace, GAP };
 });

@@ -158,7 +158,8 @@ t('joins: an invisible cut is a break, a colour jump a drift, a declared one is 
     assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleEffect:type': 'allow', 'titleExit:polaroid': 'allow' } }, cat).errs, []);
     assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleEffect:decode': 'allow' } }, cat).errs, []);
     const a = C.compose(s).args; assert.strictEqual(a[a.indexOf('--title-effect') + 1], 'decode', 'the second pick replaces the first'); assert.strictEqual(a[a.indexOf('--title-exit') + 1], 'polaroid');
-    assert.ok(C.applyPatch(s, { picks: { 'titleExit:polaroid': 'deny' } }, cat).errs.length, 'one of a kind is picked, never forbidden');
+    assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleExit:polaroid': 'deny' } }, cat).errs, [], 'one of a kind switches off with nothing in its place (lap5d)');
+    { const b = C.compose(s).args; assert.strictEqual(b[b.indexOf('--title-exit') + 1], 'none', 'and the reel takes it off'); }
     const text = cat.layers.find(l => l.id === 'text'), own = text.groups.find(g => /Title effect and exit/.test(g.label)), rest = text.groups.filter(g => g !== own).flatMap(g => g.items || g.refs || []);
     assert.ok(own, JSON.stringify(text.groups.map(g => g.label))); assert.strictEqual((own.items || own.refs).length, R.TITLE_EFFECTS.length + R.TITLE_EXITS.length);
     assert.ok(!rest.some(x => /^title(Effect|Exit):/.test(typeof x === 'string' ? x : x.ref || x.kind + ':' + x.id)), 'not mixed into the wall of title entrances');

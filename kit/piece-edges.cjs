@@ -15,6 +15,7 @@
 const path = require('path');
 const { execFileSync } = require('child_process');
 const CP = require('./cutpoints.cjs');
+const ASK = require('./script-sense/index.cjs').words.CTA; // a call to action: comment, follow, link in bio, join, DM me
 
 const r3 = x => +(+x).toFixed(3);
 const TAIL = { maxWords: 4, maxSeconds: 2.5, minSentence: 2 };
@@ -26,7 +27,7 @@ const LENS = { fps: 12, bodyFps: 2, minRoom: 0.2, maxLead: 4, pitch: 0.045, pitc
 const ENDS = w => { const t = String(w || '').trim(); return /[.?!]["'”’)\]]*$/.test(t) && !/(\.\.|…)["'”’)\]]*$/.test(t); };
 // words: [start, end, text] in play order. The words after the last full sentence, when the take runs on: returns
 // { keep (index of the sentence's last word), tail (the words left out) } or null when the last word ends a sentence,
-// when nothing is punctuated, or when what follows is long enough to be a line of its own.
+// when nothing is punctuated, when what follows is long enough to be a line of its own, or when it is the ask ("Comment FREEDOM").
 function runOn(words, o = TAIL) {
   const W = (words || []).filter(w => w && String(w[2] || '').trim());
   if (W.length < 2 || ENDS(W[W.length - 1][2])) return null;
@@ -34,6 +35,7 @@ function runOn(words, o = TAIL) {
   if (k < 0) return null;
   const tail = W.slice(k + 1);
   if (tail.length > o.maxWords || tail[tail.length - 1][1] - tail[0][0] > o.maxSeconds) return null;
+  if (ASK.test(tail.map(w => w[2]).join(' '))) return null; // the ask is no slip of the tongue: "Comment FREEDOM" after the last full stop stays (lap1)
   // the sentence kept must be a sentence: two words or more back to the sentence before it
   let n = 1; for (let i = k - 1; i >= 0 && !ENDS(W[i][2]); i--) n++;
   if (n < o.minSentence) return null;

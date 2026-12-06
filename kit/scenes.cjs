@@ -6,7 +6,7 @@
 // screenshot a frame, here with a clear background so it sits over your video (kit/render.mjs, overlay.html mode 39).
 //
 // A scene: { id: "ref-<name>", name, kind: "graphic" | "effect", html, css, seconds (0.4 to 8), box: { x, y, w, h }
-// (fractions of the 1080x1920 frame, top left), text (the default for {{text}} in the html), loop, from: { reference,
+// (fractions of the 1080x1920 frame, top left), text (the default for {{text}} in the html), loop, hold (it ends on its last frame, no fade out), from: { reference,
 // t, what }, by: "reference" | "agent", made }. {{text}} in the html is filled with the words said at that moment.
 // Saved in scenes/local/<id>.json (SCENES_DIR overrides).
 'use strict';
@@ -43,7 +43,7 @@ function normal(sc) {
   s.seconds = r3(cl(+s.seconds || 2, 0.4, 8));
   const b = s.box || {}; s.box = { x: r3(+b.x || 0), y: r3(+b.y || 0), w: r3(b.w == null ? 1 : +b.w), h: r3(b.h == null ? 1 : +b.h) };
   if (!s.id) s.id = 'ref-' + (slug(s.name) || 'scene') + '-' + hash(s).slice(0, 6);
-  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft;
+  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft; if (s.hold != null) s.hold = !!s.hold;
   s.made = s.made || new Date().toISOString(); s.by = s.by || 'reference';
   return s;
 }
@@ -61,12 +61,20 @@ function page(sc, text) {
 // like a scene you made. lead: how long before the word it starts.
 const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
   'drifting-light': { id: 'drifting-light', name: 'Drifting light', kind: 'effect', draw: 'drifting-light', soft: true, seconds: 6, box: FULL, what: 'a soft warm light that drifts slowly over the picture, blurred and faint' },
+  // the ask as the last card of the reel (kit/end-card.cjs): in on the ask, the button pressed on its last word, held after the voice
+  'end-card': { id: 'end-card', name: 'End card', kind: 'graphic', draw: 'end-card', endCard: true, seconds: 2.3, box: FULL, what: 'the ask as the last card: it lands after the ask\'s last word, says the ask once (its word big, the verb on its button), its button presses as it settles, and it stays after the voice' },
+  // a chat box where the line someone types comes in as it is said (kit/line-graphics/typed-chat.cjs): on the chest, under the face and over the captions
+  'typed-chat': { id: 'typed-chat', name: 'Typed chat line', kind: 'graphic', draw: 'typed-chat', typed: true, lead: 0.5, seconds: 3, box: { x: 0.08, y: 0.575, w: 0.7, h: 0.07 }, what: 'a chat box where the line types in as it is said, and the send button is pressed as it ends' },
   iris: { id: 'iris', name: 'Iris', kind: 'effect', draw: 'iris', lead: 0.35, seconds: 0.6, box: FULL, what: 'the frame closes to a circle on your face and opens again on the word' },
 };
 // a light over the whole frame is soft, whatever its HTML draws: blurred, faint and slow (kit/overlay.html "soft"). soft: false on the scene says no
 const isSoft = sc => (sc.soft !== undefined ? !!sc.soft : sc.box.w * sc.box.h > 0.55 && /\b(light|lights|glow|leak|haze|flare|sun|sunlight|sunbeams?|bokeh|shimmer)\b/i.test(sc.name));
 // a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}; layer behind puts it under the person
-const asFlip = (sc, text, { layer = 'front', color } = {}) => ({ mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+// a scene drawn as frames starts on a frame of the 24 fps grid: a start a hair after it showed every frame one frame late (fleet 53). start: where it was put
+const onGrid = t => Math.round(+t * 24) / 24;
+// the key of a scene's frames in gfx.js (kit/render.mjs, kit/overlay.html gxa): the flip's place in captions.js, so two scenes that start together keep their own
+const key = i => '39#' + i;
+const asFlip = (sc, text, { layer = 'front', color, start } = {}) => ({ ...(start != null ? { start: sc.html ? onGrid(start) : start } : {}), mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && (needsText(sc) || sc.typed) ? { text } : {}), ...(sc.loop ? { loop: true } : {}), ...(sc.hold ? { hold: true } : {}) });
 const needsText = sc => /\{\{\s*text\s*\}\}/.test(sc.html || '');
 
 function list() {
@@ -154,4 +162,4 @@ function effectsNamed(b) {
   return effectsIn([textOf(b && b.whole_video_vlm), ...((b && b.shots) || []).map(s => textOf(s && s.vlm))].join('\n'));
 }
 
-module.exports = { BUILT, isSoft, asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };
+module.exports = { onGrid, key, BUILT, isSoft, asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };

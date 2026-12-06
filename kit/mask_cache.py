@@ -8,9 +8,11 @@ import json, os, hashlib, subprocess, time
 
 matter = None
 
-def session(model, R):
-    """The model, loaded when the first frame needs it: with every frame kept from before there is nothing to load."""
+def session(model, R, cloud=None):
+    """The model, loaded when the first frame needs it: with every frame kept from before there is nothing to load. With a cloud (kit/cloud/cloud_matte.py) the cut-out runs there."""
     global matter
+    if matter is None and cloud is not None:
+        matter = cloud.session(model)
     if matter is None:
         t_load = time.time()
         matter = R.matte_session(model)

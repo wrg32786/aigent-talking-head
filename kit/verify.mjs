@@ -81,6 +81,7 @@ ok(v && Math.abs(fr - FPS) < 0.01, `frame rate ${fr.toFixed(3)} (${FPS})`);
 ok(v && v.codec_name === 'h264', `video codec ${v && v.codec_name} (h264)`);
 ok(a && a.codec_name === 'aac', `audio codec ${a ? a.codec_name : 'missing'} (aac)`);
 ok(a && +a.sample_rate === 48000, `audio ${a ? a.sample_rate : '-'} Hz (48000; some players refuse 96 kHz)`);
+{ const e = createRequire(import.meta.url)('./end-card.cjs').check(CAP, dur); if (e) ok(false, e); } // the end card of the plan is in the video (kit/end-card.cjs)
 ok(Math.abs(dur - TOTAL) < 0.15, `duration ${dur.toFixed(2)} s (cut.json says ${TL.total.toFixed(2)} s${EXP && TL.total > EXP.maxSec ? ', capped at ' + EXP.maxSec + ' s' : ''})`);
 
 // 2. loudness
@@ -187,7 +188,7 @@ if (stills.length) {
     if (!(FR && FR.reframed)) { const r = SA.checkBuild(build);
       if (!r.laidOut) notes.push(`made before the safe-area rule, so not laid out for ${r.label}: npm run reel -- --rebuild --name ${name}`);
       else { ok(r.ok, `every title, caption, logo and card clear of the bars and buttons of ${r.label}${r.ok ? '' : ':'}`); r.fails.forEach(f => lines.push(`      ${f.at == null ? '' : (+f.at).toFixed(2) + ' s: '}${f.plain}`)); r.notes.forEach(n => notes.push(n.plain)); } }
-    try { const L = JSON.parse(readFileSync(join(build, 'layout.json'), 'utf8')).elements || []; const sh = L.filter(e => e.action === 'shift').length, hd = L.filter(e => e.action === 'hide').length; if (sh || hd) lines.push(`ok    layout pass: ${sh} moved clear of a graphic, ${hd} hidden while one is up`); } catch {}
+    try { const said = createRequire(import.meta.url)('./layout-report.cjs').lines(JSON.parse(readFileSync(join(build, 'layout.json'), 'utf8'))); if (said.length) lines.push(`ok    layout pass: ${said.length} moved, hidden or sent elsewhere`, ...said.map(x => `      ${x.line}`)); } catch {}
   }
 }
 

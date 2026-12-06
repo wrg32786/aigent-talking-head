@@ -34,12 +34,14 @@
 #      Several files that are already cut (each starts and ends on speech and runs under a minute) are used whole.
 #   5. Writes clips.json and clips.md (id, take, source in/out, duration, text, status) as soon as the lines are known,
 #      with "pending": true until the clips exist, so picking can start while they encode. Then exports
-#      clips/clip-NNN.mp4 (H.264 CRF 16, voice normalised to -16 LUFS; with --vertical, cropped to 1080x1920, the crop
+#      clips/clip-NNN.mp4 (H.264 CRF 16, 24 fps, picture and sound cut at the same frame of the take's 24 fps grid, the voice
+#      at -16 LUFS by one gain per take, kit/clip_cut.py; with --vertical, cropped to 1080x1920, the crop
 #      centred on the presenter's face when --cropx is omitted, or at --cropx 0..1), several at once and on a hardware encoder when one works, printing "progress clips N/M" lines. Last,
 #      clips-sheet.png (first and last frame of every clip, 20 clips a page: clips-sheet-2.png and on for more).
 #
 # Then pick clips into cut.json: {"file":"../clips/clip-004.mp4","in":0,"out":<duration>} and assemble.
 import sys, os, json, re, subprocess, argparse
+import clip_cut
 # progress lines reach Studio as they happen; utf-8 so a word outside the Windows code page (a music note from Whisper,
 # an accented name) cannot stop the draft when the output is a pipe
 for _s in (sys.stdout, sys.stderr):
@@ -341,6 +343,7 @@ for k, g in enumerate(groups):
     T = takes[g["take"]]; S = T["sents"]; first, last = g["sents"][0], g["sents"][-1]
     ws = [w for si in g["sents"] for w in S[si]]
     s, e = (0.0, T["dur"]) if g.get("whole") else (max(0.0, CUTS[k][0]), min(T["dur"], CUTS[k][1]))
+    s, e = clip_cut.grid(s, e, T["dur"])  # on the take's 24 fps grid, so the clip's picture and sound start on one frame
     d = round(e - s, 3)
     text = " ".join(w["w"] for w in ws)
     st = g["status"]
@@ -397,7 +400,7 @@ def pick_encoder(want):
         print(f"note: the {want} encoder does not work here, using x264")
     return "x264"
 ENCODER = pick_encoder(a.encoder)
-vf = "fps=24,format=yuv420p"
+vf = "format=yuv420p"  # clip_cut.py puts the picture on the 24 fps grid
 # with --vertical, one crop x per source: a given --cropx, or the face-centred default (kit/framing.py)
 CROPX = {}
 if a.vertical:
@@ -422,6 +425,10 @@ if a.vertical:
             CROPX[src] = 0.5 if cx is None else cx
             why = "centre (no face found)" if cx is None else "face-centred"
         print(f"vertical crop: cropx {CROPX[src]:.3f} on {os.path.basename(src)} ({why})", flush=True)
+# one gain per take, measured once on the whole take (a single-pass loudnorm on each clip levelled every clip on its own)
+GAIN = {src: clip_cut.gain_db(src) for src in {j[1] for j in jobs}}
+for src, g in GAIN.items():
+    print(f"level: {g:+.1f} dB on {os.path.basename(src)} (one gain for the whole take, to -16 LUFS)", flush=True)
 def vf_for(src):
     if not a.vertical:
         return vf
@@ -429,9 +436,7 @@ def vf_for(src):
 def encode(job):
     cid, src, s, d = job
     def go(enc):
-        return run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", vf_for(src),
-                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", *ENC[enc],
-                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", os.path.join(a.out, cid + ".mp4")])
+        return run(clip_cut.command(src, s, d, vf_for(src), ENC[enc], os.path.join(a.out, cid + ".mp4"), GAIN[src]))
     p = go(ENCODER)
     if p.returncode and ENCODER != "x264":
         p = go("x264")

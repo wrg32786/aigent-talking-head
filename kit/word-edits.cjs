@@ -1,6 +1,8 @@
 // Effects, graphics and cuts pinned to a word you say: jobs/<job>/word-edits.json, applied on every draft and render
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
-//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds }],   a title on those words
+//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds, hold, over }],   a title on those words (hold: the
+//                                                                                    seconds the last frame holds under it when the take ends right after it; over:
+//                                                                                    how tall a brush word over the key word is, as a share of it, 0.3 to 0.9)
 //       asked: the id of their chat message that asks for this title, when the plan they said yes to has none there (kit/planned-titles.cjs)
 //       hero: the big word (key is the older name). words: each word's own look and place, [{ word, place, size, angle, curve, font,
 //       color, layer, delay, stay, at }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
@@ -8,7 +10,7 @@
 //       What is locked no later step moves, shrinks or hides. Where that makes it unreadable the text check says so (kit/text-check.cjs)
 //     graphics: [{ say, nth, graphic, fields, layer, seconds }],                             a graphic (kit/graphics.json)
 //     effects: [{ say, nth, effect, fields, seconds }],                                      one of the 51 effects (effects/catalog.json), drawn by the render
-//     cuts: [{ say, nth, edge, transition, seconds, on }],                                   a cut at the start or end of the word
+//     cuts: [{ say, nth, edge, transition, seconds, on, zoom, punchX, punchY }],             a cut at the start or end of the word; a frame puts the shot after it there (kit/cut-frames.cjs)
 //     shade: [{ say, nth, shadow, contrast, seconds }],                                      every title and caption from that word on
 //     density: dense | normal,                                                               dense: talk never runs long with no text (fillGaps)
 //     together: [phrases] }                                                                  each stays in one caption (kit/caption-breaks.cjs)
@@ -18,13 +20,14 @@
 // Applying twice gives the same files: what an earlier pass did is taken back first.
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
+const R = require('./rules.cjs'), CF = require('./cut-frames.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
 const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs'), TS = require('./title-stack.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
+const EC = require('./end-card.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -64,6 +67,7 @@ function wordErrs(w, toks) {
   num('angle', -180, 180); num('curve', -300, 300); num('delay', 0, 10); num('stay', 0.3, 30); return errs;
 }
 
+KEYS.titles.push('asWritten'); // a title they asked to keep exactly as written (kit/names.cjs)
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
@@ -76,7 +80,7 @@ function validate(x) {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
       if (!e || typeof e !== 'object' || !norm(e.say).length) return no('say: the word or phrase as it is said');
       for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
-      num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
+      num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('hold', 0.5, 6); num('over', 0.3, 0.9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
@@ -84,7 +88,9 @@ function validate(x) {
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
-        const toks = flat(e.text || e.say); if (e.hero !== undefined && !known(toks, e.hero)) no(`hero: "${e.hero}" is not in the title`);
+        // the big word is any part of the title as it is written: a word, a name, or its stars (lap5c: "the big word must be a real word" made it 5.0)
+        const toks = flat(e.text || e.say); if (e.hero !== undefined && !known(toks, e.hero) && !(typeof e.hero === 'string' && e.hero.trim() && String(e.text || e.say).includes(e.hero.trim()))) no(`hero: "${e.hero}" is not in the title`);
+        if (e.asWritten !== undefined && typeof e.asWritten !== 'boolean') no('asWritten is true or false');
         if (e.words !== undefined) { if (Array.isArray(e.words) && e.words.length) e.words.forEach((w, k) => wordErrs(w, toks).forEach(m => no(`words[${k}]: ${m}`))); else no('words: a list, one entry for each word you set'); }
         if (e.lock !== undefined && !(e.lock && typeof e.lock === 'object' && Object.keys(e.lock).length && Object.keys(e.lock).every(k => ['at', 'width'].includes(k)) && (e.lock.at === undefined || spot(e.lock.at)) && (e.lock.width === undefined || (e.lock.width >= 0.05 && e.lock.width <= 1)))) no('lock is { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is (0.05 to 1)');
         if (e.follow !== undefined && typeof e.follow !== 'boolean') no('follow is true or false'); num('rings', 1, 3); if (e.spin !== undefined && !(typeof e.spin === 'number' && Math.abs(e.spin) >= 1 && Math.abs(e.spin) <= 60)) no('spin is the seconds of one turn, 1 to 60 (minus turns the other way)');
@@ -94,7 +100,8 @@ function validate(x) {
       if (kind === 'graphics' && (SCN.get(e.graphic) || /^ref-/.test(e.graphic || ''))) { if (!SCN.get(e.graphic)) no(`no scene ${e.graphic}`); }
       else if (kind === 'graphics') { const g = GFX.find(q => q.id === e.graphic); if (!g) no(`no graphic ${e.graphic}`); else for (const k of (g.required || []).filter(k => k !== 'text')) if (!(e.fields || {})[k]) no(`${e.graphic} needs fields.${k}`); }
       if (kind === 'cuts') {
-        if (!e.transition || R.xfadeMode(e.transition) === undefined) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
+        const fr = ['zoom', 'punchX', 'punchY'].some(k => e[k] !== undefined); num('zoom', 1, 3); num('punchX', 0, 1); num('punchY', 0, 1);
+        if ((!fr || e.transition !== undefined) && (!e.transition || R.xfadeMode(e.transition) === undefined)) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
         if (e.edge !== undefined && !['start', 'end'].includes(e.edge)) no('edge is start or end');
         if (e.on !== undefined && !['scene', 'broll'].includes(e.on)) no('on is scene or broll');
       }
@@ -127,6 +134,13 @@ function find(words, say, nth = 1) {
   return null;
 }
 
+// a title whose words are some of the words said, in their order ("content|courses|reels" on "They write our content, build our courses ..."): each keeps the time
+// it is said, so it comes up on its word. {} when one of them is not said there
+function inOrder(toks, said) {
+  const out = []; let j = 0;
+  for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
+  return out.length ? { words: out } : {};
+}
 function applyCaptions(caps, edits, words, log = []) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
@@ -156,10 +170,11 @@ function applyCaptions(caps, edits, words, log = []) {
     // the next words may come while this title is still up: what follows waits for it
     const q = ' ' + norm(text + ' ' + e.say).join(' ') + ' ';
     flips = flips.filter(f => !(f.mode === 0 && f.start >= me.start - 0.05 && f.end <= me.end + 0.05 && norm(f.text).length && q.includes(' ' + norm(f.text).join(' ') + ' ')));
-    const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
+    const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1];
+    const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
-    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'asWritten'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
@@ -167,7 +182,9 @@ function applyCaptions(caps, edits, words, log = []) {
     if (!g) { // a scene you built: its own look, with the words said there
       if (!sc) { log.push(`WARNING: the scene ${e.graphic} on "${e.say}" left out: it is not in the library any more`); continue; }
       const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
-      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color }), ...(sc.lead ? { at: r3(w.start) } : {}), wordEdit: true });
+      if (sc.endCard) { const F = e.fields || {}, A = EC.split(said), on = r3(words[w.i + w.n - 1].end + EC.LAND), text = String(F.text || A.text); flips.push({ start: on, end: r3(on + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, text), text, button: String(F.button || A.button), at: r3(on + EC.PRESS_AT), ...(F.brand ? { brand: F.brand } : {}), wordEdit: true }); log.push(`word edit: the end card after "${said}": "${text}" over the ${F.button || A.button} button`); continue; } // the ask once, as the last card, after its last word (kit/end-card.cjs)
+      const typed = sc.typed ? words.slice(w.i, w.i + w.n).map(x => r3(x.start)) : null; // a typed line types word by word as they are said, and ends on the last (kit/line-graphics/typed-chat.cjs)
+      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color, start: Math.max(0, w.start - (sc.lead || 0)) }), ...(e.hold != null ? { hold: !!e.hold } : {}), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
     }
     flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
@@ -217,13 +234,17 @@ function applyCut(cut, edits, words, log = []) {
   cut.segs = CE.joined(cut.segs);
   for (const s of cut.segs) if ('wordWas' in s) { const { transition, transitionDur } = s.wordWas; delete s.wordWas; delete s.transition; delete s.transitionDur; if (transition != null) s.transition = transition; if (transitionDur != null) s.transitionDur = transitionDur; }
   for (const s of cut.inserts || []) if (s.wordWas) { const w = s.wordWas; delete s.wordWas; delete s.cutIn; delete s.cutOut; Object.assign(s, w); }
+  for (const s of cut.segs) if ('frameWas' in s) { for (const [k, v] of Object.entries(s.frameWas)) if (v == null) delete s[k]; else s[k] = v; delete s.frameWas; } // a frame a word edit put on a shot goes
   if (cut.wordHits) { cut.hits = (cut.hits || []).filter(h => !cut.wordHits.added.some(a => a[0] === h[0])).concat(cut.wordHits.held); delete cut.wordHits; }
+  // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
+  if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
+  for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
   const WH = { added: [], held: [] };
   for (const e of edits.cuts) {
-    const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
-    const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip);
+    const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
+    const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip), frame = CF.frameOf(e);
     // B-roll that starts or ends here moves to the word and takes the transition
-    const br = e.on === 'scene' ? null : inserts.flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
+    const br = e.on === 'scene' || !e.transition ? null : inserts.flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
     if (br) {
       const x = br.x, end = +x.at + +x.dur; if (!x.wordWas) x.wordWas = { at: x.at, dur: x.dur };
       if (br.side === 'in') { x.dur = r3(Math.max(0.3, end - T)); x.at = T; x.cutIn = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
@@ -243,6 +264,8 @@ function applyCut(cut, edits, words, log = []) {
       const cutAt = r3(g.s.in + T - g.start - (g.s.pad || 0)); s = { ...g.s, in: cutAt, wordCut: true }; for (const k of ['pad', 'fadeIn', 'transition', 'transitionDur', 'bigPunch', 'punchDelay', 'wordWas']) delete s[k];
       g.s.out = cutAt; cut.segs.splice(g.i + 1, 0, s);
     }
+    if (frame) { if (!('frameWas' in s)) s.frameWas = { zoom: s.zoom ?? null, punchX: s.punchX ?? null, punchY: s.punchY ?? null }; Object.assign(s, frame); log.push(`word edit: the shot from "${e.say}" at ${when}s is framed ${JSON.stringify(frame)}`); }
+    if (!e.transition) continue; // a frame alone: the cut stays as it was
     if (!s.wordCut && !s.wordWas) s.wordWas = { transition: s.transition ?? null, transitionDur: s.transitionDur ?? null };
     s.transition = e.transition; if (dur) s.transitionDur = dur; else delete s.transitionDur;
     // the glitch shake on this cut goes, or comes when it is the one asked for

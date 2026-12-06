@@ -124,4 +124,6 @@ function windows(cut, want) {
   return out;
 }
 
-module.exports = { FINISH_WHEN, FINISH_WHEN_FLAG, restoreFinish, applyFinishWhen, isCta, WHEN, sentences, times, bounds, tag, seamAllowed, restore, applyTransitionsWhen, windows };
+// where the timing made a seam a plain cut (it keeps the transition aside, so a later timing brings it back): the seconds, for the build log
+const plainSeams = cut => { const tt = times(cut.segs); return (cut.segs || []).flatMap((s, i) => ('heldTransition' in s ? [+tt[i].start.toFixed(2)] : [])); };
+module.exports = { FINISH_WHEN, FINISH_WHEN_FLAG, restoreFinish, applyFinishWhen, isCta, WHEN, sentences, times, bounds, tag, seamAllowed, restore, applyTransitionsWhen, plainSeams, windows };

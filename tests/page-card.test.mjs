@@ -149,7 +149,7 @@ try {
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, source: 'upload', from: { type: 'file' } }), () => F('text.jpg'))[0].page, undefined, 'a file of their own is no captured page');
     assert.strictEqual(LANE.inserts({ 1: { clip: 'c' } }, [beat], () => ({ ...rec, sourceUrl: 'https://x.test/photos/elk.jpg?w=1200' }), () => F('photo.jpg'))[0].page, undefined, 'nor is a picture that was taken by its own address');
     const cut = { segs: [] }, caps = { flips: [] }; applyLane({ cut, caps, rplan: null, plan: { inserts: [ins], skipped: [] }, build });
-    assert.ok(/^pages\/page-[\w-]+\.jpg$/.test(cut.inserts[0].file) && existsSync(resolve(build, cut.inserts[0].file)), cut.inserts[0].file); assert.deepStrictEqual([cut.inserts[0].fx.out, cut.inserts[0].y, cut.inserts[0].card], ['cut', 1536, true]);
+    assert.ok(/^pages\/page-[\w-]+\.jpg$/.test(cut.inserts[0].file) && existsSync(resolve(build, cut.inserts[0].file)), cut.inserts[0].file); assert.deepStrictEqual([cut.inserts[0].fx.out, cut.inserts[0].place, cut.inserts[0].y, cut.inserts[0].card], ['cut', 'top', 1440, true], 'a page on the talking take is the split, its captions on the person\'s half (Loop 4e, kit/studio/lane.mjs placeFor)');
     // under the person as a panel it is the card too
     const c2 = { segs: [] }, p2 = { flips: [] }; applyLane({ cut: c2, caps: p2, rplan: null, plan: { inserts: [{ ...ins, place: 'card' }], skipped: [] }, build }); assert.ok(/pages[\\/]page-/.test(p2.flips[0].src) && note({ file: p2.flips[0].src }).size[0] === 960);
   });
@@ -172,6 +172,40 @@ try {
     const n2 = card.file.replace(/\.jpg$/, '.json'), was = readFileSync(n2, 'utf8'); writeFileSync(n2, JSON.stringify({ ...JSON.parse(was), words: ['The Elk Academy', 'JOIN $9/month'] })); writeFileSync(join(build, 'shown.json'), '{}');
     assert.match((await PAGE.flags(build))[0].what, /shows fine print: "JOIN \$9\/month"/); writeFileSync(n2, was);
     set([]); assert.deepStrictEqual(await PAGE.flags(build), []); assert.deepStrictEqual(await PAGE.flags(F('none')), []);
+    // lap3i: a page on the split over the top of the head. Framed as the reference frames its speaker, with no person cut-out, the head stands above the seam
+    writeFileSync(join(build, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array.from({ length: 80 }, () => [400, 420, 680, 800, 400]) }));
+    set([{ ...card, at: 4, dur: 2, place: 'top', speaker: { h: 0.2, eye: 0.42, cx: 0.5 } }]); const hd = (await PAGE.flags(build)).filter(x => x.words[1] === 'head');
+    assert.ok(hd.length === 1 && /^the page on the split covers the top of the head at 4\.0 s, by up to \d+ px/.test(hd[0].what) && hd[0].fix, JSON.stringify(hd));
+    set([{ ...card, at: 4, dur: 2, place: 'top' }]); assert.deepStrictEqual((await PAGE.flags(build)).filter(x => x.words[1] === 'head'), [], 'placed by Studio itself, the head is under the page'); rmSync(join(build, 'facezone.json'));
   });
-  console.log(`${n} page card tests passed`);
+  await t('lap3b: on a split a phone-tall head of a page is fitted whole into the band, its name and all, with the page\'s own color beside it; never cut at the seam', () => {
+  // a tall page: a bar, a big picture, the name in magenta and the byline in red under it; the head is cut under the name
+  execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
+im = Image.new('RGB', (1080, 2400), (250, 250, 250)); d = ImageDraw.Draw(im)
+d.rectangle([0, 150, 1080, 1350], fill=(20, 140, 150)); d.rectangle([60, 1400, 900, 1480], fill=(230, 0, 230)); d.rectangle([60, 1560, 600, 1600], fill=(230, 0, 0))
+im.save('${F('tall.jpg')}')`]);
+  const spec = { picture: F('tall.jpg'), out: F('band.jpg'), size: [1080, 960], free: [70, 160, 1010, 840], crop: [0, 0, 1080, 1500], fill: true, logo: null, name: '', address: '', colors: { ground: '#111111', panel: '#222222', line: '#333333', name: '#ffffff', small: '#999999' }, faces: { name: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 800 }, small: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 500 } } };
+  writeFileSync(F('band.json'), JSON.stringify(spec)); execFileSync(PY, [join(ROOT, 'kit', 'page_card.py'), 'make', F('band.json')]);
+  const c = JSON.parse(execFileSync(PY, ['-c', 'import sys, json, numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)\nm=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]>180)\nr=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]<80)\nys=np.where(m.any(1))[0]\nprint(json.dumps([int(m.sum()), int(r.sum()), int(ys.max()) if len(ys) else -1, [float(x) for x in a[480,10]]]))', F('band.jpg')]).toString());
+  assert.ok(c[0] > 15000 && c[2] < 950, `the name is in the band, all of it: ${c[0]} magenta px down to row ${c[2]}`); assert.strictEqual(c[1], 0, 'the byline under it is not');
+  assert.ok(c[3].every(v => v > 230), `beside the fitted page is the page's own light color, not dark ground: ${c[3]}`);
+});
+await t('lap5c: the strip shows the page\'s name and rating by default, never just its byline; the agent can choose its bar, its name or a part of it', () => {
+  // a reading as kit/page_card.py gives it: the bar with the logo, the name (read with a small l for the capital I), the rating, the byline, then body text
+  const R = { w: 1080, h: 1920, head: [157, 312, 403, 547], words: [{ text: 'LOG IN', box: [845, 56, 152, 38] }, { text: 'Bright lDEA Bakery', box: [159, 56, 485, 44] }, { text: 'Bright lDEA Bakery', box: [42, 223, 558, 60] },
+    { text: '4.9  12 reviews', box: [327, 319, 270, 36] }, { text: 'Private', box: [121, 451, 136, 38] }, { text: 'By Ana Ruiz', box: [625, 455, 322, 36] }, { text: 'Fresh bread every morning for the whole town', box: [40, 636, 878, 48] }] };
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery'), [0, 0, 1080, 403], 'down to the rating: the byline is left out');
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', 'name'), [0, 0, 1080, 312]);
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', 'header'), [0, 0, 1080, 157]);
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', [0, 0.1, 1, 0.3]), [0, 192, 1080, 384], 'a part they give, as shares of the capture');
+  const plain = { ...R, words: R.words.filter(l => !/reviews/.test(l.text)) };
+  assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Bright IDEA Bakery'), [0, 0, 1080, 312], 'no rating: down to its name');
+  assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Somebody Else'), [0, 0, 1080, 547], 'no line with its name: its whole head, as before');
+  // the choice goes from the agent's page_region to the slot, the insert of the lane and the card
+  const ins = LANE.inserts({ 1: { clip: 'pg', place: 'top', region: 'name' } }, [{ n: 1, start: 0, end: 3, seconds: 3 }], id => ({ id, kind: 'image', from: { what: 'page' }, name: 'Bright IDEA Bakery', sourceUrl: 'https://bright.example' }), c => `/x/${c.id}.jpg`);
+  assert.strictEqual(ins[0].region, 'name');
+  const mcp = readFileSync(join(ROOT, 'kit/mcp.mjs'), 'utf8'), api = readFileSync(join(ROOT, 'kit/studio/broll-api.mjs'), 'utf8');
+  assert.ok(/name: 'page_region'/.test(mcp) && /'\/api\/broll\/slot', \{ beat: a\.beat, region: a\.region/.test(mcp), 'the agent tool takes it'); assert.match(api, /PAGE_REGION/, 'and the slot API checks it');
+});
+console.log(`${n} page card tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

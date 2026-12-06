@@ -129,5 +129,18 @@ try {
     assert.deepStrictEqual([b.cut.segs[0].in, b.cut.segs[0].out], [0, 4.5]); assert.ok(!b.cut.edges && /like/i.test(b.caps));
   });
 
+  t('lap1: the ask after the last full stop is no slip of the tongue: a draft keeps "Comment FREEDOM" to its last word, in the cut and the captions', () => {
+    assert.strictEqual(PE.runOn(W([[1, 'Want'], [1.3, 'two'], [1.6, 'weeks'], [1.9, 'off'], [2.2, 'too?'], [3, 'Comment'], [3.4, 'FREEDOM']])), null);
+    assert.strictEqual(PE.runOn(W([[1, 'It'], [1.3, 'works.'], [2, 'Link'], [2.3, 'in'], [2.5, 'bio']])), null, 'link in bio too');
+    const demo = join(ROOT, 'kit', 'example', 'demo-reel', 'demo-reel.mp4'), clips = join(TMP, 'clips-ask'); mkdirSync(clips);
+    const words = W([[0.4, 'Want'], [0.7, 'two'], [1, 'weeks'], [1.3, 'off'], [1.6, 'too?', 0.3], [2.4, 'Comment', 0.35], [2.85, 'FREEDOM', 0.4]]), sound = words.map(w => `between(t,${w[0]},${w[1]})`).join('+');
+    ff(['-ss', '2', '-t', '3.6', '-i', demo, '-f', 'lavfi', '-i', `aevalsrc='0.0005*random(0)+0.4*sin(2*PI*220*t)*(${sound})':s=48000:d=3.6`, '-map', '0:v', '-map', '1:a', '-vf', 'fps=24,scale=720:1280,setsar=1', '-t', '3.6', '-pix_fmt', 'yuv420p', '-c:a', 'aac', join(clips, 'clip-001.mp4')]);
+    writeFileSync(join(clips, 'clips.json'), JSON.stringify({ src: 'synthetic', clips: [{ id: 'clip-001', file: 'clips/clip-001.mp4', dur: 3.6, status: 'keep', text: words.map(w => w[2]).join(' '), words }] }));
+    const out = execFileSync(process.execPath, [join(ROOT, 'kit', 'reel.cjs'), '--clips', clips, '--jobs', join(TMP, 'jobs'), '--name', 'ask', '--no-mask', '--draft', '--force', '--no-titles'], { cwd: TMP, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHON: PY } });
+    const build = join(TMP, 'jobs', 'ask', 'build'), cut = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8')), segs = cut.segs;
+    assert.ok(segs[segs.length - 1].out >= 3.25 - 0.02, 'the cut runs to the end of FREEDOM: ' + JSON.stringify(segs.map(x => [x.in, x.out])));
+    assert.ok(!/ending: the last piece ends after/.test(out) && !(cut.edges && cut.edges.end), out.slice(0, 400)); assert.match(readFileSync(join(build, 'captions.js'), 'utf8'), /FREEDOM/);
+  });
+
   console.log(`\npiece-edges: ${n} tests passed`);
 } finally { rmSync(TMP, { recursive: true, force: true }); }

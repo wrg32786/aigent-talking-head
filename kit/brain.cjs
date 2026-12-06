@@ -540,7 +540,7 @@ function punchCut(segs, wordsOf, punches, quiet = null) {
   const T = segs.reduce((a, s) => a + s.out - s.in, 0), ps = (punches || []).filter(p => p.at > 0 && p.at < T);
   if (!ps.length) return { segs, punches: [] };
   const edges = [0, ...ps.map(p => p.at), T], rc = SPL.recut(segs, wordsOf, edges.slice(1).map((e, i) => ({ dur: e - edges[i] })), quiet);
-  rc.segs.forEach((s, i) => { s.zoom = i % 2 ? ps[0].scale : 1; });
+  rc.segs.forEach((s, i) => { s.zoom = i % 2 ? ps[0].scale : 1; if (i % 2) s.brainPunch = true; else delete s.brainPunch; }); // brainPunch: planned by the brain (kit/plan-fidelity camera)
   const kept = ps.map(p => { const c = rc.cuts.find(x => Math.abs(x.t - p.at) <= 0.7); return c ? { ...p, at: c.t } : null; }).filter(Boolean);
   return { segs: rc.segs, punches: kept };
 }

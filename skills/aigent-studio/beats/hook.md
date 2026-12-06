@@ -18,8 +18,8 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
   - Where: The big word above the head, the rest beside it and over the shoulders, never on the face.
   - Avoid: A graphic at the same time: the words do not step round it. Faces that fill the frame, phrases over seven words, italic-over and slash.
 - `titleStyle:italic-over`: A short claim with a twist: one word carries it, the next one turns it. The slanted word laid across the big one makes people read both.
-  - Where: Above the head. The slanted word overlaps the edge of the big one, any other words stay small.
-  - Avoid: One-word titles. With a titleEffect, a cluster, a curve or a letter build the slanted word is left out. Two per video is enough.
+  - Where: Above the head. The slanted word is one said after the big one and lies across its foot, so the top of the big word stays readable; any other words stay small.
+  - Avoid: One-word titles, and a big word that ends the title: with no word after it there is no slanted word (one said before it would lie on its top). With a titleEffect, a cluster, a curve or a letter build the slanted word is left out. Two per video is enough.
 - `titleBuild:pile`: Fast talk in a style that is full of text: five to eleven words that should all be on screen together, big and small.
   - Where: Above the head, beside it and on the chest, off the face. words sets one word's place, size, angle, curve, font, color, layer, delay or stay.
   - Avoid: Calm lines, and faces that fill the frame: the words get small. No graphic beside it, and no second title at the same time.
@@ -35,4 +35,4 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
 
 ## Also fits
 
-effect:noise, effect:lineup, effect:locked-on, effect:orbit, effect:shortcut-rain, effect:countdown-flip, effect:cover-star, effect:scribble, effect:red-collage, effect:split-headline, effect:headline-box, effect:phone-fan, effect:dot-reveal, effect:match-cut, effect:crayon-write, spoken:clone-line, titleBuild:arc, titleBuild:ring, titleBuild:card, titleBuild:letter, titleEffect:type, titleEffect:slot-roll, titleEffect:decode, titleEffect:split-flap, graphic:flash-card, graphic:split-flap, graphic:channel-bug, graphic:news-strap, graphic:release-pill, graphic:number-pop, graphic:iris, transition:glitch, transition:zoom-punch, transition:news-ribbon
+effect:noise, effect:lineup, effect:locked-on, effect:orbit, effect:shortcut-rain, effect:countdown-flip, effect:cover-star, effect:scribble, effect:red-collage, effect:split-headline, effect:headline-box, effect:phone-fan, effect:dot-reveal, effect:match-cut, effect:crayon-write, spoken:clone-line, titleStyle:hero-word, titleBuild:arc, titleBuild:ring, titleBuild:card, titleBuild:letter, titleEffect:type, titleEffect:slot-roll, titleEffect:decode, titleEffect:split-flap, graphic:flash-card, graphic:split-flap, graphic:channel-bug, graphic:news-strap, graphic:release-pill, graphic:number-pop, graphic:iris, transition:glitch, transition:zoom-punch, transition:news-ribbon

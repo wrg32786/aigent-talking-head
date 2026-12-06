@@ -17,7 +17,7 @@ Use a local file the user gives you. If they send a single Instagram post or ree
 npm run teardown -- <reference.mp4>
 ```
 
-rea-video (Apache-2.0) does the breakdown. If it is not installed, the command says so and uses the rougher built-in fallback. Ask before installing it (about 216 MB of models on first run): `npm run teardown -- <reference.mp4> --install`, or rea-video's own line "Install https://github.com/JuneYaooo/rea-video".
+rea-video (Apache-2.0) does the breakdown. If it is not installed, the command says so and uses the rougher built-in fallback. On Windows the kit's own Python starts it (`python -m rea_video`), because Smart App Control blocks the unsigned `rea-video.exe` launcher; anywhere a launcher that is refused falls back the same way (kit/rea-launch.cjs). Do not add an exception for the launcher in Windows security. Ask before installing it (about 216 MB of models on first run): `npm run teardown -- <reference.mp4> --install`, or rea-video's own line "Install https://github.com/JuneYaooo/rea-video".
 
 ## 3. Show what was detected (mandatory)
 

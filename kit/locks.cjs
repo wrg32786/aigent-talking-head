@@ -125,7 +125,9 @@ function applyCut(locks, cut, opts = {}) {
   }
   if (locks.finishes && locks.finishes.length) {
     const none = locks.finishes.includes('none'), ok = locks.finishes.filter(f => f !== 'none');
-    const fine = f => f == null || (typeof f === 'string' && ok.includes(f)) || (none && f === 'none');
+    // a finish in any of its forms (a name, "a,b", or { teal: { strength } } as kit/grade-pick.cjs sets it) is fine when every name in it is allowed
+    const names = f => (typeof f === 'string' ? f.split(/[,+\s]+/).filter(Boolean) : Array.isArray(f) ? f.flatMap(names) : f && typeof f === 'object' ? Object.keys(f) : []);
+    const fine = f => f == null || (none && f === 'none') || (names(f).length > 0 && names(f).every(n => ok.includes(n)));
     if (cut.finish != null && !fine(cut.finish)) { if (ok.length && !none) cut.finish = ok[0]; else delete cut.finish; }
     let n = 0;
     segs.forEach((s, i) => { if (s.finish != null && !fine(s.finish)) { if (ok.length && !none) s.finish = ok[i % ok.length]; else delete s.finish; n++; } });
