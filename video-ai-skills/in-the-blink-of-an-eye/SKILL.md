@@ -1,9 +1,9 @@
 ---
-name: edit-craft
+name: in-the-blink-of-an-eye
 description: "Where to cut a 9:16 talking-head reel, and how much, from ideas in Walter Murch's In the Blink of an Eye: what a cut gives up first, a cut at the end of a thought, a clear change of framing or none, fewer and cleaner cuts and effects, pace that follows how heated each line is, and judging it as the audience will. Use when you plan or check cuts, beats, punch-ins, reframes, effects or pacing, or when studio_judge has a cut sense note."
 ---
 
-# Edit craft: where to cut, and how much
+# In the Blink of an Eye: where to cut, and how much
 
 The ideas come from Walter Murch, In the Blink of an Eye (2nd ed.), put in our own words and fitted to 9:16 reels of one person talking to the camera. Studio measures four of them by itself (kit/cut-sense). What it finds comes back from `studio_judge` as a note with id `cut sense`: warnings, never flags. Nothing waits on them, and the person never hears these names.
 

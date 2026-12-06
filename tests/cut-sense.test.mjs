@@ -1,4 +1,4 @@
-// Cut sense (kit/cut-sense) and the edit-craft skill: ideas from Walter Murch's In the Blink of an Eye, measured on a 9:16 talking-head reel. A cut lands
+// Cut sense (kit/cut-sense) and the In the Blink of an Eye skill (video-ai-skills/): ideas from Walter Murch's In the Blink of an Eye, measured on a 9:16 talking-head reel. A cut lands
 // where a thought ends, a framing changes clearly or not at all, and cuts follow how heated each line is. It all reaches Studio's agent as a warning in
 // the judge, and none of it holds up the storyboard or a render. The storyboard's lines, and so the beats of the plan, end where a thought ends.
 // Run: node tests/cut-sense.test.mjs   (part of npm run check)
@@ -78,7 +78,7 @@ try {
 
   await t('the judge passes them on as a note, never a flag: its verdict, the storyboard and the render do not wait on them', async () => {
     const rows = CS.row(b), J = await import('../kit/studio/judge.mjs');
-    assert.ok(rows.length === 1 && rows[0].id === 'cut sense' && rows[0].ok === null && rows[0].ours === '4 warnings: mid-thought, scale, flat, busy' && /skills\/edit-craft\/SKILL\.md/.test(rows[0].note), JSON.stringify(rows));
+    assert.ok(rows.length === 1 && rows[0].id === 'cut sense' && rows[0].ok === null && rows[0].ours === '4 warnings: mid-thought, scale, flat, busy' && /video-ai-skills\/in-the-blink-of-an-eye\/SKILL\.md/.test(rows[0].note), JSON.stringify(rows));
     const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
     assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].at.length === 4 && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
     assert.ok(/\.\.\.CS\.row\(v\.dir, \{ words: spoken \}\)\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
@@ -96,13 +96,15 @@ try {
     assert.deepStrictEqual(text(linesOf(say('Short line one. Short line two.'))), ['Short line one.', 'Short line two.'], 'a sentence end still ends a line');
   });
 
-  await t('the edit-craft skill ships with each rule, its why and its check, and Studio\'s agent is pointed at it', () => {
-    const s = read('skills/edit-craft/SKILL.md');
-    assert.ok(/^---\nname: edit-craft\ndescription: "[^"]+"\n---\n/.test(s) && !s.includes('\u2014') && /Walter Murch/.test(s) && /In the Blink of an Eye/.test(s), 'frontmatter, the book credited, no em dash');
+  await t('the In the Blink of an Eye skill ships in video-ai-skills/ with each rule, its why and its check, and Studio\'s agent is pointed at it', () => {
+    const s = read('video-ai-skills/in-the-blink-of-an-eye/SKILL.md');
+    assert.ok(/^---\nname: in-the-blink-of-an-eye\ndescription: "[^"]+"\n---\n/.test(s) && !s.includes('\u2014') && /Walter Murch/.test(s) && /In the Blink of an Eye/.test(s), 'frontmatter, the book credited, no em dash');
     assert.ok(/1\. \*\*Emotion\*\*[\s\S]*2\. \*\*Story\*\*[\s\S]*3\. \*\*Rhythm\*\*[\s\S]*4\. \*\*Eye trace\*\*[\s\S]*5\. \*\*Planarity\*\*[\s\S]*6\. \*\*Space\*\*/.test(s), 'what a cut gives up first, in order');
     for (const d of ['mid-thought', 'scale', 'more with less', 'busy', 'flat']) assert.ok(s.includes(`\`cut sense\` ${d}`) || new RegExp(`\`cut sense\`[^|]*\\b${d}\\b`).test(s), `the skill names the check ${d}`);
     assert.ok(s.split('\n').filter(l => /^\| [A-Z]/.test(l) && !/^\| Rule/.test(l)).every(l => l.split(' | ').length === 3), 'each rule has its why and its check');
-    for (const f of ['skills/aigent-studio/chat-agent-prompt.md', 'skills/aigent-studio/SKILL.md', 'skills/aigent-studio/SKILL-INDEX.md', 'skills/aigent-studio/topics/cutting.md', 'skills/aigent-studio/topics/judge.md', 'AGENTS.md', 'README.md']) assert.ok(read(f).includes('edit-craft'), `${f} points at edit-craft`);
+    for (const f of ['skills/aigent-studio/chat-agent-prompt.md', 'skills/aigent-studio/SKILL.md', 'AGENTS.md', 'README.md']) assert.ok(read(f).includes('video-ai-skills/'), `${f} points at video-ai-skills/`);
+    for (const f of ['skills/aigent-studio/SKILL-INDEX.md', 'skills/aigent-studio/topics/cutting.md', 'skills/aigent-studio/topics/judge.md']) assert.ok(read(f).includes('video-ai-skills/in-the-blink-of-an-eye/SKILL.md'), `${f} points at the skill`);
+    assert.ok(!existsSync(join(ROOT, 'skills/edit-craft')), 'one copy of the skill: the old folder is gone');
     assert.ok(existsSync(join(ROOT, 'kit/cut-sense/index.cjs')) && JSON.parse(read('kit/modules.json')).modules['kit/cut-sense/index.cjs']);
   });
   console.log(`\ncut sense: ${n} tests passed`);

@@ -51,7 +51,7 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | "make a style from this reel", "make it like ...", "use my usual style", something a reference does is missing | [topics/styles.md](topics/styles.md) |
 | a draft or render has flags, or they say it looks off | [topics/judge.md](topics/judge.md) |
 | a script, a rewrite, "check my script" (it follows `skills/script-craft/SKILL.md`), the teleprompter | [topics/scripts.md](topics/scripts.md) |
-| what to keep, how long, pacing, where to cut (`skills/edit-craft/SKILL.md`), clips from a long recording | [topics/cutting.md](topics/cutting.md) |
+| what to keep, how long, pacing, where to cut (`video-ai-skills/`), clips from a long recording | [topics/cutting.md](topics/cutting.md) |
 | footage, pictures, testimonials | [topics/broll.md](topics/broll.md) |
 | a look picked by hand, the builder, templates | [topics/looks.md](topics/looks.md) |
 | a cover, post copy, posting | [topics/posting.md](topics/posting.md) |
