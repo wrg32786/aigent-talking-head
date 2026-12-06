@@ -57,5 +57,15 @@ try {
     const caps = {}; new Function('window', readFileSync(join(build, 'captions.js'), 'utf8'))(caps); const f = caps.CAPTIONS.flips.find(x => x.mode === 0 && /You/.test(x.text));
     assert.strictEqual(f.start, tl[0].start, `the first caption comes on with "You": ${JSON.stringify(f).slice(0, 200)}`); assert.strictEqual(readFileSync(join(build, 'cut.json'), 'utf8'), before, 'the cut is the same: the voice is not moved');
   });
+  await t('lap3: a title comes up when its first word is said, never after it; the title before it hands over, and every draft and render does it', () => {
+    // render 1 of lap3: the ask title started at 13.475, behind the title before it, while "Comment" is said at 13.166 (the judge: "some words come late")
+    const flips = [{ mode: 7, start: 11.791, end: 13.475, text: 'Want two weeks away too', words: [[11.791, 11.975, 'Want'], [12, 12.205, 'two']] }, { mode: 7, start: 13.475, end: 99, text: 'Comment|FREEDOM', words: [[13.166, 13.525, 'Comment'], [13.583, 13.795, 'FREEDOM']] },
+      { mode: 7, start: 14.03, end: 15, text: 'on time', words: [[14, 14.2, 'on'], [14.3, 14.5, 'time']] }, { mode: 0, start: 13.1, end: 13.6, text: 'Comment', words: [[13.166, 13.525, 'Comment']] }];
+    const log = WO.onTime(flips); assert.deepStrictEqual(flips.map(f => [f.start, f.end]), [[11.791, 13.166], [13.166, 99], [14.03, 15], [13.1, 13.6]], 'a frame late is on time, and a caption is left alone');
+    assert.deepStrictEqual(log, ['titles: "Comment FREEDOM" comes up on its first word, 0.31 s sooner']); assert.deepStrictEqual(WO.onTime(flips), [], 'a second pass changes nothing');
+    const short = [{ mode: 7, start: 1, end: 1.4, text: 'a', words: [[1, 1.2, 'a']] }, { mode: 7, start: 1.4, end: 3, text: 'b c', words: [[1.2, 1.3, 'b'], [1.6, 1.8, 'c']] }]; WO.onTime(short);
+    assert.deepStrictEqual(short.map(f => [f.start, f.end]), [[1, 1.2], [1.2, 3]], 'the title before keeps its own words up');
+    const src = readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8'); assert.strictEqual((src.match(/\.\.\.WO\.into\(build\)/g) || []).length, 2, 'after every draft and before every render');
+  });
   console.log(`\nwords on their onsets: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

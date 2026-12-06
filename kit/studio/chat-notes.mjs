@@ -60,9 +60,11 @@ export function effects(s, missing, items = []) {
 }
 
 // ---------- the judge ----------
-const OFF = { 'missing words': 'a few words are not on screen', 'word timing': 'some words come late', 'key words': 'a big word goes too soon', 'text density': 'the amount of text', 'title size': 'the size of the titles', 'no text': 'a stretch with no words', 'text you can read': 'a spot that is hard to read', 'clean letters': 'letters that run together', names: 'a name that is spelled another way', colors: 'a color', pace: 'the pace of the cuts', transitions: 'the kind of cuts', 'cuts look right': 'a cut that flickers', 'cuts like the reference': 'where it cuts', 'caption place': 'where the captions are', 'text motion': 'how the words move' };
+const OFF = { 'missing words': 'a few words are not on screen', 'word timing': 'some words come up off their time', 'key words': 'a big word goes too soon', 'text density': 'the amount of text', 'title size': 'the size of the titles', 'no text': 'a stretch with no words', 'text you can read': 'a spot that is hard to read', 'clean letters': 'letters that run together', names: 'a name that is spelled another way', colors: 'a color', pace: 'the pace of the cuts', transitions: 'the kind of cuts', 'cuts look right': 'a cut that flickers', 'cuts like the reference': 'where it cuts', 'caption place': 'where the captions are', 'text motion': 'how the words move' };
 // label: { open, flags } of a finished video. A quick one is the agent's own check, and nobody needs to hear about it
-export const checked = (file, label) => (!label || /quick\.mp4$/.test(file) ? null : label.open ? `I checked the finished video. Not like your reel yet: ${list([...new Set(label.flags.map(f => OFF[f] || 'a detail'))].slice(0, 4))}.` : 'I checked the finished video: everything is in order.');
+// the words the judge found off their time, each late or early (lap3: "some words come late" named none, and on the second render the word came early)
+const timing = l => { const t = (l.timing || []).filter(x => x && x.word && +x.off).map((x, i) => `"${String(x.word).replace(/[^\p{L}\p{N}'’$%-]+$/u, '')}" ${i ? '' : 'comes up '}${Math.abs(+x.off)} s ${+x.off > 0 ? 'after' : 'before'}${i ? '' : ' you say it'}`); return t.length ? list(t) : null; };
+export const checked = (file, label) => (!label || /quick\.mp4$/.test(file) ? null : label.open ? `I checked the finished video. Not like your reel yet: ${list([...new Set(label.flags.map(f => (f === 'word timing' && timing(label)) || OFF[f] || 'a detail'))].slice(0, 4))}.` : 'I checked the finished video: everything is in order.');
 
 // ---------- answer first ----------
 // the agent may not draft over somebody's head: what they wrote last has an answer before the work starts

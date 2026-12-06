@@ -196,7 +196,9 @@ function applySync(cut, captions, grid, opts = {}) {
     let last = -Infinity;
     for (const t of titles) {
       if (t.snap === false) { last = t.start; continue; }
-      const s = snap(t.start, times, win);
+      // never on a beat after its first word is said: the word would come up late (lap3, fx26 run 2b item 7). On one just before it, it may
+      const first = Array.isArray(t.words) && t.words.length && Array.isArray(t.words[0]) ? Math.min(t.start, ...t.words.map(w => +w[0])) : t.start;
+      const s = snap(t.start, times.filter(x => x <= first + 0.02), win);
       let start = s.t;
       if (start <= last + 0.05) start = t.start; // keep order if a snap would collide
       const from = [t.start, t.end], delta = start - t.start;

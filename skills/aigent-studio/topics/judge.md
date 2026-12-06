@@ -11,7 +11,7 @@ Read this when a draft is ready, when a video has flags, or when they say someth
    - **a title that is not in the plan**, **a brush word that covers what it lies on, or the head**: [words.md](words.md), Only the titles of the plan, and A brush word over a bold word.
    - **clean letters**: a word whose letters ran together, with what to change. Why: [font-pairing.md](font-pairing.md), Clean letters.
    - **missing words**: put them on screen, or take away what covers them. `"covered"` means a graphic or B-roll card lies on top.
-   - **word timing**: pin the title to the word it says.
+   - **word timing**: pin the title to the word it says. Its `at` names each word, late or early, and the note Studio writes in the chat names them too ("Comment" comes up 0.33 s after you say it). A title already comes up on its first word by itself: after every draft and before every render one that something pushed later starts on that word and the title before it hands over, and the beat never moves a title past its first word (kit/word-onset, kit/beats.cjs; lap3). So a flag that stays is a title on other words than it says, or one with no times for its words: give it `say` on its own words.
    - **key words**: the word they are asked to write stands there 2 seconds, the biggest, with nothing over it.
    - **text density**, **no text**: `density: "dense"`, whole sentences in one `titleBuild:pile`.
    - **title size**, **colors**: set size or color on that word. A title that must stay where it is gets a `lock`.
