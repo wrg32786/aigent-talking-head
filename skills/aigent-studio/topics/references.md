@@ -15,7 +15,7 @@ What: Studio reads a reference reel once, whatever job it comes in (kit/read-cac
 ## The color of the captions
 
 - **What happens:** the captions of a draft have the color of the captions of the reel it copies, by themselves. Gold captions under gold titles stay gold, in the gold the person picked. White, grey or black captions stay as they are.
-- **When:** every draft from a reference look, and every look saved from one. Picking title colors (`studio_color_pick`) changes the captions only where the reel's captions have the color of its big words: then they follow the big words.
+- **When:** every draft from a reference look, and every look saved from one, and a reference they borrow a few parts from while its captions are borrowed (lap5d: the second reel's small gold captions came out in the default white). Studio's look of that reference carries the ink (kit/studio/reference.mjs influencePack, a look's `captionColor`), and the caption check still reads every caption in the ink it is drawn in, so one that does not read on its scene gets the ink or the shadow that does. Picking title colors (`studio_color_pick`) changes the captions only where the reel's captions have the color of its big words: then they follow the big words, as the nearest of the colors picked.
 - **Where:** nothing to set. The "small words" color in the palette question is for the small words of a title, not for the captions.
 - **Avoid:** saying "white captions" because the palette has white in it, and setting a caption color of your own to match a reel: it is read off the reel. Only when they ask for another color, say which.
 

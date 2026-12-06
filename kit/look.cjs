@@ -42,6 +42,8 @@ function resolve({ picks: p = {}, confirmed = null, reference = null, recipe = n
   const at = p['caption-position'] || base.captionPosition, color = p['caption-color'] || base.captionColor, captions = {};
   one('caption-position', at, RM.CAPTION_POSITIONS); if (color && !HEX.test(String(color))) throw new Error('--caption-color must be a #rrggbb colour');
   if (at) captions.captionPosition = String(at); if (color) captions.captionColor = String(color).toLowerCase();
+  // a look's caption ink in the title colors somebody picked: the nearest of them, a white or grey one as it is (kit/caption-look.cjs; lap5d)
+  if (!ref && captions.captionColor && !p['caption-color'] && p['title-colors']) captions.captionColor = CL.color({ 'caption-color': captions.captionColor }, p['title-colors']);
   const seen = read && captionStyle === 'pill' ? { ...(plate ? { captionPlate: read.plate } : {}), captionWords: String(Math.min(5, read.words)), ...(p['caption-position'] || RM.moved(base.captionPosition, read.y) ? {} : { captionAt: read.y.toFixed(2), ...(read.splitY ? { captionSplitAt: read.splitY.toFixed(2) } : {}) }) } : {};
   const cleared = p['caption-position'] ? ['captionAt', 'captionSplitAt'] : []; // a place asked for now goes over the recipe's measured height
   for (const [k, [key, vals]] of Object.entries(RM.CAPTION_LOOK)) { const v = p[k] || (!cleared.includes(key) && base[key]) || seen[key]; if (v != null && v !== false) captions[key] = String(one(k, v, vals)); }

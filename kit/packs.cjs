@@ -23,7 +23,7 @@ const KIT = __dirname, ROOT = path.dirname(KIT);
 const SHIPPED = path.join(ROOT, 'packs'), LOCAL = path.join(SHIPPED, 'local');
 const FORMAT = 'aigent-style-pack', FORMAT_VERSION = 1;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-const STYLE_KEYS = ['theme', 'look', 'captionStyle', 'captionOutline', 'fonts', 'titles', 'finish', 'finishPool', 'transition', 'glitch', 'punch', 'tighten', 'cards', 'cardPalette', 'musicEnergy', 'bed', 'sfxMap', 'sfxCap', 'titlePlaces', 'entranceOrder', 'titleLayer', 'splitPlace', 'effectsFavourites', 'beatSync', 'glossary', 'brands'];
+const STYLE_KEYS = ['theme', 'look', 'captionStyle', 'captionOutline', 'captionColor', 'fonts', 'titles', 'finish', 'finishPool', 'transition', 'glitch', 'punch', 'tighten', 'cards', 'cardPalette', 'musicEnergy', 'bed', 'sfxMap', 'sfxCap', 'titlePlaces', 'entranceOrder', 'titleLayer', 'splitPlace', 'effectsFavourites', 'beatSync', 'glossary', 'brands'];
 const { SPLIT_PLACES, KIND_PLACE } = require('./broll-slots.cjs');
 const OUTLINES = require('./reelmd.cjs').CAPTION_LOOK['caption-outline'][1];
 const TOP_KEYS = ['$schema', 'format', 'formatVersion', 'name', 'version', 'label', 'description', 'author', 'license', 'extends', 'style', 'locks', 'weights', 'preview', 'assets', 'notes'];
@@ -85,6 +85,7 @@ function validate(pack) {
   if (pack.style != null && (typeof pack.style !== 'object' || Array.isArray(pack.style))) errs.push('style must be an object');
   for (const k of Object.keys(pack.style || {})) if (!STYLE_KEYS.includes(k)) errs.push(`style: unknown key "${k}" (${STYLE_KEYS.join(', ')})`);
   if (pack.style?.captionOutline !== undefined && !OUTLINES.includes(pack.style.captionOutline)) errs.push(`style.captionOutline must be one of ${OUTLINES.join(', ')}`);
+  if (pack.style?.captionColor !== undefined && !/^#[0-9a-f]{6}$/i.test(String(pack.style.captionColor))) errs.push('style.captionColor must be a #rrggbb color'); // the ink of the captions (lap5d)
   if (pack.style?.splitPlace !== undefined && !SPLIT_PLACES.includes(pack.style.splitPlace)) errs.push(`style.splitPlace must be one of ${SPLIT_PLACES.join(', ')}`);
   if (pack.style && pack.style.glossary != null) errs.push(...require('./glossary.cjs').validate(pack.style.glossary).map(e => 'style.' + e));
   if (pack.style && pack.style.brands != null) errs.push(...require('./brands.cjs').validate(pack.style.brands, pack.dir).map(e => 'style.' + e));

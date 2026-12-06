@@ -464,6 +464,8 @@ export function influencePack(ex, job, basePack, parts = null) {
   const inLock = (key, v) => !bl[key] || bl[key].includes(v);
   if (ex.look) style.look = ex.look;
   if (ex.captionStyle) style.captionStyle = ex.captionStyle;
+  // the ink of its captions, when its captions are borrowed: gold captions stay gold (lap5d: they came out in the default white)
+  const ink = ((ex.summary || {}).captions || {}).color; if (/^#[0-9a-f]{6}$/i.test(ink || '') && !(parts && parts.captions === false)) style.captionColor = ink.toLowerCase();
   // the entrances the teardown read, in its order: a preference, never a lock (Titles switched off leaves them out)
   const ents = parts && parts.titles === false ? [] : ex.entrances.filter(e => inLock('titles', e)); if (ents.length) style.entranceOrder = ents;
   const fins = ex.finishes.filter(f => inLock('finishes', f)); if (fins.length) style.finishPool = fins;
