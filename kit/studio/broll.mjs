@@ -15,7 +15,7 @@ import { pipeline } from 'stream/promises';
 import * as KEYS from './keys.mjs';
 import * as V from './vault.mjs';
 
-export const { SOURCES, LICENSES, TYPES, VIDEO, IMAGE, words, frameTags, pathOf, add, update, remove } = V;
+export const { SOURCES, LICENSES, TYPES, VIDEO, IMAGE, words, frameTags, pathOf, add, update, remove, replace } = V;
 export const libDir = V.dir;
 export const load = () => ({ clips: V.load().items.filter(V.placeable) });
 export const get = id => { const c = V.get(id); return V.placeable(c) ? c : null; };

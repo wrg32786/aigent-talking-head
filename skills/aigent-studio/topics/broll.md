@@ -79,3 +79,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** when the clip is a look of its own (a grade over your footage, a page, a band) or the reference's move does not suit it. It stays on that spot's clip until you send `plain: false` or place another clip.
 - **Where:** that one spot. The other spots keep the reference's moves.
 - **Avoid:** taking the moves off every spot to fix one: say which spot.
+
+## A fixed file for a clip keeps its place
+
+- **What happens:** when the person fixes a clip (a new export, a trimmed version), `replace_broll_file` gives the clip the new file and keeps its id, so every spot, plan and colour pick that uses it shows the new file on the next draft or render (fleet 43: uploading the corrected file made a second clip and every spot had to be pointed at it again). Its length, size, picture tags, thumbnail and frames are read again; its name, source and license stay. The old file stays beside it in the clip's folder.
+- **When:** whenever they say a clip is fixed or send a new version of one that is placed.
+- **Where:** the Vault item; the page does the same with `POST /api/broll/replace`.
+- **Avoid:** `add_broll` with the fixed file (a second clip), and replacing a video with a picture or a picture with a video (refused: add it as its own clip).
