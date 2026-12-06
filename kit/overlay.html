@@ -128,7 +128,7 @@ let BOOST=false;const boosted=t=>(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);
 // reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. The patch and the shadows are kit/text-ink.cjs.
 let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);return{s:o.shadow??z.shadow,k}};
 // what goes round the letters is kit/text-ink.cjs: a soft shadow, and an outline or a glow only when the look has one
-const shadow=(c,fs)=>TextInk.shadow(c,fs,FLAT?'none':BOOST?'soft':SH&&SH.s,c.fillStyle); // a small light word gets a darker soft shadow (kit/text-ink.cjs)
+const shadow=(c,fs)=>TextInk.shadow(c,fs,TextInk.how({flat:FLAT,boost:BOOST,own:SH&&SH.s,look:LOOK.captionShadow}),c.fillStyle); // which one is TextInk.how (captionShadow none reaches every word); a small light word gets a darker soft one
 const COUT=LOOK.captionOutline,TOUT=LOOK.titleOutline,letters=(how,fs,s,x,y,col)=>TextInk.text(ctx,FLAT?null:how,fs,s,x,y,col),aura=(o,col,fs)=>{if(glowing(o))TextInk.glow(ctx,fs,LOOK.glowColor||(col&&col!==IV?col:CY),GV);else shadow(ctx,fs)};
 // words on a moment that read under 3:1 (a bright cutaway, fog): one soft patch behind all of them, dark behind light letters and light behind dark ones
 const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink)};
@@ -827,8 +827,8 @@ function oneword(c,t){const s=owAt(c,t);if(s&&s.face==='stack'&&s.txt)return dra
  ctx.restore()}
 // every word state in the job, for render.mjs (build/oneword.json) and the smoke test
 window.__oneword=()=>flips.filter(c=>c[3]===0&&(c[4].style||CSTYLE)==='oneword').flatMap(c=>{use(c.ps);return wordsOf(c).map(w=>{const s=owAt(c,w[0]+.01);return s&&{t:w[0],txt:s.txt,face:s.face,size:s.size,tail:s.tail,card:!!s.cd,ink:s.ink,onLine:!!s.base,x:Math.round(s.x||540),y:Math.round(s.y)}}).filter(Boolean)});
-// captionShadow none|soft (default soft), captionCase upper|lower|as-said (default upper): the one-word caption's look, from a Reel.md's Style (a teardown measures them) or captions.js.
-const CSHD=LOOK.captionShadow||'soft',CCASE=LOOK.captionCase||'upper';
+// captionCase upper|lower|as-said (default upper): the one-word caption's look, from a Reel.md's Style (a teardown measures them) or captions.js. captionShadow is shadow() above, for every word
+const CCASE=LOOK.captionCase||'upper';
 // captionSize small|medium|large (default large, the size it always had): small is the plain subtitle-sized word some reels use
 const CSCALE={small:.4,medium:.65,large:1}[LOOK.captionSize]||1;
 function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”]+|[\s.,;:!?"“”]+$/g,'');if(!txt)return;Names.on(c[4]);txt=Names.kept(txt)?txt:CCASE==='lower'?txt.toLowerCase():CCASE==='upper'?txt.toUpperCase():txt;
@@ -838,7 +838,7 @@ function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”
  // so the hair hides at most the bottom of the letters (and the tails), as in the reels that do this
  if(CAPBEH&&CPOS==='top'&&CAP.headTop>0)y=Math.max(170,Math.min(y,CAP.headTop-.12*fs));
  ctx.save();ctx.font=fnt(CF,fs);ctx.textAlign='center';ctx.textBaseline='middle';ctx.letterSpacing=CF===S?'0px':(TRK*fs)+'px';ctx.globalAlpha*=cl(dt/.05);ctx.translate(540,y);ctx.scale(pop,pop);
- const sh=CSHD!=='none'||BOOST;ctx.fillStyle=c[4].highlight||CCOL||CY;if(sh)shadow(ctx,fs); // BOOST: this moment read under 3:1, so the word gets the shadow whatever the style says
+ ctx.fillStyle=c[4].highlight||CCOL||CY;shadow(ctx,fs); // BOOST: this moment read under 3:1, so the word gets the shadow whatever the style says (TextInk.how)
  {const w=ctx.measureText(txt).width/2;scrim([-w,-fs*.45,w,fs*.45],ctx.fillStyle,1)}letters(COUT,fs,txt,0,0,c[4].outline);ctx.restore()}
 function oneWord(c,t,yo){const ws=wordsOf(c);let cur=null;for(const w of ws){if(t+0.02>=w[0]&&t<w[1]+0.08)cur=w}if(!cur){for(let i=ws.length-1;i>=0;i--)if(t>=ws[i][0]){cur=ws[i];break}}if(!cur)return;
  oneWordDraw(c,cur[2],cur[0],t,yo||c[4].y||KY)}

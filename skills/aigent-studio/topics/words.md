@@ -143,3 +143,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** by itself on a draft with kinetic captions when the talk is that fast. A style or Reel.md that says `caption-words: key` turns it on at any speed, and `all` keeps every word.
 - **Where:** the captions on screen only, never the .srt.
 - **Avoid:** telling them words are missing from the subtitles: they are only left off the screen. When they want every word on screen, a caption style that is not kinetic shows all of them.
+
+## No shadow when they say no shadow
+
+- **What happens:** when the person asks for no shadow (Reel.md Style `caption-shadow: none`, the reel flag `--caption-shadow none`, captions.js `captionShadow: "none"`), no caption and no title has one: kinetic lockups, their small words, phrase titles and the one-word style alike (fleet 2: Will asked twice and the titles kept theirs). The rule is one place, `how()` in kit/text-ink.cjs.
+- **When:** every draft, preview and render. Two things still win over it: a moment the legibility pass found under 3:1 (`boost` in captions.js) keeps a soft shadow so the words can be read, and a title's own `shadow` (or a shade pinned to a word with `set_word_edits`) is drawn as it says. Words on a colour card never have one.
+- **Where:** every word of the reel. A graphic's own drop shadow (a card, a panel, a sticker plate) is part of the graphic and stays.
+- **Avoid:** a glow or an outline to make up for it (they asked for clean letters). When a moment cannot be read without one, say so and offer the boost, or a calmer spot.
