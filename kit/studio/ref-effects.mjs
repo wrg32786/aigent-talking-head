@@ -240,7 +240,9 @@ export function choose(s, p, { from, message } = {}) {
   if (from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
   if (errs.length) return { errs };
   // what the menu has is switched on there, and off again when it is no longer chosen
-  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
+  // a caption style borrowed from a reel is the one its frames show: small plain lines stay plain captions (kit/caption-look.cjs borrowed; lap5e)
+  const shown = e => { const m = /^captionStyle:(.+)$/.exec(e.studio_effect); if (!m) return e.studio_effect; let dir = null; try { dir = target(s, e.ref).dir; } catch { /* no breakdown here: as it was saved */ } return 'captionStyle:' + require('../caption-look.cjs').borrowed(dir, m[1]); };
+  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(shown))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
   // one they switched off stays off: a yes to a plan, or another reference taking the lead, never switches it on again (lap5d); allowing it brings it back
   const off = r => { const [kind, id] = r.split(':'); return kind !== 'bed' && (((s.picks[kind] || {}).deny) || []).includes(id); };

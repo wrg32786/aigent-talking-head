@@ -55,6 +55,8 @@ export const teardownWarnings = ex => [...((ex && ex.ran) || []).filter(x => !x.
 export function extract(recipePath) {
   const RM = require('../reelmd.cjs');
   const r = RM.parse(readFileSync(recipePath, 'utf8'));
+  // the caption style its frames show goes over the breakdown's guess: small plain lines are plain captions (kit/caption-look.cjs; lap5e)
+  if (r.style && r.style.captions) r.style.captions = require('../caption-look.cjs').borrowed(dirname(recipePath), r.style.captions);
   const st = r.style || {}, br = r.brand || {}, mu = r.music || {};
   const T = new Set(L.transitionNames());
   const tcount = {};
