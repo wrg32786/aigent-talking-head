@@ -83,7 +83,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
   assert.ok((mask.match(/\bCLOUD\.\w+\(/g) || []).length <= 3, 'mask.py calls the cloud in at most three places');
   assert.ok(/from cloud import cloud_matte as CLOUD/.test(mask));
-  assert.ok(/m\.close\(\); matter = None; CLOUD_ON = False/.test(mask) && /global next_box, matter, CLOUD_ON/.test(mask), 'a cloud cut-out that stops mid-run goes on with the model here, not a second cloud session the local matte cannot use');
+  assert.ok(/m\.close\(\); MC\.matter = None; CLOUD_ON = False/.test(mask) && /global next_box, CLOUD_ON/.test(mask), 'a cloud cut-out that stops mid-run goes on with the model here, not a second cloud session the local matte cannot use');
   assert.ok(/from cloud import cloud_whisper as CW/.test(readFileSync(join(ROOT, 'kit', 'tx.py'), 'utf8')));
   assert.ok(/from cloud import cloud_whisper as CW/.test(readFileSync(join(ROOT, 'kit', 'studio', 'tx_chunks.py'), 'utf8')));
   const app = readFileSync(join(CLOUD, 'modal_app.py'), 'utf8');
