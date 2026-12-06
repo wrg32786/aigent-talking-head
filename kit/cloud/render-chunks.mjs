@@ -33,7 +33,7 @@ export const KEYS = {
   here: ['frame'], // a 4:5 or 1:1 version is made here
   timeless: ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'maskModel'], // the same for every chunk
 };
-export const ENV = { pass: ['REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE'], never: ['BASEONLY', 'SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE'] };
+export const ENV = { pass: ['REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE', 'FX_HITS'], never: ['BASEONLY', 'SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE'] };
 
 // the reel's length as kit/assemble.cjs counts it (to the millisecond) and its frames: ffmpeg's trim rounds LEN * 24
 export function lengthOf(cut) {
@@ -231,6 +231,7 @@ export async function render({ build = '.', out, env = process.env, seconds, min
     const got = frameCount(tmp), start = +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=start_time', '-of', 'csv=p=0', tmp]).toString().trim();
     if (got !== P.frames || Math.abs(start) > 1e-3) throw new Error(`the joined picture has ${got} frames from ${start} s, not ${P.frames} from 0`);
     renameSync(tmp, out);
+    try { copyFileSync(join(job, 'sound', 'sound.sounds.json'), out.replace(/\.[^./\\]+$/, '') + '.sounds.json'); } catch { /* no record of the mix */ } // what went into the mix, beside the reel (kit/sound-rule.cjs)
     const { containerS, usd } = bill(r), wall = (Date.now() - t) / 1000, slow = Math.max(...r.chunks.map(c => c.secs));
     const line = { at: new Date().toISOString(), reel: basename(out), seconds: P.len, frames: P.frames, chunks: P.chunks.length, wall_s: +wall.toFixed(1), upload_s: r.upload_s, upload_mb: +(r.up_bytes / 2 ** 20).toFixed(1), slowest_chunk_s: slow, container_s: containerS, usd, price: PRICE };
     note(B, line);

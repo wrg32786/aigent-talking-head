@@ -68,6 +68,7 @@ const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
 const SFXMAP = require('./sfx-map.cjs');
+const SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const XFX = require('./xfx.cjs');
 const IG = require('./insert-gaps.cjs');
@@ -433,19 +434,25 @@ const lbl = [], SFX = { ...R.SFX, ...Object.fromEntries(Object.entries(C.sounds 
 if (!process.env.NOSFX) {
   // the density cap (kit/sfx-map.cjs): at least minGap s between sounds, at most per10 in any 10 s, the bigger move
   // and the sound you placed winning; cut.json "sfxCap": false turns it off
-  const packHits = Array.isArray(C.sfxHits) ? C.sfxHits
+  // an effect's cue in cut.json was left there by an effects pass before (kit/fx.cjs hands them over in their own file now): no other copy has it
+  const packHits = Array.isArray(C.sfxHits) ? C.sfxHits.filter(h => !h.fx)
     : (fs.existsSync('sfx-hits.json') ? (JSON.parse(fs.readFileSync('sfx-hits.json', 'utf8')).hits || []) : []);
+  // the effects pass's own cues (kit/fx.cjs), from their own file: in the effects copy beside the reel's own sounds, never written into cut.json
+  if (process.env.FX_HITS) packHits.push(...(JSON.parse(fs.readFileSync(process.env.FX_HITS, 'utf8')).hits || []).map(h => ({ ...h, fx: h.fx || true })));
   const ev = [];
   for (const k of Object.keys(C.sfx || {})) {
     if (!SFX[k]) { console.error(`unknown sfx "${k}"; use one of ${Object.keys(SFX).join(', ')}`); process.exit(1); }
     R.sfxHits(C.sfx[k]).forEach(h => ev.push({ t: h.t, kind: SFXMAP.kindOf(k), manual: true, mine: true, k, h })); // a draft writes only whooshes and booms here, so a click is yours
   }
   packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, mine: SFXMAP.isMine(h), p: h }); });
+  // the person's sound ask, for every source alike (kit/sound-rule.cjs): no sounds takes out every cue, the effects pass's too (lap5f)
+  const RULE = SR.rule(C), ruled = ev.filter(e => !SR.allows(RULE, e)); if (ruled.length) { ev.splice(0, ev.length, ...ev.filter(e => !ruled.includes(e))); console.log(`sound rule (${SR.SAY[RULE]}): ${ruled.length} sounds left out: ${ruled.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}`); }
   const left = SFXMAP.noClicks(ev, C), clicks = ev.filter(e => !left.includes(e)), at = e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`;
   if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
   const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
   const keptEv = capped.filter(e => e.keep);
+  SR.record(out, RULE, keptEv, [[ruled, 'the sound ask'], [clicks, 'sounds on cuts only'], [dropped, 'too close together or too many']]); // what went into the mix, beside the video
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
     const n = inp('-i', path.resolve(KIT, S.file));
@@ -462,6 +469,7 @@ if (!process.env.NOSFX) {
     lbl.push(`[pk${j}]`);
   });
 }
+else SR.record(out, SR.rule(C), []); // no added sounds in this mix
 // fewer and deeper: say so when a cut sound sits on every seam
 const seamSet = TL.seams.map(x => x.toFixed(2));
 if (seamSet.length >= 3) for (const k of R.CUT_SOUNDS) { const on = R.sfxHits((C.sfx || {})[k]).map(h => h.t.toFixed(2)); if (seamSet.every(x => on.includes(x))) console.warn(`note: sfx.${k} is on every cut. Rule: fewer and deeper; keep it for the big cuts.`); }

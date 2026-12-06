@@ -34,7 +34,7 @@ const opt = k => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1
 const VALUED = new Set(['name', 'plan', 'still', 'out', 'jobs', 'captions', 'sfx', 'mask', 'matte']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
-const SFXPLAN = require('./sfx-plan.cjs'), LK = require('./look.cjs');
+const SFXPLAN = require('./sfx-plan.cjs'), LK = require('./look.cjs'), SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const sh = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
 // Windows only: when Application Control blocks MediaPipe's DLL, run the effects in WSL instead. Set FX_WSL to the
@@ -187,7 +187,8 @@ if (still) {
 }
 const fxv = path.join(dir, 'base-fx.mp4');
 runFx(['--plan', pf, base, fxv]);
-const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX;
+// the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
+const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];
 if (!sfxOff) {
   sfxHits = SFXPLAN.planHits(plan);
@@ -197,11 +198,11 @@ if (!sfxOff) {
     const win = B.windowOf(cut), times = B.anchors(grid);
     sfxHits = sfxHits.map(h => ({ ...h, t: B.snap(+h.t, times, win).t }));
   }
-  SFXPLAN.keepHits(build, sfxHits);
   fs.writeFileSync(path.join(dir, 'sfx-hits.json'), JSON.stringify({ note: 'Auto-picked by kit/fx.cjs from kit/sfx/sfx.json. Override a line in fx.json with "sfx": "<id>" or "sfx": false, then re-run. Times snap to the bed beat grid when beat-sync is on.', hits: sfxHits }, null, 1));
   sfxHits.forEach(h => console.log(`  sfx  ${h.t.toFixed(2).padStart(6)}s  ${h.fx.padEnd(24)} ${h.id.padEnd(28)} ${h.role}`));
 }
 let v = 1; while (fs.existsSync(path.join(job, `reel-fx-v${v}.mp4`))) v++;
 const out = path.join(job, `reel-fx-v${v}.mp4`);
-sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, { BASE: fxv, OVL_OFF: ovlOff, ...(sfxOff ? { NOSFX: '1' } : {}) });
+// the effects' cues go to the mix from their own file, beside the reel's own sounds; cut.json keeps only the reel's (it was overwritten with them)
+sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, { BASE: fxv, OVL_OFF: ovlOff, ...(sfxOff ? { NOSFX: '1' } : sfxHits.length ? { FX_HITS: path.join(dir, 'sfx-hits.json') } : {}) });
 console.log(`\nReel with effects: ${out}${ovlOff ? `  (captions hidden: ${ovlOff})` : ''}${sfxOff ? '  (sfx off)' : sfxHits.length ? `  (${sfxHits.length} pack sounds)` : ''}`);
