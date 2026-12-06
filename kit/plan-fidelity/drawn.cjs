@@ -54,7 +54,7 @@
       const o = obs[i];
       const hw = L.hero.map(norm).filter(Boolean), H0 = up(L.hero.join(' ')), got = hw.map(k => o.words.get(k)).filter(s => s && s.best);
       if (L.titled && hw.length && !(L.items || []).length) {
-        if (got.length < hw.length) flag(L, 'hero-missing', L.hero, `"${H0}" is the big word of ${said(L)} in the plan, but it is not in a title on screen while it is said`, 'Draft again: the plan puts its big word on its line. If you changed the title, keep that word in it.');
+        if (got.length < hw.length) flag(L, 'hero-missing', L.hero, `"${H0}" is the big word of ${said(L)} in the plan, but it is not in a title on screen while it is said`, 'Keep that word in the title of its line. If they asked for the line another way (no title, another big word), change the plan for that line first, so the board follows what they asked.');
         else {
           const best = got.reduce((a, s) => (s.best.box.h > a.best.box.h ? s : a)), b = best.best.box;
           const others = [...o.words.entries()].filter(([k, s]) => !hw.includes(k) && s.best && s.best.el === best.best.el).map(([, s]) => s.best.box.h), most = others.length ? Math.max(...others) : 0;
