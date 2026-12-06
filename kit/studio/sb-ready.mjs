@@ -75,6 +75,10 @@ export function addNote(root, job, card, text, now = Date.now()) {
   return save(root, job, d);
 }
 
+// what a reference asks for and the person may decline: how often the reel's word clusters come, titles that move as the reel's do (check motion). Their
+// sign-off of the board is their answer (lap3g: "looks good, render it" was refused until the clusters stood on a second line). Text nobody can read and a
+// drift from the plan are never theirs to wave through: those are fixed
+export const SOFT = ['motion'], soft = p => SOFT.includes(p && p.check), hard = text => (text || []).filter(p => !soft(p));
 export const gateOn = () => /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
 // summary used by render's 409, get_task_log, get_storyboard and the page header
 export function summary(root, job, cards) {

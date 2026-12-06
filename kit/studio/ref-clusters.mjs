@@ -2,13 +2,15 @@
 // them on several lines, never on one, and stays clean: one idea to a line. Loop 4c: the first reel had twelve in forty seconds and the person picked them, the
 // plan had one, and the draft none.
 // In: the session (its references, how each of them moves as kit/motion-match measures it, what the person picked from them), and the lines of a plan
-// Out: how many lines need a cluster (need), the plan with one on that many lines (carry), why a plan with fewer is not saved (short), and
+// Out: how many lines need a cluster (need), the plan with one on that many lines (carry), why a plan with fewer is not saved (short; none once the person signed
+//      off a storyboard that had fewer, kit/studio/sb-ready.mjs SOFT), and
 //      jobs/<job>/clusters.json for the check of the draft (save, kit/word-clusters.cjs)
 import { mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as MOTION from './ref-motion.mjs';
+import * as SBR from './sb-ready.mjs';
 
 // KINETIC: the share of a reel's titles that come in with a move, from which it is one. SHARE: how often ours has a cluster against the reel: a third, so it stays clean
 const CLUSTER = /^titleBuild:(pile|cluster)$/, TITLE = /^title|^entrance:/, PLAIN = /^(titleStyle:hero-word|titleBuild:word)$/, KINETIC = 0.5, SHARE = 1 / 3;
@@ -51,6 +53,7 @@ export function carry(beats, s) {
 // why a plan is not saved, or null
 export function short(beats, s) {
   const w = need(s, beats), n = (beats || []).filter(has).length; if (!w || n >= w.n) return null;
+  if (s.job && (SBR.read(C.ROOT, s.job).textOk || {}).motion) return null; // they signed the board off with fewer (lap3g): their answer stands
   return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:cluster on ${w.n} lines at least, a short phrase each with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
 }
 // beside the draft, for the check of what it really has

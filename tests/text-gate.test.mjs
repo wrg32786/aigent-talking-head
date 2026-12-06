@@ -42,7 +42,7 @@ await t('the planner leaves an effect out where two would touch', () => {
   assert.deepStrictEqual(BEATS.tidy(beats), [{ beat: 1, id: 'graphic:app-label' }]); assert.deepStrictEqual(beats.map(b => b.fires.map(x => x.id)), [['titleBuild:pile', 'effect:lean-in'], ['titleBuild:word', 'graphic:app-label']]);
 });
 
-await t('Studio: the board says what is wrong and where, refuses the sign-off and the render, and lets go when it is fixed', async () => {
+await t('Studio: the board says what is wrong and where, refuses the sign-off and the render, and lets go when it is fixed; what the reference asks for and they decline, their sign-off answers (lap3g)', async () => {
   const job = `text-gate-${process.pid}`, jd = join(ROOT, 'jobs', job), b = join(jd, 'build'); mkdirSync(join(b, 'storyboard'), { recursive: true }); mkdirSync(join(work, 'studio'), { recursive: true });
   writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(b, 'take.mp4'), 'x'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};'); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'my'], [0.7, 2.4, 'phone.'], [3.2, 4, 'Freedom']] }));
   writeFileSync(join(work, 'studio', 'state.json'), JSON.stringify({ ...C.defaultState(), job }));
@@ -52,12 +52,20 @@ await t('Studio: the board says what is wrong and where, refuses the sign-off an
     const req = async (p, body) => { const r = await fetch(url + p, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
     await req('/api/storyboard'); // Studio keeps what the next render does beside the draft
     const pictures = flags => { writeFileSync(join(b, 'storyboard', 'previews.json'), JSON.stringify({ sig: BP.sigOf(b), shots: [] })); writeFileSync(join(b, 'storyboard', 'textflags.json'), JSON.stringify({ flags })); }; pictures([flag]);
-    let d = (await req('/api/storyboard')).j; assert.strictEqual(d.cards.length, 2, JSON.stringify(d).slice(0, 400)); assert.deepStrictEqual([d.signoff.allReady, d.cards[0].problems[0].what, d.cards[1].problems.length], [false, flag.what, 0]); assert.match(d.signoff.fixFirst, /PHONE.*before you show it/);
+    let d = (await req('/api/storyboard')).j; assert.strictEqual(d.cards.length, 2, JSON.stringify(d).slice(0, 400)); assert.deepStrictEqual([d.signoff.allReady, d.cards[0].problems[0].what, d.cards[1].problems.length], [false, flag.what, 0]); assert.match(d.signoff.fixFirst, /PHONE.*one draft for each go\. Nothing renders until it is fixed/);
     let r = await req('/api/storyboard/ready', { n: 1, ready: true }); assert.strictEqual(r.status, 409); assert.match(r.j.error, /PHONE.*Your agent is asked to fix it/); assert.strictEqual((await req('/api/storyboard/ready', { n: 2, ready: true })).status, 200);
     await req('/api/chat', { text: 'looks good' }); const m = C.load().chat.filter(x => x.role === 'user').pop(); assert.ok(m, JSON.stringify(C.load().chat));
     r = await req('/api/storyboard/approve', { message: m.id, cards: 'all' }); assert.strictEqual(r.status, 409, JSON.stringify(r.j)); assert.match(r.j.error, /text nobody can read/);
     r = await req('/api/render', {}); assert.ok(r.status === 409 && /text nobody can read/.test(r.j.error), JSON.stringify(r));
     pictures([]); r = await req('/api/storyboard/approve', { message: m.id, cards: 'all' }); assert.strictEqual(r.status, 200, JSON.stringify(r.j)); assert.strictEqual(r.j.signoff.allReady, true);
+    // lap3g: what the reference asks for and they decline (its word clusters on a second line) is answered by their "looks good"; the plan stops asking for it too
+    const few = { check: 'motion', at: 0.2, end: 2.4, words: [], what: 'only one title is a cluster of words round the head and shoulders, and the first reel has them all through it (12 in 40 s): 2 lines should have one', fix: 'Plan again.', start: 0.2 };
+    const CL = await import('../kit/studio/ref-clusters.mjs'), reel = { job, times: 12, seconds: 40, title: 'the first reel' }, lines = ['so here is the thing', 'we bake it slow every night', 'the crust gets dark and loud', 'and the crumb stays soft inside', 'comment BREAD'].map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said, fires: [] }));
+    assert.match(CL.short(lines, reel) || '', /the first reel is kinetic/, 'before their answer the plan asks for them');
+    pictures([few]); await req('/api/chat', { text: 'looks good, render it' }); const m2 = C.load().chat.filter(x => x.role === 'user').pop();
+    r = await req('/api/storyboard/approve', { message: m2.id, cards: 'all' }); assert.strictEqual(r.status, 200, JSON.stringify(r.j)); assert.strictEqual(r.j.signoff.allReady, true, 'their sign-off answers it');
+    assert.strictEqual(CL.short(lines, reel), null, 'and the plan stops asking');
+    pictures([few, flag]); assert.strictEqual((await req('/api/storyboard/approve', { message: m2.id, cards: 'all' })).status, 409, 'text nobody can read is still fixed first');
   } finally { srv.kill(); rmSync(jd, { recursive: true, force: true }); }
 });
 rmSync(work, { recursive: true, force: true }); console.log(`\n${n} text gate tests passed`);
