@@ -208,7 +208,7 @@ Instrument Serif with Instrument Serif Italic over it, and Inter Tight for the r
 
 ### Jakarta italic hook: `jakarta-italic`
 
-Plus Jakarta Sans Italic for the hook, Plus Jakarta Sans upright for the rest. Confident, minimal.
+Plus Jakarta Sans with Plus Jakarta Sans over it, and Plus Jakarta Sans for the rest. Confident, minimal.
 
 - **Why:** One heavy slanted grotesk carries the stressed verb, and the same family upright and lighter carries the rest of the sentence, so the hook moves and the other words stay still.
 - **When:** Product walkthroughs, tool lists, a hook that is a verb.
