@@ -13,9 +13,12 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.EndCard = make(); })(this, () => {
   const SECONDS = 2.3, LEAD = 1.2, LAND = 0.04, PRESS_AT = 0.6, IN = 0.25, SWEEP = 0.5, PRESS = 0.16; // it lands LAND after the ask's last word and stays SECONDS; LEAD: how early it once came
   const VERB = /\b(join|comment|follow|start|subscribe|tap|click|grab|get|book|sign up|download|try|dm)\b/i;
-  const verb = text => { const m = VERB.exec(String(text || '')); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Go'; };
+  // the verb of the ask: one of VERB, else the ask's own first word when more follows it ("Check the link", item 5 of fx26 run 2b: never a fixed "Go"); Go for no ask
+  const lead = s => String(s || '').replace(/^(and|so|then|just|now|please)\s+/i, '').replace(/[.,;:!]+$/, '').trim(), cap = w => w[0].toUpperCase() + w.slice(1).toLowerCase();
+  const own = s => { const m = /^(\p{L}[\p{L}'’]+)\s+\S/u.exec(lead(s)); return m ? { index: 0, 0: m[1], 1: m[1] } : null; };
+  const verb = text => { const m = VERB.exec(String(text || '')) || own(text); return m ? cap(m[1]) : 'Go'; };
   // the ask once: its verb on the button, the rest big ("Comment FREEDOM" is FREEDOM; "join our growing bread club" is OUR GROWING BREAD CLUB over Join)
-  const split = said => { const s = String(said || '').replace(/^(and|so|then|just|now)\s+/i, '').replace(/[.,;:!]+$/, '').trim(), m = VERB.exec(s), rest = m ? (s.slice(0, m.index) + s.slice(m.index + m[0].length)).replace(/^\s*(for|to|on|in|the|and)?\s+/i, '').trim() : ''; return { text: rest || s, button: verb(s) }; };
+  const split = said => { const s = lead(said), m = VERB.exec(s) || own(s), rest = m ? (s.slice(0, m.index) + s.slice(m.index + m[0].length)).replace(/^\s*(for|to|on|in|the|and)?\s+/i, '').trim() : ''; return { text: rest || s, button: verb(s) }; };
   const tail = (spoken, end, was) => +Math.max(was == null ? 0.3 : +was, end - spoken).toFixed(3);
   // the button is as wide as its word ("Comment" in a wide face ran past a fixed pill), and the word shrinks only when the widest button is too narrow.
   // measure(px): the word's width at that size

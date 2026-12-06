@@ -72,6 +72,24 @@ try {
     const tall = ink('t916', X.frameOf('reels')), feed = ink('t45', X.frameOf('feed45')), F = X.frameOf('feed45');
     assert.ok(tall[0] > 0.98, `the card fills the frame: ${tall[0]}`); assert.ok(feed[1] >= 285 && feed[2] <= 285 + 1350, `4:5: words and button from ${feed[1]} to ${feed[2]}, the window is 285 to 1635 (${JSON.stringify(F)})`);
   });
+  await t('item 5: the plan sets the card\'s words and its button, and with none the button is the verb of the ask, also one Studio has no list entry for ("Check"): never a fixed "Go"', () => {
+    const ad = BP.suggest({ ...C.defaultState(), job: JOB, output: { ...(C.defaultState().output || {}), goal: 'ad' } }, beats).beats, f = ad[3].fires.find(x => x.id === 'graphic:end-card'); f.fields = { text: 'Join the club', button: 'Join now' };
+    const caps = { flips: [] }; WE.applyCaptions(caps, BP.editsOf({ beats: ad }), WORDS); const c = caps.flips.find(x => x.scene === 'end-card'); assert.deepStrictEqual([c.text, c.button], ['Join the club', 'Join now'], 'the plan\'s fields');
+    assert.deepStrictEqual(EC.split('Check the link in my bio.'), { text: 'link in my bio', button: 'Check' }); assert.deepStrictEqual(EC.split('so visit crustly dot com'), { text: 'crustly dot com', button: 'Visit' }); assert.strictEqual(EC.verb(''), 'Go', 'only an empty ask');
+  });
+  if (chrome && py) await t('item 5: while they talk nothing of the card is on the face; it comes after the last word, the ask title hands over, and the face check counts no text of either on the face', () => {
+    const d = join(work, 'face'); mkdirSync(d); const W = 'Comment FREEDOM.'.split(' ').map((word, i) => ({ start: +(1 + i * 0.45).toFixed(2), end: +(1.35 + i * 0.45).toFixed(2), word }));
+    const caps = { captionStyle: 'classic', faceTrack: { fps: 8, zones: Array.from({ length: 48 }, () => [380, 700, 700, 1100, 640]) }, flips: [{ mode: 7, start: 0.9, end: 2.6, text: 'Comment|FREEDOM', key: 'FREEDOM', ask: 1.45, cta: true, phrase: true, snap: false, build: 'word', layer: 'front', words: W.map(w => [w.start, w.end, w.word]) }] };
+    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card' }] }, W); require('../kit/rules.cjs').holdCta(caps, { segs: [{ file: 'take.mp4', in: 0, out: 2.4 }], tail: 0.3 });
+    const card = caps.flips.find(x => x.scene === 'end-card'), ask = caps.flips.find(x => x.mode === 7); assert.ok(card.start >= W[1].end && ask.end <= card.start + 1e-6, JSON.stringify([card.start, ask.end]));
+    writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), String(Math.ceil(card.end + 0.5))], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'aigent', SHOWN: '0', TEXTCHECK: '0', WORDCHECK: '0' } });
+    const fc = JSON.parse(readFileSync(join(d, 'facecheck.json'), 'utf8')); assert.strictEqual(fc.overlapMoments, 0, JSON.stringify(fc.hits.slice(0, 4)));
+    // the face check reads text only: the frame itself, while FREEDOM is said, has nothing of the card on the face (the zone), and once it lands the card fills it
+    const say = +(W[1].start + 0.15).toFixed(2), on = +(card.start + 0.5).toFixed(2); execFileSync(process.execPath, [join(KIT, 'render.mjs'), String(Math.ceil(card.end + 0.5)), `${say},${on}`], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'aigent', TEXTCHECK: '0', FACECHECK: '0' } });
+    const cover = at => +execFileSync(PY, ['-c', 'import sys, numpy as np\nfrom PIL import Image\na=np.array(Image.open(sys.argv[1]).convert("RGBA"))[700:1100,380:700,3]\nprint(float((a>200).mean()))', join(d, 'stills', `t${at.toFixed(2)}.png`)]).toString();
+    assert.ok(cover(say) < 0.2, `while FREEDOM is said the face zone is ${cover(say)} covered`); assert.ok(cover(on) > 0.98, `the card, once it lands: ${cover(on)}`);
+  });
   await t('the button is as wide as its word, and the word shrinks only past the widest button', () => {
     const wide = px => 9 * px * 0.82, B = EC.fitButton(wide, 830); assert.ok(B.w >= wide(B.px) + 60 && B.px === 56, `Subscribe in a wide face: ${JSON.stringify(B)}`);
     assert.deepStrictEqual(EC.fitButton(px => 4 * px * 0.6, 830), { w: 360, px: 56 }, 'a short word keeps the usual button'); const tight = EC.fitButton(wide, 400); assert.ok(tight.w <= 400 && tight.px < 56 && wide(tight.px) <= tight.w, JSON.stringify(tight));
