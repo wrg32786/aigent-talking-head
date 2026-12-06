@@ -11,6 +11,8 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'video-skills-')); process.env.STUDIO_DIR = join(work, 'studio');
 const VS = createRequire(import.meta.url)('../kit/video-skills.cjs'), read = f => readFileSync(join(ROOT, f), 'utf8');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+const BOOKS = [['in-the-blink-of-an-eye', 'In the Blink of an Eye', 'Walter Murch'], ['edit-better', 'Edit Better', 'Jeff Bartsch'], ['designing-with-type', 'Designing with Type', 'James Craig and Irene Korol Scala'], ['typography-principle', 'Typography Principle', 'Majid Nawaz'],
+  ['visual-design', 'Visual Design', 'Jim Krause'], ['graphic-design-bible', 'The Graphic Design Bible', 'Theo Inglis'], ['cashvertising', 'Cashvertising', 'Drew Eric Whitman']];
 const DIR = join(ROOT, 'video-ai-skills'), folders = readdirSync(DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
 
 try {
@@ -48,6 +50,8 @@ try {
       const dup = readdirSync(join(ROOT, 'skills')).filter(d => existsSync(join(ROOT, 'skills', d, 'SKILL.md')) && new RegExp(`^name: ${s.name}$`, 'm').test(read(`skills/${d}/SKILL.md`)));
       assert.deepStrictEqual(dup, [], `${s.name} is also under skills/`);
     }
+    // every book shipped so far is found by the loader and credited in its README row with its author (a new book needs no line here)
+    for (const [name, book, author] of BOOKS) { assert.ok(VS.list().some(s => s.name === name), `the loader finds ${name}`); const row = readme.split('\n').find(l => l.startsWith(`| [${name}](`)) || ''; assert.ok(row.includes(`| ${book}`) && row.includes(`| ${author} |`), `the README credits ${book} by ${author}`); }
     assert.ok(/Walter Murch/.test(readme) && /## How Studio's agent loads them/.test(readme) && /## Using them in another agent/.test(readme) && /\.claude\/skills/.test(readme) && /## Adding a new book/.test(readme) && /kebab-case/.test(readme) && !readme.includes('\u2014'));
     assert.ok(JSON.parse(read('kit/modules.json')).modules['kit/video-skills.cjs'], 'the loader is a module of the kit');
   });
