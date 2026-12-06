@@ -231,9 +231,11 @@ The judge flags emphasis below 80% cap height and strokes thinner than 12% of th
 - **Where:** stickers, cards, scenes and every other graphic; words have their own face keep-out.
 - **Avoid:** placing a graphic at the frame's edge beside the face: size it inside the safe area to begin with.
 
-### Timing the start of a word pile
+### Timing a word pile
 
 In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay or leaves early.
+
+The supporting words and the big word clear together at the longest hold in their group. In “shape the clay,” *shape the* stays together through **CLAY** even if *shape* has a shorter hold. Studio reserves room for that shared hold when it lays out the pile. A small word with its own position still shares the exit.
 
 ### Opening lists
 

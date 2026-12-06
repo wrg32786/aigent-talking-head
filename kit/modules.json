@@ -93,7 +93,7 @@
     "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing, set as the reels of the look stack them",
     "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
     "kit/word-checks.mjs": "Runs every check that looks at the words on every frame",
-    "kit/pile-lead.cjs": "Group the small lead words of a pile or cluster on screen before its hero arrives",
+    "kit/pile-lead.cjs": "Time a pile or cluster so its small words enter with company and clear together with the hero",
     "kit/word-clusters.cjs": "Counts the word clusters of a draft against what its kinetic reel calls for",
     "kit/plan-fidelity/index.cjs": "Plan fidelity: the storyboard and the render follow what script sense planned for each line (hero, list, words, camera, pages, stills, one draft for each go); a drift is a flag that blocks the board and the render, and Studio puts right what it can after a draft",
     "kit/plan-fidelity/drawn.cjs": "Plan fidelity on the words as the overlay page draws them: the hero big above the head in its capitals, a list a list, every planned line with its words",
