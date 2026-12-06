@@ -128,7 +128,7 @@ Each part below works by itself on every draft and render. You only need it to k
 ## The reel opens on its big word
 
 - **What happens:** when the first title of the reel starts on a later word of the hook (lap5d: CONTENT COURSES REELS began on "content" at 0.7 s, so the first 0.7 s had only a small caption), it starts at 0 and its first word stands landed on the first frame, with no flicker; the words after it still come as they are said (`kit/word-onset/hook.cjs`). The word keeps the time it is said, so the captions do not write it again and the judge does not call it early.
-- **When:** by itself, last of the passes of every draft and render, when the first title starts in the first 2 seconds.
+- **When:** by itself, last of the passes of every draft and render, when the first title starts in the first 2 seconds and has the times of its words (a title put on its words always has them; one typed with no times would show all its words before they are said, so it is left alone).
 - **Where:** the first title only. Left alone: a title the person locked, pinned or edited on a card, and a reel whose `captions.js` says `"hookWord": false` (set it when they ask for the first seconds without a big word).
 - **Avoid:** putting the words said before the title into it to fill the start, and pulling a later line's title forward: a first title past the first 2 seconds is not the hook.
 

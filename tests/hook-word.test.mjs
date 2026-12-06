@@ -1,7 +1,8 @@
 // A big word from the first frame (lap5d item 3: the first title started on "content" at 0.7 s, so the first 0.7 s of the reel had only a small caption).
 // Here on a bakery script: "Every morning we bake SOURDOUGH", the first title on "sourdough" at 0.9 s.
 //   1. the first title starts at 0 and its first word stands landed on the first frame; the words after it come as they are said, its word times stay
-//   2. left alone: a title the person locked, pinned or edited, hookWord: false, a first title past the hook, one already at 0, no titles; a second run is no change
+//   2. left alone: a title the person locked, pinned or edited, hookWord: false, a first title past the hook, one already at 0, one with no word times, no titles;
+//      a second run is no change
 //   3. the caption pass still sees the word on the title (no second copy in a caption), and the judge does not call the hook word early
 //   4. the real overlay draws it on frame 0 (needs Chrome: says so and skips without)
 // Run: node tests/hook-word.test.mjs
@@ -40,6 +41,7 @@ try {
     const late = bakery(); late.flips[1].start = 2.5; assert.deepStrictEqual(WO.hookFirst(late), [], 'a first title past the hook says the words of another line');
     const zero = bakery(); zero.flips[1].start = 0.02; assert.deepStrictEqual(WO.hookFirst(zero), []);
     assert.deepStrictEqual(WO.hookFirst({ flips: bakery().flips.filter(f => f.mode === 0) }), []);
+    const text = bakery(); delete text.flips[1].words; assert.deepStrictEqual(WO.hookFirst(text), [], 'no times for its words: all of them would come before they are said'); assert.strictEqual(text.flips[1].start, 0.9);
   });
   await t('the captions still see the word on the title, and the judge does not call the hook word early', () => {
     const c = bakery(); WO.hookFirst(c);
