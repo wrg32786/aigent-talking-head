@@ -7,7 +7,7 @@ description: "How to compose a 9:16 talking-head reel so the eye knows where to 
 
 The ideas come from Jim Krause, Visual Design (the first book of his Creative Core series, 95 short topics), put in our own words and fitted to 9:16 reels of one person talking to the camera. We kept composition, colour and contrast, emphasis, negative space and the path of the eye, and left out what belongs to print and to a designer's process: inks, paper, proofs and press checks, resolution for printing, grids for pages, drawing with shapes and curves, sketching thumbnails, keeping idea files and taking time off.
 
-Type itself is in [designing-with-type](../designing-with-type/SKILL.md) and [typography-principle](../typography-principle/SKILL.md), and this skill points there rather than repeating them. Where the eye goes across a cut, and the grade, are in [edit-better](../edit-better/SKILL.md).
+Type itself is in [designing-with-type](../designing-with-type/SKILL.md) and [typography-principle](../typography-principle/SKILL.md), and this skill points there rather than repeating them. Where the eye goes across a cut, and the grade, are in [edit-better](../edit-better/SKILL.md). Whole looks from design history, each with its faces, colours and layout together, are the named looks of [graphic-design-bible](../graphic-design-bible/looks.md).
 
 Studio measures the ones it keeps the data for by itself, with the type checks that read the same data (kit/type-sense). What it finds comes back from `studio_judge` in the note with id `type sense`: warnings, never flags. Nothing waits on them, and the person never hears these names.
 
