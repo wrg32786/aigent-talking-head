@@ -83,6 +83,7 @@ import * as BEATS from './beat-plan.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
+import * as GA from './grade-ask.mjs';
 
 const require = createRequire(import.meta.url);
 const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs'), RP = require('../render-priority.cjs');
@@ -535,6 +536,7 @@ function renderSteps(s) {
   { const ex = SIZES.exportArg(s); if (ex) args.push('--export', ex); }
   args.push(...C.safeArgs(s), ...C.serifArgs(s)); // and the app it is posted on, when that was picked after the draft (kit/safe-areas), and the serifs on an I
   args.push(...C.boostArgs(s)); // boost off reaches the render, not only the draft (fleet 16)
+  args.push(...GA.args(s)); // and a grade asked darker or stronger after the draft (set_grade), tuned again on the render
   // the b-roll lane goes into cut.json first (kit/studio/broll-run.mjs), with credits.txt for the clips it uses
   const bp = BRL.plan(s), steps = [];
   if (bp) { const f = join('jobs', s.job, 'broll.json'); writeFileSync(join(ROOT, f), JSON.stringify(bp, null, 1)); steps.push(['kit/studio/broll-run.mjs', ['apply', '--name', s.job, '--plan', f]]); }

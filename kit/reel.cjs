@@ -157,6 +157,7 @@ const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const VALUED = new Set(['serif-i', 'motion-track', 'font-roles', 'title-roles', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'platform', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+VALUED.add('grade'); // the grade darker or stronger in their words (kit/grade-pick.cjs parsePush)
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -631,7 +632,7 @@ if (!flag('rebuild')) {
   if (pack) { cut.pack = pack.name; if (pack.weights) cut.weights = pack.weights; }
   if (preset) cut.packStyle = { transition: preset.transition, entranceOrder: preset.entranceOrder, finishPool: preset.finishPool };
   if (!L.isEmpty(LOCKS)) for (const l of L.applyCut(LOCKS, cut, { weights: pack && pack.weights, repick: !!(pack && pack.weights && pack.weights.transitions), defaultTransition: preset && preset.transition })) console.log(l);
-  { const mine = L.merge(...lockArgs.map(L.parse)).finishes; for (const l of [...GP.place(cut, mine), ...GP.tune({ python: PY, build, cut, picked: mine, target: (LOOK && LOOK.grade && LOOK.grade.target) || null, match: MATCH && MATCH.grade })]) console.log(l); }
+  { const mine = L.merge(...lockArgs.map(L.parse)).finishes; for (const l of [...GP.place(cut, mine), ...GP.grade({ python: PY, build, cut, picked: mine, target: (LOOK && LOOK.grade && LOOK.grade.target) || null, match: MATCH && MATCH.grade, push: GP.parsePush(opt('grade')) })]) console.log(l); }
   // a reframed shot keeps its headroom under every move, and a take already as close as its target is not pushed in
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
   if (RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
@@ -1044,6 +1045,8 @@ if (flag('no-vignette')) { try {
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 if (flag('rebuild')) { safeInto(build); LOOKS.serifInto(build, opt('serif-i')); } // a job from before the rule gets it, and a new --platform (or --serif-i) reaches the render
+// a grade asked darker or stronger after the draft (Studio's set_grade) reaches the render: the shots are tuned again to it, before the cut is read
+if (flag('rebuild') && opt('grade')) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.

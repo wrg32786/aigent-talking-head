@@ -18,6 +18,7 @@ import { report } from './run-report.mjs';
 import * as PF from './preview-fails.mjs';
 import * as KEPT from './picked-kept.mjs';
 import { builtIn } from '../effect-skills.mjs';
+import * as GA from './grade-ask.mjs';
 
 const require = createRequire(import.meta.url), SS = require('../script-sense/index.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs'), USE = require('../effect-use.cjs');
 const obj = (properties, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false }), str = description => ({ type: 'string', description }), tags = { type: 'array', items: { type: 'string' } };
@@ -42,6 +43,7 @@ export function placeOnWords(s, edits, { replace = false, early = false, theySai
     if (replace && old) for (const e of WE.KINDS.flatMap(k => old[k])) { const w = WE.find(words, e.say, e.nth || 1); if (w) PINS.guardRange(dir, w.start, w.end, 'titles and cuts (the saved ones there would be dropped)'); }
   }
   const next = replace ? v.edits : WE.merge(old, v.edits); KEPT.guard(s, old, next, theySaid); // what they picked is not taken out behind their back
+  if (cut) GA.guardMood(next, ...GA.cutWords(build)); // a darker picture is the grade (set_grade), never a mood effect over the whole video (lap5f)
   mkdirSync(dir, { recursive: true }); return WE.write(dir, next);
 }
 // the picture of a saved effect: the one given, else the scene itself, else the newest storyboard frame

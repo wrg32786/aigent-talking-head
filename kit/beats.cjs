@@ -82,8 +82,11 @@ function parseFinish(raw) {
   throw new Error('finish must be a name, a list, or an object of names');
 }
 
+// the grade's darkness on any finish ({ teal: { strength, dark } }, kit/grade-pick.cjs): the midtones down by dark (under 0, up), black and white
+// held. In the shot's own finish, so the plain reel, the effects copy and the quick preview all draw it (lap5f). A number only, held to its range
+const deep = p => { const d = typeof p.dark === 'number' ? Math.max(-0.2, Math.min(0.35, p.dark)) : 0; return d ? `curves=all='0/0 0.5/${(0.5 - d).toFixed(3)} 1/1'` : ''; };
 function finishChain(raw) {
-  const parts = parseFinish(raw).map(({ name, params }) => FINISH[name].vf(params || {}));
+  const parts = parseFinish(raw).flatMap(({ name, params }) => [FINISH[name].vf(params || {}), deep(params || {})]);
   return parts.filter(Boolean).join(',');
 }
 

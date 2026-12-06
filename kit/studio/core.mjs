@@ -21,6 +21,7 @@ import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import * as TASTE from './color-taste.mjs';
 import { hearCuts } from './plan-use.mjs';
+import * as GA from './grade-ask.mjs';
 
 const require = createRequire(import.meta.url);
 const SA = require('../safe-areas/index.cjs');
@@ -562,6 +563,7 @@ export function compose(s, { refPack = null } = {}) {
   if (s.sound.sfx === 'cuts') args.push('--sfx', 'cuts'); // whooshes on cuts, no clicks on phrases
   if (s.sound.sfx === 'off') { args.push('--no-sfx'); locks.sfx = false; }
   if (s.sound.cap === 'off' || off('sfx-cap')) args.push('--no-sfx-cap');
+  args.push(...GA.args(s)); // the grade darker or stronger in their words (kit/studio/grade-ask.mjs), in every shot's own finish
   if (s.sound.sfx !== 'off' && on('sfx-map')) args.push('--sfx-map'); else if (off('sfx-map')) args.push('--no-sfx-map');
   // the bed: music.bed only (the music panel shows the one the draft uses). none = no bed, even when the pack has one.
   const bed = s.music.bed !== 'auto' && s.music.bed !== 'none' && s.music.bed !== 'upload' ? s.music.bed : null;
