@@ -92,6 +92,7 @@
     "kit/cut-sense/index.cjs": "Cut sense, after Walter Murch's In the Blink of an Eye: times snapped to the end of a thought, cuts between two framings of almost the same size, and cuts and effects against how heated each line is, as warnings the judge passes on",
     "kit/video-skills.cjs": "The video AI skills: every folder of video-ai-skills/ with a SKILL.md, found by itself, for the memory index and studio_memory_get",
     "kit/edit-sense/index.cjs": "Edit sense, after Jeff Bartsch's Edit Better: a rhythm that never changes, a late or warm-up opening, cuts on the beat, music loud under the voice, titles at the cuts or over the speech, captions over two lines, transitions and a finish mid-line, as warnings the judge passes on",
+    "kit/type-sense/index.cjs": "Type sense, after Craig and Scala's Designing with Type: two faces that are near twins or set for the wrong job, a title with no clear lead or no bigger than the captions, big letters set tight or spread, small capitals run together, title lines that drift apart or crowd, lines too long for a phone, and words still hard to read on the picture, as warnings the judge passes on",
     "kit/face-contrast.cjs": "How two faces differ to the eye (weight, slant, edge, width) and the reason a pair works, in one line: the rule Studio picks its pairs by and type sense checks them by"
   }
 }
