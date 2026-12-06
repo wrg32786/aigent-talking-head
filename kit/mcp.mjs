@@ -1,6 +1,7 @@
 // MCP server (stdio) for agents: the kit's commands as tools, their input schemas generated from contract.json, so the
 // tools can never drift from the CLIs (npm run contract checks contract.json against the scripts).
 //   npm run mcp            (an MCP client starts this; see docs/mcp.md for Claude Code, Cursor and Codex)
+// The same tools over HTTP: a running Studio answers MCP at /mcp (kit/studio/mcp-http.mjs, makeServer below), for an agent whose pipe dropped.
 // Tools: menu, list_effects, list_packs, get_pack, draft, explain, set_locks, plan, validate, render, verify. Each runs the matching npm command from the repo root with
 // --json where the command has it and returns the log tail plus the JSON result (structuredContent).
 // Studio tools: studio_start, studio_get_state, studio_set_selections, studio_run, studio_wait_for_message, studio_get_pending,
@@ -628,10 +629,10 @@ for (const c of [REEL, PLAN, VERIFY, MENU, RMD, CHECK, PACK, CHOICES]) if (!exis
 // each tool call that changes the edit of the open video is a version of it (Studio keeps one only when something is different)
 const EDITS = /^(set_|studio_set_selections|studio_use_|studio_plan_video|fill_slot|add_(broll|spot|testimonial)|clear_broll|pick_broll|choose_combo|use_|build_|remove_scene|cut_range|suggest_broll)/;
 async function keepVersion(a) { try { await studioPost({ port: a && a.port }, '/api/versions', { action: 'snap', by: agentName() }); } catch { /* Studio is not running, or there is no draft yet */ } }
-const server = new Server({ name: 'aigent-talking-head', version: PKG.version }, { capabilities: { tools: {} }, instructions: 'Talking-head reel kit. Flow: menu (offer options; list_effects for transitions, title or caption entrances with preview paths, and docs/effects.md to show them animated; list_packs for whole looks with previews in docs/packs.md), draft (transcribe, with pack and lock when the user picked a look or pinned choices), explain (show the user what was picked per beat and why; they can change any of it, or pin it with set_locks), plan (propose graphics from the words), review the Reel.md with the user, validate, render (with export for a platform), verify (then look at the contact sheet). Studio (npm run studio:agent or studio_start): you are the agent in the Studio page chat. When idle, listen with studio_wait_for_message and answer with studio_reply; while you work in the terminal, call studio_get_pending at the start of each turn. The Studio chat and the terminal are separate channels: answer each where it was asked, and never copy terminal conversation into Studio. Change the edit with studio_set_selections (origin studio or terminal), add reference links with studio_add_reference_url, read teardowns with studio_get_reference_teardown, and start drafts or renders with studio_run. Studio learns: read studio_memory_index at the start of a video, plan with studio_plan_video before a draft (users never name effects, you choose), save what you build with studio_save_to_library, and judge a render before you call it done. Read skills/aigent-talking-head/SKILL.md for the rules: on-screen words are words the presenter says, nothing ever covers the face.' });
-server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) }));
-server.setRequestHandler(CallToolRequestSchema, async req => {
-  if (!clientName) { const v = server.getClientVersion && server.getClientVersion(); if (v && v.name) clientName = v.name; }
+const newServer = () => new Server({ name: 'aigent-talking-head', version: PKG.version }, { capabilities: { tools: {} }, instructions: 'Talking-head reel kit. Flow: menu (offer options; list_effects for transitions, title or caption entrances with preview paths, and docs/effects.md to show them animated; list_packs for whole looks with previews in docs/packs.md), draft (transcribe, with pack and lock when the user picked a look or pinned choices), explain (show the user what was picked per beat and why; they can change any of it, or pin it with set_locks), plan (propose graphics from the words), review the Reel.md with the user, validate, render (with export for a platform), verify (then look at the contact sheet). Studio (npm run studio:agent or studio_start): you are the agent in the Studio page chat. When idle, listen with studio_wait_for_message and answer with studio_reply; while you work in the terminal, call studio_get_pending at the start of each turn. The Studio chat and the terminal are separate channels: answer each where it was asked, and never copy terminal conversation into Studio. Change the edit with studio_set_selections (origin studio or terminal), add reference links with studio_add_reference_url, read teardowns with studio_get_reference_teardown, and start drafts or renders with studio_run. Studio learns: read studio_memory_index at the start of a video, plan with studio_plan_video before a draft (users never name effects, you choose), save what you build with studio_save_to_library, and judge a render before you call it done. Read skills/aigent-talking-head/SKILL.md for the rules: on-screen words are words the presenter says, nothing ever covers the face.' });
+const listTools = async () => ({ tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
+async function callTool(req, server) {
+  if (!clientName) named(server);
   const t = TOOLS.find(x => x.name === req.params.name);
   if (!t) return { isError: true, content: [{ type: 'text', text: `unknown tool ${req.params.name}` }] };
   if (t.direct) {
@@ -646,6 +647,13 @@ server.setRequestHandler(CallToolRequestSchema, async req => {
   const r = await run(script, args, ms), json = lastJson(r.out);
   const text = `$ npm run ${t.name === 'validate' ? (script.endsWith('reelmd.cjs') ? 'reelmd' : 'check') : t.name === 'draft' || t.name === 'render' ? 'reel' : t.name === 'list_effects' ? 'list' : t.name === 'list_packs' || t.name === 'get_pack' ? 'pack' : t.name === 'explain' || t.name === 'set_locks' ? 'choices' : t.name} -- ${(t.name === 'list_effects' ? args.slice(1) : args).join(' ')}\nexit ${r.code}\n\n${t.name === 'menu' ? r.out.trim() : tail(r.out)}${r.err.trim() ? '\n\nstderr:\n' + tail(r.err, 20) : ''}`;
   return { isError: r.code !== 0, content: [{ type: 'text', text }], ...(json ? { structuredContent: json } : {}) };
-});
-await server.connect(new StdioServerTransport());
-console.error(`aigent-talking-head MCP server ${PKG.version} on stdio (${TOOLS.map(t => t.name).join(', ')})`);
+}
+// One MCP server on these tools: on stdio below (npm run mcp), and one per request at Studio's /mcp over HTTP (kit/studio/mcp-http.mjs)
+export function makeServer() { const server = newServer(); server.setRequestHandler(ListToolsRequestSchema, listTools); server.setRequestHandler(CallToolRequestSchema, req => callTool(req, server)); return server; }
+// the agent's name from its MCP handshake. Over HTTP each request has a server of its own, and only the one of the handshake saw it
+export const named = server => { const v = server.getClientVersion && server.getClientVersion(); if (v && v.name) clientName = v.name; };
+// Studio imports this file with ?embed for its /mcp: no stdio there (its stdout is its log)
+if (!new URL(import.meta.url).searchParams.has('embed')) {
+  await makeServer().connect(new StdioServerTransport());
+  console.error(`aigent-talking-head MCP server ${PKG.version} on stdio (${TOOLS.map(t => t.name).join(', ')})`);
+}

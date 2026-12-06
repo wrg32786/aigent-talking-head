@@ -81,6 +81,7 @@ import * as NOTES from './notes.mjs';
 import * as BEATS from './beat-plan.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
+import * as MCPH from './mcp-http.mjs';
 
 const require = createRequire(import.meta.url);
 const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs');
@@ -2244,6 +2245,7 @@ const server = http.createServer(async (req, res) => {
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Studio only answers on localhost' });
     if (req.method !== 'GET' && req.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.origin)) return json(res, 403, { error: 'cross-site request refused' });
     const u = new URL(req.url, `http://${req.headers.host}`);
+    if (u.pathname === '/mcp') return await MCPH.handle(req, res, server.address().port); // the kit's MCP tools over HTTP (kit/studio/mcp-http.mjs)
     if (u.pathname.startsWith('/api/events')) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(`event: state\ndata: ${JSON.stringify(view(C.load()))}\n\n`); clients.add(res);
