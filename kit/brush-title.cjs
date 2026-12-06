@@ -43,21 +43,68 @@
     const K = up('hero') ? key.toUpperCase() : key, tall = meas(keyFont, 100, 0, 'H').asc, wide = meas(keyFont, 100, track * 100, K).w, cap = meas(overFont, 100, 0, 'H').asc;
     return l => { const t = up('accent') ? l.join(' ').toUpperCase() : l.join(' '); return fits(S, { tall, wide, over: { ...meas(overFont, 100, 0, t), cap, caps: /\p{Lu}/u.test(t) } }); };
   };
-  // font sizes of the word laid over the key word and of the line under them. tall, wide: the key word's capitals and its width. A long word makes the whole title
-  // smaller later on, never the key word small beside it. A brush word that crosses the middle (a line stands under them) is about S.reach as tall as the key
-  // word, so it never covers more of it than one that lies on its lower part
-  // mid: it crosses the middle, which only a brush word long enough to span most of the key word there does (AFFORDABLE across GOOD); a short one with a
-  // line after it lies on the foot as one alone does, and the line stands under it (NEVER, MISSED, A SEND)
+  // Preserve authored breaks within the bold phrase. If it would take an
+  // oversized brush to span a single long row, balance it on two rows.
+  function layoutRows(lines, a, z, S, meas, fonts) {
+    const flat = lines.flat(), key = flat.slice(a, z + 1).join(' ');
+    const plan = rows(flat, a, z, measured(S, meas, { ...fonts, key }));
+    if (plan.over < 0 || a === z) return plan;
+    let at = 0;
+    const bold = lines.map(line => line.filter(() => { const i = at++; return i >= a && i <= z; })).filter(line => line.length);
+    const width = ws => meas(fonts.keyFont, 100, fonts.track * 100, fonts.up('hero') ? ws.join(' ').toUpperCase() : ws.join(' ')).w;
+    const ink = plan.rows[plan.over].filter((_, i) => !plan.skip.has(z + 1 + i)).join(' ');
+    const over = meas(fonts.overFont, 100, 0, fonts.up('accent') ? ink.toUpperCase() : ink);
+    const natural = over.w * S.accent[1] * meas(fonts.keyFont, 100, 0, 'H').asc / Math.max(1, over.asc + over.desc);
+    if (bold.length === 1 && width(bold[0]) > natural * 1.5) {
+      const line = bold.pop();
+      let best = 1, least = Infinity;
+      for (let i = 1; i < line.length; i++) {
+        const gap = Math.abs(width(line.slice(0, i)) - width(line.slice(i)));
+        if (gap < least) { least = gap; best = i; }
+      }
+      bold.push(line.slice(0, best), line.slice(best));
+    }
+    plan.rows.splice(plan.over - 1, 1, ...bold);
+    plan.over += bold.length - 1;
+    return plan;
+  }
+  // Fit the drawn brush to the shortest bold row. Preserve the font's shape.
+  // An explicitly sized brush keeps its height and takes extra letter spacing.
+  function fitLines(lines, metrics, key, over, meas, fixedHeight, overlap = .30) {
+    if (over < 1) return;
+    const base = metrics[over - 1], letters = lines[over - 1].flatMap(k => [...k.txt].filter(c => /[\p{L}\p{N}]/u.test(c)).map(c => meas(k.f, k.size, 0, c)));
+    if (letters.length) base.depth = Math.min(...letters.map(m => overlap * (m.asc + m.desc) - m.desc));
+    const shortest = Math.min(...metrics.filter((_, i) => key[i]).map(l => l.w));
+    const row = metrics[over], words = lines[over], target = shortest * 1.035;
+    if (row.w >= target || !row.w) return;
+    const gaps = words.reduce((n, k) => n + [...k.txt].length, 0) - 1;
+    const scale = fixedHeight && gaps > 0 ? 1 : target / row.w;
+    const tracking = scale === 1 ? (target - row.w) / gaps : 0;
+    let x = 0;
+    row.asc = row.desc = 0;
+    for (const k of words) {
+      k.size *= scale;
+      k.track = tracking;
+      const m = meas(k.f, k.size, k.track, k.txt);
+      k.w = m.w; k.asc = m.asc; k.dx = x;
+      x += m.w + k.size * .24 + tracking;
+      row.asc = Math.max(row.asc, m.asc); row.desc = Math.max(row.desc, m.desc);
+    }
+    row.w = words.at(-1).dx + words.at(-1).w;
+  }
+  // Initial brush and detail sizes, before fitting to the drawn rows. A long brush
+  // with a detail line uses the more compact size from the look.
   const fit = (S, { tall, wide, over, under }) => { const m = under ? size(over, tall, S.reach - 0.04, S.reach + 0.04, wide * 1.04) : 0, mid = !!under && (m * over.w) / 100 >= wide * 0.7;
     return { mid, over: mid ? m : size(over, tall, S.accent[0] + 0.04, S.accent[1], wide * 1.04), under: under ? size(under, tall, S.sub[0] + 0.02, S.sub[1] - 0.01, wide * 0.6, false) : 0 }; };
-  // the room under line i, less than nothing where the next line lies on it, null where it is like any other. ls: [{ asc, desc }] from the top, key: which lines are
-  // the key word, over: the line laid over it. apart: the line under them has another color than the key word, else it stands clear of it. As in the reels the
-  // style is from: a brush word alone reaches S.reach up the key word (CONTENT with CREATION), with a line under them it crosses the middle (GOOD, AFFORDABLE, MICROPHONE)
-  function room(S, ls, key, over, i, apart, mid = true) {
-    const below = over > 0 && key[over - 1], K = below ? ls[over - 1] : ls[over + 1], O = ls[over], U = below && mid && ls[over + 1];
-    if (over < 0 || !K || !(below || key[over + 1])) return null;
-    if (U) return i === over - 1 ? -(K.asc * S.middle + O.asc / 2 + K.desc) : i === over ? K.asc * S.middle - U.asc * (apart ? S.foot : -0.14) - O.asc / 2 - O.desc : null;
-    return i === (below ? over - 1 : over) ? -ls[i].desc - K.asc * S.reach : null;
+  // Set the brush on the lowest third of the bold letters, including their
+  // descenders. The following line clears the brush, whatever its color.
+  function room(S, ls, key, over, i, apart) {
+    if (over < 0) return null;
+    const below = over > 0 && key[over - 1], K = ls[below ? over - 1 : over + 1];
+    if (!K || !(below || key[over + 1])) return null;
+    if (i === (below ? over - 1 : over)) return -ls[i].desc - (K.depth ?? K.asc * (S.overlap ?? .30));
+    if (below && i === over && ls[i + 1]) return ls[i + 1].asc * (apart ? .12 : .22);
+    return null;
   }
   // A title color can run down its letters, from the top of a capital to its foot: fills has the color and its stops, read off the letters of a reel. Every text
   // drawn in that color has it, in any entrance and on a curve. While words are only read (reading) they keep the one color they are named by
@@ -99,8 +146,7 @@
       this.shadowColor = 'rgba(0,0,0,0)'; draw.apply(this, at); [this.strokeStyle, this.lineWidth, this.lineJoin, this.shadowColor] = was; // the shadow once, from the heavier letters
     };
   }
-  // the person asked for the brush word bigger or smaller (lap3f: ref2's dry brush is 60 to 80 percent as tall as the gold word it crosses, the look's own about 40):
-  // their share wins, for its size across the middle and on the foot, and for how far it lies on the word under it
+  // A requested height changes the brush size. It leaves the overlap limit intact.
   const sizes = (S, o) => { const v = +((o || {}).overShare || 0); return v > 0 ? { ...S, reach: v, accent: [Math.max(0.2, v - 0.04), v + 0.04] } : S; };
-  return { colors, rows, dress, fits, measured, fit, room, clear, runs, thick, weight, sizes, BOLD, MOST };
+  return { colors, rows, layoutRows, fitLines, dress, fits, measured, fit, room, clear, runs, thick, weight, sizes, BOLD, MOST };
 });

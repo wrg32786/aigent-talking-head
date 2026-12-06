@@ -44,6 +44,25 @@ try {
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172)], { stroke: () => 6 }), ['the strokes of the brush word "CREATION" are 6 px, in the reels this style is from 19 to 23 and 9 at the least: it is hard to read']);
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172, { color: '#eebb55' })]), ['the brush word "CREATION" is nearly the color of "CONTENT" under it: it does not stand out']);
   });
+  await t('a single obscured glyph fails the judge even if the rest of its line reads', () => {
+    const base = {kind: 'title', el: 'title', start: 0, stack: true, alpha: 1, d: [], w: 'MAP',
+      font: 'Bold', color: '#ddbb33', box: {x: 0, y: 0, w: 60, h: 40, px: 40}};
+    const brush = {...base, w: 'out', font: 'Brush', color: '#ee4433', box: {...base.box, y: 20}};
+    const run = covered => {
+      const readInk = q => {
+        const mask = new Uint8Array(60 * 40 * 4);
+        for (let y = 0; y < 40; y++) for (let x = 0; x < 60; x++) {
+          if (q === base ? x % 20 < 14 : x < 14 && y >= 40 - covered) mask[(y*60 + x)*4 + 3] = 255;
+        }
+        return mask;
+      };
+      const check = BC.start({readInk, accent: 'Brush', stroke: () => 15, flips: [{start: 0, overShare: .8}]});
+      for (let f = 0; f < 12; f++) check.frame(f, f / 24, [base, brush]);
+      return check.end();
+    };
+    assert.deepEqual(run(14), [], '35 percent visible overlap is allowed');
+    assert.match(run(18)[0].what, /45 percent of a letter/);
+  });
   await t('the judge: a small word the brush line leaves out is the title\'s, not a missing word', () => {
     const said = [['I', 0.25], ['spent', 0.34], ['two', 0.54], ['weeks', 0.82], ['in', 1.02], ['the', 1.19], ['woods', 1.29]].map(([word, start]) => ({ word, start, end: start + 0.15 }));
     const shown = { fps: 24, frames: 72, words: ['I', 'spent', 'two', 'WEEKS', 'WOODS'].map((w, i) => ({ w, a: 6 + i * 4, b: 60, full: [6 + i * 4, 60], px: 80, kind: 'title', at: 0.25 })) };
@@ -58,6 +77,20 @@ try {
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0' } });
     const j = f => JSON.parse(readFileSync(join(d, f), 'utf8')), sh = j('shown.json'), of = w => { const x = sh.words.find(q => q.w === w); return x && { x: x.box[0] * 1080, y: x.box[1] * 1920, w: x.box[2] * 1080, h: x.box[3] * 1920 }; };
     return { of, on: sh.words.map(q => q.w), left: (sh.left || []).map(x => x.w), flags: j('textflags.json').flags.filter(f => f.check === 'brush').map(f => f.what) }; };
+  if (chrome) await t('a brush spans the shorter bold line and only crosses the foot of each bold word', () => {
+    for (const text of ['Take two steps away today', 'Take two|steps away today']) {
+      const a = draw({text, key: 'two steps'}), brush = a.of('AWAY'), keys = [a.of('TWO'), a.of('STEPS')];
+      const together = Math.abs(keys[0].y - keys[1].y) < 10;
+      const width = together ? keys[1].x + keys[1].w - keys[0].x : Math.min(...keys.map(k => k.w));
+      assert.ok(brush.w + 2 >= width, `brush width ${brush.w} below bold line width ${width}`);
+      for (const k of keys) {
+        const overlap = Math.max(0, Math.min(brush.y + brush.h, k.y + k.h) - Math.max(brush.y, k.y));
+        assert.ok(overlap <= .35 * k.h + 1, `brush covers ${overlap / k.h} of the bold letters`);
+      }
+      assert.ok(brush.y < keys.at(-1).y + keys.at(-1).h, 'the brush still crosses the lower line');
+      assert.deepEqual(a.flags, []);
+    }
+  });
   if (chrome) await t('on the frames: WOODS alone across WEEKS, as wide as it and about as tall, IN THE left out for the judge, and nothing for the gate to flag', () => {
     const a = draw({ text: 'I spent two weeks in the woods', key: 'weeks' }), W = a.of('WEEKS'), B = a.of('WOODS');
     assert.ok(W && B && !a.on.includes('IN') && !a.on.includes('THE'), a.on.join(' ')); assert.deepStrictEqual(a.left, ['in', 'the']);

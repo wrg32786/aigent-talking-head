@@ -210,12 +210,10 @@ def label():
 
 
 def lockup(F, pair, words, fill, H, W):
-    """A title in a pair of fonts, as the video sets it (kit/brush-title.cjs): the accent over the lower part of the big word, or across its middle
-    and thinner with a line under them on its foot, each as tall as "sizes" in faces.json lets it be. A picture of H by W."""
+    """Preview the title pair with the brush across the foot of the bold letters and the detail below it."""
     import cv2, numpy as np
     sizes = json.load(open(os.path.join(FONTS, "faces.json"), encoding="utf8"))["sizes"]
     K, put, top = 300, [], 0.0
-    three = all(words.get(r) and pair.get(r) for r in ("accent", "sub"))
     for role in ("hero", "accent", "sub"):
         if not (words.get(role) and pair.get(role)):
             continue
@@ -224,13 +222,17 @@ def lockup(F, pair, words, fill, H, W):
         m = render_mask(face, text, 400)
         x0, up, x1, down = font_at(face, 400).getbbox(text, anchor="ls")
         rise = len(m) * -up / max(1, down - up)  # how much of the word stands over its line
-        if role == "hero":
-            k, y = K / rise, 0
+        if not put:
+            k, y = min(K / max(1, rise), 2 * W / m.shape[1]), 0
+            K = k * rise
+        elif role == "accent":
+            k = put[0][0].shape[1] / m.shape[1]
+            y = (1 - sizes["overlap"]) * len(put[0][0])
         else:
-            lo, hi = (sizes["reach"] - 0.06, sizes["reach"] + 0.05) if three and role == "accent" else sizes[role]  # across the middle it is thinner
-            wide = put[0][0].shape[1] * (1.04 if role == "accent" else 0.6) / m.shape[1]
-            k = max((lo + 0.02) * K / rise, min((hi - 0.01) * K / rise, wide))
-            y = K - sizes["foot"] * k * len(m) if role == "sub" else ((1 - sizes["middle"]) * K - k * rise / 2 if three else (1 - sizes["reach"]) * K)
+            lo, hi = sizes["sub"]
+            wide = 0.6 * put[0][0].shape[1] / m.shape[1]
+            k = max(lo * K / max(1, rise), min(hi * K / max(1, rise), wide))
+            y = put[-1][1] + len(put[-1][0]) + 0.12 * k * len(m)
         m = cv2.resize(m * 255, (max(2, round(m.shape[1] * k)), max(2, round(len(m) * k))), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         put.append((m, y, fill.get(role) or ["#ffffff"]))
         top = min(top, y)

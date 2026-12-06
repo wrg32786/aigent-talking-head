@@ -46,6 +46,22 @@ const WORDS = box => [['GOOD', '#f7bb40', 'hero'], ['AFFORDABLE', '#e8462a', 'ac
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), off = (a, b) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i]))), light = h => rgb(h).reduce((a, v) => a + v, 0);
 
 try {
+  await t('Studio previews the brush across the lowest third and leaves room for the detail line', () => {
+    if (!CV) return skip('no Python with OpenCV');
+    const [bold, brush, detail] = py(`
+roles = {"hero":"alumni-sans", "accent":"protest-revolution", "sub":"alumni-sans"}
+words = {"hero":"LATER", "accent":"GO", "sub":"THIS MONTH"}
+colors = {"hero":["#ff0000"], "accent":["#00ff00"], "sub":["#0000ff"]}
+im = T.lockup(T.faces(), {**roles, "caps":list(roles)}, words, colors, 300, 560)
+def box(channel):
+    y, x = np.where(im[:,:,channel] > 160)
+    return [int(x.max()-x.min()+1), int(y.min()), int(y.max()+1)]
+print(json.dumps([box(i) for i in (2,1,0)]))`);
+    assert.ok(brush[0] >= bold[0] - 2, 'the brush spans the bold line');
+    const overlap = (bold[2] - brush[1]) / (bold[2] - bold[1]);
+    assert.ok(overlap > 0 && overlap <= .35, `preview overlap ${overlap}`);
+    assert.ok(detail[1] > brush[2], 'the detail clears the brush');
+  });
   await t('a word drawn in a face we have comes back as that face first', () => {
     if (!CV) return skip('no Python with OpenCV for the font match');
     const got = py(`
