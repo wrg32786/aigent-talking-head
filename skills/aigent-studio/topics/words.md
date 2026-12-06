@@ -30,6 +30,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** the caption line; the patch is behind the caption only.
 - **Avoid:** setting captions in by hand as small titles to get them on screen (Loop 4d: 12 of 18 lines were never drawn, the agent placed them as titles with no shadow); a `shadow` or `contrast` of your own on a caption unless they ask, as it switches the measured one off and keeps that caption as it is when the others are grouped again. The measured one is marked `contrastRead` and is no hand edit: a later pass groups that caption with the rest and measures it again.
 
+## A name in a caption takes the captions' case
+
+- **What happens:** where the caption style sets every caption in capitals (karaoke, hormozi, one word unless its case is small letters or as said, kinetic on a pairing that sets its small words in capitals), a name of the word list in a caption is in capitals too, and so is a word the glossary keeps as written: the spelling sets the letters, the style the case (`kit/caption-case.cjs`). Where the style writes captions as said (classic, pill), the name keeps its spelling and the rest is as said. lap5e: "IN The AIgent Academy", every word in capitals but the name. Titles follow their own rule (above, Names, letter for letter).
+- **When:** by itself, right after the names pass of every draft and render.
+- **Where:** the running captions; the name check takes the capitals.
+- **Avoid:** typing a name in capitals into the transcript to get capitals in the captions, and taking a name out of the word list for it.
+
 ## Words on a curve
 
 - **What happens:** a curved title sits over the middle of the head, the same on both sides, and no letter stands steeper than 42 degrees. Where there is no room for that at a size people can read, Studio sets the same words straight.

@@ -5,6 +5,7 @@
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
     "kit/caption-scene-color.cjs": "Each caption in the ink that reads on the picture behind it, scene by scene, split at a cut when that helps",
+    "kit/caption-case.cjs": "A name in a caption takes the captions' case: in capitals where the caption style sets them so, as written where they are as said",
     "kit/grade-pick.cjs": "A grade the person picked goes on every shot, as strong as it needs to be to reach its look, and the judge measures it on the video made",
     "kit/grade_check.py": "The grade of a picture in numbers (lightness, contrast, the shadows' and the skin's colour), and a finish's strengths tried on the take's own frames",
     "kit/cut-frames.cjs": "Where a cut pinned to a word puts the person in the frame: zoom and the window, held to what the picture allows",

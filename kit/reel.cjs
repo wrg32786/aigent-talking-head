@@ -147,6 +147,7 @@ const RL = require('./ref-look.cjs');
 const LOOKS = require('./look.cjs'), BW = require('./boost-windows.cjs');
 const WC = require('./word-cover.cjs'), WO = require('./word-onset/index.cjs'), PFI = require('./plan-fidelity/index.cjs'), CAMP = require('./camera-plan/index.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs'), CF = require('./caption-flashes.cjs'), CC = require('./caption-contrast.cjs'), WCL = require('./word-clusters.cjs');
 const GP = require('./grade-pick.cjs'); // a grade they picked goes on and reaches its look (lap5e)
+const CCASE = require('./caption-case.cjs'); // a name in a caption is in capitals where the caption style is (lap5e)
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 // every Python step we start reads, writes and prints utf-8, whatever the Windows code page (a word outside it in the
@@ -1009,7 +1010,7 @@ if (!flag('rebuild')) {
   wordEdits(build);
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build)].forEach(l => console.log(l));
+  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1207,7 +1208,7 @@ behindMask(build, cut);
 // the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
 // (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
 { const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build)].forEach(l => console.log(l)); titlesInto(build);
+[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)
