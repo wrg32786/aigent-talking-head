@@ -1675,7 +1675,7 @@ function safeExtra(x,R){if(x.takeover||x.action==='locked'||OWNP(x.c)||DECO(x.c)
  if(x.kind==='graphic'){const k=offEyes(x,m.xf,{...R,x1:Math.min(R.x1,(SafeFit.column(EXPF)||{x0:1e9}).x0)});if(!k){x.hide=[[x.s,x.e]];x.action='face-veto';return}if(k!==m.xf){m.xf=k;m.box=xfBox(x.raw,k)}}
  x.xf=m.xf;x.box=m.box;if(!/safe-area/.test(x.action))x.action=x.action==='none'?'safe-area':x.action+'+safe-area'}
 // the eyes of the face over a graphic's time, for kit/safe-fit.cjs offFace (a card may cover the chin)
-const offEyes=(x,k,R)=>{const Z=FACESAFE?faceSpan(x.s,Math.min(x.e,x.s+30)):null;return SafeFit.offFace({raw:x.raw,k,R,Z:Z&&{...Z,y1:Z.y0+(Z.y1-Z.y0)*.7}})};
+const offEyes=(x,k,R)=>{const Z=FACESAFE?faceSpan(x.s,Math.min(x.e,x.s+30)-.5/FTRK.fps):null; /* its own frames only: faceSpan reads one sample past the end */return SafeFit.offFace({raw:x.raw,k,R,Z:Z&&{...Z,y1:Z.y0+(Z.y1-Z.y0)*.7}})};
 function fitInto(b,R){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=b.x1-b.x0,h=b.y1-b.y0;let s=Math.min(1,(R.x1-R.x0)/w,(R.y1-R.y0)/h);s=Math.max(.6,s);
  let dy=0,dx=0;
  const B=xfBox(b,{cx,cy,dx,dy,s});if(B.y0<R.y0)dy+=R.y0-B.y0;else if(B.y1>R.y1)dy-=B.y1-R.y1;if(B.x0<R.x0)dx+=R.x0-B.x0;else if(B.x1>R.x1)dx-=B.x1-R.x1;
