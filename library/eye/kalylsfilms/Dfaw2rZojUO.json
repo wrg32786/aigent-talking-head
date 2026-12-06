@@ -234,7 +234,8 @@
           "oswald",
           "anton",
           "sofia-condensed"
-        ]
+        ],
+        "real": "Alumni Sans (tall gold condensed caps)"
       },
       "accent": {
         "face": "protest-revolution",
@@ -245,7 +246,8 @@
           "caveat-brush-italic",
           "sedgwick-ave",
           "kaushan-script"
-        ]
+        ],
+        "real": "Protest Revolution (dry brush)"
       }
     }
   },

@@ -254,7 +254,8 @@
           "tiktok-sans",
           "archivo-black",
           "fredoka"
-        ]
+        ],
+        "real": "Inter Tight or a similar tight grotesque"
       },
       "small": {
         "face": "caveat-brush",
@@ -265,7 +266,8 @@
           "big-shoulders",
           "oswald",
           "sofia-condensed"
-        ]
+        ],
+        "real": "Caveat Brush or a similar casual brush"
       }
     }
   },

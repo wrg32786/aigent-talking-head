@@ -294,7 +294,8 @@
           "inter-tight-medium",
           "inter-tight",
           "tiktok-sans"
-        ]
+        ],
+        "real": "DM Serif Display"
       },
       "accent": {
         "face": "inter-tight",
@@ -305,7 +306,8 @@
           "tiktok-sans",
           "archivo-black",
           "fredoka"
-        ]
+        ],
+        "real": "Inter Tight"
       },
       "small": {
         "face": "tiktok-sans",
@@ -316,7 +318,8 @@
           "inter-tight-medium",
           "inter-tight",
           "dm-serif"
-        ]
+        ],
+        "real": "TikTok Sans or Inter Tight"
       }
     }
   },

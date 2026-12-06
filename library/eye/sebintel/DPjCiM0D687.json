@@ -256,10 +256,11 @@
         "score": 0.45,
         "match": "guess",
         "next": [
+          "instrument-serif",
           "caveat-brush",
-          "fjalla-one",
-          "pirata-one"
-        ]
+          "fjalla-one"
+        ],
+        "real": "a custom compact gothic close to Druk or Bebas Neue (DEADPOOL is the film title treatment)"
       },
       "small": {
         "face": "oswald-medium",
@@ -270,7 +271,8 @@
           "sofia-condensed",
           "oswald",
           "caveat-brush"
-        ]
+        ],
+        "real": "Oswald or a similar condensed sans"
       }
     }
   },

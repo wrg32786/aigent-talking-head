@@ -281,21 +281,23 @@
         "score": 0.41,
         "match": "guess",
         "next": [
+          "instrument-serif",
           "oswald-medium",
-          "barlow-condensed",
-          "fjalla-one"
-        ]
+          "barlow-condensed"
+        ],
+        "real": "Druk or a heavy condensed grotesk (grain and dots are a texture, not the face)"
       },
       "sub": {
-        "face": "inter-tight-medium",
-        "family": "Inter Tight",
-        "score": 0.51,
+        "face": "plus-jakarta",
+        "family": "Plus Jakarta Sans",
+        "score": 0.54,
         "match": "guess",
         "next": [
-          "rock-salt",
-          "fjalla-one",
-          "michroma"
-        ]
+          "hanken-grotesk",
+          "inter-tight-medium",
+          "rock-salt"
+        ],
+        "real": "a light tilted grotesque, in the Helvetica Neue / Neue Haas family"
       }
     }
   },

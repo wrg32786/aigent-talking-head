@@ -284,7 +284,8 @@
           "pirata-one",
           "fjalla-one",
           "bebas-neue"
-        ]
+        ],
+        "real": "Druk (tall extra-condensed grotesk caps; 3D edges are an effect)"
       },
       "sub": {
         "face": "pinyon-script",
@@ -293,9 +294,10 @@
         "match": "guess",
         "next": [
           "allura",
-          "kristi",
-          "caveat-brush"
-        ]
+          "instrument-serif",
+          "kristi"
+        ],
+        "real": "Sloop Script (formal roundhand on a curve)"
       }
     }
   },

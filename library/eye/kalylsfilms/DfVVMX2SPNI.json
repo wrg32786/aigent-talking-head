@@ -369,7 +369,8 @@
           "oswald",
           "chewy",
           "sofia-condensed"
-        ]
+        ],
+        "real": "Alumni Sans (tall gold condensed caps)"
       },
       "accent": {
         "face": "protest-revolution",
@@ -380,7 +381,8 @@
           "mr-dafoe",
           "sedgwick-ave",
           "caveat-brush-italic"
-        ]
+        ],
+        "real": "Protest Revolution (dry brush)"
       }
     }
   },

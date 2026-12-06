@@ -239,18 +239,20 @@
           "sofia-condensed",
           "barlow-condensed",
           "oswald-medium"
-        ]
+        ],
+        "real": "a heavy rounded grotesque, often set on a curve"
       },
       "accent": {
-        "face": "instrument-serif-italic",
+        "face": "instrument-serif",
         "family": "Instrument Serif",
-        "score": 0.5,
+        "score": 0.54,
         "match": "guess",
         "next": [
+          "instrument-serif-italic",
           "kristi",
-          "rock-salt",
-          "fjalla-one"
-        ]
+          "rock-salt"
+        ],
+        "real": "a narrow italic serif (on a tilted tab)"
       }
     }
   },

@@ -234,7 +234,8 @@
           "oswald",
           "sofia-condensed",
           "big-shoulders"
-        ]
+        ],
+        "real": "Alumni Sans or a similar tall condensed grotesque"
       },
       "accent": {
         "face": "protest-revolution",
@@ -245,7 +246,8 @@
           "damion",
           "kaushan-script",
           "caveat-brush-italic"
-        ]
+        ],
+        "real": "Protest Revolution (dry brush)"
       }
     }
   },

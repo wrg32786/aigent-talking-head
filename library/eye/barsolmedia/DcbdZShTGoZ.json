@@ -226,15 +226,16 @@
     "weights": "Medium white words and heavy red accents dominate @0.75s and @19.31s, with a lighter handwritten accent on “you” @12.87s.",
     "matched": {
       "hero": {
-        "face": "inter-tight-medium",
-        "family": "Inter Tight",
-        "score": 0.53,
-        "match": "guess",
+        "face": "hanken-grotesk",
+        "family": "Hanken Grotesk",
+        "score": 0.56,
+        "match": "close",
         "next": [
-          "fjalla-one",
-          "big-shoulders",
-          "tiktok-sans"
-        ]
+          "plus-jakarta",
+          "inter-tight-medium",
+          "fjalla-one"
+        ],
+        "real": "a neo-grotesk (Graphik or Neue Haas Grotesk), mixed-case and slightly rounded"
       },
       "accent": {
         "face": "protest-revolution",
@@ -242,10 +243,11 @@
         "score": 0.48,
         "match": "guess",
         "next": [
+          "instrument-serif",
           "caveat-brush",
-          "pirata-one",
-          "league-gothic"
-        ]
+          "pirata-one"
+        ],
+        "real": "a heavier weight of the same grotesque, sometimes tilted"
       }
     }
   },

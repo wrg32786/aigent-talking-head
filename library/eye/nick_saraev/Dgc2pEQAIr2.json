@@ -294,7 +294,8 @@
           "inter-tight-medium",
           "tiktok-sans",
           "archivo-black"
-        ]
+        ],
+        "real": "Inter Tight or a similar tight grotesque"
       },
       "accent": {
         "face": "alfa-slab-one",
@@ -305,7 +306,8 @@
           "barlow-condensed-italic",
           "alumni-sans",
           "bebas-neue"
-        ]
+        ],
+        "real": "Inter, SF Pro or Helvetica (bold compact grotesque in a pill)"
       },
       "small": {
         "face": "tiktok-sans",
@@ -315,8 +317,9 @@
         "next": [
           "inter-tight-medium",
           "inter-tight",
-          "dm-serif"
-        ]
+          "hanken-grotesk"
+        ],
+        "real": "TikTok Sans or Inter Tight"
       }
     }
   },

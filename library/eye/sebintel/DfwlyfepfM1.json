@@ -259,7 +259,8 @@
           "inter-tight",
           "inter-tight-medium",
           "playfair"
-        ]
+        ],
+        "real": "TikTok Sans or Inter Tight"
       },
       "hero": {
         "face": "inter-tight",
@@ -270,7 +271,8 @@
           "tiktok-sans",
           "playfair",
           "inter-tight-medium"
-        ]
+        ],
+        "real": "Inter Tight"
       }
     }
   },

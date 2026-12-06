@@ -259,7 +259,8 @@
           "inter-tight",
           "inter-tight-medium",
           "fredoka"
-        ]
+        ],
+        "real": "TikTok Sans or Inter Tight"
       },
       "accent": {
         "face": "tiktok-sans",
@@ -270,18 +271,20 @@
           "inter-tight",
           "archivo-black",
           "fredoka"
-        ]
+        ],
+        "real": "TikTok Sans or Inter Tight, heavier"
       },
       "sub": {
-        "face": "cardo-italic",
-        "family": "Cardo",
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
         "score": 0.51,
         "match": "guess",
         "next": [
+          "cardo-italic",
           "kaushan-script",
-          "protest-revolution",
-          "instrument-serif-italic"
-        ]
+          "protest-revolution"
+        ],
+        "real": "a small bold grotesque (the Advisor label is not a serif)"
       },
       "small": {
         "face": "tiktok-sans",
@@ -292,7 +295,8 @@
           "inter-tight-medium",
           "inter-tight",
           "dm-serif"
-        ]
+        ],
+        "real": "TikTok Sans or Inter Tight"
       }
     }
   },

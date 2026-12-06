@@ -251,15 +251,16 @@
     "weights": "Heavy hook and lighter checklist @0.00s, then a high-contrast serif with fine hairlines @23.75s.",
     "matched": {
       "hero": {
-        "face": "inter-tight-medium",
-        "family": "Inter Tight",
-        "score": 0.53,
-        "match": "guess",
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.6,
+        "match": "close",
         "next": [
-          "barlow-condensed",
-          "inter-tight",
-          "oswald-medium"
-        ]
+          "hanken-grotesk",
+          "plus-jakarta",
+          "inter-tight-medium"
+        ],
+        "real": "Instrument Serif (upright newspaper headline)"
       },
       "sub": {
         "face": "inter-tight",
@@ -270,7 +271,8 @@
           "archivo-black",
           "tiktok-sans",
           "league-spartan"
-        ]
+        ],
+        "real": "Inter Tight or a similar tight grotesque"
       },
       "small": {
         "face": "inter-tight",
@@ -281,18 +283,20 @@
           "tiktok-sans",
           "inter-tight-medium",
           "league-spartan"
-        ]
+        ],
+        "real": "Inter Tight or a similar tight grotesque"
       },
       "accent": {
-        "face": "protest-revolution",
-        "family": "Protest Revolution",
-        "score": 0.33,
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.34,
         "match": "guess",
         "next": [
+          "protest-revolution",
           "cardo-italic",
-          "playfair",
-          "caveat-brush"
-        ]
+          "playfair"
+        ],
+        "real": "a thin outlined serif (the outline is an effect; the face is a light serif)"
       }
     }
   },

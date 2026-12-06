@@ -246,15 +246,16 @@
     "weights": "Heavy sans for the promise @0.00s and ask @11.56s, lighter small type for the checklist @1.75s, then upright serif over a lighter italic line @23.00s.",
     "matched": {
       "hero": {
-        "face": "instrument-serif-italic",
+        "face": "instrument-serif",
         "family": "Instrument Serif",
-        "score": 0.58,
+        "score": 0.8,
         "match": "close",
         "next": [
+          "instrument-serif-italic",
           "cardo-italic",
-          "caveat-brush",
-          "fjalla-one"
-        ]
+          "caveat-brush"
+        ],
+        "real": "Instrument Serif or a similar modest-contrast display serif"
       },
       "accent": {
         "face": "kristi",
@@ -265,7 +266,8 @@
           "allura",
           "cardo-italic",
           "pinyon-script"
-        ]
+        ],
+        "real": "a thin casual handwriting close to Caveat (the word sketch)"
       },
       "sub": {
         "face": "kristi",
@@ -276,7 +278,8 @@
           "cardo-italic",
           "instrument-serif-italic",
           "allura"
-        ]
+        ],
+        "real": "a high-contrast italic didone (Bodoni or Didot italic) for the deck line"
       }
     }
   },

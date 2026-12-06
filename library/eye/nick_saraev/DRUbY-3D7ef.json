@@ -239,7 +239,8 @@
           "sedgwick-ave",
           "instrument-serif-italic",
           "dm-serif-italic"
-        ]
+        ],
+        "real": "a didone italic (Canela or Bodoni Italic) for Meet Pomelli; Helvetica Neue Heavy Italic / Neue Haas Grotesk Display Italic for Automates and similar hooks"
       },
       "accent": {
         "face": "instrument-serif-italic",
@@ -250,7 +251,8 @@
           "caveat-brush-italic",
           "dm-serif-italic",
           "playfair-italic"
-        ]
+        ],
+        "real": "Instrument Serif Italic or a similar italic serif"
       },
       "small": {
         "face": "tiktok-sans",
@@ -261,7 +263,8 @@
           "inter-tight",
           "inter-tight-medium",
           "fredoka"
-        ]
+        ],
+        "real": "TikTok Sans or a similar workhorse grotesque"
       }
     }
   },

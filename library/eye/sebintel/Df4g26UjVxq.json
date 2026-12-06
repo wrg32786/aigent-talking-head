@@ -135,7 +135,8 @@
           "dm-serif-italic",
           "tiktok-sans",
           "dm-serif"
-        ]
+        ],
+        "real": "a custom wordmark (VOSU is drawn, not a retail font)"
       },
       "small": {
         "face": "playfair-italic",
@@ -146,7 +147,8 @@
           "playfair",
           "caveat-brush",
           "barlow-condensed-italic"
-        ]
+        ],
+        "real": "a small bold italic grotesque (STARTING FROM 1$)"
       }
     }
   },

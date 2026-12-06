@@ -299,7 +299,8 @@
           "protest-revolution",
           "caveat-brush-italic",
           "damion"
-        ]
+        ],
+        "real": "Helvetica Neue Heavy Italic or Neue Haas Grotesk Display Italic (two-line hook)"
       },
       "small": {
         "face": "fredoka",
@@ -307,10 +308,11 @@
         "score": 0.35,
         "match": "guess",
         "next": [
-          "dm-serif",
-          "inter-tight-medium",
-          "barlow-condensed"
-        ]
+          "plus-jakarta",
+          "hanken-grotesk",
+          "dm-serif"
+        ],
+        "real": "a very light grotesque or a UI face for the Google label"
       }
     }
   },

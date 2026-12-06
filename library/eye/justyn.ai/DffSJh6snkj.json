@@ -246,37 +246,40 @@
     "weights": "The opening title is much heavier than the checklist labels @0.00s, while the newspaper headline has thick verticals and thin hairlines above a lighter italic line @21.93s.",
     "matched": {
       "hero": {
-        "face": "instrument-serif-italic",
-        "family": "Instrument Serif",
-        "score": 0.48,
-        "match": "guess",
-        "next": [
-          "cardo-italic",
-          "caveat-brush",
-          "fjalla-one"
-        ]
-      },
-      "small": {
-        "face": "pirata-one",
-        "family": "Pirata One",
-        "score": 0.47,
-        "match": "guess",
-        "next": [
-          "caveat-brush",
-          "league-gothic",
-          "protest-revolution"
-        ]
-      },
-      "accent": {
-        "face": "instrument-serif-italic",
+        "face": "instrument-serif",
         "family": "Instrument Serif",
         "score": 0.61,
         "match": "close",
         "next": [
+          "instrument-serif-italic",
           "cardo-italic",
+          "caveat-brush"
+        ],
+        "real": "Instrument Serif (upright newspaper headline, including dive. and 20 VIDEO EFFECTS)"
+      },
+      "small": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "pirata-one",
           "caveat-brush",
-          "rock-salt"
-        ]
+          "league-gothic"
+        ],
+        "real": "a small roman or condensed face for the comment prompt"
+      },
+      "accent": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.91,
+        "match": "matched",
+        "next": [
+          "instrument-serif-italic",
+          "cardo-italic",
+          "caveat-brush"
+        ],
+        "real": "Instrument Serif (the upright newspaper face, same family as the italic deck)"
       },
       "sub": {
         "face": "instrument-serif-italic",
@@ -285,9 +288,10 @@
         "match": "close",
         "next": [
           "cardo-italic",
-          "rock-salt",
-          "caveat-brush-italic"
-        ]
+          "instrument-serif",
+          "rock-salt"
+        ],
+        "real": "Instrument Serif or its italic, for the deck line under the headline"
       }
     }
   },

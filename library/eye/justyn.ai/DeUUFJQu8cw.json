@@ -212,7 +212,8 @@
           "league-spartan",
           "inter-tight",
           "archivo-black"
-        ]
+        ],
+        "real": "a soft rounded sans close to Fredoka"
       },
       "accent": {
         "face": "cardo-italic",
@@ -222,19 +223,21 @@
         "next": [
           "instrument-serif-italic",
           "kristi",
-          "kaushan-script"
-        ]
+          "instrument-serif"
+        ],
+        "real": "Cardo or a similar book serif"
       },
       "small": {
-        "face": "rock-salt",
-        "family": "Rock Salt",
-        "score": 0.4,
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.48,
         "match": "guess",
         "next": [
+          "rock-salt",
           "instrument-serif-italic",
-          "cardo-italic",
-          "caveat-brush"
-        ]
+          "cardo-italic"
+        ],
+        "real": "a small roman serif or grotesque for the comment line"
       }
     }
   },

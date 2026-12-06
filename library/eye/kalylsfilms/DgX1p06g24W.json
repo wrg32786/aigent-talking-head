@@ -217,7 +217,8 @@
           "oswald",
           "big-shoulders",
           "anton"
-        ]
+        ],
+        "real": "Alumni Sans (tall gold condensed caps)"
       },
       "accent": {
         "face": "protest-revolution",
@@ -228,7 +229,8 @@
           "sedgwick-ave",
           "mr-dafoe",
           "kaushan-script"
-        ]
+        ],
+        "real": "Protest Revolution (dry brush)"
       },
       "small": {
         "face": "alumni-sans",
@@ -239,7 +241,8 @@
           "chewy",
           "oswald",
           "big-shoulders"
-        ]
+        ],
+        "real": "Alumni Sans or a similar condensed grotesque"
       }
     }
   },

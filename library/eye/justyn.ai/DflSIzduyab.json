@@ -197,9 +197,10 @@
         "match": "guess",
         "next": [
           "fjalla-one",
-          "big-shoulders",
-          "sofia-condensed"
-        ]
+          "instrument-serif",
+          "big-shoulders"
+        ],
+        "real": "Anton, Impact or Druk for the stacked I DIDN'T EDIT caps; a grotesque for the long sentence above"
       },
       "small": {
         "face": "fjalla-one",
@@ -210,7 +211,8 @@
           "anton",
           "sofia-condensed",
           "oswald"
-        ]
+        ],
+        "real": "Fjalla One or a similar condensed sans"
       }
     }
   },

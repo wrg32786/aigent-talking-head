@@ -231,26 +231,28 @@
     "weights": "The cue and tool name are both bold, with size separating the two @9.44s. The speech pill uses a lighter weight @0.0s.",
     "matched": {
       "hero": {
-        "face": "tiktok-sans",
-        "family": "TikTok Sans",
-        "score": 0.56,
+        "face": "plus-jakarta-italic",
+        "family": "Plus Jakarta Sans",
+        "score": 0.6,
         "match": "close",
         "next": [
+          "tiktok-sans",
           "inter-tight-medium",
-          "inter-tight",
-          "poppins-italic"
-        ]
+          "inter-tight"
+        ],
+        "real": "TikTok Sans or Inter Tight"
       },
       "sub": {
-        "face": "tiktok-sans",
-        "family": "TikTok Sans",
-        "score": 0.59,
+        "face": "plus-jakarta-italic",
+        "family": "Plus Jakarta Sans",
+        "score": 0.63,
         "match": "close",
         "next": [
+          "tiktok-sans",
           "playfair-italic",
-          "inter-tight-medium",
-          "dm-serif-italic"
-        ]
+          "inter-tight-medium"
+        ],
+        "real": "TikTok Sans or Inter Tight"
       },
       "small": {
         "face": "archivo-black",
@@ -261,7 +263,8 @@
           "caprasimo",
           "unbounded",
           "fredoka"
-        ]
+        ],
+        "real": "Archivo Black or a similar heavy sans"
       }
     }
   },

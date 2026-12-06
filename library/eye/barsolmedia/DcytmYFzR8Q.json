@@ -284,7 +284,8 @@
           "allura",
           "instrument-serif-italic",
           "cardo-italic"
-        ]
+        ],
+        "real": "a light tilted grotesque; CUSTOMER in this role is the Druk display face"
       },
       "hero": {
         "face": "league-gothic",
@@ -295,7 +296,8 @@
           "fjalla-one",
           "bebas-neue",
           "pirata-one"
-        ]
+        ],
+        "real": "Druk (and Druk Italic or an oblique of the same face; the bright offset edge is a 3D effect)"
       },
       "sub": {
         "face": "cardo-italic",
@@ -304,20 +306,22 @@
         "match": "close",
         "next": [
           "instrument-serif-italic",
-          "rock-salt",
-          "kaushan-script"
-        ]
+          "hanken-grotesk",
+          "rock-salt"
+        ],
+        "real": "Cardo or a similar book serif"
       },
       "small": {
-        "face": "kristi",
-        "family": "Kristi",
-        "score": 0.45,
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.48,
         "match": "guess",
         "next": [
+          "kristi",
           "allura",
-          "rock-salt",
-          "instrument-serif-italic"
-        ]
+          "rock-salt"
+        ],
+        "real": "a narrow light mixed-case grotesque"
       }
     }
   },

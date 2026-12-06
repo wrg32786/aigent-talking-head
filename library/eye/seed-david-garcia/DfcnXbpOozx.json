@@ -306,15 +306,16 @@
     "weights": "The brush strokes taper to points while the white letters have thick, even strokes @1.5s.",
     "matched": {
       "hero": {
-        "face": "league-gothic",
-        "family": "League Gothic",
-        "score": 0.42,
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.43,
         "match": "guess",
         "next": [
+          "league-gothic",
           "pirata-one",
-          "rock-salt",
-          "instrument-serif-italic"
-        ]
+          "rock-salt"
+        ],
+        "real": "a dry brush display for CREATIVITY; Druk or a similar ultra-condensed grotesque for EITHER / EVEN / HAD IT"
       },
       "accent": {
         "face": "unbounded",
@@ -325,7 +326,8 @@
           "anybody-wide",
           "archivo-black",
           "fredoka"
-        ]
+        ],
+        "real": "Unbounded or a similar wide heavy sans"
       }
     }
   },

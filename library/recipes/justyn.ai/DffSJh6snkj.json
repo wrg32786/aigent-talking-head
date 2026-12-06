@@ -89,6 +89,7 @@
       "display_role": "name the effect in large type when it plays",
       "partner_role": "list of all effect names, always visible",
       "closest_free_fonts": [
+        "Instrument Serif",
         "Playfair Display",
         "Cormorant",
         "Inter",
