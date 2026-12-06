@@ -102,6 +102,8 @@ const BASE = process.env.BASE, BASEONLY = !!process.env.BASEONLY;
 // a 4:5 or 1:1 version: slide the picture (and every mask of it) so the window sits at FR.y0, black (or clear) outside
 const FR = C.frame && +C.frame.h > 0 && +C.frame.h < 1920 && C.frame.expr ? { h: Math.round(+C.frame.h), y0: Math.round(+C.frame.y0 || 0), expr: String(C.frame.expr).replace(/'/g, ''), top: +((C.frame.safe || {}).top || 0) } : null;
 if (FR && !BASE && !BASEONLY) { console.error('cut.json "frame" needs BASE=<the picture> (kit/export-frame.cjs sets it)'); process.exit(1); }
+// on rented CPUs in time chunks when STUDIO_CLOUD asks for it (kit/cloud/render-chunks.mjs); else, and on any cloud error, here
+if (require('./cloud/index.cjs').renderChunks(out)) { console.log('wrote', out, 'len', LEN); process.exit(0); }
 const slide = clear => (FR && !BASEONLY ? `,crop=1080:${FR.h}:0:'${FR.expr}':exact=1,pad=1080:1920:0:${FR.y0}:color=${clear ? 'black@0' : 'black'}` : '');
 const args = ['-v', 'error', '-y'];
 const f = [];

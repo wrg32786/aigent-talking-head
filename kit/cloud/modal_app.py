@@ -2,9 +2,10 @@
 # "aigent-studio-cloud" by kit/cloud/modal_bridge.py (again whenever this file, kit/mask_refine.py or
 # kit/studio/tx_chunks.py change), so a call starts in seconds and nothing stays up between calls.
 # In:  (from the bridge) matte batches: [(frame id, JPEG bytes)] plus a BiRefNet model name; Whisper jobs: 16 kHz WAV
-#      bytes plus how to read them; test shards: a tarball of the repo and the test files to run
+#      bytes plus how to read them; test shards: a tarball of the repo and the test files to run; render chunks: a job's
+#      files and the kit's code on the render Volume, plus one chunk's spec (kit/cloud/render-chunks.mjs)
 # Out: mattes as 16-bit PNG bytes (the format of kit/mask.py's cache), word lists in kit/tx.py / tx_chunks.py format,
-#      per-shard pass/fail with the tail of the output
+#      per-shard pass/fail with the tail of the output, one chunk of a reel's final picture (an MP4 on the render Volume)
 # Cost guards: every function has a short timeout and a 15 s scale-down window, and a cap on containers.
 # Matting reuses kit/mask_refine.py (BiRefNet, MIT) on the GPU, so a cloud matte is the same matte the kit makes on
 # the processor and drops into the same cache. Robust Video Matting is GPL-3.0 and stays out (see README.md).
@@ -12,6 +13,8 @@
 # Patterns from modal-labs/modal-examples (06_gpu_and_ml/audio-to-text/whisperx_transcribe.py: weights in a Volume,
 # CUDA base image; 06_gpu_and_ml/blender/blender_video.py: fan a render out with .map/.starmap).
 import os
+import time
+import uuid
 import modal
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,3 +148,44 @@ def shard(tar_name, tests, env=None):
         except subprocess.TimeoutExpired:
             out.append((t, False, round(time.time() - s, 1), "timed out after 900 s"))
     return out
+
+
+# The final picture in time chunks (kit/cloud/render-chunks.mjs). Debian 13 like this machine, so ffmpeg is the same
+# 7.1 with the same x264, and Node runs the kit's own assemble.cjs; the kit's code comes from the render Volume, named
+# by its hash, so a change to the kit needs no new image. No Chrome: the overlay frames are drawn once on the person's
+# computer (kit/cover.py and kit/legibility.py read them there) and come up with the job.
+RENDER_VOL, RENDER_CPU, RENDER_GIB = "aigent-studio-render", 4, 4
+render_image = modal.Image.from_registry("debian:trixie-slim", add_python="3.12").apt_install("ffmpeg", "nodejs")
+render_vol = modal.Volume.from_name(RENDER_VOL, create_if_missing=True)
+BOOT, BOX = time.time(), uuid.uuid4().hex[:10]  # when this container started, and which it is: the bill counts containers
+
+
+@app.function(image=render_image, cpu=RENDER_CPU, memory=RENDER_GIB * 1024, volumes={"/render": render_vol}, timeout=600, scaledown_window=SCALEDOWN, max_containers=20)
+def render_chunk(job, kit_tar, spec):
+    """One time chunk of a reel's final picture: kit/cloud/render-chunks.mjs --chunk on the job's files in the render
+    Volume. The chunk goes back to the Volume (out/<k>.mp4; returned as bytes, 10 chunks of 14 MB took two minutes to
+    arrive one by one) -> {k, size, secs, boot, end, box}."""
+    import json, shutil, subprocess, tarfile
+    t = time.time()
+    render_vol.reload()
+    kit = "/tmp/" + kit_tar.split(".")[0]
+    if not os.path.exists(kit + "/.unpacked"):
+        with tarfile.open("/render/" + kit_tar) as tf:
+            tf.extractall(kit, filter="data")
+        open(kit + "/.unpacked", "w", encoding="utf-8").close()
+    work = f"/tmp/{job}-{spec['k']}"
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    with open(work + "/spec.json", "w", encoding="utf-8") as f:
+        json.dump(dict(spec, root=f"/render/{job}", dir=work), f)
+    p = subprocess.run(["node", kit + "/kit/cloud/render-chunks.mjs", "--chunk", work + "/spec.json"], capture_output=True, text=True, timeout=540, env={**os.environ, "STUDIO_CLOUD": "off"})
+    if p.returncode != 0:
+        raise RuntimeError(f"chunk {spec['k']}: " + (p.stdout + p.stderr)[-1500:])
+    os.makedirs(f"/render/{job}/out", exist_ok=True)
+    shutil.copyfile(work + "/out.mp4", f"/render/{job}/out/{spec['k']}.mp4")
+    render_vol.commit()
+    with open(work + "/times.json", encoding="utf-8") as f:
+        steps = json.load(f)
+    size = os.path.getsize(work + "/out.mp4")
+    shutil.rmtree(work, ignore_errors=True)
+    return {"k": spec["k"], "size": size, "secs": round(time.time() - t, 2), "boot": BOOT, "end": time.time(), "box": BOX, **steps}
