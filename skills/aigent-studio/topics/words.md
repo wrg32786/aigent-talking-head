@@ -256,3 +256,5 @@ A title ends before the first frame of the next shot. To deliberately hold a tit
 When a hero takes a word out of a caption, Studio matches its spelling and timing. A printed number can cover its spoken number. A different word on the adjacent frame still needs its own caption. Studio fills uncovered words again after title timing settles, before drawing the storyboard or render.
 
 The whole opening headline should read by about 0.3 s, including a headline beneath a small lead-in. Studio brings those words forward together and keeps their spoken times for caption matching. Set `fields.hookWord: false` on the opening title when the person wants the later spoken entrance.
+
+When a headline names a full spoken phrase but its cue names the emphasized word, Studio matches the phrase around that occurrence. Each timed word enters independently, including small words leading into a pile. The judge compares the title ink's first frame with each spoken onset and flags lateness over 0.05 s.

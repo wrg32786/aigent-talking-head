@@ -10,11 +10,16 @@
 const { islands } = require('./islands.cjs');
 const { onsets, heardWords } = require('./heard.cjs');
 const { onTime } = require('./titles.cjs');
+const phrase = require('./phrase.cjs');
 const { hookFirst } = require('./hook.cjs');
 // the one call a draft and a render make, last of their passes: build/captions.js
 function into(build) {
   const fs = require('fs'), file = require('path').join(build, 'captions.js'); if (!fs.existsSync(file)) return [];
-  const caps = require('../rules.cjs').readCaptions(file), log = [...onTime(caps.flips), ...hookFirst(caps)]; if (log.length) fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
+  const caps = require('../rules.cjs').readCaptions(file);
+  const cut = require('path').join(build, 'cut.json');
+  const spoken = fs.existsSync(cut) && caps.flips?.some(f => f.mode === 7 && f.phrase && !f.words?.length)
+    ? require('../spoken.cjs').timeline(JSON.parse(fs.readFileSync(cut)).segs || [], build) : [];
+  const log = [...phrase.restore(caps.flips, spoken), ...onTime(caps.flips), ...hookFirst(caps)]; if (log.length) fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
 }
 const LEAD = 0.06, FPS = 24; // the kit's reels are 24 fps (kit/rules.cjs)
 // on the frame grid of the reel, never before 0: the frame's time to the millisecond below it, so every 3-decimal rounding after this (kit/word-edits.cjs) keeps
@@ -22,4 +27,4 @@ const LEAD = 0.06, FPS = 24; // the kit's reels are 24 fps (kit/rules.cjs)
 const show = (t, fps = FPS) => Math.max(0, Math.floor((Math.round(+t * fps) / fps) * 1000 + 1e-6) / 1000);
 // the words as they come on screen: LEAD before they are heard (frame-snapped where the reel's clock is known: kit/spoken.cjs timeline, kit/autocaption.mjs)
 const heard = (words, env) => heardWords(words, env).map(w => [+Math.max(0, w[0] - LEAD).toFixed(3), ...w.slice(1)]);
-module.exports = { islands, onsets, heard, show, onTime, hookFirst, into, LEAD, FPS };
+module.exports = { phrase, islands, onsets, heard, show, onTime, hookFirst, into, LEAD, FPS };

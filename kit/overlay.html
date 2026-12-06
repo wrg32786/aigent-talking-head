@@ -443,13 +443,13 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // times: the words' own, else spread over the first half of the title (a line at a time for the line effects)
  const byLine=fx==='stack-fade'||fx==='split-flap'||o.build==='line'||list;
  toks.forEach((k,j)=>{if(k.a==null)k.a=byLine?c[0]+k.li*Math.min(.5,dur*.6/LT.length):c[0]+j*Math.min(.2,dur*.5/toks.length)});if(list)BuiltList.time(LT,o.openingList,o.firstRowAt);B.ls.forEach((l,li)=>{l.a=Math.min(...LT[li].map(k=>k.a))});
- for(const k of toks){k.a+=k.e.delay||0;k.z=k.e.stay?k.a+k.e.stay:1e9}if(['pile','cluster'].includes(o.build))PileLead.shareExit(toks,end,k=>k.e.size?wpx(k.e.size):k.key?(o.size||250):80);
+ for(const k of toks){k.a+=W?Math.min(0,k.e.delay||0):k.e.delay||0;k.z=k.e.stay?k.a+k.e.stay:1e9}if(['pile','cluster'].includes(o.build))PileLead.shareExit(toks,end,k=>k.e.size?wpx(k.e.size):k.key?(o.size||250):80);
  // typing: 12 letters a second, one word after another; a word said later waits for its start
- const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=Math.max(tt,W?k.a:c[0]);tt=k.ta+(k.txt.length+1)*per}if(o.openingWords)Entrance.opening(toks,o.openingWords);
+ const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=W?k.a:Math.max(tt,c[0]);tt=k.ta+(k.txt.length+1)*per}if(o.openingWords)Entrance.opening(toks,o.openingWords);
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- const quiet=['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
+ const quiet=!W&&['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
  return c.PL[ck]={quiet,listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
 // any: a title of two or three words is read as one, so there every distance counts. px: how tall the letters are (a bent word has a big box)
@@ -637,7 +637,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    for(const g of ringLetters(c,t,R.ring)){const k=g.l.k,X=g.x+sx+g.s*.36*Math.sin(g.th),Y=g.y+sy-g.s*.36*Math.cos(g.th),b={x0:X-g.s*.5,x1:X+g.s*.5,y0:Y-g.s*.5,y1:Y+g.s*.5};if((ONLYW!=null&&k!==R.toks[ONLYW])||(hz&&inter(b,hz))||near.some(q=>inter(q.box,b)))continue;
     ctx.save();ctx.globalAlpha*=cl((t-k.a)/.12);ctx.translate(g.x,g.y);ctx.rotate(g.th);ctx.font=fnt(k.f,g.s);ctx.letterSpacing='0px';ink({key:false,size:g.s},g.l.ch,0,0,!cd&&k.e.color||(g.j%2?pc:kc));ctx.restore()}return}
   let caret=null;
-  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;const dt=tt-k.a;if(dt<0||(!set&&t>=k.z))continue;const l=R.ls[k.li];let col=!cd&&k.e.color||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
+  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&t>=k.z))continue;const dt=tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&k.e.color||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
    ctx.save();if(!set)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};

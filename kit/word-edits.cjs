@@ -149,7 +149,7 @@ function applyCaptions(caps, edits, words, log = []) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
   const at = (e, what) => { const w = find(words, e.say, e.nth || 1); if (!w) log.push(`WARNING: ${what} on "${e.say}" left out: those words are not said in this cut`); return w; };
-  const rows = edits.titles.map(e => ({ e, w: at(e, 'the title') })).filter(x => x.w).sort((a, b) => a.w.start - b.w.start);
+  const rows = edits.titles.map(e => { const cue = at(e, 'the title'); return { e, w: cue && (require('./word-onset/index.cjs').phrase.span(e.text, words, cue.i, cue.n) || cue) }; }).filter(x => x.w).sort((a, b) => a.w.start - b.w.start);
   // the words that would dangle next to a title go along with it, small. Not when its text or its places were made by hand
   const taken = k => rows.some(x => k >= x.w.i && k < x.w.i + x.w.n), grow = ({ e, w }) => {
     const l = Object.assign({}, ...effectsOf(e).map(lookOf)), say = (i, n) => words.slice(i, i + n).map(x => clean(x.word)).join(' '), text = say(w.i, w.n), toks = flat(text); if (e.text || e.learned || l.stack === 'slash' || (e.words || []).some(x => x.place || x.at) || ['ring', 'card', 'cluster', 'pile', 'built-list'].includes(l.build)) return { e, w };

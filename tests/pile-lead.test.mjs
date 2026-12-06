@@ -59,9 +59,9 @@ try {
     const big = title.find(w => w.w.toLowerCase() === flip.key);
     const onset = flip.words[cases[i][2]][0];
     assert.ok(Math.abs(big.a/fps - onset) <= 2/fps, 'the big word stays on its own onset');
-    for (let f = Math.ceil(flip.start*fps); f < big.a; f++) {
-      const up = title.filter(q => q.a <= f && f < q.b);
-      assert.notEqual(up.length, 1, flip.build + ' shows ' + up.map(w => w.w) + ' alone at ' + f/fps);
+    for (const [cue,,word] of flip.words) {
+      const drawn = title.find(w => w.w.toLowerCase() === word);
+      assert.ok(drawn.a/fps <= cue+.05, word + ' must appear on its own cue');
     }
     if (cases[i][2] === 2) assert.ok(title.filter(q => q.a < big.a).length === 2, 'the two-word lead still builds before the hero');
     assert.ok(title.every(w => w.b === big.b), flip.build + ' clears the whole phrase on one frame');

@@ -4,15 +4,15 @@
 // In:  flips (captions.js, changed in place)
 // Out: onTime(flips) [plain lines] what moved (index.cjs into() runs it on build/captions.js)
 'use strict';
-const FRAME = 1 / 24, MIN = 0.2; // MIN: the least a title before keeps after its last word comes up
+const FRAME = 1 / 24;
 const said = f => (Array.isArray(f.words) && f.words.length && f.words.every(w => Array.isArray(w)) ? f.words.map(w => +w[0]).filter(Number.isFinite) : []);
 function onTime(flips) {
   const T = (flips || []).filter(f => f && f.mode === 7 && f.firstRowAt == null && said(f).length).sort((a, b) => a.start - b.start), log = [];
   for (const f of T) {
     const first = Math.min(...said(f)); if (!(f.start > first + FRAME + 1e-6)) continue;
-    const before = (flips || []).filter(q => q !== f && q.mode === 7 && q.start < f.start && q.end > first), to = Math.max(first, ...before.map(q => Math.max(q.start, ...said(q)) + MIN));
-    if (!(f.start - to > FRAME + 1e-6)) continue;
-    const was = f.start; f.start = +to.toFixed(3); for (const q of before) if (q.end > f.start) q.end = f.start;
+    const before = (flips || []).filter(q => q !== f && q.mode === 7 && q.start < f.start && q.end > first);
+
+    const was = f.start; f.start = +first.toFixed(3); for (const q of before) if (q.start < first && Math.max(...said(q)) < first && q.end > f.start) q.end = f.start;
     log.push(`titles: "${String(f.text || '').replace(/\|/g, ' ')}" comes up on its first word, ${(was - f.start).toFixed(2)} s sooner`);
   }
   return log;
