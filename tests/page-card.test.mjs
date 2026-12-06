@@ -201,11 +201,11 @@ await t('lap5c: the strip shows the page\'s name and rating by default, never ju
   const plain = { ...R, words: R.words.filter(l => !/reviews/.test(l.text)) };
   assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Bright IDEA Bakery'), [0, 0, 1080, 312], 'no rating: down to its name');
   assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Somebody Else'), [0, 0, 1080, 547], 'no line with its name: its whole head, as before');
-  // the choice goes from the agent's fill_slot to the slot, the insert of the lane and the card
+  // the choice goes from the agent's page_region to the slot, the insert of the lane and the card
   const ins = LANE.inserts({ 1: { clip: 'pg', place: 'top', region: 'name' } }, [{ n: 1, start: 0, end: 3, seconds: 3 }], id => ({ id, kind: 'image', from: { what: 'page' }, name: 'Bright IDEA Bakery', sourceUrl: 'https://bright.example' }), c => `/x/${c.id}.jpg`);
   assert.strictEqual(ins[0].region, 'name');
   const mcp = readFileSync(join(ROOT, 'kit/mcp.mjs'), 'utf8'), api = readFileSync(join(ROOT, 'kit/studio/broll-api.mjs'), 'utf8');
-  assert.ok(/region: \{ type: \['string', 'array'\]/.test(mcp) && /'\/api\/broll\/slot', \{[^}]*region: a\.region/.test(mcp), 'the agent tool takes it'); assert.match(api, /PAGE_REGION/, 'and the slot API checks it');
+  assert.ok(/name: 'page_region'/.test(mcp) && /'\/api\/broll\/slot', \{ beat: a\.beat, region: a\.region/.test(mcp), 'the agent tool takes it'); assert.match(api, /PAGE_REGION/, 'and the slot API checks it');
 });
 console.log(`${n} page card tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
