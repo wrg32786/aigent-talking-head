@@ -5,7 +5,7 @@
 // a model this makes the whole plan by itself. Nothing in it is about one ad: the Skool ad is a reference example in kit/library, not a rule here.
 // This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs, caption-hero.cjs (the bold word of a caption line),
 // titles.cjs (a title put on a line keeps what the line does: its hero big, a list a list, words round the head with company), pitch.cjs (the hook, the ask
-// and the claims on screen, after Drew Eric Whitman's Cashvertising: warnings on the rules of their line, result 'warning', never a block).
+// and the claims on screen, after Drew Eric Whitman's Cashvertising and Chip Heath and Dan Heath's Made to Stick: warnings on the rules of their line, result 'warning', never a block).
 // In:  lines [{ n, start, end, said }] (the script as it is cut), and what is known: brand (the video's own brand names), names (products named), broll
 //      (numbers of the lines that have a clip), ad (the video is an ad), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
 // Out: sense(lines, o) { lines: [{ n, start, end, said, class, label, how, hero: { words, kind, roles, why }, tone, size, piece, fires, fields, fx, later,
@@ -66,4 +66,4 @@ function sense(lines, o = {}) {
   for (const L of out) L.why = whyOf(L);
   return { lines: out, log: [...out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`), ...P.warnings.map(w => `warning on line ${w.n}, ${w.rule}: ${w.why}.`)], pitch: P };
 }
-module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, PITCH: PT.RULES, DESIRES: PT.DESIRES, claims: PT.claims, desiresOf: PT.desiresOf, numbers: PT.numbers, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };
+module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, PITCH: PT.RULES, DESIRES: PT.DESIRES, claims: PT.claims, desiresOf: PT.desiresOf, numbers: PT.numbers, stick: PT.stick, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };
