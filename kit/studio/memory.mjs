@@ -1,6 +1,7 @@
 // What Studio remembers for you, kept between videos and restarts: STUDIO_DIR/memory (jobs/.studio/memory), never inside
 // a video's folder. The chat agent reads INDEX.md at the start of every video and loads only what fits.
-//   INDEX.md                 one line per entry, and the built-in effect skills (kit/effect-skills.mjs)
+//   INDEX.md                 one line per entry, the built-in effect skills (kit/effect-skills.mjs) and the editing skills from books
+//                            (video-ai-skills/, found by kit/video-skills.cjs)
 //   lessons/<name>/          a point learned from a render or from what you said; the same point again only counts up
 //   styles/<name>/           a style you said to keep (kit/studio/style-memory.mjs)
 //   references/<name>/       how a reference looks: words on screen, effects, colors, pace, a contact sheet (ref-memory.mjs)
@@ -16,7 +17,7 @@ import { createRequire } from 'module';
 import { builtIn } from '../effect-skills.mjs';
 
 const require = createRequire(import.meta.url);
-const USE = require('../effect-use.cjs'), WE = require('../word-edits.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs');
+const USE = require('../effect-use.cjs'), VS = require('../video-skills.cjs'), WE = require('../word-edits.cjs'), SCN = require('../scenes.cjs'), ME = require('../motion/engine.cjs');
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 export const dir = () => join(resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs', '.studio')), 'memory');
 export const KINDS = ['lessons', 'styles', 'references', 'effects'];
@@ -90,7 +91,8 @@ export function indexText() {
   const all = list();
   return ['# What Studio remembers', '', 'One line per entry. Load only what fits this video: studio_memory_get with a name, a kind or tags.', '',
     ...KINDS.flatMap(k => [`## ${LABEL[k]}`, '', ...(all.some(e => e.kind === k) ? all.filter(e => e.kind === k).map(lineOf) : ['Nothing yet.']), '']),
-    '## Built in', '', ...builtIn().map(x => `- ${x.name} (built-in effect, when: ${x.moments.join(', ')}): ${x.what}`), ''].join('\n');
+    '## Built in', '', ...builtIn().map(x => `- ${x.name} (built-in effect, when: ${x.moments.join(', ')}): ${x.what}`), '',
+    '## Editing skills from books', '', ...VS.list().map(x => `- ${x.name} (video AI skill, Read ${[x.file, ...x.files].join(', ')}): ${x.description}`), ''].join('\n');
 }
 function writeIndex() { mkdirSync(dir(), { recursive: true }); const f = join(dir(), 'INDEX.md'); writeFileSync(f + '.tmp', indexText()); renameSync(f + '.tmp', f); }
 // a stop between the two moves of put() left the old entry aside: it goes back

@@ -4,7 +4,7 @@
 // "the small words" of a title, which is how Loop 4c got white captions under a reel whose captions are gold.
 // In: a frames.json record, or the folder of a breakdown that has one; the Style lines of a Reel.md; the colors somebody picked
 // Out: { at, tall, share } (shares of the frame's height, and of its time), or null for a reel with no such captions; the same as Style lines of a Reel.md, with
-//      the case its caption-sized text is written in; the caption style a caption effect borrowed from it sets; and the color of the captions
+//      the case its caption-sized text is written in; the caption style a caption effect borrowed from it sets; and the color of the captions; plain(hex): a color with no hue (white, grey or black), which type sense counts the colors of a reel by too
 'use strict';
 const fs = require('fs'), path = require('path');
 const mid = l => [...l].sort((a, b) => a - b)[l.length >> 1], at = x => (x.box[1] + x.box[3] / 2) / 100, long = x => x.f1 - x.f0 + 1;
@@ -42,4 +42,4 @@ function color(style = {}, mine = null) {
   const c = String(style['caption-color'] || '').toLowerCase(), l = (mine || []).filter(x => HEX.test(x || '')).map(x => x.toLowerCase()); if (!HEX.test(c)) return null;
   return !l.length || plain(c) || l.includes(c) ? c : l.reduce((a, b) => (far(b, c) < far(a, c) ? b : a));
 }
-module.exports = { band, of, lines, borrowed, caseOf, small, color };
+module.exports = { band, of, lines, borrowed, caseOf, small, color, plain };
