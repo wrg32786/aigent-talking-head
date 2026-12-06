@@ -4,6 +4,19 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **The storyboard follows the plan, and says where it does not.** After every draft Studio checks each line against its plan: the big word is big, above or beside your head (never small on your chest), in capitals when your style is, once, and without a full stop; a list shows its items one under the other, big; every line has its words on screen; the camera does not push in where the plan did not ask (never on your face under a page); a page on the split shows its head; and every planned title, page or picture is on at least one storyboard picture. What it can, Studio puts right by itself; anything else keeps the storyboard from being ready and the render from starting, with what is off in plain words.
+- **One draft for each go, and you see every one.** Your agent shows you each draft with what is still off, and drafts again when you answer, instead of drafting several times before you see a board.
+- **A list of phrases shows its items.** "They write our content, build our courses, and post our reels" comes up as CONTENT, COURSES, REELS, big and each on its word, not as three small sentences.
+- **Your name in capitals.** A product name that is the big word is drawn in capitals when your titles are, and a name you write in capitals in a title stays so.
+- **The end card waits for your last word.** It comes in after you finish the ask, says it once (the word big, the verb on its button: FREEDOM over Comment), and your agent can set its words and button. Under it the last frame holds; without a card, the closing title can hold the last frame when your take ends right after it.
+- **A brush word as big as you ask.** Ask for the brush word bigger (or smaller) and it is drawn at that size, and Studio's check holds it to your size.
+- **"Looks good" answers a reference note.** When you sign off a storyboard that uses your reference's look less often than the reference does, your sign-off is the answer, and the render starts.
+- **The cloud does the best cut-out.** With the cloud boost on, the best cut-out of you runs there, and Studio no longer asks about this computer's memory.
+- **Your page in a split shows its name.** A tall phone screenshot of a page fits whole into the top half, its name and all, with the page's own color beside it.
+- **Big words land, they do not bounce.** A big word is there from its first frame and settles in a quarter of a second, never wider than the screen, and every other entrance bounces only a little.
+- **The cut-out of you is checked.** Every cut-out is read back: you are never see-through, it is on the right frame, and it gives where your head is on every frame.
+- **Room for the big word.** Where a big word stands above your head, the camera pushes in less, so the word keeps its size.
+
 - **"Hold it a bit longer" is an edit.** Asking for a title or a logo to stay up longer ("hold it a bit longer", "hold on the logo for two seconds") no longer holds your agent; "hold on" or "hold it" said on its own still does.
 - **Your agent's reading of a line counts.** When your agent reads a line better than Studio (what it is doing, its big word), the plan takes it, also after the first plan, and a big word of two words ("ask it") works.
 - **A title you ask for stays as you asked.** When you ask for a different big word on a line, your agent's title keeps it; Studio's rule that a line's name or number stays the big word applies only to your agent's own titles.
