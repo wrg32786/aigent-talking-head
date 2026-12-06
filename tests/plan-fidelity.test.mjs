@@ -54,6 +54,16 @@ try {
     assert.deepStrictEqual(f.map(x => x.drift), ['hero-case', 'hero-twice']); assert.match(f[0].what, /^"crustly" is drawn in small letters: the hero style of this reel is capitals, so the big word reads "CRUSTLY"/);
     assert.deepStrictEqual(run([[8.8, [q('Comment', 340, 260, 400, 70, { el: 'k' }), q('BREAD.', 220, 340, 640, 190, { el: 'k' })]]], [L[3]]).map(x => x.drift), ['hero-punct']);
   });
+  await t('lap4a: a brush word laid over the big word (ref2: about as tall as the gold word) is no word round it, so TWO WEEKS is not "no bigger" than AWAY; a word of the title face that tall still is', () => {
+    const L5 = [{ n: 5, a: 11.8, b: 13.1, said: 'Want two weeks away, too?', cls: 'hook', hero: ['two', 'weeks'], titled: true, where: 'above', captions: false, want: [], capsHero: true }];
+    const words = font => [[12.9, [q('Want', 460, 360, 120, 44, { el: 'w' }), q('TWO', 160, 400, 300, 132, { el: 'w' }), q('WEEKS', 480, 400, 440, 130, { el: 'w' }), q('AWAY', 380, 450, 330, 128, { el: 'w', font }), q('TOO', 500, 600, 80, 44, { el: 'w' })]]];
+    const drift = (frames, accent) => { const o = DR.observe(L5, accent); for (const [t0, ws] of frames) o.frame(Math.round(t0 * 24), t0, ws, face); return DR.judge(L5, o.obs).map(x => x.drift); };
+    assert.deepStrictEqual(drift(words('"Protest Revolution"'), 'Protest Revolution'), []); assert.deepStrictEqual(drift(words('"Alumni Sans"'), 'Protest Revolution'), ['hero-small']);
+    // while it comes in letter by letter the page sees part of a word ("WEEK", its letters still rising, so taller than WEEKS): that is no other word
+    const rising = [[12.3, [q('TWO', 160, 400, 300, 132, { el: 'w' }), q('WEEK', 480, 380, 360, 162, { el: 'w', part: true })]], ...words('"Protest Revolution"')];
+    assert.deepStrictEqual(drift(rising, 'Protest Revolution'), []);
+    assert.ok(readFileSync(join(KIT, 'plan-fidelity', 'drawn.cjs'), 'utf8').includes('observe(lines, o.accent)'), 'the check of every frame knows the brush face');
+  });
   await t('lap2: a push-in nobody asked for fails, and most of all under a page on the split; the reference\'s framing and a planned move pass; Studio takes it out', () => {
     const lines = [{ n: 1, a: 0, b: 3, said: 'Flour, water, salt and time.', moves: false }, { n: 2, a: 3, b: 6, said: 'Try this.', moves: true }, { n: 3, a: 6, b: 9, said: 'Crustly is our kit.', moves: false }];
     const cut = { segs: [{ in: 0, out: 3, zoom: 1.3 }, { in: 3, out: 6, zoom: 1.3 }, { in: 6, out: 9, zoom: 1.25 }, { in: 9, out: 10, zoom: 1.1 }], refShots: [{ start: 9, end: 10, zoom: 1.1 }], inserts: [{ file: 'pages/page-crustly-1.jpg', place: 'top', at: 6.2, dur: 2.4, card: true, page: { name: 'Crustly' } }] };
