@@ -182,7 +182,7 @@ Not used: BiRefNet_HR / HR-matting (MIT, but the slowest tier, 2048x2048 input) 
 
 | What | From | Licence |
 |---|---|---|
-| `@modelcontextprotocol/sdk` 1.32.2 (the MCP server in `kit/mcp.mjs`) | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk), [LICENSE](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE) | MIT, Copyright (c) 2024 Anthropic, PBC. Its own dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause (checked from each package's `license` field, Nov 16, 2026). |
+| `@modelcontextprotocol/sdk` 1.32.2 (the MCP server in `kit/mcp.mjs`, and over HTTP at Studio's `/mcp` in `kit/studio/mcp-http.mjs`: its Streamable HTTP server transport, set up as in the SDK's stateless server example, a server and a transport per request) | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk), [LICENSE](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE) | MIT, Copyright (c) 2024 Anthropic, PBC. Its own dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause (checked from each package's `license` field, Nov 16, 2026). |
 | `playwright-core` (drives Chrome to render the overlay) | [microsoft/playwright](https://github.com/microsoft/playwright) | Apache-2.0, Copyright (c) Microsoft Corporation. |
 
 Whisper `small.en` (the default transcription model, about 0.5 GB) and `large-v3` (opt-in) are downloaded by faster-whisper (MIT) from Hugging Face on first use: OpenAI Whisper weights, MIT, converted to CTranslate2 by Systran (MIT). Nothing from them ships in the repo.

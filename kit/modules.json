@@ -52,6 +52,7 @@
     "kit/studio/font-match.mjs": "The one pair of title fonts of a video, measured from its reel or chosen",
     "kit/studio/footage-colors.mjs": "The strongest colors in somebody's own footage",
     "kit/studio/library-tools.mjs": "The agent's tool for the creator library",
+    "kit/studio/mcp-http.mjs": "The kit's MCP tools over HTTP at Studio's /mcp, so an agent whose pipe dropped goes on with the Studio that runs",
     "kit/studio/names.mjs": "Finds the names of a video in what the person wrote, and takes back one that was learned wrongly",
     "kit/studio/picked-kept.mjs": "What somebody picked from their references stays in the video until they say otherwise",
     "kit/studio/preview-fails.mjs": "A preview that cannot be made: said once, and the storyboard is shown as it is",
