@@ -192,3 +192,7 @@ Whisper `small.en` (the default transcription model, about 0.5 GB) and `large-v3
 - Teardown reads local files the user provides. The one optional exception: `npm run teardown -- --url <instagram post>` uses [instaloader](https://github.com/instaloader/instaloader) (MIT) when the user has installed it (`pip install instaloader`, commented in requirements.txt, not on the default path) to fetch the single named post anonymously. No login, no profile or bulk fetching. Users must have the rights to the content and follow Instagram's terms. No other platform downloader is included.
 - Not used at all: ViralCutter (GPL), react-bits, GSAP, Robust Video Matting (RVM, GPL-3.0). RVM was tried for a one-off hero-reel mask and must stay out of the repo.
 - Commercial fonts the pairings stand in for (Druk, Helvetica, Optitimes, Sloop, Vanguard, Athelas) are not included. Put your own licensed copies in `kit/fonts/local/`, which is gitignored.
+
+## Trained eye method
+
+The frame study method follows ideas from [video-understanding-skill](https://github.com/subh05sus/video-understanding-skill) (MIT), [mimic-mcp](https://github.com/pouyashahrdami/mimic-mcp) (MIT) and [studio-cloner](https://github.com/dan-ai-lab/studio-cloner). Measure first with scripts, then read the frames that matter. Cite a frame time for every claim. Identify a creator's style from choices that recur across their reels. No code was copied. Font matching reuses `kit/title_fonts.py`. Head measurements come from `kit/facezone.py`.
