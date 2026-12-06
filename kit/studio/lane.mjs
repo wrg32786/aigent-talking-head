@@ -1,14 +1,15 @@
 // The b-roll lane: one slot per beat of the drafted reel. A beat is one segment of build/cut.json (output time, after
 // the cut), with the caption words that fall in it. A slot puts a library clip over part of its beat:
-//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box }
+//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box, span (runs on over the next spots) }
 // box { x, y, w } (shares of the frame: its middle and its width) is where a pip or a panel sits. It never covers the face (kit/placing.cjs insets)
 // and becomes a cut.json insert at render (kit/studio/broll-run.mjs, kit/assemble.cjs).
 // top: the split, its panel behind the top of your head; frame: two rounded cards, you in the smaller one with your head
 // over its top edge (kit/split.cjs)
 // card (1.28.0): a framed panel under your face, drawn as a screen card in the overlay (kit/broll-slots.cjs flipOf)
+// stacked-bands: the clip above and below you, your face in a band across the middle; flicker: the clip strobes in, then holds (kit/broll-places.cjs)
 import BS from '../broll-slots.cjs';
-export const PLACES = ['full', 'top', 'pip', 'frame', 'card'];
-export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you' };
+export const PLACES = ['full', 'top', 'pip', 'frame', 'card', 'stacked-bands', 'flicker'];
+export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you', 'stacked-bands': 'Bands round you', flicker: 'Flicker in' };
 // how a reference B-roll slot sits, by its kind (kit/broll-slots.cjs)
 export const KIND_PLACE = BS.KIND_PLACE;
 const r2 = x => +(+x).toFixed(2);
@@ -28,14 +29,27 @@ export function beats(cut, caps) {
   });
   return out;
 }
-// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing)
-export function timing(slot, beat, clip) {
+// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing). A span slot (span: true, fleet 8, 42:
+// a band clip was cut at a spot edge) is not held to its spot: it runs on, one clip, until the next filled slot of the lane ({ slots, beats }), the end
+// of its clip or the end of the reel
+export function timing(slot, beat, clip, lane = null) {
   const lead = beat.ref && beat.ref.slot ? Math.max(0, +beat.ref.slot.start - beat.start) : Math.min(0.2, beat.seconds * 0.1);
   const offset = Math.max(0, Math.min(slot.offset != null ? +slot.offset : lead, Math.max(0, beat.seconds - 0.4)));
+  const until = slot.span && lane ? nextAt(lane, beat) : null;
   // a plan slot can run past its spot (a spot ends at a cut, the slot at a word): it keeps its own length
-  const room = beat.ref && beat.ref.slot ? Math.max(beat.seconds - offset, +beat.ref.slot.end - (beat.start + offset)) : beat.seconds - offset, cl = clip && clip.kind === 'video' && clip.seconds ? Math.max(0.4, clip.seconds - (+slot.in || 0)) : Infinity;
-  const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
+  const room = until != null ? until - (beat.start + offset) : beat.ref && beat.ref.slot ? Math.max(beat.seconds - offset, +beat.ref.slot.end - (beat.start + offset)) : beat.seconds - offset, cl = clip && clip.kind === 'video' && clip.seconds ? Math.max(0.4, clip.seconds - (+slot.in || 0)) : Infinity;
+  const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : until != null ? Infinity : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
+}
+// where the next filled slot after this spot comes in, else the end of the reel
+function nextAt({ slots = {}, beats = [] }, beat) {
+  const nb = beats.find(x => x.n > beat.n && slots[x.n] && slots[x.n].clip);
+  return nb ? timing(slots[nb.n], nb).at : beats.length ? +beats[beats.length - 1].end : null;
+}
+// the spot whose span slot runs on over this one (so nothing else is put there), or null
+export function spanOver(lane, beat, clipOf = () => null) {
+  const b = lane.beats.filter(x => x.n < beat.n && lane.slots[x.n] && lane.slots[x.n].span && lane.slots[x.n].clip).pop(); if (!b) return null;
+  const t = timing(lane.slots[b.n], b, clipOf(lane.slots[b.n].clip), lane); return t.at + t.dur > beat.start + 0.05 ? b.n : null;
 }
 const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']), OWN = new Set(['upload', 'screen']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
@@ -44,7 +58,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
   for (const b of bts) {
     const sl = slots && slots[b.n]; if (!sl || !sl.clip) continue;
     const c = clipOf(sl.clip); if (!c) continue;
-    const t = timing(sl, b, c);
+    const t = timing(sl, b, c, { slots, beats: bts });
     // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place. Where its panel sat (y, w) stays in
     // the plan: on an insert "y" is the line of the captions, so a panel's height sent the captions to the top of the frame
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;

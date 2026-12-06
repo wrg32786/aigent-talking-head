@@ -213,7 +213,7 @@ if (BASEONLY) {
 }
 // split and framed b-roll (kit/split.cjs) draw the top of your head over the panel: your picture cut out by the person
 // mask, so it needs the graded picture once more before the titles go on
-const SPL = require('./split.cjs');
+const SPL = require('./split.cjs'), BP = require('./broll-places.cjs'); // stacked-bands and flicker (kit/broll-places.cjs)
 const FRUN = require('./fastrun.cjs');
 const splitIns = (C.inserts || []).filter(s => SPL.SPLIT.includes(s.place));
 const pmSpec = splitIns.length ? R.maskSpec(C) : {};
@@ -332,7 +332,7 @@ const chromeFile = g => {
     f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
-  const on = IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
+  const on = place === 'flicker' ? BP.flickerOn(a0, IG.enableWindow(a0, d)) : IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
   // blank frames up to its start, never drawn: an overlay waits for a frame from both sides, so without them every frame of the
   // reel before a split or framed b-roll was held in memory, 6 GB for one at 10 s
   const lead = `setpts=PTS-STARTPTS,fps=24,tpad=start=${Math.round(a0 * 24)}`;
@@ -396,6 +396,7 @@ const chromeFile = g => {
   } else if (place === 'pip') {
     const x = s.pipX != null ? Math.round(+s.pipX) : 1080 - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / 1920 : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
     f.push(`[${vcur}][ins${k}]overlay=${x}:${y}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`;
+  } else if (place === 'stacked-bands') { const r = BP.drawBands({ k, vcur, ins: `ins${k}`, g: BP.bands(s, FZ, FR), on, color: s.look.frameColor }); f.push(...r.lines); vcur = r.out;
   } else { f.push(`[${vcur}][ins${k}]overlay=${slides ? `x='${sl('0', 'x')}':y='${sl(String(FR ? FR.y0 : 0), 'y')}':eval=frame` : `0:${FR ? FR.y0 : 0}`}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`; }
   // the transition is made from the picture under the B-roll and the B-roll, and laid over both for as long as it runs
   for (const e of EDGE) {

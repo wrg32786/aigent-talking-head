@@ -188,10 +188,10 @@ function paintOf(w) {
   const on = g => (key ? { ...g, accent: colors.find(x => contrast(x, g.bg) >= 3) || g.fg, fg: small && contrast(small, g.bg) >= 4.5 ? small : g.fg, lose: g.muted, dots: [g.line, g.line, g.line] } : g);
   return { colors, faces: ref ? facesOf(w) : null, cards: { dark: on(DARK), light: on(LIGHT) } };
 }
-// the frame round a B-roll clip (split.cjs) when there are colours: a plain backdrop, with the first of them that shows on it
+// the frame round a B-roll clip (split.cjs) when there are colours: a plain backdrop, with the first of them that shows on it (also the lines between the bands of stacked-bands, kit/broll-places.cjs)
 function frameOf(s, { colors }) {
   const frameBg = HEX.test((s.frameBg || [])[0]) ? s.frameBg : [LIGHT.bg, LIGHT.bg];
-  return s.place === 'frame' && colors.length ? { frameBg, frameColor: colors.find(c => contrast(c, frameBg[0]) >= 3) || (inkOn(frameBg[0]) === '#111' ? '#111111' : '#ffffff') } : {};
+  return (s.place === 'frame' || s.place === 'stacked-bands') && colors.length ? { frameBg, frameColor: colors.find(c => contrast(c, frameBg[0]) >= 3) || (inkOn(frameBg[0]) === '#111' ? '#111111' : '#ffffff') } : {};
 }
 // of a build, or the plain one while there is no draft
 const paint = build => (build && fs.existsSync(path.join(build, 'cut.json')) ? open(build).look.paint : paintOf(wordsOf({})));
