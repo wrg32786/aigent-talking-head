@@ -12,7 +12,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSyn
 const VS = createRequire(import.meta.url)('../kit/video-skills.cjs'), read = f => readFileSync(join(ROOT, f), 'utf8');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const BOOKS = [['in-the-blink-of-an-eye', 'In the Blink of an Eye', 'Walter Murch'], ['edit-better', 'Edit Better', 'Jeff Bartsch'], ['designing-with-type', 'Designing with Type', 'James Craig and Irene Korol Scala'], ['typography-principle', 'Typography Principle', 'Majid Nawaz'],
-  ['visual-design', 'Visual Design', 'Jim Krause'], ['graphic-design-bible', 'The Graphic Design Bible', 'Theo Inglis'], ['cashvertising', 'Cashvertising', 'Drew Eric Whitman']];
+  ['visual-design', 'Visual Design', 'Jim Krause'], ['graphic-design-bible', 'The Graphic Design Bible', 'Theo Inglis'], ['cashvertising', 'Cashvertising', 'Drew Eric Whitman'], ['the-visual-story', 'The Visual Story', 'Bruce Block']];
 const DIR = join(ROOT, 'video-ai-skills'), folders = readdirSync(DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
 
 try {
