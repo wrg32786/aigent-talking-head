@@ -9,7 +9,8 @@ only opencv and numpy, so it works without the effects venv). From the face box 
          mouth plus 0.6 of the eye-to-mouth drop), across the face box, plus --margin of the face height on every side
   crown  from the top of the head (0.55 face heights above the eye line) down to the top of the zone: hair and cap.
          Text may cover the crown (in front or behind the head); it may never cover the zone.
-The track is smoothed over time so it does not jitter: a missed detection is held for up to 1 s, a median of 5 samples
+A misread is held to the face before it (hold_misreads: a face far bigger than the recent ones, or whose top is in the lowest
+third, that lasts under a second). The track is smoothed over time so it does not jitter: a missed detection is held for up to 1 s, a median of 5 samples
 takes out single bad boxes, then a forward and backward EMA (no lag). A jump of more than 0.6 face widths is a cut: the
 smoothing restarts there. Frames with no face for longer than 1 s have no zone.
 
@@ -90,6 +91,36 @@ def smooth(raw, fps, hold_s=1.0, alpha=0.35, cut_w=0.6):
     return out
 
 
+def hold_misreads(raw, fps, ratio=1.8, low=2 / 3, last_s=1.0):
+    """raw: zone lists or None, one a sample. A face more than ratio times as wide or as tall as the median of the good ones before it,
+    or whose top is in the lowest third of the frame, is a misread when it lasts under last_s (YuNet once took the whole chest for a face
+    for one sample, fleet 18): the last good zone stands in for it, or none before the first. One that lasts is a new framing (a closer
+    shot) and stays. Ratios, not pixels, so any size of face and frame. Returns (zones, how many were held)"""
+    out, good, held, i, n, k = list(raw), [], 0, 0, len(raw), max(1, int(round(last_s * fps)))
+    def bad(z):
+        rec = good[-12:]
+        if z[1] > OH * low:
+            return True
+        return len(rec) >= 3 and (z[2] - z[0] > ratio * np.median([g[2] - g[0] for g in rec]) or z[3] - z[1] > ratio * np.median([g[3] - g[1] for g in rec]))
+    while i < n:
+        if raw[i] is None or not bad(raw[i]):
+            if raw[i] is not None:
+                good.append(raw[i])
+            i += 1
+            continue
+        j = i
+        while j < n and raw[j] is not None and bad(raw[j]):
+            j += 1
+        if j - i >= k:
+            good = list(raw[i:j])  # it lasts: the face really is there now
+        else:
+            for m in range(i, j):
+                out[m] = list(good[-1]) if good else None
+            held += j - i
+        i = j
+    return out, held
+
+
 def pick(faces, prev):
     """The presenter: the largest confident face, preferring one near the last zone. A face is only as good as the surest one
     there: folded hands on a shirt look like a big face at 0.7 next to the real one at 0.95."""
@@ -113,7 +144,7 @@ def pick(faces, prev):
 def run(src, out, fps=8.0, margin=0.18):
     import cv2
     st = os.stat(src)
-    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 3])
+    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 4])  # 4: misreads held (hold_misreads)
     if os.path.exists(out):
         try:
             old = json.load(open(out, encoding="utf-8"))
@@ -138,11 +169,12 @@ def run(src, out, fps=8.0, margin=0.18):
         else:
             z = zone_of(f, margin=margin); raw.append(z); prev = z; found += 1
     dec.wait()
+    raw, held = hold_misreads(raw, fps)
     zones = smooth(raw, fps)
-    res = {'fps': fps, 'size': [OW, OH], 'zones': zones, 'faces': found, 'samples': len(raw), 'margin': margin, 'sig': sig}
+    res = {'fps': fps, 'size': [OW, OH], 'zones': zones, 'faces': found, 'samples': len(raw), 'held': held, 'margin': margin, 'sig': sig}
     with open(out, 'w', encoding="utf-8") as fh:
         json.dump(res, fh)
-    print(f"face zone: a face in {found} of {len(raw)} samples ({fps:g} a second) -> {out}")
+    print(f"face zone: a face in {found} of {len(raw)} samples ({fps:g} a second) -> {out}" + (f"; {held} held to the face before (too big for a face, or too low)" if held else ""))
     return res
 
 

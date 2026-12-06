@@ -46,7 +46,8 @@ export const colorSig = r => [r.out || '', ...((r.extracted || {}).colors || [])
 // when these colours were first there: an answer from before that is about something else
 export function sawColors(r) { const sig = colorSig(r); if (!r.colorsSeen || r.colorsSeen.for !== sig) r.colorsSeen = { for: sig, at: Date.now() }; }
 // the confirmed colours { key, small, accent } of the reference in use, or null. No accent: the person left it out
-export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && copiesStyle(r) ? r.colors : null);
+// the colors the person picked hold when the reference is copied, and when a few of its parts are borrowed (lap5e)
+export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && (copiesStyle(r) || r.mode === 'influence') ? r.colors : null);
 export const titleColors = r => { const c = confirmedColors(r); return c && [c.key, c.small, c.accent].filter(Boolean).join(','); }; // kit/reel.cjs --title-colors
 // a reference whose style is copied has colours the person has not said yes to yet
 export const needsColorOk = r => copiesStyle(r) && !!((r.extracted || {}).colors || []).length && !confirmedColors(r);
@@ -55,6 +56,8 @@ export const teardownWarnings = ex => [...((ex && ex.ran) || []).filter(x => !x.
 export function extract(recipePath) {
   const RM = require('../reelmd.cjs');
   const r = RM.parse(readFileSync(recipePath, 'utf8'));
+  // the caption style its frames show goes over the breakdown's guess: small plain lines are plain captions (kit/caption-look.cjs; lap5e)
+  if (r.style && r.style.captions) r.style.captions = require('../caption-look.cjs').borrowed(dirname(recipePath), r.style.captions);
   const st = r.style || {}, br = r.brand || {}, mu = r.music || {};
   const T = new Set(L.transitionNames());
   const tcount = {};
@@ -432,6 +435,8 @@ export function dropRefEntrances(s) {
 // "Make hard-to-read words easier to read" (Text and graphics): the soft patch the build puts behind words that read under 3:1
 // against the picture (kit/text-ink.cjs shade). On, until you turn it off (state.boost), which sends --no-boost.
 export const boostOf = s => ({ on: s.boost !== 'off', by: s.boost ? 'you' : 'default' });
+// what a draft and a render are both told (fleet 16: only the draft got --no-boost, so each render put the halos back)
+export const boostArgs = s => (boostOf(s).on ? [] : ['--no-boost']);
 
 // sets the Look from the reference for its mode, after taking out what an earlier mode or reference set.
 // Returns { mode, n, pack, bed, at } (reference.auto, what the page's notice reads) or null when nothing was set.
@@ -462,6 +467,8 @@ export function influencePack(ex, job, basePack, parts = null) {
   const inLock = (key, v) => !bl[key] || bl[key].includes(v);
   if (ex.look) style.look = ex.look;
   if (ex.captionStyle) style.captionStyle = ex.captionStyle;
+  // the ink of its captions, when its captions are borrowed: gold captions stay gold (lap5d: they came out in the default white)
+  const ink = ((ex.summary || {}).captions || {}).color; if (/^#[0-9a-f]{6}$/i.test(ink || '') && !(parts && parts.captions === false)) style.captionColor = ink.toLowerCase();
   // the entrances the teardown read, in its order: a preference, never a lock (Titles switched off leaves them out)
   const ents = parts && parts.titles === false ? [] : ex.entrances.filter(e => inLock('titles', e)); if (ents.length) style.entranceOrder = ents;
   const fins = ex.finishes.filter(f => inLock('finishes', f)); if (fins.length) style.finishPool = fins;

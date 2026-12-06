@@ -8,7 +8,8 @@
 // - when everything is already inside, nothing moves and the frames are the same pixels with and without the frame
 // - a 9:16 --export leaves no less room than the app and has its button column; a 4:5 one keeps its own frame
 // - the opening title also stays inside the grid crop; a later title does not have to
-// - what the pass cannot fix (a sticker that starts partly off the frame) fails the gate in one plain sentence
+// - a sticker that starts partly off the frame is measured whole and moved in; what the pass cannot fix (a title locked in the
+//   buttons) fails the gate in one plain sentence
 // Run: node tests/safe-areas-layout.test.mjs   (needs Chrome; part of npm run check)
 import assert from 'assert';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'fs';
@@ -133,13 +134,15 @@ try {
     assert.match(later.action, /safe-area/); assert.ok(later.final.y0 >= 160 - 1 && later.final.y0 < 240 - 20 && inside(later.final, T), JSON.stringify(later.final));
   });
 
-  t('what the pass cannot fix is a failure in plain words, not a silent miss', () => {
-    // a sticker that starts partly off the frame is measured by the part that shows, so the move brings the rest into
-    // the column: the layout report looks fine, the boxes npm run verify measures do not, and the gate says so
+  t('a sticker that starts partly off the frame is measured whole and moved in all the way (fleet 10); what the pass cannot fix is a failure in plain words', () => {
+    // it was measured by the part that showed, so the move brought the rest into the column. The scratch canvas has a margin round the frame now
     const r = draw({ ...BASE, flips: [{ start: 0.2, end: 3, text: '42%', sub: 'more reach', mode: 13, x: 0.82, y: 0.62 }], safeFrame: SA.frame() }, 4, { at: [2] });
-    assert.ok(r.el('42%').box.x1 >= 1080 && r.el('42%').final.x1 <= COL.x0 + 1, JSON.stringify(r.el('42%')));
-    const g = SA.checkBuild(r.d); assert.strictEqual(g.ok, false); assert.strictEqual(g.fails.length, 1);
-    assert.match(g.plain, /^This graphic runs \d+ px into the like and comment buttons on Instagram Reels\. Move it left or up\. \(at 0\.2 s\)$/);
+    assert.ok(r.el('42%').box.x1 > 1080 && r.el('42%').final.x1 <= COL.x0 + 1, JSON.stringify(r.el('42%')));
+    assert.ok(r.boxes[0].boxes.every(b => b.box.x1 <= COL.x0 + 2), 'where it is really drawn: ' + JSON.stringify(r.boxes)); assert.strictEqual(SA.checkBuild(r.d).ok, true);
+    // a title they locked in place stays where they put it, in the buttons: the gate says so in one plain sentence
+    const k = draw({ ...BASE, flips: [{ start: 0.2, end: 3, text: 'LOCKED HERE', mode: 7, lock: { at: [0.8, 0.8], width: 0.4 } }], safeFrame: SA.frame() }, 4, { at: [2] });
+    const g = SA.checkBuild(k.d); assert.strictEqual(g.ok, false); assert.strictEqual(g.fails.length, 1);
+    assert.match(g.plain, /^This opening title runs \d+ px into the like and comment buttons on Instagram Reels\. Move it up and left\. \(at 0\.2 s\)$/);
   });
 
   console.log(`SAFE AREA LAYOUT PASS (${n} tests)`);

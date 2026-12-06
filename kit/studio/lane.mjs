@@ -1,17 +1,23 @@
 // The b-roll lane: one slot per beat of the drafted reel. A beat is one segment of build/cut.json (output time, after
 // the cut), with the caption words that fall in it. A slot puts a library clip over part of its beat:
-//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box }
+//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box, span (runs on over the next spots), plain (cuts in and out) }
 // box { x, y, w } (shares of the frame: its middle and its width) is where a pip or a panel sits. It never covers the face (kit/placing.cjs insets)
 // and becomes a cut.json insert at render (kit/studio/broll-run.mjs, kit/assemble.cjs).
 // top: the split, its panel behind the top of your head; frame: two rounded cards, you in the smaller one with your head
 // over its top edge (kit/split.cjs)
 // card (1.28.0): a framed panel under your face, drawn as a screen card in the overlay (kit/broll-slots.cjs flipOf)
+// stacked-bands: the clip above and below you, your face in a band across the middle; flicker: the clip strobes in, then holds (kit/broll-places.cjs)
 import BS from '../broll-slots.cjs';
-export const PLACES = ['full', 'top', 'pip', 'frame', 'card'];
-export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you' };
+export const PLACES = ['full', 'top', 'pip', 'frame', 'card', 'stacked-bands', 'flicker'];
+export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you', 'stacked-bands': 'Bands round you', flicker: 'Flicker in' };
 // how a reference B-roll slot sits, by its kind (kit/broll-slots.cjs)
 export const KIND_PLACE = BS.KIND_PLACE;
 const r2 = x => +(+x).toFixed(2);
+// a page they captured (not a picture by its own address): over the talking take it is always a split, the page on the top half and the person
+// below, the head in front of its edge, whatever place was asked. Loop 4e: put on full, a tall phone page showed as a small strip on black
+export const isPage = c => !!(c && c.kind === 'image' && c.from && c.from.what === 'page' && !/\.(jpe?g|png|webp|gif)([?#]|$)/i.test(c.sourceUrl || ''));
+export const placeFor = (c, asked) => (isPage(c) ? 'top' : asked);
+export const PAGE_SPLIT = 'A page over you is always a split screen: the page fills the top half, you stay in the bottom half with your head in front of its edge.';
 
 export function beats(cut, caps) {
   const out = []; let t = 0;
@@ -23,14 +29,27 @@ export function beats(cut, caps) {
   });
   return out;
 }
-// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing)
-export function timing(slot, beat, clip) {
+// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing). A span slot (span: true, fleet 8, 42:
+// a band clip was cut at a spot edge) is not held to its spot: it runs on, one clip, until the next filled slot of the lane ({ slots, beats }), the end
+// of its clip or the end of the reel
+export function timing(slot, beat, clip, lane = null) {
   const lead = beat.ref && beat.ref.slot ? Math.max(0, +beat.ref.slot.start - beat.start) : Math.min(0.2, beat.seconds * 0.1);
   const offset = Math.max(0, Math.min(slot.offset != null ? +slot.offset : lead, Math.max(0, beat.seconds - 0.4)));
+  const until = slot.span && lane ? nextAt(lane, beat) : null;
   // a plan slot can run past its spot (a spot ends at a cut, the slot at a word): it keeps its own length
-  const room = beat.ref && beat.ref.slot ? Math.max(beat.seconds - offset, +beat.ref.slot.end - (beat.start + offset)) : beat.seconds - offset, cl = clip && clip.kind === 'video' && clip.seconds ? Math.max(0.4, clip.seconds - (+slot.in || 0)) : Infinity;
-  const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
+  const room = until != null ? until - (beat.start + offset) : beat.ref && beat.ref.slot ? Math.max(beat.seconds - offset, +beat.ref.slot.end - (beat.start + offset)) : beat.seconds - offset, cl = clip && clip.kind === 'video' && clip.seconds ? Math.max(0.4, clip.seconds - (+slot.in || 0)) : Infinity;
+  const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : until != null ? Infinity : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
+}
+// where the next filled slot after this spot comes in, else the end of the reel
+function nextAt({ slots = {}, beats = [] }, beat) {
+  const nb = beats.find(x => x.n > beat.n && slots[x.n] && slots[x.n].clip);
+  return nb ? timing(slots[nb.n], nb).at : beats.length ? +beats[beats.length - 1].end : null;
+}
+// the spot whose span slot runs on over this one (so nothing else is put there), or null
+export function spanOver(lane, beat, clipOf = () => null) {
+  const b = lane.beats.filter(x => x.n < beat.n && lane.slots[x.n] && lane.slots[x.n].span && lane.slots[x.n].clip).pop(); if (!b) return null;
+  const t = timing(lane.slots[b.n], b, clipOf(lane.slots[b.n].clip), lane); return t.at + t.dur > beat.start + 0.05 ? b.n : null;
 }
 const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']), OWN = new Set(['upload', 'screen']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
@@ -39,18 +58,19 @@ export function inserts(slots, bts, clipOf, pathOf) {
   for (const b of bts) {
     const sl = slots && slots[b.n]; if (!sl || !sl.clip) continue;
     const c = clipOf(sl.clip); if (!c) continue;
-    const t = timing(sl, b, c);
+    const t = timing(sl, b, c, { slots, beats: bts });
     // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place. Where its panel sat (y, w) stays in
     // the plan: on an insert "y" is the line of the captions, so a panel's height sent the captions to the top of the frame
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
-    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full', ...(sl.box ? { box: sl.box } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.box ? { box: sl.box } : {}), ...(sl.region ? { region: sl.region } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
       ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
-      ...(c.kind === 'image' && c.from && c.from.what === 'page' && !/\.(jpe?g|png|webp|gif)([?#]|$)/i.test(c.sourceUrl || '') ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
+      ...(isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}),
+      // a plain slot (plain: true, fleet 50) cuts in and out: the reference slot's moves (its effects, takeover, entrance type, layer) stay off this clip
+      ...(rs ? { slot: rs.n, ...(sl.plain ? {} : { fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.layer ? { layer: rs.layer } : {}) }), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}) } : {}),
       // a free-library find carries its license and where it came from, for the plan check's brain-license row
       ...(FREE.has(c.source) ? { src: { stage: sl.stage === 'research' ? 'research' : 'search', source: c.source, extId: c.extId || null, license: { ...(c.license || {}), id: (c.license && c.license.id) || (['pexels', 'pixabay', 'nasa'].includes(c.source) ? c.source : null) }, author: c.author || null, sourceUrl: c.sourceUrl || null } } : {}) });
   }

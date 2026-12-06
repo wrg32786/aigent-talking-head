@@ -73,7 +73,7 @@ try {
   });
   if (chrome) await t('words that find their own spots keep clear of the buttons by themselves: a cluster round the head and two piles', () => {
     const { L, W } = draw([{ mode: 7, start: 0.2, end: 2.5, text: 'two weeks away and back again today', build: 'cluster', key: 'away' }, { mode: 7, start: 3, end: 5.5, text: 'we never missed a single newsletter send', build: 'pile', key: 'newsletter' }, { mode: 7, start: 6, end: 8.5, text: 'they write and post and build all of it', build: 'pile' }], { exportFrame: X.frameOf('reels') });
-    const col = R.column, low = W.filter(x => x.foot > col.y0 + 6); assert.ok(W.length >= 20 && low.length >= 3 && L.elements.every(e => !e.gone), /* fewer go low since a pile keeps off the caption line */ JSON.stringify([W.length, low.length, L.elements.map(e => e.gone)]));
+    const col = R.column, low = W.filter(x => x.foot > col.y0 + 6); assert.ok(W.length >= 20 && low.length >= 2 && L.elements.every(e => !e.gone), /* fewer go low since a pile keeps off the caption line, and since lap5e the words after a cluster's big word stack together */ JSON.stringify([W.length, low.length, L.elements.map(e => e.gone)]));
     for (const x of low) assert.ok(x.right <= col.x0 + 6, `"${x.w}" ends at ${Math.round(x.right)}, under the like and comment buttons (they start at ${col.x0})`);
   });
   console.log(`\nsafe fit: ${n} tests passed`);

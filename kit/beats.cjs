@@ -29,6 +29,10 @@ const FINISH = {
   teal: { does: 'subtle teal shadows, warm skin', vf: (p) => { const k = (p.strength ?? 0.5) / 0.5; const n = (x) => (x * k).toFixed(3); return `colorbalance=rs=${n(-0.10)}:gs=${n(0.04)}:bs=${n(0.12)}:rm=0:gm=0:bm=0:rh=${n(0.06)}:gh=${n(0.02)}:bh=${n(-0.04)}`; } },
   crushed: { does: 'crushed blacks', vf: (p) => { const c = p.strength ?? 0.5; return `curves=all='0/0 ${(0.2 - c * 0.08).toFixed(3)}/0 0.5/${(0.5 - c * 0.06).toFixed(3)} 1/1'`; } },
   mono: { does: 'black and white', vf: () => 'hue=s=0' },
+  // the colour drains out of a moment (fleet 54, Will's grey drain): from "from" seconds into its shot, over "over" seconds, as much as "strength" says
+  // (0 to 1, 1 is grey). Numbers only: anything else is its default, so no text from cut.json reaches the filter graph
+  drain: { does: 'the colour drains out over a moment', vf: (p) => { const num = (v, d, a, z) => { const x = typeof v === 'number' || (typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) ? +v : d; return Math.min(z, Math.max(a, Number.isFinite(x) ? x : d)); };
+    const k = num(p.strength, 1, 0, 1), a = num(p.from, 0, 0, 600), o = num(p.over, 0.8, 0.04, 30); return `hue=s='1-${k.toFixed(3)}*clip((t-${a.toFixed(3)})/${o.toFixed(3)}\\,0\\,1)'`; } },
   bleach: { does: 'bleach-bypass grade', vf: (p) => { const s = p.strength ?? 0.7; return `hue=s=${(1 - s * 0.65).toFixed(3)},eq=contrast=${(1 + s * 0.4).toFixed(3)}:brightness=${(-s * 0.05).toFixed(3)}:gamma=1.05`; } },
 };
 // aliases
@@ -45,7 +49,7 @@ FINISH['crushed_blacks'] = FINISH.crushed;
 FINISH['bleach-bypass'] = FINISH.bleach;
 FINISH['bleach_bypass'] = FINISH.bleach;
 
-const CANON = ['grain', 'vignette', 'chroma', 'scan-lines', 'warm', 'cool', 'teal', 'crushed', 'mono', 'bleach'];
+const CANON = ['grain', 'vignette', 'chroma', 'scan-lines', 'warm', 'cool', 'teal', 'crushed', 'mono', 'bleach', 'drain'];
 
 function finishName(n) {
   if (n == null || n === '' || n === false) return null;
@@ -78,8 +82,11 @@ function parseFinish(raw) {
   throw new Error('finish must be a name, a list, or an object of names');
 }
 
+// the grade's darkness on any finish ({ teal: { strength, dark } }, kit/grade-pick.cjs): the midtones down by dark (under 0, up), black and white
+// held. In the shot's own finish, so the plain reel, the effects copy and the quick preview all draw it (lap5f). A number only, held to its range
+const deep = p => { const d = typeof p.dark === 'number' ? Math.max(-0.2, Math.min(0.35, p.dark)) : 0; return d ? `curves=all='0/0 0.5/${(0.5 - d).toFixed(3)} 1/1'` : ''; };
 function finishChain(raw) {
-  const parts = parseFinish(raw).map(({ name, params }) => FINISH[name].vf(params || {}));
+  const parts = parseFinish(raw).flatMap(({ name, params }) => [FINISH[name].vf(params || {}), deep(params || {})]);
   return parts.filter(Boolean).join(',');
 }
 
@@ -196,7 +203,9 @@ function applySync(cut, captions, grid, opts = {}) {
     let last = -Infinity;
     for (const t of titles) {
       if (t.snap === false) { last = t.start; continue; }
-      const s = snap(t.start, times, win);
+      // never on a beat after its first word is said: the word would come up late (lap3, fx26 run 2b item 7). On one just before it, it may
+      const first = Array.isArray(t.words) && t.words.length && Array.isArray(t.words[0]) ? Math.min(t.start, ...t.words.map(w => +w[0])) : t.start;
+      const s = snap(t.start, times.filter(x => x <= first + 0.02), win);
       let start = s.t;
       if (start <= last + 0.05) start = t.start; // keep order if a snap would collide
       const from = [t.start, t.end], delta = start - t.start;
@@ -230,16 +239,25 @@ function snapLines(moved) {
   return (moved || []).map(m => `title '${m.text}' ${m.from.toFixed(2)} to ${m.to.toFixed(2)}, on the beat${m.words ? ` (its caption word${m.words > 1 ? 's' : ''} moved with it)` : ''}`);
 }
 
+// A bed that starts late (bedStart below 0, fleet 52: the track's first drum hit lands on a story cut): the track is read from its own start and
+// comes in lead seconds into the reel. from and to: the part of the track the reel of len seconds plays
+function bedTrim(start, len) { const st = +start || 0, lead = st < 0 ? -st : 0, from = Math.max(0, st); return { from, to: +(from + len + 0.2 - lead).toFixed(2), lead }; }
+// the beat grid of such a bed, on the reel's clock: every time moves on by the lead, and the energy curve is quiet before it
+function shiftGrid(g, lead) {
+  if (!g || !lead) return g; const s = t => +(+t + lead).toFixed(4), e = g.energy_curve || null, pad = e ? Math.round(lead / (e.hop_seconds || 1)) : 0;
+  return { ...g, lead, beats: (g.beats || []).map(s), onsets: (g.onsets || []).map(s), downbeats: Array.isArray(g.downbeats) ? g.downbeats.map(s) : g.downbeats, drops: (g.drops || []).map(x => ({ ...x, time: s(x.time) })), ...(e ? { energy_curve: { ...e, values: [...Array(pad).fill(0), ...(e.values || [])] } } : {}) };
+}
+
 function analyseBed(cut, buildDir, opts = {}) {
   if (!wantBeatSync(cut) || !cut.bed) return null;
   const bed = R.bedFile(cut.bed);
   const file = path.isAbsolute(String(bed)) ? bed : path.resolve(buildDir, String(bed));
   if (!fs.existsSync(file)) throw new Error(`beat-sync: bed not found (${file})`);
   const len = R.timeline(cut).total;
-  const start = +(cut.bedStart || 0);
+  const { from: start, lead } = bedTrim(cut.bedStart, len);
   const out = path.join(buildDir, 'beat-grid.json');
   const py = opts.python || process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-  const args = [path.join(__dirname, 'beats.py'), file, '--start', String(start), '--duration', String(len), '--out', out];
+  const args = [path.join(__dirname, 'beats.py'), file, '--start', String(start), '--duration', String(Math.max(0.5, len - lead)), '--out', out];
   try {
     execFileSync(py, args, { stdio: opts.stdio || 'inherit' });
   } catch (e) {
@@ -250,7 +268,8 @@ function analyseBed(cut, buildDir, opts = {}) {
     return null;
   }
   if (!fs.existsSync(out)) return null;
-  return JSON.parse(fs.readFileSync(out, 'utf8'));
+  const g = shiftGrid(JSON.parse(fs.readFileSync(out, 'utf8')), lead); if (lead) fs.writeFileSync(out, JSON.stringify(g)); // on the reel's clock for every reader
+  return g;
 }
 
 function loadGrid(dir) {
@@ -263,6 +282,7 @@ function writeCaptions(file, caps) {
 }
 
 module.exports = {
+  bedTrim, shiftGrid,
   WINDOW, DROP_INTENSITY_MIN, MAX_SHAKES_PER_SEG, FINISH, CANON,
   finishName, parseFinish, finishChain,
   wantBeatSync, windowOf, anchors, snap, strongDrops, planDropShakes,

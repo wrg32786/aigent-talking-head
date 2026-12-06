@@ -67,6 +67,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import mask_refine as R  # noqa: E402
 import mask_cache as MC  # noqa: E402
+from cloud import cloud_matte as CLOUD  # noqa: E402  (STUDIO_CLOUD=modal: BiRefNet on a cloud GPU, kit/cloud/README.md)
+CLOUD_ON = CLOUD.active() is not None
 
 DEFAULT_MODEL = "fast"
 # quality settings: (model, keyframe step). An explicit --key-every or MASK_KEY_EVERY still wins.
@@ -154,6 +156,8 @@ def resolve_model(requested, allow_download):
         if requested:
             raise SystemExit(f"{want} weights are not cached and downloads are off (--no-download or MASK_NODL). Run: npm run effects:setup -- --birefnet")
         return "mediapipe", f"{want} weights are not cached and downloads are off, so this mask is the MediaPipe preview. Run: npm run effects:setup -- --birefnet"
+    if CLOUD_ON:  # the model runs on the cloud GPU: no local memory needed (a fallback to local checks again)
+        return want, None
     # memory (Will's Windows session, 2026-11-19: a BiRefNet mask was killed with 10 to 12 GB free): check before loading.
     # If the graphics chip does not fit and the processor does, use the processor.
     preferred, provider = R.preferred_provider(), R.pick_provider(want)
@@ -225,6 +229,10 @@ if model == "mediapipe":
         model, _ = resolve_model(fb, allow_dl)
         print(f"note: MediaPipe could not load ({e}); using {model} instead", flush=True)
 
+def session():
+    """The matte session (kit/mask_cache.py keeps it): the cloud one when STUDIO_CLOUD asks for it, else the model on this machine."""
+    return MC.session(model, R, CLOUD if CLOUD_ON else None)
+
 cache_dir = os.path.join(a.cache, R.MATTE_MODELS.get(model, model)) if (a.cache and model != "mediapipe") else None
 if cache_dir:
     os.makedirs(cache_dir, exist_ok=True)
@@ -235,13 +243,18 @@ perf = {"infer": 0, "extra_passes": 0, "infer_s": 0.0, "cache": 0, "flow": 0, "f
 next_box = None
 IDS = json.load(open(a.ids, encoding="utf-8")) if a.ids and os.path.exists(a.ids) else []
 id_of = lambda k: IDS[k] if k < len(IDS) else None
+DECODE = ["ffmpeg", "-v", "error", "-i", a.src, "-vf", f"scale={OW}:{OH}:flags=bicubic", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+
+def cache_name(buf, k):
+    """A matte's name in the cache: by shot and frame (frame-ids.json), else by the frame's pixels."""
+    return "shot-v1-" + hashlib.sha1(json.dumps(id_of(k)).encode()).hexdigest() if id_of(k) else "boxed-v1-" + hashlib.sha1(buf).hexdigest()
 
 def birefnet(rgb, at):
     """Raw matte for one frame: from the cache, else BiRefNet (then cached). at: (the frame's bytes, its number)."""
-    global next_box
+    global next_box, CLOUD_ON
     h, (buf, k) = None, at
     if cache_dir:
-        h = "shot-v1-" + hashlib.sha1(json.dumps(id_of(k)).encode()).hexdigest() if id_of(k) else "boxed-v1-" + hashlib.sha1(buf).hexdigest()
+        h = cache_name(buf, k)
         f = os.path.join(cache_dir, h + ".png")
         if os.path.exists(f):
             m = cv2.imread(f, cv2.IMREAD_UNCHANGED)
@@ -250,8 +263,16 @@ def birefnet(rgb, at):
                 raw = m.astype(np.float32) / (65535 if m.dtype == np.uint16 else 255)
                 next_box = R.person_box(raw)
                 return raw
-    m = MC.session(model, R); t = time.time(); passes = m.passes
-    raw, next_box = R.matte_raw_boxed(m, rgb, next_box)
+    m = session(); t = time.time(); passes = m.passes
+    try:
+        raw, next_box = m.boxed(rgb, next_box) if hasattr(m, "boxed") else R.matte_raw_boxed(m, rgb, next_box)
+    except Exception as e:  # the cloud went away mid-run: the rest of the frames are matted here
+        print(f"note: cloud cut-out stopped ({e}); going on with the model on this machine", flush=True)
+        m.close(); MC.matter = None; CLOUD_ON = False  # session() would open the cloud again, and the local matte has no cloud session
+        if R.avail_gb() is not None and R.avail_gb() < R.matte_need_gb(model) and os.environ.get("MASK_FORCE") not in ("1", "true"):
+            print("ERROR: not enough free memory to go on with the person mask on this machine. MASK_FORCE=1 tries anyway.", flush=True); sys.exit(3)
+        m = session(); passes = m.passes
+        raw, next_box = R.matte_raw_boxed(m, rgb, next_box)
     perf["infer_s"] += time.time() - t; perf["infer"] += 1
     perf["extra_passes"] += m.passes - passes - 1
     if cache_dir:
@@ -286,7 +307,9 @@ def warp_from(key, g, area=None):
     err = float(diff[person].mean()) if person.any() else float(diff.mean())
     return wa, err
 
-dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", a.src, "-vf", f"scale={OW}:{OH}:flags=bicubic", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+if CLOUD_ON and model != "mediapipe":  # the keyframes on the cloud GPU in one batch, into the cache the loop reads
+    perf["cloud"] = CLOUD.prefetch(a.src, W, a.fps, KEY, id_of, cache_dir, cache_name, model, (OW, OH), DECODE)
+dec = subprocess.Popen(DECODE, stdout=subprocess.PIPE)
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{OW}x{OH}", "-r", str(a.fps), "-i", "-",
                         "-c:v", "ffv1", "-pix_fmt", "gray", a.out], stdin=subprocess.PIPE)
 penc = None
@@ -462,11 +485,18 @@ meta = {"src": a.src, "frames": written, "size": [OW, OH], "model": model, "qual
         "session": R.MATTE_MODELS.get(model, "selfie_segmenter"), "key_every": KEY,
         "s_per_frame": spf, "masked_frames": masked, "birefnet_frames": perf["infer"], "cached_frames": perf["cache"], "kept_frames": perf["kept"],
         "extra_passes": perf["extra_passes"], "flow_frames": perf["flow"], "flow_fallback": perf["flow_fallback"], "wall_s": wall,
-        "windows": stats, "clear": clear, "person": person_path, "note": note}
+        "windows": stats, "clear": clear, "person": person_path, "note": note, "cloud": perf.get("cloud")}
 # drop the model before leftover cleanup, so peak memory falls once the last frame is encoded
 MC.close_session()
 seg = mp = None
 gc.collect()
+try:  # the matte read back as it will be used: full range, as many frames as the picture, on its own frame, and the head on every frame (kit/matte_check.py)
+    import matte_check
+    meta["checks"] = matte_check.check(a.out, a.src, [w[:2] for w in W] or None)
+    for line in meta["checks"]["why"]:
+        print(f"WARNING: the person cut-out: {line}", flush=True)
+except Exception as e:  # never stop a render for the check itself: it says it did not run
+    meta["checks"] = {"ok": None, "why": [f"the cut-out was not checked ({e})"]}
 json.dump(meta, open(os.path.splitext(a.out)[0] + ".json", "w", encoding="utf-8"), indent=1)
 for s in stats:
     print(f"mask {s['window'][0]:.2f}-{s['window'][1]:.2f}s: person in {s['person'] * 100:.0f}% of frames, coverage {s['coverage'] * 100:.1f}%, title band alpha {s['band']:.2f}")

@@ -75,13 +75,14 @@ for i in range(12):
   await t('a title beat-sync moves is held before the length is read, so it stays up to the last frame', () => {
     if (process.platform === 'win32') return skip('the stand-in for the beat finder is a shell script');
     const build = join(work, 'jobs', 'cta', 'build'), py = join(work, 'beats'); mkdirSync(build, { recursive: true });
-    writeFileSync(py, `#!${process.execPath}\nconst a = process.argv, i = a.indexOf('--out'); if (i > 0) require('fs').writeFileSync(a[i + 1], '{"tempo_bpm":120,"beats":[29.1],"onsets":[]}');\n`, { mode: 0o755 });
+    // the beat just before the title (beat-sync never moves a title past its first word: fx26 run 2b item 7)
+    writeFileSync(py, `#!${process.execPath}\nconst a = process.argv, i = a.indexOf('--out'); if (i > 0) require('fs').writeFileSync(a[i + 1], '{"tempo_bpm":120,"beats":[28.9],"onsets":[]}');\n`, { mode: 0o755 });
     writeFileSync(join(build, 'bed.wav'), ''); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 30 }], tail: 0.3, bed: 'bed.wav', hits: [] }));
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 29, end: 30, text: 'SUCCESS' }] }));
     // it stops at the render, which has no Chrome here: the length it asked for is what counts
     const r = spawnSync(process.execPath, [join(KIT, 'reel.cjs'), '--rebuild', '--name', 'cta', '--jobs', join(work, 'jobs'), '--no-face-zone', '--no-mask'], { encoding: 'utf8', env: { ...process.env, PYTHON: py, CHROME_PATH: join(work, 'none') } });
     const len = +(/render\.mjs ([\d.]+)/.exec(r.stdout) || [])[1], cut = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8'));
-    assert.ok(/beat-sync/.test(r.stdout), r.stdout + r.stderr); assert.strictEqual(len, 31.1, r.stdout); assert.strictEqual(+(30 + cut.tail).toFixed(2), len);
+    assert.ok(/beat-sync/.test(r.stdout), r.stdout + r.stderr); assert.strictEqual(len, 30.9, r.stdout); assert.strictEqual(+(30 + cut.tail).toFixed(2), len);
   });
 
   await t('a 1.4 s reference cuts a 30 s take about every 1.4 s, between words, and every cut shows', () => {
@@ -182,11 +183,12 @@ for y,x in zip(*np.where(g)):
   out.append([int(min(p[1] for p in c)*20),int(min(p[0] for p in c)*20)])
 print(json.dumps({'on':on,'spots':out}))`, join(d, `stills-${layer}`, `t${t.toFixed(2)}.png`), JSON.stringify(face)));
     const early = ink('front', 1.6), full = ink('front', 5.5), key = ink('titles', 5.5);
-    assert.strictEqual(ink('front', 0.3).spots.length, 1, 'the first word, with no flicker');
-    assert.strictEqual(early.spots.length, 2, 'two words said: ' + JSON.stringify(early)); assert.strictEqual(full.spots.length, 4, 'four small words, four spots: ' + JSON.stringify(full));
+    assert.strictEqual(ink('front', 0.3).spots.length, 0, 'the small first word waits until the second can join it');
+    // the words said before the key word stand together, one line, and the words after it stack together: never a small word alone in a spot of its own (lap5e)
+    assert.strictEqual(early.spots.length, 1, 'two words said, one group: ' + JSON.stringify(early)); assert.ok(full.spots.length < 4, 'four small words, fewer groups: ' + JSON.stringify(full));
+    const all = [...full.spots, ...key.spots]; assert.ok(full.spots.every(p => all.some(q => q !== p && Math.abs(q[0] - p[0]) <= 240 && Math.abs(q[1] - p[1]) <= 160)), 'each stands with another or on the key word, a line away at most: ' + JSON.stringify({ full, key }));
     assert.strictEqual(early.on + full.on, 0, 'none on the face'); assert.ok(key.spots.length === 1 && key.spots[0][1] < face[1], 'the key word is behind, above the head: ' + JSON.stringify(key));
     assert.strictEqual(ink('titles', 1.6).spots.length, 0, 'not before it is said'); assert.strictEqual(ink('front', 6.5).spots.length, 0, 'the cluster clears');
-    const xs = full.spots.map(p => p[0]), mid = (face[0] + face[2]) / 2; assert.ok(xs.some(x => x < mid) && xs.some(x => x > mid), 'on both sides');
   });
   await t('a cluster keeps inside the safe area, and a sticker may stand between its words', () => {
     if (!HAS_CHROME) return skip('no Chrome for the cluster layout test');

@@ -46,6 +46,6 @@ t('with no style asked, the top results do not all come from one creator', () =>
 t('an empty brief still answers, and list() describes every recipe', () => {
   assert.strictEqual(LIB.closest({}, { n: 2 }).length, 2);
   const l = LIB.list();
-  assert.strictEqual(l.length, 27);
+  assert.strictEqual(l.length, 28);
   for (const x of l) assert.ok(x.id && x.skill && x.summary && ['calm', 'medium', 'fast'].includes(x.energy) && ['sparse', 'medium', 'dense'].includes(x.density));
 });

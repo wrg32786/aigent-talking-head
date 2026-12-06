@@ -103,6 +103,11 @@
             "thick"
           ]
         },
+        "captionColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "The ink of the captions, as #rrggbb. In title colors somebody picked it is the nearest of them; a white or grey one stays as it is."
+        },
         "fonts": {
           "type": "string"
         },

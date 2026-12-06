@@ -9,7 +9,7 @@
 // - steady: a locked-off take's small measure noise is taken out, a real move is kept
 // - the Reel.md shot keys "face" and "lab" round trip, and reach the recipe's shot settings
 // - end to end: a face measured by YuNet, cropped by ffmpeg with the crop cropFor gives, measures on the target
-// - the grade: a cold take fitted to a warm target gets closer, skin moves less than the wall, nothing clips, one LUT
+// - the grade: a cold take fitted to a warm target gets closer, the colour of skin moves less than the wall's, nothing clips, one LUT
 //   when the targets agree and one more for a shot that differs; assemble.cjs applies the LUT and the crop
 // Run: node tests/reframe-grade.test.cjs   (npm run check runs it too)
 'use strict';
@@ -286,8 +286,12 @@ if (hasPy && hasFf) {
     const cube = fs.readFileSync(path.join(build, 'grade.cube'), 'utf8').trim().split('\n');
     assert.ok(cube.includes('LUT_3D_SIZE 33')); const rows = cube.filter(l => /^[\d.]+ [\d.]+ [\d.]+$/.test(l)).map(l => l.split(' ').map(Number));
     assert.strictEqual(rows.length, 33 ** 3); assert.ok(rows.every(r => r.every(v => v >= 0 && v <= 1)), 'every LUT value inside 0..1');
-    // skin (a light skin tone) moves less than the teal wall: red fastest in a .cube, so index = r + 33 g + 33*33 b
-    const at = (r, g, b) => rows[Math.round(r * 32) + 33 * Math.round(g * 32) + 33 * 33 * Math.round(b * 32)], moved = (c) => Math.hypot(...at(...c).map((v, i) => v - Math.round(c[i] * 32) / 32));
+    // the colour of skin (a light skin tone) moves less than the teal wall's; its lightness goes with the room (lap5e): red fastest in a .cube, so
+    // index = r + 33 g + 33*33 b. moved: how far a and b of Lab go
+    const at = (r, g, b) => rows[Math.round(r * 32) + 33 * Math.round(g * 32) + 33 * 33 * Math.round(b * 32)];
+    const lab = c => { const [R, G, B] = c.map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)), f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+      return [116 * Y - 16, 500 * (f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047) - Y), 200 * (Y - f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883))]; };
+    const moved = c => { const x = lab(at(...c)), y = lab(c.map(v => Math.round(v * 32) / 32)); return Math.hypot(x[1] - y[1], x[2] - y[2]); };
     assert.ok(moved([0.82, 0.6, 0.5]) < moved([0.12, 0.3, 0.3]), `skin ${moved([0.82, 0.6, 0.5]).toFixed(3)} against the wall ${moved([0.12, 0.3, 0.3]).toFixed(3)}`);
     assert.ok(/^grade: matched the reference with one LUT/.test(GM.line(res)) && /skin kept/.test(GM.line(res)), GM.line(res));
     // a shot whose target is another grade gets its own LUT

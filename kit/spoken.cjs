@@ -69,14 +69,15 @@ const ORD_WORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 's
 // [{start, end, word}] in reel time from cut.segs (file relative to build/, in/out in clip time) and each clip's
 // words in the clips.json next to it (or words.json in build/, keyed by file name).
 // the words of one clip file (absolute path): [[start, end, word]] in clip time
-// each word starts when it is first heard (kit/cutpoints.cjs onSound): one clock for captions, titles, cues and subtitles
+// each word starts when it is heard, less the lead text has over the voice (kit/word-onset: its island or the rise after a dip, Higgsfield section 4):
+// one clock for captions, titles, graphics, cues, B-roll anchors and subtitles. timeline() puts it on the reel's frame grid
 const HEARD = new Map();
 function wordsReader(build, { snap = true } = {}) {
-  const read = rawReader(build), CP = require('./cutpoints.cjs');
+  const read = rawReader(build), CP = require('./cutpoints.cjs'), WO = require('./word-onset/index.cjs');
   return file => {
     const ws = read(file); if (!snap || !ws.length) return ws;
     let key; try { const st = fs.statSync(file); key = [file, st.size, st.mtimeMs, JSON.stringify(ws)].join('|'); } catch { return ws; }
-    if (!HEARD.has(key)) HEARD.set(key, CP.onSound(ws, CP.envelopeSync(file)));
+    if (!HEARD.has(key)) HEARD.set(key, WO.heard(ws, CP.envelopeSync(file)));
     return HEARD.get(key);
   };
 }
@@ -92,13 +93,13 @@ function rawReader(build) {
   };
 }
 function timeline(segs, build) {
-  const wordsFor = wordsReader(build);
+  const wordsFor = wordsReader(build), WO = require('./word-onset/index.cjs');
   const out = []; let off = 0;
   // a cut put on a word is in the middle of a piece: read as one, so no word is heard twice
   for (const s of require('./card-edits.cjs').joined(segs)) {
     const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
     // a word belongs to the piece its middle is in, so none is heard twice or lost at a cut
-    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: +(Math.max(ws, a) - a + off).toFixed(3), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w) });
+    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: Math.max(off, WO.show(Math.max(ws, a) - a + off)), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w), heard: +(Math.max(ws + WO.LEAD, a) - a + off).toFixed(3) }); // heard: when the sound starts, for pauses
     off += (b - a) + (s.pad || 0);
   }
   return out;

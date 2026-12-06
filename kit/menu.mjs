@@ -10,6 +10,7 @@ import { readdirSync, readFileSync, existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { listPairings } from './fonts.mjs';
 
 const require = createRequire(import.meta.url);
 const B = require('./beats.cjs');
@@ -129,7 +130,7 @@ function themeLabel(name, src) {
 
 export function loadMenu() {
   const cat = JSON.parse(readFileSync(join(ROOT, 'effects', 'catalog.json'), 'utf8'));
-  const fonts = JSON.parse(readFileSync(join(KIT, 'fonts', 'pairings.json'), 'utf8'));
+  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json, fleet 13)
   const trans = JSON.parse(readFileSync(join(KIT, 'transitions.json'), 'utf8'));
   const themes = readdirSync(join(KIT, 'themes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, '')).sort();
   const man = SFXPLAN.loadManifest();
@@ -151,7 +152,7 @@ export function loadMenu() {
     return {
       kind: 'font', id, section: 'fonts',
       flag: `--fonts ${id}  or  "fonts": "${id}"`,
-      label: id === 'theme' ? "the theme's own fonts (default)" : (p && p.about) || id,
+      label: id === 'theme' ? "the theme's own fonts (default)" : ((p && p.about) || id) + (p && p.yours ? ' (yours)' : ''),
     };
   });
 
@@ -288,7 +289,7 @@ export function catalogIds(menu) {
 // Every id that lives in a source catalog (not the hardcoded look/style/beat flags).
 export function sourceCatalogIds() {
   const cat = JSON.parse(readFileSync(join(ROOT, 'effects', 'catalog.json'), 'utf8'));
-  const fonts = JSON.parse(readFileSync(join(KIT, 'fonts', 'pairings.json'), 'utf8'));
+  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json, fleet 13)
   const trans = JSON.parse(readFileSync(join(KIT, 'transitions.json'), 'utf8'));
   const themes = readdirSync(join(KIT, 'themes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, ''));
   const man = SFXPLAN.loadManifest();

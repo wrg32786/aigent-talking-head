@@ -72,13 +72,13 @@ const CUSTOM = {
     return `if(lt(${d},-0.3),B,if(lt(${d},-0.285),${Wt},if(lt(${d},-0.02),if(lt(${s},0.5),${R},${Wt}),if(lt(${d},0),${D},A))))`;
   },
   // Title exits (kit/rules.cjs TITLE_EXIT_MOVES; not in kit/transitions.json: a title's "exit" asks for them).
-  // polaroid: the outgoing picture shrinks into a tilted print with a white border (deeper at the foot) and slides off
+  // polaroid: the outgoing picture shrinks into a tilted print with a border of the look's paper (o.paper, kit/look.cjs; deeper at the foot) and slides off
   // to the right, the new shot under it. The same numbers as polaroidAt() in kit/overlay.html, which moves the title.
-  polaroid: () => {
+  polaroid: o => {
     const q = '(1-P)', a = `min(1,${q}/0.55)`, e = smooth(a), b = `max(0,(${q}-0.45)/0.55)`, s = `(1-0.42*${e})`, th = `(-0.1*${e})`;
     const px = `(X-W/2-1.25*W*${b}*${b})`, py = `(Y-H/2+0.06*H*${b})`;
     const u = `((${px}*cos(${th})+${py}*sin(${th}))/${s}+W/2)`, v = `((${py}*cos(${th})-${px}*sin(${th}))/${s}+H/2)`, bw = '(0.035*W)';
-    return `if(between(${u},0,W-1)*between(${v},0,H-1),${at('a', u, v)},if(between(${u},-${bw},W+${bw})*between(${v},-${bw},H+3*${bw}),${plane(yuv('#f7f5ee'))},B))`;
+    return `if(between(${u},0,W-1)*between(${v},0,H-1),${at('a', u, v)},if(between(${u},-${bw},W+${bw})*between(${v},-${bw},H+3*${bw}),${plane(yuv(o.paper || '#f7f5ee'))},B))`;
   },
   // glitch-slice: 14 horizontal bands of the outgoing picture tear out sideways, odd and even bands opposite ways, each
   // starting at its own moment, with the colour planes a little apart; the new shot is under them. The same bands and
@@ -91,11 +91,12 @@ const CUSTOM = {
 };
 
 const isCustom = m => m && typeof m === 'object' && CUSTOM[m.custom];
-// the xfade options for a mode from kit/transitions.json: "transition=<mode>" or "transition=custom:expr='...'"
-function xfadeOpts(m) {
+// the xfade options for a mode from kit/transitions.json: "transition=<mode>" or "transition=custom:expr='...'". o.paper: the look's paper for a print.
+// The expressions are written in Y, U and V: both inputs must be yuv420p, else an RGB picture reads them as green, blue and red (lap5d: a green border)
+function xfadeOpts(m, o = {}) {
   if (typeof m === 'string') return `transition=${m}`;
   if (!isCustom(m)) throw new Error('unknown drawn transition ' + JSON.stringify(m));
-  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon })}'`;
+  return `transition=custom:expr='${CUSTOM[m.custom]({ ribbon: m.ribbon, paper: o.paper })}'`;
 }
 const label = m => typeof m === 'string' ? `ffmpeg xfade ${m}` : isCustom(m) ? `drawn ${m.custom} (xfade custom expression, kit/xfx.cjs)` : String(m);
 module.exports = { CUSTOM, xfadeOpts, isCustom, label, yuv };

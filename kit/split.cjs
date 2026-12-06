@@ -24,7 +24,7 @@
 // "cover" (the clip fills the panel, its sides cropped) or "whole" (the whole clip sharp, flush on the seam, over a
 // blurred copy of itself, so your head rises in front of it). A wide clip (16:9, a website) is shown whole by default.
 const W = 1080, H = 1920;
-const PLACES = ['full', 'top', 'pip', 'frame'];
+const PLACES = ['full', 'top', 'pip', 'frame', 'stacked-bands', 'flicker']; // the last two are kit/broll-places.cjs
 const SPLIT = ['top', 'frame'];
 const FRAME = { top: { x: 54, y: 72, w: 972, h: 760, r: 40 }, card: { x: 96, y: 1110, w: 888, h: 740, r: 40 }, scale: 0.9, breakout: 60, border: 4, capY: 912 };
 // the head-over-box geometry: the box is a little narrower than your picture at scale (0.8 x 1080 = 864), so your face
@@ -54,15 +54,18 @@ function frameFromBands(bands, H = 1920, W = 1080) {
 const MIN_SCALE = 0.5; // half size still fills half the frame
 // one face-zone row (eyebrows to chin with a margin, kit/facezone.py) to YuNet's face height and eye line, the ruler of "speaker"
 const ZONE_H = 1.165, ZONE_EYE = 0.294;
+// CAP: how far a cap or hair may rise over the crown the face track finds (it finds the bare crown, a little lower)
+const CAP = 60;
 const median = a => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 
-// the face over an insert's span: median crown (top of the head) and face centre x, from facezone.json
+// the face over an insert's span: median crown (top of the head) and face centre x, from facezone.json; high: the highest crown of the span (lap3i: placed by
+// the middle crown alone, the panel came down on the cap of a person who rose)
 function faceOver(fz, at, dur) {
   if (!fz || !Array.isArray(fz.zones) || !fz.fps) return null;
   const i0 = Math.max(0, Math.floor(at * fz.fps)), i1 = Math.min(fz.zones.length - 1, Math.ceil((at + dur) * fz.fps));
   const zs = fz.zones.slice(i0, i1 + 1).filter(Boolean);
   if (!zs.length) return null;
-  return { crown: median(zs.map(z => +z[4])), cx: median(zs.map(z => (+z[0] + +z[2]) / 2)), top: median(zs.map(z => +z[1])), bottom: median(zs.map(z => +z[3])), h: median(zs.map(z => (z[3] - z[1]) / ZONE_H)), eye: median(zs.map(z => +z[1] + ZONE_EYE * (z[3] - z[1]))) };
+  return { crown: median(zs.map(z => +z[4])), high: Math.min(...zs.map(z => +z[4])), cx: median(zs.map(z => (+z[0] + +z[2]) / 2)), top: median(zs.map(z => +z[1])), bottom: median(zs.map(z => +z[3])), h: median(zs.map(z => (z[3] - z[1]) / ZONE_H)), eye: median(zs.map(z => +z[1] + ZONE_EYE * (z[3] - z[1]))) };
 }
 
 // geometry for one insert: where the b-roll goes, how your picture is scaled (s) and moved (dx, dy), the head band
@@ -78,16 +81,17 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
     // draws a line across your head (report 4 item 18)
     const over = mask ? clamp(ins.overlap != null ? +ins.overlap : 72, 0, 200) : -110, half = even(fh / 2), seam = fy + half;
     // the old split (face centred in the bottom half) when there is no face track and no faceY
-    const dy = Math.round(clamp(face || ins.faceY != null ? seam - over - crown : half - ((ins.faceY != null ? +ins.faceY : 0.4) * fh - fh / 4), 0, half));
+    // with the cut-out the middle crown reaches into the panel and the band runs up past the highest one; without it the highest crown stays under the seam
+    const high = face && face.high != null ? +face.high : crown, dy = Math.round(clamp(face || ins.faceY != null ? seam - over - (mask ? crown : high) : half - ((ins.faceY != null ? +ins.faceY : 0.4) * fh - fh / 4), 0, half));
     const want = ins.speaker && +ins.speaker.h > 0 ? ins.speaker : null;
     if (want && face && face.h > 0) {
       const s0 = clamp(+want.h * fh / face.h, MIN_SCALE, 1.25), s = Math.abs(s0 - 1) > 0.1 ? s0 : 1, /* a face within a tenth of the size: no soft sides for that */ sw = even(W * s), sh = even(H * s);
       // your picture has to reach from the seam to the bottom; from side to side it may stop short
       const y = Math.round(clamp(fy + want.eye * fh - face.eye * s, (fy + fh) * (1 - s), seam - fy * s));
       const cx = (+want.cx ? clamp(+want.cx, 0.3, 0.7) : 0.5) * W, x = Math.round(clamp(cx - face.cx * s, Math.min(0, W - sw), Math.max(0, W - sw)) / 2) * 2;
-      return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s, sw, sh, dx: x, dy: y, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
+      return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s, sw, sh, dx: x, dy: y, band: mask && over > 0 ? { y0: Math.max(fy, Math.min(seam - over - 150, Math.round(high * s + y) - CAP)), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
     }
-    return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
+    return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, Math.min(seam - over - 150, high + dy - CAP)), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
   }
   const lk = ins.look || ins; // a render has the look of the clip apart (kit/look.cjs)
   const fit = r => (frame ? { ...r, y: Math.round(fy + r.y * k), h: even(r.h * k) } : r);
@@ -129,6 +133,16 @@ function mapZone(z, g) {
   if (!z || !g) return z;
   const m = (v, o) => Math.round(v * g.s + o);
   return [m(z[0], g.dx), m(z[1], g.dy), m(z[2], g.dx), m(z[3], g.dy), m(z[4], g.dy)];
+}
+
+// the frames of a split insert ("top") where the panel comes down on the head: its top (the crown, CAP up for a cap or hair) above the rows the cut-out lays
+// over the panel, or with no cut-out above the seam. g: the layout when it is known. [{ t, by }] (by: px of the head under the panel), [] when none
+function headCovered(ins, fz, { mask = true, frame = null, g = null } = {}) {
+  if (!ins || ins.place !== 'top' || !fz || !Array.isArray(fz.zones) || !fz.fps) return [];
+  const G = g || layout(ins, faceOver(fz, +ins.at, +ins.dur), { mask, frame }); if (!G) return [];
+  const top = G.mask && G.band ? G.band.y0 : G.seam, out = [];
+  for (let i = Math.max(0, Math.ceil(+ins.at * fz.fps)); i <= Math.min(fz.zones.length - 1, Math.floor((+ins.at + +ins.dur) * fz.fps)); i++) { const z = fz.zones[i]; if (!z) continue; const head = mapZone(z, G)[4] - CAP; if (head < top - 1) out.push({ t: +(i / fz.fps).toFixed(2), by: Math.round(top - head) }); }
+  return out;
 }
 
 // a full-screen insert covers you, so there is no face to keep captions off while it is up (less its fade or slide)
@@ -199,4 +213,4 @@ function lightBg(ins) {
 // a soft shadow under the split panel's lower edge (1080x36 RGBA), drawn under your head
 const shadowGeq = () => `geq=r=0:g=0:b=0:a='110*pow(1-Y/H,2)'`;
 
-module.exports = { speakerFilters, PLACES, SPLIT, FRAME, BOX, boxChromeGeq, REPO_BANDS, frameFromBands, SHADOW_H, WIDE, fitOf, wholeBox, faceOver, layout, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };
+module.exports = { speakerFilters, PLACES, SPLIT, FRAME, BOX, boxChromeGeq, REPO_BANDS, frameFromBands, SHADOW_H, CAP, WIDE, fitOf, wholeBox, faceOver, layout, headCovered, mapZone, coverZones, chromeGeq, shadowGeq, lightBg };

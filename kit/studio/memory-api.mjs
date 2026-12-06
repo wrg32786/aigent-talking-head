@@ -50,13 +50,21 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       const all = b.cards === undefined || b.cards === 'all', want = all ? board.cards : [].concat(b.cards).map(n => board.cards.find(c => c.n === +n) || (() => { throw bad(`no card ${n}`, 404); })());
       const m = C.personSaid(s, b.message, board.changedAt, 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
-      // text nobody can read is fixed first, unless the person saw it and wants it like that
-      if (before.text.length) { if (b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
+      // text nobody can read is fixed first, unless the person saw it and wants it like that; what the reference asks for and they decline, their sign-off answers
+      if (before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
       for (const c of want) SBR.setReady(C.ROOT, s.job, c, true, Date.now(), { by: 'chat', message: m.id });
       const say = all ? 'every storyboard card' : `storyboard card${want.length === 1 ? '' : 's'} ${want.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });
       update(x => { C.applyPatch(x, { reply: `Signed off ${say} (you said so in the chat).`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
+    }
+    // a drift from the plan the person chose on purpose: that one flag is waived with their message and why (kit/studio/sb-ready.mjs waive)
+    if (p === '/api/storyboard/waive' && M === 'POST') {
+      const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      const card = board.cards.find(c => c.n === +b.card); if (!card) throw bad(`no card ${b.card}`, 404);
+      const m = C.personSaid(s, b.message), w = SBR.waive(C.ROOT, s.job, card, { drift: b.drift, why: b.why, message: m.id, said: m.text, by: 'chat' });
+      NOTES.log(s.job, { kind: 'decision', text: `Kept as they chose, card ${card.n}: ${w.what} (${w.why})`, message: m.id }, { chat: s.chat });
+      return json(res, 200, { ok: true, waived: w, signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
     }
     if (p === '/api/memory' && M === 'GET') return json(res, 200, view());
     if (p === '/api/memory/item' && M === 'POST') {

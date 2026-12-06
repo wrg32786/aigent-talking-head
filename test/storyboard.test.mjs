@@ -54,7 +54,8 @@ test('a drafted job: cards, times, dead air, pace, beats, music and thumbnails',
   assert.equal(b.seconds, 3);
   assert.equal(b.words, 5);
   assert.deepEqual(b.seams, [{ at: 2, transition: 'whip' }]);
-  assert.deepEqual(b.cards.map(c => [c.n, c.start, c.end, c.said]), [[1, 0, 0.9, 'Hello there.'], [2, 0.9, 2.5, 'This works.'], [3, 2.5, 3, 'Bye']]);
+  // a card starts where its first word is shown: 0.06 s before it is heard, on the 24 fps grid (kit/word-onset)
+  assert.deepEqual(b.cards.map(c => [c.n, c.start, c.end, c.said]), [[1, 0, 0.83, 'Hello there.'], [2, 0.83, 2.46, 'This works.'], [3, 2.46, 3, 'Bye']]);
 
   const [c1, c2, c3] = b.cards;
   assert.equal(c1.section, 'hook');

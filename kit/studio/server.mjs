@@ -78,12 +78,15 @@ import * as DL from './draft-loop.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
+import * as KEPT from './kept-lines.mjs';
 import * as BEATS from './beat-plan.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
+import * as MCPH from './mcp-http.mjs';
+import * as GA from './grade-ask.mjs';
 
 const require = createRequire(import.meta.url);
-const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs');
+const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs'), RP = require('../render-priority.cjs');
 const SNAP = require('../snapshots.cjs');
 const K = require('../packs.cjs');
 const MC = require('../memcheck.cjs');
@@ -241,7 +244,7 @@ function runTask(kind, steps, done, hooks = {}) {
       log(`$ node ${script} ${args.map(a => /\s/.test(a) ? JSON.stringify(a) : a).join(' ')}`);
       const code = await new Promise(res => {
         const p = spawn(process.execPath, [join(ROOT, script), ...args], { cwd: ROOT, env: { ...process.env, ...(stepEnv || {}) } });
-        me.proc = p;
+        me.proc = p; RP.lower(p.pid); // below the person's own programs (kit/render-priority.cjs)
         p.stdout.on('data', d => { out += d; log(d); }); p.stderr.on('data', d => log(d));
         p.on('close', c => res(c)); p.on('error', e => { log(e.message); res(1); });
       });
@@ -256,7 +259,7 @@ function runTask(kind, steps, done, hooks = {}) {
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
+  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); const n = CH.failNotice(me, S.load().chat.backend); if (n) C.applyPatch(s, n); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
@@ -365,7 +368,7 @@ function effectsGateErr(s) {
   if (why) throw Object.assign(new Error(why), { code: 409, effects: true });
 }
 // the same switch for a draft the agent starts: it plans first, and the person saw the plan (kit/studio/beat-plan.mjs)
-const answerGate = (b, draft) => { const s = C.load(), why = b && b.by === 'agent' && (CN.answerFirst(s) || (draft && (PF.wait(s) || DL.wait(s)))); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it, and so has a preview that failed twice (kit/studio/preview-fails.mjs)
+const answerGate = (b, draft) => { const s = C.load(), why = b && b.by === 'agent' && (CN.answerFirst(s) || DL.held(s) || (draft && (PF.wait(s) || DL.wait(s)))); if (why) throw Object.assign(new Error(why), { code: 409, answer: true }); }; // what they wrote has an answer before the agent drafts over it, and so has a preview that failed twice (kit/studio/preview-fails.mjs)
 function planGateErr(s) { const why = TXR.gateOn() && BEATS.waiting(s, beatsNow(s)); if (why) throw Object.assign(new Error(why), { code: 409, plan: true }); }
 // the lines of the video as they are now: the storyboard's, or before a draft the words it will use
 function beatsNow(s) {
@@ -531,7 +534,9 @@ function renderSteps(s) {
   if (s.finishWhen) { args.push('--finish-when', s.finishWhen); // and where filters show, with which filters said outright
     if (s.finishWhen !== 'none') args.push('--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none'); }
   { const ex = SIZES.exportArg(s); if (ex) args.push('--export', ex); }
-  args.push(...C.safeArgs(s)); // and the app it is posted on, when that was picked after the draft (kit/safe-areas)
+  args.push(...C.safeArgs(s), ...C.serifArgs(s)); // and the app it is posted on, when that was picked after the draft (kit/safe-areas), and the serifs on an I
+  args.push(...C.boostArgs(s)); // boost off reaches the render, not only the draft (fleet 16)
+  args.push(...GA.args(s)); // and a grade asked darker or stronger after the draft (set_grade), tuned again on the render
   // the b-roll lane goes into cut.json first (kit/studio/broll-run.mjs), with credits.txt for the clips it uses
   const bp = BRL.plan(s), steps = [];
   if (bp) { const f = join('jobs', s.job, 'broll.json'); writeFileSync(join(ROOT, f), JSON.stringify(bp, null, 1)); steps.push(['kit/studio/broll-run.mjs', ['apply', '--name', s.job, '--plan', f]]); }
@@ -547,6 +552,7 @@ function renderSteps(s) {
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel
+  if (judges()) steps.push(['kit/plan-fidelity/refix.mjs', ['--name', s.job, '--steps', JSON.stringify(steps.slice(steps.indexOf(reel)))]]); // a drift of the plan on the render's own frames that Studio can put right: once more, before it is handed over
   return { steps, reel, fx, effects: [...new Set([...pinned.map(p => p.fx), ...comp.effects])] };
 }
 // every render and quick render is judged right away (kit/studio/judge.mjs); not with a stand-in engine (the tests) or when it is turned off
@@ -635,8 +641,8 @@ function startTranscribe(rel, then, fail) {
   });
 }
 // ---------- read the words as soon as footage lands ----------
-// Nobody has to press Find the clips: the take's words are read in the background, one take at a time and after a
-// running task or reference read, and then our suggested clips are found (the local rules, what Find the clips makes),
+// Nobody has to press Find the clips: the take's words are read in the background, one take at a time, after a running
+// draft or render and while a reference is read, and then our suggested clips are found (the local rules, what Find the clips makes),
 // so the reel defaults to them and not to the whole take. Not for footage that is already trimmed. With several takes
 // we read the words and leave the clips to you, because clips come from one take and the draft uses every take.
 // STUDIO_AUTOREAD=0 switches it off; the tests that stand in for the reel but not for Whisper never start a real read.
@@ -670,8 +676,8 @@ function readOnLand({ now = false } = {}) {
   // every take is read, one at a time, the take the clips come from first (kit/studio/tx-queue.mjs)
   const done = f => !!MEDIA.transcript(f) || ((s.tx || {})[f] || {}).status === 'failed', takes = s.footage.filter(f => existsSync(join(ROOT, f))), rel = TXQ.next(takes, src, done); if (!rel) return;
   const auto = autoTake(s) === rel, queue = but => { for (const f of TXQ.waiting(takes, but, done)) if (((s.tx || {})[f] || {}).status !== 'queued') txProgress(f, { status: 'queued' }); };
-  // one heavy job at a time: behind a draft, a render or a reference being read (unless a draft is waiting for the words)
-  if (!now && !s.draftWaiting && ((task && task.status === 'running') || (refTask && refTask.status === 'running'))) return queue(null);
+  // behind a draft or a render (unless a draft is waiting for the words); not behind a reference being read: the person checks their words first (lap1 waited 10 min)
+  if (!now && !s.draftWaiting && task && task.status === 'running') return queue(null);
   queue(rel);
   if (auto && !(s.cut && s.cut.source === rel)) update(x => { x.cut = { source: rel, candidates: [], scoredBy: null, pending: 'transcript' }; });
   startTranscribe(rel); // when it ends, startTranscribe comes back here and the clips are found
@@ -680,7 +686,7 @@ function readOnLand({ now = false } = {}) {
 // whole take without saying so, so it waits (draftWaiting) and starts by itself when the clips are there
 const wordsPending = s => { const rel = autoTake(s); return !!rel && ((s.tx || {})[rel] || {}).status !== 'failed'; };
 // note: why the draft uses the whole take after all, one plain line for Review
-function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
+function draftIfWaiting(note) { const w = C.load().draftWaiting; if (!w) return; update(x => { delete x.draftWaiting; if (note) x.draftNote = note; }); if (w === 'agent' && DL.held(C.load())) return; try { beginDraft(undefined, undefined, w === 'auto'); } catch (e) { console.error('the waiting draft did not start: ' + e.message); } }
 function beginDraft(s = C.load(), d = draftSteps(s), auto = false) {
   startDraft(d, () => { update(st => { st.drafted = { key: d.key, from: d.from, pieces: d.pieces || 0, at: Date.now() }; delete st.draftStale; }); BRL.autoPick(s.job); BD.checkDraft(s.job); return { choices: !!readChoices(C.load()), note: DRAFT_DONE, from: d.from }; }).auto = auto;
   return d;
@@ -928,6 +934,7 @@ function comboOf(s) {
   }
   const ls = linesState(s, src), L = !pieces.some(x => x.kind === 'piece') && ls.bites.length ? linesCached(src) : null;
   if (L) for (const b of ls.bites) { const ranges = CUT.biteRanges(b.lines, L); if (ranges.length) pieces.push({ kind: 'bite', id: b.id, label: b.name || b.id, ranges, cutKind: b.kind === 'full' ? 'full' : 'clip' }); }
+  if (pieces.length && s.job) KEPT.keep(pieces, { words: wordsOf(src) || [], dur: durOf(src), plan: ((NOTES.read(s.job).plan || {}).beats) || [], cats: ps.cats || {} }); // a planned line and the last line said are never cut away (lap5c)
   // testimonial pieces from the B-roll step play in the Combo with their own sound, after the piece you picked
   // (else before your last piece, where the proof usually sits)
   if (pieces.length) for (const t of BRL.cutins(s)) {
@@ -1066,9 +1073,10 @@ function versionsOf(job, s = null) {
   const vs = [...new Set(files.map(f => +(f.match(/reel(?:-fx)?-v(\d+)[^/]*$/) || [0, 0])[1]).filter(Boolean))].sort((a, b) => b - a);
   return vs.map(v => { const ident = C.outputIdentity(job, v); let st = ident.settings;
 
-    const fs_ = files.filter(f => (SIZES.info(f) || {}).v === v), main = fs_.find(f => new RegExp(`/reel-v${v}\\.mp4$`).test(f)) || fs_[0];
+    // the reel of a version is the one file to hand over: its effects copy when the render made one (kit/studio/sizes.mjs reelOf, lap5f)
+    const fs_ = files.filter(f => (SIZES.info(f) || {}).v === v), main = SIZES.reelOf(fs_, v) || fs_[0];
     let at = null; try { at = statSync(join(ROOT, main)).mtime.toISOString(); } catch {}
-    return { v, reel: main, files: fs_.map(f => ({ path: f, label: SIZES.labelOf(f), size: (SIZES.info(f) || {}).size || null })).sort((a, b) => (r => r(a) - r(b))(x => x.path === main ? 0 : x.label === 'With effects' ? 1 : 2) || a.path.localeCompare(b.path)), at: (st && st.at) || at, seconds: main ? +(durOf(main) || 0).toFixed(1) || null : null,
+    return { v, reel: main, files: fs_.map(f => ({ path: f, label: SIZES.labelIn(f, fs_), size: (SIZES.info(f) || {}).size || null })).sort((a, b) => (r => r(a) - r(b))(x => x.path === main ? 0 : x.label === 'With effects' ? 1 : 2) || a.path.localeCompare(b.path)), at: (st && st.at) || at, seconds: main ? +(durOf(main) || 0).toFixed(1) || null : null,
       settings: st, reopen: !!(snaps[v] && snaps[v].snapshot),
       take: (ident.takes && ident.takes.length ? ident.takes.join(', ') : null), draft: ident.from || (st && st.from) || null, key: ident.key || null,
       current: !!(s && s.job === job && C.outputMatchesDraft(s, ident, draftKey(s))) }; });
@@ -1741,7 +1749,7 @@ async function api(req, res, u) {
     if (b && b.by === 'agent') planGateErr(s);
     const miss = needFor('draft'); if (miss) return json(res, 400, miss);
     // the words are still being read: the draft waits for our clips instead of quietly using the whole take
-    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
+    if (wordsPending(s)) { if (task && task.status === 'running') return json(res, 409, { error: `busy: ${task.kind} is running` }); update(x => { x.draftWaiting = b && b.auto === true ? 'auto' : b && b.by === 'agent' ? 'agent' : true; delete x.draftNote; }); readOnLand({ now: true }); const v = view(C.load()); return json(res, 202, v.state.draftWaiting ? { ...v, waiting: 'words' } : v); } // (a read that failed at once has started the draft already)
     { const rel = autoTake(s), lost = !!rel && ((s.tx || {})[rel] || {}).status === 'failed'; if (lost || s.draftNote) update(x => { if (lost) x.draftNote = NO_WORDS; else delete x.draftNote; }); } // the read failed earlier: say why this draft is the whole take
     beginDraft(s, d, b && b.auto === true);
     return json(res, 202, { ...view(C.load()), from: d.from, effectWarnings: RFX.warnings(C.load()) });
@@ -2090,7 +2098,10 @@ async function api(req, res, u) {
       if (s.task && s.task.status === 'running' && act !== 'approve') throw Object.assign(new Error(`wait for the ${s.task.kind} to finish`), { code: 409 });
       const tf = MEDIA.txFile(rel), who = b.by ? CH.prettyName(String(b.by)) : 'the agent', secs = durOf(rel) || t.duration;
       let note;
-      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `I corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
+      if (act === 'correct') { const yes = b.message != null && b.message !== '' ? TXR.ahead(s.chat, t, tf, b.message) : null; if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs });
+        // a change they approved in the message that asked for it is signed off with it (kit/studio/tx-review.mjs ahead; lap5e)
+        if (yes) { TXR.approve(t, tf, { by: `${who}, on your message #${yes.id}`, message: yes.id }); if (s.job) NOTES.log(s.job, { kind: 'signoff', text: `The transcript of ${basename(rel)} is right, with the change they approved`, message: yes.id }, { chat: s.chat }); }
+        note = `I corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). ${yes ? 'It is signed off: you approved the change in your message. Draft, captions and effects can use it now.' : 'It needs your sign-off before captions, effects or a draft use it.'}`; }
       else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `I rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
       else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what was first heard in your take. It needs your sign-off again.`; }
       else if (act === 'approve') {
@@ -2153,7 +2164,7 @@ async function api(req, res, u) {
     try {
       const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      if (p.endsWith('/ready')) { const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
+      if (p.endsWith('/ready')) { const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
         SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);
@@ -2167,7 +2178,7 @@ async function api(req, res, u) {
   }
   // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
   // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
-  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
+  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/(approve|waive)$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
   if (p === '/api/prompter' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return json(res, 400, { error: 'text: the script to read' });
@@ -2244,6 +2255,7 @@ const server = http.createServer(async (req, res) => {
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Studio only answers on localhost' });
     if (req.method !== 'GET' && req.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.origin)) return json(res, 403, { error: 'cross-site request refused' });
     const u = new URL(req.url, `http://${req.headers.host}`);
+    if (u.pathname === '/mcp') return await MCPH.handle(req, res, server.address().port); // the kit's MCP tools over HTTP (kit/studio/mcp-http.mjs)
     if (u.pathname.startsWith('/api/events')) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(`event: state\ndata: ${JSON.stringify(view(C.load()))}\n\n`); clients.add(res);

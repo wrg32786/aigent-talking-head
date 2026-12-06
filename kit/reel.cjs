@@ -23,7 +23,7 @@
 //          --look kinetic|oneword|muse|classic|one-word (default kinetic: every word animated + one kinetic title per beat, in front of the person by default;
 //            oneword = one word at a time, type sizes and faces changing per word, flat-colour type cards;
 //            muse = pill captions + titles; classic = the original captions + spray hero word; one-word = one big word at a time)
-//          --style kinetic|oneword|classic|pill|hormozi|karaoke|one-word (override the caption style)  --no-titles  --key-words off|subtle|strong|dramatic  --fonts modern|druk|elegant|editorial|<any name in kit/fonts/pairings.json>|<local> (a,b,c cycles them, one per title)
+//          --style kinetic|oneword|classic|pill|hormozi|karaoke|one-word (override the caption style)  --no-titles  --key-words off|subtle|strong|dramatic  --serif-i on|off (two short serifs on a capital I that is a plain bar; off unless asked)  --fonts modern|druk|elegant|editorial|<any name in kit/fonts/pairings.json>|<local> (a,b,c cycles them, one per title)
 //          --no-punch (no zoom punch)  --no-mask (skip the person mask; titles already default to the front)
 //          --mask fast|best|birefnet-portrait|birefnet-general|birefnet-lite|mediapipe (person-mask backend; default fast:
 //          birefnet-lite on every 7th frame with optical flow between; best: birefnet-portrait on every frame, the finest
@@ -42,8 +42,8 @@
 //          Every draft writes jobs/<name>/choices.json and prints each pick per beat with its reason; edit it and run
 //            npm run choices -- <name> --apply, then --rebuild (kit/choices.cjs).
 //          --title-layer front|behind|auto  job default for whether titles sit in front or behind the head (default front)
-//          --title-effect type|slot-roll|count-up|stack-fade|decode|split-flap  the effect of every title that names none
-//          --title-exit blow-up|polaroid|glitch-slice|dip-black  how every title leaves; on a cut it is the transition there
+//          --title-effect type|slot-roll|count-up|stack-fade|decode|split-flap|none  the effect of every title that names none
+//          --title-exit blow-up|polaroid|glitch-slice|dip-black|none  how every title leaves; on a cut it is the transition there
 //          --recipe Reel.md  make it from a Reel.md recipe (docs/reel-md.md): brand kit, music, style, per-shot finishes and
 //            punches, title entrances and layers in order. Flags win over the recipe; the recipe wins over the preset it names.
 //            --recipe-titles also uses the recipe's title text and times instead of titles drafted from your words, only
@@ -144,8 +144,10 @@ const PT = require('./phrase-titles.cjs');
 const RF = require('./reframe.cjs');
 const FID = require('./fidelity.cjs');
 const RL = require('./ref-look.cjs');
-const LOOKS = require('./look.cjs');
-const WC = require('./word-cover.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs'), CF = require('./caption-flashes.cjs'), CC = require('./caption-contrast.cjs'), WCL = require('./word-clusters.cjs');
+const LOOKS = require('./look.cjs'), BW = require('./boost-windows.cjs');
+const WC = require('./word-cover.cjs'), WO = require('./word-onset/index.cjs'), PFI = require('./plan-fidelity/index.cjs'), CAMP = require('./camera-plan/index.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs'), CF = require('./caption-flashes.cjs'), CC = require('./caption-contrast.cjs'), WCL = require('./word-clusters.cjs');
+const GP = require('./grade-pick.cjs'); // a grade they picked goes on and reaches its look (lap5e)
+const CCASE = require('./caption-case.cjs'); // a name in a caption is in capitals where the caption style is (lap5e)
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 // every Python step we start reads, writes and prints utf-8, whatever the Windows code page (a word outside it in the
@@ -154,7 +156,7 @@ if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1';
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['motion-track', 'font-roles', 'title-roles', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'platform', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses']);
+const VALUED = new Set(['motion-track', 'serif-i', 'font-roles', 'title-roles', 'title-colors', 'title-mix', 'content-type', 'energy', 'style-look', 'key-words', 'transitions-when', 'finish-when', 'finish-ids', 'motion', 'goal', 'words', 'scenes', 'scenes-off', 'pack', 'lock', 'aliases', 'export', 'platform', 'caption-position', 'caption-color', 'caption-outline', 'caption-shadow', 'caption-case', 'caption-size', 'caption-plate', 'caption-words', 'caption-at', 'caption-split-at', 'caption-layer', 'panel-layer', 'caption-entrance', 'title-effect', 'title-exit', 'recipe', 'clip', 'theme', 'cropx', 'model', 'name', 'clips', 'bed', 'logo', 'jobs', 'hook', 'style', 'look', 'fonts', 'sfx', 'bed-start', 'mask', 'broll', 'finish', 'preset', 'title-layer', 'tighten', 'music-energy', 'cards', 'cleanup', 'glossary', 'brands', 'order', 'keep-pauses', 'grade']);
 
 // cut.json sections (kit/sections.cjs: hook, body, cta on each segment) and --transitions-when, which keeps named
 // transitions only on the seams it names (every-cut, topic, hook-cta); the rest become plain hard cuts. The timing is
@@ -182,7 +184,7 @@ function sectionsPass(build, cut, { always = false } = {}) {
     if (!(cj in cache)) { try { cache[cj] = JSON.parse(fs.readFileSync(cj, 'utf8')).clips || []; } catch { cache[cj] = []; } }
     const c = cache[cj].find(c => path.basename(c.file || '') === path.basename(f)); return c && c.take ? c.take : null; };
   const n = SEC.applyTransitionsWhen(cut, { takeOf, window: Math.max(0.15, B.windowOf ? +B.windowOf(cut) || 0 : 0) });
-  if (n) console.log(`transitions ${cut.transitionsWhen.replace('-', ' and ')} only: ${n} seam${n === 1 ? '' : 's'} made a plain cut`);
+  if (n) console.log(`transitions ${cut.transitionsWhen.replace('-', ' and ')} only: ${n} seam${n === 1 ? '' : 's'} made a plain cut (at ${SEC.plainSeams(cut).join(', ')} s)`);
   const nf = SEC.applyFinishWhen(cut);
   if (nf) console.log(`filters ${cut.finishWhen === 'whole' ? 'on the whole video' : 'on the ' + cut.finishWhen.replace('-', ' and ') + ' only'}: ${cut.finishIds.join(', ')} on ${nf} piece${nf === 1 ? '' : 's'}`);
   else if (cut.finishWhen && (cut.finishIds || []).length) console.log(`filters on the ${cut.finishWhen.replace('-', ' and ')} only: we found no ${cut.finishWhen === 'cta' ? 'call to action' : 'hook or call to action'} in what you say, so no piece has a filter`);
@@ -629,6 +631,7 @@ if (!flag('rebuild')) {
   if (pack) { cut.pack = pack.name; if (pack.weights) cut.weights = pack.weights; }
   if (preset) cut.packStyle = { transition: preset.transition, entranceOrder: preset.entranceOrder, finishPool: preset.finishPool };
   if (!L.isEmpty(LOCKS)) for (const l of L.applyCut(LOCKS, cut, { weights: pack && pack.weights, repick: !!(pack && pack.weights && pack.weights.transitions), defaultTransition: preset && preset.transition })) console.log(l);
+  { const mine = L.merge(...lockArgs.map(L.parse)).finishes; for (const l of [...GP.place(cut, mine), ...GP.grade({ python: PY, build, cut, picked: mine, target: (LOOK && LOOK.grade && LOOK.grade.target) || null, match: MATCH && MATCH.grade, push: GP.parsePush(opt('grade')) })]) console.log(l); }
   // a reframed shot keeps its headroom under every move, and a take already as close as its target is not pushed in
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
   if (RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
@@ -647,7 +650,7 @@ if (!flag('rebuild')) {
   if (READS) fs.writeFileSync(path.join(build, READS), JSON.stringify(REFCAP.reads));
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(CAPWORDS ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(+CAPWORDS > 0 ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);
@@ -720,8 +723,8 @@ if (!flag('rebuild')) {
   // titleExit; a title's own "effect" or "exit" wins). Flags win over the recipe's Style lines.
   for (const [k, into, list] of [['title-effect', 'titleEffect', R.TITLE_EFFECTS], ['title-exit', 'titleExit', R.TITLE_EXITS]]) {
     if (!opt(k)) continue;
-    const v = String(opt(k)).toLowerCase(); if (!list.includes(v)) die(`--${k} must be one of ${list.join(', ')}`);
-    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF); caps[into] = v;
+    const v = String(opt(k)).toLowerCase(); if (!list.includes(v) && v !== 'none') die(`--${k} must be none or one of ${list.join(', ')}`);
+    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF); if (v === 'none') delete caps[into]; else caps[into] = v;
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   }
   // --key-words off|subtle|strong|dramatic: how big the strongest word of a kinetic caption line gets (captions.js
@@ -780,7 +783,7 @@ if (!flag('rebuild')) {
       const fill = (g, sc) => {
         const needs = SC.needsText(sc), text = needs ? wordAt(g.start - 0.15, g.start + 1) : null;
         if (needs && !text) return `scene ${sc.name} at ${g.start}s: no word said there for its text`;
-        Object.assign(g, SC.asFlip(sc, text));
+        Object.assign(g, SC.asFlip(sc, text, { start: g.start }));
         return null;
       };
       const off = new Set(String(opt('scenes-off') || '').split(',').map(x => x.trim()).filter(Boolean)); // forbidden on the Look step
@@ -1007,14 +1010,14 @@ if (!flag('rebuild')) {
   wordEdits(build);
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build)].forEach(l => console.log(l));
+  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
     fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(x, null, 1) + '\n');
     console.log('\n' + CH.printTable(x) + `\nChange any pick: edit jobs/${name}/choices.json, then npm run choices -- ${name} --apply (or pin one: --lock). docs/packs.md`);
   } catch (e) { console.warn('note: could not write choices.json: ' + e.message); }
-  titlesInto(build); behindMask(build); safeInto(build); // the app's safe frame goes in last: it only adds captions.js safeFrame (kit/safe-areas)
+  titlesInto(build); behindMask(build); safeInto(build); LOOKS.serifInto(build, opt('serif-i')); // the app's safe frame goes in last: it only adds captions.js safeFrame (kit/safe-areas)
   if (opt('sfx') === 'cuts') { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')); c.sfxClicks = false; fs.writeFileSync(cf, JSON.stringify(c, null, 1)); }
   if (flag('draft')) { console.log(`\nDraft ready. Edit ${build}/captions.js (and cut.json), then: npm run reel -- --rebuild --name ${name}`); process.exit(0); }
 }
@@ -1040,7 +1043,9 @@ if (flag('no-vignette')) { try {
 } catch (e) { die('--no-vignette: ' + e.message); } }
 // --lock on --rebuild: pin choices on the edited job before it renders
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
-if (flag('rebuild')) safeInto(build); // a job from before the rule gets it, and a new --platform reaches the render
+if (flag('rebuild')) { safeInto(build); LOOKS.serifInto(build, opt('serif-i')); } // a job from before the rule gets it, and a new --platform (or --serif-i) reaches the render
+// a grade asked darker or stronger after the draft (Studio's set_grade) reaches the render: the shots are tuned again to it, before the cut is read
+if (flag('rebuild') && opt('grade')) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
@@ -1120,7 +1125,7 @@ if (B.wantBeatSync(cut) && cut.bed) {
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
-{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut), end = TE.into(build, cut); if (end) console.log(end); // on the take's own picture, never on a frozen frame
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut), end = TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
   if (held.length || end) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
@@ -1202,11 +1207,10 @@ behindMask(build, cut);
 { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF)) { const caps = R.readCaptions(capF), noMask = flag('no-mask') || !cut.mask || !fxReady();
     if ((caps.personMask === false) !== noMask) { if (noMask) caps.personMask = false; else delete caps.personMask; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
-// --no-boost is a choice about the look (report 4 item 19): the moments an earlier build marked for the legibility
-// shadow (captions.js "boost") go too, so a rebuild draws every word in the style as picked
-if (flag('no-boost')) { const capF = path.join(build, 'captions.js');
-  if (fs.existsSync(capF)) { const caps = R.readCaptions(capF); if (Array.isArray(caps.boost) && caps.boost.length) { console.log(`legibility: off for this reel, ${caps.boost.length} marked moment${caps.boost.length > 1 ? 's' : ''} cleared`); delete caps.boost; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build)].forEach(l => console.log(l)); titlesInto(build);
+// the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
+// (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
+{ const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
+[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)
@@ -1302,11 +1306,8 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
     let spans = legib();
     const capF = path.join(build, 'captions.js');
     if (spans.length && !flag('no-boost') && process.env.REEL_EFFORT !== 'quick' && fs.existsSync(capF)) { // a quick render is drawn once
-      const caps = R.readCaptions(capF), have = caps.boost || [];
-      const add = spans.map(([a, b]) => [+Math.max(0, a - 0.3).toFixed(2), +Math.min(LEN, b + 0.3).toFixed(2)]).filter(([a, b]) => !have.some(h => h[0] <= a && h[1] >= b));
+      const add = BW.into(build, spans, cut, LEN), caps = R.readCaptions(capF); // padded, never across a cut (kit/boost-windows.cjs)
       if (add.length) {
-        caps.boost = have.concat(add).sort((x, y) => x[0] - y[0]);
-        fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
         console.log(`legibility: the picture is darkened a little behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);

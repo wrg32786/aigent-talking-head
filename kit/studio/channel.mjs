@@ -11,6 +11,7 @@ import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
 import * as CN from './chat-notes.mjs';
 import { get as clipOf } from './broll.mjs';
+import * as SZ from './sizes.mjs';
 
 export const presencePath = () => join(C.stateDir(), 'agent.json');
 export const CONNECTED_MS = 120e3, LISTENING_MS = 20e3;
@@ -66,11 +67,12 @@ export function reply({ text, replyTo, patch, suggest, picture, agent, changes }
   const s = C.load();
   if (picture && !kitPicture(picture)) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
   { const j = CN.jargon(text, CN.theirs(s)); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file. A name of their own goes in quotes, letter for letter.`] }; }
+  { const e = SZ.plainNamed(text, C.outputsOf(s), CN.theirs(s)); if (e) return { errs: [e] }; } // the person gets one file: the reel, never its plain copy beside it (lap5f)
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
   let log = [], noChange = false, told = null;
   if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
   const ids = [].concat(replyTo || []).map(Number).filter(Boolean);
-  const target = ids.length ? ids : unanswered(s).map(m => m.id);
+  const target = ids.length ? ids : unanswered(s).filter(m => m.status === 'seen').map(m => m.id); // never one they sent while you worked: it was not shown to you yet (Loop 4e)
   let sg = null;
   if (suggest && typeof suggest === 'object') {
     if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, { ...suggest.patch, from: 'ui' }); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }
@@ -94,6 +96,12 @@ export function actionNote(s, changes) {
   const text = `Changed: ${words.slice(0, 6).join(', ')}${words.length > 6 ? ` and ${words.length - 6} more` : ''} (from your agent).`;
   C.applyPatch(s, { reply: text, from: 'assistant', kind: 'action' });
   return text;
+}
+// a draft or render that failed, queued for the agent so it tells the user without being asked. The page shows the plain text; the agent also gets the last lines.
+// null for anything else (another kind, a draft nobody asked for, a chat that is not the agent's)
+export function failNotice(task, backend) {
+  if (backend !== 'agent' || task.status !== 'failed' || task.auto || !['draft', 'render'].includes(task.kind)) return null;
+  return { say: `My ${task.kind} stopped with an error. What happened, and what will you do next?`, from: 'studio', toAgent: true, attach: { kind: 'task-failed', task: task.kind, lines: (task.lines || []).slice(-8) } };
 }
 // for the Claude Code hook and studio_get_pending: a peek that does not mark anything seen
 export function peek(s = C.load()) {

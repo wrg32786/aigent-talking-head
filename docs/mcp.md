@@ -59,8 +59,10 @@
 | `studio_save_style`, `studio_use_style` | `memory/styles/` | keep the style of a video after the person's yes in the chat (`message`), as a skill of its own (`SKILL.md`), and use any saved style on another video |
 | `studio_job_notes` | `jobs/<job>/NOTES.md`, `notes.json` | what was asked, decided, pushed back on and signed off in this video, with the chat messages |
 | `studio_names` | `jobs/<job>/names.json` | the names of the video, written on screen letter for letter. With nothing: the list. `remove` takes back one that was learned wrongly: it stays out, wherever it was learned, until the person writes it again or it is added. `add` gives one that was not found. Draft again after a change |
+| `set_grade` | `s.grade` in the session | the grade of every shot darker, lighter, stronger or softer, in plain words ("darker, stronger teal and orange", "moodier", "as the reference"), one step per ask. Every draft and render takes it, so the plain reel and every copy have it; never an effect over the picture for it. Without words: the grade as it is. |
 | `find_reference_recipes` | reads `library/recipes/` (no network, no model) | the closest 2 to 3 recipes of real top reels for a brief (`topics`, `text`, `energy`, `density`, `style`, `asks`, `n`): a compact card each (summary, pacing, type and font pairs, effects by word kind, placement, palette, the creator style skill). `id` returns one recipe's full timeline, `list: true` the styles and ids. Call it before you storyboard |
 | `studio_plan_video` | `notes.json`, `word-edits.json` | the plan before a draft: what fires on each part of the script and why, in plain words for the person. Their yes goes in as `message`. A draft the agent starts waits for a plan |
+| `waive_flag` | `jobs/<job>/storyboard.ready.json` | keep one plan flag the person chose on purpose: `card`, `drift`, `why`, `message`; noted, shown on its card, blocks neither sign-off nor render (text faults are never waived) |
 | `approve_storyboard` | `jobs/<job>/storyboard.ready.json` | sign off storyboard cards for a person who said so in the chat: `message` (newer than the last change), `cards` or all |
 | `studio_review_render`, `studio_judge_render` | `jobs/<job>/review/` | a report on the newest render with sheets of it above each reference, then the agent's score with what it saw; gaps become lessons. Neither changes the video |
 | `studio_run_report` | the notes, plan, reviews and memory | what was asked, chosen and why, what came from which reference, what was saved or reused, scores, warnings and gaps |
@@ -81,6 +83,7 @@
 | `set_bites` | replaces the bites | your picks, `[{ name, lines: [line numbers in play order], reason }]`, plus `keep` per line, `clean: true` for the clean take, `replace: false` to add; labelled as picked by you |
 | `render_bites` | renders | every bite (or `ids`) as its own video; `file: true` only joins the lines into one plain file |
 | `list_broll` | reads the B-roll step | every beat of the draft (number, times, caption words), `brief` and `candidates` on every B-roll slot of the plan (what it should show, and the best Vault items for it with a reason each), `need` on a B-roll slot from the plan with no clip yet (what it should show and `ask`, the instruction to capture it), what fills it and how it sits (full cutaway, split top panel, picture in picture, framed cards), pending ideas and generate asks, the sources that are on, and the library (`q` searches it) |
+| `replace_broll_file` | changes a library clip | `clip`, `file`: a fixed file for a clip that keeps its id, so every spot, plan and colour pick that uses it shows the new file on the next draft or render; the old file stays beside it (nothing is deleted); a video for a video, a picture for a picture (`POST /api/broll/replace?id=&name=` with the bytes is the same for the page) |
 | `add_broll` | adds to the library | one of: `run` (a fast run: 2 to 40 library clip ids or public links in play order, cut on the beat as one insert, each shown whole; `step`: `half` or `beat`), `card` (chart, counter, quote, code, terminal, an HTML scene, or an animated built-in: kinetic, list, icon, diagram, versus, mockup, emoji, headline, still; made on this computer), `url` (a scrolled capture of a public page), `stock` (top Pexels or Pixabay result, with the user's key) or `file`; `beat` and `place` also put it on a beat. `type` (testimonial, product-demo, screen-recording, lifestyle) says what a file is; `raw: true` with a file cuts it into pieces on whole words first. |
 | `suggest_broll` | proposes | ideas per spot (`beat: n`; `clip`, `query` or `card`, `place`, `why` and `offset`) that wait on the B-roll step for the user to approve or dismiss |
 | `get_broll_research` | reads | the B-roll shots that want real footage from a free library (`beat`, `line`, `brief`, `query`, `kind`, `seconds`, `avoid`), the libraries usable now, the license rules in two lines and the content type. The built-in cards stay until you place something better |
@@ -94,6 +97,7 @@
 | `compare_scene` | measures | moments of a reference next to a motion track or a video: the picture pair and what differs (place, size, text) |
 | `fill_slot` | changes a slot | put a clip on a beat, change its place, offset, length or in point, or clear it. `box: { x, y, w }` places a picture in picture; one that would cover the face fills the frame instead. `clear` and `all` together take b-roll off every spot (library clips stay). `generate` only asks: the user sees the estimate and approves on the page |
 | `clear_broll` | changes the timeline | take b-roll off every spot, like **Clear all B-roll**; `undo: true` puts the last clear back. Library clips are never deleted |
+| `page_region` | changes a slot | `beat`, `region`: which part of a captured page shows in the strip of the split: `rating` (its name and its rating, the default), `name`, `header` (its own bar), or `[x0, y0, x1, y1]` as shares of the capture. Never only its byline, never fine print |
 | `pick_broll` | proposes, may place | the rules Studio runs after every draft: about one idea every 6 to 10 s (`gap`, or `all`), numbers as counter cards, quotes as quote cards, else library or stock; `fill: true` places what is free (never a generate). `auto` turns "picks itself after each draft" on or off |
 | `add_spot` | changes the spots | split a spot at `at` seconds, or `remove: true`; placed b-roll stays on its words |
 | `add_testimonial` | changes the Combo | play a testimonial piece (from a raw upload, `add_broll` with `file`, `type: testimonial`, `raw: true`) in the reel with its own sound, `after` one of your pieces; `remove: true` takes it out. Draft again to hear it |
@@ -165,6 +169,15 @@ tool_timeout_sec = 900
 ```
 
 Or `codex mcp add aigent-talking-head --env PYTHON=/path/to/aigent-talking-head/.venv/bin/python -- node /path/to/aigent-talking-head/kit/mcp.mjs`, then add `tool_timeout_sec` to the entry it writes.
+
+## Over HTTP
+
+A running Studio answers MCP itself at `http://127.0.0.1:<port>/mcp` (Streamable HTTP; `kit/studio/mcp-http.mjs`), with the very tools above: same names, same handlers, same results as `npm run mcp`.
+
+- **What happens:** each call is a request of its own, with no session to keep. When the stdio pipe of an agent drops while Studio still runs (fleet 9: "the Studio MCP dropped mid-session while the server stayed up"), the agent goes on over HTTP where it was, and a restart of the agent or of Studio loses nothing. The page names the agent from its handshake, as on stdio.
+- **When:** add it next to the stdio server, or switch to it when the Studio tools stop answering: `claude mcp add --transport http aigent-talking-head-http http://127.0.0.1:4757/mcp` (Claude Code; the port is the one Studio printed, and `npm run studio:connect -- print` shows the line), or `{ "url": "http://127.0.0.1:4757/mcp" }` in a client that takes a URL. Studio must be running (`npm run studio:agent`); `studio_start` over HTTP finds it already up.
+- **Where:** this computer only. Another host name (a page that points a name at this computer) and a cross-site page are refused; only POST is answered.
+- **Avoid:** two agents on one Studio at once (they share the session the page shows, and the name of the last one to connect). Without any MCP the page's own API still works: `POST /api/broll/upload`, `POST /api/broll/slot`, `POST /api/render` and `POST /api/task/cancel`, as JSON on the same port.
 
 ## The flow
 

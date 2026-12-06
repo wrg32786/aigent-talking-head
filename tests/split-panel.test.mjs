@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SPL = createRequire(import.meta.url)('../kit/split.cjs');
+const SPL = createRequire(import.meta.url)('../kit/split.cjs'), { splitEnv } = await import('../kit/studio/quick-render.mjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok   ' + name); };
 const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 
@@ -28,6 +28,23 @@ t('the head band covers the shadow under the seam (9:16, 4:5, 1:1)', () => {
   assert.strictEqual(SPL.layout({ place: 'top' }, { crown: 400, cx: 540 }, { mask: false }).band, null, 'no mask, no band');
   const fr = SPL.layout({ place: 'frame' }, { crown: 400, cx: 540 }); assert.strictEqual(fr.band.y1, fr.card.y + SPL.FRAME.border + 2, 'the framed card has no shadow strip and keeps its band');
   assert.strictEqual(fr.card.y, SPL.FRAME.card.y); assert.strictEqual(fr.capY, SPL.FRAME.capY);
+});
+
+t('lap3i: the page on the split never comes down on the head, also on the frames where the person rises; the check of every frame finds one that does', () => {
+  // 3 s at 8 rows a second: the crown at 400, and for 0.6 s 220 px higher (a lean up). The panel used to be placed by the middle crown alone
+  const zones = Array.from({ length: 40 }, (_, i) => (i >= 18 && i < 23 ? [400, 200, 680, 580, 180] : [400, 420, 680, 800, 400])), fz = { fps: 8, zones }, ins = { place: 'top', at: 1.5, dur: 3 };
+  for (const mask of [true, false]) {
+    const g = SPL.layout(ins, SPL.faceOver(fz, 1.5, 3), { mask }); assert.deepStrictEqual(SPL.headCovered(ins, fz, { mask }), [], `${mask ? 'with' : 'without'} the cut-out: no frame where the panel covers the head`);
+    if (mask) assert.ok(g.band.y0 <= 180 + g.dy - SPL.CAP && g.dy === 960 - 72 - 400, `the band runs up past the highest crown (${g.band.y0}), the head reaching into the panel as before (dy ${g.dy})`);
+    else assert.ok(180 + g.dy - SPL.CAP >= g.seam, `without it the highest crown stays under the seam (${180 + g.dy})`);
+    const old = { ...g, dy: mask ? g.dy : 960 + 110 - 400, band: mask ? { ...g.band, y0: g.seam - 72 - 150 } : null }, hit = SPL.headCovered(ins, fz, { mask, g: old }); // as placed by the middle crown alone
+    assert.deepStrictEqual(hit.map(h => h.t), [2.25, 2.38, 2.5, 2.63, 2.75], JSON.stringify(hit)); assert.ok(hit.every(h => h.by > 40));
+  }
+});
+
+t('the preview: a split with no light cutout puts the head under the panel, not where the cutout would have put it', () => {
+  const env = { SAMPLE_FAST: '1', SPLIT_NO_MASK: '1', SPLIT_AS_MASKED: '1' };
+  assert.deepStrictEqual([splitEnv(env, true, true), splitEnv(env, true, false), splitEnv(env, false, false)], [{ SAMPLE_FAST: '1', SPLIT_AS_MASKED: '1' }, { SAMPLE_FAST: '1', SPLIT_NO_MASK: '1' }, env]);
 });
 
 t('banded repo layout: about 45/10/45, captions in the middle band and off the head, a stronger card shadow', () => {

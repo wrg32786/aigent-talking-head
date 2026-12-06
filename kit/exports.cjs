@@ -4,6 +4,7 @@
 //   parseList('reels,feed45') -> the names of one render run: one 9:16 layout plus any reframed sizes (4:5, 1:1)
 //   outName(reel, name) -> reel-v1-feed-4x5.mp4, reel-v1-square-1x1.mp4, reel-v1-<name>.mp4 for the 9:16 presets
 //   fileInfo('reel-v1-feed-4x5.mp4') -> { v, name, size, use, fx } for any file a render writes (old names too)
+//   fxFileOf(job) -> jobs/<job>/reel-fx-vN.mp4, the effects copy of its newest reel-vN.mp4
 'use strict';
 const fs = require('fs'), path = require('path');
 const EX = JSON.parse(fs.readFileSync(path.join(__dirname, 'exports.json'), 'utf8')).presets;
@@ -59,4 +60,10 @@ function fileInfo(f) {
   return { v: +m[2], fx: !!m[1], name, size: p ? SIZE(p) : '9:16', w: p ? p.w : 1080, h: p ? p.h : 1920, main: !tail,
     use: !p || p.h === 1920 ? (tail ? `For ${p.label.replace(/ \(9:16\)$/, '')}, a smaller file` : 'For Reels and Stories') : p.use || p.label };
 }
-module.exports = { EX, NAMES, REFRAMED, FILE_RE, get, isReframed, fixedY, frameOf, safeRect, ffmpegArgs, endOf, wordsOf, suffixOf, outName, parseList, fileInfo };
+// the effects copy of a job's newest reel: reel-fx-vN beside reel-vN, so a version is one pair (kit/fx.cjs, kit/spoken-fx.cjs). No reel yet: the first
+function fxFileOf(job) {
+  const vs = fs.existsSync(job) ? fs.readdirSync(job).map(f => +(/^reel-v(\d+)\.mp4$/.exec(f) || [0, 0])[1]).filter(Boolean) : [];
+  return path.join(job, `reel-fx-v${vs.length ? Math.max(...vs) : 1}.mp4`);
+}
+
+module.exports = { EX, NAMES, REFRAMED, FILE_RE, get, isReframed, fixedY, frameOf, safeRect, ffmpegArgs, endOf, wordsOf, suffixOf, outName, parseList, fileInfo, fxFileOf };

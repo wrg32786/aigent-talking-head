@@ -68,6 +68,7 @@ const KIT = __dirname;
 const R = require('./rules.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
 const SFXMAP = require('./sfx-map.cjs');
+const SR = require('./sound-rule.cjs');
 const B = require('./beats.cjs');
 const XFX = require('./xfx.cjs');
 const IG = require('./insert-gaps.cjs');
@@ -93,6 +94,9 @@ const trans = segs.map((s, i) => {
   if (x.exit) console.log(`cut at ${TL.segs[i].start.toFixed(2)} s: the title "${x.text}" leaves by ${x.exit}, which is the transition there${was ? ` (in place of ${was})` : ''}`);
   else if (x.m === undefined) { console.error(`unknown transition "${was}" on seg ${i} (see kit/transitions.json)`); process.exit(1); }
   return x.m ? x : null; });
+// a blend reads the shot before past its out point (kit/handles.cjs); with no picture there the cut is hard. A title's exit keeps its own way
+const HD = require('./handles.cjs'), HDL = process.env.BASE ? [] : segs.map((s, i) => { const tr = trans[i + 1], h = tr ? HD.frames(s, HD.lengthOf(path.resolve(s.file)), tr) : 0; if (h !== null || tr.exit) return h || 0;
+  console.log(`cut at ${TL.segs[i + 1].start.toFixed(2)} s: no picture past the shot before for a ${segs[i + 1].look.transition || 'blend'}, so a hard cut`); trans[i + 1] = null; return 0; });
 const segLen = s => (s.out - s.in) + (s.pad || 0);
 const LEN = +(segs.reduce((a, s) => a + segLen(s), 0) + tail).toFixed(3);
 const clipDims = f => { try { const [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f]).toString().trim().split('\n')[0].split('x').map(Number); return w > 0 && h > 0 ? { w, h } : null; } catch { return null; } };
@@ -102,6 +106,8 @@ const BASE = process.env.BASE, BASEONLY = !!process.env.BASEONLY;
 // a 4:5 or 1:1 version: slide the picture (and every mask of it) so the window sits at FR.y0, black (or clear) outside
 const FR = C.frame && +C.frame.h > 0 && +C.frame.h < 1920 && C.frame.expr ? { h: Math.round(+C.frame.h), y0: Math.round(+C.frame.y0 || 0), expr: String(C.frame.expr).replace(/'/g, ''), top: +((C.frame.safe || {}).top || 0) } : null;
 if (FR && !BASE && !BASEONLY) { console.error('cut.json "frame" needs BASE=<the picture> (kit/export-frame.cjs sets it)'); process.exit(1); }
+// on rented CPUs in time chunks when STUDIO_CLOUD asks for it (kit/cloud/render-chunks.mjs); else, and on any cloud error, here
+if (require('./cloud/index.cjs').renderChunks(out)) { console.log('wrote', out, 'len', LEN); process.exit(0); }
 const slide = clear => (FR && !BASEONLY ? `,crop=1080:${FR.h}:0:'${FR.expr}':exact=1,pad=1080:1920:0:${FR.y0}:color=${clear ? 'black@0' : 'black'}` : '');
 const args = ['-v', 'error', '-y'];
 const f = [];
@@ -127,7 +133,7 @@ const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', s
 
 segs.forEach((s, i) => {
   // the end runs on the take's own picture (kit/take-end.cjs "more"); only what it does not have is the last frame held
-  const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, clip = part(s.file, s.in, s.out + runOn), n = SF ? inp(...clip.open) : 0;
+  const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, H = HDL[i] || 0, clip = part(s.file, s.in, s.out + runOn + H / 24), n = SF ? inp(...clip.open) : 0;
   const cx = s.cropX ?? 0.5, cy = s.cropY ?? 0.5;
   const fit = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*${cx}:(ih-1920)*${cy},setsar=1`;
   const tp = [];
@@ -160,7 +166,7 @@ segs.forEach((s, i) => {
     zf = s.reframed || z > 1.4 ? `,crop=${cw}:${ch}:(iw-ow)*${px}:(ih-oh)*${py},scale=1080:1920:flags=lanczos,setsar=1` : `,scale=${w}:${h},crop=1080:1920:(iw-ow)*${px}:(ih-oh)*${py},setsar=1`;
   }
   // hold the last frame so every segment's picture has all its frames (phone clips often end short of their audio)
-  const exact = `,tpad=stop=${N}:stop_mode=clone,trim=end_frame=${N}`;
+  const exact = `,tpad=stop=${N + H}:stop_mode=clone,trim=end_frame=${N + H}`; // and the handle the next blend reads past the cut (H frames)
   const segFinish = s.look.finish ? `,${B.finishChain(s.look.finish)}` : '', cube = s.look.lut;
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
   const lut = cube && fs.existsSync(cube) ? `,lut3d=file='${String(cube).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
@@ -171,9 +177,9 @@ segs.forEach((s, i) => {
     const tr = trans[i], next = trans[i + 1], early = t => (t ? Math.round(t.lead * 24) : 0), total = early(tr) + from - at + N + hold;
     const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
     let v = `v${i}`;
-    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m)}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
-    // the end the next shot blends from: its last frame, or the frames that blend takes over before the cut
-    if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - Math.max(1, early(next))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
+    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
+    // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
+    if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
     else execFileSync('ffmpeg', ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])], { stdio: ['ignore', all, 'inherit'] });
   }
@@ -211,7 +217,7 @@ if (BASEONLY) {
 }
 // split and framed b-roll (kit/split.cjs) draw the top of your head over the panel: your picture cut out by the person
 // mask, so it needs the graded picture once more before the titles go on
-const SPL = require('./split.cjs');
+const SPL = require('./split.cjs'), BP = require('./broll-places.cjs'); // stacked-bands and flicker (kit/broll-places.cjs)
 const FRUN = require('./fastrun.cjs');
 const splitIns = (C.inserts || []).filter(s => SPL.SPLIT.includes(s.place));
 const pmSpec = splitIns.length ? R.maskSpec(C) : {};
@@ -330,7 +336,7 @@ const chromeFile = g => {
     f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
-  const on = IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
+  const on = place === 'flicker' ? BP.flickerOn(a0, IG.enableWindow(a0, d)) : IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;
   // blank frames up to its start, never drawn: an overlay waits for a frame from both sides, so without them every frame of the
   // reel before a split or framed b-roll was held in memory, 6 GB for one at 10 s
   const lead = `setpts=PTS-STARTPTS,fps=24,tpad=start=${Math.round(a0 * 24)}`;
@@ -394,6 +400,7 @@ const chromeFile = g => {
   } else if (place === 'pip') {
     const x = s.pipX != null ? Math.round(+s.pipX) : 1080 - pw - 8 - 44, y = FR ? Math.round(FR.y0 + (s.pipY != null ? +s.pipY * FR.h / 1920 : FR.top + 30)) : s.pipY != null ? Math.round(+s.pipY) : 170;
     f.push(`[${vcur}][ins${k}]overlay=${x}:${y}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`;
+  } else if (place === 'stacked-bands') { const r = BP.drawBands({ k, vcur, ins: `ins${k}`, g: BP.bands(s, FZ, FR), on, color: s.look.frameColor }); f.push(...r.lines); vcur = r.out;
   } else { f.push(`[${vcur}][ins${k}]overlay=${slides ? `x='${sl('0', 'x')}':y='${sl(String(FR ? FR.y0 : 0), 'y')}':eval=frame` : `0:${FR ? FR.y0 : 0}`}:eof_action=pass:${on}[vi${k}]`); vcur = `vi${k}`; }
   // the transition is made from the picture under the B-roll and the B-roll, and laid over both for as long as it runs
   for (const e of EDGE) {
@@ -427,19 +434,25 @@ const lbl = [], SFX = { ...R.SFX, ...Object.fromEntries(Object.entries(C.sounds 
 if (!process.env.NOSFX) {
   // the density cap (kit/sfx-map.cjs): at least minGap s between sounds, at most per10 in any 10 s, the bigger move
   // and the sound you placed winning; cut.json "sfxCap": false turns it off
-  const packHits = Array.isArray(C.sfxHits) ? C.sfxHits
+  // an effect's cue in cut.json was left there by an effects pass before (kit/fx.cjs hands them over in their own file now): no other copy has it
+  const packHits = Array.isArray(C.sfxHits) ? C.sfxHits.filter(h => !h.fx)
     : (fs.existsSync('sfx-hits.json') ? (JSON.parse(fs.readFileSync('sfx-hits.json', 'utf8')).hits || []) : []);
+  // the effects pass's own cues (kit/fx.cjs), from their own file: in the effects copy beside the reel's own sounds, never written into cut.json
+  if (process.env.FX_HITS) packHits.push(...(JSON.parse(fs.readFileSync(process.env.FX_HITS, 'utf8')).hits || []).map(h => ({ ...h, fx: h.fx || true })));
   const ev = [];
   for (const k of Object.keys(C.sfx || {})) {
     if (!SFX[k]) { console.error(`unknown sfx "${k}"; use one of ${Object.keys(SFX).join(', ')}`); process.exit(1); }
     R.sfxHits(C.sfx[k]).forEach(h => ev.push({ t: h.t, kind: SFXMAP.kindOf(k), manual: true, mine: true, k, h })); // a draft writes only whooshes and booms here, so a click is yours
   }
   packHits.forEach(h => { if (!SFXPLAN.lookup(h.id)) { console.error(`unknown sfx id "${h.id}" (kit/sfx/sfx.json)`); process.exit(1); } ev.push({ t: +h.t, kind: SFXMAP.kindOf(h.id), manual: !h.auto, mine: SFXMAP.isMine(h), p: h }); });
+  // the person's sound ask, for every source alike (kit/sound-rule.cjs): no sounds takes out every cue, the effects pass's too (lap5f)
+  const RULE = SR.rule(C), ruled = ev.filter(e => !SR.allows(RULE, e)); if (ruled.length) { ev.splice(0, ev.length, ...ev.filter(e => !ruled.includes(e))); console.log(`sound rule (${SR.SAY[RULE]}): ${ruled.length} sounds left out: ${ruled.map(e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`).join(', ')}`); }
   const left = SFXMAP.noClicks(ev, C), clicks = ev.filter(e => !left.includes(e)), at = e => `${e.k || e.p.id}@${(+e.t).toFixed(2)}`;
   if (clicks.length) console.log(`sounds on cuts only: ${clicks.length} clicks and pops left out, the ones you placed stay: ${clicks.map(at).join(', ')}`);
   const capped = SFXMAP.capHits(left, C.sfxCap), dropped = capped.filter(e => !e.keep);
   if (dropped.length) console.log(`sfx cap: ${dropped.length} of ${left.length} sounds left out (too close together or too many in 10 s): ${dropped.map(at).join(', ')}`);
   const keptEv = capped.filter(e => e.keep);
+  SR.record(out, RULE, keptEv, [[ruled, 'the sound ask'], [clicks, 'sounds on cuts only'], [dropped, 'too close together or too many']]); // what went into the mix, beside the video
   for (const k of Object.keys(C.sfx || {})) {
     const S = SFX[k], ts = keptEv.filter(e => e.k === k).map(e => e.h); if (!ts.length) continue;
     const n = inp('-i', path.resolve(KIT, S.file));
@@ -456,6 +469,7 @@ if (!process.env.NOSFX) {
     lbl.push(`[pk${j}]`);
   });
 }
+else SR.record(out, SR.rule(C), []); // no added sounds in this mix
 // fewer and deeper: say so when a cut sound sits on every seam
 const seamSet = TL.seams.map(x => x.toFixed(2));
 if (seamSet.length >= 3) for (const k of R.CUT_SOUNDS) { const on = R.sfxHits((C.sfx || {})[k]).map(h => h.t.toFixed(2)); if (seamSet.every(x => on.includes(x))) console.warn(`note: sfx.${k} is on every cut. Rule: fewer and deeper; keep it for the big cuts.`); }
@@ -465,8 +479,8 @@ const bed = !process.env.NOBED && C.bed;
 if (bed) {
   const bf = R.bedFile(bed); if (!fs.existsSync(bf)) { console.error(`bed "${bed}": no such file ${bf}` + (R.isBed(bed) ? ' (beds.json lists it; restore kit/music)' : ' (not a library bed either: npm run music)')); process.exit(1); }
   const n = inp('-i', bf);
-  const st = +(C.bedStart || 0), vol = +(process.env.BEDVOL || C.bedVol || 0.22), nofade = process.env.BEDNOFADE || C.bedNoFade, fo = +(C.bedFadeOut ?? 1.4);
-  f.push(`[${n}:a]atrim=${st}:${(st + LEN + .2).toFixed(2)},${A},volume=${vol}${nofade ? '' : ',afade=t=in:d=0.3'},afade=t=out:st=${(LEN - fo).toFixed(2)}:d=${fo}[bed]`);
+  const tr = B.bedTrim(C.bedStart, LEN), vol = +(process.env.BEDVOL || C.bedVol || 0.22), nofade = process.env.BEDNOFADE || C.bedNoFade, fo = +(C.bedFadeOut ?? 1.4); // a start below 0 comes in that late (kit/beats.cjs bedTrim)
+  f.push(`[${n}:a]atrim=${tr.from}:${tr.to.toFixed(2)},${A},volume=${vol}${nofade ? '' : ',afade=t=in:d=0.3'}${tr.lead ? `,adelay=${Math.round(tr.lead * 1000)}:all=1` : ''},afade=t=out:st=${(LEN - fo).toFixed(2)}:d=${fo}[bed]`);
 }
 // Duck SFX and the bed under the voice. Without bed ducking, hi-hats masked "school" into "pool".
 if (lbl.length || bed) {
