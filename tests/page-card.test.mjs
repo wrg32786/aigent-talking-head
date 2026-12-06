@@ -190,5 +190,22 @@ im.save('${F('tall.jpg')}')`]);
   assert.ok(c[0] > 15000 && c[2] < 950, `the name is in the band, all of it: ${c[0]} magenta px down to row ${c[2]}`); assert.strictEqual(c[1], 0, 'the byline under it is not');
   assert.ok(c[3].every(v => v > 230), `beside the fitted page is the page's own light color, not dark ground: ${c[3]}`);
 });
+await t('lap5c: the strip shows the page\'s name and rating by default, never just its byline; the agent can choose its bar, its name or a part of it', () => {
+  // a reading as kit/page_card.py gives it: the bar with the logo, the name (read with a small l for the capital I), the rating, the byline, then body text
+  const R = { w: 1080, h: 1920, head: [157, 312, 403, 547], words: [{ text: 'LOG IN', box: [845, 56, 152, 38] }, { text: 'Bright lDEA Bakery', box: [159, 56, 485, 44] }, { text: 'Bright lDEA Bakery', box: [42, 223, 558, 60] },
+    { text: '4.9  12 reviews', box: [327, 319, 270, 36] }, { text: 'Private', box: [121, 451, 136, 38] }, { text: 'By Ana Ruiz', box: [625, 455, 322, 36] }, { text: 'Fresh bread every morning for the whole town', box: [40, 636, 878, 48] }] };
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery'), [0, 0, 1080, 403], 'down to the rating: the byline is left out');
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', 'name'), [0, 0, 1080, 312]);
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', 'header'), [0, 0, 1080, 157]);
+  assert.deepStrictEqual(PAGE.stripOf(R, 547, 'Bright IDEA Bakery', [0, 0.1, 1, 0.3]), [0, 192, 1080, 384], 'a part they give, as shares of the capture');
+  const plain = { ...R, words: R.words.filter(l => !/reviews/.test(l.text)) };
+  assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Bright IDEA Bakery'), [0, 0, 1080, 312], 'no rating: down to its name');
+  assert.deepStrictEqual(PAGE.stripOf(plain, 547, 'Somebody Else'), [0, 0, 1080, 547], 'no line with its name: its whole head, as before');
+  // the choice goes from the agent's fill_slot to the slot, the insert of the lane and the card
+  const ins = LANE.inserts({ 1: { clip: 'pg', place: 'top', region: 'name' } }, [{ n: 1, start: 0, end: 3, seconds: 3 }], id => ({ id, kind: 'image', from: { what: 'page' }, name: 'Bright IDEA Bakery', sourceUrl: 'https://bright.example' }), c => `/x/${c.id}.jpg`);
+  assert.strictEqual(ins[0].region, 'name');
+  const mcp = readFileSync(join(ROOT, 'kit/mcp.mjs'), 'utf8'), api = readFileSync(join(ROOT, 'kit/studio/broll-api.mjs'), 'utf8');
+  assert.ok(/region: \{ type: \['string', 'array'\]/.test(mcp) && /'\/api\/broll\/slot', \{[^}]*region: a\.region/.test(mcp), 'the agent tool takes it'); assert.match(api, /PAGE_REGION/, 'and the slot API checks it');
+});
 console.log(`${n} page card tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
