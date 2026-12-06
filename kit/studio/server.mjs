@@ -78,6 +78,7 @@ import * as DL from './draft-loop.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
+import * as KEPT from './kept-lines.mjs';
 import * as BEATS from './beat-plan.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
@@ -931,6 +932,7 @@ function comboOf(s) {
   }
   const ls = linesState(s, src), L = !pieces.some(x => x.kind === 'piece') && ls.bites.length ? linesCached(src) : null;
   if (L) for (const b of ls.bites) { const ranges = CUT.biteRanges(b.lines, L); if (ranges.length) pieces.push({ kind: 'bite', id: b.id, label: b.name || b.id, ranges, cutKind: b.kind === 'full' ? 'full' : 'clip' }); }
+  if (pieces.length && s.job) KEPT.keep(pieces, { words: wordsOf(src) || [], dur: durOf(src), plan: ((NOTES.read(s.job).plan || {}).beats) || [], cats: ps.cats || {} }); // a planned line and the last line said are never cut away (lap5c)
   // testimonial pieces from the B-roll step play in the Combo with their own sound, after the piece you picked
   // (else before your last piece, where the proof usually sits)
   if (pieces.length) for (const t of BRL.cutins(s)) {
