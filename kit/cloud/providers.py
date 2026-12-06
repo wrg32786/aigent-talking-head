@@ -1,6 +1,6 @@
 # Cloud backends behind one small interface, so Modal is one plug and another (RunPod, a home GPU box) can be added
 # next to it without touching the steps that use the cloud.
-# In:  a task name (ping, matte, whisper, shards) and a job folder holding job.json plus its input files
+# In:  a task name (ping, matte, whisper, shards, render) and a job folder holding job.json plus its input files
 # Out: Provider.run() -> the parsed result.json the backend wrote into the job folder; raises CloudError on any failure,
 #      and the caller runs the step on this machine instead
 import json, os, subprocess, sys, time
@@ -21,7 +21,8 @@ class Provider:
 
 
 class ModalProvider(Provider):
-    """Modal (modal.com): per-second billing, GPU for the cut-out and Whisper, CPU containers for test shards.
+    """Modal (modal.com): per-second billing, GPU for the cut-out and Whisper, CPU containers for test shards and the
+    time chunks of a final render.
     The modal package can live in another Python than the one running the step (the effects venv has no modal), so
     the work goes through kit/cloud/modal_bridge.py in a Python that has it (kit/cloud/cloud_env.py modal_python)."""
     name = "modal"

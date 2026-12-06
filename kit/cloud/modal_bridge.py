@@ -1,9 +1,10 @@
 # Runs one cloud task on Modal, in a Python that has the modal package (kit/cloud/providers.py starts it). It deploys
 # kit/cloud/modal_app.py when that code changed since the last deploy, then calls the deployed functions.
-#   python kit/cloud/modal_bridge.py <ping|matte|whisper|shards|deploy|serve> <job folder>
-# In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball); the Modal token from the
-#      environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed environment token)
-# Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte writes out/<id>.png
+#   python kit/cloud/modal_bridge.py <ping|matte|whisper|shards|render|deploy|serve> <job folder>
+# In:  <job folder>/job.json and the files it names (frames, WAVs, a repo tarball, a render's picture and chunks); the
+#      Modal token from the environment or ~/.modal.toml (cloud_env.clean_env already dropped a malformed one)
+# Out: <job folder>/result.json {"ok": true, ...} or {"ok": false, "error": ...}; matte writes out/<id>.png, render
+#      out/<chunk>.mp4
 # Never prints a token.
 import hashlib, json, os, sys, time
 
@@ -114,6 +115,69 @@ def run_shards(job, job_dir):
     return {"results": res, "call_s": round(time.time() - t, 2), "tar": name}
 
 
+def kit_code(job_dir):
+    """The kit's code that a render chunk runs (its .cjs, .mjs, .js and .json files; no media, fonts, Studio page or
+    presets of the person), as kit-<hash>.tar.gz in the job folder: on the Volume once per version of the kit."""
+    import tarfile
+    skip = {"node_modules", "example", "public", "web", "local", "__pycache__"}  # media are left out by their extension
+    files = []
+    for d, ds, fs in os.walk(KIT):
+        ds[:] = sorted(x for x in ds if x not in skip and not x.startswith("."))
+        files += [os.path.join(d, f) for f in sorted(fs) if f.endswith((".cjs", ".mjs", ".js", ".json"))]
+    h = hashlib.sha1()
+    for f in files:
+        with open(f, "rb") as fh:
+            h.update(os.path.relpath(f, KIT).encode() + b"\0" + fh.read())
+    name = "kit-" + h.hexdigest()[:16] + ".tar.gz"
+    with tarfile.open(os.path.join(job_dir, name), "w:gz") as t:
+        for f in files:
+            t.add(f, arcname="kit/" + os.path.relpath(f, KIT).replace(os.sep, "/"))
+    return name
+
+
+def run_render(job, job_dir):
+    """A reel's final picture in time chunks (kit/cloud/render-chunks.mjs): the job's files go to the render Volume once,
+    every chunk is made on its own CPU container, out/<k>.mp4 come back, and the job's files leave the Volume."""
+    import modal, modal_app
+    vol = modal.Volume.from_name(modal_app.RENDER_VOL, create_if_missing=True)
+    kit, jid, n = kit_code(job_dir), job["id"], len(job["chunks"])
+    have = {e.path.strip("/") for e in vol.listdir("/")}
+    up = sum(os.path.getsize(os.path.join(job_dir, x)) for x in job["upload"])
+    f = fn("render_chunk")  # deploys first when modal_app.py changed
+    t = time.time()
+    with vol.batch_upload(force=True) as b:
+        if kit not in have:
+            b.put_file(os.path.join(job_dir, kit), "/" + kit)
+        for x in job["upload"]:
+            b.put_file(os.path.join(job_dir, x), f"/{jid}/{x}")
+    up_s = time.time() - t
+    note(f"render: {up / 1048576:.0f} MB up in {up_s:.0f} s; {n} chunks on their own containers")
+    from concurrent.futures import ThreadPoolExecutor
+    out, per, called = os.path.join(job_dir, "out"), [], time.time()
+    os.makedirs(out, exist_ok=True)
+
+    def fetch(k):  # each chunk comes down from the Volume as soon as it is made, several at once
+        with open(os.path.join(out, f"{k}.mp4"), "wb") as fh:
+            vol.read_file_into_fileobj(f"/{jid}/out/{k}.mp4", fh)
+    try:
+        with ThreadPoolExecutor(8) as pool:
+            got = []
+            for r in f.map([jid] * n, [kit] * n, job["chunks"], order_outputs=False):
+                got.append(pool.submit(fetch, r["k"])); per.append(dict(r, called=called))
+                note(f"render: chunk {r['k']} made ({len(per)}/{n}), its work {r['end'] - r['secs'] - called:.0f} s after the call on a container {'started for it' if r['boot'] > called - 1 else 'already up'}: {r['secs']} s (cutting {r.get('cut_s', 0):.1f} s, assemble.cjs {r.get('assemble_s', 0):.1f} s), {time.time() - t:.0f} s in all")
+            for g in got:
+                g.result()
+        note(f"render: all {n} chunks here, {time.time() - t:.0f} s in all")
+        down = sum(r["size"] for r in per)
+    finally:
+        try:
+            vol.remove_file("/" + jid, recursive=True)
+        except Exception as e:  # a stale job folder costs storage, not the render
+            note(f"render: the job's files stay on the Volume ({type(e).__name__}); `modal volume rm {modal_app.RENDER_VOL} /{jid} -r` clears them")
+    return {"upload_s": round(up_s, 2), "up_bytes": up, "down_bytes": down, "chunks": per, "call_s": round(time.time() - t, 2),
+            "cpu": modal_app.RENDER_CPU, "gib": modal_app.RENDER_GIB, "idle": modal_app.SCALEDOWN}
+
+
 def serve(job_dir):
     """One frame per line on stdin ({"model", "file"}), one answer per line on stdout ({"ok", "file"}), until stdin
     closes: the Modal client and the GPU container stay warm between frames."""
@@ -137,7 +201,7 @@ def serve(job_dir):
 
 def main():
     if len(sys.argv) < 3:
-        raise SystemExit("usage: modal_bridge.py <ping|matte|whisper|shards|deploy|serve> <job folder>")
+        raise SystemExit("usage: modal_bridge.py <ping|matte|whisper|shards|render|deploy|serve> <job folder>")
     task, job_dir = sys.argv[1], sys.argv[2]
     if task == "serve":
         return serve(job_dir)
@@ -152,7 +216,7 @@ def main():
         elif task == "ping":
             fn("matte"); out = {}
         else:
-            out = {"matte": run_matte, "whisper": run_whisper, "shards": run_shards}[task](job, job_dir)
+            out = {"matte": run_matte, "whisper": run_whisper, "shards": run_shards, "render": run_render}[task](job, job_dir)
         out["ok"] = True
     except Exception as e:  # the caller falls back to this machine; say why without any secret
         out = {"ok": False, "error": f"{type(e).__name__}: {str(e)[-1500:]}"}
