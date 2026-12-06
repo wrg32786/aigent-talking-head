@@ -130,6 +130,13 @@ function find(words, say, nth = 1) {
   return null;
 }
 
+// a title whose words are some of the words said, in their order ("content|courses|reels" on "They write our content, build our courses ..."): each keeps the time
+// it is said, so it comes up on its word. {} when one of them is not said there
+function inOrder(toks, said) {
+  const out = []; let j = 0;
+  for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
+  return out.length ? { words: out } : {};
+}
 function applyCaptions(caps, edits, words, log = []) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
@@ -161,7 +168,7 @@ function applyCaptions(caps, edits, words, log = []) {
     flips = flips.filter(f => !(f.mode === 0 && f.start >= me.start - 0.05 && f.end <= me.end + 0.05 && norm(f.text).length && q.includes(' ' + norm(f.text).join(' ') + ' ')));
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
     // a word marked as the hero stands on a line of its own, so it is the big one
-    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
+    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
       ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });

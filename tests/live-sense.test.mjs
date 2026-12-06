@@ -46,7 +46,7 @@ try {
     const td = join(work, 'teardown', 'reel1'); mkdirSync(td, { recursive: true }); writeFileSync(join(td, 'Reel.md'), '# reel 1\n');
     const copy = BP.suggest({ ...s, reference: { ...C.defaultState().reference, mode: 'look', status: 'ready', queue: [{ id: 1, out: td, status: 'ready', title: 'reel 1' }], active: 1, out: td } }, beats).beats;
     assert.ok(copy[1].fires.some(f => /^title/.test(f.id) && /crumb-os/.test(f.say)), JSON.stringify(copy[1].fires));
-    assert.deepStrictEqual(list.fields, { text: 'They bake our bread|frost our cakes|and box our orders' }, 'a stack: each line as wide as the others, so each item is big');
+    assert.deepStrictEqual(list.fields, { text: 'bread|cakes|orders' }, 'a stack of the items alone, each on its word (lap3: the whole sentences in three small lines left each item small)');
   });
   await t('a, b, c on the plan: the agent\'s titles keep what each line does, and it is told what changed and why', () => {
     r = BP.plan(s, beats, { beats: AGENT });
@@ -54,7 +54,7 @@ try {
     // a: the name is the big word; its brush lies on a word beside it
     assert.deepStrictEqual([fire(1, 'titleStyle:italic-over').say, fire(1, 'titleStyle:italic-over').fields.hero], ['crumb-os is their operating system', 'crumb-os']);
     // b: the list is the stacked list, each item big on its onset
-    assert.deepStrictEqual([B[0].fires.map(f => f.id), fire(0, 'titleBuild:line').fields.text], [['titleBuild:line'], 'They bake our bread|frost our cakes|and box our orders']);
+    assert.deepStrictEqual([B[0].fires.map(f => f.id), fire(0, 'titleBuild:line').fields.text], [['titleBuild:line'], 'bread|cakes|orders']);
     // c: two weeks alone, the rest in the captions
     assert.deepStrictEqual([B[4].fires.map(f => [f.id, f.say, f.fields.hero])], [[['titleBuild:word', 'two weeks', 'two weeks']]]);
     // the promise is another part of its line (after the comma): the name does not pull it in
