@@ -193,5 +193,21 @@ try {
       assert.deepStrictEqual(flags, [], 'and the names check takes all of it');
     }
   });
+  if (chrome) await t('asWritten preserves the entire title, including ordinary words next to a protected name', () => {
+    const d = join(work, 'exact-title'); mkdirSync(d);
+    const text = "you|LEAD|when you're away";
+    const flip = { start: .2, end: 2.8, mode: 7, text, key: 'LEAD', phrase: true, build: 'word', wordEdit: true, keep: ['away'] };
+    writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+    writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({
+      fonts: 'anton', titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none',
+      flips: [{ ...flip, asWritten: true }, { ...flip, start: 3, end: 5.8 }]
+    }));
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '6'], { cwd: d, stdio: 'pipe',
+      env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0' } });
+    const words = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words;
+    const at = t => words.filter(w => w.kind === 'title' && w.at === t).map(q => q.w);
+    assert.deepEqual(at(.2).sort(), ["you", "LEAD", "when", "you're", "away"].sort());
+    assert.deepEqual(at(3).sort(), ["YOU", "LEAD", "WHEN", "YOU'RE", "away"].sort());
+  });
   console.log(`\nnames: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
