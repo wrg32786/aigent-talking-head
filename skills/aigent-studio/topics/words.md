@@ -206,3 +206,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every render and verify, by itself. The count before the lines is their number.
 - **Where:** the render log and the verify report; layout.json keeps the details.
 - **Avoid:** reading a moved or hidden line as done: say it to the person in plain words, or fix the cause (move the graphic, shorten the line, pick another place).
+
+## A graphic is never slid onto the face
+
+- **What happens:** when the frame's safe area (an app's bars and buttons, a 4:5 crop) would slide a graphic onto the eyes, the layout pass turns that move down and finds another: the graphic shrinks where it stands, else goes to the other side of the face, else under the chin, no smaller than 60% (kit/safe-fit.cjs `offFace`; fleet 30: a scene past the Reels safe edge was slid 191 px left onto the face). When none fits it is left out for its seconds. The render log says which (see "The layout says what it moved and hid").
+- **When:** every draft, preview and render with a safe frame, by itself.
+- **Where:** stickers, cards, scenes and every other graphic; words have their own face keep-out.
+- **Avoid:** placing a graphic at the frame's edge beside the face: size it inside the safe area to begin with.

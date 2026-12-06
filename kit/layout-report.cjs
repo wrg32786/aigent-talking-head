@@ -15,7 +15,7 @@ function lines(L) {
     const q = `"${String(e.text || '').trim()}"`, m = e.move || {}, d = Math.hypot(+m.dx || 0, +m.dy || 0), s = +m.s || 1;
     if (d > BIG || s < SMALLER) add(e.start, e.text, 'moved', `${q} moved ${Math.round(d)} px ${way(+m.dx || 0, +m.dy || 0)} at ${s2(e.start)} s${s < 1 ? `, at ${Math.round(s * 100)}% of its size` : ''}, ${why(e.action)}.`);
     if (e.place) add(e.start, e.text, 'placed', `${q} at ${s2(e.start)} s is on the chest band, not ${e.place.asked} of the head: there it would be ${Math.round(e.place.share * 100)}% of its size.`);
-    for (const [a, z] of e.hide || []) add(a, e.text, 'hidden', `${q} hidden ${s2(a)} to ${s2(z)} s, ${e.action === 'hide' ? 'while a graphic that fills the frame shows the same words. Move the graphic, or say the line another way.' : 'while there was no free place for it. Move what is next to it, or shorten the line.'}`);
+    for (const [a, z] of e.hide || []) add(a, e.text, 'hidden', `${q} hidden ${s2(a)} to ${s2(z)} s, ${e.action === 'hide' ? 'while a graphic that fills the frame shows the same words. Move the graphic, or say the line another way.' : e.action === 'face-veto' ? 'because inside the safe area it could only sit on the face. Make it smaller, or give it a place away from the head.' : 'while there was no free place for it. Move what is next to it, or shorten the line.'}`);
     for (const x of e.texts || []) for (const [a, z] of x.hide || []) add(a, e.text, 'hidden', `"${x.word || String(e.text || '').trim()}" hidden ${s2(a)} to ${s2(z)} s, where it would sit on other words. Give one of them another place.`);
   }
   return out.sort((a, b) => a.at - b.at);
