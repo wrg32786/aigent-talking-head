@@ -80,7 +80,9 @@ export async function frameLog(t) {
 // what is left to read for this job: { frames, read, left } with frame numbers, or null when there is nothing to read
 export function coverage(t, job) {
   if (!t.video || !existsSync(t.video)) return null;
-  const all = readJson(readFile(t), {}), n = (readJson(join(t.dir, 'frames.json')) || {}).frames || 0, mine = all[job] || { read: [] }; if (all.cannot && !n) return null;
+  // a folder copied from another job's reading of the same reel (kit/read-cache.cjs) brings that job's frame by frame read along: it counts here too
+  const all = readJson(readFile(t), {}), n = (readJson(join(t.dir, 'frames.json')) || {}).frames || 0, cov = v => v.read.reduce((k, [x, y]) => k + y - x + 1, 0), done = Object.values(all).filter(v => v && Array.isArray(v.read)).sort((p, q) => cov(q) - cov(p))[0];
+  const mine = all[job] || (done ? { read: done.read, notes: done.notes || [] } : { read: [] }); if (all.cannot && !n) return null;
   const read = mine.read.slice().sort((a, b) => a[0] - b[0]), left = []; let at = 0;
   for (const [a, b] of read) { if (a > at) left.push([at, a - 1]); at = Math.max(at, b + 1); }
   if (at < n || !n) left.push([at, Math.max(at, n - 1)]);
@@ -198,7 +200,7 @@ export function check(effects) {
   return errs;
 }
 export const library = () => readJson(libFile(), {});
-export function get(t) { const f = readJson(join(t.dir, 'effects.json')); return library()[t.key] || (f && f.ref === t.key ? f : null); }
+export function get(t) { const f = readJson(join(t.dir, 'effects.json')); return library()[t.key] || (f && (f.ref === t.key || existsSync(join(t.dir, '.read-from'))) ? f : null); } // a reading copied from another job's (kit/read-cache.cjs) has that job's list
 // the agent built what Studio could not make: the lists that miss it say so from now on
 export function nowBuilt(L) {
   const lib = library(), hit = []; for (const d of Object.values(lib)) for (const e of d.effects) if (e.status !== 'has' && ((L.from && L.from.ref === d.ref && L.from.id === e.id) || MEM.alike(L.what, e.description) >= 0.7)) { e.status = 'has'; e.studio_effect = MEM.id(L); delete e.missing_detail; hit.push({ ref: d.ref, id: e.id }); }

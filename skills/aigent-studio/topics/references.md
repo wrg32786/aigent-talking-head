@@ -8,6 +8,10 @@ Read this when the person gives a reel to copy, a link, or wants something real 
 
 Before you draft from a reference look, match the fonts of every reference ([fonts.md](fonts.md)), then ask how the titles look: `studio_color_pick` posts one question in the chat, the pair of title fonts as a picture with named palettes as swatches, one from each reel and the colors they used before. Wait for a click or an answer. Then ask which effects they want: `studio_effect_pick`. Studio refuses a draft until both are answered. Tell the user every line in `warnings`.
 
+## A reel is read once
+
+What: Studio reads a reference reel once, whatever job it comes in (kit/read-cache.cjs; laps 4 and 5 read the same two reels again on every fresh job, 12 to 15 minutes each). The reading is found again by the reel's own bytes, so a link downloaded again or a file under another name counts, and copied into the new job: the breakdown, the frame log, the font match, your frame by frame read and its list of effects. How: by itself, in every breakdown (kit/teardown.mjs prints "reused the reading of this reel"). Another version of the kit's reader, or a reading whose folder is gone, reads it again. When: a reference you or the person added to an earlier job. Where: the reference queue and the Teardowns tab, and `npm run teardown`. Avoid: going through its frames again when Studio says they are read (`studio_reference_frames` with `every` says done); read them again only when the person asks, with `--fresh` on a teardown run by hand.
+
 ## The color of the captions
 
 - **What happens:** the captions of a draft have the color of the captions of the reel it copies, by themselves. Gold captions under gold titles stay gold, in the gold the person picked. White, grey or black captions stay as they are.
