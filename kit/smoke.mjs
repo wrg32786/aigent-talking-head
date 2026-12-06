@@ -637,6 +637,9 @@ try {
     const hk = JSON.parse(readFileSync(join(mt, 'clips-hook', 'clips.json'), 'utf8')).clips.filter(c => c.status.startsWith('keep'))[0];
     if (hk.take !== 'take2.mp4') fail('--hook did not pick the hook take: ' + hk.take);
   });
+  step('clip.py keeps the sound of a cut on its picture (tests/clip-sound.test.mjs): the loudnorm stamp jump, holes in the sound, a late sound track', () => {
+    run(node, [join(dirname(KIT), 'tests', 'clip-sound.test.mjs')], work);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
