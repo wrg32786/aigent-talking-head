@@ -1,0 +1,48 @@
+# Video AI skills
+
+Skills for an AI agent that edits video, one for each book on editing. Each one puts the ideas of a book in our own words and fits them to what Studio makes: 9:16 reels of one person talking to the camera. They are the reasons behind an edit (where to cut, how much, what to leave out), written so an agent can decide with them. No passage of a book is copied here; each book and its author are credited as the source of the ideas.
+
+## The skills
+
+| Skill | Book | Author | What it covers | Checks in the kit |
+| --- | --- | --- | --- | --- |
+| [in-the-blink-of-an-eye](in-the-blink-of-an-eye/SKILL.md) | In the Blink of an Eye (2nd ed.) | Walter Murch | What a cut gives up first, a cut where a thought ends, a clear change of framing or none, fewer and cleaner cuts, pace that follows how heated each line is | `kit/cut-sense` (`cut sense` in the judge) |
+
+## How Studio's agent loads them
+
+Studio finds every folder here by itself, each time it is asked; nothing lists them by hand.
+
+- `kit/video-skills.cjs` reads each folder's `SKILL.md`: its `name` and its `description` (what it covers and when to use it).
+- `studio_memory_index`, which the agent calls at the start of every video, lists them under "Editing skills from books", with the files to Read.
+- `studio_memory_get { name }` returns a skill's `SKILL.md`, and `files` its other files.
+- The chat agent's prompt (`skills/aigent-studio/chat-agent-prompt.md`) tells it to follow the one that fits when it plans or changes the edit, and the skill index (`skills/aigent-studio/SKILL-INDEX.md`) points from what people say ("it feels jumpy") to a skill.
+- A book with rules that can be measured has a check in `kit/`. What it finds comes back from `studio_judge` as a note (`ok: null`): a warning the agent reads, never a flag, so no storyboard or render waits on it.
+
+## Using them in another agent
+
+The skills stand alone: a folder is all an agent needs.
+
+- **Claude Code:** copy a folder into `.claude/skills/` in your project, or into `~/.claude/skills/` for every project, for example `cp -r video-ai-skills/in-the-blink-of-an-eye ~/.claude/skills/`. Claude reads the description and loads the skill when an edit calls for it.
+- **Cursor, Codex and other agents:** copy the folder into `.agents/skills/`, or wherever your agent keeps skills.
+- **Any agent that reads files:** point it at the folder, for example "Read video-ai-skills/in-the-blink-of-an-eye/SKILL.md before you plan the cuts."
+
+Outside Studio, skip what is Studio's own: the tool names (`studio_judge`, `set_word_edits`) and the checks in `kit/`. The rules and their reasons hold for any editor.
+
+## Adding a new book
+
+Adding a book needs no code: a folder with a `SKILL.md` is found the next time Studio lists its skills.
+
+1. **Make the folder.** Its name is the book's title in kebab-case: a book called Type on a Small Screen goes in `video-ai-skills/type-on-a-small-screen/`.
+2. **Write `SKILL.md`** with this frontmatter at the top. The name is the folder's name; the description, on one line, says what it covers, credits the book, and says when to use it:
+
+   ```
+   ---
+   name: <the folder's name>
+   description: "<What it covers on a 9:16 reel>, from ideas in <Author>'s <Book title>: <its main rules in a few words>. Use when <the moments to read it>."
+   ---
+   ```
+
+3. **Fill it in.** Credit the book and its author at the top. Put the ideas in your own words (a short phrase is fine; no passages). Keep the rules that change a decision the agent makes on a talking-head reel, and leave out the rest (workflow, folders, mindset, clients). Give each rule its why, and say how it is checked: the check's name, or "None" when nothing measures it. Use plain words and no em dashes. When `SKILL.md` runs past about 300 lines, put the rest in other `.md` files in the folder and link them from `SKILL.md`.
+4. **Add a row** for it to the table above.
+5. **If the book has rules that can be measured** on data Studio already keeps (`cut.json`, `captions.js`, the words, the plan), add a check in `kit/`, like `kit/cut-sense/`: a folder with `index.cjs` whose `flags(dir)` returns `{ check, drift, at, end, words: [], what, fix, start }` for each warning and whose `row(dir)` returns one note for the judge with `ok: null`. Say what goes in and out at its top (`In:` and `Out:`), list it in `kit/modules.json`, keep each file under 400 lines, and add one call beside `CS.row` in `kit/studio/judge.mjs`. Its test goes in `tests/` and in the list in `kit/check.mjs`; test that it never holds up a draft.
+6. **Run the tests:** `node tests/video-skills.test.mjs` (every folder is found, its name and description are right, it has no em dash and this table lists it), and for a new check its own test and `node tests/module-boundaries.test.mjs`.
