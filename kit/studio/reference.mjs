@@ -46,7 +46,8 @@ export const colorSig = r => [r.out || '', ...((r.extracted || {}).colors || [])
 // when these colours were first there: an answer from before that is about something else
 export function sawColors(r) { const sig = colorSig(r); if (!r.colorsSeen || r.colorsSeen.for !== sig) r.colorsSeen = { for: sig, at: Date.now() }; }
 // the confirmed colours { key, small, accent } of the reference in use, or null. No accent: the person left it out
-export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && copiesStyle(r) ? r.colors : null);
+// the colors the person picked hold when the reference is copied, and when a few of its parts are borrowed (lap5e)
+export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && (copiesStyle(r) || r.mode === 'influence') ? r.colors : null);
 export const titleColors = r => { const c = confirmedColors(r); return c && [c.key, c.small, c.accent].filter(Boolean).join(','); }; // kit/reel.cjs --title-colors
 // a reference whose style is copied has colours the person has not said yes to yet
 export const needsColorOk = r => copiesStyle(r) && !!((r.extracted || {}).colors || []).length && !confirmedColors(r);

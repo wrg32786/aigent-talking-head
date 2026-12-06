@@ -57,7 +57,9 @@ export function list(s) {
 // title fonts, shown above the colors (kit/studio/font-match.mjs card). noFonts: the words of a reel could not be matched
 export function ask(s, { fonts = null, noFonts } = {}) {
   const todo = noFonts ? [] : toDo(s); if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
-  const L = C.copiesStyle(s.reference) ? list(s) : []; if (!L.length && !fonts) throw bad('this reference has no title colors to show');
+  // colors to choose from in every mode of the reference: a reel they only borrow a few parts from has its colors too (lap5d, lap5e: the question went out
+  // with the fonts alone, twice)
+  const L = list(s); if (!L.length && !fonts) throw bad('there are no title colors to show yet');
   if (L.length) s.reference.palettes = { at: Date.now(), list: L };
   return { palettes: L, text: [fonts && (L.length ? 'These are your title fonts. Keep them or swap them, then pick your colors.' : 'These are your title fonts. Keep them, or swap them.'), fonts && sayCard(fonts), L.length && `Which colors for your titles? Pick one, or tell me your own.\n\n${L.map(p => `${p.n}. ${p.name} (${p.from})`).join('\n')}`].filter(Boolean).join('\n\n') };
 }

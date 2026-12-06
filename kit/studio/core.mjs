@@ -375,7 +375,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     const id = p.reference.message, m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), seen = (s.reference.colorsSeen || {}).at || 0;
     const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']), accent = !bad && (p.reference.colors === 'keep' ? found.accent : c.accent);
     if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }, with accent: "#rrggbb" when they want a third color');
-    else if (!copiesStyle(s.reference) || !key) errs.push('reference.colors: no reference look with title colors is in use');
+    else if (!(copiesStyle(s.reference) || s.reference.mode === 'influence') || !key) errs.push('reference.colors: no reference look with title colors is in use');
     else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they click a swatch in the chat)");
     else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
     else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(accent ? { accent: accent.toLowerCase() } : {}), ...(m ? { message: m.id } : {}) }; log.push(`title colors: ${NOTES.colorWords(s.reference.colors)}`); }

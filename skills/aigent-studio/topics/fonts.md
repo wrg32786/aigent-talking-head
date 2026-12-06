@@ -38,6 +38,13 @@ The pair is in the next draft by itself, in every title of the video. `leftOut` 
 
 When every reel is matched, call `studio_color_pick` with nothing. It puts one question in the chat: the reel's title next to theirs, why the pair works, other pairs to swap it for, and the colors to choose from. Wait for the click or the answer. The same picture is on the storyboard.
 
+**The colors are always in that question.**
+
+- **What happens:** the swatches are there in every mode of the reference: copied (Recreate, Copy the look) or borrowed from (a few parts, which is how a new video starts its references), from each reel, their saved styles and their own footage (`kit/studio/palettes.mjs`). Their pick is taken in both modes and the next draft has those title colors (`--title-colors`). lap5d and lap5e: on a borrowed reference the question went out as the fonts alone, twice, a pick was refused, and the agent was told their colors were picked already.
+- **When:** by itself, every `studio_color_pick` with nothing; until they pick, `studio_match_font` says the question asks them.
+- **Where:** one chat message, the fonts as a picture and the colors as swatches under it.
+- **Avoid:** asking the same question again for the colors (it already has them), and calling `studio_color_pick` again after "keep those fonts": pass their answer with `message`.
+
 **A pair has a name people can say.**
 
 - **How:** the question calls each pair by its fonts and by where it is from: "Poppins Italic + Kristi (from DfcnXbpOozx)", "Oswald + Protest Revolution (Trail map)".
