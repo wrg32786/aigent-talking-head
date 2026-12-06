@@ -235,3 +235,5 @@ When someone asks to keep a title exactly as typed, set `asWritten: true`. This 
 ### Timing the start of a word pile
 
 In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay or leaves early.
+
+When a hero takes a word out of a caption, Studio matches its spelling and timing. A printed number can cover its spoken number. A different word on the adjacent frame still needs its own caption. Studio fills uncovered words again after title timing settles, before drawing the storyboard or render.
