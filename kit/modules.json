@@ -3,6 +3,8 @@
   "modules": {
     "kit/arc-title.cjs": "A title on a curve, balanced over the head, or none",
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
+    "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
+    "kit/caption-scene-color.cjs": "Each caption in the ink that reads on the picture behind it, scene by scene, split at a cut when that helps",
     "kit/boost-windows.cjs": "The moments a render darkens behind hard-to-read words, worked out again from what that render measured",
     "kit/brush-check.cjs": "Finds a brush word that covers the word under it, or the head",
     "kit/brush-title.cjs": "How a brush over bold title is put together",

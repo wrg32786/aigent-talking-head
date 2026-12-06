@@ -744,8 +744,8 @@ const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.h
 // leaves ("y" in lockover.js), off your face
 const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
 // on the framed layout's light backdrop the captions flip to dark ink (lightness inverted, hue kept), drawn on a scratch
-// canvas so their own filters and halos stay as they are
-const splitLight=t=>INS.some(s=>s.split&&s.light&&t>=s.at&&t<s.at+s.dur);let INKC=null;
+// canvas so their own filters and halos stay as they are; so do they where only the dark ink reads (captions.js inkDark, kit/caption-scene-color.cjs)
+const splitLight=t=>INS.some(s=>s.split&&s.light&&t>=s.at&&t<s.at+s.dur)||(CAP.inkDark||[]).some(w=>t>=w[0]&&t<w[1]);let INKC=null;
 function inked(draw){const keep=ctx;if(!INKC){INKC=mk()}
  const x=INKC.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.filter='none';x.clearRect(0,0,1080,1920);ctx=x;
  try{draw()}finally{ctx=keep}ctx.save();ctx.filter='invert(1) hue-rotate(180deg)';ctx.drawImage(INKC,0,0);ctx.restore()}

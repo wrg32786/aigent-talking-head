@@ -32,4 +32,4 @@ function into(build, spans, cut, len) {
   const f = capsOf(build), caps = R.readCaptions(f), w = windows([...spans].sort((x, y) => x[0] - y[0]), cut, len);
   if (w.length) caps.boost = w; else delete caps.boost; write(f, caps); return w;
 }
-module.exports = { PAD, windows, clear, into };
+module.exports = { PAD, cutsOf, windows, clear, into };
