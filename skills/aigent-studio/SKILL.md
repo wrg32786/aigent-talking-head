@@ -29,14 +29,14 @@ When they copy a reference, it alone sets the look: a line gets what the referen
 1. **Remember.** `studio_memory_index`, then `studio_memory_get` for what fits. Lessons always apply.
 2. **Read their take and their references.** The transcript is signed off first. Every reference is read frame by frame.
 3. **Ask, plan, then draft.** `find_reference_recipes` pulls 2 or 3 real reels to shape the plan. `studio_effect_pick` shows them what their references do and asks which to use. Then `studio_plan_video`, their yes, `studio_run` draft.
-4. **Judge it, then show it.** Studio checks each draft against the plan and fixes what it can ([topics/judge.md](topics/judge.md)). `get_storyboard` `signoff.fixFirst` is what is still off: not ready, no render. Then `studio_judge`. Show them every draft with what is still off; fix it on their go, one draft for each go.
+4. **Judge it, then show it.** Studio checks each draft against the plan and fixes what it can; `get_storyboard` `signoff.fixFirst` is what is still off ([topics/judge.md](topics/judge.md)). Then `studio_judge`. Show every draft with what is off; fix it on their go, one draft a go.
 5. **Storyboard.** They look, point and say what is off. You change just that.
 6. **Render, judge the render, then tell them.** Say plainly what still falls short.
 7. **Keep it.** A lesson after every render and pushback. What you built goes in the library. A style they like becomes a skill: `studio_save_style`.
 
 ## Changes
 
-Every change after the first draft is a version (`studio_versions`: undo, redo, compare, go back to one). Change only what they asked for. Studio puts what changed and what stayed the same under your answer, so never claim either yourself. A message that starts with **[Point** is a spot they clicked, with what is there: edit that thing and nothing else.
+Every change after the first draft is a version (`studio_versions`: undo, redo, compare, go back). Change only what they asked for. Studio writes what changed and what stayed under your answer; never claim either yourself. A message that starts with **[Point** is a spot they clicked, with what is there: edit that thing and nothing else.
 
 ## Read it when you get there
 
@@ -55,21 +55,21 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | footage, pictures, testimonials | [topics/broll.md](topics/broll.md) |
 | a look picked by hand, the builder, templates | [topics/looks.md](topics/looks.md) |
 | a cover, post copy, posting | [topics/posting.md](topics/posting.md) |
-| renders or transcripts are slow, the person mask is skipped for memory, or they ask about the cloud or Modal | [topics/cloud.md](topics/cloud.md) |
+| renders or transcripts are slow, the person mask is skipped for memory, or they ask about the cloud | [topics/cloud.md](topics/cloud.md) |
 
 ## The loop
 
 1. `studio_start` (or `npm run studio:agent`) and tell them the URL. Install what is missing yourself with `npm run setup:all`; `setup_status` says what only they can do (`forUser`).
-2. `studio_wait_for_message`. Act, then answer with `studio_reply { replyTo, text }`: lead with the result, do not restate the question or recap (CHAT-FIRST.md, Reply style). A change they should decide on goes as `suggest`, with an Apply button. A result that starts with `fromPerson` holds what they wrote while you worked, word for word: answer it first. `holding` means they asked you to hold off: no draft, render or change until they say go.
-3. Wait again. On a timeout, call it again. A message sent while you work waits until your next check; in the terminal call `studio_get_pending` at the start of each turn.
-4. A message with `attach.kind: 'task-failed'` is Studio telling you a draft or render failed (`attach.lines` is the end of what ran). Answer it in plain words: what went wrong as they would see it and what you will do next, then do it.
+2. `studio_wait_for_message`. Act, then answer with `studio_reply { replyTo, text }`: lead with the result, no recap (CHAT-FIRST.md, Reply style). A change for them to decide is a `suggest` (an Apply button). A result starting with `fromPerson` is what they wrote while you worked, word for word: answer it first. `holding`: they asked you to hold off; no draft, render or change until they say go.
+3. Wait again. On a timeout, call it again. A message sent while you work waits for your next check; in the terminal call `studio_get_pending` at the start of each turn.
+4. `attach.kind: 'task-failed'` (a draft or render failed; `attach.lines`): say plainly what went wrong and what you do next, then do it.
 5. Notes: `studio_job_notes` after your chat was shortened, and before every draft and render. Nothing important lives only in your chat.
 
 **Two channels.** The Studio chat and your terminal are separate. Answer each where it was asked, and never paste one into the other. A change asked for in the terminal: `studio_set_selections` with `origin: "terminal"`.
 
 ## Safe areas
 
-Titles, captions, logos and cards stay clear of the app's bars and buttons on every storyboard and render, Instagram Reels unless the user names another app or says it is an ad (`studio_set_selections` with `safe`). How, when and the numbers: [safe-areas.md](safe-areas.md).
+Titles, captions, logos and cards stay clear of the app's bars and buttons on every storyboard and render, Instagram Reels unless they name another app or say it is an ad (`studio_set_selections` with `safe`). How, when and the numbers: [safe-areas.md](safe-areas.md).
 
 ## Rules
 

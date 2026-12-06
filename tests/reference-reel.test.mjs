@@ -75,13 +75,14 @@ for i in range(12):
   await t('a title beat-sync moves is held before the length is read, so it stays up to the last frame', () => {
     if (process.platform === 'win32') return skip('the stand-in for the beat finder is a shell script');
     const build = join(work, 'jobs', 'cta', 'build'), py = join(work, 'beats'); mkdirSync(build, { recursive: true });
-    writeFileSync(py, `#!${process.execPath}\nconst a = process.argv, i = a.indexOf('--out'); if (i > 0) require('fs').writeFileSync(a[i + 1], '{"tempo_bpm":120,"beats":[29.1],"onsets":[]}');\n`, { mode: 0o755 });
+    // the beat just before the title (beat-sync never moves a title past its first word: fx26 run 2b item 7)
+    writeFileSync(py, `#!${process.execPath}\nconst a = process.argv, i = a.indexOf('--out'); if (i > 0) require('fs').writeFileSync(a[i + 1], '{"tempo_bpm":120,"beats":[28.9],"onsets":[]}');\n`, { mode: 0o755 });
     writeFileSync(join(build, 'bed.wav'), ''); writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 30 }], tail: 0.3, bed: 'bed.wav', hits: [] }));
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 29, end: 30, text: 'FREEDOM' }] }));
     // it stops at the render, which has no Chrome here: the length it asked for is what counts
     const r = spawnSync(process.execPath, [join(KIT, 'reel.cjs'), '--rebuild', '--name', 'cta', '--jobs', join(work, 'jobs'), '--no-face-zone', '--no-mask'], { encoding: 'utf8', env: { ...process.env, PYTHON: py, CHROME_PATH: join(work, 'none') } });
     const len = +(/render\.mjs ([\d.]+)/.exec(r.stdout) || [])[1], cut = JSON.parse(readFileSync(join(build, 'cut.json'), 'utf8'));
-    assert.ok(/beat-sync/.test(r.stdout), r.stdout + r.stderr); assert.strictEqual(len, 31.1, r.stdout); assert.strictEqual(+(30 + cut.tail).toFixed(2), len);
+    assert.ok(/beat-sync/.test(r.stdout), r.stdout + r.stderr); assert.strictEqual(len, 30.9, r.stdout); assert.strictEqual(+(30 + cut.tail).toFixed(2), len);
   });
 
   await t('a 1.4 s reference cuts a 30 s take about every 1.4 s, between words, and every cut shows', () => {
