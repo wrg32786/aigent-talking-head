@@ -29,5 +29,23 @@
     }
     return 0;
   };
-  return { LEAD, holds, held, off, panels, edge };
+  // One caption can begin before the page and end after it. Give that phrase one
+  // stable reading area. When the chin leaves too little room at the bottom,
+  // wrap the sentence in the wider clear column beside the presenter.
+  function captionRoom(pages, start, end, safe, column, face, lineHeight) {
+    const up = pages.filter(p => p.s < end && p.e > start);
+    if (!up.length) return null;
+    const top = Math.max(safe.y0, ...up.map(p => p.box.y1)) + 8;
+    const right = column && safe.y1 > column.y0 ? Math.min(column.x0, safe.x1) : safe.x1;
+    const bottom = safe.y1, left = safe.x0;
+    const below = face ? Math.max(top, face.y1 + 8) : top;
+    const preferred = up[0].split.y;
+    if (face && bottom - below < lineHeight) {
+      const sides = [[left, Math.min(right, face.x0 - 18)], [Math.max(left, face.x1 + 18), right]];
+      const [a, b] = sides.sort(([a, b], [c, d]) => (d - c) - (b - a))[0];
+      if (b - a >= 3 * lineHeight) return { left: a, right: b, top, bottom, preferred };
+    }
+    return { left, right, top: below < bottom ? below : top, bottom, preferred };
+  }
+  return { LEAD, holds, held, off, panels, edge, captionRoom };
 });
