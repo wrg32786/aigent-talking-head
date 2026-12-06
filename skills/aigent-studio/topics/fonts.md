@@ -85,3 +85,10 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** every draft and render, by itself, for a face that has it.
 - **Where:** the partner and accent words of lockups set in that face.
 - **Avoid:** adding spaces to the text to spread a script: the words are said that way and the subtitles keep them. Give a new script face its own `wordSpace` when its words run together.
+
+## A script whose capital I is a loop
+
+- **What happens:** a script face whose capital I is a loop (faces.json `capitalI: "loop"`: Mr Dafoe and Pinyon Script) never sets a word with a capital I. The partner line that has one is set in the pair's other face instead, the whole line, so it reads as one (fleet 29: "AI" read "AQ", "Mike and I" read "and 9").
+- **When:** every draft and render, by itself, for kinetic caption lines and titles drawn as lockups.
+- **Where:** the small words of the lockup set in that script. Other lines keep the script.
+- **Avoid:** spelling the word another way to dodge the I. When a new script face draws its I as a loop, mark it in faces.json.

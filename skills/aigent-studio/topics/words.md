@@ -178,3 +178,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, preview and render, by itself, for kinetic caption lines and titles drawn as lockups.
 - **Where:** the parts of one lockup against each other. Words of two different things on screen were already kept apart by the layout pass. A brush word laid over a bold one on purpose (`stack: "italic-over"`) is a design of its own and is checked by kit/brush-check.cjs.
 - **Avoid:** fixing a touching pair by hand with a negative drop or a bigger tilt: give the line more room (a smaller partner, a stack) instead.
+
+## See-through on the bold word only
+
+- **What happens:** a lockup can draw its bold word a little see-through while its small words stay whole: captions.js `lockup.heroAlpha` (0.2 to 1; Will's two-doors ad used 0.9), and `lockup.partnerAlpha` for the small words if a look wants them lighter (fleet 45: "I don't notice the slightly opaque text, only the big bold should have it"). Both are 1 unless the look sets them (kit/lockup-rules.cjs `alpha`).
+- **When:** every draft and render, for kinetic caption lines and titles drawn as lockups.
+- **Where:** the bold word (or the small words) of the lockup; its shadow and glow fade with it.
+- **Avoid:** below 0.8 on a busy picture: the words stop reading. Never on a word the person must read to act (the ask, a price).

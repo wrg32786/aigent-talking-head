@@ -9,7 +9,8 @@
 //      track, size, x, y, w, rot }] }; measure(font, track, text) -> { w, l, r, a, d } (canvas measureText: advance, ink left and right of the start,
 //      ascent, descent); { gap } in em of the bold word
 // Out: apart(R) moves R.parts in place and sets R.moved (steps) and R.touch ([{ i, px }]); touching(R) lists what meets; space() is the room
-//      between two words of a face (its own space, or the wordSpace it needs); wordGap() the least ink gap between words set that way
+//      between two words of a face (its own space, or the wordSpace it needs); wordGap() the least ink gap between words set that way;
+//      alpha() a part's see-through (heroAlpha, partnerAlpha); loopI() whether a script with a loop I must give a line to the other face
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.LockupRules = make(); })(this, () => {
   const GAP = { inline: 0.12, other: 0.03 }, STEP = 0.03, MOST = 1.2; // of the bold word's size; the step and the most a partner moves are of its own size
   const ink = (m, x, y) => ({ x0: x - m.l, x1: x + m.r, y0: y - m.a, y1: y + m.d });
@@ -50,5 +51,9 @@
     for (const w of words) { const m = measure(font, track, w), b = { x0: x - m.l, x1: x + m.r }; if (last) least = Math.min(least, b.x0 - last.x1); last = b; x += m.w - track + sp; }
     return least;
   }
-  return { GAP, inkBoxes, touching, apart, space, wordGap };
+  // how see-through a part of a lockup is drawn (lockup heroAlpha, partnerAlpha: fleet 45): 0 to 1, anything else is whole
+  const alpha = v => (+v > 0 && +v < 1 ? +v : 1);
+  // a script whose capital I is a loop (faces.json capitalI, fleet 29: "AI" read "AQ" in Mr Dafoe) never sets a line with one: that line goes to the other face
+  const loopI = (face, texts) => !!face && face.iloop === true && texts.some(x => /I/.test(String(x)));
+  return { GAP, inkBoxes, touching, apart, space, wordGap, alpha, loopI };
 });
