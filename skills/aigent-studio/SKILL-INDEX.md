@@ -16,6 +16,7 @@ Made by `npm run effects:skills`. People never name effects, tools or skills. Yo
 - "looks good" about the storyboard, all of it or some cards: approve_storyboard { message, cards }
 - "keep it", "go with small letters for now" about a flag on a card: waive_flag { card, drift, why, message }: that one drift from the plan is kept and blocks nothing
 - "too much", "too fast", "not that", any pushback: studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again
+- "too many cuts", "it feels jumpy", "it drags", a zoom that looks off: skills/edit-craft/SKILL.md: a cut where a thought ends, a clear change of framing or none, calm lines hold and heated ones move; then studio_plan_video again
 - "can it do that thing from the other video?": studio_memory_get { kind: "effects" }, then studio_use_library_item
 - "what did you do and why?": studio_run_report
 - "which font?", "that font is ugly", "other fonts", "other colors": topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for
