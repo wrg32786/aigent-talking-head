@@ -4,11 +4,14 @@
 // storyboard cards and the log. Studio's agent classifies with the same table (skills/aigent-studio/topics/script-sense.md) and its reading wins; without
 // a model this makes the whole plan by itself. Nothing in it is about one ad: the Skool ad is a reference example in kit/library, not a rule here.
 // This is the module's one open file; its parts are private: words.cjs, heroes.cjs, classes.cjs, rules.cjs, caption-hero.cjs (the bold word of a caption line),
-// titles.cjs (a title put on a line keeps what the line does: its hero big, a list a list, words round the head with company).
+// titles.cjs (a title put on a line keeps what the line does: its hero big, a list a list, words round the head with company), pitch.cjs (the hook, the ask
+// and the claims on screen, after Drew Eric Whitman's Cashvertising: warnings on the rules of their line, result 'warning', never a block).
 // In:  lines [{ n, start, end, said }] (the script as it is cut), and what is known: brand (the video's own brand names), names (products named), broll
-//      (numbers of the lines that have a clip), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
+//      (numbers of the lines that have a clip), ad (the video is an ad), and the agent's own reading, classes { n: class id } and heroes { n: [words] }
 // Out: sense(lines, o) { lines: [{ n, start, end, said, class, label, how, hero: { words, kind, roles, why }, tone, size, piece, fires, fields, fx, later,
-//      quiet, rules, why }], log: [plain lines] }; TABLE (the classes with their treatment, when, where, avoid), RULES (the rules in plain words), heroes;
+//      quiet, rules, why, desires (the first line: the core desires it speaks to) }], log: [plain lines], pitch }; TABLE (the classes with their treatment,
+//      when, where, avoid), RULES (the rules in plain words), PITCH (the pitch's rules) and DESIRES (the core desires), heroes; from pitch.cjs claims(beats)
+//      the claims on screen nobody said, desiresOf(text) and numbers(text) (every amount in a text);
 //      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4); words, the word tables
 //      guard(titles, lines) { titles, notes }: titles as word edits made to keep what their line does, and why, in plain words
 'use strict';
@@ -18,6 +21,7 @@ const { TABLE, BY, classify } = require('./classes.cjs');
 const R = require('./rules.cjs');
 const { captionHero, captionHeroes } = require('./caption-hero.cjs');
 const { guard, MOST, COMPANY } = require('./titles.cjs');
+const PT = require('./pitch.cjs');
 const RULES = [
   ['each set piece once', 'Panels, B-roll in full, a colour takeover, the brand moment and the end card each happen once, and no two work the same way.'],
   ['one takeover a chapter', 'A chapter ends at a turn or a bridge; a colour takeover marks that break, once.'],
@@ -55,7 +59,11 @@ function sense(lines, o = {}) {
     return { ...l, class: mine.id, label: T.label, how: mine.how, hero: { words: h.hero.map(k => bare(ws[k])), kind: h.kind, roles: h.roles, why: h.why }, glyph: mine.id === 'symbol' ? W.SYMBOL[W.norm(ws[h.hero[0]])] || null : null, size: T.size, piece: T.piece || null, fires: T.fires.slice(), fields: T.fields ? { ...T.fields } : null, fx: (T.fx || []).slice(), later: T.later || null, quiet: null, rules: [] };
   });
   R.apply(out); tone(out);
+  // the hook, the ask and the core desires: warnings on their lines, and a pitch that cannot be read is no reason to hold up the plan
+  let P = { warnings: [], desires: [] }; try { P = PT.pitch(out, o); } catch {}
+  for (const w of P.warnings) { const L = out.find(x => x.n === w.n); if (L) L.rules.push({ rule: w.rule, result: 'warning', why: w.why, fix: w.fix }); }
+  if (out[0]) out[0].desires = P.desires;
   for (const L of out) L.why = whyOf(L);
-  return { lines: out, log: out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`) };
+  return { lines: out, log: [...out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`), ...P.warnings.map(w => `warning on line ${w.n}, ${w.rule}: ${w.why}.`)], pitch: P };
 }
-module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };
+module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, PITCH: PT.RULES, DESIRES: PT.DESIRES, claims: PT.claims, desiresOf: PT.desiresOf, numbers: PT.numbers, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };

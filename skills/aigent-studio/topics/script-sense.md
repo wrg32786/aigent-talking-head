@@ -189,6 +189,15 @@ Plain: the words in a column beside the head, or the bold word behind it.
 - **graphics have room:** A small graphic at most every 6 s, and none in the hook's first 1.2 s.
 - **one coloured group a shot:** Only the hero words of a line take a color: the charged word one, numbers, prices and "do this" words the other; two lines in a row never share it.
 
+## The hook, the ask and the claims on screen
+
+`studio_plan_video` also reads how the script opens and how it asks, after Drew Eric Whitman's Cashvertising ([the skill](../../../video-ai-skills/cashvertising/SKILL.md)). What it finds is a warning on its line, in `sense.rules` with `result: "warning"` and a `fix`, and all of them are in `warnings`: never a block, and Studio never changes the person's words. The first beat's `sense.desires` names the core desires the hook speaks to: say which one when you show the plan.
+
+- **hook word:** The first 1.5 s of the first line say something that stops a thumb: a number, a question, a name, a strong opener (how, why, stop, free, new, if you) or a word for what the viewer wants. Studio picks the line and where the reel starts, never the words.
+- **desires:** Each plan names the core desires its first line speaks to (to live long, food, safety, love, comfort, to win, family, approval; to know, curiosity, clean, time, ease, quality, looks, money, a bargain), so you can say which one the hook pulls on.
+- **one ask:** The close asks for one thing, an action they can take now, and says what they get for it; comment or DM comes with one word to send, which the end card shows big. An ad ends on an ask.
+- **unbacked claim:** Nothing on screen claims scarcity, a deadline, a guarantee, a result, praise or a number the person did not say. Studio never adds one, and never changes what they meant.
+
 ## A title keeps what its line does
 
 Studio checks every title on a planned line, in `studio_plan_video` and in `set_word_edits`, changes what would lose what the line does, and says so (`changed`). A title the person asked for themselves stays as they asked: give it `asked` with the id of their message.

@@ -12,18 +12,8 @@ export const library = () => ({ ...JSON.parse(readFileSync(FILE, 'utf8')), faces
 export const nameOf = f => f.family + (f.style === 'italic' ? ' Italic' : '');
 export const rolesOf = p => Object.fromEntries(R.FONT_ROLES.filter(k => p[k]).map(k => [k, p[k]]));
 
-// ---------- why two faces go together ----------
-// People tell two fonts apart by four things: how heavy, how wide, how slanted and how the edge feels. A pair works when it differs in at least two
-const TOUCH = f => (/rough/.test(f.kind) ? 'torn' : /brush|script/.test(f.kind) ? 'handwritten' : /serif|slab|blackletter/.test(f.kind) ? 'classic' : 'clean');
-export function differ(a, b) {
-  const t = a.traits, u = b.traits, far = (k, m) => Math.max(t[k], u[k]) / Math.max(0.01, Math.min(t[k], u[k])) >= m;
-  return [far('weight', 1.3) && 'weight', Math.abs(t.slant - u.slant) >= 0.1 && 'posture', TOUCH(a) !== TOUCH(b) && 'texture', far('width', 1.25) && 'width'].filter(Boolean);
-}
-// the reason in one line, for two faces no named pair has
-export function whyOf(a, b) {
-  const is = (f, o) => ({ weight: f.traits.weight > o.traits.weight ? 'heavy' : 'light', posture: f.traits.slant > o.traits.slant ? 'slanted' : 'straight', texture: TOUCH(f), width: f.traits.width > o.traits.width ? 'wide' : 'narrow' }), d = differ(a, b).slice(0, 3), x = d.map(k => is(a, b)[k]).join(', '), y = d.map(k => is(b, a)[k]).join(', ');
-  return a.family === b.family ? 'Both come from one family of letters, so they belong together, and the slant marks the word that matters.' : d.length < 2 ? 'They are close to each other, so size and color have to tell the words apart.' : `${x[0].toUpperCase() + x.slice(1)} letters with a ${y} word across them: so different that the big word is read first and the other one adds the feeling.`;
-}
+// ---------- why two faces go together: kit/face-contrast.cjs, CommonJS so the checks of kit/type-sense use the same rule ----------
+export const { differ, whyOf } = createRequire(import.meta.url)('./face-contrast.cjs');
 
 // ---------- which pair ----------
 // for what is said: the words of the video and its point, the kind of video (kit/brain.cjs) and its energy. Ids, the best first
