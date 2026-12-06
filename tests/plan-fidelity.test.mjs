@@ -149,7 +149,7 @@ try {
   if (chrome) await t('on the frames: the planner\'s own plan for the bakery script, drawn as Studio draws it, has no drift', async () => assert.deepStrictEqual((await draw('faithful')).map(f => f.what), []));
   if (chrome) await t('on the frames: lap2 and lap3 drawn on the bakery script (the list as one line of a sentence, the hero on the chest, a line with no words and no title, the name in small letters, "BREAD.") all fail', async () => {
     const f = await draw('drift', (caps, beats) => {
-      const T = caps.flips.filter(x => x.mode === 7), hook = T.find(x => x.key === 'ten minutes'), list = T.find(x => x.build === 'line');
+      const T = caps.flips.filter(x => x.mode === 7), hook = T.find(x => x.key === 'ten minutes'), list = T.find(x => x.build === 'built-list');
       Object.assign(hook, { text: 'Most bakers knead their dough for ten minutes', key: 'bakers', place: 'chest', layer: 'front' });
       Object.assign(list, { text: 'Flour water salt and time', key: 'salt', build: 'word', lines: undefined });
       caps.flips = caps.flips.filter(x => !(x.mode === 0 && x.start === beats[3].start)); // the captions of "It does the slow part for you." gone, its title too

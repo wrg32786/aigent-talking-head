@@ -162,6 +162,7 @@ const OWN = [
   ['titleBuild:cluster', 'word clusters: the words come in one by one as they are said, each in its own spot around the head and shoulders'],
   ['titleBuild:word', 'a title of one to three lines that builds word by word as it is said'],
   ['titleBuild:letter', 'a title that builds letter by letter'],
+  ['titleBuild:built-list', 'a built list: each spoken item joins under the last in the same ink and the rows stay up together'],
   ['titleBuild:line', 'a title that builds a line at a time'],
 ];
 // what the agent built in earlier videos and saved (kit/studio/memory.mjs)

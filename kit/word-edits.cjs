@@ -23,7 +23,7 @@ const fs = require('fs'), path = require('path');
 const R = require('./rules.cjs'), CF = require('./cut-frames.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
 const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs'), TS = require('./title-stack.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
-const EC = require('./end-card.cjs');
+const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/index.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
@@ -148,17 +148,20 @@ function applyCaptions(caps, edits, words, log = []) {
   const rows = edits.titles.map(e => ({ e, w: at(e, 'the title') })).filter(x => x.w).sort((a, b) => a.w.start - b.w.start);
   // the words that would dangle next to a title go along with it, small. Not when its text or its places were made by hand
   const taken = k => rows.some(x => k >= x.w.i && k < x.w.i + x.w.n), grow = ({ e, w }) => {
-    const l = Object.assign({}, ...effectsOf(e).map(lookOf)), say = (i, n) => words.slice(i, i + n).map(x => clean(x.word)).join(' '), text = say(w.i, w.n), toks = flat(text); if (e.text || e.learned || l.stack === 'slash' || (e.words || []).some(x => x.place || x.at) || ['ring', 'card', 'cluster', 'pile'].includes(l.build)) return { e, w };
+    const l = Object.assign({}, ...effectsOf(e).map(lookOf)), say = (i, n) => words.slice(i, i + n).map(x => clean(x.word)).join(' '), text = say(w.i, w.n), toks = flat(text); if (e.text || e.learned || l.stack === 'slash' || (e.words || []).some(x => x.place || x.at) || ['ring', 'card', 'cluster', 'pile', 'built-list'].includes(l.build)) return { e, w };
     const g = CB.along(words, w.i, w.n, k => !taken(k)), hero = e.hero || e.key || (l.stack ? toks[Math.max(0, PT.keyIndex(toks.map(word => ({ word }))))] : text);
     // a brush word stays on the word it lies over
     if (l.stack === 'italic-over') { const over = t => { const [i, n] = inText(t, hero) || [0, 1], r = t.length > n ? BT.rows(t, i, i + n - 1) : { rows: [], over: 0 }; return String(r.rows[r.over]); }; if (g.lead && over(flat(say(w.i - g.lead, g.lead + w.n))) !== over(toks)) g.lead = 0; }
     return g.lead || g.tail ? { e: { ...e, text: say(w.i - g.lead, g.lead + w.n + g.tail), hero }, w: { i: w.i - g.lead, n: w.n + g.lead + g.tail, start: words[w.i - g.lead].start, end: words[w.i + w.n + g.tail - 1].end } } : { e, w };
   };
   rows.map(grow).forEach(({ e, w }, i, rows) => {
-    const said = words.slice(w.i, w.i + w.n), text = e.text ? e.text.trim() : said.map(x => clean(x.word)).join(' '), toks = flat(text), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
+    const said = words.slice(w.i, w.i + w.n), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
+    const list = ['built-list', 'line'].includes(look.build) && stickyOf(said.map(x => x.word).join(' '));
+    if (list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
+    const text = e.text?.trim() || (look.build === 'built-list' && list?.text) || said.map(x => clean(x.word)).join(' '), toks = flat(text);
     // each word's own look: one with a place makes the title a pile round the person
     let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
-    if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring'].includes(look.build)))) look.build = 'pile';
+    if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring', 'built-list'].includes(look.build)))) look.build = 'pile';
     const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
@@ -173,7 +176,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1];
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
-    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
+    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
       ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'asWritten'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });

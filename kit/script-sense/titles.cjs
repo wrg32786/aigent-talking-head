@@ -26,9 +26,10 @@ function guard(titles, lines) {
     const L = (lines || []).find(l => at(toks(l.said).map(W.norm), sw) >= 0); if (!L) return t;
     const raw = toks(L.said), ws = raw.map(W.norm), p = at(ws, sw), H = (L.hero || []).map(W.norm).filter(Boolean);
     if (L.class === 'list') {
-      const st = LG.stickyOf(L.said); if (!st || fx.includes('titleBuild:line')) return t;
+      const st = LG.stickyOf(L.said); if (!st) return t;
+      if (fx.includes('titleBuild:built-list')) return { ...t, say: st.say, text: st.text };
       notes.push(`${q(raw)} is a list: ${st.big.map(w => w.toUpperCase()).join(', ')} each come up big as they are said, one under the other, instead of ${fx.length ? 'one title on ' + q(toks(t.say)) : 'one word'}.`);
-      const { hero, key, words, ...keep } = t; return { ...keep, say: st.say, effect: ['titleBuild:line'], text: st.text }; // a stack: every line as wide as the others, so each item is big (kit/title-stack.cjs)
+      const { hero, key, words, ...keep } = t; return { ...keep, say: st.say, effect: ['titleBuild:built-list'], text: st.text }; // a stack: every line as wide as the others, so each item is big (kit/title-stack.cjs)
     }
     const h = H.length ? at(ws, H) : -1, inside = h >= p && h + H.length <= p + sw.length;
     if (h >= 0 && STRONG.includes(L.kind)) { // a name, a number, the ask, a "not": the hero wins. A guessed one (the longest word) leaves their choice alone

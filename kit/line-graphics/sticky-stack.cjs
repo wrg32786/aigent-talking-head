@@ -1,7 +1,7 @@
 // Sticky words stacked (brief26 A3): a line that is a run of three or four short beats ("Squat, push, pull, and rest", "Flour, water, salt, and time",
 // "They write our content, build our courses, and post our reels") gets
-// one line a beat, stacked, each coming up on its own word's onset, then all held together before they leave. It is the kit's line build (kit/overlay.html,
-// titleBuild:line), each word on its own time: the joining "and" rides small with the beat after it, and a beat that leads in with small words is its thing alone.
+// one line a beat, stacked, each coming up on its own word's onset, then all held together before they leave. It is the kit's built list (kit/overlay.html,
+// titleBuild:built-list), each row on its item’s onset: the joining "and" rides with the beat after it, and a beat that leads in with small words is its thing alone.
 // In:  a line as it is said
 // Out: stickyOf(said) { say, text, items, big } (say: the words it sits on; text: those words with | between the beats; items: the beats; big: the word of
 //      each beat that comes up big, its thing: CONTENT, COURSES, REELS), or null; HOLD

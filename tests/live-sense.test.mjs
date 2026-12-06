@@ -41,7 +41,7 @@ try {
   await t('the planner reads the script: the list first line is a list of things, the product in small letters is a name, the hero has no comma', () => {
     const b = BP.suggest(s, beats).beats;
     assert.deepStrictEqual(b.map(x => [x.sense.class, x.sense.hero.join(' ')]), [['list', 'bread cakes orders'], ['name', 'crumb-os'], ['plain', 'flavours'], ['name', 'Crumb Club'], ['count', 'two weeks'], ['cta', 'BREAD']]);
-    const list = b[0].fires.find(f => f.id === 'titleBuild:line'); assert.ok(list, JSON.stringify(b[0].fires));
+    const list = b[0].fires.find(f => f.id === 'titleBuild:built-list'); assert.ok(list, JSON.stringify(b[0].fires));
     // copying a reel's look (lap1), only its own moves and the plain titles fire: with no real logo the name is a plain title, its big word (lap1 put nothing on aigent-os)
     const td = join(work, 'teardown', 'reel1'); mkdirSync(td, { recursive: true }); writeFileSync(join(td, 'Reel.md'), '# reel 1\n');
     const copy = BP.suggest({ ...s, reference: { ...C.defaultState().reference, mode: 'look', status: 'ready', queue: [{ id: 1, out: td, status: 'ready', title: 'reel 1' }], active: 1, out: td } }, beats).beats;
@@ -54,7 +54,7 @@ try {
     // a: the name is the big word; its brush lies on a word beside it
     assert.deepStrictEqual([fire(1, 'titleStyle:italic-over').say, fire(1, 'titleStyle:italic-over').fields.hero], ['crumb-os is their operating system', 'crumb-os']);
     // b: the list is the stacked list, each item big on its onset
-    assert.deepStrictEqual([B[0].fires.map(f => f.id), fire(0, 'titleBuild:line').fields.text], [['titleBuild:line'], 'bread|cakes|orders']);
+    assert.deepStrictEqual([B[0].fires.map(f => f.id), fire(0, 'titleBuild:built-list').fields.text], [['titleBuild:built-list'], 'bread|cakes|orders']);
     // c: two weeks alone, the rest in the captions
     assert.deepStrictEqual([B[4].fires.map(f => [f.id, f.say, f.fields.hero])], [[['titleBuild:word', 'two weeks', 'two weeks']]]);
     // the promise is another part of its line (after the comma): the name does not pull it in

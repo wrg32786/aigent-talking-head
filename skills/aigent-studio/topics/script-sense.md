@@ -62,13 +62,13 @@ A one-second tight punch-in on two big words.
 
 ### A list: `list`
 
-One panel or bar per item, each lighting up on its word.
+A built list, each item joining under the last on its spoken word and staying up.
 
 - **When:** two to four parallel items, or a count followed by its items
-- **Where:** full frame panels, the face kept in one of them
+- **Where:** spaced rows above the head, in one ink
 - **Avoid:** more than four items, a list with no words to light
 - **Why:** they can follow along and count with you
-- **Fires:** `titleBuild:line`, `graphic:checklist`; Studio's own (never put them in a plan): count frames. Still to come: the panels that light up on their items (run 2); until then each item comes up big as it is said
+- **Fires:** `titleBuild:built-list`, `graphic:checklist`; Studio's own (never put them in a plan): count frames. Still to come: the panels that light up on their items (run 2); until then each item comes up big as it is said
 
 ### Shows what it says: `broll-line`
 
@@ -194,6 +194,6 @@ Plain: the words in a column beside the head, or the bold word behind it.
 Studio checks every title on a planned line, in `studio_plan_video` and in `set_word_edits`, changes what would lose what the line does, and says so (`changed`). A title the person asked for themselves stays as they asked: give it `asked` with the id of their message.
 
 - **The hero stays the big word.** When the hero is sure (a name, a number, the ask, a "not", or your own reading), a title in the hero's part of the line (no comma or full stop between them) has it as its big word, and one that left the hero out takes it in, up to 7 words. When a brush word makes the hero hard to read, the brush goes on a word beside it or is left out: never move the gold off the hero. To change the hero, send your reading: `studio_plan_video { beats: [{ n, hero }] }`.
-- **A list is a list.** A title on a list line is the stacked list: each item comes up as it is said, its thing big.
+- **A list is a list.** Use `titleBuild:built-list` for a list. Each item joins a separate row on its spoken word, in the same title ink. They stay together until the title ends. With multiword items, separate the rows with `|`. Set a per-word color only when the user requests it.
 - **Words round the head need company.** Words that each take a spot of their own round the head (a cluster) need 2 words besides the big ones that say something. With fewer the title is the big words alone, and the rest stays in the captions.
 - **Avoid:** moving the gold off the hero to fix a hard-to-read brush, one big item of a list, lone small words round the head on a calm take.

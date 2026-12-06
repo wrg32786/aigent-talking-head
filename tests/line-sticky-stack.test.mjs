@@ -22,14 +22,14 @@ try {
   let fire, flip;
   await t('the plan: a run of short beats gets the sticky stack, one line a beat, with why', () => {
     const P = BP.suggest({ ...C.defaultState(), job: 'sticky-test' }, LINES.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.6, said }))).beats;
-    fire = P[2].fires.find(f => f.id === 'titleBuild:line'); assert.ok(fire, JSON.stringify(P[2].fires));
-    assert.deepStrictEqual([fire.say, fire.fields.text, P[2].sense.class], ['Squat push pull and rest', 'Squat|push|pull|and rest', 'list']); assert.match(fire.why, /one panel or bar per item, each lighting up on its word/);
+    fire = P[2].fires.find(f => f.id === 'titleBuild:built-list'); assert.ok(fire, JSON.stringify(P[2].fires));
+    assert.deepStrictEqual([fire.say, fire.fields.text, P[2].sense.class], ['Squat push pull and rest', 'Squat|push|pull|and rest', 'list']); assert.match(fire.why, /each item joining under the last on its spoken word/);
     assert.deepStrictEqual(['Flour, water, salt, and time.', 'Who you are, who it\'s for, and what great looks like.', 'I like cats.'].map(x => (LG.stickyOf(x) || {}).text || null), ['Flour|water|salt|and time', null, null], 'only short beats');
   });
   await t('each beat comes up on its own word\'s onset, and all of it stays up together at least 0.4 s after the last', () => {
     const caps = { flips: [] }; WE.applyCaptions(caps, BP.editsOf({ beats: [{ n: 3, said: LINES[2], fires: [fire] }] }), WORDS); flip = caps.flips.find(f => f.mode === 7);
     const said = WORDS.filter(w => w.start >= 6 && w.start < 9);
-    assert.deepStrictEqual([flip.build, flip.text, flip.lines], ['line', 'Squat|push|pull|and rest', 'stack']);
+    assert.deepStrictEqual([flip.build, flip.text, flip.lines], ['built-list', 'Squat|push|pull|and rest', 'stack']);
     flip.words.forEach((w, k) => assert.ok(Math.abs(w[0] - said[k].start) <= 0.05, `${w[2]} at ${w[0]}, said at ${said[k].start}`));
     assert.ok(flip.end - said.at(-1).start >= 0.4, `held ${(flip.end - said.at(-1).start).toFixed(2)} s after the last beat`); assert.strictEqual(flip.key, 'Squat', 'the hero of the list leads');
   });
