@@ -29,4 +29,20 @@ function into(build, held = null) {
   const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
   const { log } = room(cut, lines); if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }
-module.exports = { room, into, move, SAFE_TOP, ROOM };
+// No camera move while a page is on the split (lap5c: the effects pass pushed the take in under a page that stayed where it was placed, and the panel came down
+// over the eyes). A camera effect of the catalog (effects/catalog.json "camera") keeps the longer part of its window off every split span, or goes when what is
+// left is too short to be a move. effects: [{ fx, start, end }] on the reel's clock; inserts: cut.json inserts. -> { effects, log }
+const MIN = 0.8; let CAMS = null;
+const camera = id => { if (!CAMS) try { CAMS = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'effects', 'catalog.json'), 'utf8')).effects.filter(e => e.camera).map(e => e.name)); } catch { CAMS = new Set(); } return CAMS.has(id); };
+function offSplits(effects, inserts) {
+  const S = (inserts || []).filter(x => x && !x.skip && ['top', 'frame'].includes(x.place) && +x.dur > 0).map(x => [+x.at, +x.at + +x.dur]), log = [], out = [];
+  for (const e of effects || []) {
+    const on = S.filter(([a, b]) => +e.start < b && +e.end > a);
+    if (!camera(e.fx) || !on.length) { out.push(e); continue; }
+    const parts = on.reduce((ps, [a, b]) => ps.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([u, v]) => v - u > 1e-3)), [[+e.start, +e.end]]).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+    const k = parts[0]; if (k && k[1] - k[0] >= MIN) out.push({ ...e, start: r3(k[0]), end: r3(k[1]) });
+    log.push(`camera: the ${e.fx} at ${(+e.start).toFixed(1)} s ${k && k[1] - k[0] >= MIN ? `keeps off the page on the split (now ${k[0].toFixed(1)} to ${k[1].toFixed(1)} s)` : 'is left out: a page on the split is up for most of it'}, so the face stays under the page as it was placed`);
+  }
+  return { effects: out, log };
+}
+module.exports = { room, into, move, offSplits, SAFE_TOP, ROOM };

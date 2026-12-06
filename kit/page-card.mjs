@@ -71,8 +71,8 @@ export function onLane(x, build) {
     const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
-      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content } = draw('make', ask);
-      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
+      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content, picture } = draw('make', ask);
+      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
     }
     const fx = x.fx && COVERS.includes(place) ? { fx: { ...x.fx, ...Object.fromEntries(['in', 'out'].filter(k => SOFT.includes(x.fx[k])).map(k => [k, 'cut'])) } } : {};
     return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)

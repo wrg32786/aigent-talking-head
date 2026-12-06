@@ -1,0 +1,93 @@
+// Plan fidelity on the render itself (lap5c, 2026-12-05: the storyboard looked right and the render did not). After a render Studio reads its real output: the
+// person's face on frames of every page on the split (kit/judge_frames.py, YuNet as kit/facezone.py picks the presenter), and every title as the render drew
+// it (shown.json, kit/render.mjs) against the pages and B-roll shots, and says in plain words where the render left the plan:
+//   page-face   a page on the split comes down over the face: the face rises into the panel, or is gone under it (the picture was pushed in after the page
+//               was placed: the effects pass zoomed the take under a panel that stayed where it was)
+//   title-edge  a title stands half on the page and half off it: across the panel's lower edge, or the top or foot of the page's own picture in it
+//   linger      a title that came with a page or a B-roll shot is still up after that shot's cut, over the next one (the stars of a page's name title)
+// Studio puts right in the build what it can (fix), and the render is made again once before it is handed over (refix.mjs, a step of every render).
+// In:  cut (cut.json: inserts as the render placed them), shown (shown.json), faces { frame: [x0, y0, x1, y1, eye line] | null } read on the render's frames,
+//      fz (facezone.json: the face of the take, 8 a second, before a split moved it), note(file) the page card's note (kit/page-card.mjs) or null
+// Out: asks(cut, fps) { faces: [frames] } to read; flags({ cut, shown, faces, fz, note }) [{ check: 'plan', drift, at, end, words, what, fix, ... }];
+//      rows(flags) the judge's row; fix(build, flags) [plain lines] what was put right (captions.js, and fx.json beside the build)
+'use strict';
+const fs = require('fs'), path = require('path');
+const SPL = require('../split.cjs');
+const TOL = 16, LEAD = 0.25, TIE = 0.3, AFTER = 0.15, EDGE = 6;
+const r2 = x => +(+x).toFixed(2), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const quote = t => `"${t.join(' ').replace(/\|/g, ' ')}"`, nameOf = x => (x.page && (x.page.name || x.page.url)) || '';
+
+// the shots a title can come with: B-roll and pages as the render places them, the same file back to back as one shot
+function shots(cut) {
+  const xs = ((cut && cut.inserts) || []).filter(x => x && !x.skip && +x.dur > 0).map(x => ({ x, at: +x.at, end: +x.at + +x.dur })).sort((a, b) => a.at - b.at), out = [];
+  for (const s of xs) { const l = out[out.length - 1]; if (l && l.x.file === s.x.file && s.at - l.end < 0.1) l.end = Math.max(l.end, s.end); else out.push({ ...s }); }
+  return out;
+}
+// a page on the split: its panel, the panel's lower edge, and the page's own picture in it (where the card's note says, else the whole panel)
+function pageOf(s, cut, note) {
+  const g = SPL.layout(s.x, null, { mask: !!cut.mask, frame: cut.frame || null }), p = g.panel, n = (note && note(s.x.file)) || {};
+  const q = n.picture || (n.card === 'page' && Array.isArray(n.content) && s.x.place === 'top' ? [0, n.content[1], p.w, p.h] : null); // a note from before it kept the picture: the page starts where its content does
+  return { ...s, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
+}
+const pages = (cut, note) => shots(cut).filter(s => SPL.SPLIT.includes(s.x.place) && (s.x.page || s.x.card)).map(s => pageOf(s, cut, note));
+// the note of a page card (kit/page-card.mjs) beside its picture, or in a build's pages folder for a render's copy of it (name-<size>-<time>.jpg)
+const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return n; } return null; };
+// the frames of each page on the split whose face is read: a few across its span, past its first and before its last moment
+const framesOf = (s, fps) => { const n = Math.max(3, Math.min(8, Math.round((s.end - s.at) / 0.5))), a = s.at + 0.25, b = s.end - 0.15; return [...new Set(Array.from({ length: n }, (_, k) => Math.round((a + (b - a) * k / (n - 1)) * fps)))]; };
+const asks = (cut, fps = 24) => ({ faces: [...new Set(pages(cut).flatMap(s => framesOf(s, fps)))].sort((a, b) => a - b) });
+
+// the titles as the render drew them: one for each title of captions.js (its start), the frames it is up and the box of all its words, in pixels
+function titles(shown) {
+  const by = new Map();
+  for (const w of (shown && shown.words) || []) {
+    if (w.kind === 'caption' || !Array.isArray(w.box)) continue;
+    const k = `${w.mode}@${w.at}`, b = [w.box[0] * 1080, w.box[1] * 1920, (w.box[0] + w.box[2]) * 1080, (w.box[1] + w.box[3]) * 1920], t = by.get(k);
+    if (!t) by.set(k, { at: +w.at, a: w.a, b: w.b, box: b, words: [String(w.w)], behind: !!w.behind });
+    else { t.a = Math.min(t.a, w.a); t.b = Math.max(t.b, w.b); t.box = [Math.min(t.box[0], b[0]), Math.min(t.box[1], b[1]), Math.max(t.box[2], b[2]), Math.max(t.box[3], b[3])]; t.words.push(String(w.w)); t.behind = t.behind && !!w.behind; }
+  }
+  return [...by.values()];
+}
+const across = (b, y) => b[1] < y - EDGE && b[3] > y + EDGE, side = (b, p) => Math.min(b[2], p[2]) - Math.max(b[0], p[0]) > 0.3 * (b[2] - b[0]);
+
+function flags({ cut, shown, faces = {}, fz = null, note = () => null }) {
+  const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
+  const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
+  const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
+  for (const s of pages(cut, note)) {
+    // the face on the render's own frames: it stays under the panel's lower edge, as Studio placed it
+    const F = framesOf(s, fps).filter(f => there(f / fps)), hit = F.filter(f => { const z = face(f); return !z || z[1] < s.edge - TOL; });
+    if (F.length && hit.length >= Math.max(2, Math.ceil(0.3 * F.length))) {
+      const eyes = hit.some(f => !face(f) || face(f)[4] < s.edge), t = hit[0] / fps;
+      flag('page-face', t, s.end, [s.name || 'page'], `the page${s.name ? ` "${s.name}"` : ''} comes down over the face at ${t.toFixed(1)} s on the render: ${eyes ? 'the eyes are under the panel' : 'the panel cuts across the top of the face'} on ${hit.length} of the ${F.length} frames read`,
+        'Studio takes every camera move off the page\'s span (a push-in there moves the face up under the page, which stays where it was placed) and makes the render again.', { shot: { at: r2(s.at), end: r2(s.end) } });
+    }
+    // a title on the page or off it, never across its edge
+    for (const x of T.filter(x => !x.behind && x.b / fps > s.at && x.a / fps < s.end && side(x.box, s.panel))) {
+      const e = across(x.box, s.edge) ? 'lower edge of the panel' : side(x.box, s.pic) && across(x.box, s.pic[1]) ? 'top edge of the page' : side(x.box, s.pic) && across(x.box, s.pic[3]) ? 'foot of the page' : null;
+      if (e) flag('title-edge', Math.max(s.at, x.a / fps), Math.min(s.end, x.b / fps), x.words, `the title ${quote(x.words)} stands half on the page and half off it at ${Math.max(s.at, x.a / fps).toFixed(1)} s, across the ${e}`,
+        'Put it wholly on the page or wholly off it, where it reads on what is behind it.', { title: x.at });
+    }
+  }
+  // a title that came with a shot ends at that shot's cut
+  for (const s of shots(cut)) for (const x of T.filter(x => x.a / fps >= s.at - LEAD && x.a / fps < s.end - TIE && x.b / fps > s.end + AFTER)) {
+    const what = s.x.page ? `the page${nameOf(s.x) ? ` "${nameOf(s.x)}"` : ''}` : 'the B-roll shot';
+    flag('linger', s.end, x.b / fps, x.words, `the title ${quote(x.words)} came with ${what} and stays on after its cut at ${r2(s.end)} s, into the next shot, until ${(x.b / fps).toFixed(1)} s`,
+      'Studio ends it at the cut of its shot and makes the render again.', { title: x.at, shot: { at: r2(s.at), end: r2(s.end) } });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+// the judge's row (kit/studio/judge.mjs)
+const rows = fl => [{ id: 'plan on the render', ok: !fl.length, ours: fl.length ? `${fl.length} place${fl.length === 1 ? '' : 's'} where the render left the plan` : 'the render follows the plan on its own frames', at: fl.map(f => ({ at: f.at, end: f.end, what: f.what, fix: f.fix })), fix: 'Studio puts right what it can and renders again; what is left, fix in the next draft as each "fix" says.', flags: fl }];
+
+// what Studio puts right in the build after a render: a title of a shot ends at its cut, no camera move on a page's span
+function fix(build, fl) {
+  const log = [], capf = path.join(build, 'captions.js'), cap = (() => { try { return require('../rules.cjs').readCaptions(capf); } catch { return null; } })();
+  if (cap) { let n = 0;
+    for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && +t.end > f.shot.end + 0.05)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
+    if (n) fs.writeFileSync(capf, 'window.CAPTIONS=' + JSON.stringify(cap, null, 1) + ';\n'); }
+  const fxf = path.join(path.dirname(build), 'fx.json'), fx = json(fxf), spans = fl.filter(x => x.drift === 'page-face').map(x => ({ at: x.shot.at, dur: x.shot.end - x.shot.at, place: 'top' }));
+  if (fx && spans.length) { const list = Array.isArray(fx) ? fx : fx.effects || [], r = require('../camera-plan/index.cjs').offSplits(list, spans);
+    if (r.log.length) { fs.writeFileSync(fxf, JSON.stringify(Array.isArray(fx) ? r.effects : { ...fx, effects: r.effects }, null, 2)); log.push(...r.log); } }
+  return log;
+}
+module.exports = { asks, flags, rows, fix, noteIn, titles, shots, LIMITS: { TOL, LEAD, TIE, AFTER } };
