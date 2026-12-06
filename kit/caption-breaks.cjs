@@ -4,6 +4,7 @@
 // In: the words with their times, and what stays together or apart
 // Out: captions as lists of words, or captions.js with its captions grouped again
 'use strict';
+const { sameWord } = require('./spoken.cjs');
 const set = s => new Set(s.split(/\s+/)), bare = w => String(w).toLowerCase().replace(/[’]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}%]+$/gu, '');
 // words that lean on the next one. SOFT ones only a little. START: what usually begins a new part of a sentence
 const PREP = set('in on at by for from with without within of to into onto as than like about over under between through during until till per via against'), JOIN = set('and or but nor so because if when while where which who whose whether though although unless since that what how'), WHO = set('i we they he she');
@@ -63,7 +64,7 @@ const READ = ['shadow', 'contrast', 'contrastRead'], plain = f => Object.keys(f)
 // a said word a title shows at its time: lifted out of the captions into the title. titles: the mode 7 flips; w: { start, word }
 function liftedBy(titles) {
   const T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));
-  return w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => (a != null && Math.abs(a - w.start) < 0.06) /* "2" for "two" */ || (b === bare(w.word) && (a == null || Math.abs(a - w.start) < 0.3))));
+  return w => titles.some((t, k) => w.start >= t.start - 0.1 && w.start < t.end && T[k].some(([a, b]) => sameWord(w.word, b) && (a == null || (a < t.end && Math.abs(a - w.start) < 0.3))));
 }
 // A caption never reads with a hole (lap5d: TEACH was lifted into its own title and the caption read "We this and more"). A lifted word between the first and the
 // last word of a caption goes back into it; at its edge it stays out, the caption still reads. words [[start, end, word]], said [{ start, end, word }]
