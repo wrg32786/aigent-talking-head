@@ -84,5 +84,23 @@ try {
     for (const x of ['kit/render.mjs', 'kit/word-checks.mjs', 'kit/studio/sb-ready.mjs']) assert.ok(!/type-sense/.test(read(x)), `${x} holds the storyboard; type sense is not in it`);
     assert.deepStrictEqual(TS.row(join(work, 'none')), []);
   });
+
+  // every check type sense has: the thirteen of Designing with Type and the four these books add
+  const KINDS = ['role', 'near twins', 'close accent', 'too many faces', 'flat title', 'small title', 'two leads', 'tight letters', 'open letters', 'tight small caps', 'loose lines', 'crowded lines', 'long line', 'hard to read', ...NEW.slice(1)];
+  await t('the Typography Principle and Visual Design skills ship in video-ai-skills/ with each rule, its why and its check, credit their books, point to Designing with Type for what they share, and name only checks that exist', () => {
+    const tp = read('video-ai-skills/typography-principle/SKILL.md'), vd = read('video-ai-skills/visual-design/SKILL.md'), dwt = read('video-ai-skills/designing-with-type/SKILL.md'), readme = read('video-ai-skills/README.md');
+    for (const [s, name, book, who] of [[tp, 'typography-principle', 'Typography Principle', 'Majid Nawaz'], [vd, 'visual-design', 'Visual Design', 'Jim Krause']]) {
+      assert.ok(new RegExp(`^---\\nname: ${name}\\ndescription: "[^"\\n]+"\\n---\\n`).test(s) && s.includes(`${who}, ${book}`) && !s.includes(EM), `${name}: its frontmatter, the book and its author, no em dash`);
+      const rows = s.split('\n').filter(l => /^\| [A-Z]/.test(l) && !/^\| Rule/.test(l)); assert.ok(rows.length >= 15 && rows.every(l => l.split(' | ').length === 3), `${name}: each rule has its why and its check`);
+      for (const m of s.matchAll(/`type sense` ([a-z ]+)/g)) assert.ok(KINDS.some(k => m[1].startsWith(k)), `${name} names a check type sense does not have: ${m[1]}`);
+      assert.ok(s.includes('](../designing-with-type/SKILL.md)'), `${name} points to Designing with Type for the rules they share`);
+      assert.ok(readme.includes(`| [${name}](${name}/SKILL.md) | ${book}`) && readme.includes(`| ${who} |`), `the README lists ${name} with its book and author`);
+    }
+    for (const d of NEW) assert.ok(vd.includes(`\`type sense\` ${d}`), `Visual Design names the check ${d}`);
+    for (const d of ['two leads', 'many colours']) assert.ok(tp.includes(`\`type sense\` ${d}`), `Typography Principle names the check ${d}`);
+    assert.ok(tp.includes('](../visual-design/SKILL.md)') && vd.includes('](../typography-principle/SKILL.md)') && vd.includes('](../edit-better/SKILL.md)'), 'each points to the others for what is theirs');
+    assert.ok(dwt.includes('](../typography-principle/SKILL.md)') && dwt.includes('](../visual-design/SKILL.md)') && /never two colours of the same lightness side by side, nor red against green\. \| [^|]+ \| `type sense` same lightness/i.test(dwt), 'Designing with Type sends its colour rule to the check that now measures it');
+    assert.ok(/print/.test(vd) && /left out what belongs to print/.test(vd) && /left out/.test(tp), 'what was left out is said');
+  });
   console.log(`\ndesign books: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

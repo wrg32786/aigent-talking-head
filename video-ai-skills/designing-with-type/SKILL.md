@@ -7,7 +7,7 @@ description: "How to set the titles and captions of a 9:16 reel so they read at 
 
 The ideas come from James Craig and Irene Korol Scala, Designing with Type (5th ed.), put in our own words and fitted to the big titles and captions of 9:16 reels of one person talking to the camera. We kept the rules that change a choice you make in Studio (the faces, their sizes, the space between letters and lines, where a line breaks, where words stand on the picture) and left out what belongs to print: metal type, inks and paper, proofs, the grid of a page. The book's own advice holds here too: learn the conventions first, then break one on purpose. What the print numbers become on a 1080 x 1920 frame, and why: [on-a-phone.md](on-a-phone.md). The fonts Studio has, its pairs and why each works: `skills/aigent-studio/topics/font-pairing.md`.
 
-Studio measures the ones it keeps the data for by itself (kit/type-sense). What it finds comes back from `studio_judge` as a note with id `type sense`: warnings, never flags. Nothing waits on them, and the person never hears these names.
+Studio measures the ones it keeps the data for by itself (kit/type-sense). What it finds comes back from `studio_judge` as a note with id `type sense`: warnings, never flags. Nothing waits on them, and the person never hears these names. Two more books check the same words in that note: one thing leads each moment ([typography-principle](../typography-principle/SKILL.md), [visual-design](../visual-design/SKILL.md)), and the colours of the words keep one key colour and one accent, with none that almost match ([visual-design](../visual-design/SKILL.md)).
 
 ## Decide first
 
@@ -41,7 +41,7 @@ Good type does not call attention to itself: it carries the message. Choose a fa
 | Words go on a calm part of the picture: sky, a wall, a shirt. Where the picture behind runs from light to dark, no colour reads: put them on a plain panel, darken the picture behind them, or move them. | A busy ground breaks letters up whatever their colour. | `type sense` hard to read (a moment still under 3:1 after Studio darkened the picture there). |
 | On busy footage, heavier and bigger letters in a sturdy sans; keep thin strokes and fine serifs for calm, even pictures. | Hairlines and fine serifs vanish on a busy or moving picture, and the app's squeeze eats them. | `type sense` hard to read names a light face when one is in use. |
 | Light words on a dark picture a little bigger, bolder and more open. | Light letters on dark look thinner than dark ones on light. | None. |
-| Colour pulls the eye hardest: one coloured word among plain ones leads. Never two colours of the same lightness side by side, nor red against green. | Colour sets the order and the mood; two colours of equal lightness blur at a glance. | Nearest: `type sense` flat title. |
+| Colour pulls the eye hardest: one coloured word among plain ones leads. Never two colours of the same lightness side by side, nor red against green. | Colour sets the order and the mood; two colours of equal lightness blur at a glance. | `type sense` same lightness (two touching words of a title of about one lightness) and many colours; the colours of a reel in full: [visual-design](../visual-design/SKILL.md). |
 | Look at it at phone size before you show it: squint, and the big word should still win. | The storyboard on a big screen hides what a phone shows. | None. Read the storyboard as small as a phone shows it. |
 
 ## A type sense note
