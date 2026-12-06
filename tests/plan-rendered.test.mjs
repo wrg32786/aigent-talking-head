@@ -59,6 +59,16 @@ t('a face that stays under the page, and a page on its own, are no flags', () =>
   assert.deepStrictEqual(PFR.flags({ cut, shown: quiet, faces: none, fz: empty, note: () => note }), []);
 });
 
+t('item 4: a title on the page is read against what is behind it on the render\'s own frames: gold on the white page is a flag, on a dark plate it is not', () => {
+  const on = { ...shown, words: shown.words.map(w => (w.at === 4.6 ? { ...w, box: [w.box[0], w.box[1] + 120 / 1920, w.box[2], w.box[3]] } : w)) }; // moved wholly onto the page
+  const inks = back => on.words.map(w => (w.at === 4.6 ? [0.3, w.color, back] : [0.3, w.color, '#203040']));
+  const faces = Object.fromEntries(PFR.asks(cut, 24).faces.map(f => [f, [570, 1009, 818, 1319, 1118]]));
+  const white = PFR.flags({ cut, shown: on, faces, fz, note: () => note, inks: inks('#fbfbfb') }).filter(x => x.drift === 'title-ink');
+  assert.strictEqual(white.length, 1, JSON.stringify(white)); assert.match(white[0].what, /"Harbor Pottery 4\.9" reads at 1\.\d to 1 on the page at 4\.6 s/);
+  assert.deepStrictEqual(PFR.flags({ cut, shown: on, faces, fz, note: () => note, inks: inks('#1a1a1a') }).filter(x => x.drift === 'title-ink'), [], 'on a dark plate it reads');
+  assert.strictEqual(PFR.contrast('#f3c45d', '#ffffff') < 3 && PFR.contrast('#f3c45d', '#111111') > 7, true);
+});
+
 t('Studio puts right what it can: the title ends at the page\'s cut, the camera move leaves the page\'s span', () => {
   const b = mkdtempSync(join(tmpdir(), 'plan-rendered-')), build = join(b, 'build');
   try {

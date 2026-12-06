@@ -6,7 +6,7 @@
 ask.json   { "words": [{ "f": [frames to look at, the best one counts: a title may flicker], "color": "#rrggbb", "box": [x, y, w, h] shares of the frame }], "cuts": [frame, ...],
              "faces": [frame, ...] (optional: the frames whose face the plan check of the render reads, kit/plan-fidelity/rendered.cjs) }
 answer     { "frames", "words": [[how much of the box has the word's color (letters fill a quarter to a half), the color as it
-             is in the video or null], ...], "cuts": [{ "f", "change": how much the picture changes there (0 to 255),
+             is in the video or null, the color of the picture round it], ...], "cuts": [{ "f", "change": how much the picture changes there (0 to 255),
              "black": a black frame on it, "stray": a frame on it that belongs to neither shot }],
              "faces": { frame: [x0, y0, x1, y1, eye line] of the person on a 1080 x 1920 frame (YuNet and its pick, kit/facezone.py), or null } }
 """
@@ -38,14 +38,14 @@ def word(im, w):
         return [0.0, None]
     ring = np.concatenate([im[max(0, y0 - 7):max(0, y0 - 2), x0:x1].reshape(-1, 3), im[y1 + 2:y1 + 7, x0:x1].reshape(-1, 3)]).astype(float)
     c, back = np.array([int(w["color"][k:k + 2], 16) for k in (5, 3, 1)], float), np.median(ring, axis=0) if len(ring) else np.zeros(3)
-    d = c - back
+    d, behind = c - back, "#%02x%02x%02x" % tuple(int(min(255, v)) for v in back[::-1])  # what the word is read against (kit/plan-fidelity/rendered.cjs)
     if np.abs(d).max() < 45:
-        return [None, None]  # letters the color of the picture: nobody can tell
+        return [None, None, behind]  # letters the color of the picture: nobody can tell
     go = (p - back) @ d / (d @ d)
     off = np.linalg.norm(p - back - np.outer(go, d), axis=1)  # on the way there, not a third color
     hit = p[(go > 0.5) & (go < 1.35) & (off < 60)]
     pure = p[(go > 0.8) & (go < 1.2) & (off < 45)]
-    return [round(len(hit) / len(p), 3), "#%02x%02x%02x" % tuple(int(min(255, v)) for v in np.median(pure, axis=0)[::-1]) if len(pure) > 12 else None]
+    return [round(len(hit) / len(p), 3), "#%02x%02x%02x" % tuple(int(min(255, v)) for v in np.median(pure, axis=0)[::-1]) if len(pure) > 12 else None, behind]
 
 
 def main(video, ask):

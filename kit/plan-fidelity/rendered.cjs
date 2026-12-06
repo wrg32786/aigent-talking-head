@@ -4,10 +4,12 @@
 //   page-face   a page on the split comes down over the face: the face rises into the panel, or is gone under it (the picture was pushed in after the page
 //               was placed: the effects pass zoomed the take under a panel that stayed where it was)
 //   title-edge  a title stands half on the page and half off it: across the panel's lower edge, or the top or foot of the page's own picture in it
+//   title-ink   a title on the page reads under 3 to 1 against the page behind it, as the render's frames show it (gold on a white page)
 //   linger      a title that came with a page or a B-roll shot is still up after that shot's cut, over the next one (the stars of a page's name title)
 // Studio puts right in the build what it can (fix), and the render is made again once before it is handed over (refix.mjs, a step of every render).
 // In:  cut (cut.json: inserts as the render placed them), shown (shown.json), faces { frame: [x0, y0, x1, y1, eye line] | null } read on the render's frames,
-//      fz (facezone.json: the face of the take, 8 a second, before a split moved it), note(file) the page card's note (kit/page-card.mjs) or null
+//      fz (facezone.json: the face of the take, 8 a second, before a split moved it), note(file) the page card's note (kit/page-card.mjs) or null,
+//      inks [[share, color, the color round it]] for shown.words (kit/judge_frames.py) or null
 // Out: asks(cut, fps) { faces: [frames] } to read; flags({ cut, shown, faces, fz, note }) [{ check: 'plan', drift, at, end, words, what, fix, ... }];
 //      rows(flags) the judge's row; fix(build, flags) [plain lines] what was put right (captions.js, and fx.json beside the build)
 'use strict';
@@ -39,17 +41,20 @@ const asks = (cut, fps = 24) => ({ faces: [...new Set(pages(cut).flatMap(s => fr
 // the titles as the render drew them: one for each title of captions.js (its start), the frames it is up and the box of all its words, in pixels
 function titles(shown) {
   const by = new Map();
-  for (const w of (shown && shown.words) || []) {
+  for (const [i, w] of ((shown && shown.words) || []).entries()) {
     if (w.kind === 'caption' || !Array.isArray(w.box)) continue;
     const k = `${w.mode}@${w.at}`, b = [w.box[0] * 1080, w.box[1] * 1920, (w.box[0] + w.box[2]) * 1080, (w.box[1] + w.box[3]) * 1920], t = by.get(k);
-    if (!t) by.set(k, { at: +w.at, a: w.a, b: w.b, box: b, words: [String(w.w)], behind: !!w.behind });
-    else { t.a = Math.min(t.a, w.a); t.b = Math.max(t.b, w.b); t.box = [Math.min(t.box[0], b[0]), Math.min(t.box[1], b[1]), Math.max(t.box[2], b[2]), Math.max(t.box[3], b[3])]; t.words.push(String(w.w)); t.behind = t.behind && !!w.behind; }
+    if (!t) by.set(k, { at: +w.at, a: w.a, b: w.b, box: b, words: [String(w.w)], behind: !!w.behind, idx: [i] });
+    else { t.a = Math.min(t.a, w.a); t.b = Math.max(t.b, w.b); t.box = [Math.min(t.box[0], b[0]), Math.min(t.box[1], b[1]), Math.max(t.box[2], b[2]), Math.max(t.box[3], b[3])]; t.words.push(String(w.w)); t.behind = t.behind && !!w.behind; t.idx.push(i); }
   }
   return [...by.values()];
 }
 const across = (b, y) => b[1] < y - EDGE && b[3] > y + EDGE, side = (b, p) => Math.min(b[2], p[2]) - Math.max(b[0], p[0]) > 0.3 * (b[2] - b[0]);
+// how two colors read against each other (WCAG): 3 to 1 is the least for a big word
+const lum = h => { const v = [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, INK = 3, hex = /^#[0-9a-f]{6}$/i;
 
-function flags({ cut, shown, faces = {}, fz = null, note = () => null }) {
+function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = null }) {
   const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
   const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
   const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
@@ -66,6 +71,11 @@ function flags({ cut, shown, faces = {}, fz = null, note = () => null }) {
       const e = across(x.box, s.edge) ? 'lower edge of the panel' : side(x.box, s.pic) && across(x.box, s.pic[1]) ? 'top edge of the page' : side(x.box, s.pic) && across(x.box, s.pic[3]) ? 'foot of the page' : null;
       if (e) flag('title-edge', Math.max(s.at, x.a / fps), Math.min(s.end, x.b / fps), x.words, `the title ${quote(x.words)} stands half on the page and half off it at ${Math.max(s.at, x.a / fps).toFixed(1)} s, across the ${e}`,
         'Put it wholly on the page or wholly off it, where it reads on what is behind it.', { title: x.at });
+      // on the page, it is read against the page as the render's frames show it (kit/judge_frames.py: the color round each word)
+      const rs = !e && inks && x.box[1] >= s.pic[1] - EDGE && x.box[3] <= s.pic[3] + EDGE ? x.idx.map(i => (shown.words[i] && inks[i] && hex.test(shown.words[i].color || '') && hex.test(inks[i][2] || '') ? contrast(shown.words[i].color, inks[i][2]) : null)).filter(v => v != null).sort((p, q) => p - q) : [];
+      const r = rs.length ? rs[Math.floor(rs.length / 2)] : null;
+      if (r != null && r < INK) flag('title-ink', Math.max(s.at, x.a / fps), Math.min(s.end, x.b / fps), x.words, `the title ${quote(x.words)} reads at ${r.toFixed(1)} to 1 on the page at ${Math.max(s.at, x.a / fps).toFixed(1)} s: under ${INK} to 1, the least a big word needs`,
+        'Take it off the page (the strip shows the page\'s own name and rating), or set it where it reads: off the page, or on a plate of its own.', { title: x.at });
     }
   }
   // a title that came with a shot ends at that shot's cut
@@ -90,4 +100,4 @@ function fix(build, fl) {
     if (r.log.length) { fs.writeFileSync(fxf, JSON.stringify(Array.isArray(fx) ? r.effects : { ...fx, effects: r.effects }, null, 2)); log.push(...r.log); } }
   return log;
 }
-module.exports = { asks, flags, rows, fix, noteIn, titles, shots, LIMITS: { TOL, LEAD, TIE, AFTER } };
+module.exports = { asks, flags, rows, fix, noteIn, titles, shots, contrast, LIMITS: { TOL, LEAD, TIE, AFTER, INK } };

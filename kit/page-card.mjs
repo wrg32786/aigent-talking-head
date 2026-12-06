@@ -89,7 +89,8 @@ export function onLane(x, build) {
       writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
     }
     const fx = x.fx && COVERS.includes(place) ? { fx: { ...x.fx, ...Object.fromEntries(['in', 'out'].filter(k => SOFT.includes(x.fx[k])).map(k => [k, 'cut'])) } } : {};
-    return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
+    const nt = json(note) || {}, pic = nt.picture || (nt.card === 'page' && place === 'top' && Array.isArray(nt.content) ? [0, nt.content[1], size[0], size[1]] : null); // where the page's picture lies in its panel: a title stands on it or off it
+    return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
   } catch { failed.add(x.file); return x; } // no picture tools here: the capture stays as it is
 }
 

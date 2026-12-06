@@ -1690,6 +1690,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
  for(const x of els)if(LOCKED(x.c)){x.xf=lockXf(x.c[4].lock,x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
+ // a title set by hand stands wholly on a page on the split or wholly off it, never across one of its edges (lap5c, kit/split-cards.cjs edge)
+ for(const x of els)if(LOCKED(x.c)&&x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf={...x.xf,dy:x.xf.dy+dy};x.box=xfBox(x.raw,x.xf)}}
  // 1. export frame and safe areas, every element but a full-frame takeover
  if(EXPF)for(const x of els){if(x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k=fitInto(x.raw,R);if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
  // 1b. a card or graphic never covers the eyes: one that meets the face above its lower 30% (the chin, which a card may

@@ -47,5 +47,28 @@ try {
       for (const w of up) assert.ok(w.box[1] * 1920 >= 960 - 4, `"${w.w}" stands under the panel, not on it: its top at ${Math.round(w.box[1] * 1920)} px`);
     }
   });
+  // lap5c: the page's name and stars, set by hand over the strip (a locked title), stood half on the page: across the top edge of the page's own picture
+  const bakery = { panel: [0, 0, 1080, 960], pic: [0, 312, 1080, 859] }, R = { y0: 250, y1: 1490 };
+  await t('lap5c: a title stands wholly on the page on the split or wholly off it, never across one of its edges; the shortest move, never onto the face', async () => {
+    assert.strictEqual(SC.edge({ x0: 54, x1: 1026, y0: 263, y1: 467 }, [bakery], R), 57, 'across the top of the page: onto it, the one place it fits');
+    assert.strictEqual(SC.edge({ x0: 54, x1: 1026, y0: 330, y1: 500 }, [bakery], R), 0, 'wholly on the page already');
+    assert.strictEqual(SC.edge({ x0: 54, x1: 1026, y0: 1000, y1: 1200 }, [bakery], R), 0, 'wholly under the panel already');
+    assert.strictEqual(SC.edge({ x0: 200, x1: 900, y0: 900, y1: 1100 }, [bakery], R), 68, 'across the panel\'s lower edge: under it, the shorter move');
+    assert.strictEqual(SC.edge({ x0: 200, x1: 900, y0: 900, y1: 1100 }, [bakery], R, { x0: 400, x1: 700, y0: 1000, y1: 1350 }), -249, 'but never onto the face: up onto the page');
+    assert.strictEqual(SC.edge({ x0: 54, x1: 1026, y0: 200, y1: 900 }, [bakery], R), 0, 'too tall for any one place: left for the check of the render to say');
+    const OF = await import('../kit/overlay-files.mjs'), L = OF.lockoverDoc({ inserts: [{ file: 'pages/page-b.jpg', place: 'top', at: 1, dur: 3, card: true, pic: [0, 312, 1080, 859] }] });
+    assert.deepStrictEqual(L.inserts[0].pic, [0, 312, 1080, 859], 'where the page\'s picture lies goes to the overlay page with its panel');
+  });
+  if (chrome) await t('on the frames, lap5c: a title set by hand across the page\'s top edge is drawn wholly on the page', () => {
+    const d = join(work, 'g'); mkdirSync(d);
+    writeFileSync(join(d, 'cut.json'), JSON.stringify({ segs: [], inserts: [{ file: 'pages/page-bakery.jpg', place: 'top', at: 1, dur: 3, card: true, pic: [0, 312, 1080, 859], y: 1500, page: { name: 'Bright IDEA Bakery' } }] }));
+    const flips = [{ start: 1.6, end: 3.8, mode: 7, text: 'Bright IDEA Bakery|4.9 stars', key: '4.9 stars', phrase: true, snap: false, build: 'word', lock: { at: [0.5, 0.19], width: 0.9 }, words: [[1.6, 1.9, 'Bright'], [1.9, 2.2, 'IDEA'], [2.2, 2.5, 'Bakery']] }];
+    writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', faceTrack: { fps: 8, zones: Array.from({ length: 40 }, () => [400, 1000, 680, 1330, 890]) }, flips }) + ';\n');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '4.5'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
+    const S = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')), ws = S.words.filter(w => Math.abs(w.at - 1.6) < 0.01 && w.b > Math.round(2.6 * S.fps));
+    assert.ok(ws.length >= 3, JSON.stringify(S.words.map(w => [w.w, w.a, w.b])));
+    const y0 = Math.min(...ws.map(w => w.box[1] * 1920)), y1 = Math.max(...ws.map(w => (w.box[1] + w.box[3]) * 1920));
+    assert.ok((y0 >= 312 - 2 && y1 <= 960 + 2) || y1 <= 312 + 2, `the title stands wholly on the page or wholly off it: rows ${Math.round(y0)} to ${Math.round(y1)}, the page from 312`);
+  });
   console.log(`\nsplit cards: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
