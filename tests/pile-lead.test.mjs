@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { findChrome } from '../kit/chrome.mjs';
+import onset from '../kit/word-onset/index.cjs';
 
 const {group} = (await import('../kit/pile-lead.cjs')).default;
 const hero = {a: 1, z: 2, size: 200, key: true};
@@ -16,6 +17,12 @@ assert.equal(first.a, .25);
 assert.equal(hero.a, 1);
 assert.deepEqual(group([{a:0, z:2, size:200}, hero], 2), [], 'a full-sized first item still leads');
 console.log('ok the lead keeps company even when a word has its own exit');
+for (const build of ['cluster', 'pile']) {
+  const words = [[.4, .6, 'the'], [.75, 1, 'wheel']];
+  const flip = {mode: 7, start: .4, end: 2, text: 'the wheel', words, build, key: 'wheel'};
+  assert.deepEqual(onset.hookFirst({flips: [flip]}), [], 'the opening hook preserves the small lead');
+  assert.equal(onset.hookFirst({flips: [{...flip, key: 'the'}]}).length, 1, 'a hero-first hook still opens the reel');
+}
 
 try { findChrome(); } catch { console.log('no Chrome to draw pile onsets'); process.exit(0); }
 const dir = mkdtempSync(join(tmpdir(), 'pile-lead-'));
