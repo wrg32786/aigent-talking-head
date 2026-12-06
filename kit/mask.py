@@ -528,6 +528,13 @@ if matter is not None:
     matter = None
 seg = mp = None
 gc.collect()
+try:  # the matte read back as it will be used: full range, as many frames as the picture, on its own frame, and the head on every frame (kit/matte_check.py)
+    import matte_check
+    meta["checks"] = matte_check.check(a.out, a.src, [w[:2] for w in W] or None)
+    for line in meta["checks"]["why"]:
+        print(f"WARNING: the person cut-out: {line}", flush=True)
+except Exception as e:  # never stop a render for the check itself: it says it did not run
+    meta["checks"] = {"ok": None, "why": [f"the cut-out was not checked ({e})"]}
 json.dump(meta, open(os.path.splitext(a.out)[0] + ".json", "w", encoding="utf-8"), indent=1)
 for s in stats:
     print(f"mask {s['window'][0]:.2f}-{s['window'][1]:.2f}s: person in {s['person'] * 100:.0f}% of frames, coverage {s['coverage'] * 100:.1f}%, title band alpha {s['band']:.2f}")

@@ -71,6 +71,7 @@
     "kit/word-clusters.cjs": "Counts the word clusters of a draft against what its kinetic reel calls for",
     "kit/plan-fidelity/index.cjs": "Plan fidelity: the storyboard and the render follow what script sense planned for each line (hero, list, words, camera, pages, stills, one draft for each go); a drift is a flag that blocks the board and the render, and Studio puts right what it can after a draft",
     "kit/plan-fidelity/drawn.cjs": "Plan fidelity on the words as the overlay page draws them: the hero big above the head in its capitals, a list a list, every planned line with its words",
-    "kit/entrance.cjs": "How a big word comes on: a slam opaque from its first frame that settles from 1.16, and the gentle 1.22 overshoot, none on a script word"
+    "kit/entrance.cjs": "How a big word comes on: a slam opaque from its first frame that settles from 1.16, and the gentle 1.22 overshoot, none on a script word",
+    "kit/matte_check.py": "The person matte read back after it is made: full range (nobody see-through), as many frames as the picture, on its own frame, and the head box on every frame"
   }
 }
