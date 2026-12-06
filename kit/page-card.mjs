@@ -17,7 +17,7 @@ import { PY, py, slugOf } from './logo-fetch.mjs';
 import { FINE, wordRe } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs'), SF = require('./safe-fit.cjs');
-const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 3; // of the reading and the drawing: a higher one makes every card again
+const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 4; // of the reading and the drawing: a higher one makes every card again
 // these cover the person, so nothing on them may be half there; and the room the captions need on each side of their line
 const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, GROWS = 1.08; // a still grows by that much while it is up (kit/assemble.cjs)
 const PLAIN = join(KIT, 'fonts', 'InterTight-VF.ttf'); // for a reel that has no fonts of its own yet
@@ -65,7 +65,9 @@ export function onLane(x, build) {
     const dir = join(build, 'pages'), file = isAbsolute(x.file) ? x.file : resolve(build, x.file), R = reading(file, dir); if (!R.page) return x; // a photo that came from a page stays a photo
     const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line, fill } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
     // the top of the page down to the foot of its picture, or with no picture down to the foot of its head, unless the reader finds fine print in it
-    const top = R.hero ? R.header : headOf(R), read = top ? (R.words || []).filter(l => l.box[1] < top).map(l => l.text) : [], crop = top && !read.some(fine) ? [0, 0, R.w, top] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
+    // on a split the head ends under the page's own name, its last line above that (lap3b: the band showed half the name, then the byline under it)
+    const head = R.hero ? R.header : headOf(R), nm = String(x.page.name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), own = nm && SPL.SPLIT.includes(place) ? (R.words || []).filter(l => l.box[1] + l.box[3] <= head && String(l.text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').includes(nm)).pop() : null;
+    const top = own ? Math.min(head, Math.round(own.box[1] + own.box[3] + 0.04 * R.w)) : head, read = top ? (R.words || []).filter(l => l.box[1] < top).map(l => l.text) : [], crop = top && !read.some(fine) ? [0, 0, R.w, top] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
     const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it

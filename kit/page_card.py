@@ -138,25 +138,27 @@ def rounded(im, r):
 
 
 def fill(spec, W, H, crop):
-    """The top of the page over the whole panel: as wide as it, the rest of the page left out. Its top starts under the app's top bar (the top of free, which
-    leaves room for the 8 percent a still grows), with the color of the page's own top above it, so its name bar is never under the bar. Loop 4d: a phone-tall
-    capture of a Skool page fitted whole into the top half was a card 45 percent as wide, on dark ground."""
+    """The head of the page over the whole panel, all of it: as wide as the panel when it fits, else fitted in its height and centred, with the page's own
+    color beside it. Its top starts under the app's top bar (the top of free, which leaves room for the 8 percent a still grows), with the color of the page's
+    own top above it, so its name bar is never under the bar. Loop 4d: a phone-tall capture fitted whole into the top half was a card 45 percent as wide, on
+    dark ground; lap3b: the head of a phone-tall page as wide as the panel ran past its seam and showed half the name, then the byline."""
     from PIL import Image
     x, y, w, h = crop
     x0, top, x1, y1 = spec["free"]  # what must be read stays in free: the page runs on under it to the seam
     src = Image.open(spec["picture"]).convert("RGB").crop((x, y, x + w, y + h))
-    k = W / w  # as wide as the half: no word of the page is cut at its sides. A short page runs on in its own color under it, a long one is cut at the seam
-    big = src.resize((W, max(1, round(h * k))), Image.LANCZOS)
+    k = min(W / w, max(1, H - round(top)) / h)  # the whole head in the panel: as wide as it, or as tall as its room
+    big = src.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
     color = lambda b: tuple(int(v) for v in np.median(np.array(b).reshape(-1, 3), axis=0))
-    im = Image.new("RGB", (W, H), color(big.crop((0, 0, W, max(1, round(4 * k))))))
+    im = Image.new("RGB", (W, H), color(big.crop((0, 0, big.width, max(1, round(4 * k))))))  # the color of the page's own top: above it, and beside it when it is fitted
     if big.height < H - top:
-        im.paste(color(big.crop((0, big.height - max(1, round(4 * k)), W, big.height))), (0, round(top) + big.height, W, H))
-    im.paste(big.crop((0, 0, W, min(big.height, H - round(top)))), (0, round(top)))
+        im.paste(color(big.crop((0, big.height - max(1, round(4 * k)), big.width, big.height))), (0, round(top) + big.height, W, H))
+    left = (W - big.width) // 2
+    im.paste(big.crop((0, 0, big.width, min(big.height, H - round(top)))), (left, round(top)))
     os.makedirs(os.path.dirname(os.path.abspath(spec["out"])), exist_ok=True)
     tmp = spec["out"] + ".tmp.jpg"
     im.save(tmp, quality=92)
     os.replace(tmp, spec["out"])
-    return {"content": [round(x0), round(top), round(x1), round(y1)]}
+    return {"content": [round(max(x0, left)), round(top), round(min(x1, left + big.width)), round(min(y1, top + big.height))]}
 
 
 def make(spec):

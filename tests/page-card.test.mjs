@@ -173,5 +173,17 @@ try {
     assert.match((await PAGE.flags(build))[0].what, /shows fine print: "JOIN \$9\/month"/); writeFileSync(n2, was);
     set([]); assert.deepStrictEqual(await PAGE.flags(build), []); assert.deepStrictEqual(await PAGE.flags(F('none')), []);
   });
-  console.log(`${n} page card tests passed`);
+  await t('lap3b: on a split a phone-tall head of a page is fitted whole into the band, its name and all, with the page\'s own color beside it; never cut at the seam', () => {
+  // a tall page: a bar, a big picture, the name in magenta and the byline in red under it; the head is cut under the name
+  execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
+im = Image.new('RGB', (1080, 2400), (250, 250, 250)); d = ImageDraw.Draw(im)
+d.rectangle([0, 150, 1080, 1350], fill=(20, 140, 150)); d.rectangle([60, 1400, 900, 1480], fill=(230, 0, 230)); d.rectangle([60, 1560, 600, 1600], fill=(230, 0, 0))
+im.save('${F('tall.jpg')}')`]);
+  const spec = { picture: F('tall.jpg'), out: F('band.jpg'), size: [1080, 960], free: [70, 160, 1010, 840], crop: [0, 0, 1080, 1500], fill: true, logo: null, name: '', address: '', colors: { ground: '#111111', panel: '#222222', line: '#333333', name: '#ffffff', small: '#999999' }, faces: { name: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 800 }, small: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 500 } } };
+  writeFileSync(F('band.json'), JSON.stringify(spec)); execFileSync(PY, [join(ROOT, 'kit', 'page_card.py'), 'make', F('band.json')]);
+  const c = JSON.parse(execFileSync(PY, ['-c', 'import sys, json, numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)\nm=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]>180)\nr=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]<80)\nys=np.where(m.any(1))[0]\nprint(json.dumps([int(m.sum()), int(r.sum()), int(ys.max()) if len(ys) else -1, [float(x) for x in a[480,10]]]))', F('band.jpg')]).toString());
+  assert.ok(c[0] > 15000 && c[2] < 950, `the name is in the band, all of it: ${c[0]} magenta px down to row ${c[2]}`); assert.strictEqual(c[1], 0, 'the byline under it is not');
+  assert.ok(c[3].every(v => v > 230), `beside the fitted page is the page's own light color, not dark ground: ${c[3]}`);
+});
+console.log(`${n} page card tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
