@@ -13,7 +13,7 @@ const PICTURE = ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 
 const SHOT = ['transition', 'transitionDur', 'finish', 'lut', 'fadeIn', 'bigPunch', 'punchDelay', 'push']; // cut.json segs
 const INSERT = ['fx', 'bw', 'cutIn', 'cutOut', 'frameColor', 'frameBg']; // cut.json inserts (B-roll)
 const WORDS = ['captionWords', 'captionStyle', 'captionPosition', 'captionAt', 'captionSplitAt', 'captionY', 'kineticY', 'pillY', 'altY', 'captionColor', 'captionOutline', 'captionShadow', 'captionCase', 'captionSize', 'captionPlate', 'captionWords', 'captionFace', 'captionEntrance', 'captionLayer', 'panelLayer', 'runningCaptions', 'everyWord', 'keyWords',
-  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame', 'headFront']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas). headFront: false leaves a word that lies on the head in front of it (kit/head-front.cjs)
+  'titleEntrance', 'titleFlicker', 'titleEffect', 'titleExit', 'titleLockup', 'titleOutline', 'titleGlow', 'glowColor', 'titleDim', 'titleClear', 'titleRise', 'titleY', 'titleSlamY', 'titleLayer', 'lockup', 'fonts', 'fontRoles', 'titleRoles', 'theme', 'logo', 'glitchAt', 'bursts', 'safeFrame', 'headFront', 'serifI']; // captions.js. safeFrame: where words may stand, the frame of the app it is posted on (kit/safe-areas). headFront: false leaves a word that lies on the head in front of it (kit/head-front.cjs). serifI: true puts two short serifs on a capital I that is a plain bar (kit/overlay.html), off unless the person asks
 
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -88,6 +88,8 @@ const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } c
 const kept = build => readJson(path.join(build, 'look.json'));
 const store = build => ({ look: kept(build), cut: readJson(path.join(build, 'cut.json')), caps: fs.existsSync(path.join(build, 'captions.js')) ? R.readCaptions(path.join(build, 'captions.js')) : null });
 const save = (build, cut, caps) => { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); };
+// --serif-i on|off (reel.cjs, Studio's serifI): the serifs on a capital I that is a plain bar. off takes the key out, so the I is drawn as the font has it
+function serifInto(build, v) { if (v == null) return; if (!['on', 'off'].includes(v)) throw new Error('--serif-i must be on or off'); setWords(build, { serifI: v === 'on' || null }); }
 // settings of the words somebody asked for, kept in a build (kit/font-roles.cjs). null takes one out
 function setWords(build, settings) {
   const file = path.join(build, 'captions.js'), caps = R.readCaptions(file);
@@ -124,7 +126,7 @@ function adopt(build) {
 function seal(build) {
   const { look, cut, caps } = store(build), said = []; if (!look || !look.captions || !cut || !caps) return said;
   const back = (o, k, v, what) => { if (same(o[k], v)) return; said.push(`WARNING: the reference sets the look, so this was taken back: ${what || k} ${JSON.stringify(o[k] ?? null)}`.slice(0, 220)); if (v === undefined) delete o[k]; else o[k] = v; };
-  for (const k of WORDS) if (!['safeFrame', 'headFront'].includes(k)) back(caps, k, look.captions[k]); // the app is asked for when it renders, and no reference sets it or what stands behind a head
+  for (const k of WORDS) if (!['safeFrame', 'headFront', 'serifI'].includes(k)) back(caps, k, look.captions[k]); // the app is asked for when it renders, and no reference sets it, what stands behind a head or the serifs on an I
   for (const k of SEALED) back(cut, k, look.cut[k]);
   if ((cut.segs || [])[0]) back(cut.segs[0], 'fadeIn', look.fadeIn, 'a fade in of');
   for (const { at, s } of starts(cut).slice(1)) { const x = byHand(s) ? null : look.transitions.find(q => Math.abs(q.t - at) < 0.02); if (x) back(s, 'transition', x.name, `the cut at ${at}s by`); }
@@ -217,4 +219,4 @@ function open(dir = '.', none = false) {
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
 }
-module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };
+module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };

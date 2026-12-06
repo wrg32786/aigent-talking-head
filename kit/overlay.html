@@ -33,7 +33,7 @@ const SETS={},BASE=mkSet(FP);SETS[BASE.name]=BASE;use(BASE);
 const CYC=(window.FONTSETS||[]).map(p=>{const s=mkSet(p.display||p.secondary||p.script?p:null);return SETS[s.name]||(SETS[s.name]=s)});
 // A capital I inside a word ("AIgent", "OpenAI", "AI") in a sans face is a plain bar, the same as a lowercase l, so
 // "AIgent" read as "Algent" (session report 2, H). Such an I gets two short serifs, drawn with the same fill or stroke
-// as the word. Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, every face
+// as the word, only when the reel asks (LOOK.serifI, fleet 28: "the I in AIgent is fine as the font prints it"). Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, every face
 // whose I is no plain bar (serif, italic, script, brush: there the serifs drew a block over the letter), and in the display
 // face (titles, hero words) an I after a capital. Words drawn letter by letter are followed through the letter drawn just before.
 let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
@@ -46,7 +46,7 @@ let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
   const cx=x0+(k?c.measureText(txt.slice(0,k)).width:0)+mI.width/2;return[[cx-hw,top,hw*2,th],[cx-hw,bot-th,hw*2,th]]};
  const spots=(c,txt,x,y,kind)=>{if(typeof txt!=='string'||!txt)return null;const key=kind,last=(LAST.get(c)||{})[key];
   const prev=last&&last.font===c.font&&last.single?last.ch:'';(LAST.get(c)||LAST.set(c,{}).get(c))[key]={ch:txt[txt.length-1],font:c.font,single:txt.length===1};
-  if(txt.indexOf('I')<0||!bar(c.font))return null;const D=disp(c.font),out=[];
+  if(!LOOK.serifI||txt.indexOf('I')<0||!bar(c.font))return null;const D=disp(c.font),out=[];
   if(txt==='I'){if(/[a-z]/.test(prev)||(/[A-Z]/.test(prev)&&!D))return bars(c,txt,0,x,y);return null}
   for(const w of txt.matchAll(/[A-Za-z]+/g)){const word=w[0];if(!/[a-z]/.test(word)&&word.length>3)continue;for(const m of word.matchAll(RX)){if(D&&/[A-Z]/.test(m[0][0]))continue;out.push(w.index+m.index+1)}}
   return out.length?out.flatMap(k=>bars(c,txt,k,x,y)):null};

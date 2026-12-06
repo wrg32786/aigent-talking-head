@@ -241,7 +241,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (!nested && (p.pack !== undefined || p.styleLook !== undefined || p.useStyleLook || p.videoPlan !== undefined || (p.reference && p.reference.mode && p.reference.mode !== 'off'))) { delete s.startTemplate; delete s.lookBack; s.lookPicked = true; } // lookPicked: a look was chosen in this video (wizard/api.mjs startAbout)
   // any look edit: "Me talking" must not put an older look back over it (s.lookBack, wizard/api.mjs startAbout)
   if (!nested && (p.clearPicks || p.useStyleLook || LOOK_KEYS.some(k => p[k] !== undefined))) delete s.lookBack;
-  const known = ['fontRoles', 'fontPair', 'keyWords', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
+  const known = ['fontRoles', 'fontPair', 'keyWords', 'serifI', 'transitionsWhen', 'finishWhen', 'job', 'pack', 'picks', 'clearPicks', 'music', 'sound', 'pace', 'export', 'reference', 'say', 'reply', 'from', 'footage', 'clips', 'toAgent', 'replyTo', 'kind', 'attach', 'asIs', 'keepEnds', 'noBroll', 'glossary', 'brands', 'finish', 'switchFor', 'undoChange', 'useReferenceLook', 'useStyleLook', 'styleLook', 'point', 'contentType', 'sizes', 'boost', 'videoPlan', 'titles', 'safe', 'effort'];
   for (const k of Object.keys(p)) if (!known.includes(k)) errs.push(`unknown field "${k}" (${known.join(', ')})`);
   if (p.undoChange) {
     const u = s.lastChange && s.lastChange.undo; if (!u) { errs.push('undoChange: nothing to undo'); return { errs, log, noop: false }; }
@@ -390,6 +390,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // the point of the video, one optional line (kit/studio/point.mjs): it steers what we pick on the Cut step
   // the soft patch behind hard-to-read words: on, off, or null (on)
   if (p.boost !== undefined) { if (![null, 'on', 'off'].includes(p.boost)) errs.push('boost: on, off or null'); else if (p.boost !== (s.boost ?? null)) { s.boost = p.boost; log.push(p.boost === 'off' ? 'hard-to-read words are left as they are' : p.boost === 'on' ? 'hard-to-read words get a soft shadow' : 'hard-to-read words: we decide'); } }
+  // two short serifs on a capital I that is a plain bar (reel.cjs --serif-i, kit/overlay.html): only when the person asks, so the font is drawn as it is
+  if (p.serifI !== undefined) { if (![null, 'on', 'off'].includes(p.serifI)) errs.push('serifI: on, off or null'); else if (p.serifI !== (s.serifI ?? null)) { s.serifI = p.serifI; log.push(p.serifI === 'on' ? 'a capital I that is a plain bar gets two short serifs' : 'a capital I is drawn as the font has it'); } }
   // the kind of video (kit/studio/brain-type.mjs); null: we guess. A plan keeps a copy, so a template made from it does too. A draft the brain planned is out of date after it.
   if (p.contentType !== undefined) { const v = p.contentType; if (v !== null && !PICKABLE.includes(v)) errs.push(`contentType: ${PICKABLE.join(', ')}, or null (we guess). A GitHub repo video is set by its repo link, not here`); else if (v !== pickedType(s)) { s.contentType = v; if (s.videoPlan && s.videoPlan.content) s.videoPlan.content.type = v; if (s.drafted && brainOn(s)) s.draftStale = true; log.push(v ? `kind of video: ${v}` : 'kind of video: we guess'); } }
   if (p.point !== undefined) { const v = cleanPoint(p.point); if (v !== (s.point || '')) { s.point = v; log.push(v ? `point: ${v}` : 'no point set'); } }
@@ -483,6 +485,8 @@ const allowed = (s, kind) => { const p = s.picks[kind]; if (!p) return null; if 
 
 // the app this video is posted on as reel.cjs flags (kit/safe-areas): only once it was picked, Instagram Reels is the kit's own default
 export const safeArgs = s => SA.flags(s.safe);
+// the serifs on a capital I (serifI on or off), for a draft and a render alike; never set, the build keeps what it has
+export const serifArgs = s => (s.serifI ? ['--serif-i', s.serifI] : []);
 export function compose(s, { refPack = null } = {}) {
   const args = [], notes = [], locks = {};
   // a pick another setting rules out is never sent to the reel (kit/studio/conflicts.mjs); the notes say which and why
@@ -530,6 +534,7 @@ export function compose(s, { refPack = null } = {}) {
     else if (copied && mine.includes('theme')) args.push('--fonts', 'theme'); }
   if (one('beatSync') === 'no-beat-sync') args.push('--no-beat-sync');
   if (!boostOf(s).on) args.push('--no-boost');
+  args.push(...serifArgs(s));
   const ed = s.picks.editing || { allow: [], deny: [] }, on = id => ed.allow.includes(id), off = id => ed.deny.includes(id);
   if (on('cards-auto') || on('colour-card') || on('chapter-card')) args.push('--cards', 'auto');
   if (off('cards-auto') || (off('colour-card') && off('chapter-card'))) { args.push('--cards', 'off'); locks.cards = false; }
@@ -706,7 +711,7 @@ export function outputsOf(s) {
 // it again puts you back where you were. What carries over: your words (glossary) and the counters; with
 // keepLook, the look too (pack, picks, music, sound, pace, export, brand logos, the saved style look). Keys, settings and the agent
 // connection live in other files and are never touched here.
-export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'titles', 'keyWords', 'fontRoles', 'transitionsWhen', 'finishWhen', 'videoPlan'];
+export const LOOK_KEYS = ['pack', 'picks', 'music', 'sound', 'pace', 'export', 'sizes', 'brands', 'styleLook', 'boost', 'serifI', 'titles', 'keyWords', 'fontRoles', 'transitionsWhen', 'finishWhen', 'videoPlan'];
 // prompter: the latest script sent to the recorder's teleprompter (POST /api/prompter); a new video keeps it
 const KEEP_KEYS = ['format', 'version', 'rev', 'updated', 'chatSeq', 'refSeq', 'importSeq', 'commentSeq', 'videoSeq', 'glossary', 'prompter', 'effort'];
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i;

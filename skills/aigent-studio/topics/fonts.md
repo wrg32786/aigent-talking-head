@@ -64,3 +64,10 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** by itself, on every draft, quick preview and render, for any brush face of the video. Loop 4e: KEPT, MISSED and AWAY in a dry brush drew strokes of 10 to 16 px where the second reel draws 19 to 23.
 - **Where:** every word set in that brush face, titles and captions alike.
 - **Avoid:** an outline, a glow or a darker edge to make a brush word stand out: it is weight, in the word's own color. Do not swap the brush face for a heavier one only to make it thicker: the face was matched to the reel's shape.
+
+## A capital I as the font draws it
+
+- **What happens:** every capital I is drawn as its font has it. Studio adds nothing to a letter by itself (fleet 28: "the I in AIgent is fine as the font prints it"). Two short serifs on an I inside a word, so AIgent cannot read as Algent in a sans face, come only when the person asks: `studio_set_selections` with `serifI: "on"` (the reel flag `--serif-i on`, captions.js `serifI: true`); `"off"` or `null` takes them away again, on the draft and on the render.
+- **When:** only on their ask, on every draft and render after it. Even then a face whose I is no plain bar gets none: the I is measured, and one whose ink fills less of its box than a plain bar (the slab serifs of Red Hat Mono, a script loop such as Mr Dafoe, an italic) is left as it is (kit/overlay.html `bar()`).
+- **Where:** captions and titles of that video, in any face whose I is a plain bar. A word that starts with I, a word of four or more capitals, and a capital before the I in the title face stay plain.
+- **Avoid:** turning it on for a brand word without being asked, or to fix a face that looks wrong (change the face instead). Never draw the serifs by hand in a scene.
