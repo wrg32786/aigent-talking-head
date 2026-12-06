@@ -34,14 +34,19 @@ try {
   });
   await t('the gate: Loop 4d is flagged as narrow and as running out, the reel is not, and so are thin strokes and a brush word of the gold word\'s color', () => {
     const inFace = () => 0, w = (word, font, x, y, ww, h, o = {}) => ({ kind: 'title', stack: true, alpha: 1, el: '7@0.9#0', start: 0.9, w: word, font, color: font === 'Alumni Sans' ? '#f3c45d' : '#ec472c', box: { x, y, w: ww, h, px: h }, ...o });
-    const run = (L, o = {}) => { const c = BC.start({ fps: 24, sizes: S, inFace, stroke: () => 16, accent: 'Protest Revolution', ...o }); for (let f = 0; f < 12; f++) c.frame(f, f / 24, L); return c.end().map(x => x.what); };
+    const run = (L, o = {}) => { const c = BC.start({ fps: 24, sizes: S, inFace, stroke: () => 24, accent: 'Protest Revolution', ...o }); for (let f = 0; f < 12; f++) c.frame(f, f / 24, L); return c.end().map(x => x.what); };
     // measured on the Loop 4d board (x2 for a 1080 frame): WEEKS 160 to 930, IN THE 370 to 718; JOB 200 to 594, OWNS A 180 to 636
-    assert.deepStrictEqual(run([w('WEEKS', 'Alumni Sans', 160, 370, 770, 200), w('IN', 'Protest Revolution', 370, 470, 120, 90), w('THE', 'Protest Revolution', 510, 470, 208, 90)]), ['the brush line "IN THE" is 45 percent as wide as "WEEKS", in the reels this style is from it is as wide as the word under it: it reads small and thin']);
-    assert.deepStrictEqual(run([w('JOB', 'Alumni Sans', 200, 420, 394, 270), w('OWNS', 'Protest Revolution', 180, 380, 330, 150), w('A', 'Protest Revolution', 540, 380, 96, 150)]), ['the brush line "OWNS A" is 116 percent as wide as "JOB": it runs out past the word under it']);
+    assert.deepStrictEqual(run([w('WEEKS', 'Alumni Sans', 160, 370, 770, 200), w('IN', 'Protest Revolution', 370, 470, 120, 90), w('THE', 'Protest Revolution', 510, 470, 208, 90)]).filter(m => m.includes("as wide as")), ['the brush line "IN THE" is 45 percent as wide as "WEEKS", in the reels this style is from it is as wide as the word under it: it reads small and thin']);
+    assert.deepStrictEqual(run([w('JOB', 'Alumni Sans', 200, 420, 394, 270), w('OWNS', 'Protest Revolution', 180, 380, 330, 150), w('A', 'Protest Revolution', 540, 380, 96, 150)]).filter(m => m.includes("as wide as")), ['the brush line "OWNS A" is 116 percent as wide as "JOB": it runs out past the word under it']);
+    // A width and stroke that both pass can still leave an undersized emphasis word.
+    const gold = w('SHELTER', 'Alumni Sans', 100, 200, 500, 200);
+    const brush = h => w('NOW', 'Protest Revolution', 100, 350, 500, h);
+    assert.match(run([gold, brush(146)]).join(), /73 percent of the cap height/);
+    assert.deepEqual(run([gold, brush(160)]), []);
     // the reel: CREATION over CONTENT, AFFORDABLE across GOOD with MICROPHONE on its foot
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172)]), []);
-    assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 172, 240, 740, 280), w('AFFORDABLE', 'Protest Revolution', 136, 330, 808, 116), w('MICROPHONE', 'Alumni Sans', 340, 496, 400, 66)]), []);
-    assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172)], { stroke: () => 6 }), ['the strokes of the brush word "CREATION" are 6 px, in the reels this style is from 19 to 23 and 9 at the least: it is hard to read']);
+    assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 172, 240, 740, 280), w('AFFORDABLE', 'Protest Revolution', 136, 330, 808, 116, { brushEmphasis: false }), w('MICROPHONE', 'Alumni Sans', 340, 496, 400, 66)]), []);
+    assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172)], { stroke: () => 14 }), ['the strokes of the brush word "CREATION" are 14 px, below the 21 px needed to read it at this size']);
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172, { color: '#eebb55' })]), ['the brush word "CREATION" is nearly the color of "CONTENT" under it: it does not stand out']);
   });
   await t('a single obscured glyph fails the judge even if the rest of its line reads', () => {
@@ -76,7 +81,7 @@ try {
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', fontRoles: { hero: 'alumni-sans', small: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, flips: [{ start: 0.2, end: 2.6, mode: 7, phrase: true, snap: false, build: 'word', words: ws, stack: 'italic-over', place: 'above', ...flip }] }) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0' } });
     const j = f => JSON.parse(readFileSync(join(d, f), 'utf8')), sh = j('shown.json'), of = w => { const x = sh.words.find(q => q.w === w); return x && { x: x.box[0] * 1080, y: x.box[1] * 1920, w: x.box[2] * 1080, h: x.box[3] * 1920 }; };
-    return { of, on: sh.words.map(q => q.w), left: (sh.left || []).map(x => x.w), flags: j('textflags.json').flags.filter(f => f.check === 'brush').map(f => f.what) }; };
+    return { dir: d, of, on: sh.words.map(q => q.w), left: (sh.left || []).map(x => x.w), flags: j('textflags.json').flags.filter(f => f.check === 'brush').map(f => f.what) }; };
   if (chrome) await t('a brush spans the shorter bold line and only crosses the foot of each bold word', () => {
     for (const text of ['Take two steps away today', 'Take two|steps away today']) {
       const a = draw({text, key: 'two steps'}), brush = a.of('AWAY'), keys = [a.of('TWO'), a.of('STEPS')];
@@ -91,12 +96,33 @@ try {
       assert.deepEqual(a.flags, []);
     }
   });
+  if (chrome) await t('the emphasis capitals on the rendered canvas reach 80 percent of the bold line they cross', async () => {
+    const { chromium } = await import('playwright-core');
+    const { pathToFileURL } = await import('node:url');
+    const a = draw({ text: 'Take|TWO STEPS|BACK|today', key: 'two steps' });
+    const browser = await chromium.launch({ executablePath: findChrome() });
+    try {
+      const p = await browser.newPage();
+      await p.goto(pathToFileURL(join(a.dir, 'overlay.html')).href);
+      await p.waitForFunction(() => window.__ready === true);
+      const cap = await p.evaluate(() => {
+        const c = TITLES[0], ctx = document.createElement('canvas').getContext('2d');
+        return Object.fromEntries(recAt(c, 1.8).map(q => {
+          const d = q.d[0];
+          ctx.font = d.font;
+          return [q.w, ctx.measureText('H').actualBoundingBoxAscent * Math.hypot(d.m[2], d.m[3])];
+        }));
+      });
+      assert.ok(cap.BACK >= .80 * cap.STEPS, JSON.stringify(cap));
+      assert.deepEqual(a.flags, []);
+    } finally { await browser.close(); }
+  });
   if (chrome) await t('on the frames: WOODS alone across WEEKS, as wide as it and about as tall, IN THE left out for the judge, and nothing for the gate to flag', () => {
     const a = draw({ text: 'I spent two weeks in the woods', key: 'weeks' }), W = a.of('WEEKS'), B = a.of('WOODS');
     assert.ok(W && B && !a.on.includes('IN') && !a.on.includes('THE'), a.on.join(' ')); assert.deepStrictEqual(a.left, ['in', 'the']);
     assert.ok(B.w / W.w >= 0.75 && B.w / W.w <= 1.12, `WOODS is ${Math.round((B.w / W.w) * 100)} percent as wide as WEEKS`); assert.deepStrictEqual(a.flags, []);
     const b = draw({ text: 'a job for life', key: 'job' }), K = b.of('JOB'), O = b.of('FOR'), L = b.of('LIFE'), x0 = Math.min(O ? O.x : 1e9, L.x), x1 = Math.max(O ? O.x + O.w : 0, L.x + L.w);
-    assert.ok((x1 - x0) / K.w <= 1.12, `the brush line is ${Math.round(((x1 - x0) / K.w) * 100)} percent as wide as JOB`); assert.ok(L.y + L.h / 2 > K.y + K.h / 2, 'it lies on the foot of JOB'); assert.deepStrictEqual(b.flags, []);
+    if (x1 - x0 > K.w * 1.12) assert.ok(L.y >= K.y + K.h - 1 && L.h >= .8 * K.h, 'a longer emphasis line clears the key and keeps its size'); assert.ok(L.y + L.h / 2 > K.y + K.h / 2, 'it lies on the foot of JOB'); assert.deepStrictEqual(b.flags, []);
   });
   if (chrome) await t('lap1: a word said before the gold word stays small above it and hides none of it (YOU\'RE lay over the top of AWAY)', () => {
     const a = draw({ text: 'can run while you\'re away', key: 'away' }), K = a.of('AWAY'), B = a.of('YOU\'RE') || a.of('you\'re');

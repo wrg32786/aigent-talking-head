@@ -251,7 +251,7 @@ function heroOf(ws,o){const n=ws.length;let h=o.hero!==undefined?o.hero:o.emph;
  if(typeof h==='string'){const nw=w=>normW(w)||String(w),want=h.split(/[\s|]+/).filter(Boolean).map(nw);for(let i=0;want.length&&i+want.length<=n;i++)if(want.every((w,k)=>nw(ws[i+k][2])===w))return[i,i+want.length-1];h=null}
  if(Array.isArray(h)&&h.length){const v=h.filter(i=>i>=0&&i<n);if(v.length)return[Math.min(...v),Math.max(...v)]}
  let b=0,bl=-1;ws.forEach(([, ,w],i)=>{const x=normW(w),l=/\d/.test(x)?99:STOP.has(x)?x.length/10:x.length;if(l>bl){bl=l;b=i}});return[b,b]}
-function meas(f,size,track,txt){ctx.font=fnt(f,size);ctx.letterSpacing=track+'px';const m=ctx.measureText(txt);return{w:m.width-(txt.length?track:0),asc:m.actualBoundingBoxAscent,desc:m.actualBoundingBoxDescent}}
+function meas(f,size,track,txt){ctx.font=fnt(f,size);ctx.letterSpacing=track+'px';const m=ctx.measureText(txt);return{w:m.width-(txt.length?track:0),asc:m.actualBoundingBoxAscent,desc:m.actualBoundingBoxDescent,cap:m.actualBoundingBoxAscent-(m.alphabeticBaseline||0)}}
 // the ink of a text in a font (kit/lockup-rules.cjs): its advance, how far its letters reach left and right of its start, up and down
 const inkM=(f,tr,txt)=>{ctx.save();ctx.font=f;ctx.letterSpacing=tr+'px';ctx.textAlign='left';const m=ctx.measureText(txt);ctx.restore();return{w:m.width,l:m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent}};
 const lkCache={};
@@ -441,19 +441,19 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // the word laid over the key word and the line under it: how big they are and how they sit on it is kit/brush-title.cjs
  const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),word=(f,li)=>{const t=LT[li].map(k=>k.txt).join(' ');return{...meas(f,100,0,t),cap:meas(f,100,0,'H').asc,caps:/\p{Lu}/u.test(t)}},
   LU=oi<0?{}:BrushTitle.fit(BrushTitle.sizes(LOOK.titleSizes,o),{tall:meas(G,ks,0,'H').asc,wide:kw,over:word(OVF,oi),under:oi>0&&kl[oi-1]&&LT[oi+1]&&word(SF,oi+1)});
- const build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;
+ const emphatic=c.brushEmphasis=!!FP?.accent?.brush&&BrushTitle.emphasis(kl,oi,LU.mid,o),build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;
   const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.sub?LU.under*f:k.ov?LU.over*f:k.e.size&&!c.st?wpx(k.e.size)*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.sub?SF:k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.ov||(k.key&&r[j+1].key)?s*.24:gap):0)});
-   return{w:x,asc,desc}});BrushTitle.fitLines(LT,ls,kl,oi,meas,o.overShare>0,LOOK.titleSizes?.overlap);return{ls,wmax:Math.max(...ls.map(l=>l.w)),pz}};
+   return{w:x,asc,desc}});BrushTitle.fitLines(LT,ls,kl,oi,meas,o.overShare>0,LOOK.titleSizes,emphatic,pz*.4);return{ls,wmax:Math.max(...ls.map(l=>l.w)),pz}};
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
  // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
  // make the phrase smaller rather than push the key word down where the head hides it
- const gp=i=>BrushTitle.room(BrushTitle.sizes(LOOK.titleSizes,o),B.ls,kl,oi,i,far(sc))??B.pz*.4; // the room under a line
+ const gp=i=>BrushTitle.room(BrushTitle.sizes(LOOK.titleSizes,o),B.ls,kl,oi,i,far(sc))??B.ls[i].gap??B.pz*.4; // the room under a line
  const ft=CAP.faceTrack||{},zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):0;
  let tuck=null;if(c.layer==='behind'&&pl==='above'&&!o.y){
   if(crown){const s0=SafeFit.top(EXPF),kk=toks.find(k=>k.key).li,{li:kl0,up}=BrushTitle.clear(!!c.st,B.ls.length,kk),foot=()=>B.ls.slice(0,kl0+1).reduce((a,l,i)=>a+l.asc+(i<kl0?l.desc+gp(i):0),0),to=()=>crown-B.ls[kk].asc*up;
    for(let i=0;i<4&&foot()>to()-s0&&f>.5;i++){f=Math.max(.5,f*Math.max(.6,(to()-s0)/foot()));B=build(f)}tuck=Math.max(s0,to()-foot())}}
- const g=B.pz*.4,Ht=B.ls.reduce((a,l,i)=>a+l.asc+l.desc+gp(i),0)-g;let y=tuck??Math.max(SafeFit.top(EXPF,{crown,height:Ht}),(o.y||(sp&&sp.y)||TY)-Ht/2),x0=1e9,x1=-1e9;const top=y;
+ c.brushSeparate=B.ls[oi]?.separate;const g=B.pz*.4,Ht=B.ls.reduce((a,l,i)=>a+l.asc+l.desc+gp(i),0)-g;let y=tuck??Math.max(SafeFit.top(EXPF,{crown,height:Ht}),(o.y||(sp&&sp.y)||TY)-Ht/2),x0=1e9,x1=-1e9;const top=y;
  B.ls.forEach((l,li)=>{l.x=540-l.w/2;l.top=y;l.y=y+l.asc;LT[li].forEach(k=>{k.x=l.x+k.dx;k.y=l.y;k.al=LT[li].length===1});x0=Math.min(x0,l.x);x1=Math.max(x1,l.x+l.w);y+=l.asc+l.desc+gp(li)});
  // times: the words' own, else spread over the first half of the title (a line at a time for the line effects)
  const byLine=fx==='stack-fade'||fx==='split-flap'||o.build==='line'||list;
@@ -1890,7 +1890,7 @@ const textSeen=(t,all)=>{const at=fullPic(t),from=at?ORDER.indexOf(at):-1;
  return all.filter(([c])=>ORDER.indexOf(c)>=from).flatMap(([c,L])=>{const o=c[4],k=c[3]===39?'scene':kindOf(c),B=k==='scene'&&!FULLG(c)?{x0:gd(c,'x',0)*1080,y0:gd(c,'y',0)*1920}:null;
   const own=new Set([c[2],...(o.words||[]).map(w=>w[2])].join(' ').split(/[\s|]+/).map(wnorm));
   const T=String(c[2]).split(/[\s|]+/).map(wnorm).filter(Boolean);
-  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,...(k==='scene'&&!FULLG(c)?{small:true,caption:SAYS(c),room:xfBox({...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920},LXF(c,t))}:{}),...(o.stack?{stack:true}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
+  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,...(k==='scene'&&!FULLG(c)?{small:true,caption:SAYS(c),room:xfBox({...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920},LXF(c,t))}:{}),...(o.stack?{stack:true,brushEmphasis:c.brushEmphasis,brushSeparate:c.brushSeparate}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
 // how the text check asks about ink: the letters are drawn again, alone, from how they were drawn (recAt "d")
 const INK2=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=360;return c.getContext('2d',{willReadFrequently:true})});
 function inkIn(k,q,R,z,grow){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,360,360);k.fillStyle=k.strokeStyle='#fff';k.lineJoin='round';for(const d of q.d||[]){const[a,b,c,e,f,g]=d.m;k.setTransform(a*z,b*z,c*z,e*z,(f-R.x0)*z,(g-R.y0)*z);k.font=d.font;k.letterSpacing=d.ls;k.textAlign=d.al;k.textBaseline=d.bl;k.fillText(d.s,d.x,d.y);if(grow){k.lineWidth=2*grow/Math.max(.05,Math.hypot(a,b));k.strokeText(d.s,d.x,d.y)}}

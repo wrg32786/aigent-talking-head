@@ -66,7 +66,9 @@ Each part below works by itself on every draft and render. You only need it to k
 
 Studio places the brush across the foot of the bold title and keeps its span at least as wide as the shorter bold line. A long bold phrase can wrap at a word boundary. The head stays in front wherever it meets the title.
 
-The judge measures how much of each bold letter’s height the brush ink hides. Overlap above 35% for a quarter of a second is a legibility flag. It also checks brush width, stroke thickness and contrast. A height requested with `over` sets the size of the brush independently of how far it crosses the bold letters.
+For an emphasis word, Studio targets 90% of the cap height of the bold line it crosses. It measures a capital H in each face so swashes and descenders cannot inflate the result. If a long emphasis word would need to shrink below 80% to fit, it gets its own line below. A secondary brush with a detail line can use the compact size from the look.
+
+The judge flags emphasis below 80% cap height and strokes thinner than 12% of the brush capitals or 9 pixels at 1080 wide. It measures how much of each bold letter’s height the brush ink hides. Overlap above 35% for a quarter of a second is a legibility flag. It also checks brush width, stroke thickness and contrast. A height requested with `over` sets the size of the brush independently of how far it crosses the bold letters.
 
 - **The last frame holds under the ask** (lap3c; kit/take-end.cjs). How: when the take ends right after the ask and they want it to stand (about 2 s), set `hold` (seconds, 0.5 to 6) on the ask's title in `set_word_edits`; the picture's last frame stands under it. Under an end card the last frame holds by itself. When: they ask, or the closing title gets cut short. Avoid: a hold with no title over it, which reads as a frozen video.
 

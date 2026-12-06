@@ -84,10 +84,16 @@ try {
       writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'anton', fontRoles: FP.rolesOf(p), titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, flips: [...texts.map((x, i) => T(i * 1.5, x, { each: [{ i: 1, n: 1, size: 'huge' }] })), T(6, 'nobody tells you this|ever', { key: 'nobody tells you this', keyFont: 'accent', stack: undefined, build: 'word', each: [{ i: 4, n: 1, font: 'chewy' }] })] }) + ';\n');
       const log = spawnSync(process.execPath, [join(KIT, 'render.mjs'), '7.5', '1.2,7.2'], { cwd: d, encoding: 'utf8', env: { ...process.env, THEME: 'neutral', FRAMECHECK: '1' } }), W = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, B = w => W.find(x => x.w === w).box.map((v, i) => v * (i % 2 ? 1920 : 1080));
       for (const x of texts) { const [h, a, s] = x.split('|').map(w => w && B(w)), k = a[3] / h[3], mid = h[1] + h[3] / 2, R0 = L.sizes.reach, cover = (Math.min(h[1] + h[3], a[1] + a[3]) - Math.max(h[1], a[1])) / h[3];
-        if (x === 'YES|UNBELIEVABLE') { assert.ok(a[2] <= h[2] * 1.12 + 2, `${id} ${x}: a brush word far longer than the big word stays inside it (${Math.round((a[2] / h[2]) * 100)} percent), the gate says it is too thin if it is`); continue; }
+        if (x === 'YES|UNBELIEVABLE' && !F[p.accent].kind.includes('brush')) {
+          assert.ok(a[2] <= h[2] * 1.12 + 2, 'the serif accent keeps its width'); continue;
+        }
+        if (cover <= 0 && F[p.accent].kind.includes('brush')) {
+          assert.ok(!s && a[2] > h[2] && k > .75, `${id} ${x}: a long emphasis word gets its own readable row (${k.toFixed(2)})`); continue;
+        }
+        assert.notEqual(x, 'YES|UNBELIEVABLE', 'a long brush emphasis gets its own row');
         assert.ok(cover > 0.18 && cover <= 0.35 + .01, `${id} ${x}: it covers ${cover.toFixed(2)} of the big word`);
         if (s) { assert.ok((k > R0 - 0.08 || a[2] >= h[2] * 1.0) && a[1] > mid && a[1] < h[1] + h[3], `${id} ${x}: ${k.toFixed(2)}`); assert.ok(s[3] / h[3] > b0 - 0.02 && s[3] / h[3] < b1 + 0.01, `${id} ${x}: ${(s[3] / h[3]).toFixed(2)}`); } else assert.ok(k > a0 - 0.03 && a[2] >= h[2] - 2 && a[1] > mid, `${id} ${x}: ${k.toFixed(2)}`); }
-      // what the brush gate says of a long word over a short one (too thin, so a person gives that title another key word) is its job; nothing else is flagged
+      // The font faces retain their own stroke widths.
       const fl = JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags; assert.deepStrictEqual(fl.filter(f => !(f.check === 'brush' && /strokes of the brush word|percent as wide as/.test(f.what))), [], 'nothing stretched, cut off or on the face'); assert.match(log.stderr, /a word in Chewy is in .*two fonts and one accent/, log.stderr.slice(0, 300));
       const font = execFileSync(process.execPath, ['-e', `import('playwright-core').then(async({chromium})=>{const b=await chromium.launch({executablePath:${JSON.stringify(findChrome())},args:['--no-sandbox']}),p=await b.newPage();await p.goto('file://${join(d, 'overlay.html')}');await p.waitForFunction(()=>window.__ready===true);console.log(await p.evaluate(()=>{const l=[],P=CanvasRenderingContext2D.prototype,f=P.fillText;P.fillText=function(s,...a){if(/nobody/i.test(s))l.push(this.font);return f.call(this,s,...a)};window.seek(7.2);return l.join()}));await b.close()})`], { encoding: 'utf8', cwd: ROOT });
       assert.ok(font.includes(F[p.hero].family) && !font.includes(`px "${F[p.accent].family}"`) || F[p.hero].family === F[p.accent].family, `four words are no script: ${font.slice(0, 200)}`);

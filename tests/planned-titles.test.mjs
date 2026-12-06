@@ -70,7 +70,7 @@ try {
     assert.ok(hidden(run([w('GOOD', 'Alumni Sans', 170, 238, 640, 275), w('AFFORDABLE', 'Protest Revolution', 141, 338, 698, 120), w('MICROPHONE', 'Alumni Sans', 330, 470, 400, 60)])));
     assert.deepStrictEqual(run([w('TWO', 'Alumni Sans', 200, 200, 230, 110), w('WEEKS', 'Alumni Sans', 480, 200, 370, 110), w('in', 'Alumni Sans', 500, 120, 60, 50), w('WOODS', 'Protest Revolution', 200, 280, 650, 90)]), [], 'small words above the bold line are left alone');
     // where a brush word meets the head or the cap is no matter of this check: the head goes in front of every word that lies on it (kit/head-front.cjs, tests/head-front.test.mjs)
-    const head = { x0: 380, y0: 460, x1: 700, y1: 800, crown: 330 }, on = [w('BACK', 'Alumni Sans', 248, 127, 591, 227), w('HERE', 'Protest Revolution', 248, 290, 591, 173)];
+    const head = { x0: 380, y0: 460, x1: 700, y1: 800, crown: 330 }, on = [w('BACK', 'Alumni Sans', 248, 127, 591, 227), w('HERE', 'Protest Revolution', 248, 290, 591, 184)];
     assert.deepStrictEqual(run(on, head), []); assert.deepStrictEqual(run(on.map(q => ({ ...q, back: true })), head), []);
     assert.deepStrictEqual(BT.clear(true, 2, 0), { li: 1, up: 0.45 }); assert.deepStrictEqual(BT.clear(false, 2, 1), { li: 1, up: 0.12 });
   });
