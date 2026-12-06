@@ -120,7 +120,7 @@
         { "name": "caption-case", "type": "enum", "values": ["upper", "lower", "as-said"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
         { "name": "caption-size", "type": "enum", "values": ["small", "medium", "large"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null },
         { "name": "caption-plate", "type": "enum", "values": ["dark", "light"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "dark", "description": "the pill captions' plate; light is a small see-through grey plate with heavy white words" },
-        { "name": "caption-words", "type": "enum", "values": ["1", "2", "3", "4", "5"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null, "description": "the most words on screen at once" },
+        { "name": "caption-words", "type": "enum", "values": ["1", "2", "3", "4", "5", "key", "all"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": null, "description": "the most words on screen at once; key: only the key words of fast speech; all: every word, key words off" },
         { "name": "caption-at", "type": "string", "default": null, "description": "the captions' middle line as a share of the frame height, 0.10 to 0.90 with two decimals" },
         { "name": "caption-split-at", "type": "string", "default": null, "description": "the same in split-screen shots, for the light plate" },
         { "name": "caption-layer", "type": "enum", "values": ["front", "behind", "auto"], "values_from": "kit/reelmd.cjs CAPTION_LOOK", "default": "auto for top captions, front otherwise", "description": "captions under the person where they overlap the head; auto puts top captions behind" },
