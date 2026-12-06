@@ -18,7 +18,7 @@ import { pickedType } from './brain-type.mjs';
 import { lookOf } from './step-sample.mjs';
 import { PY } from '../logo-fetch.mjs';
 
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), B = require('../brain.cjs'), LK = require('../look.cjs'), run = promisify(execFile);
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), B = require('../brain.cjs'), LK = require('../look.cjs'), RC = require('../read-cache.cjs'), run = promisify(execFile);
 const bad = m => Object.assign(new Error(m), { code: 400 }), HEX = /^#[0-9a-f]{6}$/i;
 const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const saved = dir => readJson(join(dir, 'fonts.json')) || {};
@@ -46,7 +46,7 @@ export async function match(t, words = [], pick = {}) {
   const out = await py(['--json', f, '--pictures', dir, '--pick', JSON.stringify(picks)], 'Fonts could not be compared: ');
   if (!out.length) throw bad('No letters could be read in those boxes. Put each box tightly round one word, on a frame where it stands still, and give its color.');
   const roles = Object.fromEntries(out.map(x => [x.role, { font: x.best.font, match: x.match, fill: x.fill, caps: x.caps, ...(x.over ? { over: true } : {}) }])), far = Object.fromEntries(out.map(x => [x.role, x.far])), M = { roles, words: all, pick: picks, near: FP.near(far) };
-  const own = reelPair(t, M), save = () => { writeFileSync(join(t.dir, 'fonts.json.tmp'), JSON.stringify(M, null, 1)); renameSync(join(t.dir, 'fonts.json.tmp'), join(t.dir, 'fonts.json')); };
+  const own = reelPair(t, M), save = () => { writeFileSync(join(t.dir, 'fonts.json.tmp'), JSON.stringify(M, null, 1)); renameSync(join(t.dir, 'fonts.json.tmp'), join(t.dir, 'fonts.json')); RC.keep(t.dir, 'fonts.json', 'fonts'); };
   M.picture = own ? await draw(dir, titleOf(t, M), { reel: own }, 'reel').then(r => r.picture, () => null) : null; save(); // the match holds with no picture too
   const odd = out.filter(x => x.odd).map(x => `${x.role}: ${x.odd.join(', ')} ${x.odd.length === 1 ? 'is' : 'are'} in another font than the rest. Give ${x.odd.length === 1 ? 'it' : 'them'} a role of ${x.odd.length === 1 ? 'its' : 'their'} own.`);
   const hand = out.filter(x => x.role !== 'accent' && R.SCRIPT.test(x.best.kind)).map(x => `${x.role}: "${all.find(w => w.role === x.role).text}" is in a ${x.best.kind}. Give it the role accent: a script is for one to three words.`);

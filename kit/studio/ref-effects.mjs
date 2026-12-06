@@ -12,7 +12,7 @@ import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
 import { listOf, MORE } from './effect-list.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), run = promisify(execFile);
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), RC = require('../read-cache.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
 export const TX_TYPES = require('../ref-look.cjs').TX_TYPES;
@@ -74,7 +74,7 @@ const readFile = t => join(t.dir, 'frames-read.json'), jobKey = s => (s && s.job
 export async function frameLog(t) {
   const f = join(t.dir, 'frames.json'), have = readJson(f); if (have && have.frames) return have;
   await seconds(t);
-  try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'read', t.video, '--out', f], { maxBuffer: 1 << 24 }); } catch { const all = readJson(readFile(t), {}); atomic(readFile(t), { ...all, cannot: OLD }); throw bad(OLD); }
+  try { await run(PY, [join(ROOT, 'kit', 'frames_log.py'), 'read', t.video, '--out', f], { maxBuffer: 1 << 24 }); RC.keep(t.dir, 'frames.json'); } catch { const all = readJson(readFile(t), {}); atomic(readFile(t), { ...all, cannot: OLD }); throw bad(OLD); }
   return readJson(f);
 }
 // what is left to read for this job: { frames, read, left } with frame numbers, or null when there is nothing to read
@@ -91,7 +91,7 @@ export function coverage(t, job) {
 const says = e => `${e.t.toFixed(2)}s ${e.type}${e.looks ? ` (looks like ${e.looks.join(' or ')})` : ''}${e.place ? `: ${e.size} ${e.color} text ${e.place}, until ${e.until}s` : ''}${e.by ? ` by ${Math.round(e.by * 100)} percent, to ${e.to}s` : ''}`;
 // the next chunk nobody has read in this job, or the stretch from, to (seconds). saw: what the last one showed, in the agent's own words
 export async function everyFrame(t, job, { saw, from, to } = {}) {
-  const log = await frameLog(t), all = readJson(readFile(t), {}), mine = all[job] || (all[job] = { read: [], notes: [] }), keep = () => atomic(readFile(t), all);
+  const log = await frameLog(t), all = readJson(readFile(t), {}), mine = all[job] || (all[job] = { read: [], notes: [] }), keep = () => { atomic(readFile(t), all); RC.keep(t.dir, 'frames-read.json'); };
   if (mine.open && saw) { if (String(saw).trim().length < 15) throw bad('Say what those frames showed: the text, how it came on, the cuts and any effect.'); mine.read.push(mine.open); mine.notes.push({ frames: mine.open, saw: String(saw).trim().slice(0, 600) }); mine.open = null; keep(); }
   const c = coverage(t, job), total = { frames: log.frames, read: c.read.reduce((n, [a, b]) => n + b - a + 1, 0) };
   const f = x => Math.max(0, Math.min(log.frames - 1, Math.round(x * log.fps))), a0 = Number.isFinite(from) ? f(from) : null; if (a0 != null && !(a0 < (Number.isFinite(to) ? f(to) : Infinity))) throw bad(`Those times are outside this reference (it is ${log.seconds} s long).`);
@@ -212,7 +212,7 @@ export function save(t, effects, by) {
   effects = effects.map(e => { const L = e.status !== 'has' && MEM.madeFor(e); return L ? { ...e, status: 'has', studio_effect: MEM.id(L), missing_detail: undefined } : e; });
   const keep = ({ id, times, kind, type, description, studio_effect, status, missing_detail }) => ({ id, ref: t.key, times: times.map(({ start, end, on }) => ({ start, end, ...(on ? { on } : {}) })).sort((a, b) => a.start - b.start), kind, ...(type ? { type } : {}), description: description.trim(), studio_effect: studio_effect || null, status, ...(missing_detail ? { missing_detail } : {}) });
   const doc = { ref: t.key, title: t.title, url: t.url, by: by || 'agent', savedAt: Date.now(), effects: effects.map(keep) };
-  atomic(join(t.dir, 'effects.json'), doc);
+  atomic(join(t.dir, 'effects.json'), doc); RC.keep(t.dir, 'effects.json');
   mkdirSync(stateDir(), { recursive: true }); atomic(libFile(), { ...library(), [t.key]: doc });
   return { ...doc, missed: missed(t, doc.effects) };
 }

@@ -91,7 +91,7 @@
     "kit/matte_check.py": "The person matte read back after it is made: full range (nobody see-through), as many frames as the picture, on its own frame, and the head box on every frame",
     "kit/plan-fidelity/rendered.cjs": "Plan fidelity on the render's own frames: the face under a page on the split, a title half on a page, a title that stays on past its shot's cut, and what Studio puts right",
     "kit/plan-fidelity/refix.mjs": "The last step of a render: what the plan check of the render found and Studio can put right, put right, and the render made again once",
-    "kit/read-cache.cjs": "A reference reel is read once: its reading (teardown, frame log, font match, the frame by frame read) is found again by its bytes and the reader's version",
+    "kit/read-cache.cjs": "A reference reel is read once: its reading (teardown, frame log, font match, the frame by frame read) is kept by its bytes and the reader's version (teardown/.reads/) and copied into each new job",
     "kit/studio/kept-lines.mjs": "The first cut never drops a planned line: every line of the plan, and the last line said in a short take, is in what a draft is made from",
     "kit/camera-plan/index.cjs": "The camera plan: a shot under a planned big word above the head leaves it room (its push-in held back), the first rule of Higgsfield's camera"
   }
