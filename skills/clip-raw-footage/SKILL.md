@@ -24,7 +24,7 @@ python3 kit/clip.py take1.mov take2.mov --words words.json           # reuse tx.
 ```
 
 Outputs in `clips/`:
-- `clip-NNN.mp4`: H.264 at CRF 16, 24 fps, voice normalized to -16 LUFS. Pass `--vertical` for 1080x1920.
+- `clip-NNN.mp4`: H.264 at CRF 16, 24 fps, voice at -16 LUFS by one gain for the whole take. Picture and sound start on the same frame (see Lip sync below). Pass `--vertical` for 1080x1920.
 - `clips.json`: id, source take, source in and out, duration, status, score, text, and word times relative to the clip, plus the list of takes.
 - `clips.md`: the same as a table for a human to scan, with a take column.
 - `clips-sheet.png`: the first and last frame of every clip, one row each.
@@ -40,5 +40,12 @@ Outputs in `clips/`:
 ## Notes
 
 - Tested on 75 s of 1920x1080 phone footage (Nov 2026): 10 clips, the flubbed intro was correctly flagged against its redo, and the clips assembled with a HeyGen take in one cut.
-- Raw camera audio sits near -32 LUFS, and the clipper normalizes it. If you use a raw file directly in `cut.json` instead, set `"norm": true`.
+- Raw camera audio sits near -32 LUFS, and the clipper brings each take to -16 LUFS. If you use a raw file directly in `cut.json` instead, set `"norm": true`.
 - A slate or a director's aside reads as a normal sentence to the clipper. A human or agent still makes the final pick from `clips.md`.
+
+## Lip sync in the clips
+
+- **What happens:** every clip starts and ends on a frame of its take's 24 fps grid, and its picture and sound are cut at that same time, so both start at 0 and the mouth moves with the voice from the first frame (kit/clip_cut.py). The level is one gain for the whole take, measured once (ebur128): -16 LUFS, the true peak kept under -1.5 dBTP. A clip's ends move at most 1/24 s, always away from the words (the start earlier, the end later).
+- **When:** by itself, on every clip `kit/clip.py` writes, from one take or several.
+- **Where:** `clips/clip-NNN.mp4` and the times in `clips.json`, which match the file to the frame. Fleet 47: a seek plus a frame-rate change put a clip's first frame 1/24 s late, and assemble played the picture up to 62 ms before its sound; a loudness filter run on each clip on its own levelled every clip differently.
+- **Avoid:** cutting a clip again with `-ss` before the input and an `fps` filter, or a loudness filter per clip (`loudnorm` on one clip levels it on its own). Cut on the take's own clock with `trim` and `atrim` at one time, or use `kit/clip_cut.py`.

@@ -12,6 +12,7 @@
     "kit/caption-contrast.cjs": "A caption reads against the picture under it: under 3 to 1 it gets a soft dark shadow and patch, as the copied reel's have",
     "kit/caption-flashes.cjs": "No caption that flashes by or stops in the middle of a phrase next to a title",
     "kit/caption-look.cjs": "Where a reel keeps its captions, how big they are and what color",
+    "kit/clip_cut.py": "One clip cut out of its take, picture and sound on the same frame, at one level per take",
     "kit/clean-still.mjs": "Pictures over the video without somebody's video or a stranger in them",
     "kit/end-card.cjs": "The ask as the last card of the reel, in the render and every size: in on the ask, its button pressed on the last word, held after the voice",
     "kit/cloud/cloud_matte.py": "The person cut-out's keyframes on a cloud GPU, into kit/mask.py's cache, with a local fallback",
