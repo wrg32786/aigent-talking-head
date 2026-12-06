@@ -186,9 +186,7 @@ segs.forEach((s, i) => {
   // sound that ends early is filled up to its piece, so what follows stays in sync; never where the voice runs on
   if (hasAudio(s.file)) { // resampled before it is cut, so a 44.1 kHz voice has no tick at the joins
     // read once from its start, so the voice runs on over its pieces; a step sample seeks (fast on a long take)
-    // counted by its samples, not its stamps: a clip cut with loudnorm (kit/clip.py) has a jump of 55 to 90 ms in its sound stamps
-    // with no sound missing, and a trim by stamp came out that much short, so the voice ran ahead of every later piece
-    f.push(`[${SF ? n : inp('-i', s.file)}:a]asetpts=STARTPTS+N/SR/TB,aresample=48000,atrim=${SF ? part(s.file, s.in, s.out).cut : `${s.in}:${s.out}`},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
+    f.push(`[${SF ? n : inp('-i', s.file)}:a]aresample=48000,atrim=${SF ? part(s.file, s.in, s.out).cut : `${s.in}:${s.out}`},${A}${s.norm ? ',loudnorm=I=-16:TP=-1.5:LRA=11,' + A + LN : ''}${aIn}${aOut}${delay}${more ? '' : `,apad=whole_dur=${long}`}[a${i}]`);
   } else {
     f.push(`anullsrc=r=48000:cl=stereo,atrim=0:${long},${A}[a${i}]`);
   }

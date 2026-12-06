@@ -429,8 +429,10 @@ def vf_for(src):
 def encode(job):
     cid, src, s, d = job
     def go(enc):
+        # asetpts: on a cut of 3 s or more, loudnorm stamps the last 2.9 s late by what the length lacks to a full 100 ms
+        # (4.05 s: 50 ms), with no sound missing. Stamps counted from the samples keep the sound on the picture.
         return run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", vf_for(src),
-                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", *ENC[enc],
+                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB", *ENC[enc],
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", os.path.join(a.out, cid + ".mp4")])
     p = go(ENCODER)
     if p.returncode and ENCODER != "x264":
