@@ -241,9 +241,14 @@ function plan(input = {}) {
   const guards = [], guard = (id, beat) => guards.push({ id, beat });
   // an edge never sits inside a word: fwd moves a time that does to that word's end, back to its start
   const inside = t => W.find(w => t > w.start + 0.001 && t < w.end - 0.001);
-  const fwd = t => { const w = inside(t); return w ? w.end : t; }, back = t => { const w = inside(t); return w ? w.start : t; };
-  // a touch before the word, inside the gap in front of it
-  const lead = t => { const p = W.filter(w => w.end <= t + 0.001).pop(); return Math.max(0, t - Math.min(0.08, Math.max(0, t - (p ? p.end : 0)) / 2)); };
+  // words come on LEAD before they are heard (kit/word-onset), so a word can start before the one in front of it ends: the edge
+  // between two such words is the middle of their overlap, clear of both
+  const after = w => { const n = W[W.indexOf(w) + 1]; return n && n.start < w.end ? r3((w.end + n.start) / 2) : w.end; };
+  const before = w => { const p = W[W.indexOf(w) - 1]; return p && p.end > w.start ? r3((p.end + w.start) / 2) : w.start; };
+  const fwd = t => { const w = inside(t); return w ? after(w) : t; }, back = t => { const w = inside(t); return w ? before(w) : t; };
+  // a touch before the word, inside the gap in front of it. The word before is the one that starts before t: since words come on
+  // LEAD before they are heard (kit/word-onset), a word can start before the one in front of it ends, and then there is no gap to use
+  const lead = t => { const p = W.filter(w => w.start < t - 0.001).pop(); return Math.max(0, t - Math.min(0.08, Math.max(0, t - (p ? p.end : 0)) / 2)); };
   const pstems = new Set(String(input.point || '').split(/\s+/).filter(content).map(stem));
 
   // 1. beats and classes
