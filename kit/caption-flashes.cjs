@@ -35,15 +35,17 @@ function tidy(caps, style = 'classic', heard = []) {
   const log = []; if (!PHRASES.includes(style)) return log;
   for (let pass = 0; pass < 40; pass++) {
     const all = caps.flips || [], C = all.filter(plain).sort((a, b) => a.start - b.start), titles = all.filter(f => f.mode === T), drop = c => { caps.flips = all.filter(f => f !== c); };
+    // joined across a word a title lifted, the caption takes it back: "We teach this and more", never "We this and more" (lap5d)
+    const whole = c => { c.words = CB.keepWhole(c.words, heard, CB.liftedBy(titles)); c.text = said(c.words); };
     const hit = C.find((c, i) => {
       const flash = c.words.length <= 2 && c.end - c.start < FLASH, half = c.words.length <= HALF && leans(c); if (!flash && !half) return false;
       const last = c.words[c.words.length - 1][1], next = C[i + 1], prev = C[i - 1], first = t => (Array.isArray(t.words) && t.words.length ? t.words[0][0] : t.start);
       // the title that says the next words, or the one that is up while these are said without saying them
       const ahead = titles.find(t => open(t) && lines(t.text) < 4 && first(t) > c.start && first(t) - last < NEAR + 0.1 && t.start >= c.start - 0.05), up = titles.find(t => open(t) && lines(t.text) < 4 && t.start <= c.start + 0.05 && c.start < t.end - 0.2);
-      if (flash && next && next.words[0][0] - last < NEAR && fits(c, next)) { join(next, c); drop(c); log.push(`"${next.text}" is one caption`); return true; }
+      if (flash && next && next.words[0][0] - last < NEAR && fits(c, next)) { join(next, c); whole(next); drop(c); log.push(`"${next.text}" is one caption`); return true; }
       if (ahead && !(next && next.words[0][0] - last < NEAR)) { into(ahead, c, true, heard); drop(c); log.push(`"${said(c.words)}" is read with the title "${ahead.text.replace(/\|/g, ' / ')}"`); return true; }
       if (flash && up) { into(up, c, Array.isArray(up.words) && up.words.length ? c.start < up.words[0][0] : c.start < (up.start + up.end) / 2, heard); drop(c); log.push(`"${said(c.words)}" is read with the title "${up.text.replace(/\|/g, ' / ')}"`); return true; }
-      if (flash && prev && c.words[0][0] - prev.words[prev.words.length - 1][1] < NEAR && fits(prev, c)) { join(prev, c); drop(c); log.push(`"${prev.text}" is one caption`); return true; }
+      if (flash && prev && c.words[0][0] - prev.words[prev.words.length - 1][1] < NEAR && fits(prev, c)) { join(prev, c); whole(prev); drop(c); log.push(`"${prev.text}" is one caption`); return true; }
       return false;
     });
     if (!hit) break;

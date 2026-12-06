@@ -86,6 +86,7 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** you type the `text` of a title yourself and leave out words that are said right before or after it. You do not have to add them.
 - **Where:** the small line stands over the big word when it is said first, else under it. The word they are asked to write (the call to action) takes no small line.
 - **Avoid:** adding caption words by hand to cover them, and splitting a phrase so that three words stand alone over a cutaway.
+- **No hole in a caption:** a word lifted into its own title stays out of a caption only at the caption's edge, where it still reads ("build our" before CONTENT). In the middle of a caption it stays in: "We teach this and more" under TEACH, never "We this and more" (lap5d; kit/caption-breaks.cjs keepWhole, by itself whenever captions are grouped round the titles or a blink is joined to its neighbour). Avoid taking the word out by hand with a card edit to make the caption shorter: say the shorter line, or let the title carry the phrase.
 
 ## Where text may stand
 
