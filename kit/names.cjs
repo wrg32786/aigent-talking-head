@@ -41,18 +41,20 @@
   }
   // flips of captions.js, in place. Returns a line for each name that was written another way
   // o.capsHero: the reel sets the big word of a title in capitals (captions.js titleRoles). A name that is that big word follows it (lap3f: "aigent-os" stayed in
-  // small letters under a caps hero style), and so does a name the person or the agent wrote in capitals in a title of theirs: their capitals are the override
+  // small letters under a caps hero style), and so does a name the person or the agent wrote in capitals in a title of theirs: their capitals are the override.
+  // A title the person asked for (asked, or their edit of a card) has the name as they typed it, small letters too (lap4a: "go with small letters for now")
   function write(flips, names, said = [], o = {}) {
     const marks = heard(said, names), log = [];
     for (const f of flips) {
-      const own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null), keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names, own);
+      const own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null), theirs = f.mode === 7 && (f.cardEdit || f.asked != null), keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names, own);
       const key = f.mode === 7 && typeof f.key === 'string' ? [...f.key.split(/\s+/), f.key].map(bare) : []; // the whole key too: "AIGENT OS" is the name aigent-os
       for (const k of ['text', 'name', 'sub', 'left', 'right', 'title']) {
         if (typeof f[k] !== 'string' || !f[k].trim()) continue;
         const T = f[k].split(/([\s|]+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), W = k === 'text' && Array.isArray(f.words) && f.words.length === at.length && Array.isArray(f.words[0]) ? f.words : null;
         const free = find(at.map(i => T[i]), names, !W);
         at.forEach((i, q) => { const n = (W && during(marks, T[i], W[q][0], W[q][1])) || free[q]; if (!n) return;
-          if (k === 'text' && ((o.capsHero && key.includes(bare(n))) || (own && /\p{L}/u.test(core(T[i])) && core(T[i]) === up.call(core(T[i])) && core(T[i]) !== n))) { upper.push(n); return; } // capitals win here
+          const caps = /\p{L}/u.test(core(T[i])) && core(T[i]) === up.call(core(T[i])) && core(T[i]) !== n; // typed in capitals
+          if (k === 'text' && (theirs ? caps : (o.capsHero && key.includes(bare(n))) || (own && caps))) { upper.push(n); return; } // capitals win here; in a title they asked for, as they typed it
           keep.push(n); T[i] = T[i].replace(core(T[i]), () => n); if (W) W[q][2] = String(W[q][2]).replace(core(W[q][2]), () => n); });
         f[k] = T.join('');
       }

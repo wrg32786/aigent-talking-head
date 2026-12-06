@@ -91,6 +91,12 @@ try {
     assert.ok(WC.shows(caps, caps.flips[0], said[0]), 'the title shows the said name'); assert.ok(!WC.fill(caps, said, []).some(w => w.word === 'aigent-os')); CF.tidy(caps, 'karaoke', said);
     assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.text), ['AIGENT OS'], 'no "aigent-os" line over it');
     assert.ok(!WC.shows(caps, caps.flips[0], { start: 3.8, end: 4, word: 'agent' }), 'other letters are another word');
+    // lap4a: they chose small letters for the name in a title they asked for: under a caps hero style it stays as they typed it, and the plan check takes their word
+    const mine = [{ mode: 7, start: 3.46, end: 5.5, text: 'aigent-os is their operating system', key: 'aigent-os', wordEdit: true, asked: 40 }]; N.write(mine, N.list(NAMES), said, { capsHero: true });
+    assert.deepStrictEqual([mine[0].upper || null, mine[0].keep], [null, ['aigent-os']], 'their small letters');
+    const PF = require('../kit/plan-fidelity/index.cjs'), beat = { n: 2, start: 3.46, end: 5.5, said: 'aigent-os is their operating system.', fires: [{ id: 'titleBuild:word' }], sense: { class: 'name', hero: ['aigent-os'], size: 'title' } };
+    const look = flips => ({ roles: { caps: ['hero'] }, style: 'classic', flips });
+    assert.deepStrictEqual(PF.place([beat], said, look(mine)).map(L => L.capsHero), [false], 'a title they asked for in small letters'); assert.deepStrictEqual(PF.place([beat], said, look([{ ...mine[0], asked: undefined }])).map(L => L.capsHero), [true], 'one of Studio\'s');
   });
 
   await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {

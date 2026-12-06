@@ -35,8 +35,10 @@ function place(beats, words, look = {}) {
     const a = k >= 0 ? words[k].start : +b.start, z = k >= 0 ? words[Math.min(W.length - 1, k + ws.length - 1)].end : +b.end; if (k >= 0) from = k + 1;
     const fires = (b.fires || []).map(f => String(f.id || f)), titled = !b.plain && s.size !== 'plain' && fires.some(f => /^title(Style|Build|Effect):/.test(f)), list = s.class === 'list' && s.size !== 'plain' && fires.includes('titleBuild:line');
     const st = list ? require('../line-graphics/index.cjs').stickyOf(b.said) : null, said = (words || []).filter(w => w.start >= a - 0.05 && w.start < z);
+    // a title they asked for with the big word in small letters is their answer to the caps style there (lap4a: "go with small letters for now")
+    const lower = (look.flips || []).some(f => f.mode === 7 && (f.asked != null || f.cardEdit) && f.start < z && f.end > a && String(f.text || '').split(/[\s|]+/).some(t => (s.hero || []).map(DR.norm).includes(DR.norm(t)) && /\p{Ll}/u.test(t)));
     return { n: b.n, a: +(+a).toFixed(2), b: +(+z).toFixed(2), said: b.said, cls: s.class, hero: (s.hero || []).map(String), items: list ? (st ? st.big : s.hero || []).map(String) : null, titled, where: ABOVE.has(s.class) ? 'above' : 'any',
-      captions: on && s.piece !== 'end-card', want: said.filter(w => !hid(w)).map(w => DR.norm(w.word)).filter(w => w && !DR.SMALL.test(w)), capsHero, moves: fires.some(f => MOVES.test(f)) || (s.fx || []).includes('focus-zoom') };
+      captions: on && s.piece !== 'end-card', want: said.filter(w => !hid(w)).map(w => DR.norm(w.word)).filter(w => w && !DR.SMALL.test(w)), capsHero: capsHero && !lower, moves: fires.some(f => MOVES.test(f)) || (s.fx || []).includes('focus-zoom') };
   }).filter(L => L.b > L.a);
 }
 function timeline(dir) { try { const cut = json(path.join(dir, 'cut.json')); return require('../spoken.cjs').timeline(cut.segs, dir).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { return []; } }
