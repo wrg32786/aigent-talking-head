@@ -1,7 +1,7 @@
 // Plan fidelity on the words as they are really drawn (owner, 2026-12-05 13:49: "the storyboard and the render must faithfully follow the plan"). It is one of
 // the checks of every frame (kit/word-checks.mjs), so it reads what the overlay page drew, after its layout moved things, for every planned line of
 // kit/script-sense, and says in plain words where the drawing left the plan (lap2: the list small in a corner, AIGENT-OS small and low on the chest, the
-// captions gone; lap3: aigent-os drawn in small letters under a caps style with a second copy above it, FREEDOM. with its full stop):
+// captions gone; lap3: aigent-os drawn in small letters under a caps style with a second copy above it, SUCCESS. with its full stop):
 //   hero      the line's hero word is on screen, in a title, as big as a hero (HERO_H of the frame high and bigger than the words round it), in the free
 //             area above or beside the head and never low on the chest, in capitals when the hero style is capitals, once, without a full stop or comma
 //   list      a list line shows its items together, one under the other, filling its area (LIST_W of the frame wide), not small in a corner, nothing over it

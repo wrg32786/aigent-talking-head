@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // a drafted talking take of 12 s, and a tall phone capture of a page in the Vault, as capture_page leaves one
 const STATE = join(work, 'studio'), LIB = join(work, 'vault'), build = join(ROOT, 'jobs', JOB, 'build'); mkdirSync(build, { recursive: true }); mkdirSync(join(LIB, 'items', 'page-skool'), { recursive: true }); mkdirSync(STATE, { recursive: true });
 writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 12 }] }));
-const LINES = ['I spent two weeks in the woods.', 'With just my phone, our business kept running.', 'Start in the AIgent Academy today.', 'Comment FREEDOM.'];
+const LINES = ['I spent two weeks in the dunes.', 'With just my radio, our business kept growing.', 'Start in the AIgent Academy today.', 'Comment SUCCESS.'];
 writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS = ' + JSON.stringify({ flips: LINES.map((l, k) => ({ start: k * 3 + 0.1, end: k * 3 + 2.8, text: l })) }) + ';\n');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xf4f4f4:s=1080x2600', '-frames:v', '1', join(LIB, 'items', 'page-skool', 'page.png')]);
 const PAGE = { id: 'page-skool', kind: 'image', file: 'items/page-skool/page.png', name: 'The AIgent Academy', source: 'capture', rights: 'public-page', from: { what: 'page', url: 'https://www.skool.com/the-aigent-academy' }, sourceUrl: 'https://www.skool.com/the-aigent-academy', width: 1080, height: 2600, tags: ['page', 'portrait'] };

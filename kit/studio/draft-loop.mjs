@@ -35,7 +35,7 @@ export function held(s) {
 const BOARD = String.raw`(?:story ?board|board|cards|drafts?|preview|what you(?:'ve| have)? (?:got|have|made|done)|where (?:it|you) (?:is|are)|how it (?:looks|is))`;
 const NOW = String.raw`(?=\s*(?:[.?!,;]|$|now\b|first\b|please\b|when\b|before\b|again\b|so far\b|as it is\b|how it is\b|right now\b))`, SEE = String.raw`(?:let me|lemme|can i|could i|may i|can we|i want to|i'd like to|i wanna) (?:see|look at|view|check)`;
 const ASK = new RegExp(String.raw`\b(?:show|send|give) (?:me|us)\b[^.?!\n]{0,40}?\b${BOARD}\b|\b${SEE}\b[^.?!\n]{0,30}?\b${BOARD}\b|\b(?:show|send) (?:me|us) (?:it|this|that)\b${NOW}|\b${SEE} (?:it|this|that)\b${NOW}`, 'i');
-// a message that also asks for a change ("make FREEDOM bigger and show me the storyboard") is for the draft it asks for: that draft goes, and shows the board
+// a message that also asks for a change ("make SUCCESS bigger and show me the storyboard") is for the draft it asks for: that draft goes, and shows the board
 const CHANGE = /\b(?:make|change|fix|add|take(?! a look)|remove|move|put|swap|trim|cut|use|try|redo|turn|set|drop|replace|bigger|smaller|louder|quieter|shorter|longer|faster|slower)\b/i;
 const ms = v => (typeof v === 'number' ? v : Date.parse(v) || 0);
 const loop = s => { const b = (s || {}).boardLoop; return b && b.job === s.job ? b : { job: s.job, ends: [], shown: null }; };

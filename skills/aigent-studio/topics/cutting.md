@@ -22,7 +22,7 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 
 ## The planned ending is never cut away
 
-- **What happens:** the first cut keeps every line of the plan and, in a take of up to two minutes, the last line said (lap4a and lap5c: "Comment FREEDOM", the planned ending, is half a second long, so it was read as a fragment and fell under the shortest line Best lines kept; the cut stopped at 13.3 s). A whole ask said fast is no fragment, the ask is in Best lines however short it is, the full edit ends on the last line, and a line of the plan that the kept part left out is added back in its place (kit/studio/kept-lines.mjs, on the pieces of every draft).
+- **What happens:** the first cut keeps every line of the plan and, in a take of up to two minutes, the last line said (lap4a and lap5c: "Comment SUCCESS", the planned ending, is half a second long, so it was read as a fragment and fell under the shortest line Best lines kept; the cut stopped at 13.3 s). A whole ask said fast is no fragment, the ask is in Best lines however short it is, the full edit ends on the last line, and a line of the plan that the kept part left out is added back in its place (kit/studio/kept-lines.mjs, on the pieces of every draft).
 - **When:** by itself, on the Cut step and on every draft.
 - **Where:** the full edit and the pieces a draft is made from; the plan and the storyboard follow.
 - **Avoid:** working round a lost ending with `keepEnds`; and a line they set aside or marked a retake on Best lines stays out, so when they want the ending gone, set it aside there.

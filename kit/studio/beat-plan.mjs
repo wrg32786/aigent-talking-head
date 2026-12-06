@@ -139,7 +139,7 @@ function senseInto(s, out, o) {
   out.forEach((b, i) => { const L = S.lines[i]; b.sense = { class: L.class, label: L.label, how: L.how, hero: L.hero.words, kind: L.hero.kind, tone: L.tone, size: L.size, ...(L.piece ? { piece: L.piece } : {}), fires: [...L.fires, ...(L.fx.includes('focus-zoom') ? ['effect:slow-push'] : [])], ...(L.fields ? { fields: L.fields } : {}), ...(L.fx.length ? { fx: L.fx } : {}), ...(L.later ? { later: L.later } : {}), ...(L.quiet ? { quiet: L.quiet } : {}), rules: L.rules, why: L.why, ...(L.glyph ? { glyph: L.glyph } : {}), ...(L.desires ? { desires: L.desires } : {}) }; });
 }
 // the video's own names that are a product or a brand ("aigent-os", "The AIgent Academy"; lap1: aigent-os in small letters was no name to the planner): a name
-// as they write it, but not a plain first name (Mike) or a word in capitals (FREEDOM, AI), which the person stresses
+// as they write it, but not a plain first name (Mike) or a word in capitals (SUCCESS, AI), which the person stresses
 const products = s => { try { return NAMES.of(s).filter(n => !/^\p{Lu}\p{Ll}+$/u.test(n) && /\p{Ll}/u.test(n)); } catch { return []; } };
 // a brush over bold title on one word: that word and the words after it up to one that says something ("aigent-os is their operating"), else a phrase
 const STACKED = /^titleStyle:(italic-over|slash)$/;

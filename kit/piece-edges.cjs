@@ -27,7 +27,7 @@ const LENS = { fps: 12, bodyFps: 2, minRoom: 0.2, maxLead: 4, pitch: 0.045, pitc
 const ENDS = w => { const t = String(w || '').trim(); return /[.?!]["'”’)\]]*$/.test(t) && !/(\.\.|…)["'”’)\]]*$/.test(t); };
 // words: [start, end, text] in play order. The words after the last full sentence, when the take runs on: returns
 // { keep (index of the sentence's last word), tail (the words left out) } or null when the last word ends a sentence,
-// when nothing is punctuated, when what follows is long enough to be a line of its own, or when it is the ask ("Comment FREEDOM").
+// when nothing is punctuated, when what follows is long enough to be a line of its own, or when it is the ask ("Comment SUCCESS").
 function runOn(words, o = TAIL) {
   const W = (words || []).filter(w => w && String(w[2] || '').trim());
   if (W.length < 2 || ENDS(W[W.length - 1][2])) return null;

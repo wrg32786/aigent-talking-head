@@ -31,7 +31,7 @@ function heroes(words, cls, name) {
   const weight = i => x[i].length + (W.BAD.has(x[i]) ? 3 : 0), claim = () => ws.reduce((b, w, i) => (content(ws, i) && x[i].length >= 3 && (b < 0 || weight(i) > weight(b)) ? i : b), -1); // a charged word (soggy, stuck, average) carries a claim
   const number = () => { const i = nums[0]; return i + 1 < ws.length && content(ws, i + 1) && !W.IMPERATIVE.has(x[i + 1]) ? [i, i + 1] : [i]; };
   const negation = () => { const i = neg[0]; return /^else('s)?$/.test(x[i]) && i > 0 ? [i - 1, i] : [i]; };
-  // the word they should write: "Comment FREEDOM", "type GUIDE"
+  // the word they should write: "Comment SUCCESS", "type GUIDE"
   if (cls === 'cta') { const k = x.findIndex(w => /^(comment|type|write|dm|reply)$/.test(w)); if (k >= 0 && k + 1 < ws.length) return pick([k + 1], 'ask'); if (nums.length) return pick(number(), 'number'); if (opener >= 0) return pick(partner(ws, opener), 'imperative'); }
   if (['price', 'credential', 'count'].includes(cls) && nums.length) return pick(number(), 'number');
   // a list: its items run from comma to comma; the first item's last word ("writes,"), then each item's first word that says something ("tests", "reads")
