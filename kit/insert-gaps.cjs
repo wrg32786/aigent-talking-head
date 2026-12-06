@@ -20,6 +20,8 @@ function covers(s) {
   return p === 'full' || p === 'top' || p === 'frame' || p === 'stacked-bands' || p === 'flicker';
 }
 
+const isFull = s => s.place == null || s.place === '' || s.place === 'full';
+
 function quantize(s, fps = FPS) {
   const a0 = +s.at, d = +s.dur;
   if (!(d > 0) || !Number.isFinite(a0)) return s;
@@ -44,10 +46,12 @@ function snapInserts(inserts, o = {}) {
     if (B.keepGap === true || B.gap === true) continue;
     const endA = frameOf(+A.at + +A.dur, fps), startB = frameOf(+B.at, fps);
     const hole = startB - endA;
-    // hole > 0 is a gap; hole === 0 already butts; hole < 0 already overlaps
-    if (hole <= 0 || hole > maxGap) continue;
+    // hole > 0 is a gap; hole === 0 already butts; hole < 0 already overlaps. Two full clips overlap by one frame, the later one over the earlier
+    // (fleet 55: one clip on two adjacent beats butted and still flashed a frame); next to a split or a frame they only meet, both would show
+    const both = isFull(A) && isFull(B);
+    if (hole < 0 || hole > maxGap || (hole === 0 && !both)) continue;
     const startA = frameOf(+A.at, fps);
-    A.dur = timeOf(startB - startA, fps);
+    A.dur = timeOf(startB - startA + (both ? 1 : 0), fps);
   }
   return list;
 }
