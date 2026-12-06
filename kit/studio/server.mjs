@@ -2095,7 +2095,10 @@ async function api(req, res, u) {
       if (s.task && s.task.status === 'running' && act !== 'approve') throw Object.assign(new Error(`wait for the ${s.task.kind} to finish`), { code: 409 });
       const tf = MEDIA.txFile(rel), who = b.by ? CH.prettyName(String(b.by)) : 'the agent', secs = durOf(rel) || t.duration;
       let note;
-      if (act === 'correct') { if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs }); note = `I corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). It needs your sign-off before captions, effects or a draft use it.`; }
+      if (act === 'correct') { const yes = b.message != null && b.message !== '' ? TXR.ahead(s.chat, t, tf, b.message) : null; if (Array.isArray(b.changes) && b.align !== false) await alignHeard(rel, b.changes); TXR.correct(t, tf, b.changes, { by: who, seconds: secs });
+        // a change they approved in the message that asked for it is signed off with it (kit/studio/tx-review.mjs ahead; lap5e)
+        if (yes) { TXR.approve(t, tf, { by: `${who}, on your message #${yes.id}`, message: yes.id }); if (s.job) NOTES.log(s.job, { kind: 'signoff', text: `The transcript of ${basename(rel)} is right, with the change they approved`, message: yes.id }, { chat: s.chat }); }
+        note = `I corrected the transcript (${b.changes.length} fix${b.changes.length === 1 ? '' : 'es'}). ${yes ? 'It is signed off: you approved the change in your message. Draft, captions and effects can use it now.' : 'It needs your sign-off before captions, effects or a draft use it.'}`; }
       else if (act === 'replace') { TXR.replace(t, tf, b.words, b.why, { by: who, seconds: secs }); note = `I rewrote the transcript. It needs your sign-off before captions, effects or a draft use it.`; }
       else if (act === 'reset') { TXR.reset(tf); note = `The transcript is back to what was first heard in your take. It needs your sign-off again.`; }
       else if (act === 'approve') {

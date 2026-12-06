@@ -135,6 +135,17 @@ export function replace(t, txFile, words, why, { by = 'agent', seconds = null } 
 }
 // put Whisper's words back (the review is dropped, the take is pending)
 export function reset(txFile) { const f = fileOf(txFile); if (existsSync(f)) renameSync(f, f + '.dropped-' + Date.now()); }
+// a change the person said yes to in the message that asked for it ("ok do 2, transcript change approved", lap5e) is signed off with that message, no
+// second ok. chat: the messages of the session; id: theirs. Returns the message; refuses one that is not theirs, is older than the last change or sign-off
+// of the transcript (it is about another change), or says no yes
+const YES = /\b(ok(?:ay)?|yes|yep|yeah|approved?|go(?: ahead)?|sure|fine|do it|sounds good|that'?s (?:right|fine))\b/i, NOT = /\b(don'?t|do not|not yet|wait|hold on)\b/i;
+export function ahead(chat, t, txFile, id) {
+  const m = (chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), r = current(t, txFile), last = Math.max((r && r.editedAt) || 0, (r && r.approvedAt) || 0);
+  if (!m) throw Object.assign(new Error("message: the id of the person's chat message that approves this change"), { code: 400 });
+  if (Date.parse(m.at) < last) throw Object.assign(new Error(`message ${m.id} is from before the last change to the transcript: show the person this change and wait for their ok`), { code: 409 });
+  if (!YES.test(m.text || '') || NOT.test(m.text || '')) throw Object.assign(new Error(`message ${m.id} does not say yes to the change: show the person this change and wait for their ok`), { code: 409 });
+  return m;
+}
 // the person signs off. by: 'page' (the button) or the chat message that said ok ({ by: 'chat', message: id })
 export function approve(t, txFile, { by = 'page', message = null } = {}) {
   if (!t || !Array.isArray(t.words)) throw Object.assign(new Error('the take has no transcript yet'), { code: 409 });
