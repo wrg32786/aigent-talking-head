@@ -71,8 +71,8 @@ A camera effect never pushes in under such a big word either (lap5c d8; kit/came
 - **Where:** every list of finished files, and the Studio chat. The 4:5 and square sizes are made from the edit, without the effects pass.
 - **Avoid:** naming two files for one reel. Since the grade and the sound ask are the same in every copy, the effects copy differs from the plain one only by its effects: say "your reel" and give its one name.
 
-### Small sentence captions
+### Caption reading size
 
-At 1080 × 1920, Studio keeps a sentence caption’s lowercase **x** at least **28 px** high. Reference 2’s gold lowercase letters measured about 22 px at 12, 30 and 40 seconds. The borrowed caption at 8.6 seconds in lap5f measured 20–21 px. These are heights of the gold letter bodies on decoded frames scaled to reel size, excluding ascenders, descenders and shadows. The 28 px floor keeps the reference’s compact style with some room for phone reading.
+At 1080 × 1920, Studio keeps a caption’s lowercase **x** at least **28 px** high. Reference 2’s gold lowercase letters measured about 22 px at 12, 30 and 40 seconds. The borrowed caption at 8.6 seconds in lap5f measured 20–21 px. These are heights of the gold letter bodies on decoded frames scaled to reel size, excluding ascenders, descenders and shadows. The 28 px floor keeps the reference’s compact style with some room for phone reading.
 
-Classic, pill, bold and karaoke captions wrap at whole words and move clear of the face at reading size. The storyboard’s text check measures the drawn font after layout scales it. A sustained undersized caption is flagged with its words, time and measured x-height.
+Classic, pill, bold and karaoke captions wrap at whole words and move clear of the face at reading size. For single-word, kinetic and custom text captions, Studio measures the fonts used by the spoken words and reserves enough space for the smallest one. The storyboard’s text check measures the drawn font after layout scales it. A sustained undersized caption is flagged with its words, time and measured x-height.

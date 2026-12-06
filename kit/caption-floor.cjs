@@ -57,11 +57,26 @@
     const d = q.d?.find(x => x.font && x.m);
     return d && xHeight(d.font) * Math.hypot(d.m[2], d.m[3]);
   }
+  // A kinetic phrase can use several faces and sizes. Sample the settled parts of its
+  // spoken words so an entrance can animate without setting the size of the whole phrase.
+  function leastScale(c, tokens, samples, read) {
+    const times = new Set(samples);
+    for (const [a, z] of tokens) if (z > a) times.add(Math.min(c[1] - .001, a + .85 * (z - a)));
+    const settled = new Map();
+    for (const t of times) for (const q of read(c, t)) {
+      const h = drawn(q);
+      if (h > 0 && q.alpha >= .35) {
+        const key = q.w + '|' + q.d[0].font;
+        settled.set(key, Math.max(h, settled.get(key) || 0));
+      }
+    }
+    return settled.size ? XH / Math.min(...settled.values()) : 0;
+  }
   function start({ fps = 24, xh = drawn } = {}) {
     const runs = [], open = new Map();
     function frame(f, t, words) {
       for (const q of words) {
-        if (q.kind !== 'caption' || !sentence(q.style || 'classic') || q.alpha < .35) continue;
+        if (!(q.kind === 'caption' || q.caption) || q.alpha < .35) continue;
         const h = xh(q);
         if (!(h > 0 && h < XH - .5)) continue;
         let r = open.get(q.el);
@@ -79,5 +94,5 @@
     }));
     return { frame, end };
   }
-  return { XH, sentence, lines, start };
+  return { XH, sentence, lines, leastScale, start };
 });

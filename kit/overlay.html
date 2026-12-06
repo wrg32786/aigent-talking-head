@@ -1706,7 +1706,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  const els=flips.map(c=>({c,kind:kindOf(c),s:c[0],e:endOf(c),raw:rawBox(c)})).filter(x=>x.raw);
  // fills: it covers the frame with ink (thin lines round it do not), so no place is clear of it. A scene under the person, or as big as the frame, keeps its own place
  for(const x of els){x.fills=area(x.raw)>1080*1920*.55&&!OWNP(x.c)&&!DECO(x.c)&&(x.kind!=='graphic'||inkOf(x.c)>1080*1920*.4);x.takeover=x.fills||BACKSC(x.c)||FULLG(x.c)||x.c[4].build==='card';x.xf=null;x.box=x.raw;x.hide=[];x.action='none'}
- for(const x of els)x.smin=x.kind==='caption'&&CaptionFloor.sentence(x.c[4].style||CSTYLE)?capLayout(x.c,x.c[4].style||CSTYLE).least:0; // a caption is never shrunk under the floor a phone reads (kit/caption-floor.cjs)
+ for(const x of els){const c=x.c,st=c[4].style||CSTYLE;x.smin=x.kind!=='caption'?0:c[3]===0&&CaptionFloor.sentence(st)?capLayout(c,st).least:CaptionFloor.leastScale(c,wordsOf(c),sampleTimes(c),recAt)} // a caption is never shrunk under the floor a phone reads (kit/caption-floor.cjs)
  // a one-word caption is on screen for as long as its words are, which can run past the phrase's own end (a word holds
  // until the next one starts), so every step below works with that span
  if(OWSEQ)for(const w of OWSEQ){w.adj=null;w.hid=[];const x=els.find(q=>q.c===w.c);if(x){x.s=Math.min(x.s,w.s);x.e=Math.max(x.e,w.e)}}
@@ -1718,7 +1718,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  for(const x of els)if(LOCKED(x.c)&&x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf={...x.xf,dy:x.xf.dy+dy};x.box=xfBox(x.raw,x.xf)}}
  // 1. export frame and safe areas, every element but a full-frame takeover
  // a graphic is never slid onto the eyes: it shrinks, goes to the other side or under the chin, else it is left out and the report says so (kit/safe-fit.cjs offFace)
- if(EXPF)for(const x of els){if(x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
+ for(const x of els){if((!EXPF&&x.smin<=1)||x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
  // 1b. a card or graphic never covers the eyes: one that meets the face above its lower 30% (the chin, which a card may
  // cover) moves down so it starts there, shrinking to fit the frame (no less than 60%). A reference's card placed for
  // its speaker lands on yours this way when you sit lower or wider in the frame.
@@ -1890,7 +1890,7 @@ const textSeen=(t,all)=>{const at=fullPic(t),from=at?ORDER.indexOf(at):-1;
  return all.filter(([c])=>ORDER.indexOf(c)>=from).flatMap(([c,L])=>{const o=c[4],k=c[3]===39?'scene':kindOf(c),B=k==='scene'&&!FULLG(c)?{x0:gd(c,'x',0)*1080,y0:gd(c,'y',0)*1920}:null;
   const own=new Set([c[2],...(o.words||[]).map(w=>w[2])].join(' ').split(/[\s|]+/).map(wnorm));
   const T=String(c[2]).split(/[\s|]+/).map(wnorm).filter(Boolean);
-  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,...(k==='caption'?{style:o.style||CSTYLE}:{}),...(k==='scene'&&!FULLG(c)?{small:true,room:{...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920}}:{}),...(o.stack?{stack:true}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
+  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,...(k==='scene'&&!FULLG(c)?{small:true,caption:SAYS(c),room:xfBox({...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920},LXF(c,t))}:{}),...(o.stack?{stack:true}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
 // how the text check asks about ink: the letters are drawn again, alone, from how they were drawn (recAt "d")
 const INK2=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=360;return c.getContext('2d',{willReadFrequently:true})});
 function inkIn(k,q,R,z,grow){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,360,360);k.fillStyle=k.strokeStyle='#fff';k.lineJoin='round';for(const d of q.d||[]){const[a,b,c,e,f,g]=d.m;k.setTransform(a*z,b*z,c*z,e*z,(f-R.x0)*z,(g-R.y0)*z);k.font=d.font;k.letterSpacing=d.ls;k.textAlign=d.al;k.textBaseline=d.bl;k.fillText(d.s,d.x,d.y);if(grow){k.lineWidth=2*grow/Math.max(.05,Math.hypot(a,b));k.strokeText(d.s,d.x,d.y)}}
