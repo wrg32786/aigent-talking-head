@@ -15,7 +15,7 @@ const HAND = family => { const k = Object.values(FACES()).filter(f => f.family =
 export function oneFace(id) {
   const f = FACES()[id];
   const as = { ...(f.lean ? { style: 'normal' } : {}), ...(f.width ? { stretch: f.width + '%' } : {}), ...(f.size ? { sizeAdjust: f.size + '%' } : {}) };
-  return { family: f.family, weight: f.weight, style: f.lean ? 'italic' : f.style || 'normal', url: pathToFileURL(join(FONTS, f.file)).href, vf: /-VF\./.test(f.file), ...HAND(f.family), ...(Object.keys(as).length ? { as } : {}) };
+  return { family: f.family, weight: f.weight, style: f.lean ? 'italic' : f.style || 'normal', url: pathToFileURL(join(FONTS, f.file)).href, vf: /-VF\./.test(f.file), ...HAND(f.family), ...(Object.keys(as).length ? { as } : {}), ...(f.wordSpace ? { wordSpace: f.wordSpace } : {}) };
 }
 export function resolveFonts(want) {
   if (!want || want === 'theme') return null;
@@ -24,7 +24,7 @@ export function resolveFonts(want) {
   else { const all = listPairings(); if (!all[want]) throw new Error(`Unknown font pairing "${want}". Have: ${Object.keys(all).join(', ')}`); if (all[want]._null) return null; p = all[want]; dir = p._dir; }
   const role = r => {
     if (!r) return null;
-    const out = { family: r.family, weight: r.weight || 400, style: r.style || 'normal', tracking: r.tracking, upper: r.upper, scale: r.scale, ...HAND(r.family) };
+    const out = { family: r.family, weight: r.weight || 400, style: r.style || 'normal', tracking: r.tracking, upper: r.upper, scale: r.scale, ...(r.wordSpace ? { wordSpace: r.wordSpace } : {}), ...HAND(r.family) };
     if (r.file) { const f = isAbsolute(r.file) ? r.file : join(dir, r.file); if (!existsSync(f)) throw new Error(`Font file missing: ${f}`); out.url = pathToFileURL(f).href; out.vf = /-VF\.|\[wght\]|Variable/i.test(r.file); }
     return out;
   };

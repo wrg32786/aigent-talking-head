@@ -18,7 +18,7 @@ const ital=r=>r&&r.style==='italic'?'italic ':'';
 function pairFonts(p){const f={...TF};if(!p)return f;face(p.display);face(p.secondary);face(p.script);face(p.accent);
  if(p.display){const w=ital(p.display)+(p.display.weight||400);f.display={...TF.display,family:`${fam(p.display)}, ${TF.display.family}`,hero:w,sticker:w,kicker:w,tracking:p.display.tracking??TF.display.tracking,upper:!!p.display.upper}}
  if(p.secondary)f.caption={...TF.caption,family:`${fam(p.secondary)}, ${TF.caption.family}`,weight:ital(p.secondary)+(p.secondary.weight||500)};
- if(p.script)f.script={family:`${fam(p.script)}, cursive`,weight:ital(p.script)+(p.script.weight||400),scale:p.script.scale||1.4};return f}
+ if(p.script)f.script={family:`${fam(p.script)}, cursive`,weight:ital(p.script)+(p.script.weight||400),scale:p.script.scale||1.4,space:p.script.wordSpace||0};return f}
 const ZONES=window.FXZONES||[];const zoneAt=t=>{const z=ZONES.find(z=>t>=z.start&&t<=z.end);return z?z.act:null};
 const CY=TH.colors.accent,IV=TH.colors.text,DK=TH.colors.ink,MU=TH.colors.muted,CSZ=TF.caption.size||76,fnt=(f,s)=>f.replace('SZ',s);
 // The active pairing. A job has one pairing, or several to cycle ("fonts":"a,b,c" -> window.FONTSETS, the first is
@@ -252,6 +252,8 @@ function heroOf(ws,o){const n=ws.length;let h=o.hero!==undefined?o.hero:o.emph;
  if(Array.isArray(h)&&h.length){const v=h.filter(i=>i>=0&&i<n);if(v.length)return[Math.min(...v),Math.max(...v)]}
  let b=0,bl=-1;ws.forEach(([, ,w],i)=>{const x=normW(w),l=/\d/.test(x)?99:STOP.has(x)?x.length/10:x.length;if(l>bl){bl=l;b=i}});return[b,b]}
 function meas(f,size,track,txt){ctx.font=fnt(f,size);ctx.letterSpacing=track+'px';const m=ctx.measureText(txt);return{w:m.width-(txt.length?track:0),asc:m.actualBoundingBoxAscent,desc:m.actualBoundingBoxDescent}}
+// the ink of a text in a font (kit/lockup-rules.cjs): its advance, how far its letters reach left and right of its start, up and down
+const inkM=(f,tr,txt)=>{ctx.save();ctx.font=f;ctx.letterSpacing=tr+'px';ctx.textAlign='left';const m=ctx.measureText(txt);ctx.restore();return{w:m.width,l:m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent}};
 const lkCache={};
 function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P.max+'|'+ws.map(w=>w[0]+':'+w[2]).join(' ')+'|'+Y0+'|'+JSON.stringify([o.hero,o.emph,o.lockup,o.size,o.accent]);if(lkCache[key])return lkCache[key];
  const L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=script?SCF:S;
@@ -270,7 +272,7 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
  let hl=[hw],s0=fitS(line(hw));if(s0<P.min&&hw.length>1){const k=Math.ceil(hw.length/2);hl=[hw.slice(0,k),hw.slice(k)];s0=Math.min(...hl.map(l=>fitS(line(l))))}
  const make=(s,arr)=>{const heroes=hl.map((l,i)=>{const txt=line(l),m=meas(G,s,TRK*s,txt);return{txt,a:l[0][0],size:s,font:fnt(G,s),track:TRK*s,w:m.w,asc:m.asc,desc:m.desc,x:540,y:i*s*.98}});
   const Wh=Math.max(...heroes.map(h=>h.w)),top=heroes[0].y-heroes[0].asc,bot=heroes[heroes.length-1].y+heroes[heroes.length-1].desc;
-  const build=(arrW,ps,tr)=>{const sp=meas(pf,ps,tr,' ').w+tr;let x=0,asc=0,desc=0;const toks=arrW.map(W=>{const [a,,w]=W;if(W===accW){const z=Math.round(ps*(L.accentScale||1.3)),txt=cleanW(w),m=meas(SCF,z,0,txt),t={txt,a,dx:x,w:m.w,font:fnt(SCF,z),track:0,acc:true};asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=m.w+sp;return t}
+  const build=(arrW,ps,tr)=>{const sp=Math.max(meas(pf,ps,tr,' ').w+tr,script?ps*(+(TH.fonts.script||{}).space||0):0);let x=0,asc=0,desc=0;const toks=arrW.map(W=>{const [a,,w]=W;if(W===accW){const z=Math.round(ps*(L.accentScale||1.3)),txt=cleanW(w),m=meas(SCF,z,0,txt),t={txt,a,dx:x,w:m.w,font:fnt(SCF,z),track:0,acc:true};asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=m.w+sp;return t}
    const txt=pt(w),m=meas(pf,ps,tr,txt),t={txt,a,dx:x,w:m.w};x+=m.w+sp;return t});const full=meas(pf,ps,tr,toks.filter(t=>!t.acc).map(t=>t.txt).join(' ')||'x');return{toks,w:x-sp,asc:Math.max(asc,full.asc),desc:Math.max(desc,full.desc),size:ps,track:tr,font:fnt(pf,ps),script,rot:0}};
   // caption lines (kind K) are read at speed: the partner runs 55-65% of the hero (scripts ~85-90% by font size, since
   // their x-height is small) and never below a legible floor (46 px sans, 60 px script at 1080 wide); tracking gives
@@ -291,6 +293,7 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
  if(L.arrange==='inline'&&(hl.length>1||R.tot>P.maxW)){const f=P.maxW/R.tot;R=hl.length===1&&f>=.66?make(Math.floor(s0*f),'inline'):null;if(!R||R.tot>P.maxW)R=make(s0,'stack')}
  // on a caption line a long partner that had to shrink to fit pulls the hero down with it, so the pair keeps its ratio
  if(P.kind==='K'){let sk=R.heroes[0].size;while(sk>P.min&&R.parts.some(p=>p.size<sk*(P.pr||.5))){sk=Math.max(P.min,Math.floor(sk*.92));R=make(sk,R.arr)}}
+ LockupRules.apart(R,inkM); // a partner line never lies on the bold word: their ink boxes stay apart (kit/lockup-rules.cjs, fleet 56, 35)
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const h of R.heroes){x0=Math.min(x0,h.x-h.w/2);x1=Math.max(x1,h.x+h.w/2);y0=Math.min(y0,h.y-h.asc);y1=Math.max(y1,h.y+h.desc)}
  for(const p of R.parts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x+p.w);y0=Math.min(y0,p.y-p.asc);y1=Math.max(y1,p.y+p.desc)}
  let hy0=1e9,hy1=-1e9;for(const h of R.heroes){hy0=Math.min(hy0,h.y-h.asc);hy1=Math.max(hy1,h.y+h.desc)}
@@ -713,7 +716,8 @@ const KWL={subtle:{t:1.06,m:2.5},strong:{t:1.2,m:2.85,pr:.42},dramatic:{t:1.36,m
 const LKP={T:{kind:'T',maxW:960,target:880,max:360,min:150,pmin:56},K:{kind:'K',maxW:940,target:KWL?Math.round(620*KWL.t):620,max:Math.round(CSZ*(KWL?KWL.m:2.3)),min:Math.round(CSZ*1.1),pmin:Math.round(CSZ*.66),...(KWL&&KWL.pr?{pr:KWL.pr}:{})}};
 // every lockup in the job, for render.mjs (build/lockups.json) and the smoke test
 window.__lockups=()=>flips.filter(c=>c[4].lockup!==false&&(c[3]===7||(c[3]===0&&(c[4].style||CSTYLE)==='kinetic'))).map(c=>{use(c.ps);const T=c[3]===7,o0=c[4];let ws=T?c[2].replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(w=>[0,0,w]):wordsOf(c),o=o0;if(T&&!titleFull(c)&&ws.length){ws=[ws[heroOf(ws,o0)[0]]];o={...o0,hero:[0]}}const R=lockup(ws,o,T?(o.y||TY):(o.y||KY),T&&o.size?{...LKP.T,target:1e4,max:o.size}:LKP[T?'T':'K']);
- const fam=f=>(f.match(/px "?([^",]+)/)||[])[1];return{start:c[0],kind:T?'title':'kinetic',fonts:PN,faces:[fam(R.heroes[0].font),...R.parts.slice(0,1).map(p=>fam(p.font))],arrange:R.arr,hero:R.heroes.map(h=>h.txt).join(' / '),heroSize:R.heroes[0].size,heroW:Math.round(Math.max(...R.heroes.map(h=>h.w))),partners:R.parts.map(p=>({txt:p.toks.map(k=>k.txt).join(' '),size:p.size,w:Math.round(p.w),script:p.script})),box:R.box.map(Math.round)}});
+ const fam=f=>(f.match(/px "?([^",]+)/)||[])[1];return{start:c[0],kind:T?'title':'kinetic',fonts:PN,faces:[fam(R.heroes[0].font),...R.parts.slice(0,1).map(p=>fam(p.font))],arrange:R.arr,hero:R.heroes.map(h=>h.txt).join(' / '),heroSize:R.heroes[0].size,heroW:Math.round(Math.max(...R.heroes.map(h=>h.w))),partners:R.parts.map(p=>({txt:p.toks.map(k=>k.txt).join(' '),size:p.size,w:Math.round(p.w),script:p.script})),box:R.box.map(Math.round),end:c[1],touch:R.touch||[]}});
+window.__wordGap=(font,text,ws=(TH.fonts.script||{}).space)=>LockupRules.wordGap(inkM,font,0,+(/([\d.]+)px/.exec(font)||[0,76])[1],ws,String(text).split(/\s+/));
 window.__lockup=(text,o={},kind='T')=>{use(BASE);const ws=String(text).replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(w=>[0,0,w]);const R=lockup(ws,o,kind==='T'?TY:KY,LKP[kind]);return{heroes:R.heroes.map(h=>({txt:h.txt,size:h.size,w:Math.round(h.w)})),parts:R.parts.map(p=>({txt:p.toks.map(k=>k.txt).join(' '),size:p.size,w:Math.round(p.w),lines:1})),box:R.box.map(Math.round)}};
 // Type card (mode 8): the frame cuts to flat colour and the words carry it while the voice runs on.
 // {"start":4.2,"end":6.0,"mode":8,"bg":"navy"}; bg is navy|cream|paper|blue|ink, or {"bg":"#hex","ink":"#hex"}.
@@ -1887,7 +1891,9 @@ window.__titleFrames=(fps=24,dur=1e9)=>{if(!OWSEQ)return null;let band=null;for(
   titles:TITLES.map(c=>{const F=new Set(),a=Math.round(c[0]*fps),z=c[1]>90?null:Math.round(c[1]*fps);for(let k=a-2;k<=a+5;k++)F.add(k);if(z!=null)for(let k=z-2;k<=z+5;k++)F.add(k);
    return{text:String(c[2]).replace(/\|/g,' '),start:c[0],end:c[1],layer:c.layer||'front',words:titleShows(c),frames:[...F].filter(k=>k>=0&&k/fps<dur-1e-6).sort((p,q)=>p-q).map(k=>{const t=k/fps;
     return{f:k,t:+t.toFixed(4),up:t>=c[0]&&t<c[1]&&zoneAt(t)!=='hide',box:boxNow([c],t,false,true),others:flips.filter(x=>x!==c&&x[3]!==0&&x[3]!==8&&t>=x[0]&&t<x[1]).map(x=>boxNow([x],t,false,STARBEH(x))).filter(Boolean)}})}})}};
-window.__textCheck=(dur,fps=24)=>{const clashes=[];let n=0,busy=0;for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
+window.__textCheck=(dur,fps=24)=>{const clashes=[],LKT=window.__lockups().filter(x=>x.touch.length);let n=0,busy=0; // a lockup whose partner could not get off its bold word is a clash too (kit/lockup-rules.cjs)
+for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
+  for(const x of LKT)if(t>=x.start&&t<x.end)clashes.push({t:+t.toFixed(3),a:x.hero,b:x.partners[x.touch[0].i].txt,kinds:['lockup','lockup'],px:x.touch[0].px});
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].id===bs[j].id?0:interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
 function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}

@@ -171,3 +171,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every export with a frame of its own (`--export feed45`, `square`, Studio's 4:5 size), and every 9:16 render too (the same pass, the frame being the whole reel).
 - **Where:** captions, titles and stickers. A takeover (a card that fills the frame) keeps its place; a title they locked stays where they put it, and `npm run verify -- --export` says in plain words what it covers.
 - **Avoid:** placing a title by hand outside the frame to "slide in": it is moved in. Build anything for the Feed after the 9:16 is right, not before: the Feed version is laid out from it.
+
+## A lockup's words keep their ink apart
+
+- **What happens:** the small words of a lockup (a script line under or over the bold word, or beside it inline) never lie on the bold word. While the lockup is built, every word is measured as ink in its own font, with its descenders and the tilt it is drawn at, and a partner line that touches the bold word moves away a little at a time until it is clear: down for a line under it, up for one above, out to the side for an inline one, with at least 0.12 em between an inline script and its bold word (kit/lockup-rules.cjs; fleet 56: "and the answers" lay on STOP SOUNDING; fleet 35: "with youLIVE"). One that cannot get clear in the room it may move is counted by the text check (`textcheck.json`, `npm run verify`), so it is said, not hidden.
+- **When:** every draft, preview and render, by itself, for kinetic caption lines and titles drawn as lockups.
+- **Where:** the parts of one lockup against each other. Words of two different things on screen were already kept apart by the layout pass. A brush word laid over a bold one on purpose (`stack: "italic-over"`) is a design of its own and is checked by kit/brush-check.cjs.
+- **Avoid:** fixing a touching pair by hand with a negative drop or a bigger tilt: give the line more room (a smaller partner, a stack) instead.

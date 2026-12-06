@@ -78,3 +78,10 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** every draft. The pair the agent chooses (`fontPair`) works the same way.
 - **Where:** all titles and captions. A cycle of pairs (`window.FONTSETS`) is drawn only when a look asks for it by itself, as the one-word look does with its three.
 - **Avoid:** picking a second pair to "add variety": change the accent word's face (`fontRoles`) or the title effect instead.
+
+## A script keeps the room between its words
+
+- **What happens:** a script whose letters reach past its own space gets more room between words, set per face in kit/fonts/faces.json as `wordSpace` (in em). Mr Dafoe has 0.36 em (fleet 57: its own 0.25 em packed "Start for just" into "Startforjust"; Higgsfield's v4 measured about 0.4 em). The room is the face's own space or that, whichever is wider, wherever the face is the script of a lockup.
+- **When:** every draft and render, by itself, for a face that has it.
+- **Where:** the partner and accent words of lockups set in that face.
+- **Avoid:** adding spaces to the text to spread a script: the words are said that way and the subtitles keep them. Give a new script face its own `wordSpace` when its words run together.
