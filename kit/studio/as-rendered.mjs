@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
 import { applyLane } from './broll-run.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), X = require('../exports.cjs'), SA = require('../safe-areas/index.cjs'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), X = require('../exports.cjs'), SA = require('../safe-areas/index.cjs'), PFR = require('../plan-fidelity/rendered.cjs'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 
 export const laneFile = build => join(build, 'storyboard', 'lane.json'), aheadFile = build => join(build, 'storyboard', 'ahead.json');
 function put(build, f, t, none) { if (!existsSync(join(build, 'cut.json')) || (existsSync(f) ? readFileSync(f, 'utf8') === t : none)) return; mkdirSync(join(build, 'storyboard'), { recursive: true }); writeFileSync(f, t); }
@@ -21,5 +21,6 @@ export function asRendered(build) {
   const out = placeLane(build, json(join(build, 'cut.json')), existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : null), A = ahead(build), size = X.parseList(A.size);
   if (out.caps && size.main) out.caps.exportFrame = X.frameOf(size.main); else if (out.caps && !(out.caps.exportFrame && !X.isReframed(out.caps.exportFrame.name))) delete out.caps.exportFrame;
   if (out.caps) SA.intoCaps(out.caps, out.cut, A.safe); // and in the frame of the app, as that render writes it
+  if (out.caps) PFR.endAtCut(out.caps, out.cut); // a title of a page or a B-roll shot ends at its cut, as the render has it (lap5c)
   return out;
 }

@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), require = createRequire(import.meta.url);
-const PFR = require('../kit/plan-fidelity/rendered.cjs'), R = require('../kit/rules.cjs');
+const PFR = require('../kit/plan-fidelity/rendered.cjs'), R = require('../kit/rules.cjs'), AR = await import('../kit/studio/as-rendered.mjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok   ' + name); };
 
 // a pottery studio's page on the split from 4.0 to 6.5 s; its name title comes with it at 4.6 s and runs on to 7.1 s
@@ -103,6 +103,23 @@ t('the last step of a render puts it right and makes the render again once; a re
     assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].end, 6.5);
     rmSync(join(job, 'ran.txt')); assert.strictEqual(run(PFR.rows([])), ''); assert.ok(!existsSync(join(job, 'ran.txt')), 'nothing to put right: no render again');
   } finally { rmSync(job, { recursive: true, force: true }); }
+});
+
+t('item 5: a title that came with a page or a B-roll shot ends at its cut, before anything is drawn: in a draft, a render and the storyboard', () => {
+  const flips = () => [{ mode: 7, start: 1.2, end: 2.5, text: 'MUGS' }, { mode: 7, start: 3.2, end: 6.6, text: 'HANDMADE' }, { mode: 7, start: 4.6, end: 7.1, text: 'Harbor Pottery|4.9' },
+    { mode: 7, start: 6.3, end: 7.9, text: 'GLAZE' }, { mode: 0, start: 4.1, end: 7.2, text: 'we fire every piece', words: [[4.1, 4.3, 'we']] }, { mode: 7, start: 9.2, end: 11.4, text: 'KILN' }];
+  const clip = { file: 'kiln.mp4', at: 9, dur: 1.5, place: 'full' }, c2 = { ...cut, inserts: [page, clip] }, caps = { flips: flips() };
+  const log = PFR.endAtCut(caps, c2);
+  assert.deepStrictEqual(caps.flips.map(f => f.end), [2.5, 6.6, 6.5, 7.9, 7.2, 10.5], 'the page\'s title and the B-roll shot\'s title end at their cuts; the rest keep theirs');
+  assert.ok(log.length === 2 && /"Harbor Pottery 4\.9" ends at the cut of its page at 6\.5 s/.test(log[0]) && /"KILN" ends at the cut of its B-roll shot at 10\.5 s/.test(log[1]), log.join('\n'));
+  assert.deepStrictEqual(PFR.endAtCut(caps, c2), [], 'once is enough');
+  // wired in: the fix after every draft and before every render (kit/plan-fidelity fix), and the storyboard's own picture of the draft (as-rendered)
+  const b = mkdtempSync(join(tmpdir(), 'plan-cut-')); try {
+    writeFileSync(join(b, 'cut.json'), JSON.stringify(c2)); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: flips() }) + ';\n');
+    assert.deepStrictEqual(AR.asRendered(b).caps.flips.map(f => f.end), [2.5, 6.6, 6.5, 7.9, 7.2, 10.5], 'the storyboard draws it so');
+    const PFI = require('../kit/plan-fidelity/index.cjs'); assert.ok(PFI.fix(b).some(l => /ends at the cut of its page/.test(l)), 'a draft and a render put it right with no plan too');
+    assert.strictEqual(R.readCaptions(join(b, 'captions.js')).flips[2].end, 6.5);
+  } finally { rmSync(b, { recursive: true, force: true }); }
 });
 
 // ---------- a real render, replayed: the demo reel's speaker under a page on the split ----------
