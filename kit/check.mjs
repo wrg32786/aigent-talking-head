@@ -124,18 +124,10 @@ function checkJob(captionsFile, cutFile, label) {
 
 const results = [];
 // one test file as one line of the report (the older runners below are written out by hand)
-const NEEDS_EFFECTS = new Set(['script-sense.test.mjs']);
 function runTest(file, label, env) {
   const errs = [], warns = [];
-  // plans that fire the effects (the push-in, the voice effects) only exist once the effects setup has run (effects/.venv)
-  if (NEEDS_EFFECTS.has(file) && !existsSync(join(ROOT, 'effects', '.venv'))) { results.push({ label, errs, warns: ['skipped, the effects are not set up on this machine (npm run effects:setup)'] }); return; }
   try { execFileSync(process.execPath, [join(ROOT, 'tests', file)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, ...env } }); }
-  catch (e) {
-    const text = String(e.stderr || e.stdout || e.message).trim();
-    // a test that draws a real picture cannot run on a machine with no ffmpeg: it is said, not failed (the smoke job has ffmpeg and runs them)
-    if (/spawnSync (ffmpeg|ffprobe) ENOENT/.test(text)) warns.push('skipped, no ffmpeg on this machine');
-    else errs.push(text.split('\n').slice(0, 8).join(' | '));
-  }
+  catch (e) { errs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
   results.push({ label, errs, warns });
 }
 {
@@ -559,6 +551,13 @@ if (!target) {
     if (!/assets\/app\.js/.test(html)) errs.push('kit/studio/public/index.html does not load assets/app.js');
   } catch (e) { errs.push('Studio page build missing: ' + e.message + ' (npm run studio:build)'); }
   results.push({ label: 'Studio page build in kit/studio/public matches kit/studio/web', errs, warns: [] });
+}
+// A test that draws a real picture cannot run on a machine with no ffmpeg, and a plan that fires the effects needs the effects setup
+// (effects/.venv): each is said as skipped there, not failed. Where ffmpeg and the setup exist, these tests run and fail as usual.
+const noEffects = !existsSync(join(ROOT, 'effects', '.venv'));
+for (const r of results) {
+  if (r.errs.length && r.errs.every(e => /spawnSync (ffmpeg|ffprobe) ENOENT/.test(e))) { r.warns.push('skipped, no ffmpeg on this machine'); r.errs = []; }
+  else if (noEffects && /^script sense \(/.test(r.label) && r.errs.length && r.errs.every(e => /AssertionError/.test(e))) { r.warns.push('skipped, the effects are not set up on this machine (npm run effects:setup)'); r.errs = []; }
 }
 let bad = 0;
 for (const r of results) {
