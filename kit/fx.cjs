@@ -201,8 +201,8 @@ if (!sfxOff) {
   fs.writeFileSync(path.join(dir, 'sfx-hits.json'), JSON.stringify({ note: 'Auto-picked by kit/fx.cjs from kit/sfx/sfx.json. Override a line in fx.json with "sfx": "<id>" or "sfx": false, then re-run. Times snap to the bed beat grid when beat-sync is on.', hits: sfxHits }, null, 1));
   sfxHits.forEach(h => console.log(`  sfx  ${h.t.toFixed(2).padStart(6)}s  ${h.fx.padEnd(24)} ${h.id.padEnd(28)} ${h.role}`));
 }
-let v = 1; while (fs.existsSync(path.join(job, `reel-fx-v${v}.mp4`))) v++;
-const out = path.join(job, `reel-fx-v${v}.mp4`);
+// the effects copy of the newest reel takes its version (reel-v2 -> reel-fx-v2): a version is one pair, and the effects copy is its reel (lap5f)
+const out = require('./exports.cjs').fxFileOf(job);
 // the effects' cues go to the mix from their own file, beside the reel's own sounds; cut.json keeps only the reel's (it was overwritten with them)
 sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, { BASE: fxv, OVL_OFF: ovlOff, ...(sfxOff ? { NOSFX: '1' } : sfxHits.length ? { FX_HITS: path.join(dir, 'sfx-hits.json') } : {}) });
 console.log(`\nReel with effects: ${out}${ovlOff ? `  (captions hidden: ${ovlOff})` : ''}${sfxOff ? '  (sfx off)' : sfxHits.length ? `  (${sfxHits.length} pack sounds)` : ''}`);

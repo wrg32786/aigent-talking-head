@@ -29,6 +29,18 @@ export function exportArg(s) { const main = s && s.export && !X.isReframed(s.exp
 export const info = f => X.fileInfo(basename(String(f || '')));
 export const labelOf = f => { const i = info(f); return !i ? basename(String(f || '')) : i.fx ? 'With effects' : i.use; };
 export const isReel = f => X.FILE_RE.test(basename(String(f || '')));
+// the one file of a version to hand over: its effects copy when the render made one (the reel with the effects on, the complete one), else the reel.
+// The plain copy beside an effects copy is never presented as the reel (lap5f: reel-v1 was handed over next to reel-fx-v1 with another look)
+const v9 = f => { const i = info(f); return i && i.main ? i : null; }, fxOf = (f, files) => { const i = v9(f); return i && !i.fx ? files.find(g => { const j = v9(g); return j && j.fx && j.v === i.v; }) || null : null; };
+export const reelOf = (files, v) => { const of = files.filter(f => { const i = v9(f); return i && i.v === v; }); return of.find(f => info(f).fx) || of[0] || null; };
+export const PLAIN = 'Without effects';
+export const labelIn = (f, files) => (fxOf(f, files) ? PLAIN : labelOf(f));
+// a reply that names the plain copy beside its effects copy: what to say instead, or null. Not when the person named that file themselves
+export function plainNamed(text, files, theirs = '') {
+  const t = String(text || ''), has = (x, b) => new RegExp(`(^|[^\\w.-])${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|\\.\\w)`).test(x);
+  for (const f of files) { const b = basename(String(f)), fx = fxOf(f, files); if (fx && has(t, b) && !has(String(theirs), b)) return `${b} is the same reel without the effects, not the reel. The reel is ${basename(fx)}: name that one file, and only that one.`; }
+  return null;
+}
 // newest version first; inside a version the effects pass, then the reel, then its other sizes
 const rank = f => { const i = info(f); return !i ? 9 : i.fx ? 0 : i.main ? 1 : 2; };
 export const sortFiles = list => [...list].sort((a, b) => ((info(b) || {}).v || 0) - ((info(a) || {}).v || 0) || rank(a) - rank(b) || a.localeCompare(b));
@@ -50,7 +62,7 @@ export const WHERE = 'Reels and Stories get the 9:16 file. The Instagram Feed ge
 // what the page shows: the three boxes and the plain label of every output file
 // (each file also says which version it is and, with root, when it was made, so two renders side by side can be told apart)
 const madeAt = (root, f) => { try { return root ? statSync(resolve(root, f)).mtime.toISOString() : null; } catch { return null; } };
-export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => { const i = info(f) || {}; return [f, { use: labelOf(f), size: i.size || null, v: i.v || null, at: madeAt(root, f) }]; })), where: WHERE, makeFeed: MAKE_FEED }; }
+export function viewOf(s, outputs = [], root = null) { const on = sizesOf(s); return { list: SIZES.map(z => ({ ...z, on: !!z.always || on.includes(z.id) })), on, files: Object.fromEntries(outputs.map(f => { const i = info(f) || {}; return [f, { use: labelIn(f, outputs), size: i.size || null, v: i.v || null, at: madeAt(root, f) }]; })), where: WHERE, makeFeed: MAKE_FEED }; }
 
 export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
   async function route(p, M, u, req, res) {

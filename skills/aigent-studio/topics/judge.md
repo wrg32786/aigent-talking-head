@@ -63,3 +63,10 @@ A camera effect never pushes in under such a big word either (lap5c d8; kit/came
 - **When:** by itself, on every mix and after every render.
 - **Where:** every added sound. The voice, the music bed and a clip's own sound (a testimonial) are not added sounds; "music low" is the bed's level, the same in every copy.
 - **Avoid:** handing over a render whose `sounds` row fails: render again (the mixer leaves those sounds out now) and say so in plain words. Never tell them a sound is good: you cannot hear it. Never call the effects copy free of sounds without its record.
+
+## One right file: the reel of a version is its effects copy
+
+- **What happens:** when a render runs the effects pass, the reel of that version is `reel-fx-vN.mp4` (the reel with the effects on, the complete one), and it takes the version of the reel it adds them to (`reel-v2.mp4` gets `reel-fx-v2.mp4`; before, the effects pass counted on its own, so `reel-fx-v1` could sit beside a newer `reel-v2`). Wherever files are listed (the Render step, the Outputs library and `list_outputs` `reel`, Post) the plain copy beside it is "Without effects", never the reel. A Studio reply that names the plain copy beside its effects copy is refused with the one file to name, unless the person named that file themselves (lap5f: the agent handed over both, one darker than the other). `kit/studio/sizes.mjs` (reelOf, labelIn, plainNamed), `kit/exports.cjs` fxFileOf.
+- **When:** by itself, on every render with effects, and on every reply.
+- **Where:** every list of finished files, and the Studio chat. The 4:5 and square sizes are made from the edit, without the effects pass.
+- **Avoid:** naming two files for one reel. Since the grade and the sound ask are the same in every copy, the effects copy differs from the plain one only by its effects: say "your reel" and give its one name.

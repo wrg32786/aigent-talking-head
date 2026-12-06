@@ -1073,9 +1073,10 @@ function versionsOf(job, s = null) {
   const vs = [...new Set(files.map(f => +(f.match(/reel(?:-fx)?-v(\d+)[^/]*$/) || [0, 0])[1]).filter(Boolean))].sort((a, b) => b - a);
   return vs.map(v => { const ident = C.outputIdentity(job, v); let st = ident.settings;
 
-    const fs_ = files.filter(f => (SIZES.info(f) || {}).v === v), main = fs_.find(f => new RegExp(`/reel-v${v}\\.mp4$`).test(f)) || fs_[0];
+    // the reel of a version is the one file to hand over: its effects copy when the render made one (kit/studio/sizes.mjs reelOf, lap5f)
+    const fs_ = files.filter(f => (SIZES.info(f) || {}).v === v), main = SIZES.reelOf(fs_, v) || fs_[0];
     let at = null; try { at = statSync(join(ROOT, main)).mtime.toISOString(); } catch {}
-    return { v, reel: main, files: fs_.map(f => ({ path: f, label: SIZES.labelOf(f), size: (SIZES.info(f) || {}).size || null })).sort((a, b) => (r => r(a) - r(b))(x => x.path === main ? 0 : x.label === 'With effects' ? 1 : 2) || a.path.localeCompare(b.path)), at: (st && st.at) || at, seconds: main ? +(durOf(main) || 0).toFixed(1) || null : null,
+    return { v, reel: main, files: fs_.map(f => ({ path: f, label: SIZES.labelIn(f, fs_), size: (SIZES.info(f) || {}).size || null })).sort((a, b) => (r => r(a) - r(b))(x => x.path === main ? 0 : x.label === 'With effects' ? 1 : 2) || a.path.localeCompare(b.path)), at: (st && st.at) || at, seconds: main ? +(durOf(main) || 0).toFixed(1) || null : null,
       settings: st, reopen: !!(snaps[v] && snaps[v].snapshot),
       take: (ident.takes && ident.takes.length ? ident.takes.join(', ') : null), draft: ident.from || (st && st.from) || null, key: ident.key || null,
       current: !!(s && s.job === job && C.outputMatchesDraft(s, ident, draftKey(s))) }; });
