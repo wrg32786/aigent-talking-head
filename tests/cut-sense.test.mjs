@@ -81,7 +81,7 @@ try {
     assert.ok(rows.length === 1 && rows[0].id === 'cut sense' && rows[0].ok === null && rows[0].ours === '4 warnings: mid-thought, scale, flat, busy' && /video-ai-skills\/in-the-blink-of-an-eye\/SKILL\.md/.test(rows[0].note), JSON.stringify(rows));
     const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
     assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].at.length === 4 && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
-    assert.ok(/\.\.\.CS\.row\(v\.dir, \{ words: spoken \}\)\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
+    assert.ok(/\.\.\.CS\.row\(v\.dir, \{ words: spoken \}\)[^\]]*\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
     assert.deepStrictEqual(CS.row(join(work, 'none')), []); assert.deepStrictEqual(CS.row(null), [], 'a folder it cannot read: no row, and the judge goes on');
     // the storyboard is held only by textflags.json, which the render writes (kit/render.mjs, kit/studio/sb-ready.mjs): cut sense is never in it
     for (const x of ['kit/render.mjs', 'kit/word-checks.mjs', 'kit/studio/sb-ready.mjs']) assert.ok(!/cut-sense/.test(read(x)), x);
