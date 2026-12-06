@@ -118,7 +118,8 @@ try {
       // a split screen (Loop 4d: the Skool page was a card 45 percent as wide on dark ground): the top of the page fills the top half, and the captions stand
       // on the person's half, under the chin, so they show on time and on nothing they cannot be read on
       const top = PAGE.onLane(lane(F(f), 'top'), build), b = note(top); assert.deepStrictEqual(b.size, [1080, 960]); assert.strictEqual(top.y, 1920 - 420 - 60, `${f}: the captions on the person's half, over the export's bottom margin`);
-      assert.ok(b.content[1] >= 225 && b.content[3] <= 960, `${f} top: ${b.card} ${b.content}`); if (b.card === 'page') assert.ok(b.content[2] - b.content[0] >= 0.65 * 1080, `${f}: the page fills the half from side to side: ${b.content}`);
+      if (b.card === 'page') assert.deepStrictEqual(b.picture, [0, 0, 1080, 960]);
+      else assert.ok(b.content[1] >= 225 && b.content[3] <= 960, `${f}: the fallback name card stays in its safe area`);
       const box = PAGE.onLane(lane(F(f), 'pip'), build), p = note(box); assert.ok(p.content[0] >= 0 && p.content[1] >= 0 && p.content[2] <= p.size[0] && p.content[3] <= p.size[1], `${f} in a box: ${p.content} of ${p.size}`);
     }
     // a wide capture of a dark page, as a desktop shows it, is the same kind of card
@@ -131,7 +132,7 @@ try {
     const inApp = (b, app) => { const R = SA.rect(app), c = R.column; return b[0] >= R.x0 - 1 && b[2] <= R.x1 + 1 && b[1] >= R.y0 - 1 && b[3] <= R.y1 + 1 && (!c || b[3] <= c.y0 || b[2] <= c.x0); };
     for (const more of [{}, { captionAt: undefined, captionPosition: 'top' }]) { writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ ...CAPS, ...more, safeFrame: SA.frame() }) + ';\n');
       for (const f of ['hero.jpg', 'text.jpg', 'bar.jpg']) { const b = note(PAGE.onLane(lane(F(f), 'full'), build)).content; assert.ok(inApp(b) && inApp(grown(b)), `${f} ${JSON.stringify(more)}: ${b}, grown ${grown(b).map(Math.round)}`); }
-      const b = note(PAGE.onLane(lane(F('text.jpg'), 'top'), build)).content; assert.ok(inApp(b) && inApp(grown(b)) && inApp(grown(b, 480)) && b[3] <= 960, 'on the top half: ' + b); }
+      const b = note(PAGE.onLane(lane(F('text.jpg'), 'top'), build)).content; assert.ok(b[0] >= 0 && b[2] <= 1080 && b[1] >= SA.rect().y0 && b[3] <= 960, 'the page heading fits above the speaker and below the app bar: ' + b); }
     const tt = PAGE.room('full', { safeFrame: SA.frame('tiktok') }).free; assert.ok(inApp(tt, 'tiktok') && inApp(grown(tt), 'tiktok') && tt[3] <= 830, 'TikTok has its buttons higher up and wider: ' + tt);
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(CAPS) + ';\n');
   });
@@ -178,7 +179,7 @@ try {
     assert.ok(hd.length === 1 && /^the page on the split covers the top of the head at 4\.0 s, by up to \d+ px/.test(hd[0].what) && hd[0].fix, JSON.stringify(hd));
     set([{ ...card, at: 4, dur: 2, place: 'top' }]); assert.deepStrictEqual((await PAGE.flags(build)).filter(x => x.words[1] === 'head'), [], 'placed by Studio itself, the head is under the page'); rmSync(join(build, 'facezone.json'));
   });
-  await t('lap3b: on a split a phone-tall head of a page is fitted whole into the band, its name and all, with the page\'s own color beside it; never cut at the seam', () => {
+  await t('lap3b: on a split a tall page covers the band with its name above the seam', () => {
   // a tall page: a bar, a big picture, the name in magenta and the byline in red under it; the head is cut under the name
   execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
 im = Image.new('RGB', (1080, 2400), (250, 250, 250)); d = ImageDraw.Draw(im)
@@ -188,7 +189,7 @@ im.save('${F('tall.jpg')}')`]);
   writeFileSync(F('band.json'), JSON.stringify(spec)); execFileSync(PY, [join(ROOT, 'kit', 'page_card.py'), 'make', F('band.json')]);
   const c = JSON.parse(execFileSync(PY, ['-c', 'import sys, json, numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)\nm=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]>180)\nr=(a[...,0]>180)&(a[...,1]<80)&(a[...,2]<80)\nys=np.where(m.any(1))[0]\nprint(json.dumps([int(m.sum()), int(r.sum()), int(ys.max()) if len(ys) else -1, [float(x) for x in a[480,10]]]))', F('band.jpg')]).toString());
   assert.ok(c[0] > 15000 && c[2] < 950, `the name is in the band, all of it: ${c[0]} magenta px down to row ${c[2]}`); assert.strictEqual(c[1], 0, 'the byline under it is not');
-  assert.ok(c[3].every(v => v > 230), `beside the fitted page is the page's own light color, not dark ground: ${c[3]}`);
+  assert.ok(c[3][1] > c[3][0] + 60, `the captured picture fills the panel at its side: ${c[3]}`);
 });
 await t('lap5c: the strip shows the page\'s name and rating by default, never just its byline; the agent can choose its bar, its name or a part of it', () => {
   // a reading as kit/page_card.py gives it: the bar with the logo, the name (read with a small l for the capital I), the rating, the byline, then body text

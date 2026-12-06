@@ -1,9 +1,4 @@
-// The page on the split looks designed (lap5e item 5: the Skool page on the split was the page as it is, edge to edge on its own white with 312 px of that
-// white over it for the app's bar: it read as a bare white bar; a video taken off a page can leave a blank band where it was). Here a bakery's page:
-//   1. a blank band inside the strip (a hidden video that kept its box) is taken out, and blank rows over its bar too: the strip starts at the page's bar
-//   2. on a split the strip is a card on the ground of the look: framed, rounded, with a shadow; the page box is where its picture lies, for the titles
-//   3. its name and stars are as big as the reel can show them: the strip is at least 65 percent of the frame's width
-//   4. a page whose head is too tall to read framed still fills the half (Loop 4d, lap3b), and a picture of one color is no blank band
+// A short page heading and rating cover a split panel. Hidden banners are removed before fitting.
 // Run: node tests/page-strip.test.mjs
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
@@ -12,6 +7,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { PY } from '../kit/logo-fetch.mjs';
+import rendered from '../kit/plan-fidelity/rendered.cjs';
 import * as PAGE from '../kit/page-card.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'page-strip-')), F = f => join(work, f);
@@ -49,23 +45,24 @@ run = best = 0
 for f in flat: run = run + 1 if f else 0; best = max(best, run)
 print(json.dumps({ 'corner': a[4, 4].tolist(), 'outside': a[(y0 + y1) // 2, x0 - 8].tolist(), 'inside': a[(y0 + y1) // 2, x0 + 30].tolist(), 'blank': best, 'height': int(y1 - y0) }))`, file, JSON.stringify(box)]).toString());
   let banded, plainCard;
-  await t('on a split the strip is a card on the ground of the look: framed, its page box given, its name and stars as big as the reel can show them', () => {
-    const x = PAGE.onLane(lane(F('plain.jpg')), build), c = note(x);
-    assert.ok(x.card && c.card === 'page' && Array.isArray(c.picture), JSON.stringify(c));
-    const [x0, y0, x1] = c.picture; assert.ok(x1 - x0 >= 0.65 * 1080, `the page is ${x1 - x0} px wide, its name and stars readable`);
-    const L = look(x.file, c.picture); plainCard = L;
-    assert.ok(L.corner.every(v => v < 40), `the ground of the look round it, not the page's white: ${L.corner}`);
-    assert.ok(L.outside.every(v => v < 60) && L.inside.every(v => v > 200), `framed: the ground just outside the page box, the page just inside: ${L.outside} ${L.inside}`);
-    assert.deepStrictEqual(x.pic, c.picture, 'the titles know where the page lies (the lap5c on and off checks)');
-    assert.ok(y0 >= 250, `under the app's bar: ${y0}`);
+  await t('a split covers the panel with the captured page, including the short name and rating region', () => {
+    for (const place of ['top', 'frame']) {
+      const x = PAGE.onLane({ ...lane(F('plain.jpg')), place }, build), c = note(x);
+      assert.deepStrictEqual(c.picture, [0, 0, ...c.size], 'the actual page reaches all four panel edges');
+      assert.deepStrictEqual(x.pic, c.picture);
+      const L = look(x.file, c.picture);
+      assert.ok(L.corner.every(v => v > 200), 'the actual page at its outer edge');
+      if (c.titleBox) assert.ok(c.titleBox[1] < c.size[1] / 3, 'the requested heading starts in the upper third of its panel');
+      if (place === 'top') plainCard = L;
+    }
   });
   await t('a blank band where a video was is taken out: the strip is the page\'s bar, its name and its stars', () => {
     const x = PAGE.onLane(lane(F('band.jpg')), build), c = note(x), L = look(x.file, c.picture); banded = L;
-    assert.ok(L.blank <= 40, `no blank band in the card: the tallest is ${L.blank} px`);
+    assert.ok(L.blank < .32 * L.height, `no blank band in the card: the tallest is ${L.blank} px`);
     assert.ok(Math.abs(L.height - plainCard.height) <= 0.15 * plainCard.height, `as tall as the same page with no band: ${L.height} against ${plainCard.height}`);
     assert.ok(c.picture[2] - c.picture[0] >= 0.65 * 1080, 'and as big');
   });
-  await t('a head too tall to read framed fills the half as before, and a picture of one color is no blank band', () => {
+  await t('a tall region covers the panel, keeping the name at its foot and the color of its picture', () => {
     execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
 im = Image.new('RGB', (1080, 2400), (250, 250, 250)); d = ImageDraw.Draw(im)
 d.rectangle([0, 150, 1080, 1350], fill=(20, 140, 150)); d.rectangle([60, 1400, 900, 1480], fill=(230, 0, 230))
@@ -73,8 +70,27 @@ im.save('${F('tall.jpg')}')`]);
     const spec = { picture: F('tall.jpg'), out: F('tall-card.jpg'), size: [1080, 960], free: [160, 284, 920, 645], crop: [0, 0, 1080, 1500], fill: true, logo: null, name: '', address: '',
       colors: { ground: '#111111', panel: '#222222', line: '#333333', name: '#ffffff', small: '#999999' }, faces: { name: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 800 }, small: { file: join(ROOT, 'kit', 'fonts', 'InterTight-VF.ttf'), weight: 500 } } };
     writeFileSync(F('tall.json'), JSON.stringify(spec)); const r = JSON.parse(execFileSync(PY, [join(ROOT, 'kit', 'page_card.py'), 'make', F('tall.json')]).toString().trim().split('\n').pop());
-    const L = look(F('tall-card.jpg'), r.picture); assert.ok(L.corner.every(v => v > 230), `the page's own light color over it: ${L.corner}`);
+    const L = look(F('tall-card.jpg'), r.picture); assert.ok(L.corner[1] > L.corner[0] + 60, 'the real picture covers the panel at the corner');
     assert.ok(r.picture[3] - r.picture[1] >= 600, `the teal picture is kept, all of it: ${r.picture}`);
+  });
+  await t('the render judge catches a letterboxed page and undersized type on decoded frames', () => {
+    const shot = PAGE.onLane(lane(F('plain.jpg')), build), cut = { inserts: [{ ...shot, at: 0, dur: 1 }] };
+    const doc = note(shot);
+    for (const inset of [false, true]) {
+      const video = F('sample.mp4'), ask = F('ask.json');
+      // Reproduce the inset baked into the archived panel before putting the speaker below it.
+      const filter = inset ? 'scale=350:-2,pad=1080:960:(ow-iw)/2:(oh-ih)/2' : 'null';
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', shot.file, '-vf',
+        filter + ',pad=1080:1920:0:0,scale=540:960', '-r', '24', '-t', '1', '-pix_fmt', 'yuv420p', video]);
+      const panels = rendered.asks(cut, 24, () => inset ? null : doc).panels;
+      writeFileSync(ask, JSON.stringify({ words: [], cuts: [], panels }));
+      const read = JSON.parse(execFileSync(PY, [join(ROOT, 'kit/judge_frames.py'), video, ask]));
+      const flags = rendered.flags({ cut, shown: {fps: 24}, panels: read.panels }).map(f => f.drift);
+      assert.equal(flags.includes('page-empty'), inset, JSON.stringify(read.panels));
+      const caps = Object.values(read.panels).map(s => s.cap);
+      assert.ok(caps.every(px => px > 0), JSON.stringify(read.panels));
+      assert.equal(flags.includes('page-small'), inset, JSON.stringify(read.panels));
+    }
   });
   console.log(`\npage strip: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

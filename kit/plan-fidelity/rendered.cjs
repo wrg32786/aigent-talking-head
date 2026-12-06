@@ -32,14 +32,26 @@ function shots(cut) {
 function pageOf(s, cut, note) {
   const g = SPL.layout(s.x, null, { mask: !!cut.mask, frame: cut.frame || null }), p = g.panel, n = (note && note(s.x.file)) || {};
   const q = n.picture || (n.card === 'page' && Array.isArray(n.content) && s.x.place === 'top' ? [0, n.content[1], p.w, p.h] : null); // a note from before it kept the picture: the page starts where its content does
-  return { ...s, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
+  const titleBox = n.titleBox && n.size && n.titleBox.map((v, i) => i % 2 ? p.y + v * p.h / n.size[1] : p.x + v * p.w / n.size[0]);
+  return { ...s, capture: !!s.x.page && n.card !== 'name', titleBox, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
 }
 const pages = (cut, note) => shots(cut).filter(s => SPL.SPLIT.includes(s.x.place) && (s.x.page || s.x.card)).map(s => pageOf(s, cut, note));
 // the note of a page card (kit/page-card.mjs) beside its picture, or in a build's pages folder for a render's copy of it (name-<size>-<time>.jpg)
 const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return n; } return null; };
 // the frames of each page on the split whose face is read: a few across its span, past its first and before its last moment
-const framesOf = (s, fps) => { const n = Math.max(3, Math.min(8, Math.round((s.end - s.at) / 0.5))), a = s.at + 0.25, b = s.end - 0.15; return [...new Set(Array.from({ length: n }, (_, k) => Math.round((a + (b - a) * k / (n - 1)) * fps)))]; };
-const asks = (cut, fps = 24) => ({ faces: [...new Set(pages(cut).flatMap(s => framesOf(s, fps)))].sort((a, b) => a - b) });
+const framesOf = (s, fps) => {
+  const first = Math.ceil(s.at * fps), last = Math.max(first, Math.ceil(s.end * fps) - 1);
+  const n = Math.max(1, Math.min(8, Math.ceil((s.end - s.at) / 0.5)));
+  return [...new Set(Array.from({ length: n }, (_, i) => Math.round(first + (last - first) * (i + 0.5) / n)))];
+};
+function asks(cut, fps = 24, note) {
+  const panels = {}, faces = new Set();
+  for (const s of pages(cut, note)) for (const f of framesOf(s, fps)) {
+    faces.add(f);
+    if (s.capture) panels[f] = { panel: s.panel, title: s.titleBox };
+  }
+  return { faces: [...faces].sort((a, b) => a - b), panels };
+}
 
 // the titles as the render drew them: one for each title of captions.js (its start), the frames it is up and the box of all its words, in pixels
 function titles(shown) {
@@ -59,11 +71,17 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 
 // a cut that is planned plain, the frames round it that may move before it is no plain cut, and what a title's exit does to the picture, in plain words
 const HARD = ['cut', 'match-cut'], MOVING = 4, EXITS = { polaroid: 'the picture shrinks into a tilted card and slides off', 'glitch-slice': 'the picture tears apart in bands', 'dip-black': 'the picture dips to black', 'blow-up': 'the word blows up into a white flash' };
-function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
+function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
   const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
   const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
   const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
   for (const s of pages(cut, note)) {
+    const samples = framesOf(s, fps).map(f => panels[f]).filter(Boolean);
+    const median = xs => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const empty = median(samples.map(m => m.empty).filter(Number.isFinite));
+    const cap = median(samples.map(m => m.cap).filter(Number.isFinite));
+    if (empty > 0.32) flag('page-empty', s.at, s.end, [s.name], `the page panel has an empty band spanning ${Math.round(empty * 100)} percent of its width or height`, 'Crop the captured page to the requested region and fill the whole panel with it.');
+    if (cap < 40) flag('page-small', s.at, s.end, [s.name], `the page heading measures about ${cap} px high on the render; it needs about 40 px to read on a phone`, 'Crop closer to the page name, keeping the whole name in the panel.');
     // the face on the render's own frames: it stays under the panel's lower edge, as Studio placed it
     const F = framesOf(s, fps).filter(f => there(f / fps)), hit = F.filter(f => { const z = face(f); return !z || z[1] < s.edge - TOL; });
     if (F.length && hit.length >= Math.max(2, Math.ceil(0.3 * F.length))) {

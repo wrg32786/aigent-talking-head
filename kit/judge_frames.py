@@ -61,6 +61,9 @@ def main(video, ask):
     for c in q["cuts"]:
         for f in range(int(c) - BEFORE, int(c) + AFTER + 1):
             near[f] = None
+    from page_panel_check import measure
+    panels = {int(f): box for f, box in (q.get("panels") or {}).items()}
+    measured = {}
     faces, det = {int(f): None for f in q.get("faces") or []}, None
     if faces:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -71,6 +74,8 @@ def main(video, ask):
         ok, im = cap.read()
         if not ok:
             break
+        if n in panels:
+            measured[n] = measure(im, **panels[n])
         if n in at or n in near or n in faces:
             s = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
             if n in faces:
@@ -95,7 +100,7 @@ def main(video, ask):
         # the whole picture moving round the cut: frame after frame changes as much as a move of the frame does, the cut itself left out
         moving = sum(1 for f in range(c - BEFORE, c + AFTER) if f != c - 1 and diff(near.get(f), near.get(f + 1)) > MOVES)
         cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray, "moving": moving})
-    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "faces": {str(k): v for k, v in faces.items()}}))
+    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "faces": {str(k): v for k, v in faces.items()}}))
 
 
 if __name__ == "__main__":

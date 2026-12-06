@@ -150,7 +150,7 @@ def strip(src, crop):
     m = a.mean(axis=1)  # a row with something on it: not all one grey, white or near black (a picture of one colour is something)
     busy = ((a.max(axis=1) - a.min(axis=1)).max(axis=1) > 12) | ((m.max(axis=1) - m.min(axis=1)) > 14)
     if not busy.any():
-        return im
+        return im, np.arange(h)
     rows = np.where(busy)[0]
     keep, run, band, edge = [], [], max(160, round(0.3 * h)), 28  # edge: the page's own margin kept round what is on it
     for r in range(max(0, rows[0] - edge), min(h, rows[-1] + 1 + edge)):
@@ -162,34 +162,7 @@ def strip(src, crop):
         else:
             run.append(r)
     keep += run[:edge]
-    out = Image.new("RGB", (w, len(keep)))
-    out.paste(Image.fromarray(np.asarray(im.convert("RGB"))[keep]), (0, 0))
-    return out
-
-
-def fill(spec, W, H, crop, src):
-    """The head of the page over the whole panel, all of it: as wide as the panel when it fits, else fitted in its height and centred, with the page's own
-    color beside it. Its top starts under the app's top bar (the top of free, which leaves room for the 8 percent a still grows), with the color of the page's
-    own top above it, so its name bar is never under the bar. Loop 4d: a phone-tall capture fitted whole into the top half was a card 45 percent as wide, on
-    dark ground; lap3b: the head of a phone-tall page as wide as the panel ran past its seam and showed half the name, then the byline. Only for a head too
-    tall to read framed: a strip of a page is a card on the ground of the look (make; lap5e: a short strip with the page's white over it was a bare bar)."""
-    from PIL import Image
-    w, h = src.size
-    x0, top, x1, y1 = spec["free"]  # what must be read stays in free: the page runs on under it to the seam
-    k = min(W / w, max(1, H - round(top)) / h)  # the whole head in the panel: as wide as it, or as tall as its room
-    big = src.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
-    color = lambda b: tuple(int(v) for v in np.median(np.array(b).reshape(-1, 3), axis=0))
-    im = Image.new("RGB", (W, H), color(big.crop((0, 0, big.width, max(1, round(4 * k))))))  # the color of the page's own top: above it, and beside it when it is fitted
-    if big.height < H - top:
-        im.paste(color(big.crop((0, big.height - max(1, round(4 * k)), big.width, big.height))), (0, round(top) + big.height, W, H))
-    left = (W - big.width) // 2
-    im.paste(big.crop((0, 0, big.width, min(big.height, H - round(top)))), (left, round(top)))
-    os.makedirs(os.path.dirname(os.path.abspath(spec["out"])), exist_ok=True)
-    tmp = spec["out"] + ".tmp.jpg"
-    im.save(tmp, quality=92)
-    os.replace(tmp, spec["out"])
-    return {"content": [round(max(x0, left)), round(top), round(min(x1, left + big.width)), round(min(y1, top + big.height))],
-            "picture": [left, round(top), left + big.width, min(H, round(top) + big.height)]}  # where the page's own picture lies: a title stands on it or off it
+    return Image.fromarray(np.asarray(im)[keep]), keep
 
 
 def make(spec):
@@ -201,11 +174,13 @@ def make(spec):
     im = Image.new("RGB", (W, H), C["ground"])
     d = ImageDraw.Draw(im)
     src = Image.open(spec["picture"]).convert("RGB")
-    piece = strip(src, crop) if crop else None
-    # a split screen: a strip of the page is a card on the ground of the look, framed, so it never reads as a bare white bar (lap5e); a head too tall to
-    # read framed fills the half, as a page in a real split screen (Loop 4d)
-    if spec.get("fill") and crop and piece.width * min(fw / piece.width, fh / piece.height) < 0.65 * W:
-        return fill(spec, W, H, crop, piece)
+    piece, rows = strip(src, crop) if crop else (None, None)
+    if spec.get("fill") and crop:
+        from page_panel import cover
+        panel, title = cover(piece, rows, (W, H), crop, spec.get("focus"), y0)
+        panel.save(spec["out"], quality=92)
+        return {"picture": [0, 0, W, H], "content": title or [0, 0, W, H],
+                **({"titleBox": title} if title else {})}
     address, words = str(spec.get("address") or "").strip(), str(spec.get("name") or "").split()
     size = lambda p: p.size if hasattr(p, "size") else (d.textlength(p[0], font=p[1]), p[1].size)
 

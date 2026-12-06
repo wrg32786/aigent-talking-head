@@ -316,7 +316,8 @@ const chromeFile = g => {
     : `crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
   const exact = IG.padFilter(d);
   const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${clip.cut},${V},${exact}`;
-  let src = `${head},${fit}`;
+  // The page asset already has its final crop. Keep its heading still across the shot.
+  let src = g && s.page && s.card && still ? `${head},scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}` : `${head},${fit}`;
   // a wide clip in the split panel is shown whole (kit/split.cjs fitOf): sharp and flush on the seam, over a blurred,
   // slightly darker copy of itself that fills the rest of the panel. A still gets its slow push in from the seam.
   const dims = place === 'top' && g ? clipDims(s.file) : null;

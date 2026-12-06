@@ -6,7 +6,7 @@
 // and the storyboard is not ready while a page is shown another way (kit/render.mjs). kit/page_card.py reads the pictures and draws the cards.
 // In: a B-roll insert of the lane that is a captured page ({ file, place, page: { name, url } }) and its build; or a build with its cutaways
 // Out: the insert as it is shown (the card as its file, the line its captions keep, plain cuts; on a split screen the strip of the page with its name and stars,
-//      framed on the ground of the look in the top half, or a head too tall for that filling it, and the captions on the person's half), or one flag for each
+//      covering the panel from edge to edge, and the captions on the person's half), or one flag for each
 //      page that is shown another way
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -18,7 +18,7 @@ import { PY, py, slugOf } from './logo-fetch.mjs';
 import { FINE, wordRe } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs'), SF = require('./safe-fit.cjs');
-const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 5; // of the reading and the drawing: a higher one makes every card again (5: a strip of a page on the split is a framed card, lap5e)
+const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 7; // invalidate older inset page cards
 // these cover the person, so nothing on them may be half there; and the room the captions need on each side of their line
 const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, GROWS = 1.08; // a still grows by that much while it is up (kit/assemble.cjs)
 const PLAIN = join(KIT, 'fonts', 'InterTight-VF.ttf'); // for a reel that has no fonts of its own yet
@@ -46,7 +46,7 @@ export function room(place, words = {}, x = {}) {
   // the frame Studio lays a video out in: the Reels export and the app it is posted on (kit/safe-fit.cjs), so a card keeps out of that app's bars and buttons too
   const F = SF.frame(X.frameOf('reels'), words.safeFrame), SAFE = F.safe, SIDE = Math.max(SAFE.left, SAFE.right) + 10, col = SF.column(F);
   // half the frame or a framed card (kit/split.cjs): the captions keep the line that layout has, which is low on the top half, over the head
-  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; const free = [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y]; return place === 'top' ? { size: [p.w, p.h], free: held(free, p.w, p.h, p.h), fill: true, line: Math.min(lineOf(words), 1920 - SAFE.bottom - 60) } : { size: [p.w, p.h], free }; } // a split screen: the page fills the top half and the captions stand on the person's half, on time
+  if (SPL.SPLIT.includes(place)) { const g = SPL.layout({ ...x, place }, null, { mask: true }), p = g.panel, side = place === 'top' ? SIDE : 40; const free = [side, Math.max(40, SAFE.top + 10 - p.y), p.w - side, Math.min(p.y + p.h - 40, g.capY - 120) - p.y]; return place === 'top' ? { size: [p.w, p.h], free: held(free, p.w, p.h, p.h), fill: true, line: Math.min(lineOf(words), 1920 - SAFE.bottom - 60) } : { size: [p.w, p.h], free, fill: true }; } // a split screen: the page fills the top half and the captions stand on the person's half, on time
   if (place !== 'full') return { size: [960, 600], free: [40, 40, 920, 560] }; // a box beside the person: the captions are somewhere else
   const line = lineOf(words), top = SAFE.top + 10, low = 1920 - SAFE.bottom, [y0, y1] = line - BAND - top >= low - line - BAND ? [top, line - BAND] : [line + BAND, low];
   // the app's buttons stand low on the right. The card ends over them when that leaves it most of its room, else it is as much narrower on both sides
@@ -69,6 +69,18 @@ export function stripOf(R, head, name, region = 'rating') {
   const rate = region === 'rating' ? L.find(l => RATING.test(l.text) && (!own || l.box[1] >= own.box[1])) : null, end = region === 'header' && mine.length ? mine[0] : rate || own;
   return [0, 0, R.w, end ? under(end) : head];
 }
+// The title the person needs to read, and room for the star icons to the left of the rating.
+function focusOf(R, crop, name, region) {
+  if (Array.isArray(region)) return null;
+  const lines = (R.words || []).filter(l => l.box[1] >= crop[1] && l.box[1] + l.box[3] <= crop[1] + crop[3]);
+  const title = lines.filter(l => said(name) && said(l.text).includes(said(name))).at(-1);
+  if (!title) return null;
+  const rate = region !== 'header' && region !== 'name' && lines.find(l => l.box[1] >= title.box[1] && RATING.test(l.text));
+  const headers = lines.filter(l => l !== title && said(l.text).includes(said(name)) && l.box[1] < title.box[1]).map(l => l.box);
+  if (!rate) return [title.box, ...headers];
+  const [x, y, w, h] = rate.box, left = Math.max(0, Math.min(title.box[0], x - 7 * h));
+  return [title.box, ...headers, [left, y, x + w - left, h]];
+}
 // what a picture holds (kit/page_card.py read), kept beside the build so a page is read once
 function reading(file, dir) { const f = join(dir, `rd-${key(VERSION, file, stamp(file))}.json`); let r = json(f); if (!r) { r = draw('read', file, '--words'); mkdirSync(dir, { recursive: true }); writeFileSync(f, JSON.stringify(r)); } return r; }
 
@@ -81,17 +93,18 @@ export function onLane(x, build) {
     const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line, fill } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
     // the top of the page down to the foot of its picture, or with no picture down to the foot of its head, unless the reader finds fine print in it
     // on a split the strip shows the page's name and rating, or the part asked for (stripOf; lap3b: the band showed half the name, then the byline under it)
-    const head = R.hero ? R.header : headOf(R), cut = SPL.SPLIT.includes(place) ? stripOf(R, head, x.page.name, x.region || 'rating') : head ? [0, 0, R.w, head] : null;
-    const read = cut ? (R.words || []).filter(l => l.box[1] < cut[1] + cut[3] && l.box[1] + l.box[3] > cut[1]).map(l => l.text) : [], crop = cut && !read.some(fine) ? cut : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
-    const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
+    const pageName = nameOf(x.page.name, (caps || {}).names, x.page.url);
+    const head = R.hero ? R.header : headOf(R), cut = SPL.SPLIT.includes(place) ? stripOf(R, head, pageName, x.region || 'rating') : head ? [0, 0, R.w, head] : null;
+    const read = cut ? (R.words || []).filter(l => l.box[1] < cut[1] + cut[3] && l.box[1] + l.box[3] > cut[1]).map(l => l.text) : [], crop = cut && !read.some(fine) ? cut : null, address = addressOf(x.page.url), name = crop ? '' : pageName;
+    const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true, focus: focusOf(R, crop, pageName, x.region) } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
-      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content, picture } = draw('make', ask);
-      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
+      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content, picture, titleBox } = draw('make', ask);
+      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(titleBox ? { titleBox } : {}), ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
     }
     const fx = x.fx && COVERS.includes(place) ? { fx: { ...x.fx, ...Object.fromEntries(['in', 'out'].filter(k => SOFT.includes(x.fx[k])).map(k => [k, 'cut'])) } } : {};
     const nt = json(note) || {}, pic = nt.picture || (nt.card === 'page' && place === 'top' && Array.isArray(nt.content) ? [0, nt.content[1], size[0], size[1]] : null); // where the page's picture lies in its panel: a title stands on it or off it
-    return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
+    return { ...x, file: out, card: true, ...(fill && crop ? { fit: 'fill' } : {}), ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
   } catch { failed.add(x.file); return x; } // no picture tools here: the capture stays as it is
 }
 
