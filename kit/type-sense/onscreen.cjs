@@ -1,7 +1,8 @@
 // Type sense, the words on screen: shown.json (kit/render.mjs writes it from the overlay's page: every word drawn, its ink box, how tall its letters are
 // and its colour) read as titles and captions, each in the lines it is set in. A word is on a line when it shares more than half of its height with it.
-// In:  shown { fps, words: [{ w, a, b, full, px, color, box: [x, y, w, h] in shares of the frame, at, kind }] }; two colours
-// Out: elementsOf(shown) [{ kind: 'title' | 'caption', at, end, words, text, rows }] in the order they come (at and end in seconds on screen), each row
+// In:  shown { fps, words: [{ w, a, b, full, px, color, box: [x, y, w, h] in shares of the frame, at, kind }] }, and the kinds to keep (titles and
+//      captions, or graphics too: the words a graphic draws); two colours
+// Out: elementsOf(shown, kinds) [{ kind: 'title' | 'caption' | 'graphic', at, end, words, text, rows }] in the order they come (at and end in seconds on screen), each row
 //      { words, text, px (its tallest word), color (that word's), x0, x1, y0, y1 in px of a 1080 x 1920 frame } from the top; capPx(els) how tall
 //      the letters of the captions are (the middle one), or null; alike(a, b) two colours the eye takes for one
 'use strict';
@@ -25,11 +26,11 @@ function rowsOf(words) {
   }).sort((p, q) => p.y0 - q.y0);
 }
 
-function elementsOf(shown) {
+function elementsOf(shown, kinds = ['title', 'caption']) {
   const fps = +(shown && shown.fps) || 24, by = new Map();
   for (const w of (shown && shown.words) || []) {
     // only a word that stands still and whole (full) is set: one on its way in or out is not
-    if (!w || !w.full || !['title', 'caption'].includes(w.kind) || !Array.isArray(w.box) || w.box.length < 4 || !(+w.px > 0)) continue;
+    if (!w || !w.full || !kinds.includes(w.kind) || !Array.isArray(w.box) || w.box.length < 4 || !(+w.px > 0)) continue;
     const k = `${w.kind}@${w.at}`, e = by.get(k) || by.set(k, { kind: w.kind, a: +w.a, b: +w.b, seen: new Map() }).get(k);
     e.a = Math.min(e.a, +w.a); e.b = Math.max(e.b, +w.b); e.seen.set(`${w.w}@${w.box.map(v => Math.round(v * 500)).join(',')}`, w); // drawn again in its place: one word
   }
