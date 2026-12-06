@@ -84,7 +84,7 @@ import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
 
 const require = createRequire(import.meta.url);
-const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs');
+const PINS = require('../card-pins.cjs'), WE = require('../word-edits.cjs'), RP = require('../render-priority.cjs');
 const SNAP = require('../snapshots.cjs');
 const K = require('../packs.cjs');
 const MC = require('../memcheck.cjs');
@@ -242,7 +242,7 @@ function runTask(kind, steps, done, hooks = {}) {
       log(`$ node ${script} ${args.map(a => /\s/.test(a) ? JSON.stringify(a) : a).join(' ')}`);
       const code = await new Promise(res => {
         const p = spawn(process.execPath, [join(ROOT, script), ...args], { cwd: ROOT, env: { ...process.env, ...(stepEnv || {}) } });
-        me.proc = p;
+        me.proc = p; RP.lower(p.pid); // below the person's own programs (kit/render-priority.cjs)
         p.stdout.on('data', d => { out += d; log(d); }); p.stderr.on('data', d => log(d));
         p.on('close', c => res(c)); p.on('error', e => { log(e.message); res(1); });
       });

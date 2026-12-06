@@ -43,3 +43,10 @@ the measurements are in `kit/cloud/README.md` ("Final render").
 it is always faster: the graded picture and the overlay frames go up first (about 550 MB for a 60 s reel, seconds on a
 fast line, a minute or more on a slow home line), so on a fast, idle computer with a slow upload it saves little.
 Asking for a GPU for it: the picture is made with the same CPU encoder as here.
+
+## Renders run below your own programs
+
+**What happens.** Every draft and render step Studio starts runs below normal priority (nice 10, or Windows' Below normal), and the ffmpeg, Chrome and Python it starts inherit that, so a render on the machine the person watches the preview on does not starve the browser's playback (fleet 15; kit/render-priority.cjs). A step that already runs lower is left as it is.
+**When.** Every Studio draft, quick preview and render, by itself. `STUDIO_PRIORITY=normal` in Studio's environment turns it off.
+**Where.** The steps of Studio's own runs; `npm run reel` from a terminal runs as the terminal does.
+**Avoid.** Saying a render is slow because of this before you look: on an idle machine below normal costs nothing.

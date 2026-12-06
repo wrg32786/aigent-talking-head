@@ -5,6 +5,7 @@
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
     "kit/caption-scene-color.cjs": "Each caption in the ink that reads on the picture behind it, scene by scene, split at a cut when that helps",
+    "kit/render-priority.cjs": "Each draft and render step Studio starts runs below the person's own programs",
     "kit/lockup-rules.cjs": "A lockup's partner words kept off the bold word by their ink boxes, and the room between a script's words",
     "kit/boost-windows.cjs": "The moments a render darkens behind hard-to-read words, worked out again from what that render measured",
     "kit/broll-places.cjs": "Two more ways a B-roll clip sits on the reel: in bands round your face, or flickering in",
