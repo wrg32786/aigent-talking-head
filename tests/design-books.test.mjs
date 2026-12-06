@@ -102,5 +102,17 @@ try {
     assert.ok(dwt.includes('](../typography-principle/SKILL.md)') && dwt.includes('](../visual-design/SKILL.md)') && /never two colours of the same lightness side by side, nor red against green\. \| [^|]+ \| `type sense` same lightness/i.test(dwt), 'Designing with Type sends its colour rule to the check that now measures it');
     assert.ok(/print/.test(vd) && /left out what belongs to print/.test(vd) && /left out/.test(tp), 'what was left out is said');
   });
+
+  await t('Studio\'s agent is pointed at both: the judge topic names the four checks, the skill index sends what people say to each skill, and the agent guides name the books', () => {
+    const judge = read('skills/aigent-studio/topics/judge.md'), index = read('skills/aigent-studio/SKILL-INDEX.md'), prompt = read('skills/aigent-studio/chat-agent-prompt.md');
+    for (const d of NEW) assert.ok(judge.includes(`\`${d}\``), `topics/judge.md names ${d}`);
+    for (const s of ['typography-principle', 'visual-design']) {
+      assert.ok(judge.includes(`video-ai-skills/${s}/SKILL.md`) && read('skills/aigent-studio/topics/font-pairing.md').includes(`video-ai-skills/${s}/SKILL.md`), `the judge and font-pairing topics point at ${s}`);
+      assert.ok(new RegExp(`^- .+: video-ai-skills/${s}/SKILL\\.md: .+then studio_plan_video again$`, 'm').test(index), `SKILL-INDEX.md sends what people say to ${s}`);
+    }
+    for (const f of ['AGENTS.md', 'README.md']) assert.ok(read(f).includes("Majid Nawaz's Typography Principle") && read(f).includes("Jim Krause's Visual Design") && read(f).includes("James Craig and Irene Korol Scala's Designing with Type"), `${f} names the books`);
+    assert.ok(/titles, captions, fonts, colours, the layout of the frame, transitions/.test(prompt) && /never a flag, and so is a type sense note\./.test(prompt), 'the chat agent follows the skills for colours and the layout too, and a type sense note is still a warning');
+    assert.ok(JSON.parse(read('kit/modules.json')).modules['kit/type-sense/index.cjs'].includes('Visual Design'), 'the module line names what it now checks');
+  });
   console.log(`\ndesign books: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
