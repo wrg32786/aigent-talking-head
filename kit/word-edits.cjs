@@ -27,7 +27,7 @@ const EC = require('./end-card.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -180,7 +180,7 @@ function applyCaptions(caps, edits, words, log = []) {
       const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
       if (sc.endCard) { const F = e.fields || {}, A = EC.split(said), on = r3(words[w.i + w.n - 1].end + EC.LAND), text = String(F.text || A.text); flips.push({ start: on, end: r3(on + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, text), text, button: String(F.button || A.button), at: r3(on + EC.PRESS_AT), ...(F.brand ? { brand: F.brand } : {}), wordEdit: true }); log.push(`word edit: the end card after "${said}": "${text}" over the ${F.button || A.button} button`); continue; } // the ask once, as the last card, after its last word (kit/end-card.cjs)
       const typed = sc.typed ? words.slice(w.i, w.i + w.n).map(x => r3(x.start)) : null; // a typed line types word by word as they are said, and ends on the last (kit/line-graphics/typed-chat.cjs)
-      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color }), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
+      flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color, start: Math.max(0, w.start - (sc.lead || 0)) }), ...(e.hold != null ? { hold: !!e.hold } : {}), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
     }
     flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });

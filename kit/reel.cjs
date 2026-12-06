@@ -780,7 +780,7 @@ if (!flag('rebuild')) {
       const fill = (g, sc) => {
         const needs = SC.needsText(sc), text = needs ? wordAt(g.start - 0.15, g.start + 1) : null;
         if (needs && !text) return `scene ${sc.name} at ${g.start}s: no word said there for its text`;
-        Object.assign(g, SC.asFlip(sc, text));
+        Object.assign(g, SC.asFlip(sc, text, { start: g.start }));
         return null;
       };
       const off = new Set(String(opt('scenes-off') || '').split(',').map(x => x.trim()).filter(Boolean)); // forbidden on the Look step

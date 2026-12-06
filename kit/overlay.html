@@ -912,7 +912,7 @@ for(const [fam,u,st] of [['ATH Gfx Serif',GXF.serif,'italic'],['ATH Gfx Label',G
 const gimg=u=>{if(!u)return null;if(GIMG[u])return GIMG[u];const i=new Image();IMGP.push(new Promise(r=>{i.onload=r;i.onerror=r}));i.src=(window.DATAURLS&&window.DATAURLS[u])||u;GIMG[u]=i;return i};
 for(const c of flips)if(c[3]===5&&c[4].logo)gimg(c[4].logo); // keyword logos load before the first frame
 for(const a of Object.values(GXA)){gimg(a.icon);gimg(a.src);(a.frames||[]).forEach(gimg)}
-const gxa=c=>GXA[c[3]+'@'+c[0]]||{};
+const gxa=c=>GXA[c[3]===39?'39#'+CAP.flips.indexOf(c[4]):c[3]+'@'+c[0]]||{}; // a scene's frames by its place in captions.js (kit/scenes.cjs key), so two that start together keep their own
 const SERIF=s=>`italic 400 ${s}px "ATH Gfx Serif", Georgia, "Times New Roman", serif`,LABELF=s=>`400 ${s}px "ATH Gfx Label", "Arial Black", Impact, sans-serif`;
 function shade(h,k){const m=/^#([0-9a-f]{6})$/i.exec(String(h||''));if(!m)return h;const n=parseInt(m[1],16),f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return'#'+[n>>16,(n>>8)&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')}
 // ---- graphics design kit: icons, colour, easing, depth, grain, motion blur, tabular digits ----
@@ -1575,7 +1575,7 @@ const DRAWS={
 function sceneWords(c,t,i){const W=gxa(c).words;if(!W)return;ctx.save();ctx.globalAlpha*=1-gOut(c,t,.2);if(XFULL(c))ctx.translate(0,+EXPF.y0||0);else ctx.translate(gd(c,'x',0)*1080,gd(c,'y',0)*1920);ctx.textAlign='left';ctx.textBaseline='alphabetic';
  for(const q of W.sets[W.at[Math.min(i,W.at.length-1)]]||[]){for(const[s,...m]of q.d){ctx.save();ctx.font=q.font;ctx.letterSpacing=q.ls;ctx.fillStyle=q.color;ctx.globalAlpha*=q.a;ctx.transform(...m);window.__rec(ctx,s,0,0,q.ink||[]);ctx.restore()}if(q.d.length>1)window.__rec(ctx,' ',0,0)}ctx.restore()}
 function sceneG(c,t){if(NOROOM(c))return;const o=c[4];if(DRAWS[o.draw])return DRAWS[o.draw](c,t);const a=gxa(c),fr=a.frames||[];if(!fr.length)return;const dt=t-c[0];let i=Math.floor(o.soft?dt/Math.max(.1,gdur(c))*fr.length:dt*(a.fps||24)+1e-6);i=o.loop&&!o.soft?((i%fr.length)+fr.length)%fr.length:Math.min(fr.length-1,Math.max(0,i));
- if(window.__rec)return sceneWords(c,t,i);const im=gimg(fr[i]);if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha*=1-gOut(c,t,.2);if(o.soft){ctx.globalAlpha*=.4*cl(dt/.6);ctx.filter='blur(34px)'}if(XFULL(c))ctx.drawImage(im,0,+EXPF.y0||0,1080,+EXPF.h);else ctx.drawImage(im,gd(c,'x',0)*1080,gd(c,'y',0)*1920,gd(c,'w',1)*1080,gd(c,'h',1)*1920);ctx.restore()}
+ if(window.__rec)return sceneWords(c,t,i);const im=gimg(fr[i]);if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha*=o.hold?1:1-gOut(c,t,.2);if(o.soft){ctx.globalAlpha*=.4*cl(dt/.6);ctx.filter='blur(34px)'}if(XFULL(c))ctx.drawImage(im,0,+EXPF.y0||0,1080,+EXPF.h);else ctx.drawImage(im,gd(c,'x',0)*1080,gd(c,'y',0)*1920,gd(c,'w',1)*1080,gd(c,'h',1)*1920);ctx.restore()}
 // a full-frame scene on a 4:5 or 1:1 version of the reel (exportFrame.reframed): render.mjs drew it at that frame's size
 const XFULL=c=>!!(EXPF&&EXPF.reframed&&gd(c,'w',1)>=.98&&gd(c,'h',1)>=.98);
 const GDRAW={11:screenCard,12:lowerThird,13:statCallout,14:checklist,15:quoteCard,16:highlight,17:stepCounter,18:versus,19:iconBadge,20:stickerPop,21:priceTag,22:ctaCard,23:codeCard,
@@ -1896,7 +1896,7 @@ for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>text
   for(const x of LKT)if(t>=x.start&&t<x.end)clashes.push({t:+t.toFixed(3),a:x.hero,b:x.partners[x.touch[0].i].txt,kinds:['lockup','lockup'],px:x.touch[0].px});
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].id===bs[j].id?0:interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0||(m===39&&c[4].hold))?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}

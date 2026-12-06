@@ -50,7 +50,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
     // scenes (mode 39, kit/scenes.cjs): drawn once to clear PNG frames at their box's size with the Make card renderer
     // (kit/broll-make.mjs), cached by what they draw in build/gfx/scene-<hash>/, then played frame by frame
     { const SC = createRequire(import.meta.url)('./scenes.cjs'), jobs = [], keys = [];
-      for (const f of CAP.flips || []) {
+      for (const [i, f] of (CAP.flips || []).entries()) {
         if (f.mode !== 39 || !f.html) continue;
         // a full-frame scene on a 4:5 or 1:1 version (captions.js exportFrame, reframed) is drawn at that frame's size, so
         // its HTML lays itself out again instead of being cropped (kit/overlay.html places it on the frame)
@@ -58,7 +58,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
         const page = SC.page(f, f.text), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
         const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
-        keys.push([f.mode + '@' + f.start, dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir });
+        keys.push([SC.key(i), dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir }); // each scene its own frames, by its place in captions.js (fleet 53)
       }
       if (jobs.length) {
         const t0 = Date.now(); for (const j of jobs) rmSync(j.dir, { recursive: true, force: true });

@@ -58,3 +58,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** stacked-bands for a clip that should stay on while the face stays too (two or three things shown one by one, a long screen recording, a band of footage over a cut: add `span`); flicker on the turn of the video or a hard cut into proof, one or two a video at most.
 - **Where:** `fill_slot` with `place: "stacked-bands"` or `place: "flicker"` (the slot API takes the same). Both read the face track of the take, the same one the split uses.
 - **Avoid:** stacked-bands when the face fills the frame (there is no room, so the clip is not drawn), or for a clip whose point is in its middle third. Flicker on a hook's first second, on calm or sad lines, or twice in a row: some people react to flashing light.
+
+## A scene that ends on a cut, and scenes that start together
+
+- **What happens:** a scene (an HTML graphic or effect you or a reference made) fades out over its last 0.2 s unless it is held: with `hold: true` it ends on its last frame and cuts out (fleet 49), for a scene that should end on a cut of the picture. Each scene's frames are its own, kept by its place in the captions, so two scenes that start at the same moment (a behind copy and a front copy, or two graphics on one word) no longer share frames (fleet 53). A scene drawn as frames starts on a frame of the 24 fps grid, so its first frame is shown first.
+- **When:** `hold` on `studio_make_scene`, on a graphic pinned with `set_word_edits`, or on the flip in captions.js; the keys and the grid start on every draft and render, by themselves.
+- **Where:** mode 39 scenes. An overlay the page draws itself (the iris, the drifting light, the end card) keeps its own timing.
+- **Avoid:** starting a second scene a hair early to keep it apart from another (the old workaround): give both the same start.
