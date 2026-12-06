@@ -38,7 +38,7 @@ await ok('with plain cuts nothing that plays at a cut is switched on, even where
 });
 await ok('plain cuts are heard in the person\'s own words, and a no or a complaint is not an ask', () => {
   for (const t of ['plain cuts, music low, no whooshes', 'just hard cuts please', 'Straight cuts only.', 'no transitions', 'keep it simple: cuts only']) assert.ok(PU.hearsPlainCuts(t), t);
-  for (const t of ['no plain cuts', "don't do hard cuts", 'the plain cuts feel boring, add some whips', 'cut the intro', 'make the cuts snappier']) assert.ok(!PU.hearsPlainCuts(t), t);
+  for (const t of ['no plain cuts', "don't do hard cuts", 'the plain cuts feel boring, add some whips', 'cut the intro', 'make the cuts snappier', 'the hard cuts at 0:05 feel jumpy', 'fewer hard cuts']) assert.ok(!PU.hearsPlainCuts(t), t);
   const s = C.defaultState(); C.applyPatch(s, { say: 'here is my plan. plain cuts, music low', from: 'ui' });
   assert.deepStrictEqual(s.picks.transition && s.picks.transition.allow, ['cut'], 'the chat line itself picks the plain cut');
   assert.ok(PU.plainCuts(s));

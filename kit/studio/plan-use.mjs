@@ -27,10 +27,11 @@ export function useOf(refs, fired, { plain = false } = {}) {
 
 export const plainCuts = s => { const a = ((s && s.picks && s.picks.transition) || {}).allow || []; return a.length > 0 && a.every(t => R.xfadeMode(t) === null); };
 
-// an ask for plain cuts in one clause of what they wrote; a no, or a complaint about them, is no ask
-const ASK = /\b(?:plain|hard|straight|simple|clean)\s+cuts?\b|\bcuts?\s+only\b|\bjust\s+cuts\b|\bno\s+(?:fancy\s+|other\s+)?transitions?\b/i;
-const NOT = /\b(?:no|not|don'?t|dont|never|without|instead|less|fewer|boring|dull|too\s+many|more)\b/i;
-export const hearsPlainCuts = text => String(text || '').replace(/’/g, "'").split(/[.,;:!?\n]+/).some(c => ASK.test(c) && !NOT.test(c.replace(/\bno\s+(?:fancy\s+|other\s+)?transitions?\b/i, ' ')));
+// an ask for plain cuts: a clause of what they wrote that is the ask itself ("plain cuts", "just hard cuts please", "no transitions"). A no, a complaint or a
+// remark about some cuts ("the hard cuts at 0:05 feel jumpy") is no ask
+const LEAD = String.raw`(?:(?:and|but|also|so|please|pls|just|only|all|use|using|want|i\s+want|i'?d\s+like|keep(?:\s+(?:it|them))?|go\s+with|stick\s+(?:to|with)|with|make\s+(?:it|them)|all\s+the\s+cuts)\s+)*`;
+const ASK = new RegExp(String.raw`^\s*${LEAD}(?:(?:plain|hard|straight|simple|clean|basic)\s+cuts?|cuts?\s+only|just\s+cuts|no\s+(?:fancy\s+|other\s+)?transitions?)(?:\s+(?:only|please|pls|throughout|everywhere|between\s+(?:shots|clips|scenes)))*\s*$`, 'i');
+export const hearsPlainCuts = text => String(text || '').replace(/’/g, "'").split(/[.,;:!?\n]+/).some(c => ASK.test(c));
 
 export function hearCuts(s, text) {
   if (!hearsPlainCuts(text) || plainCuts(s)) return null;
