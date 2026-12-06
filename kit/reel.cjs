@@ -146,6 +146,7 @@ const FID = require('./fidelity.cjs');
 const RL = require('./ref-look.cjs');
 const LOOKS = require('./look.cjs'), BW = require('./boost-windows.cjs');
 const WC = require('./word-cover.cjs'), WO = require('./word-onset/index.cjs'), PFI = require('./plan-fidelity/index.cjs'), CAMP = require('./camera-plan/index.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs'), CF = require('./caption-flashes.cjs'), CC = require('./caption-contrast.cjs'), WCL = require('./word-clusters.cjs');
+const GP = require('./grade-pick.cjs'); // a grade they picked goes on and reaches its look (lap5e)
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
 // every Python step we start reads, writes and prints utf-8, whatever the Windows code page (a word outside it in the
@@ -629,6 +630,7 @@ if (!flag('rebuild')) {
   if (pack) { cut.pack = pack.name; if (pack.weights) cut.weights = pack.weights; }
   if (preset) cut.packStyle = { transition: preset.transition, entranceOrder: preset.entranceOrder, finishPool: preset.finishPool };
   if (!L.isEmpty(LOCKS)) for (const l of L.applyCut(LOCKS, cut, { weights: pack && pack.weights, repick: !!(pack && pack.weights && pack.weights.transitions), defaultTransition: preset && preset.transition })) console.log(l);
+  { const mine = L.merge(...lockArgs.map(L.parse)).finishes; for (const l of [...GP.place(cut, mine), ...GP.tune({ python: PY, build, cut, picked: mine, target: (LOOK && LOOK.grade && LOOK.grade.target) || null, match: MATCH && MATCH.grade })]) console.log(l); }
   // a reframed shot keeps its headroom under every move, and a take already as close as its target is not pushed in
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
   if (RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
