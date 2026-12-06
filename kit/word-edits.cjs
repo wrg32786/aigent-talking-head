@@ -10,7 +10,7 @@
 //       What is locked no later step moves, shrinks or hides. Where that makes it unreadable the text check says so (kit/text-check.cjs)
 //     graphics: [{ say, nth, graphic, fields, layer, seconds }],                             a graphic (kit/graphics.json)
 //     effects: [{ say, nth, effect, fields, seconds }],                                      one of the 51 effects (effects/catalog.json), drawn by the render
-//     cuts: [{ say, nth, edge, transition, seconds, on }],                                   a cut at the start or end of the word
+//     cuts: [{ say, nth, edge, transition, seconds, on, zoom, punchX, punchY }],             a cut at the start or end of the word; a frame puts the shot after it there (kit/cut-frames.cjs)
 //     shade: [{ say, nth, shadow, contrast, seconds }],                                      every title and caption from that word on
 //     density: dense | normal,                                                               dense: talk never runs long with no text (fillGaps)
 //     together: [phrases] }                                                                  each stays in one caption (kit/caption-breaks.cjs)
@@ -20,14 +20,14 @@
 // Applying twice gives the same files: what an earlier pass did is taken back first.
 'use strict';
 const fs = require('fs'), path = require('path');
-const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
+const R = require('./rules.cjs'), CF = require('./cut-frames.cjs'), S = require('./spoken.cjs'), CE = require('./card-edits.cjs'), PT = require('./phrase-titles.cjs');
 const SCN = require('./scenes.cjs'), CB = require('./caption-breaks.cjs'), BT = require('./brush-title.cjs'), PLAN = require('./planned-titles.cjs'), TS = require('./title-stack.cjs');
 const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'utf8')).graphics;
 const EC = require('./end-card.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -97,7 +97,8 @@ function validate(x) {
       if (kind === 'graphics' && (SCN.get(e.graphic) || /^ref-/.test(e.graphic || ''))) { if (!SCN.get(e.graphic)) no(`no scene ${e.graphic}`); }
       else if (kind === 'graphics') { const g = GFX.find(q => q.id === e.graphic); if (!g) no(`no graphic ${e.graphic}`); else for (const k of (g.required || []).filter(k => k !== 'text')) if (!(e.fields || {})[k]) no(`${e.graphic} needs fields.${k}`); }
       if (kind === 'cuts') {
-        if (!e.transition || R.xfadeMode(e.transition) === undefined) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
+        const fr = ['zoom', 'punchX', 'punchY'].some(k => e[k] !== undefined); num('zoom', 1, 3); num('punchX', 0, 1); num('punchY', 0, 1);
+        if ((!fr || e.transition !== undefined) && (!e.transition || R.xfadeMode(e.transition) === undefined)) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
         if (e.edge !== undefined && !['start', 'end'].includes(e.edge)) no('edge is start or end');
         if (e.on !== undefined && !['scene', 'broll'].includes(e.on)) no('on is scene or broll');
       }
@@ -230,16 +231,17 @@ function applyCut(cut, edits, words, log = []) {
   cut.segs = CE.joined(cut.segs);
   for (const s of cut.segs) if ('wordWas' in s) { const { transition, transitionDur } = s.wordWas; delete s.wordWas; delete s.transition; delete s.transitionDur; if (transition != null) s.transition = transition; if (transitionDur != null) s.transitionDur = transitionDur; }
   for (const s of cut.inserts || []) if (s.wordWas) { const w = s.wordWas; delete s.wordWas; delete s.cutIn; delete s.cutOut; Object.assign(s, w); }
+  for (const s of cut.segs) if ('frameWas' in s) { for (const [k, v] of Object.entries(s.frameWas)) if (v == null) delete s[k]; else s[k] = v; delete s.frameWas; } // a frame a word edit put on a shot goes
   if (cut.wordHits) { cut.hits = (cut.hits || []).filter(h => !cut.wordHits.added.some(a => a[0] === h[0])).concat(cut.wordHits.held); delete cut.wordHits; }
   // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
   if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
   for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
   const WH = { added: [], held: [] };
   for (const e of edits.cuts) {
-    const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
-    const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip);
+    const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
+    const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip), frame = CF.frameOf(e);
     // B-roll that starts or ends here moves to the word and takes the transition
-    const br = e.on === 'scene' ? null : inserts.flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
+    const br = e.on === 'scene' || !e.transition ? null : inserts.flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
     if (br) {
       const x = br.x, end = +x.at + +x.dur; if (!x.wordWas) x.wordWas = { at: x.at, dur: x.dur };
       if (br.side === 'in') { x.dur = r3(Math.max(0.3, end - T)); x.at = T; x.cutIn = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
@@ -259,6 +261,8 @@ function applyCut(cut, edits, words, log = []) {
       const cutAt = r3(g.s.in + T - g.start - (g.s.pad || 0)); s = { ...g.s, in: cutAt, wordCut: true }; for (const k of ['pad', 'fadeIn', 'transition', 'transitionDur', 'bigPunch', 'punchDelay', 'wordWas']) delete s[k];
       g.s.out = cutAt; cut.segs.splice(g.i + 1, 0, s);
     }
+    if (frame) { if (!('frameWas' in s)) s.frameWas = { zoom: s.zoom ?? null, punchX: s.punchX ?? null, punchY: s.punchY ?? null }; Object.assign(s, frame); log.push(`word edit: the shot from "${e.say}" at ${when}s is framed ${JSON.stringify(frame)}`); }
+    if (!e.transition) continue; // a frame alone: the cut stays as it was
     if (!s.wordCut && !s.wordWas) s.wordWas = { transition: s.transition ?? null, transitionDur: s.transitionDur ?? null };
     s.transition = e.transition; if (dur) s.transitionDur = dur; else delete s.transitionDur;
     // the glitch shake on this cut goes, or comes when it is the one asked for

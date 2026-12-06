@@ -45,3 +45,10 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 - **When:** every draft, preview and render. By itself Studio blends a single take only where the hook and the call to action meet the rest, and two or more takes where the topic or the take changes (between two pieces of one take a blend would show what was cut out). A pace or a timing the person picks (`transitionsWhen`: every-cut, topic, hook-cta; null hands it back) wins, and a reel copied from a reference keeps its own seams. A timing taken back brings every seam back, and the log names the seams it made plain.
 - **Where:** cuts between pieces of the take. A title's exit keeps its own way, and B-roll has its own entrances.
 - **Avoid:** adding seconds (`tail`) or slowing a clip to make room for a blend, or turning on every cut to get blends back on a single take: a hard cut with the punch is what the reels we copy do between pieces of one take.
+
+## A cut that moves them in the frame
+
+- **What happens:** a cut pinned to a word (`set_word_edits` cuts) can frame the shot that starts there: `zoom` (1 is the take as filmed, up to 1.6) and `punchX`, `punchY` (0 to 1, where the window sits), with or without a transition (fleet 24: Will wanted cuts that move him to different places in the frame, with the words on the open side). With no cut near the word, the shot is cut there. Taking the edit back puts the shot as it was, and it stays on its words after a new cut (kit/cut-frames.cjs, kit/word-edits.cjs).
+- **When:** when they ask for the person on one side so a title or graphic has room on the other, or for a punch on a line.
+- **Where:** the shot after the cut, until the next cut.
+- **Avoid:** two cuts in a row with the same frame (it looks like a glitch), and more zoom than the take holds sharp. Check the face stays in the frame on the storyboard.
