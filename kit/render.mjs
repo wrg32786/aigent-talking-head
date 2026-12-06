@@ -123,8 +123,8 @@ console.log('theme', await p.evaluate(() => window.__theme));
   if (await p.evaluate(() => window.CAPTIONS && window.CAPTIONS.layout === false)) console.log('layout: off ("layout": false in captions.js): captions and titles are not moved off graphics, and verify will flag every overlap');
   if (LAY) {
     writeFileSync(join(ROOT, 'layout.json'), JSON.stringify(LAY, null, 1) + '\n');
-    const n = a => LAY.elements.filter(e => e.action === a).length, sh = n('shift'), hd = n('hide'), sa = n('safe-area');
-    if (sh || hd) console.log(`layout: ${sh} caption or title moved clear of a graphic, ${hd} hidden while a graphic is up (layout.json)`);
+    const sa = LAY.elements.filter(e => e.action === 'safe-area').length, said = createRequire(import.meta.url)('./layout-report.cjs').lines(LAY); // every hide and big move in plain words (fleet 41)
+    if (said.length) console.log(`layout: ${said.length} thing${said.length === 1 ? '' : 's'} moved, hidden or sent elsewhere (layout.json):\n${said.map(x => '  ' + x.line).join('\n')}`);
     if (LAY.export) console.log(`export ${LAY.export}: safe area ${JSON.stringify(LAY.safe)}, ${sa} element${sa === 1 ? '' : 's'} placed inside it`);
   }
   if (process.env.BOXES_AT) {

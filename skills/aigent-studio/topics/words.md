@@ -192,3 +192,24 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, quick preview and render that reads the face. A face read before this rule is kept until the picture changes.
 - **Where:** the zone the layout pass keeps captions, titles and stickers off, and the face check.
 - **Avoid:** cleaning the zones in captions.js (`faceTrack`): it is written from facezone.json on every build. Do not set `hand` and then change the cut expecting the old track to follow the new picture: it does not.
+
+## A line beside the head, sized from the face then
+
+- **What happens:** a caption or title placed left or right of the head is sized from the face over its own seconds (the face track), not one fixed head box for the whole reel, and a caption there may grow to three times the caption size where the room allows (kit/place-side.cjs; fleet 24: it was capped at about 99 px). A line that would be drawn under 60% of the size it has in its own place goes to the chest band instead (fleet 40: "LIVE CALLS every week" became a 320 px sliver), and layout.json says so for that line (`place`: asked, drawn, share).
+- **When:** every draft, preview and render, by itself, for titles and kinetic caption lines with `place: "left"` or `"right"`.
+- **Where:** beside the head, on the side that has the room then; else the chest band under the chin.
+- **Avoid:** asking for a side with a long line: give the side a short line (one to three words) or let it sit on the chest. Do not shrink the words by hand to force it there.
+
+## The layout says what it moved and hid
+
+- **What happens:** every time the layout pass hides a line (with its seconds), moves a word or graphic more than 40 px or to under 85% of its size (how far, which way, why), or sends a side line to the chest band, the render log prints one plain line for it, and `npm run verify` lists the same lines (kit/layout-report.cjs; fleet 41: "people TYPE" was hidden for 1.3 s and a title jumped 290 px, and the log only gave counts).
+- **When:** every render and verify, by itself. The count before the lines is their number.
+- **Where:** the render log and the verify report; layout.json keeps the details.
+- **Avoid:** reading a moved or hidden line as done: say it to the person in plain words, or fix the cause (move the graphic, shorten the line, pick another place).
+
+## A graphic is never slid onto the face
+
+- **What happens:** when the frame's safe area (an app's bars and buttons, a 4:5 crop) would slide a graphic onto the eyes, the layout pass turns that move down and finds another: the graphic shrinks where it stands, else goes to the other side of the face, else under the chin, no smaller than 60% (kit/safe-fit.cjs `offFace`; fleet 30: a scene past the Reels safe edge was slid 191 px left onto the face). When none fits it is left out for its seconds. The render log says which (see "The layout says what it moved and hid").
+- **When:** every draft, preview and render with a safe frame, by itself.
+- **Where:** stickers, cards, scenes and every other graphic; words have their own face keep-out.
+- **Avoid:** placing a graphic at the frame's edge beside the face: size it inside the safe area to begin with.
