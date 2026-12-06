@@ -33,7 +33,7 @@ function place(beats, words, look = {}) {
     const ws = toks(b.said).map(DR.norm).filter(Boolean), s = b.sense; let k = -1;
     for (let n = ws.length; n >= Math.min(3, ws.length) && k < 0; n--) for (let i = from; i + n <= W.length && k < 0; i++) if (ws.slice(0, n).every((w, j) => W[i + j] === w)) k = i; // its first words, as many as the cut kept
     const a = k >= 0 ? words[k].start : +b.start, z = k >= 0 ? words[Math.min(W.length - 1, k + ws.length - 1)].end : +b.end; if (k >= 0) from = k + 1;
-    const fires = (b.fires || []).map(f => String(f.id || f)), titled = !b.plain && s.size !== 'plain' && fires.some(f => /^title(Style|Build|Effect):/.test(f)), list = s.class === 'list' && s.size !== 'plain' && fires.includes('titleBuild:line');
+    const fires = (b.fires || []).map(f => String(f.id || f)), titled = !b.plain && s.size !== 'plain' && fires.some(f => /^title(Style|Build|Effect):/.test(f)), list = s.class === 'list' && s.size !== 'plain' && fires.some(f => ['titleBuild:line', 'titleBuild:built-list'].includes(f));
     const st = list ? require('../line-graphics/index.cjs').stickyOf(b.said) : null, said = (words || []).filter(w => w.start >= a - 0.05 && w.start < z);
     // a title they asked to keep as written, with the big word in small letters, is their answer to the caps style there (lap4a: "go with small letters for
     // now"); any other title follows the caps style, typed in small letters or in the word list's own (lap5c, lap5e; kit/names.cjs)

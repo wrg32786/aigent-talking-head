@@ -140,10 +140,19 @@ def main():
         else: spans.append([t, t, r])
     print(f'legibility: {seen} caption frames checked, {len(bad)} under {lim}:1')
     for a, b, r in spans: print(f'  {a:6.2f}-{b:6.2f} s  worst {r:.2f}:1')
+    # The overlay measures the face's lowercase x after the final layout transform.
+    # Older builds have no word report and can still be checked for contrast.
+    try:
+        with open(os.path.join(build, 'textflags.json'), encoding='utf-8') as fh:
+            small = [f for f in json.load(fh)['flags'] if f.get('check') == 'too small']
+    except FileNotFoundError:
+        small = []
+    for f in small:
+        print(f"  {f['at']:6.2f}-{f['end']:6.2f} s  {f['what']}")
     if '--json' in sys.argv:
         with open(sys.argv[sys.argv.index('--json') + 1], 'w', encoding='utf-8') as fh:
-            json.dump({'checked': seen, 'under': len(bad), 'min': lim, 'spans': [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r in spans]}, fh)
-    sys.exit(1 if spans else 0)
+            json.dump({'undersized': small, 'checked': seen, 'under': len(bad), 'min': lim, 'spans': [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r in spans]}, fh)
+    sys.exit(1 if spans or small else 0)
 
 
 if __name__ == '__main__':

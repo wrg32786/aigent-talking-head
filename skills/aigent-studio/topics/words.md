@@ -229,3 +229,7 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, preview and render with a safe frame, by itself.
 - **Where:** stickers, cards, scenes and every other graphic; words have their own face keep-out.
 - **Avoid:** placing a graphic at the frame's edge beside the face: size it inside the safe area to begin with.
+
+### Timing the start of a word pile
+
+In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay or leaves early.

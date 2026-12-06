@@ -11,7 +11,7 @@ const KIT = dirname(fileURLToPath(import.meta.url));
 // title-stack: lines of a title that do not hold together. planned-titles: a title that is in no plan they said yes to. brush-check: a brush word that
 // covers the word under it. head-front: a word that lies on the head in front of it, or that the head hides too much of. plan-fidelity: a planned line drawn another
 // way than the plan says (its hero small, low or in the wrong letters, a list that is no list, its words not on screen)
-export const CHECKS = { TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs', PlannedTitles: 'planned-titles.cjs', BrushCheck: 'brush-check.cjs', HeadFront: 'head-front.cjs', PlanFidelity: 'plan-fidelity/drawn.cjs' };
+export const CHECKS = { CaptionFloor: 'caption-floor.cjs', TextCheck: 'text-check.cjs', BlobCheck: 'blob-check.cjs', Names: 'names.cjs', TitleStack: 'title-stack.cjs', PlannedTitles: 'planned-titles.cjs', BrushCheck: 'brush-check.cjs', HeadFront: 'head-front.cjs', PlanFidelity: 'plan-fidelity/drawn.cjs' };
 
 export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });

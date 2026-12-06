@@ -183,7 +183,7 @@ for y,x in zip(*np.where(g)):
   out.append([int(min(p[1] for p in c)*20),int(min(p[0] for p in c)*20)])
 print(json.dumps({'on':on,'spots':out}))`, join(d, `stills-${layer}`, `t${t.toFixed(2)}.png`), JSON.stringify(face)));
     const early = ink('front', 1.6), full = ink('front', 5.5), key = ink('titles', 5.5);
-    assert.strictEqual(ink('front', 0.3).spots.length, 1, 'the first word, with no flicker');
+    assert.strictEqual(ink('front', 0.3).spots.length, 0, 'the small first word waits until the second can join it');
     // the words said before the key word stand together, one line, and the words after it stack together: never a small word alone in a spot of its own (lap5e)
     assert.strictEqual(early.spots.length, 1, 'two words said, one group: ' + JSON.stringify(early)); assert.ok(full.spots.length < 4, 'four small words, fewer groups: ' + JSON.stringify(full));
     const all = [...full.spots, ...key.spots]; assert.ok(full.spots.every(p => all.some(q => q !== p && Math.abs(q[0] - p[0]) <= 240 && Math.abs(q[1] - p[1]) <= 160)), 'each stands with another or on the key word, a line away at most: ' + JSON.stringify({ full, key }));

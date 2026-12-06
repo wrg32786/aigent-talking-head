@@ -24,13 +24,13 @@
   const column = F => (F && F.column ? { x0: 1080 - F.column.width, x1: 1080, y0: (+F.y0 || 0) + F.column.fromY, y1: 1920 } : null);
   const moved = (b, k) => ({ x0: k.cx + (b.x0 - k.cx) * k.s + k.dx, x1: k.cx + (b.x1 - k.cx) * k.s + k.dx, y0: k.cy + (b.y0 - k.cy) * k.s + k.dy, y1: k.cy + (b.y1 - k.cy) * k.s + k.dy });
   // F: frame(). R: the rect of its margins. Fitted again where the earlier steps left it, never smaller than 60% in all
-  function extra(F, R, { raw, box, xf, open }) {
+  function extra(F, R, { raw, box, xf, open, minScale = 0 }) {
     const c = column(F), g = F.gridCrop; let r = R;
     if (g && open) r = { x0: Math.max(r.x0, g.x0), x1: Math.min(r.x1, g.x1), y0: Math.max(r.y0, g.y0), y1: Math.min(r.y1, g.y1) };
     if (c && box.y1 > c.y0 && box.x1 > c.x0) r = { ...r, x1: Math.min(r.x1, c.x0) };
     if (r === R) return null;
     const k0 = xf || { cx: (raw.x0 + raw.x1) / 2, cy: (raw.y0 + raw.y1) / 2, dx: 0, dy: 0, s: 1 }, W = raw.x1 - raw.x0, H = raw.y1 - raw.y0, at = (v, a, b) => Math.max(a, Math.min(b, v));
-    const s = Math.floor(Math.max(LEAST, Math.min(k0.s || 1, (r.x1 - r.x0) / W, (r.y1 - r.y0) / H)) * 1e3 + 1e-9) / 1e3, w = W * s, h = H * s; // rounded down, so it does fit
+    const s = Math.floor(Math.max(LEAST, minScale, Math.min(k0.s || 1, (r.x1 - r.x0) / W, (r.y1 - r.y0) / H)) * 1e3 + 1e-9) / 1e3, w = W * s, h = H * s; // rounded down, so it does fit
     const k = { cx: k0.cx, cy: k0.cy, s, dx: Math.round(at(k0.cx + (k0.dx || 0), r.x0 + w / 2, r.x1 - w / 2) - k0.cx), dy: Math.round(at(k0.cy + (k0.dy || 0), r.y0 + h / 2, r.y1 - h / 2) - k0.cy) }, B = moved(raw, k);
     return ['x0', 'x1', 'y0', 'y1'].every(e => Math.abs(B[e] - box[e]) < 1) ? null : { xf: k, box: B };
   }
