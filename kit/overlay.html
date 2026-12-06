@@ -464,7 +464,8 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- return c.PL[ck]={listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
+ const quiet=['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
+ return c.PL[ck]={quiet,listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
 // any: a title of two or three words is read as one, so there every distance counts. px: how tall the letters are (a bent word has a big box)
 const flipped=(A,B,any)=>{const ha=A.y1-A.y0,hb=B.y1-B.y0,x=Math.min(A.x1,B.x1)-Math.max(A.x0,B.x0),y=Math.min(A.y1,B.y1)-Math.max(A.y0,B.y0),w=Math.min(A.x1-A.x0,B.x1-B.x0),n=any?1e9:Math.max(A.px||ha,B.px||hb);
@@ -625,6 +626,7 @@ const sliceAt=(b,q)=>{const r=Math.abs(Math.sin((b+1)*12.9898)*43758.5453)%1,k=c
 const backK=(c,k)=>(c.hf&&c.hf.has(k.i))||(!c.hfo&&(k.e.layer?k.e.layer==='behind':k.key||(c[4].build==='arc'&&!!k.gl))); // hf: the words that lie on the head (kit/head-front.cjs). hfo: nothing else of it goes under the person
 let NOBACK=false; // the face check: what is under the person cannot cover the face
 function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:placeOf(o),R=phLay(c,pl),end=c[1]>90?1e9:c[1],meas=ctx===MSX,set=RAW,tt=set?1e6:t,fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null),sd=Math.round(c[0]*100)+17;
+ if(!set&&R.quiet?.some(([a,b])=>t>=a&&t<b))return;
  const xd=c.exit&&!meas&&!set?TEX[c.exit]:0,xe=xd?cl((t-(end-xd))/xd):0,kc=cd?cd.ink:R.kc,pc=cd?cd.ink:R.pc;
  const ink=(k,s,x,y,col)=>{ctx.fillStyle=col;if(k.key)aura(o,col,k.size);else shadow(ctx,k.size*1.4);letters(TOUT,k.size,s,x,y)};
  const wd=(k,s)=>ctx.measureText(s).width-(s.length?k.track:0),xo=(k,s)=>k.al?k.x+(k.w-wd(k,s))/2:k.x;
