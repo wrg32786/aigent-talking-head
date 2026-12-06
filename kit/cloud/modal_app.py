@@ -5,7 +5,7 @@
 #      bytes plus how to read them; test shards: a tarball of the repo and the test files to run; render chunks: a job's
 #      files and the kit's code on the render Volume, plus one chunk's spec (kit/cloud/render-chunks.mjs)
 # Out: mattes as 16-bit PNG bytes (the format of kit/mask.py's cache), word lists in kit/tx.py / tx_chunks.py format,
-#      per-shard pass/fail with the tail of the output, one chunk of a reel's final picture as MP4 bytes
+#      per-shard pass/fail with the tail of the output, one chunk of a reel's final picture (an MP4 on the render Volume)
 # Cost guards: every function has a short timeout and a 15 s scale-down window, and a cap on containers.
 # Matting reuses kit/mask_refine.py (BiRefNet, MIT) on the GPU, so a cloud matte is the same matte the kit makes on
 # the processor and drops into the same cache. Robust Video Matting is GPL-3.0 and stays out (see README.md).

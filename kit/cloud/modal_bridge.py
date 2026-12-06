@@ -141,16 +141,19 @@ def run_render(job, job_dir):
     import modal, modal_app
     vol = modal.Volume.from_name(modal_app.RENDER_VOL, create_if_missing=True)
     kit, jid, n = kit_code(job_dir), job["id"], len(job["chunks"])
-    have = {e.path.strip("/") for e in vol.listdir("/")}
+    entries = vol.listdir("/")
     up = sum(os.path.getsize(os.path.join(job_dir, x)) for x in job["upload"])
     f = fn("render_chunk")  # deploys first when modal_app.py changed
     t = time.time()
     with vol.batch_upload(force=True) as b:
-        if kit not in have:
+        if kit not in {e.path.strip("/") for e in entries}:
             b.put_file(os.path.join(job_dir, kit), "/" + kit)
         for x in job["upload"]:
             b.put_file(os.path.join(job_dir, x), f"/{jid}/{x}")
     up_s = time.time() - t
+    for e in entries:  # the kit's code of earlier versions, a day old: a render uses its own within minutes
+        if e.path.strip("/").startswith("kit-") and e.path.strip("/") != kit and time.time() - e.mtime > 86400:
+            vol.remove_file(e.path)
     note(f"render: {up / 1048576:.0f} MB up in {up_s:.0f} s; {n} chunks on their own containers")
     from concurrent.futures import ThreadPoolExecutor
     out, per, called = os.path.join(job_dir, "out"), [], time.time()
