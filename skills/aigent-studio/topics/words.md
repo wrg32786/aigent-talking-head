@@ -241,6 +241,10 @@ The supporting words and the big word clear together at the longest hold in thei
 
 A pile with one big word groups the opening and trailing words in short centred lines around it. Studio measures the full group against the face, the app’s safe area and other text before revealing the words on their own beats. The small lettering uses the picked title partner colour, including white when that is the pick. Running captions use their own colour. A colour assigned to an individual word takes precedence.
 
+### Whole words during title entrances
+
+Each title word arrives whole. A stagger or drop moves the word on its beat, and a typing title advances the caret by complete words. A slide fits the moving letters inside the frame. The text check compares each readable draw with the intended word before combining frames for the timing report. A fragment on even one frame appears in the storyboard and render judge with its time.
+
 ### Opening lists
 
 A built list reserves one row for each named item. Studio shows the entire first item on frame zero when the list opens the reel. Later rows join on their spoken words and remain visible together. Spoken introductions and connectors use the small caption style. Lists later in the reel start on their first item’s spoken onset.

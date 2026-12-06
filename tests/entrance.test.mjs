@@ -10,7 +10,7 @@ let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 t('a slam starts at 1.16, opaque from its first frame, and has settled after 6 frames, on the arrival curve', () => {
   assert.deepStrictEqual([E.slam(0).scale, E.slam(0).alpha], [1.16, 1]); assert.strictEqual(E.slam(6 / 24).scale, 1); assert.ok(E.slam(1 / 24).scale < 1.08, 'most of the way on the next frame: the arrival is the hit');
   for (let f = 0; f < 12; f++) assert.ok(E.slam(f / 24).scale <= 1.16 && E.slam(f / 24).scale >= 1, `frame ${f}`);
-  assert.ok(!/1\.7-\.7\*overshoot/.test(OV) && (OV.match(/Entrance\.slam\(dt\)/g) || []).length === 2, 'the overlay\'s two slams use it');
+  assert.ok(!/1\.7-\.7\*overshoot/.test(OV) && OV.includes('Entrance.move(ctx,e,dt,li,h.size,') && OV.includes('heroEnter(c.entr,{txt,size:fs0'), 'solo and lockup titles share the slam');
 });
 t('the overshoot is the gentle (0.22, 1.22, 0.36, 1) curve, and none on a script word', () => {
   const peak = Math.max(...Array.from({ length: 201 }, (_, i) => E.over(i / 200))); assert.ok(peak > 1.005 && peak < 1.03, `it overshoots a little: ${peak}`);
