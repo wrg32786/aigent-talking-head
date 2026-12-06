@@ -83,6 +83,16 @@ try {
     assert.ok(readFileSync(join(KIT, 'studio/broll-api.mjs'), 'utf8').includes('MAKE.make(spec, { paint, names: SN.of(C.load()) })'), 'every card Studio makes is told the names');
   });
 
+  await t('lap3h and lap4a: a name the agent writes in capitals in its own title (AIGENT OS or AIGENT-OS) stays in capitals with the dash of the name, and no lowercase copy of it comes up as a small line', () => {
+    const said = at('aigent-os is their operating system.', 3.46).map(([start, end, word]) => ({ start, end, word }));
+    for (const text of ['AIGENT OS', 'AIGENT-OS']) { const f = [{ mode: 7, start: 3.46, end: 5.5, text, key: text, wordEdit: true, asked: 24 }]; N.write(f, N.list(NAMES), said); assert.deepStrictEqual([f[0].text, f[0].upper, f[0].keep], ['AIGENT-OS', ['aigent-os'], undefined], text); }
+    // lap3h: the title typed as two words did not show "aigent-os" to the check of every word, so it got a caption of its own, and that blink was read with the title
+    const WC = require('../kit/word-cover.cjs'), CF = require('../kit/caption-flashes.cjs'), caps = { captionStyle: 'karaoke', runningCaptions: false, flips: [{ mode: 7, start: 3.46, end: 5.5, text: 'AIGENT OS', key: 'AIGENT OS', phrase: true, snap: false, build: 'word', wordEdit: true, asked: 24 }] };
+    assert.ok(WC.shows(caps, caps.flips[0], said[0]), 'the title shows the said name'); assert.ok(!WC.fill(caps, said, []).some(w => w.word === 'aigent-os')); CF.tidy(caps, 'karaoke', said);
+    assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.text), ['AIGENT OS'], 'no "aigent-os" line over it');
+    assert.ok(!WC.shows(caps, caps.flips[0], { start: 3.8, end: 4, word: 'agent' }), 'other letters are another word');
+  });
+
   await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {
     const p = { check: 'name', at: 20.6, end: 22.5, words: ['AIGENT–OS'], what: '"AIGENT–OS" is not how they write it: aigent-os', fix: 'x' }, card = { n: 6, start: 20, end: 23, said: 'aigent-os', problems: [p] }, s = SB.summary(work, 'none', [card]);
     assert.ok(!s.allReady && /one place has a name that is not written the way they write it\. Card 6, 0:20\.6: "AIGENT–OS" is not how they write it: aigent-os/.test(SB.gateMessage(s)), SB.gateMessage(s));
@@ -97,6 +107,19 @@ try {
     const was = draw({ ...caps, flips: flips() }), fixed = flips(); N.write(fixed, N.list(NAMES), at('in The AIgent Academy on Skool', 0.2).map(([start, end, word]) => ({ start, end, word }))); const now = draw({ ...caps, flips: fixed });
     assert.ok(was.flags.some(f => f.words[0] === 'AIGENT–OS' && /aigent-os/.test(f.what)), JSON.stringify(was.flags)); assert.deepStrictEqual(now.flags, []); for (const w of ['IN', 'The', 'AIgent', 'Academy', 'aigent-os']) assert.ok(now.on.includes(w), `${w} in ${now.on}`);
     assert.ok(now.on.includes('Starlink') && now.on.includes('Mini'), now.on.join(' '));
+  });
+  if (chrome) await t('on the frames, lap4a: the name is the big word of a caps hero style and the shipped word list keeps its small letters everywhere (keepCase), and it is drawn AIGENT-OS, in a lockup and in a pile; elsewhere it keeps them', () => {
+    const shown = caps => { const d = join(work, 'k' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
+      execFileSync(process.execPath, [join(KIT, 'render.mjs'), '7'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); return { words: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, flags: JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name') }; };
+    const said = [...at('aigent-os is their operating system', 0.3), ...at('aigent-os runs it all', 4.3)].map(([start, end, word]) => ({ start, end, word })), name = w => /^aigent-os$/i.test(w.w);
+    const flips = [{ start: 0.3, end: 2.3, mode: 7, text: 'aigent-os|is their operating system', key: 'aigent-os', phrase: true, snap: false, build: 'word', words: at('aigent-os is their operating system', 0.3) },
+      { start: 2.5, end: 4, mode: 7, text: 'aigent-os is their operating system', key: 'aigent-os', phrase: true, snap: false, build: 'pile', each: [{ i: 0, n: 1, size: 'huge', place: 'above' }] },
+      { start: 4.3, end: 5.6, mode: 0, text: 'aigent-os runs it all', words: at('aigent-os runs it all', 4.3) }];
+    N.write(flips, N.list(NAMES), said, { capsHero: true }); assert.deepStrictEqual(flips.map(f => f.upper || null), [['aigent-os'], ['aigent-os'], null]);
+    const r = shown({ captionStyle: 'classic', fonts: 'anton', titleRoles: { caps: ['hero', 'accent', 'sub'] }, keepCase: ['aigent-os'], names: NAMES, flips });
+    const tw = r.words.filter(w => w.kind === 'title' && name(w)), cw = r.words.filter(w => w.kind !== 'title' && name(w));
+    assert.deepStrictEqual([[...new Set(tw.map(w => w.at))].length, [...new Set(tw.map(w => w.w))]], [2, ['AIGENT-OS']], `the big word in capitals in both titles: ${JSON.stringify(tw.map(w => [w.at, w.w]))}`);
+    assert.deepStrictEqual([...new Set(cw.map(w => w.w))], ['aigent-os'], 'the caption keeps the small letters'); assert.deepStrictEqual(r.flags, [], 'and no flag for the capitals they asked for');
   });
   console.log(`\nnames: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

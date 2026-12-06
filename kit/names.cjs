@@ -27,12 +27,14 @@
   const heard = (said, names) => find(said.map(s => s.word), names).map((n, i) => n && { start: said[i].start, end: said[i].end, n, b: bare(n) }).filter(Boolean);
   const during = (marks, w, a, z) => { const b = bare(w), m = b && marks.filter(m => m.b === b && m.start < z + 0.5 && m.end > a - 0.5).sort((x, y) => Math.abs(x.start - a) - Math.abs(y.start - a))[0]; return m ? m.n : null; };
 
-  // a name of one word that was typed as two ("AIGENT OS") is one word again, with the times of both
-  function glue(f, names) {
+  // a name of one word that was typed as two ("AIGENT OS") is one word again, with the times of both. caps: typed all in capitals in a title of their own, it
+  // stays in capitals, with the name's own dash (lap3h: the agent's "AIGENT OS" came back as "aigent-os")
+  function glue(f, names, caps = false) {
     const T = f.text.split(/([\s|]+)/), W = Array.isArray(f.words) && f.words.length === T.filter((w, i) => !(i % 2) && w).length ? f.words : null;
     for (const n of names.filter(n => !/\s/.test(n))) for (let i = 0; i < T.length; i += 2) {
       let j = i, got = bare(T[i]); while (got && got.length < bare(n).length && T[j + 1] === ' ') got += bare(T[j += 2]); if (j === i || got !== bare(n)) continue;
-      const a = i / 2, more = (j - i) / 2, shift = k => (k > a ? Math.max(a, k - more) : k); T.splice(i, j - i + 1, n); if (W) W.splice(a, more + 1, [W[a][0], W[a + more][1], n]);
+      const typed = T.slice(i, j + 1).join(''), m = caps && /\p{L}/u.test(typed) && typed === up.call(typed) ? up.call(n) : n;
+      const a = i / 2, more = (j - i) / 2, shift = k => (k > a ? Math.max(a, k - more) : k); T.splice(i, j - i + 1, m); if (W) W.splice(a, more + 1, [W[a][0], W[a + more][1], m]);
       for (const e of f.each || []) e.i = shift(e.i); if (Array.isArray(f.hero)) f.hero = [...new Set(f.hero.map(shift))];
     }
     f.text = T.join('');
@@ -43,8 +45,8 @@
   function write(flips, names, said = [], o = {}) {
     const marks = heard(said, names), log = [];
     for (const f of flips) {
-      const keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names);
-      const key = f.mode === 7 && typeof f.key === 'string' ? f.key.split(/\s+/).map(bare) : [], own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null);
+      const own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null), keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names, own);
+      const key = f.mode === 7 && typeof f.key === 'string' ? [...f.key.split(/\s+/), f.key].map(bare) : []; // the whole key too: "AIGENT OS" is the name aigent-os
       for (const k of ['text', 'name', 'sub', 'left', 'right', 'title']) {
         if (typeof f[k] !== 'string' || !f[k].trim()) continue;
         const T = f[k].split(/([\s|]+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), W = k === 'text' && Array.isArray(f.words) && f.words.length === at.length && Array.isArray(f.words[0]) ? f.words : null;
@@ -74,15 +76,18 @@
   }
 
   // ---------- in the page ----------
-  let now = [], always = []; const made = new WeakMap(), rule = w => [new RegExp(`(^|[^\\p{L}\\p{N}])${up.call(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^\\p{L}\\p{N}]|$)`, 'gu'), w];
+  let now = [], always = [], skip = []; const made = new WeakMap(), rule = w => [new RegExp(`(^|[^\\p{L}\\p{N}])${up.call(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^\\p{L}\\p{N}]|$)`, 'gu'), w];
+  // the words that keep their case everywhere, but for the names the element drawn now sets in capitals (skip: its "upper"; lap4a: the shipped word list kept
+  // "aigent-os" in small letters, so a caps hero of it was drawn "aigent-os" whatever the title said)
+  const still = () => (skip.length ? always.filter(([, w]) => !skip.includes(bare(w))) : always);
   // everything that is set in capitals from here on leaves the names as they are. always: words that keep their case everywhere ("keepCase", kit/glossary.cjs)
   function capitals(words = []) {
     always = words.filter(w => typeof w === 'string' && w.trim()).map(rule);
-    String.prototype.toUpperCase = function () { const s = String(this); let x = up.call(s); for (const [r, w] of always) x = x.replace(r, (m, a) => a + w); for (const [r, w] of now) if (s.includes(w)) x = x.replace(r, (m, a) => a + w); return x; };
+    String.prototype.toUpperCase = function () { const s = String(this); let x = up.call(s); for (const [r, w] of still()) x = x.replace(r, (m, a) => a + w); for (const [r, w] of now) if (s.includes(w)) x = x.replace(r, (m, a) => a + w); return x; };
   }
   // the element that is drawn next
-  const on = o => { if (!o || !o.keep) { now = []; return; } if (!made.has(o)) made.set(o, o.keep.map(rule)); now = made.get(o); };
-  const kept = w => [...now, ...always].some(([, n]) => n === core(w)); // a word that keeps its letters as they are
+  const on = o => { skip = o && Array.isArray(o.upper) ? o.upper.map(bare) : []; if (!o || !o.keep) { now = []; return; } if (!made.has(o)) made.set(o, o.keep.map(rule)); now = made.get(o); };
+  const kept = w => [...now, ...still()].some(([, n]) => n === core(w)); // a word that keeps its letters as they are
 
   // the check of every frame, next to the others (kit/word-checks.mjs)
   function start({ names = [], said = [], fps = 24, flips = [] } = {}) {

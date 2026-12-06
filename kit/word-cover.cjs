@@ -19,7 +19,9 @@ function shows(caps, f, w) {
   if (!(w.start < f.end - 0.02 && Math.max(w.end, w.start + 0.1) > f.start)) return false;
   if (f.cardEdit || f.pinned) return true; // the person said what is here
   if (f.mode !== 39 && Array.isArray(f.words) && f.words.length) return f.words.some(x => Math.abs(x[0] - w.start) < (bare(x[2]) === bare(w.word) ? 0.4 : 0.1));
-  return textOf(f).split(/[\s|/]+/).some(x => bare(x) === bare(w.word));
+  // its letters, also across words typed apart (lap3h: "AIGENT OS" shows aigent-os; a caption of it was read with the title as a lowercase line over it)
+  const b = bare(w.word), T = textOf(f).split(/[\s|/]+/).map(bare);
+  return !!b && T.some((x, i) => { let s = x; for (let j = i + 1; s.length < b.length && j < T.length; j++) s += T[j]; return s === b; });
 }
 const missing = (caps, words, off) => wanted(caps, words, off).filter(w => !(caps.flips || []).some(f => shows(caps, f, w)));
 function fill(caps, words, off) {
