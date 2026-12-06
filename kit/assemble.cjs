@@ -176,7 +176,7 @@ segs.forEach((s, i) => {
     const tr = trans[i], next = trans[i + 1], early = t => (t ? Math.round(t.lead * 24) : 0), total = early(tr) + from - at + N + hold;
     const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
     let v = `v${i}`;
-    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: LOOK.paint.cards.light.bg })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
+    if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,format=yuv420p,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m, { paper: tr.paper })}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
     // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }

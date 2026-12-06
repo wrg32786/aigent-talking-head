@@ -216,7 +216,8 @@ function open(dir = '.', none = false) {
     grade: cut.grade !== false, vignette: cut.vignette !== false, finish: cut.finish || null, punch: cut.punch === true ? R.PUNCH.zoom : +cut.punch || 0,
     // glitch: B-roll may. bars: the hits that split the colours; the others only move the picture
     glitch: cut.glitch !== false || !!cut.refGlitch, hits, bars: hits.filter(([t]) => R.glitchAt(cut, t)),
-    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i], fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => ({ ...frameOf(s || {}, paint), ...pick(s || {}, INSERT) })),
+    // a move at a cut carries the look's paper: the border of a print (kit/xfx.cjs polaroid), never a color of its own (lap5d)
+    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i] && { ...cuts[i], paper: paint.cards.light.bg }, fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => ({ ...frameOf(s || {}, paint), ...pick(s || {}, INSERT) })),
     words, paint,
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
