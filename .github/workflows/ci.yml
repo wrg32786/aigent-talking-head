@@ -16,7 +16,7 @@ jobs:
   check:
     name: check, contract, recipes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,9 +39,9 @@ jobs:
   smoke:
     name: smoke (CPU, synthetic clips, tiny Whisper)
     runs-on: ubuntu-latest
-    # about 2 minutes of setup and 9 to 12 of smoke; the steps below carry their own limits, so one stuck step fails
+    # about 2 minutes of setup and 20 to 25 of smoke (the fleet and lap browser tests); the steps below carry their own limits, so one stuck step fails
     # fast and names itself instead of eating the whole job
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       PYTHON: python
       HF_HUB_DISABLE_TELEMETRY: '1'
@@ -92,5 +92,5 @@ jobs:
           path: ~/.cache/huggingface
           key: whisper-tiny-en-v1
       - name: Smoke test (synthetic clips end to end, with the tiny Whisper model)
-        timeout-minutes: 20
+        timeout-minutes: 32
         run: npm run smoke:whisper
