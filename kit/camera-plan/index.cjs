@@ -1,0 +1,31 @@
+// The camera plan (Higgsfield section 7: "the framing follows the layout"). Its first rule: a shot under a planned big word above the head leaves that word its
+// room (lap3b: the first shot was pushed in to match the reference's framing, the head rose to a thin strip under the app's top bar, and the planned titles
+// shrank to fit it). So the push-in of such a shot is held back until the top of the head is ROOM of the frame under the app's top bar (SAFE_TOP); the take is
+// never zoomed out past itself (zoom 1). A shot that carries no title above the head keeps its framing.
+// What comes in a later run: a framing for every sentence, the cut inside the pause before it, the ways into a shot, the drift and the focus zoom.
+// In:  cut (cut.json: segs with zoom, punchY and head [top, bottom] as shares of the take, as kit/reframe.cjs sets them), lines (kit/plan-fidelity linesFor:
+//      { n, a, b, said, titled, where }); a build folder for into()
+// Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build) does it on a draft's cut.json and returns the lines
+'use strict';
+const fs = require('fs'), path = require('path');
+const SAFE_TOP = 0.13, ROOM = 0.22, r3 = x => +(+x).toFixed(3);
+// where a point at share p ends after a zoom z centred at c (kit/reframe.cjs move)
+const move = (p, z, c) => p * z - (z - 1) * c;
+function room(cut, lines) {
+  const log = [], need = SAFE_TOP + ROOM; let t = 0;
+  for (const s of (cut && cut.segs) || []) {
+    const a = t; t += (+s.out - (+s.in || 0)) + (+s.pad || 0);
+    const z = +s.zoom || 1, top = Array.isArray(s.head) ? +s.head[0] : null, py = s.punchY ?? 0.5;
+    if (!(z > 1.001) || top == null || !(top < py)) continue;
+    const L = (lines || []).find(l => l.titled && l.where === 'above' && l.b > a && l.a < t); if (!L || move(top, z, py) >= need) continue;
+    const zMax = Math.max(1, (py - need) / (py - top)); if (zMax >= z) continue;
+    s.zoom = r3(zMax); log.push(`camera: less push-in from ${a.toFixed(1)} s (${Math.round(z * 100)}% to ${Math.round(zMax * 100)}%), so the big word of "${String(L.said).split(/\s+/).slice(0, 6).join(' ')}" has its room above the head`);
+  }
+  return { cut, log };
+}
+function into(build) {
+  const f = path.join(build, 'cut.json'); let cut; try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
+  const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
+  const { log } = room(cut, lines); if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
+}
+module.exports = { room, into, move, SAFE_TOP, ROOM };
