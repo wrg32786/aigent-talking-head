@@ -423,7 +423,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
   toks.push({i,li,key,ov:li===oi,e:(o.each||[]).find(e=>i>=e.i&&i<e.i+(e.n||1))||{},txt:tx(w,key),a:W?+W[i][0]:null})}));
  const kc=o.color||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
  const SUB=(LOOK.fontRoles||{}).sub,SF=wfont(SUB)||pf,sc=((roles||{}).pair||{}).sub||pc; // the line under a brush word
- if(c.st)BrushTitle.dress(toks,oi,roles,{title:o,font:SUB,color:sc,own:k=>(o.each||[]).includes(k.e)});else if(list){if(roles?.caps?.includes('hero'))for(const k of toks)k.txt=k.txt.toUpperCase()}else if(rows.length>1&&o.wordEdit)TitleStack.dress(toks,roles,{stack:o.lines==='stack',font:SUB,color:sc,own:k=>(o.each||[]).includes(k.e)}); // a title on their own words. One a reel brought stays as the reel has it
+ if(c.st)BrushTitle.dress(toks,oi,roles,{title:o,font:SUB,color:sc,own:k=>(o.each||[]).includes(k.e)});else if(list){if(roles?.caps?.includes('hero'))for(const k of toks)k.txt=k.txt.toUpperCase()}else if(rows.length>1&&o.wordEdit)TitleStack.dress(toks,roles,{stack:o.lines==='stack',font:SUB,color:['cluster','pile'].includes(o.build)?pc:sc,own:k=>(o.each||[]).includes(k.e)}); // a title on their own words. One a reel brought stays as the reel has it
  // the word that changes: the count's key, or for a swap the last key word (the last word of the title when no key is named)
  const tg=fx==='count-up'?toks.find(k=>k.key):fx==='slot-roll'&&Array.isArray(o.swap)&&o.swap.length?(o.key!==undefined||o.hero!==undefined?[...toks].reverse().find(k=>k.key):toks[toks.length-1]):null;
  if(tg&&fx==='slot-roll'){const sw=o.swap.map(s=>tx(String(s),tg.key));tg.seq=normW(sw[0])===normW(tg.txt)?sw:[tg.txt,...sw]}
@@ -474,6 +474,9 @@ const flipped=(A,B,any)=>{const ha=A.y1-A.y0,hb=B.y1-B.y0,x=Math.min(A.x1,B.x1)-
 const othersUp=(c,end)=>{if(CAP.layout===false)return[];return c.oth||(c.oth=flips.filter(o=>o!==c&&o[3]!==7&&o[3]!==8&&!DECO(o)&&o[0]<Math.min(end,endOf(c))&&endOf(o)>c[0]).flatMap(o=>{const z=endOf(o),big=BACKSC(o)||FULLG(o),raw=big?null:rawBox(o),k=raw&&EXPF&&fitInto(raw,safeRect()); // where the safe area puts it
   if(gxa(o).words)return recAt(o,sampleTimes(o).pop()).map(q=>({box:xfBox({x0:q.box.x,y0:q.box.y,x1:q.box.x+q.box.w,y1:q.box.y+q.box.h},k),a:o[0],z})); // a scene: only its words, the picture itself is under them
   return raw?[{box:xfBox(raw,k),a:o[0],z}]:[]}).filter(o=>o.box&&area(o.box)<1080*1920*.4).concat(PANELS.filter(p=>!SplitCards.holds(p.split,c[0])).map(p=>({box:p.box,a:p.s,z:p.e}))))}; // and the panel of a page on the split that comes with it
+// Measure a compact pile in its own fonts. Both pile layouts use the same safe frame and occupied spots.
+function pilePhrase(c,toks,end,safe){const tracking=(k,s)=>k.key?TRK*s:0,measure=(k,s)=>meas(k.f,s,tracking(k,s),k.txt);
+ return PilePhrase.place(toks,{safe,head:headOver(c,c[0],end),behind:c.layer==='behind',blocked:[COLB,...othersUp(c,end).map(q=>q.box)].filter(Boolean),measure,tracking,sizeOf:k=>k.e.size?wpx(k.e.size):k.key?(c[4].size||250):80})}
 // build "cluster" (a reference whose words come in one by one round the speaker): every word takes its own free spot
 // beside the head, above it or across the shoulders, off the face for as long as the phrase is up. The key word is the big
 // one above the head (its foot tucks behind it when the title is behind); with no room there it goes on the chest, never under the safe area's foot.
@@ -481,7 +484,7 @@ const othersUp=(c,end)=>{if(CAP.layout===false)return[];return c.oth||(c.oth=fli
 function cluster(c,toks,end){const S={...safeRect(),y0:Math.max(safeRect().y0,110)},M=18,ft=CAP.faceTrack||{},H=HEADB(),Z=faceSpan(c[0],end)||H,mid=(Z.x0+Z.x1)/2,
   zs=(ft.zones||[]).slice(Math.max(0,Math.floor(c[0]*ft.fps)),Math.ceil(end*ft.fps)+1).filter(z=>z&&z[4]>0),crown=zs.length?Math.min(...zs.map(z=>z[4])):Z.y0-60,beh=c.layer==='behind',
   put=(k,s,x,y,m)=>{Object.assign(k,{size:s,track:k.key?TRK*s:0,x,y,w:m.w,asc:m.asc,al:true,box:[x,y-m.asc,x+m.w,y+m.desc]})},size=(k,s)=>meas(k.f,s,k.key?TRK*s:0,k.txt);
- let low=Z.y1+M,top=(HFPL?Math.min(Z.y0,crown):Z.y0)-M;const key=toks.filter(k=>k.key); // HEAD IN FRONT: a small word stands over the hat, not on it
+ if(pilePhrase(c,toks,end,S))return;let low=Z.y1+M,top=(HFPL?Math.min(Z.y0,crown):Z.y0)-M;const key=toks.filter(k=>k.key); // HEAD IN FRONT: a small word stands over the hat, not on it
  if(key.length){const floor=beh?crown:Math.min(Z.y0-M,crown+(Z.y0-crown)*.3),up=floor-S.y0>=90,wide=s=>key.reduce((a,k)=>a+size(k,s).w,0)+(key.length-1)*s*.24;let s=c[4].size||250;
   while(s>56&&(wide(s)>Math.min(900,S.x1-S.x0)||(up?Math.max(...key.map(k=>size(k,s).asc))*(beh?.88:1)>(floor-S.y0)*.75:Math.max(...key.map(k=>size(k,s).asc+size(k,s).desc))>S.y1-low)))s-=6;
   const asc=Math.max(...key.map(k=>size(k,s).asc)),y=up?floor+(beh?asc*.12:0):Math.min(low+asc,S.y1-Math.max(...key.map(k=>size(k,s).desc)));let x=Math.max(S.x0,Math.min(S.x1-wide(s),mid-wide(s)/2));
@@ -541,6 +544,7 @@ function spotOf(pl,Z,w,h,S,arc){const U=Z.x1-Z.x0,mx=(Z.x0+Z.x1)/2,my=(Z.y0+Z.y1
 function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1:Math.min(S0.x1,1036),y0:Math.max(S0.y0,110),y1:Math.min(S0.y1,1600,CPOS==='top'||CPOS==='middle'?1e9:Math.min(Y,POSY||Y)-CSZ*1.2)}, // the line of the captions is theirs: a word of a title there reads as a caption in another color (Loop 4d: AWAY TOO in white)
  M=16,beh=c.layer==='behind',done=[];
  const strong=k=>k.key||/\d/.test(k.txt)||(normW(k.txt).length>4&&!STOP.has(normW(k.txt)));
+ const sizedHero=toks.some(k=>k.key&&k.e.size);if(!toks.some(k=>!k.key&&(k.e.size?wpx(k.e.size)>=140:!sizedHero&&strong(k)))&&pilePhrase(c,toks,end,S))return;
  // one run of words on one line: the words of one "each" entry, the key words, a strong word, or up to three small ones
  const runs=[];for(const k of toks){const l=runs[runs.length-1],set=k.e.i!=null&&(k.e.place||k.e.at||k.e.size||k.e.angle||k.e.curve),b=strong(k);if(l&&(set?l.ks[0].e===k.e:!l.set&&(l.key&&k.key||!l.big&&!b&&l.ks.length<3&&l.ks.reduce((a,q)=>a+q.txt.length,0)+k.txt.length<15)))l.ks.push(k);else runs.push({ks:[k],set,big:b,key:k.key})}
  let nb=0,ns=0;for(const r of runs){r.want=r.ks[0].e.size?wpx(r.ks[0].e.size):r.key?(o.size||300):r.big?[176,140,158][nb++%3]:[84,70,96][ns++%3];r.a=Math.min(...r.ks.map(k=>k.a));r.z=r.ks[0].z;r.back=beh&&(r.ks[0].e.layer?r.ks[0].e.layer==='behind':r.key);

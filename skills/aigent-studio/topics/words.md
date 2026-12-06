@@ -233,9 +233,13 @@ The judge flags emphasis below 80% cap height and strokes thinner than 12% of th
 
 ### Timing a word pile
 
-In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay or leaves early.
+In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay.
 
 The supporting words and the big word clear together at the longest hold in their group. In “shape the clay,” *shape the* stays together through **CLAY** even if *shape* has a shorter hold. Studio reserves room for that shared hold when it lays out the pile. A small word with its own position still shares the exit.
+
+### Colour and placement in a word pile
+
+A pile with one big word groups the opening and trailing words in short centred lines around it. Studio measures the full group against the face, the app’s safe area and other text before revealing the words on their own beats. The small lettering uses the picked title partner colour, including white when that is the pick. Running captions use their own colour. A colour assigned to an individual word takes precedence.
 
 ### Opening lists
 

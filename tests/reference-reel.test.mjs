@@ -180,13 +180,13 @@ for y,x in zip(*np.where(g)):
       for dx in(-1,0,1):
         q=(p[0]+dy,p[1]+dx)
         if 0<=q[0]<96 and 0<=q[1]<54 and g[q]: g[q]=False;st.append(q)
-  out.append([int(min(p[1] for p in c)*20),int(min(p[0] for p in c)*20)])
+  out.append([int(min(p[1] for p in c)*20),int(min(p[0] for p in c)*20),int((max(p[1] for p in c)+1)*20),int((max(p[0] for p in c)+1)*20)])
 print(json.dumps({'on':on,'spots':out}))`, join(d, `stills-${layer}`, `t${t.toFixed(2)}.png`), JSON.stringify(face)));
     const early = ink('front', 1.6), full = ink('front', 5.5), key = ink('titles', 5.5);
     assert.strictEqual(ink('front', 0.3).spots.length, 0, 'the small first word waits until the second can join it');
     // the words said before the key word stand together, one line, and the words after it stack together: never a small word alone in a spot of its own (lap5e)
     assert.strictEqual(early.spots.length, 1, 'two words said, one group: ' + JSON.stringify(early)); assert.ok(full.spots.length < 4, 'four small words, fewer groups: ' + JSON.stringify(full));
-    const all = [...full.spots, ...key.spots]; assert.ok(full.spots.every(p => all.some(q => q !== p && Math.abs(q[0] - p[0]) <= 240 && Math.abs(q[1] - p[1]) <= 160)), 'each stands with another or on the key word, a line away at most: ' + JSON.stringify({ full, key }));
+    const all = [...full.spots, ...key.spots]; assert.ok(full.spots.every(p => all.some(q => q !== p && Math.max(q[0] - p[2], p[0] - q[2]) <= 200 && Math.max(q[1] - p[3], p[1] - q[3]) <= 100)), 'each stands with another or on the key word, a line away at most: ' + JSON.stringify({ full, key }));
     assert.strictEqual(early.on + full.on, 0, 'none on the face'); assert.ok(key.spots.length === 1 && key.spots[0][1] < face[1], 'the key word is behind, above the head: ' + JSON.stringify(key));
     assert.strictEqual(ink('titles', 1.6).spots.length, 0, 'not before it is said'); assert.strictEqual(ink('front', 6.5).spots.length, 0, 'the cluster clears');
   });

@@ -61,10 +61,10 @@ try {
   if (!chrome) console.log('note: no Chrome to draw frames with: the piles on the frame are not checked');
   else await t('on the frame: the words before the big word are one line right on top of it, the words after it stand together, one big word', () => {
     const ZONE = [506, 760, 913, 1100, 690]; // the head of a talking head, as the face track gives it: x0 y0 x1 y1 and the crown
-    const draw = (text, key) => { const x = join(work, 'd-' + text.replace(/\W+/g, '-')), words = text.split(' ').map((w, i) => [+(0.2 + i * 0.25).toFixed(2), +(0.4 + i * 0.25).toFixed(2), w]); mkdirSync(x); writeFileSync(join(x, 'cut.json'), '{"segs":[]}');
-      writeFileSync(join(x, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', titleEntrance: 'none', titleRoles: { caps: ['hero'] }, safeFrame: SAFE.frame(), faceTrack: { fps: 8, zones: Array.from({ length: 40 }, () => ZONE) }, flips: [{ mode: 7, start: 0.2, end: 3, text, key, phrase: true, words, build: 'cluster' }] }) + ';\n');
+    const draw = (text, key, build = 'cluster', edits = {}) => { const x = join(work, 'd-' + build + '-' + text.replace(/\W+/g, '-')), words = text.split(/[ |]+/).map((w, i) => [+(0.2 + i * 0.25).toFixed(2), +(0.4 + i * 0.25).toFixed(2), w]); mkdirSync(x); writeFileSync(join(x, 'cut.json'), '{"segs":[]}');
+      writeFileSync(join(x, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', titleEntrance: 'none', titleRoles: { caps: ['hero'], pair: { sub: '#cd9876' } }, lockup: { heroColor: '#dfad64', partnerColor: '#a1cfdd' }, captionColor: '#e57392', safeFrame: SAFE.frame(), faceTrack: { fps: 8, zones: Array.from({ length: 40 }, () => ZONE) }, flips: [{ mode: 7, start: 0.2, end: 3, text, key, phrase: true, words, build, ...edits }] }) + ';\n');
       execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3.5'], { cwd: x, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
-      return JSON.parse(readFileSync(join(x, 'shown.json'), 'utf8')).words.filter(w => w.kind === 'title').map(w => ({ w: w.w, px: w.px, x0: w.box[0] * 1080, y0: w.box[1] * 1920, x1: (w.box[0] + w.box[2]) * 1080, y1: (w.box[1] + w.box[3]) * 1920 })); };
+      return JSON.parse(readFileSync(join(x, 'shown.json'), 'utf8')).words.filter(w => w.kind === 'title').map(w => ({ w: w.w, color: w.color, px: w.px, x0: w.box[0] * 1080, y0: w.box[1] * 1920, x1: (w.box[0] + w.box[2]) * 1080, y1: (w.box[1] + w.box[3]) * 1920 })); };
     const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
     for (const [text, key, before, after] of [['trust the process', 'process', ['trust', 'the'], []], ['fold the dough', 'dough', ['fold', 'the'], []], ['set the direction', 'direction', ['set', 'the'], []], ['we fold the dough by hand', 'dough', ['we', 'fold', 'the'], ['by', 'hand']]]) {
       const W = draw(text, key), big = W.find(w => w.w === key.toUpperCase()), small = W.filter(w => w !== big), at = l => l.map(x => W.find(w => w.w === x));
@@ -75,6 +75,18 @@ try {
       for (const w of pre) assert.ok(w.y1 <= big.y0 + 4 && big.y0 - w.y1 <= 40, `${text}: "${w.w}" right on top of ${big.w} (${Math.round(big.y0 - w.y1)} px)`);
       const post = at(after); for (let i = 1; i < post.length; i++) assert.ok(gap(post[i], post[i - 1]) <= 40, `${text}: "${post[i - 1].w}" and "${post[i].w}" stand together (${Math.round(gap(post[i], post[i - 1]))} px apart)`);
     }
+    for (const build of ['pile', 'cluster']) {
+      const W = draw('Mae and I just shape the|clay', 'clay', build, { wordEdit: true, each: [{i:5, color:'#976182'}, {i:6, size:'big'}] });
+      const big = W.find(w => w.w === 'CLAY'), small = W.filter(w => w !== big);
+      assert.equal(small.length, 6);
+      assert.equal(big.color, '#dfad64');
+      for (const w of small) assert.equal(w.color, w.w === 'the' ? '#976182' : '#a1cfdd', w.w);
+      const first = W.find(w => w.w === 'Mae'), second = W.find(w => w.w === 'and');
+      const center = (big.x0 + big.x1)/2, lead = (first.x0 + second.x1)/2;
+      assert.ok(Math.abs(lead-center) < 108, `${build} opening pair and hero centers: ${lead}, ${center}`);
+      assert.ok(small.every(w => gap(w, big) < big.px), 'the supporting rows sit beside the hero');
+    }
+
   });
   console.log(`\nword piles: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
