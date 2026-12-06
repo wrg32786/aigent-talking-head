@@ -29,6 +29,10 @@ const FINISH = {
   teal: { does: 'subtle teal shadows, warm skin', vf: (p) => { const k = (p.strength ?? 0.5) / 0.5; const n = (x) => (x * k).toFixed(3); return `colorbalance=rs=${n(-0.10)}:gs=${n(0.04)}:bs=${n(0.12)}:rm=0:gm=0:bm=0:rh=${n(0.06)}:gh=${n(0.02)}:bh=${n(-0.04)}`; } },
   crushed: { does: 'crushed blacks', vf: (p) => { const c = p.strength ?? 0.5; return `curves=all='0/0 ${(0.2 - c * 0.08).toFixed(3)}/0 0.5/${(0.5 - c * 0.06).toFixed(3)} 1/1'`; } },
   mono: { does: 'black and white', vf: () => 'hue=s=0' },
+  // the colour drains out of a moment (fleet 54, Will's grey drain): from "from" seconds into its shot, over "over" seconds, as much as "strength" says
+  // (0 to 1, 1 is grey). Numbers only: anything else is its default, so no text from cut.json reaches the filter graph
+  drain: { does: 'the colour drains out over a moment', vf: (p) => { const num = (v, d, a, z) => { const x = typeof v === 'number' || (typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) ? +v : d; return Math.min(z, Math.max(a, Number.isFinite(x) ? x : d)); };
+    const k = num(p.strength, 1, 0, 1), a = num(p.from, 0, 0, 600), o = num(p.over, 0.8, 0.04, 30); return `hue=s='1-${k.toFixed(3)}*clip((t-${a.toFixed(3)})/${o.toFixed(3)}\\,0\\,1)'`; } },
   bleach: { does: 'bleach-bypass grade', vf: (p) => { const s = p.strength ?? 0.7; return `hue=s=${(1 - s * 0.65).toFixed(3)},eq=contrast=${(1 + s * 0.4).toFixed(3)}:brightness=${(-s * 0.05).toFixed(3)}:gamma=1.05`; } },
 };
 // aliases
@@ -45,7 +49,7 @@ FINISH['crushed_blacks'] = FINISH.crushed;
 FINISH['bleach-bypass'] = FINISH.bleach;
 FINISH['bleach_bypass'] = FINISH.bleach;
 
-const CANON = ['grain', 'vignette', 'chroma', 'scan-lines', 'warm', 'cool', 'teal', 'crushed', 'mono', 'bleach'];
+const CANON = ['grain', 'vignette', 'chroma', 'scan-lines', 'warm', 'cool', 'teal', 'crushed', 'mono', 'bleach', 'drain'];
 
 function finishName(n) {
   if (n == null || n === '' || n === false) return null;
