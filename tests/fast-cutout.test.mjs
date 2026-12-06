@@ -38,9 +38,19 @@ t('the memory check sizes fast by the lite weights and best by the portrait weig
   assert.strictEqual(MC.needGB('fast', 'cpu'), MC.needGB('birefnet-lite', 'cpu'));
   assert.strictEqual(MC.needGB('best', 'cpu'), MC.needGB('birefnet-portrait', 'cpu'));
   assert.ok(MC.needGB('fast', 'cpu') < MC.needGB('best', 'cpu'));
-  const o = process.env.MEMCHECK_FREE_GB; process.env.MEMCHECK_FREE_GB = '8.2';
+  const o = process.env.MEMCHECK_FREE_GB, oc = process.env.STUDIO_CLOUD; process.env.MEMCHECK_FREE_GB = '8.2'; process.env.STUDIO_CLOUD = 'off'; MC.forget();
   try { const c = MC.check(); assert.strictEqual(c.model, 'fast'); assert.strictEqual(c.ok, true, '8.2 GB is enough for the fast default'); assert.strictEqual(MC.check('best').ok, false); }
-  finally { if (o == null) delete process.env.MEMCHECK_FREE_GB; else process.env.MEMCHECK_FREE_GB = o; }
+  finally { if (o == null) delete process.env.MEMCHECK_FREE_GB; else process.env.MEMCHECK_FREE_GB = o; if (oc == null) delete process.env.STUDIO_CLOUD; else process.env.STUDIO_CLOUD = oc; MC.forget(); }
+});
+
+t('lap3h: with the cloud on, the best cut-out runs on the cloud GPU and nobody is asked about this computer\'s memory; with it off they are', () => {
+  const CLOUD = require('../kit/cloud/index.cjs'), was = CLOUD.status, o = process.env.MEMCHECK_FREE_GB, oc = process.env.STUDIO_CLOUD; process.env.MEMCHECK_FREE_GB = '7.9';
+  try {
+    process.env.STUDIO_CLOUD = 'modal'; CLOUD.status = () => ({ on: true }); MC.forget(); const c = MC.check('best');
+    assert.deepStrictEqual([c.ok, c.provider, c.options.length, c.message], [true, 'cloud', 0, null]); assert.match(c.note, /runs on the cloud GPU, so it does not need this computer's memory \(here it would need about 8\.8 GB, and 7\.9 GB is free/);
+    CLOUD.status = () => ({ on: false }); MC.forget(); assert.strictEqual(MC.check('best').ok, false, 'set up wrong: here, and asked');
+    process.env.STUDIO_CLOUD = 'off'; CLOUD.status = () => { throw new Error('not asked when the cloud is off'); }; MC.forget(); assert.strictEqual(MC.check('best').provider, 'cpu');
+  } finally { CLOUD.status = was; if (o == null) delete process.env.MEMCHECK_FREE_GB; else process.env.MEMCHECK_FREE_GB = o; if (oc == null) delete process.env.STUDIO_CLOUD; else process.env.STUDIO_CLOUD = oc; MC.forget(); }
 });
 
 t('head over box: square box, full-frame person band, head above the box edge, inside it without the mask', () => {
