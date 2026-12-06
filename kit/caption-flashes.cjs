@@ -13,7 +13,7 @@ const FLASH = 0.75, NEAR = 0.35, HALF = 4, T = R.TITLE_MODE, r2 = x => +(+x).toF
 const fits = (a, b) => a.words.length + b.words.length <= CB.MAX.words && said([...a.words, ...b.words]).length <= CB.MAX.chars + 4;
 const plain = f => f.mode === 0 && Array.isArray(f.words) && f.words.length > 0 && !f.cardEdit && !f.pinned;
 // a title whose lines the layout sets, so it can take one more: no pile, ring, card or curve, nothing locked or placed by hand
-const open = f => f.mode === T && typeof f.text === 'string' && !R.FREE_BUILDS.includes(f.build) && !['arc', 'ring', 'card', 'letter'].includes(f.build) && !f.lock && !f.each && !Array.isArray(f.hero) && !f.cardEdit && !f.pinned && !f.effect && !f.swap && !f.count && !f.cta && f.ask == null; // and never the word they are asked to write: nothing stands over it
+const open = f => f.mode === T && typeof f.text === 'string' && !R.FREE_BUILDS.includes(f.build) && !['arc', 'ring', 'card', 'letter', 'built-list'].includes(f.build) && !f.lock && !f.each && !Array.isArray(f.hero) && !f.cardEdit && !f.pinned && !f.effect && !f.swap && !f.count && !f.cta && f.ask == null; // and never the word they are asked to write: nothing stands over it
 const leans = c => CB.leans([...c.words.map(w => String(w[2])), 'x'], c.words.length - 1) >= 2; // it ends on a word that leans on the next one
 // a caption joins the one after it (or before it)
 const join = (a, b) => { a.words = [...a.words, ...b.words].sort((x, y) => x[0] - y[0]); a.text = said(a.words); a.start = Math.min(a.start, b.start); a.end = Math.max(a.end, b.end); if (!(a.fill && b.fill)) delete a.fill; delete a.hero; };

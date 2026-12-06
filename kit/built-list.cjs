@@ -7,10 +7,11 @@
     const parts = s.includes('|') ? s.split('|') : s.includes(',') ? s.split(',') : s.split(/\s+/);
     return parts.map(p => p.trim().split(/\s+/).filter(Boolean)).filter(r => r.length);
   }
-  function time(rows) {
+  function time(rows, opening = false) {
     for (const row of rows) {
       const item = row.find(w => !/^(and|or)$/i.test(w.txt)) || row[0];
-      for (const word of row) word.a = item.a;
+      const start = opening && row === rows[0] ? 0 : item.a;
+      for (const word of row) word.a = start;
     }
   }
   // Older drafts pinned the rows as individual pile words, all on one vertical axis.

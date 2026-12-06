@@ -233,3 +233,7 @@ Each part below works by itself on every draft and render. You only need it to k
 ### Timing the start of a word pile
 
 In a pile or cluster, a small opening word waits until another word can stand beside it. In “on the wheel,” *on the* can appear together before **WHEEL**. In “the wheel,” *the* appears with **WHEEL**. The big word keeps its spoken onset. This applies automatically in the preview and render, including when a word has its own delay or leaves early.
+
+### Opening lists
+
+A built list reserves one row for each named item. Studio shows the entire first item on frame zero when the list opens the reel. Later rows join on their spoken words and remain visible together. Spoken introductions and connectors use the small caption style. Lists later in the reel start on their first item’s spoken onset.

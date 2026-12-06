@@ -10,8 +10,15 @@
 const HOOK = 2, LAND = 0.3, FRAME = 1 / 24, r3 = x => +(+x).toFixed(3);
 function hookFirst(caps) {
   const f = ((caps && caps.flips) || []).filter(x => x && x.mode === 7).sort((a, b) => a.start - b.start)[0];
-  if (!f || caps.hookWord === false || f.lock || f.pinned || f.cardEdit || !(f.start > FRAME && f.start <= HOOK) || !(Array.isArray(f.words) && Array.isArray(f.words[0]) && +f.words[0][0] > 0)) return [];
-  if (f.build === 'built-list') return []; // the first item joins when it is named, just like the later rows
+  if (!f || caps.hookWord === false || f.lock || f.pinned || f.cardEdit || !(f.start >= 0 && f.start <= HOOK) || !Array.isArray(f.words?.[0])) return [];
+  if (f.build === 'built-list') {
+    if (f.start === 0 && f.openingList && f.flicker === false) return [];
+    f.start = 0;
+    f.openingList = true;
+    f.flicker = false;
+    return ['titles: the first item of the opening list is on frame zero'];
+  }
+  if (!(f.start > FRAME && +f.words[0][0] > 0)) return [];
   if (['pile', 'cluster'].includes(f.build)) {
     const hero = f.key ?? f.hero ?? f.emph;
     const first = s => String(s || '').trim().split(/[\s|]+/)[0].toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
