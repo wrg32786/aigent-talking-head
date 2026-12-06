@@ -8,9 +8,11 @@ import { join, resolve, relative, sep, basename } from 'path';
 import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import * as BP from './board-preview.mjs';
+import * as NOTES from './notes.mjs';
+import * as SBR from './sb-ready.mjs';
 import { placeLane } from './as-rendered.mjs';
 const require = createRequire(import.meta.url);
-const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
+const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs');
 
 const rd = f => { try { const j = JSON.parse(readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
 const rel = (root, abs) => { const r = relative(root, abs).split(sep).join('/'); return r.startsWith('..') ? null : r; };
@@ -21,13 +23,16 @@ const PAUSE = 0.5; // a gap between words longer than this is dead air
 
 // words on the output clock into lines: a new line after a pause, a sentence end, or 6 s
 export function linesOf(words) {
-  const out = []; let cur = null;
+  const out = [], long = []; let cur = null;
   for (const w of words) {
-    if (cur && (w.start - cur.end > 0.6 || cur.end - cur.start > 6 || /[.!?]$/.test(cur.words[cur.words.length - 1].word))) { out.push(cur); cur = null; }
+    const ends = cur && (w.start - cur.end > 0.6 || /[.!?]$/.test(cur.words[cur.words.length - 1].word));
+    if (cur && (ends || cur.end - cur.start > 6)) { if (!ends) long.push(out.length); out.push(cur); cur = null; }
     if (!cur) cur = { start: w.start, end: w.end, words: [] };
     cur.words.push(w); cur.end = w.end;
   }
   if (cur) out.push(cur);
+  // a line cut at 6 s ends where a thought ends near there instead, so no card or planned beat stops in the middle of one (kit/cut-sense snap)
+  for (const i of long) { const ws = [...out[i].words, ...out[i + 1].words], m = CS.snap([out[i].end], ws, { maxShift: 1.5, minStub: 1.5 }).moves[0]; if (m) [out[i], out[i + 1]] = [ws.slice(0, m.after + 1), ws.slice(m.after + 1)].map(l => ({ start: l[0].start, end: l[l.length - 1].end, words: l })); }
   // a word clipped at a cut (a few hundredths of a second) is not a card of its own: it joins the line before
   for (let i = out.length - 1; i > 0; i--) if (out[i].end - out[i].start < 0.12) { out[i - 1].words.push(...out[i].words); out[i - 1].end = out[i].end; out.splice(i, 1); }
   return out;
@@ -97,14 +102,14 @@ function boardOf(root, s, catalog) {
   const grid = (rd(join(build, 'beat-grid.json')) || {}).beats;
   const beatTimes = Array.isArray(grid) ? grid.map(Number).filter(t => t >= 0) : null;
   // every gap before a word (the first one from 0), in word order: cards and pace read dead air from this one list
-  const gaps = words.map((w, k) => ({ at: k ? words[k - 1].end : 0, seconds: w.start - (k ? words[k - 1].end : 0) }));
+  const gaps = words.map((w, k) => ({ at: k ? words[k - 1].end : 0, seconds: (w.heard ?? w.start) - (k ? words[k - 1].end : 0) })); // a pause is in the sound: from a word's end to when the next is heard (kit/word-onset draws it earlier)
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
-  const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
+  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || null), pv = BP.saved(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
   const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
-  const capFlips = arr((caps0 || {}).flips);
+  const capFlips = arr((caps0 || {}).flips), waived = SBR.read(root, s.job);
   // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
   // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
   const titles = capFlips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start), drawn = R.resolveTitles({ ...caps0, flips: capFlips }, cut);
@@ -112,22 +117,26 @@ function boardOf(root, s, catalog) {
     return { ...Object.fromEntries(['stack', 'build', 'effect', 'layer', 'shadow', 'contrast'].filter(k => f[k] != null && !(k === 'build' && f[k] === 'word')).map(k => [k, f[k]])), drawn: { effect: drawn[i].effect, layer: drawn[i].layer } }; };
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
+  // what each line is doing and why it got its treatment (kit/script-sense, kept in the plan): the plan's line that covers most of the card
+  const sensed = (((() => { try { return NOTES.read(s.job).plan; } catch { return null; } })() || {}).beats || []).filter(x => x.sense), senseAt = (a, b, said) => { const o = x => Math.min(b, x.end) - Math.max(a, x.start), x = sensed.find(y => same(y.said) === same(said)) || sensed.filter(y => o(y) > 0).sort((p, q) => o(q) - o(p))[0]; return x ? { kind: x.sense.label, hero: x.sense.hero, why: x.sense.why, rules: x.sense.rules } : null; }, same = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); // its own line first: a plan made before a trim has other times (lap1)
+  const endCard = capFlips.find(f => f.mode === 39 && f.scene === 'end-card'); // the ask as the last card (kit/end-card.cjs)
   const cards = lines.map((L, i) => {
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
     const src = srcAt(cut.segs, build, (L.start + L.end) / 2);
     const br = inserts.filter(x => overlaps(+x.at, +x.at + (+x.dur || 0), a, b)).map(x => ({ at: r2(x.at), seconds: r2(x.dur), place: x.place || 'full', name: basename(x.file), thumb: thumb(root, s.job, `br${i + 1}`, resolve(build, x.file), (+x.in || 0) + 0.5) }));
     return {
       n: i + 1, start: r2(a), end: r2(b), said: L.words.map(w => w.word).join(' ').trim(),
+      ...(senseAt(a, b, L.words.map(w => w.word).join(' ')) ? { sense: senseAt(a, b, L.words.map(w => w.word).join(' ')) } : {}),
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
       previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
-      problems: flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, at, end, words, what, fix }) => ({ check, at, end, words, what, fix })), ...(unchecked ? { unchecked } : {}),
+      problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
       // and before its first word; at is where the silence starts. beats: null when there is no beat grid.
       // wps is 0 for a card with no words or under 0.25 s of speech (a word clipped at a cut gives a silly rate)
-      wps: L.words.length && L.end - L.start >= 0.25 ? r2(L.words.length / (L.end - L.start)) : 0,
+      wps: (sp => (L.words.length && L.end - sp >= 0.25 ? r2(L.words.length / (L.end - sp)) : 0))((L.words[0] && L.words[0].heard) ?? L.start), // from when the first word is heard
       deadAir: gaps.filter(g => g.seconds > PAUSE && g.at >= a && g.at < b).map(g => ({ at: r2(g.at), seconds: r2(g.seconds) })),
       beats: beatTimes ? beatTimes.filter(t => t >= a && t < b).map(r2) : null,
       cutIn: (seams.find(x => x.at >= a - 0.05 && x.at < b) || {}).transition || null,
@@ -145,6 +154,7 @@ function boardOf(root, s, catalog) {
         .concat(spoken.filter(x => overlaps(+x.start, +x.end, a, b)).map(x => ({ id: x.id, at: r2(x.start), seconds: r2(x.end - x.start), label: x.name || null, placed: 'spoken' }))),
     };
   });
+  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
   for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;

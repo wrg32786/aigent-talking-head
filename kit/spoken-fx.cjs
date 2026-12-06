@@ -260,6 +260,7 @@ if (require.main === module) {
   catch (e) { die(`The spoken effects render failed (${e.status == null ? e.message : 'exit ' + e.status}). The reel without them is jobs/${name}/reel-v${v}.mp4.`); }
   if (!fs.existsSync(tmp) || !fs.statSync(tmp).size) die('The spoken effects render wrote no video.');
   fs.renameSync(tmp, out); // only a finished file gets the name the outputs list shows
+  if (src !== out) try { fs.copyFileSync(require('./sound-rule.cjs').fileOf(src), require('./sound-rule.cjs').fileOf(out)); } catch { /* a reel from before the record */ } // its sound is the reel's: so is the record of its mix (sounds.json)
   let mine = {}; try { mine = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
   fs.writeFileSync(mark, JSON.stringify({ ...mine, [v]: fs.statSync(out).mtimeMs }));
   console.log(`Reel with spoken effects: jobs/${name}/reel-fx-v${v}.mp4 (${plan.effects.length} effect${plan.effects.length === 1 ? '' : 's'}${src === out ? ', on top of the effects pass' : ''})`);

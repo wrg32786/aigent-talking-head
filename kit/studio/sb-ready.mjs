@@ -37,7 +37,23 @@ export function cardFp(c) {
 
 const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 // what nobody can read on a card, without what the person said is fine as it is
-const unreadable = (d, c) => (c.problems || []).filter(p => !(d.textOk || {})[idOf(p)]);
+const unreadable = (d, c) => (c.problems || []).filter(p => !(d.textOk || {})[idOf(p)] && !waiverOf(d, p));
+// a drift from the plan the person chose on purpose ("keep it", "small letters for now", "drop it", lap4a): that one flag is waived with their message and
+// why, written down, shown on its card, and blocks neither the sign-off nor the render. Kept by what drifted on which words, so a later draft keeps it.
+// Only plan drifts: text nobody can read is fixed, never waived
+export const WAIVE = ['plan'];
+const waiveId = p => [p.check, p.drift, ...(p.words || [])].join(' ').toLowerCase(), err = (m, code) => Object.assign(new Error(m), { code });
+export const waiverOf = (d, p) => (WAIVE.includes(p.check) && (d.waived || {})[waiveId(p)]) || null;
+export const marked = (d, problems) => (problems || []).map(p => (waiverOf(d, p) ? { ...p, waived: waiverOf(d, p) } : p));
+// how: { drift, why, message, said, by }. Returns the waiver
+export function waive(root, job, card, how = {}, now = Date.now()) {
+  const p = (card.problems || []).find(x => (x.drift || x.check) === how.drift || (!how.drift && WAIVE.includes(x.check))), why = String(how.why || '').trim();
+  if (!p) throw err(`card ${card.n} has no "${how.drift || 'plan'}" flag now`, 404);
+  if (!WAIVE.includes(p.check)) throw err(`card ${card.n}: ${p.what}. That is text nobody can read: it is fixed, not waived`, 409);
+  if (!why) throw err('why: what they chose, in plain words', 400);
+  const d = read(root, job), w = { n: card.n, drift: p.drift, what: p.what, why: why.slice(0, 300), at: now, by: how.by || 'chat', ...(how.message ? { message: how.message, said: String(how.said || '').slice(0, 200) } : {}) };
+  d.waived = { ...(d.waived || {}), [waiveId(p)]: w }; save(root, job, d); return w;
+}
 // the person looked at it and wants it like that
 export function textOk(root, job, cards, how = {}, now = Date.now()) { const d = read(root, job); d.textOk = d.textOk || {}; for (const c of cards) for (const p of c.problems || []) d.textOk[idOf(p)] = { at: now, ...how }; return save(root, job, d); }
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -75,6 +91,10 @@ export function addNote(root, job, card, text, now = Date.now()) {
   return save(root, job, d);
 }
 
+// what a reference asks for and the person may decline: how often the reel's word clusters come, titles that move as the reel's do (check motion). Their
+// sign-off of the board is their answer (lap3g: "looks good, render it" was refused until the clusters stood on a second line). Text nobody can read and a
+// drift from the plan they did not choose are never theirs to wave through: those are fixed (one they chose is waived, above)
+export const SOFT = ['motion'], soft = p => SOFT.includes(p && p.check), hard = text => (text || []).filter(p => !soft(p));
 export const gateOn = () => /^(1|on|true|yes)$/i.test(String(process.env.STUDIO_TX_SIGNOFF || ''));
 // summary used by render's 409, get_task_log, get_storyboard and the page header
 export function summary(root, job, cards) {
@@ -83,8 +103,8 @@ export function summary(root, job, cards) {
 }
 // the one thing that comes before showing a storyboard
 // a cutaway that shows somebody's video, or titles that all stand still, is no text nobody can read: the agent passes these words on
-const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still', unplanned: 'a title that is not in the plan they said yes to', brush: 'a brush word that covers what it lies on', head: 'a word that lies on the head, or is hidden behind it' };
-export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion', 'unplanned'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Fix each one (its "fix" says how) and draft again before you show it.`;
+const KIND = { blob: 'letters that ran together', name: 'a name that is not written the way they write it', stack: 'lines of a title that do not hold together', still: 'a cutaway with something in it that does not belong there', motion: 'titles that stand still', unplanned: 'a title that is not in the plan they said yes to', brush: 'a brush word that covers what it lies on', head: 'a word that lies on the head, or is hidden behind it', plan: 'something drawn another way than the plan they said yes to' };
+export const textMessage = sum => `The storyboard is not ready: ${sum.text.length === 1 ? 'one place has' : `${sum.text.length} places have`} ${sum.text.every(p => p.check === sum.text[0].check) && KIND[sum.text[0].check] || (sum.text.some(p => ['still', 'motion', 'unplanned', 'plan'].includes(p.check)) ? 'something to fix first' : 'text nobody can read')}. ${sum.text.slice(0, 8).map(p => `Card ${p.n}, ${clock(p.at)}: ${p.what}`).join('. ')}${sum.text.length > 8 ? `. And ${sum.text.length - 8} more` : ''}. Tell them in plain words what is still off and how you would fix it (each "fix" says how), and fix it all in your next draft when they say go: one draft for each go. Nothing renders until it is fixed${sum.text.some(p => WAIVE.includes(p.check)) ? ', or, for a drift from the plan they chose on purpose ("keep it", "small letters for now"), waived: waive_flag with their message and why' : ''}.`;
 export function gateMessage(sum) {
   if (!sum || sum.allReady) return null;
   if ((sum.text || []).length) return textMessage(sum);

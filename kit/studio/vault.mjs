@@ -173,9 +173,9 @@ export function frameTags(f, meta = {}) {
   if (frames.length > 1) { let d = 0; for (let i = 0; i < 192; i++) d += Math.abs(frames[0][i] - frames[frames.length - 1][i]); t.push(d / 192 > 18 ? 'moving' : 'still'); }
   return t;
 }
-function thumbOf(f, id) {
+function thumbOf(f, id, tag = '') {
   if (!ffOk()) return null;
-  const rel = `items/${id}/thumb.jpg`, out = join(dir(), rel); mkdirSync(dirname(out), { recursive: true });
+  const rel = `items/${id}/thumb${tag ? '-' + tag : ''}.jpg`, out = join(dir(), rel); mkdirSync(dirname(out), { recursive: true });
   const shot = ss => spawnSync('ffmpeg', ['-v', 'error', '-y', ...ss, '-i', f, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '5', out], { stdio: 'ignore' }).status === 0 && existsSync(out);
   return (IMAGE.test(f) ? shot([]) : shot(['-ss', '0.5']) || shot([])) ? rel : null;
 }
@@ -224,6 +224,25 @@ function addFile(src, m) {
     // a made card: the video it was made for (kit/studio/broll-api.mjs autoOk), apart from usedIn, which is renders
     ...(m.madeFor ? { madeFor: String(m.madeFor) } : {}), ...(m.card ? { card: m.card } : {}) /* what it was drawn from, and in which look */, usedIn: [] };
   const v2 = load(); v2.items.unshift(keep(it)); save(v2); return it;
+}
+// A new file for an item, which keeps its id (fleet 43: a fixed clip made a new library clip, so every spot and the colour map had to be pointed at
+// it again). The new file goes beside the old one, which stays in the item's folder and is listed under was: nothing is deleted. What is read
+// off the picture (length, size, picture tags, thumbnail, frames) is made again; its name, source, license and rights stay
+const PICTURE_TAGS = new Set(['portrait', 'landscape', 'square', 'short', 'medium', 'long', 'dark', 'bright', 'mid-light', 'muted', 'warm', 'yellow', 'green', 'blue', 'purple', 'moving', 'still']);
+export function replace(id, src, m = {}) { try { return replaceFile(id, src, m); } catch (e) { if (m.move) rmSync(src, { force: true }); throw e; } }
+function replaceFile(id, src, m) {
+  const v = load(), it = v.items.find(x => x.id === id); if (!it) throw bad(`no b-roll ${id}`, 404);
+  if (!existsSync(src)) throw bad('no such file');
+  const name = safe(m.name || basename(src)); if (!VIDEO.test(name) && !IMAGE.test(name)) throw bad('b-roll is a video (mp4, mov, webm, m4v, mkv) or a picture (jpg, png, webp)');
+  if ((IMAGE.test(name) ? 'image' : 'video') !== it.kind) throw bad(`replace a ${it.kind === 'image' ? 'picture with a picture' : 'video with a video'}`);
+  const bytes = statSync(src).size; if (bytes > LIMITS.fileBytes) throw bad('That file is over 2 GB. Trim it or export it smaller, then add it again.', 413);
+  let rel = `items/${id}/${name}`; for (let i = 2; existsSync(join(dir(), rel)); i++) rel = `items/${id}/${basename(name, extname(name))}-${i}${extname(name)}`;
+  const file = join(dir(), rel); if (m.move) move(src, file); else { mkdirSync(dirname(file), { recursive: true }); copyFileSync(src, file); }
+  const meta = probe(file), hash = sha(file);
+  it.was = [...(it.was || []), { file: it.file, hash: it.hash || null, at: new Date().toISOString() }].slice(-10);
+  Object.assign(it, meta, { file: rel, bytes, hash, thumb: thumbOf(file, id, hash.slice(0, 8)), frames: framesOf(file, id), replacedAt: new Date().toISOString(),
+    tags: tagList([...(it.tags || []).filter(x => !PICTURE_TAGS.has(x)), ...frameTags(file, meta)]) });
+  keep(it); save(v); return it;
 }
 export function update(id, p) {
   const v = load(), it = v.items.find(x => x.id === id); if (!it) throw bad(`no b-roll ${id}`, 404);

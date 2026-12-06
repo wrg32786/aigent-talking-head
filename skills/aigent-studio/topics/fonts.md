@@ -38,6 +38,13 @@ The pair is in the next draft by itself, in every title of the video. `leftOut` 
 
 When every reel is matched, call `studio_color_pick` with nothing. It puts one question in the chat: the reel's title next to theirs, why the pair works, other pairs to swap it for, and the colors to choose from. Wait for the click or the answer. The same picture is on the storyboard.
 
+**The colors are always in that question.**
+
+- **What happens:** the swatches are there in every mode of the reference: copied (Recreate, Copy the look) or borrowed from (a few parts, which is how a new video starts its references), from each reel, their saved styles and their own footage (`kit/studio/palettes.mjs`). Their pick is taken in both modes and the next draft has those title colors (`--title-colors`). lap5d and lap5e: on a borrowed reference the question went out as the fonts alone, twice, a pick was refused, and the agent was told their colors were picked already.
+- **When:** by itself, every `studio_color_pick` with nothing; until they pick, `studio_match_font` says the question asks them.
+- **Where:** one chat message, the fonts as a picture and the colors as swatches under it.
+- **Avoid:** asking the same question again for the colors (it already has them), and calling `studio_color_pick` again after "keep those fonts": pass their answer with `message`.
+
 **A pair has a name people can say.**
 
 - **How:** the question calls each pair by its fonts and by where it is from: "Poppins Italic + Kristi (from DfcnXbpOozx)", "Oswald + Protest Revolution (Trail map)".
@@ -45,7 +52,7 @@ When every reel is matched, call `studio_color_pick` with nothing. It puts one q
 - **Where:** the chat, and every answer of yours about fonts.
 - **Avoid:** an id in anything they read (`reel:...-mp4`, `rugged`). Say the fonts, or the name.
 
-Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to.
+Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to. A reel that lays a brush word over a big one gives its pair also when the reference only guides the video and its look is not copied: that pairing is what people pick it for (lap1 led with a pair picked from the words). What the person chose still comes first.
 
 ## When they say a font is off
 
@@ -57,3 +64,45 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** a reel they copy has letters none of ours comes near, and the picture in `look` shows the fetched one is nearer. Only then.
 - **Where:** one role of that video. A brush or a script is the accent word, never more. A plain heavy face is the big word or the line under it. The pair it makes is in the next draft by itself.
 - **Avoid:** a video that copies no reel with such letters: our own pairs are measured and each has a reason ([font-pairing.md](font-pairing.md)). Fetching one to have more to choose from. And counting on it elsewhere: it is on this computer only, so a look or a style saved with it needs it fetched again on another one.
+
+## A thin brush is drawn as heavy as the reel's
+
+- **What happens:** the brush word of a title (the red word laid over the big one) is drawn as heavy as the brush of the reels it is from, in its own color: its strokes are made thicker until they measure about a sixth of its capital height, never more than a tenth of the capital height thicker, so the shape and the rough edge of the face stay. A brush that is heavy already stays as it is, and a script (a joined handwriting face) is never made heavier (kit/brush-title.cjs).
+- **When:** by itself, on every draft, quick preview and render, for any brush face of the video. Loop 4e: KEPT, MISSED and AWAY in a dry brush drew strokes of 10 to 16 px where the second reel draws 19 to 23.
+- **Where:** every word set in that brush face, titles and captions alike.
+- **Avoid:** an outline, a glow or a darker edge to make a brush word stand out: it is weight, in the word's own color. Do not swap the brush face for a heavier one only to make it thicker: the face was matched to the reel's shape.
+
+## A capital I as the font draws it
+
+- **What happens:** every capital I is drawn as its font has it. Studio adds nothing to a letter by itself (fleet 28: "the I in AIgent is fine as the font prints it"). Two short serifs on an I inside a word, so AIgent cannot read as Algent in a sans face, come only when the person asks: `studio_set_selections` with `serifI: "on"` (the reel flag `--serif-i on`, captions.js `serifI: true`); `"off"` or `null` takes them away again, on the draft and on the render.
+- **When:** only on their ask, on every draft and render after it. Even then a face whose I is no plain bar gets none: the I is measured, and one whose ink fills less of its box than a plain bar (the slab serifs of Red Hat Mono, a script loop such as Mr Dafoe, an italic) is left as it is (kit/overlay.html `bar()`).
+- **Where:** captions and titles of that video, in any face whose I is a plain bar. A word that starts with I, a word of four or more capitals, and a capital before the I in the title face stay plain.
+- **Avoid:** turning it on for a brand word without being asked, or to fix a face that looks wrong (change the face instead). Never draw the serifs by hand in a scene.
+
+## One font pair per video
+
+- **What happens:** a video is set in one font pair. A pair picked on Text and graphics (or with `studio_set_selections` picks `font:<id>`) replaces the one picked before, and the draft carries only that pair, so the titles and captions keep one type system from the first second to the last (fleet 6: with several picked, every title took the next pair and the look changed section by section). A video saved with several still drafts in one: the newest.
+- **When:** every draft. The pair the agent chooses (`fontPair`) works the same way.
+- **Where:** all titles and captions. A cycle of pairs (`window.FONTSETS`) is drawn only when a look asks for it by itself, as the one-word look does with its three.
+- **Avoid:** picking a second pair to "add variety": change the accent word's face (`fontRoles`) or the title effect instead.
+
+## A script keeps the room between its words
+
+- **What happens:** a script whose letters reach past its own space gets more room between words, set per face in kit/fonts/faces.json as `wordSpace` (in em). Mr Dafoe has 0.36 em (fleet 57: its own 0.25 em packed "Start for just" into "Startforjust"; Higgsfield's v4 measured about 0.4 em). The room is the face's own space or that, whichever is wider, wherever the face is the script of a lockup.
+- **When:** every draft and render, by itself, for a face that has it.
+- **Where:** the partner and accent words of lockups set in that face.
+- **Avoid:** adding spaces to the text to spread a script: the words are said that way and the subtitles keep them. Give a new script face its own `wordSpace` when its words run together.
+
+## A script whose capital I is a loop
+
+- **What happens:** a script face whose capital I is a loop (faces.json `capitalI: "loop"`: Mr Dafoe and Pinyon Script) never sets a word with a capital I. The partner line that has one is set in the pair's other face instead, the whole line, so it reads as one (fleet 29: "AI" read "AQ", "Mike and I" read "and 9").
+- **When:** every draft and render, by itself, for kinetic caption lines and titles drawn as lockups.
+- **Where:** the small words of the lockup set in that script. Other lines keep the script.
+- **Avoid:** spelling the word another way to dodge the I. When a new script face draws its I as a loop, mark it in faces.json.
+
+## A pairing of your own
+
+- **What happens:** a font pairing the person keeps in kit/fonts/local/pairings.json is in Studio's menu beside ours, its label ending in "(yours)", and can be picked like any other (fleet 13: the pick was refused as "no such effect", so it was set by hand in captions.js). The draft and the render use it as `--fonts <its name>`.
+- **When:** as soon as the file is there; nothing to restart but the page's menu.
+- **Where:** Text and graphics, Fonts, and `studio_set_selections` picks `font:<name>`.
+- **Avoid:** copying it into kit/fonts/pairings.json (that file is the kit's own and is replaced on an update).

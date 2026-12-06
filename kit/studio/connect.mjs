@@ -62,6 +62,7 @@ function cursor(user) {
 function print() {
   say(JSON.stringify({ mcpServers: { [NAME]: { command: NODE, args: [MCP], ...(PY ? { env: envObj } : {}) } } }, null, 2));
   say(`\nClaude Code hook command (optional): "${NODE}" "${HOOK}"`);
+  say(`\nOver HTTP while Studio runs, the same tools (docs/mcp.md, Over HTTP): claude mcp add --transport http ${NAME}-http http://127.0.0.1:${process.env.STUDIO_PORT || 4757}/mcp`);
 }
 
 const argv = process.argv.slice(2), who = (argv.find(x => !x.startsWith('--')) || '').toLowerCase();

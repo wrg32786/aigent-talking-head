@@ -295,7 +295,7 @@ const cachedUrl = (job, rel, host) => { try { const st = statSync(resolve(ROOT, 
 export function status({ job, env = process.env } = {}) {
   const st = S.load(), k = KEYS.status(env).find(x => x.id === 'buffer');
   return { buffer: { set: k.set, from: k.from, tested: k.tested }, host: hostStatus(env, st), channels: (st.post && st.post.channels) || [], youtubeCategory: (st.post && st.post.youtubeCategory) || '22', categories: YT_CATEGORIES, rules: RULES, modes: MODES,
-    reels: reelsOf(job), files: Object.fromEntries(reelsOf(job).map(f => [f, { use: SZ.labelOf(f), size: (SZ.info(f) || {}).size || null, feed: (x => ({ file: x.file, missing: x.missing }))(SZ.fileFor(f, 'feed', ROOT)) }])), where: SZ.WHERE, makeFeed: SZ.MAKE_FEED,
+    reels: reelsOf(job), files: Object.fromEntries(reelsOf(job).map(f => [f, { use: SZ.labelIn(f, reelsOf(job)), size: (SZ.info(f) || {}).size || null, feed: (x => ({ file: x.file, missing: x.missing }))(SZ.fileFor(f, 'feed', ROOT)) }])), where: SZ.WHERE, makeFeed: SZ.MAKE_FEED,
     history: history(job).slice(0, 5), ready: !!(k.set) };
 }
 

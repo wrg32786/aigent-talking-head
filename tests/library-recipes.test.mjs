@@ -10,8 +10,8 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const t = (name, fn) => { fn(); console.log('ok ' + name); };
 const files = readdirSync(join(ROOT, 'library/recipes')).flatMap(a => readdirSync(join(ROOT, 'library/recipes', a)).map(f => `${a}/${f}`));
 
-t('there are 27 recipe files and each one passes the schema', () => {
-  assert.strictEqual(files.length, 27);
+t('there are 28 recipe files (27 reels and our own reference example) and each one passes the schema', () => {
+  assert.strictEqual(files.length, 28);
   for (const f of files) {
     const r = JSON.parse(readFileSync(join(ROOT, 'library/recipes', f), 'utf8'));
     assert.deepStrictEqual(validate(r), [], f);
@@ -30,7 +30,7 @@ t('the schema refuses a broken recipe', () => {
 
 t('the store loads every recipe and leaves none out', () => {
   LIB.reset();
-  assert.strictEqual(LIB.list().length, 27);
+  assert.strictEqual(LIB.list().length, 28);
   assert.deepStrictEqual(LIB.problems(), []);
   assert.strictEqual(LIB.get('kalylsfilms/DgX1p06g24W').id, 'kalylsfilms/DgX1p06g24W');
   assert.strictEqual(LIB.get('nobody/none'), null);
@@ -38,11 +38,11 @@ t('the store loads every recipe and leaves none out', () => {
 
 t('every creator has a style skill that ships, and the skills are free of em dashes', () => {
   const styles = LIB.styles();
-  assert.strictEqual(styles.length, 6);
-  assert.strictEqual(styles.reduce((n, s) => n + s.reels, 0), 27);
+  assert.strictEqual(styles.length, 7);
+  assert.strictEqual(styles.reduce((n, s) => n + s.reels, 0), 28);
   for (const s of styles) assert.ok(existsSync(join(ROOT, 'skills', s.skill, 'SKILL.md')), s.skill);
   const names = readdirSync(join(ROOT, 'skills')).filter(d => /^(style|technique)-/.test(d));
-  assert.strictEqual(names.length, 18);
+  assert.strictEqual(names.length, 19);
   for (const n of names) {
     const text = readFileSync(join(ROOT, 'skills', n, 'SKILL.md'), 'utf8');
     assert.ok(text.startsWith('---\nname: ' + n + '\n'), n + ' frontmatter name matches the folder');

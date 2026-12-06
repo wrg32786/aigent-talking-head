@@ -33,6 +33,7 @@ import * as CN from './chat-notes.mjs';
 import * as BA from './broll-anchor.mjs';
 import * as SN from './names.mjs';
 import { brainOf } from '../plan-check.mjs';
+import { PAGE_REGION } from '../page-card.mjs'; // which part of a page the split shows
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
@@ -93,7 +94,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // every B-roll slot of the plan has a brief (what it should show) and the Vault's best items for it, each with its
     // reason. The first is the suggestion, the next three are what Swap offers. Nothing here leaves the computer.
     const sb = d ? slotBriefs(s, d, b, byId) : { brief: {}, cands: {} };
-    const beats = d ? d.beats.map(bt => { const sl = b.slots[bt.n], c = sl && byId[sl.clip], br = sb.brief[bt.n]; return { ...bt, slot: sl && c ? { ...sl, place: sl.place || BS.placeOf(bt.ref?.slot), ...LANE.timing(sl, bt, c), clip: clipBrief(c) } : null, idea: b.ideas[bt.n] ? { ...b.ideas[bt.n], clip: b.ideas[bt.n].clip ? clipBrief(byId[b.ideas[bt.n].clip]) : null } : null,
+    const beats = d ? d.beats.map(bt => { const sl = b.slots[bt.n], c = sl && byId[sl.clip], br = sb.brief[bt.n]; return { ...bt, slot: sl && c ? { ...sl, place: sl.place || BS.placeOf(bt.ref?.slot), ...LANE.timing(sl, bt, c, { slots: b.slots, beats: d.beats }), clip: clipBrief(c) } : null, idea: b.ideas[bt.n] ? { ...b.ideas[bt.n], clip: b.ideas[bt.n].clip ? clipBrief(byId[b.ideas[bt.n].clip]) : null } : null,
       ...(br ? { brief: { ...br, slot: bt.ref.slot.n, text: BB.text(br) }, candidates: (sb.cands[bt.n] || []).map(candOut) } : {}),
       ...(needOf(bt, sl && c, b, job, stockOn, br, sb.cands[bt.n]) || {}), ...(underOf(bt, d.beats) ? { under: underOf(bt, d.beats) } : {}) }; }) : [];
     const st = S.load(), bp = (d && brainOf(join(ROOT, 'jobs', String(job), 'build'))) || {};
@@ -156,16 +157,20 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   function fill(s0, n, clipId, o = {}) {
     const bt = beatOk(s0, n);
     if (clipId && !BR.get(clipId)) { const it = V.get(clipId); throw it && it.rights === 'reference' ? bad('That is saved as reference only. It is someone else\'s, so it is never placed in a reel.', 403) : it ? bad('That link has no picture yet, so it cannot be placed.') : bad(`no b-roll ${clipId}`, 404); }
+    if (o.region != null && !PAGE_REGION.includes(o.region) && !(Array.isArray(o.region) && o.region.length === 4 && o.region.every(v => +v >= 0 && +v <= 1) && +o.region[2] > +o.region[0] && +o.region[3] > +o.region[1])) throw bad(`region: ${PAGE_REGION.join(', ')}, or [x0, y0, x1, y1] as shares of the page`);
     if (o.box && !['x', 'y', 'w'].every(k => +o.box[k] >= 0 && +o.box[k] <= 1)) throw bad('box: { x, y, w } as shares of the frame, 0 to 1');
+    if (o.span != null && typeof o.span !== 'boolean') throw bad('span: true or false');
+    if (o.plain != null && typeof o.plain !== 'boolean') throw bad('plain: true or false');
     return update(s => { const b = jobState(s); CN.touched(b, n, o.quiet ? 'you' : o.by);
       if (!clipId) { delete b.slots[n]; return; }
       // on a reference B-roll slot the clip sits the way the reference's did, unless you pick another way
-      const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs);
+      const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.placeFor(BR.get(clipId), LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs)); // a captured page is a split
       if (rs) { delete b.skips[rs.n]; b.removed = SHOTS.putBack(b, rs, bt.text); }
       b.slots[n] = { clip: clipId, place, offset: o.offset != null ? +o.offset : prev.clip === clipId ? prev.offset : null, dur: o.dur != null ? +o.dur : prev.clip === clipId ? prev.dur : null, in: o.in != null ? Math.max(0, +o.in) : prev.clip === clipId ? prev.in || 0 : 0, by: o.by || 'you', why: o.why ? clean(o.why) : prev.clip === clipId ? prev.why || null : null,
-        ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
+        ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...((o.span ?? (prev.clip === clipId && prev.span)) ? { span: true } : {}), ...((o.plain ?? (prev.clip === clipId && prev.plain)) ? { plain: true } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
       b.slots[n].anchor = BA.mark(b.slots[n], saidIn(s.job)); // the words it is put on: a new cut takes it along (kit/studio/broll-anchor.mjs)
+      { const rg = o.region ?? (prev.clip === clipId ? prev.region : null); if (rg) b.slots[n].region = rg; } // which part of a page the split shows (kit/page-card.mjs stripOf)
       delete b.ideas[n];
     });
   }
@@ -187,12 +192,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const used = new Set([...Object.values(j.slots).map(x => x.clip), ...clips.filter(c => !ok(c)).map(c => c.id)]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
     const out = [], planned = d.beats.some(bt => bt.ref && bt.ref.slot && bt.ref.slot.fill);
     // plan slots are matched to the Vault by their brief (a slot on a line that serves your point chooses first)
-    const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
+    const spanned = bt => LANE.spanOver({ slots: j.slots, beats: d.beats }, bt, id => clips.find(c => c.id === id)); // a span slot runs on over this spot
+    const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats) && !spanned(bt)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
     for (const bt of d.beats) {
       // a brain slot keeps its own length, so a short spot under it still counts
       if (j.slots[bt.n] || (bt.seconds < 1.2 && !(bt.ref && bt.ref.slot && bt.ref.slot.fill))) continue;
-      // a spot under a plan slot that started on an earlier spot is taken: nothing else goes on top of that slot
-      if (underOf(bt, d.beats)) continue;
+      // a spot under a plan slot that started on an earlier spot is taken: nothing else goes on top of that slot, nor of a span slot
+      if (underOf(bt, d.beats) || spanned(bt)) continue;
       const p = LANE.pick(bt); if (!p && !bt.ref) continue;
       const offset = LANE.offsetFor(bt, p && p.word, d.caps), at = bt.start + offset;
       if (!all && !bt.ref && [...taken, ...out.map(x => x.at)].some(t => Math.abs(t - at) < gap)) continue;
@@ -439,6 +445,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const v = q('beat') ? fill(C.load(), +q('beat'), c.id, { place: q('place') }) : C.load();
       return json(res, 200, { clip: clipBrief(c), broll: view(v), ...{ state: v } });
     }
+    // a fixed file for a clip that keeps its id, so every spot that shows it shows the new one (fleet 43): ?id=<clip>&name=<file name>, the bytes as the body
+    if (p === '/api/broll/replace' && M === 'POST') { const f = await rawToFile(req, 2e9), c = BR.replace(String(q('id') || ''), f, { move: true, name: String(q('name') || 'clip.mp4') }); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     if (p === '/api/broll/library' && M === 'POST') { const b = await readBody(req); if (b.action === 'remove' && req.headers['x-studio-page'] !== '1') throw bad('Only the page can delete from the Vault. Deleting is the user\'s.', 403); const c = b.action === 'remove' ? BR.remove(b.id) : BR.update(b.id, { name: b.name, tags: b.tags, type: b.type }); if (b.action === 'remove') dropSlots(b.id); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick
     if (p === '/api/broll/research' && M === 'GET') return json(res, 200, FILL.research(researchShots(s), { type: (s.videoPlan && s.videoPlan.content && s.videoPlan.content.type) || s.contentType || null, deps: flDeps() }));

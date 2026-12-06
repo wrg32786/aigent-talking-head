@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 import { aheadFile, laneFile } from './as-rendered.mjs';
 import { stage } from './quick-render.mjs';
 import { PY } from '../logo-fetch.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs');
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), PFI = require('../plan-fidelity/index.cjs'), LK = require('../look.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
 const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
@@ -21,11 +21,12 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')
 export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '4').digest('hex').slice(0, 16);
 export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
 
-// every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going
-export function cutsOf(cut, words) {
+// every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
+// (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
+export function cutsOf(cut, words, caps = null) {
   const word = t => { const w = (words || []).reduce((a, x) => (!a || Math.abs(x.start - t) < Math.abs(a.start - t) ? x : a), null); return w && Math.abs(w.start - t) < 0.6 ? String(w.word).trim() : null; };
-  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]);
-  return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), transition: x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut') })),
+  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t });
+  return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
     ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut' }))]
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }
@@ -37,12 +38,14 @@ export function momentsOf(card, flips, inserts) {
     ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
     .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
   const out = []; for (const [a, b] of spans) if (!out.some(t => t > a - 0.1 && t < b + 0.1)) out.push(b); // a tenth of a second away is the same picture
-  return (out.length ? out.slice(0, 6) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
+  // six at most, and then one more for each planned element none of them shows (lap3c: a page panel and a word cluster fell between the stills)
+  const six = out.slice(0, 6), more = PFI.stillTimes(flips.filter(f => f.start < card.end && f.end > card.start), inserts.filter(x => +x.at < card.end && +x.at + +x.dur > card.start), six).filter(t => t > card.start && t < card.end);
+  return (out.length ? [...six, ...more].sort((a, b) => a - b) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
 }
 
 // the middle of every transition that draws something: { n, at, t, tx }
 const PLAIN = new Set(['cut', 'match-cut', 'glitch']);
-export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.kind === 'scene' ? +((s && s.s.transitionDur) || (R.xfadeMode(x.transition) || {}).seconds || 0.3) : 0.35; return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2)), tx: x.transition }; })).slice(0, 24);
+export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.dur || (x.kind === 'scene' ? +((s && s.s.transitionDur) || (R.xfadeMode(x.transition) || {}).seconds || 0.3) : 0.35); return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2) - (x.lead || 0)), tx: x.transition }; })).slice(0, 24);
 
 // cards: [{ n, start, end, cuts, effects }]
 async function make(build, cards) {

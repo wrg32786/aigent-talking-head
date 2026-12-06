@@ -1,7 +1,7 @@
 // How a reel ends: on moving picture. The closing title stands for two seconds, and speech usually ends before that, so the last frame used to be held: a face that
 // freezes. The take goes on after the last word, so its own picture is used, without a sound, as far as it is good. A file that is cut off or damaged at its end
 // says it is longer than it is; its last good frame is found when it is probed. Where the take has no more, the reel ends there.
-// In: a take, or a build whose cut.json asks for a longer end ("tail")
+// In: a take, or a build whose cut.json asks for a longer end ("tail", "holdLast") and its captions (an end card)
 // Out: where the take really ends; and the last piece with the seconds of its own picture that follow ("more"), and no tail that would stand still
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
@@ -42,11 +42,15 @@ function longer(build, s, need) {
 }
 // cut: cut.json after the closing title asked for its time (kit/rules.cjs holdCta), changed in place. Returns a line to log, or null. The short tail every reel has stays
 const SHORT = 0.35;
-function into(build, cut) {
+// caps: captions.js, for an end card. Under a card that fills the frame, or with a title that asks the last frame to hold (cut.holdLast), the tail stays: the
+// last frame stands under the card (never seen) or as they asked (lap3c: the take ended right after the ask and the ask could not stand its two seconds)
+function into(build, cut, caps = null) {
   const s = (cut.segs || [])[(cut.segs || []).length - 1], need = cut.tail ?? 0.3; if (!s || !s.file || need <= SHORT) return null;
+  const card = ((caps && caps.flips) || []).some(f => f.mode === 39 && f.scene === 'end-card'), hold = card || !!cut.holdLast;
   const file = path.resolve(build, s.file), has = () => { const g = good(file); return g ? g.end - s.out : null; }; let room = has(); if (room == null) return null;
   if (room < need - 0.04) { longer(build, s, need); room = has() ?? room; }
   s.more = r3(Math.max(0, Math.min(need, room))); if (s.more >= need - 0.05) { delete cut.ended; return `the end: ${s.more.toFixed(1)} s of your own picture after the last word, nothing stands still`; }
-  cut.tail = s.more; cut.ended = true; return `WARNING: the take has only ${s.more.toFixed(1)} s of picture after the last word, so the reel ends there and nothing stands still (the closing title wanted ${need.toFixed(1)} s)`;
+  if (hold) { delete cut.ended; return `the end: ${s.more.toFixed(1)} s of your own picture after the last word, then its last frame holds ${(need - s.more).toFixed(1)} s ${card ? 'under the end card' : 'under the closing title, as asked'}`; }
+  cut.tail = s.more; cut.ended = true; return `WARNING: the take has only ${s.more.toFixed(1)} s of picture after the last word, so the reel ends there and nothing stands still (the closing title wanted ${need.toFixed(1)} s). A title of the ask can hold the last frame ("hold")`;
 }
 module.exports = { good, note, quiet, into };

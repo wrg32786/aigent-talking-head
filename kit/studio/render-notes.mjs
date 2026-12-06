@@ -22,7 +22,7 @@ export function maskNotes({ mem, choice, cutoutFx = [], hasMaskTitles = false, i
   else if (hasMaskTitles && choice === 'anyway') out.push(`Heads up before this render: ${why || 'the full cutout is heavy'}, and it is running the full cutout anyway, so it may stop partway for low memory.`);
   if (cutoutFx.length) {
     const names = cutoutFx.slice(0, 6).join(', ') + (cutoutFx.length > 6 ? ' and more' : '');
-    out.push(`The effects that go behind or around you (${names}) are cut out with Studio's light cutout, so their edges around you will be rough${why ? `: ${why}` : ''}${short || !installed ? '' : `. The full cutout needs about ${need != null ? need : 8.8} GB free`}${installed ? '' : (short ? ', and its model is not installed here' : '')}.`);
+    out.push(`The effects that go behind or around you (${names}) are cut out with Studio's light cutout, so their edges around you will be rough${why ? `: ${why}` : ''}${short || !installed || need === 0 ? '' : `. The full cutout needs about ${need != null ? need : 8.8} GB free`}${installed ? '' : (short ? ', and its model is not installed here' : '')}.`);
   }
   return out;
 }

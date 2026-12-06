@@ -39,9 +39,9 @@ try {
     assert.ok(/cur === 'text'[^\n]*id="boost"[^\n]*label="Make hard-to-read words easier to read"/.test(jsx)); assert.ok(/patch\(\{ boost: on \? 'on' : 'off' \}\)/.test(jsx));
     assert.ok(/boost: \{ type: \['string', 'null'\]/.test(readFileSync(join(KIT, 'mcp.mjs'), 'utf8')));
   });
-  t('npm run reel --no-boost clears the moments an earlier build marked', () => {
-    const src = readFileSync(join(KIT, 'reel.cjs'), 'utf8'), i = src.indexOf("if (flag('no-boost')) { const capF"), j = src.indexOf("sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);");
-    assert.ok(i > 0 && i < j, 'the marked moments are cleared before the words are drawn'); assert.ok(/delete caps\.boost/.test(src.slice(i, j)));
+  t('npm run reel --no-boost clears the moments an earlier build marked (every render does, fleet 3: kit/boost-windows.cjs)', () => {
+    const src = readFileSync(join(KIT, 'reel.cjs'), 'utf8'), i = src.indexOf("BW.clear(build, flag('no-boost'))"), j = src.indexOf("sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);");
+    assert.ok(i > 0 && i < j, 'the marked moments are cleared before the words are drawn'); assert.ok(/delete caps\.boost/.test(readFileSync(join(KIT, 'boost-windows.cjs'), 'utf8')));
   });
   if (chrome && hasFf) t('no outline by itself; one the look has is thin, is the only thing round the letters, and leaves the brush word alone', () => {
     const flips = [{ start: 0, end: 2, text: 'GOOD|AFFORDABLE|MICROPHONE', key: 'GOOD', mode: 7, phrase: true, stack: 'italic-over' }, { start: 2, end: 4, text: 'you can read this easily', mode: 0 }, { start: 4, end: 6, text: 'you can read this', mode: 0, style: 'hormozi' }, { start: 6, end: 8, text: 'gear', mode: 0, style: 'one-word' }];

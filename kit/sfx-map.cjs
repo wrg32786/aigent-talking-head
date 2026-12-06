@@ -73,4 +73,4 @@ function capHits(events, cap) {
   return events.map((e, i) => ({ ...e, keep: keep.has(i) }));
 }
 
-module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits, noClicks, isMine };
+module.exports = { MAP, CAP, PRIO, CLICKS, kindOf, autoHits, capHits, noClicks, isMine };

@@ -16,6 +16,10 @@ import GW from './goalwords.cjs';
 import PG from './phrase-group.cjs';
 import BR from './caption-breaks.cjs';
 import S from './spoken.cjs';
+import WO from './word-onset/index.cjs';
+import SS from './script-sense/index.cjs';
+import LT from './land-together.cjs';
+import KW from './key-words-only.cjs';
 import LK from './look.cjs';
 
 const argv = process.argv.slice(2);
@@ -48,7 +52,7 @@ C.segs.forEach((s, i) => {
   // a word belongs to the piece its middle is in, so none shows twice or not at all
   for (const [a, b, w] of ws) { const m = (a + b) / 2; if (!(m >= s.in && m < s.out && w)) continue;
     const prev = words[words.length - 1], nw = x => String(x).toLowerCase().replace(/[^a-z0-9']/g, '');
-    const cur = { s: Math.max(start, speech + a - s.in + SHIFT), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run };
+    const cur = { s: Math.max(start, WO.show(speech + a - s.in + SHIFT)), e: Math.min(end, speech + b - s.in + SHIFT), w, seg: i, run }; // on the reel's frame grid (kit/word-onset)
     if (DEDUPE && prev && prev.run === run && nw(prev.w) === nw(w) && isDouble(prev, cur)) { if (cur.e - cur.s < prev.e - prev.s) Object.assign(prev, cur); continue; }
     words.push(cur); }
   t = end;
@@ -64,10 +68,10 @@ const phrases = BR.group(words.map(w => ({ start: w.s, end: w.e, word: w.w, w })
 // --goal "<one line>": the point of the video. A word of the goal (kit/goalwords.cjs, by its stem) is the big word of
 // its phrase, ahead of a longer word; a number still wins.
 const GOAL = typeof opt('goal', null) === 'string' ? GW.contentWords(opt('goal', '')) : [];
-const heroIdx = ws => BR.big(ws, x => GOAL.length && GW.isGoalWord(GOAL, x));
+const isGoal = x => GOAL.length && GW.isGoalWord(GOAL, x), heroIdx = ws => { const h = SS.captionHero(ws, { goal: isGoal }); return h ? h.i : BR.big(ws, isGoal); }; // the bold word (kit/script-sense caption-hero)
 const clean = s => s.replace(/\s+/g, ' ').replace(/^[,;:\s]+|[,;:]+$/g, '').trim();
 const segOf = p => p[p.length - 1].seg; // a phrase over a cut belongs to the shot it ends in
-const flips = phrases.map((p, i) => {
+let flips = phrases.map((p, i) => {
   const next = phrases[i + 1];
   const end = next ? Math.min(next[0].s, Math.max(p[p.length - 1].e + 0.25, p[0].s + 0.5)) : Math.min(total, p[p.length - 1].e + 0.6);
   const last = !next || segOf(next) !== segOf(p);
@@ -77,9 +81,14 @@ const flips = phrases.map((p, i) => {
   // kinetic: the phrase is set as a font lockup; "hero" = the word(s) in the display face (the longest non-filler
   // word, or a number), the rest in the pairing's partner face (script or secondary). Edit "hero" to change it.
   const kin = {};
-  if (STYLE === 'kinetic' || STYLE === 'oneword') kin.hero = [heroIdx(ws.map(w => w[2]))];
   return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: segOf(p) } : {}), words: ws, ...kin };
 });
+// the bold word of each kinetic line, and a line of only small words joined to the one before (kit/script-sense caption-hero)
+if (STYLE === 'kinetic' || STYLE === 'oneword') flips = SS.captionHeroes(flips, { goal: isGoal });
+// a short lockup (a price, an ask, a quoted phrase) lands at once on its hero and holds (kit/land-together.cjs)
+if (STYLE === 'kinetic' || STYLE === 'oneword') { const L = LT.land(flips); flips = L.flips; for (const x of L.log) console.log('land: ' + x); }
+// key words only: on a kinetic reel with fast speech (over 3.3 words a second), unless the look says otherwise (captionWords key or all; kit/key-words-only.cjs)
+{ const CW = opt('caption-words', null) || LK.open('.', true).look.words.captionWords, rate = KW.fast(words.map(w => [w.s, w.e])); if (CW === 'key' || (CW !== 'all' && STYLE === 'kinetic' && rate > KW.FAST)) { const K = KW.keyWords(flips); flips = K.flips; console.log(`key words only: ${rate.toFixed(1)} words a second`); for (const x of K.log) console.log(x); } }
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).
 if (opt('titles', false)) {

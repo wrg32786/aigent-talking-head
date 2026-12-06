@@ -40,7 +40,8 @@ try {
     let r = C.applyPatch(s, { picks: { 'transition:whip': 'allow', 'transition:zoom': 'allow', 'graphic:checklist': 'deny', 'captionStyle:hormozi': 'allow', 'finish:grain': 'deny', 'editing:punch': 'deny' }, music: { energy: 'high' }, pack: 'magazine' });
     assert.deepStrictEqual(r.errs, []);
     r = C.applyPatch(s, { picks: { 'transition:teleport': 'allow', 'sfx:01-cinematic-hit-a': 'allow', 'captionStyle:pill': 'deny' }, pack: 'nope', music: { energy: 'loud' } });
-    assert.strictEqual(r.errs.length, 5, r.errs.join('\n'));
+    assert.strictEqual(r.errs.length, 4, r.errs.join('\n')); // forbidding a caption style is no error since lap5d: any effect switches off with nothing in its place
+    assert.deepStrictEqual(s.picks.captionStyle, { allow: ['hormozi'], deny: ['pill'] });
     const comp = C.compose(s);
     assert.deepStrictEqual(comp.errs, []);
     assert.deepStrictEqual(comp.locks.transitions, ['whip', 'zoom']);

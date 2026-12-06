@@ -40,6 +40,10 @@ try {
   await t('Loop 4d: a word they write in capitals keeps them in the transcript and in the draft, with no fix by hand', () => {
     // "end on Comment SUCCESS" came back from Whisper as "Comment success." and the agent had to fix it and ask for a second sign-off
     assert.deepStrictEqual([SN.fromText('ok. SUCCESS in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['SUCCESS'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
+    // a word they stress is no name: said in the take it would stand in capitals all through the video. The word they ask people to comment always is, also in a
+    // short message (its own capitals made "end on Comment SUCCESS" a shout), and also when it is a word people stress (Comment YES)
+    assert.deepStrictEqual(['the music is TOO loud, turn it down', 'make the hook BIG and gold', 'NEVER use that font again please', "please DON'T cut my intro"].flatMap(SN.fromText), []);
+    assert.deepStrictEqual([SN.fromText('end on Comment SUCCESS'), SN.fromText('DM me GUIDE at the end'), SN.fromText('close with Comment YES for the guide')], [['SUCCESS'], ['DM', 'GUIDE'], ['YES']]);
     const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'success.'], [19, 19.3, 'mike'], [19.3, 19.6, 'wavelink'], [19.6, 19.9, 'mini']];
     assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'SUCCESS.', 'mike', 'Wavelink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
     const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment success.', words: take.slice(0, 2), status: 'pending' });
@@ -47,7 +51,8 @@ try {
     const src = readFileSync(join(KIT, 'studio/server.mjs'), 'utf8'); assert.ok(src.includes('NAMES.casedView(s, TXR.view(') && src.includes('NAMES.cased(s, t.words)'), 'the transcript Studio shows and the words a draft is made from');
     const job = join(work, 'job4d'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES }));
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 18.2, end: 19, mode: 0, text: 'Comment success.', words: take.slice(0, 2) }] }) + ';');
-    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says success assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment SUCCESS.');
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says success
+    assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment SUCCESS.', 'the captions of a draft from clips read again');
   });
 
   await t('a name that was learned wrongly is taken back: it stays out of every draft, and comes back when they write it again or it is added', async () => {
@@ -78,6 +83,24 @@ try {
     assert.ok(readFileSync(join(KIT, 'studio/broll-api.mjs'), 'utf8').includes('MAKE.make(spec, { paint, names: SN.of(C.load()) })'), 'every card Studio makes is told the names');
   });
 
+  await t('lap3h and lap4a: a name the agent writes in capitals in its own title (AIGENT OS or AIGENT-OS) stays in capitals with the dash of the name, and no lowercase copy of it comes up as a small line', () => {
+    const said = at('aigent-os is their operating system.', 3.46).map(([start, end, word]) => ({ start, end, word }));
+    for (const text of ['AIGENT OS', 'AIGENT-OS']) { const f = [{ mode: 7, start: 3.46, end: 5.5, text, key: text, wordEdit: true, asked: 24 }]; N.write(f, N.list(NAMES), said); assert.deepStrictEqual([f[0].text, f[0].upper, f[0].keep], ['AIGENT-OS', ['aigent-os'], undefined], text); }
+    // lap3h: the title typed as two words did not show "aigent-os" to the check of every word, so it got a caption of its own, and that blink was read with the title
+    const WC = require('../kit/word-cover.cjs'), CF = require('../kit/caption-flashes.cjs'), caps = { captionStyle: 'karaoke', runningCaptions: false, flips: [{ mode: 7, start: 3.46, end: 5.5, text: 'AIGENT OS', key: 'AIGENT OS', phrase: true, snap: false, build: 'word', wordEdit: true, asked: 24 }] };
+    assert.ok(WC.shows(caps, caps.flips[0], said[0]), 'the title shows the said name'); assert.ok(!WC.fill(caps, said, []).some(w => w.word === 'aigent-os')); CF.tidy(caps, 'karaoke', said);
+    assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.text), ['AIGENT OS'], 'no "aigent-os" line over it');
+    assert.ok(!WC.shows(caps, caps.flips[0], { start: 3.8, end: 4, word: 'agent' }), 'other letters are another word');
+    // lap4a, as lap5e settles it: a title they asked for with the name in the word list's own small letters follows the caps hero style (the list's spelling is
+    // no ask for small letters); small letters they asked for stay when the title is kept as written (asWritten), and the plan check takes that as their answer
+    const mine = [{ mode: 7, start: 3.46, end: 5.5, text: 'aigent-os is their operating system', key: 'aigent-os', wordEdit: true, asked: 40 }]; N.write(mine, N.list(NAMES), said, { capsHero: true });
+    assert.deepStrictEqual([mine[0].upper, mine[0].keep], [['aigent-os'], undefined], 'the list sets the letters, the style the case');
+    const small = [{ ...mine[0], asWritten: true }]; N.write(small, N.list(NAMES), said, { capsHero: true }); assert.deepStrictEqual([small[0].upper || null, small[0].keep], [null, ['aigent-os']], 'their small letters');
+    const PF = require('../kit/plan-fidelity/index.cjs'), beat = { n: 2, start: 3.46, end: 5.5, said: 'aigent-os is their operating system.', fires: [{ id: 'titleBuild:word' }], sense: { class: 'name', hero: ['aigent-os'], size: 'title' } };
+    const look = flips => ({ roles: { caps: ['hero'] }, style: 'classic', flips });
+    assert.deepStrictEqual([mine, small, [{ ...mine[0], asked: undefined }]].map(f => PF.place([beat], said, look(f))[0].capsHero), [true, false, true], 'asked for, kept as written, one of Studio\'s');
+  });
+
   await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {
     const p = { check: 'name', at: 20.6, end: 22.5, words: ['AIGENT–OS'], what: '"AIGENT–OS" is not how they write it: aigent-os', fix: 'x' }, card = { n: 6, start: 20, end: 23, said: 'aigent-os', problems: [p] }, s = SB.summary(work, 'none', [card]);
     assert.ok(!s.allReady && /one place has a name that is not written the way they write it\. Card 6, 0:20\.6: "AIGENT–OS" is not how they write it: aigent-os/.test(SB.gateMessage(s)), SB.gateMessage(s));
@@ -92,6 +115,83 @@ try {
     const was = draw({ ...caps, flips: flips() }), fixed = flips(); N.write(fixed, N.list(NAMES), at('in The AIgent Academy on Skool', 0.2).map(([start, end, word]) => ({ start, end, word }))); const now = draw({ ...caps, flips: fixed });
     assert.ok(was.flags.some(f => f.words[0] === 'AIGENT–OS' && /aigent-os/.test(f.what)), JSON.stringify(was.flags)); assert.deepStrictEqual(now.flags, []); for (const w of ['IN', 'The', 'AIgent', 'Academy', 'aigent-os']) assert.ok(now.on.includes(w), `${w} in ${now.on}`);
     assert.ok(now.on.includes('Wavelink') && now.on.includes('Mini'), now.on.join(' '));
+  });
+  if (chrome) await t('on the frames, lap4a: the name is the big word of a caps hero style and the shipped word list keeps its small letters everywhere (keepCase), and it is drawn AIGENT-OS, in a lockup and in a pile; elsewhere it keeps them', () => {
+    const shown = caps => { const d = join(work, 'k' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
+      execFileSync(process.execPath, [join(KIT, 'render.mjs'), '7'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); return { words: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, flags: JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name') }; };
+    const said = [...at('aigent-os is their operating system', 0.3), ...at('aigent-os runs it all', 4.3)].map(([start, end, word]) => ({ start, end, word })), name = w => /^aigent-os$/i.test(w.w);
+    const flips = [{ start: 0.3, end: 2.3, mode: 7, text: 'aigent-os|is their operating system', key: 'aigent-os', phrase: true, snap: false, build: 'word', words: at('aigent-os is their operating system', 0.3) },
+      { start: 2.5, end: 4, mode: 7, text: 'aigent-os is their operating system', key: 'aigent-os', phrase: true, snap: false, build: 'pile', each: [{ i: 0, n: 1, size: 'huge', place: 'above' }] },
+      { start: 4.3, end: 5.6, mode: 0, text: 'aigent-os runs it all', words: at('aigent-os runs it all', 4.3) }];
+    N.write(flips, N.list(NAMES), said, { capsHero: true }); assert.deepStrictEqual(flips.map(f => f.upper || null), [['aigent-os'], ['aigent-os'], null]);
+    const r = shown({ captionStyle: 'classic', fonts: 'anton', titleRoles: { caps: ['hero', 'accent', 'sub'] }, keepCase: ['aigent-os'], names: NAMES, flips });
+    const tw = r.words.filter(w => w.kind === 'title' && name(w)), cw = r.words.filter(w => w.kind !== 'title' && name(w));
+    assert.deepStrictEqual([[...new Set(tw.map(w => w.at))].length, [...new Set(tw.map(w => w.w))]], [2, ['AIGENT-OS']], `the big word in capitals in both titles: ${JSON.stringify(tw.map(w => [w.at, w.w]))}`);
+    assert.deepStrictEqual([...new Set(cw.map(w => w.w))], ['aigent-os'], 'the caption keeps the small letters'); assert.deepStrictEqual(r.flags, [], 'and no flag for the capitals they asked for');
+  });
+  // lap5c d7 and d8: under a caps hero style the agent's "THE AIGENT ACADEMY" was flagged by the names check (it knew only AIgent as the name in it), and its
+  // "The AIgent Academy" was drawn THE AIgent ACADEMY. Replayed with a bakery's academy, a name of five words with letters of its own in it
+  const ACAD = ['The DoughLab Academy on Main', 'Rosa'], heard = at('we teach it at The DoughLab Academy on Main', 0.2).map(([start, end, word]) => ({ start, end, word }));
+  await t('lap5c: a name that is the big word under a caps style draws in capitals, all of it, and the names check takes that as the name; kept as written it stays so', () => {
+    for (const text of ['THE DOUGHLAB ACADEMY|4.9 stars', 'The DoughLab Academy|4.9 stars']) {
+      const f = [{ mode: 7, start: 1.3, end: 3.4, text, key: text.split('|')[0], wordEdit: true, asked: 48 }]; N.write(f, N.list(ACAD), heard, { capsHero: true });
+      assert.deepStrictEqual([f[0].upper, f[0].keep], [['The', 'DoughLab', 'Academy'], undefined], text);
+      const C = N.start({ names: ACAD, said: heard, fps: 24, flips: f }), box = { x: 100, y: 300, w: 200, h: 90 };
+      for (let k = 0; k < 24; k++) C.frame(40 + k, 1.7 + k / 24, ['THE', 'DOUGHLAB', 'ACADEMY'].map((w, i) => ({ w, alpha: 1, el: 'e1', start: 1.3, from: heard[4 + i].start, to: heard[4 + i].end, box })));
+      assert.deepStrictEqual(C.end(), [], 'the name in capitals is the name: ' + text);
+    }
+    const kept = [{ mode: 7, start: 1.3, end: 3.4, text: 'The DoughLab Academy|4.9 stars', key: 'The DoughLab Academy', wordEdit: true, asked: 48, asWritten: true }]; N.write(kept, N.list(ACAD), heard, { capsHero: true });
+    assert.deepStrictEqual([kept[0].upper || null, kept[0].keep], [null, ['The', 'DoughLab', 'Academy']], 'a title they asked to keep as written');
+    const plain = [{ mode: 7, start: 5, end: 6, text: 'Main Academy', key: 'Main Academy' }]; N.write(plain, N.list(ACAD), heard, { capsHero: true }); assert.strictEqual(plain[0].upper, undefined, 'its ordinary words alone are no name');
+    // the plan check: a title they asked for follows the caps style, in the name's own letters or typed in small ones (lap5e); kept as written it is their answer
+    const PF = require('../kit/plan-fidelity/index.cjs'), beat = { n: 1, start: 0.2, end: 3.4, said: 'we teach it at The DoughLab Academy on Main', fires: [{ id: 'titleBuild:word' }], sense: { class: 'name', hero: ['DoughLab'], size: 'title' } };
+    const look = fl => ({ roles: { caps: ['hero'] }, style: 'classic', flips: fl }), title = o => [{ mode: 7, start: 1.3, end: 3.4, text: 'The DoughLab Academy', key: 'The DoughLab Academy', asked: 48, ...o }];
+    assert.deepStrictEqual([PF.place([beat], heard, look(title({})))[0].capsHero, PF.place([beat], heard, look(title({ asWritten: true })))[0].capsHero, PF.place([beat], heard, look(title({ text: 'the doughlab academy' })))[0].capsHero], [true, false, true]);
+  });
+  await t('lap5c: the big word of a title may be its stars, or a name with its stars; it need not be a word like 5.0', () => {
+    const WE = require('../kit/word-edits.cjs'), v = hero => WE.validate({ titles: [{ say: 'The DoughLab Academy on Main', text: 'The DoughLab Academy|\u2605\u2605\u2605\u2605\u2605', hero, asked: 57 }] }).errs;
+    assert.deepStrictEqual([v('\u2605\u2605\u2605\u2605\u2605'), v('The DoughLab Academy'), v('The DoughLab Academy \u2605\u2605\u2605\u2605\u2605')], [[], [], []]);
+    assert.match(v('\u2606\u2606')[0] || '', /is not in the title/, 'what is not in the title still is not');
+  });
+  if (chrome) await t('on the frames, lap5c: stars as the big word are drawn as the big word', () => {
+    const d = join(work, 'stars'); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+    const flips = [{ start: 0.3, end: 2.6, mode: 7, text: 'The DoughLab Academy|\u2605\u2605\u2605\u2605\u2605', key: '\u2605\u2605\u2605\u2605\u2605', phrase: true, snap: false, build: 'word' }];
+    writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', flips }) + ';\n');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
+    // the record of drawn words keeps words with letters or numbers only, so the stars are seen by what they leave: none of the name's words is the big word
+    const W = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.filter(w => w.kind === 'title');
+    assert.ok(W.length === 3 && W.every(w => w.px < 90), 'the name is the small line over its stars, not the big word: ' + JSON.stringify(W.map(w => [w.w, w.px])));
+  });
+  // lap5e: under the caps hero style aigent-os stayed in small letters on its title through four drafts: the agent's title in the word list's own letters
+  // (draft 2), then typed AIGENT-OS and kept as written (draft 3), then the same with the name out of the word list (drafts 4 and 5), where the shipped glossary
+  // still keeps its small letters (keepCase). Only a change of the transcript got it into capitals
+  const L5E = at('aigent-os is their operating system', 3.46).map(([start, end, word]) => ({ start, end, word }));
+  const lap5e = (o = {}, names = NAMES, keepCase = ['aigent-os'], capsHero = true) => { const text = o.text || 'aigent-os', f = [{ mode: 7, start: 3.46, end: 5.46, text, key: text, phrase: true, wordEdit: true, asked: 37, words: [[3.46, 3.55, text]], ...o }];
+    N.write(f, N.list(names), L5E, { capsHero, keepCase }); return [f[0].text, f[0].upper || null, f[0].keep || null]; };
+  await t('lap5e: under a caps style the word list sets the letters of a title and the style its case; capitals typed in a title stay; small letters only when asked', () => {
+    assert.deepStrictEqual(lap5e(), ['aigent-os', ['aigent-os'], null], 'draft 2: the agent typed the name in the list\'s letters');
+    assert.deepStrictEqual(lap5e({ text: 'AIGENT-OS', asWritten: true, asked: 40 }), ['AIGENT-OS', ['aigent-os'], null], 'draft 3: typed in capitals and kept as written');
+    assert.deepStrictEqual(lap5e({ text: 'AIGENT-OS', asWritten: true, asked: 46 }, NAMES.filter(x => x !== 'aigent-os')), ['AIGENT-OS', ['aigent-os'], null], 'drafts 4 and 5: out of the word list, in the glossary');
+    assert.deepStrictEqual(lap5e({ text: 'AIGENT–OS' }, NAMES, [], false), ['AIGENT-OS', ['aigent-os'], null], 'typed in capitals with another dash, no caps style: their capitals, the dash of the name');
+    assert.deepStrictEqual(lap5e({ asWritten: true }), ['aigent-os', null, ['aigent-os']], 'small letters they asked for');
+    // a brand that is not ours, with letters of its own (eBay, iPhone in their word list and the glossary): the same rule, and a caption keeps the spelling as said
+    const BR = ['eBay', 'iPhone'], f = [{ mode: 7, start: 1, end: 2, text: 'ebay|is where I sell', key: 'ebay', asked: 12, wordEdit: true }, { mode: 7, start: 2.5, end: 3.5, text: 'SHOT ON|IPHONE', key: 'IPHONE' },
+      { mode: 7, start: 4, end: 5, text: 'my IPHONE', key: 'my', asked: 14, wordEdit: true }, { mode: 0, start: 6, end: 7, text: 'I sell on EBAY with my iphone' }];
+    N.write(f, BR, [], { capsHero: true, keepCase: BR });
+    assert.deepStrictEqual(f.map(x => [x.text, x.upper || null, x.keep || null]), [['eBay|is where I sell', ['eBay'], null], ['SHOT ON|iPhone', ['iPhone'], null], ['my IPHONE', ['iPhone'], null], ['I sell on eBay with my iPhone', null, ['eBay', 'iPhone']]]);
+  });
+  if (chrome) await t('on the frames, lap5e: drafts 2 to 5 draw AIGENT-OS under the caps hero style, small letters they asked for stay, EBAY in its title and eBay in its caption', () => {
+    const flips = () => [{ start: 0.3, end: 1.6, text: 'aigent-os', asked: 37 }, { start: 1.9, end: 3.2, text: 'AIGENT-OS', asWritten: true, asked: 46 }, { start: 3.5, end: 4.8, text: 'aigent-os', asWritten: true, asked: 50 }, { start: 5.1, end: 6.4, text: 'eBay|is where I sell', key: 'eBay', asked: 52 }]
+      .map(f => ({ mode: 7, key: f.text, phrase: true, snap: false, build: 'word', wordEdit: true, words: at(f.text, f.start), ...f })).concat([{ start: 6.6, end: 7.6, mode: 0, text: 'I sell on eBay', words: at('I sell on eBay', 6.6, 0.25) }]);
+    for (const names of [['aigent-os', 'eBay', 'Mike'], ['eBay', 'Mike']]) { // drafts 4 and 5 took the name out of the word list; the glossary still kept its letters
+      const job = join(work, 'l5e' + names.length), d = join(job, 'build'); mkdirSync(d, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names })); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+      writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', titleEntrance: 'none', titleFlicker: false, titleRoles: { caps: ['hero', 'accent', 'sub'] }, keepCase: ['aigent-os', 'eBay'], flips: flips() }) + ';\n'); N.into(d);
+      execFileSync(process.execPath, [join(KIT, 'render.mjs'), '8'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
+      const W = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, flags = JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name');
+      const drawn = (a, z, kind) => [...new Set(W.filter(w => w.at >= a && w.at < z && (w.kind === 'title') === (kind === 'title') && /^(aigent-os|ebay)$/i.test(w.w)).map(w => w.w))];
+      assert.deepStrictEqual([drawn(0.3, 1.6, 'title'), drawn(1.9, 3.2, 'title'), drawn(3.5, 4.8, 'title'), drawn(5.1, 6.4, 'title'), drawn(6.6, 7.6, 'caption')], [['AIGENT-OS'], ['AIGENT-OS'], ['aigent-os'], ['EBAY'], ['eBay']], `with names ${names}: ${JSON.stringify(W.filter(w => /aigent|ebay/i.test(w.w)).map(w => [w.at, w.kind, w.w]))}`);
+      assert.deepStrictEqual(flags, [], 'and the names check takes all of it');
+    }
   });
   console.log(`\nnames: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

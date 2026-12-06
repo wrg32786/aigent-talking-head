@@ -71,6 +71,10 @@ A bold hook needs one concrete proof line right after it, from what the user tol
 
 If people set the direction or check the work (a partner, a co-founder, a team), say so in one short line ("Mike and I just set the direction"). It answers the doubt that nobody is in charge, and it is true.
 
+## What the hook pulls on, and the one ask
+
+[Cashvertising](../../video-ai-skills/cashvertising/SKILL.md) (ideas from Drew Eric Whitman's book) adds two things to a draft. Know which core desire the hook speaks to (to look good, to save time, money, the people they love, and the rest of its list), and end on one ask: an action they can take now and what they get for it ("Comment GUIDE and I'll send you the checklist"). Never add scarcity, a deadline, a result or a guarantee they did not give you. Studio warns about the hook and the ask again in the plan of the recorded take.
+
 ## Scenes, order and the call to action
 
 When the video asks for something (comment a word, join, buy), the order is the claim, then the proof, then how it works, then the pitch and the call to action together at the end. The ask lands right after the pitch, never before the proof. An organic reel with no ask can still end on a loop, as above.

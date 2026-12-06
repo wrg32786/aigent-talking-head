@@ -10,7 +10,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { library, nameOf } from './font-pairs.mjs';
-const USE = createRequire(import.meta.url)('./effect-use.cjs');
+const USE = createRequire(import.meta.url)('./effect-use.cjs'), SS = createRequire(import.meta.url)('./script-sense/index.cjs');
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT), OUT = join(ROOT, 'skills', 'aigent-studio'), json = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const title = n => n.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 export const BEATS = json('kit/beat-hints.json').beats;
@@ -73,13 +73,22 @@ const INTENTS = [
   ['a message that starts with [Point', 'the thing they clicked is in it: edit that and nothing else'],
   ['"quick", "rough", "best quality", "take your time"', 'studio_set_selections effort: quick, normal or best'],
   ['"looks good" about the storyboard, all of it or some cards', 'approve_storyboard { message, cards }'],
+  ['"keep it", "go with small letters for now" about a flag on a card', 'waive_flag { card, drift, why, message }: that one drift from the plan is kept and blocks nothing'],
   ['"too much", "too fast", "not that", any pushback', 'studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again'],
+  ['"too many cuts", "it feels jumpy", "it drags", a zoom that looks off', 'video-ai-skills/in-the-blink-of-an-eye/SKILL.md: a cut where a thought ends, a clear change of framing or none, calm lines hold and heated ones move; then studio_plan_video again'],
+  ['"it starts slow", "I can\'t follow what they say", "too much text", "the music is too loud", "too many transitions", the colour jumps', 'video-ai-skills/edit-better/SKILL.md: open on the first word that says something, words on screen are the words said, straight cuts, the music under the voice, one finish through a line; then studio_plan_video again'],
+  ['"the title doesn\'t stand out", "I can\'t read the words", "the fonts look off", "too much text on one line", words that look cramped or scattered', 'video-ai-skills/designing-with-type/SKILL.md: a face for each job, one word that clearly leads, big letters tight and small capitals open, short lines broken where the phrase breaks, words on a calm part of the picture; then studio_plan_video again'],
+  ['"the font doesn\'t fit the mood", "the words look cheap", "keep it like my other videos"', 'video-ai-skills/typography-principle/SKILL.md: a face that carries the feeling of the line, two or three levels and one lead on a frame, colour on the key word only, the same faces and colours through a series; then studio_plan_video again'],
+  ['"it looks busy", "where do I look?", "the colours clash", "the gold looks off", too much on screen at once', 'video-ai-skills/visual-design/SKILL.md: one lead each moment, room round what matters, a path from the face to the words, one key colour and one accent, no colours that almost match or buzz side by side; then studio_plan_video again'],
+  ['"make it look Swiss", "more retro", "like a poster", "like a magazine cover", a look by its era or style', 'video-ai-skills/graphic-design-bible/looks.md: ten named looks (Swiss grid, Bauhaus primaries, Constructivist, protest placard, statement bar, film poster, editorial cover, mid-century pop, vernacular sign, retro digital), each with its fonts, colours, layout and what Studio sets; then studio_plan_video again'],
+  ['"is my hook strong?", "people scroll past the start", "what do I say at the end?", "add some urgency"', 'video-ai-skills/cashvertising/SKILL.md: a hook word in the first 1.5 s, the core desire it speaks to, one ask with what they get, and never scarcity, a deadline or a result they did not give; then studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
   ['"which font?", "that font is ugly", "other fonts", "other colors"', 'topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for'],
   ['"more text", "busy like those edits", a reference full of words', 'set_word_edits: density dense, whole sentences in titleBuild:pile'],
-  ['a draft is ready', 'studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard'],
-  ['a reel just finished rendering', 'studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them'],
+  ['a draft is ready', 'get_storyboard: Studio checked it against the plan and put right what it could; studio_judge, with a reference also studio_review_draft; then show them the draft with what is still off, and fix it on their go (one draft for each go)'],
+  ['a reel just finished rendering', 'studio_judge; studio_review_render, read the sheets, studio_judge_render, then tell them what still falls short'],
+  ['your Studio tools stop answering while Studio still runs (the MCP pipe dropped)', 'connect to its /mcp over HTTP, the same tools (docs/mcp.md, "Over HTTP"), and go on where you were'],
 ];
 const md = x => `---
 name: ${x.name}
@@ -99,9 +108,51 @@ ${x.what}
 When a line calls for this, call \`${x.call}\`.${x.needs.length ? `\nIt needs ${x.needs.join('; ')}. Use words the person says.` : ''}
 ${x.facts}
 `;
+// what each kind of line gets, and the rules across the whole edit (kit/script-sense): the table you classify a script by, the same one the planner falls back on
+const senseFile = () => `# Script sense: what each line is doing, and what it gets
+
+Read this when you plan a video (studio_plan_video), or they ask why a line got what it got.
+
+Made by \`npm run effects:skills\` from kit/script-sense. Knowing when to do what, and which words to accent, comes from the script itself: read each line for what it is doing, pick its hero words, give it the treatment of its kind, then keep the rules across the whole edit. \`studio_plan_video\` does this by itself (each beat has \`sense\`: its kind, hero words, treatment and why); you read the script better, so send your own reading: \`studio_plan_video { beats: [{ n, class, hero }] }\` with a class from the table and the hero words as said. Tell the person the why in plain words, never the class id.
+
+## Hero words
+
+One line, one hero (two for a pair, one per item for a list): the word that still carries the claim if everything else is deleted. Numbers, prices and counts; a negation that turns the line (ISN'T); a verb that tells them to do it (TRY, ASK IT); the product or brand a line names (AIGENT-OS); each item of a list (its thing when every item does something to one: CONTENT / COURSES / REELS); the last word of a punchline (ONCE); else what the line is about (AVERAGE). Pronouns, articles, connectives, prepositions and fillers lead in, small; what trails the hero is its tail. One coloured group a shot: numbers, prices and "do this" words one color, the charged word the other, never the same twice in a row.
+
+## The kinds of line
+
+${SS.TABLE.map(c => `### ${c.label}: \`${c.id}\`
+
+${c.does[0].toUpperCase()}${c.does.slice(1)}.
+
+- **When:** ${c.when}
+- **Where:** ${c.where}
+- **Avoid:** ${c.avoid}
+- **Why:** ${c.why}
+- **Fires:** ${c.fires.filter(f => !/^line:/.test(f)).map(f => `\`${f}\``).join(', ')}${c.fires.some(f => /^line:/.test(f)) ? `; Studio's own (never put them in a plan): ${c.fires.filter(f => /^line:/.test(f)).map(f => f.slice(5).replace(/-/g, ' ')).join(', ')}` : ''}${c.fx ? `; scarce: ${c.fx.join(', ')}` : ''}${c.later ? `. Still to come: ${c.later}` : ''}`).join('\n\n')}
+
+## Across the whole edit
+
+${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
+
+## The hook, the ask and the claims on screen
+
+\`studio_plan_video\` also reads how the script opens and how it asks, after Drew Eric Whitman's Cashvertising ([the skill](../../../video-ai-skills/cashvertising/SKILL.md)). What it finds is a warning on its line, in \`sense.rules\` with \`result: "warning"\` and a \`fix\`, and all of them are in \`warnings\`: never a block, and Studio never changes the person's words. The first beat's \`sense.desires\` names the core desires the hook speaks to: say which one when you show the plan.
+
+${SS.PITCH.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
+
+## A title keeps what its line does
+
+Studio checks every title on a planned line, in \`studio_plan_video\` and in \`set_word_edits\`, changes what would lose what the line does, and says so (\`changed\`). A title the person asked for themselves stays as they asked: give it \`asked\` with the id of their message.
+
+- **The hero stays the big word.** When the hero is sure (a name, a number, the ask, a \"not\", or your own reading), a title in the hero's part of the line (no comma or full stop between them) has it as its big word, and one that left the hero out takes it in, up to ${SS.GUARD.MOST} words. When a brush word makes the hero hard to read, the brush goes on a word beside it or is left out: never move the gold off the hero. To change the hero, send your reading: \`studio_plan_video { beats: [{ n, hero }] }\`.
+- **A list is a list.** Use \`titleBuild:built-list\` for a list. Each item joins a separate row on its spoken word, in the same title ink. They stay together until the title ends. With multiword items, separate the rows with \`|\`. Set a per-word color only when the user requests it.
+- **Words round the head need company.** Words that each take a spot of their own round the head (a cluster) need ${SS.GUARD.COMPANY} words besides the big ones that say something. With fewer the title is the big words alone, and the rest stays in the captions.
+- **Avoid:** moving the gold off the hero to fix a hard-to-read brush, one big item of a list, lone small words round the head on a calm take.
+`;
 export function files() {
   const all = builtIn(), by = m => all.filter(x => x.use.moments.includes(m)).map(x => x.name), rest = USE.restByMoment();
-  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'topics/font-pairing.md': fontFile(), 'SKILL-INDEX.md': `# Skill index
+  return { ...Object.fromEntries(all.map(x => [`effects/${x.name}.md`, md(x)])), ...Object.fromEntries(Object.entries(BEATS).map(([id, b]) => [`beats/${id}.md`, beatMd(id, b, all)])), 'SKILL.md': mainFile(), 'topics/font-pairing.md': fontFile(), 'topics/script-sense.md': senseFile(), 'SKILL-INDEX.md': `# Skill index
 
 Made by \`npm run effects:skills\`. People never name effects, tools or skills. You know what fits from what they say and from what happens in the script, and you use it without being asked.
 

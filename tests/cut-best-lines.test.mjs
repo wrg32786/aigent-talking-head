@@ -88,4 +88,25 @@ t('a line you moved to Aside on Best lines leaves the full edit', () => {
   const full = CUT.candidates(words, o, { duration: DUR, cats: { l2: 'aside' } }).find(c => c.id === 'full');
   assert.ok(full.ranges.every(([, y]) => y < 4.2), JSON.stringify(full.ranges));
 });
+// lap4a and lap5c: the planned ending "Comment SUCCESS" is 0.52 s long, and the Best lines left out every line under 0.8 s, so the first cut stopped at 13.3 s.
+// Replayed on a bakery script: a planned line and the last line said are always in what a draft is made from
+const B1 = 'We bake every loaf by hand before the sun comes up.', B2 = 'The crust takes three slow hours in a stone oven.', B3 = 'Rosa and I just set the recipe.', B4 = 'Want bread like this at home?', B5 = 'Comment LOAF.';
+const bake = [...say(B1, 0.1, 3.2), ...say(B2, 3.7, 6.6), ...say(B3, 7.1, 9.2), ...say(B4, 9.7, 11.4), ...say(B5, 11.9, 12.42)], BD = 12.9;
+t('lap5c: the ask that ends the take is in the Best lines and the full edit, however short it is', () => {
+  const o2 = CUT.defaultsFor(BD), full = CUT.candidates(bake, o2, { duration: BD }).find(c => c.id === 'full');
+  assert.ok(inside(full, 11.9, 12.38), 'Comment LOAF is kept: ' + JSON.stringify(full.ranges));
+  const L = CUT.lines(bake), r = CUT.range(o2); assert.ok(PZ.choose(PZ.build(L, { goal: o2.goal }).pieces, { min: r[0], max: r[1] }).ids.includes('l5'), 'and in the Best lines');
+});
+const KL = await import('../kit/studio/kept-lines.mjs').catch(() => null), { readFileSync } = await import('fs');
+t('lap5c: a planned line and the last line said are added back to the pieces of a draft when the kept part left them out', () => {
+  assert.ok(KL, 'kit/studio/kept-lines.mjs');
+  const pieces = [{ kind: 'cut', id: 'full', ranges: [[0, 6.7]] }], plan = [{ said: B1 }, { said: 'Rosa and I just set the recipe.' }];
+  const r = KL.keep(pieces, { words: bake, dur: BD, plan });
+  assert.deepStrictEqual(r.added.map(x => x.said), [B3, B5], JSON.stringify(r.added));
+  assert.ok(inside(pieces[0], 7.1, 9.16) && inside(pieces[0], 11.9, 12.38), 'in its place in the take: ' + JSON.stringify(pieces[0].ranges));
+  assert.ok(pieces[0].ranges.every(([a, b], i, R) => b > a && (!i || a > R[i - 1][1])), 'in order, each range on its own');
+  assert.deepStrictEqual(KL.keep(pieces, { words: bake, dur: BD, plan }).added, [], 'once is enough');
+  const lines = readFileSync(new URL('../kit/studio/server.mjs', import.meta.url), 'utf8');
+  assert.match(lines, /KEPT\.keep\(/, 'the pieces of every draft go through it (kit/studio/server.mjs comboOf)');
+});
 console.log(`\ncut-best-lines: ${n} tests passed`);

@@ -40,17 +40,30 @@ try {
 
   await t('the draft measures the picture under each caption: on the beige of the shirt a gold caption gets a soft dark shadow and patch, on a dark picture nothing', () => {
     const caps = { flips: [{ mode: 0, start: 7.41, end: 8.85, text: 'for internet back at base' }, { mode: 0, start: 9.1, end: 10, text: 'every night' }, { mode: 0, start: 7.5, end: 8, text: 'mine', shadow: 'none' }] }, cut = { segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 20 }] };
-    const need = CC.plan(caps, cut, '/b', { color: '#f3c45d', y: 1300 }, (f, t) => (t < 9 ? [214, 200, 176] : [28, 30, 34])); assert.deepStrictEqual(need.map(x => [x.f.text, x.under]), [['for internet back at base', 1.01]], 'a shadow set by hand stays');
-    assert.deepStrictEqual(CC.plan(caps, { ...cut, inserts: [{ at: 7, dur: 4 }] }, '/b', { color: '#f3c45d', y: 1300 }, () => [214, 200, 176]), [], 'over B-roll the picture is another one');
+    // read pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs, fleet 19): a stand-in gives each band's ratio for the gold ink and its dark ink
+    const CSC = require('../kit/caption-scene-color.cjs'), on = (reads, at) => reads.map(r => (r.t < 9 ? [1.01, 5] : [8, 1.2]));
+    const need = CSC.plan(caps, cut, { inks: ['#f3c45d'], y: 1300, own: false }, on); assert.deepStrictEqual(need.map(j => [j.f.text, j.parts.map(p => p.need)]), [['for internet back at base', ['shade']], ['every night', ['as']]], 'a shadow set by hand stays');
+    assert.ok(CSC.plan(caps, { ...cut, inserts: [{ at: 7, dur: 4 }] }, { inks: ['#f3c45d'], y: 1300 }, on).every(j => j.parts.every(p => p.need === null)), 'over B-roll the picture is another one');
     // the real step on a draft: a clip that is beige where the captions stand, read with ffmpeg
     let ff = true; try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { ff = false; console.log('skipped: no ffmpeg to measure the picture under the captions'); }
     const job = join(work, 'job'), build = join(job, 'build'), clips = join(job, 'clips'); mkdirSync(build, { recursive: true }); mkdirSync(clips);
     if (ff) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xd6c8b0:s=540x960:r=12:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(clips, 'clip-001.mp4')]);
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 4 }] })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionColor: '#f3c45d', flips: [{ mode: 0, start: 1, end: 2.5, text: 'for internet back at base' }] }) + ';\n');
-    const log = CC.into(build); assert.match(log[0], /^captions: 1 on a picture close to their color \("for internet back at base" 1\.\d+:1\)/, log.join()); assert.deepStrictEqual(['shadow', 'contrast'].map(k => R.readCaptions(join(build, 'captions.js')).flips[0][k]), ['strong', 1]);
+    writeFileSync(join(build, 'theme.js'), "window.THEME={name:'reference',colors:{accent:'#f3c45d',text:'#ffffff'}};\n"); // Loop 4d copied a reel: its gold stays, with that reel's shadow
+    const log = CC.into(build); assert.match(log[0], /^"for internet back at base" gets a soft dark shadow and patch: no ink reads there \(1\.\d+:1 at the 20th percentile\)/, log.join()); assert.deepStrictEqual(['shadow', 'contrast'].map(k => R.readCaptions(join(build, 'captions.js')).flips[0][k]), ['strong', 1]);
     }
     assert.ok(/CC\.into\(build\)/.test(readFileSync(join(KIT, 'reel.cjs'), 'utf8')) && (readFileSync(join(KIT, 'reel.cjs'), 'utf8').match(/\.\.\.CC\.into\(build\)/g) || []).length === 2, 'every draft and every render');
+  });
+
+  await t('the shadow the draft gives a caption is no hand edit: a later regroup (a render after a title came in) still groups it, and no caption runs into it', () => {
+    const said = [['So', 0, 0.25], ['I', 0.3, 0.4], ['went', 0.42, 0.7], ['out', 0.72, 1], ['to', 1.05, 1.15], ['the', 1.17, 1.3], ['camp.', 1.32, 1.8], ['It', 2, 2.2], ['was', 2.22, 2.5], ['cold', 2.52, 2.9], ['and', 2.95, 3.1], ['dark.', 3.12, 3.6]].map(([word, start, end]) => ({ word, start, end }));
+    const first = CB.regroup([{ start: 0, end: 4, text: said.map(w => w.word).join(' '), mode: 0, words: said.map(w => [w.start, w.end, w.word]) }], { style: 'classic', said }).flips, title = { start: 2.52, end: 3.6, text: 'COLD', mode: 7, words: [[2.52, 2.9, 'cold']] };
+    const marked = JSON.parse(JSON.stringify(first)); Object.assign(marked.find(f => f.text === 'to the camp.'), { shadow: 'strong', contrast: 1, contrastRead: 1.3 }); // what kit/caption-contrast.cjs into() writes
+    const show = l => l.filter(f => f.mode === 0).map(f => `${f.start}-${f.end} ${f.text}`), again = CB.regroup([...marked, title], { style: 'classic', said }).flips;
+    assert.deepStrictEqual(show(again), show(CB.regroup([...first, title], { style: 'classic', said }).flips), 'grouped as if it had no shadow (the draft reads it again after)');
+    const caps = again.filter(f => f.mode === 0); for (let i = 1; i < caps.length; i++) assert.ok(caps[i].start >= caps[i - 1].end - 1e-9, `"${caps[i - 1].text}" runs into "${caps[i].text}"`);
+    assert.strictEqual(CB.regroup([...JSON.parse(JSON.stringify(first)).map(f => (f.text === 'to the camp.' ? { ...f, shadow: 'strong' } : f)), title], { style: 'classic', said }).flips.find(f => f.text === 'to the camp.').shadow, 'strong', 'a shadow set by hand stays as it is');
   });
 
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }

@@ -160,7 +160,7 @@ try {
     const a = await FX.everyFrame(tg, 'v1'); assert.deepStrictEqual([a.sheets.length, a.sheets[0].frames, a.sheets[1].frames], [2, [0, 59], [60, 99]]); assert.ok(a.sheets.every(x => existsSync(x.file)) && a.measured.some(x => /word on/.test(x)));
     assert.match((await FX.everyFrame(tg, 'v1')).next, /not said what/); await assert.rejects(FX.everyFrame(tg, 'v1', { saw: 'ok' }), /Say what/); assert.match(FX.waiting(st), /0 of 100/, 'handed over is not read');
     const b = await FX.everyFrame(tg, 'v1', { saw: 'CONTENT in yellow for half a second, a hard cut, two white frames' }); assert.ok(b.done); assert.match(FX.waiting(st), /frame by frame/, 'now the list of effects');
-    st.job = 'v2'; assert.match(FX.waiting(st), /0 of 100/, 'and again for the next video');
+    st.job = 'v2'; assert.match(FX.waiting(st), /frame by frame/, 'the next video with the same reel reads it no more (lap5c, kit/read-cache.cjs): its frames are read, only the list of effects is left'); assert.deepStrictEqual(FX.coverage(tg, 'v2').left, []);
     const r = await FX.everyFrame(tg, 'v2', { from: 1, to: 2 }); assert.deepStrictEqual(r.sheets[0].frames, [24, 48], 'any stretch, every frame of it');
     const e = { id: 'x', kind: 'text', studio_effect: 'titleBuild:word', status: 'has', description: 'a word', times: [{ start: 1, end: 1.5 }] }; assert.ok(FX.save(tg, [e]).missed.length, 'what the log has and the list has not');
   });
@@ -181,7 +181,7 @@ try {
     execFileSync(process.execPath, [join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force'], { cwd: b, stdio: 'ignore' });
     const said = S.timeline(json(join(b, 'cut.json')).segs, b), shown = capsOf(b).flips.filter(x => x.mode === 0).flatMap(x => x.words);
     assert.deepStrictEqual(said.map(w => w.word), ['I', 'spent', 'two', 'weeks', 'in', 'the', 'my', 'radio', 'and']); assert.deepStrictEqual(shown.map(w => w[2]), said.map(w => w.word), 'none twice, none lost');
-    shown.forEach((w, i) => assert.ok(Math.abs(w[0] - said[i].start) < 0.02, `${w[2]}: ${w[0]} and ${said[i].start}`)); assert.ok(Math.abs(said[8].start - (2.65 + 4.3 - 3.45)) < 0.06, 'on the sound');
+    shown.forEach((w, i) => assert.ok(Math.abs(w[0] - said[i].start) < 0.02, `${w[2]}: ${w[0]} and ${said[i].start}`)); const heard = 2.65 + 4.3 - 3.45; assert.ok(said[8].start <= heard + 0.001 && heard - said[8].start < 0.09, `shown one or two frames before it is heard (kit/word-onset): ${said[8].start} for ${heard}`);
   });
 
   await t('a word nothing shows gets a caption, unless the person or the reference hides it', () => {

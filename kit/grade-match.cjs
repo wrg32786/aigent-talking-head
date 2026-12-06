@@ -74,7 +74,7 @@ function match({ python, build, segs, shotStart, targets, strength = STRENGTH, s
       const s = res.shots[n]; if (!s) return;
       const lut = flat(s.lut);
       for (const i of g.segs) segs[i].lut = lut;
-      if (!shots[g.shot]) shots[g.shot] = { lut, strength: s.strength, before: s.before, after: s.after, skinShare: s.skin_share, ...(s.borrowed ? { borrowed: true } : {}) };
+      if (!shots[g.shot]) shots[g.shot] = { lut, strength: s.strength, before: s.before, after: s.after, skinShare: s.skin_share, ...(s.limit ? { limit: s.limit } : {}), ...(s.borrowed ? { borrowed: true } : {}) };
       any = true;
     });
   });
@@ -86,8 +86,11 @@ function match({ python, build, segs, shotStart, targets, strength = STRENGTH, s
 // the honest one line for the log
 function line(res, what = 'the reference') {
   if (!res || !res.ok) return `grade: not matched (${(res && res.why) || 'off'}); your take keeps its own colour`;
-  const s = res.shots.filter(Boolean), avg = k => (s.reduce((a, x) => a + x[k], 0) / s.length).toFixed(1), low = s.filter(x => x.strength < STRENGTH - 0.01).length;
-  return `grade: matched ${what} ${res.single ? 'with one LUT for the job (the shots agree)' : res.luts && res.luts < s.length ? `with ${res.luts} LUTs (shots that agree share one)` : 'per shot'}, skin kept at ${Math.round(res.skin * 100)}% of the change; colour distance ${avg('before')} -> ${avg('after')} (Lab)${low ? `; strength lowered on ${low} shot${low === 1 ? '' : 's'} so nothing clips` : ''}${res.partial ? `; one clip was not matched and keeps its own colour (${res.partial})` : ''}`;
+  const s = res.shots.filter(Boolean), avg = k => (s.reduce((a, x) => a + x[k], 0) / s.length).toFixed(1), low = s.filter(x => x.strength < STRENGTH - 0.01);
+  // what held the strength, said as it is (lap5e: the reference's own black was reported as blow-out)
+  const held = why => { const l = low.filter(x => (x.limit || 'blow-out') === why); return l.length ? `${l.length} shot${l.length === 1 ? '' : 's'} at ${Math.round(Math.min(...l.map(x => x.strength)) / STRENGTH * 100)}% ${why === 'black' ? 'so no more of the picture goes black than in the reference' : 'so the bright parts do not blow out'}` : ''; };
+  const why = ['blow-out', 'black'].map(held).filter(Boolean).join(', ');
+  return `grade: matched ${what} ${res.single ? 'with one LUT for the job (the shots agree)' : res.luts && res.luts < s.length ? `with ${res.luts} LUTs (shots that agree share one)` : 'per shot'}, skin kept at ${Math.round(res.skin * 100)}% of the change of colour; colour distance ${avg('before')} -> ${avg('after')} (Lab)${why ? `; strength lowered: ${why}` : ''}${res.partial ? `; one clip was not matched and keeps its own colour (${res.partial})` : ''}`;
 }
 
 module.exports = { match, stats, pool, parseLab, fmtLab, line, STRENGTH, SKIN, SIZE };

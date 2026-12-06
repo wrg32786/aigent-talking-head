@@ -32,4 +32,4 @@ Made by `npm run effects:skills` from kit/beat-hints.json. It fires by itself: n
 
 ## Also fits
 
-effect:tap, effect:pastel-word, effect:apple-toggles, effect:led-sign, effect:place-in-grid, effect:tape-label, spoken:comment-rain, titleLayer:front, graphic:checklist, graphic:sticker-pop, graphic:price-tag, graphic:logo-bug
+effect:tap, effect:pastel-word, effect:apple-toggles, effect:led-sign, effect:place-in-grid, effect:tape-label, spoken:comment-rain, titleLayer:front, graphic:checklist, graphic:sticker-pop, graphic:price-tag, graphic:logo-bug, graphic:end-card

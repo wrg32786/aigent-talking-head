@@ -3,7 +3,9 @@
 // decoder, encoder and cleanup: the portrait mask needs 8.8 GB free on the processor and 25.8 GB on the graphics chip
 // (DirectML). If the graphics chip does not fit and the processor does, the kit uses the processor. kit/mask.py checks
 // the same thing again just before it loads the model.
-//   const MC = require('./memcheck.cjs'); MC.renderCheck('<job>/build') -> { needed, ok, model, provider, preferred,
+// With the cloud boost on (STUDIO_CLOUD=modal and set up, kit/cloud) the cut-out runs on a cloud GPU (kit/cloud/cloud_matte.py), so this computer's memory
+// does not decide it and nobody is asked (lap3h: Studio asked about 8.8 GB with the cloud on); kit/mask.py goes on here only if the cloud stops mid-run.
+//   const MC = require('./memcheck.cjs'); MC.renderCheck('<job>/build') -> { needed, ok, model, provider (cpu, dml or cloud), preferred,
 //   adapted, needGB, freeGB, totalGB, tight, message, note, options }
 const os = require('os');
 const fs = require('fs');
@@ -50,9 +52,17 @@ function shortMsg(provider, need, free) {
   return `Not enough free memory for the high-quality person mask${where}: it needs about ${need} GB and ${free} GB is free. Close other apps, put the titles in front of you, or use the lighter mask.`;
 }
 const tightMsg = free => `This computer has only ${free} GB free. Close other apps before you transcribe or render, or the run may stop for low memory.`;
+// the cloud is on and set up: asked of kit/cloud once a minute at most (it asks Python), and only when STUDIO_CLOUD asks for it at all
+let CL = null;
+function cloudOn() {
+  if (/^(off|0|no|false|local|none|)$/i.test(String(process.env.STUDIO_CLOUD || 'off').trim())) return false;
+  if (!CL || Date.now() - CL.at > 60e3) { let on = false; try { on = !!require('./cloud/index.cjs').status(process.env.PYTHON).on; } catch { /* not set up: here */ } CL = { at: Date.now(), on }; }
+  return CL.on;
+}
 function check(model) {
   const m = R.MASK_MODELS[String(model || DEFAULT_MODEL).toLowerCase()] || DEFAULT_MODEL;
   const free = freeGB(), total = totalGB(), preferred = preferredProvider();
+  if (m !== 'mediapipe' && cloudOn()) { const here = needGB(m, pickProvider(m, free)); return { needed: true, ok: true, model: m, provider: 'cloud', preferred, adapted: false, needGB: 0, freeGB: free, totalGB: total, tight: free < TIGHT_GB, message: null, note: `The person cut-out runs on the cloud GPU, so it does not need this computer's memory${free < here ? ` (here it would need about ${here} GB, and ${free} GB is free; if the cloud stops partway, the rest is cut out here)` : ''}.`, options: [] }; }
   const provider = pickProvider(m, free), need = needGB(m, provider);
   const ok = m === 'mediapipe' || free >= need, adapted = ok && preferred !== provider, tight = free < TIGHT_GB;
   const message = ok ? null : shortMsg(provider, need, free);
@@ -74,4 +84,4 @@ function renderCheck(build, opts = {}) {
   return check(spec.model || process.env.MASK_MODEL || DEFAULT_MODEL);
 }
 
-module.exports = { PEAK_GB, DEFAULT_MODEL, TIGHT_GB, needGB, freeGB, totalGB, availableProviders, preferredProvider, pickProvider, check, preflight, renderCheck, OPTIONS };
+module.exports = { PEAK_GB, DEFAULT_MODEL, TIGHT_GB, needGB, freeGB, totalGB, availableProviders, preferredProvider, pickProvider, check, preflight, renderCheck, cloudOn, OPTIONS, forget: () => { CL = null; } };

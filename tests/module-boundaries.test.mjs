@@ -31,7 +31,7 @@ const PRIVATE = {
 const STYLE = {
   'part of the look: kit/look.cjs asks it': 'ref-look.cjs rules.cjs',
   'keeps our presets, packs and saved looks': 'brand-import.mjs packs.cjs preset.cjs stylelook.cjs',
-  'plans or edits a reel: it writes style into the two files, and open() reads it there': 'autocaption.mjs beats.cjs choices.cjs locks.cjs recreate.cjs reel.cjs reelmd.cjs reframe.cjs sections.cjs title-mix.cjs word-edits.cjs',
+  'plans or edits a reel: it writes style into the two files, and open() reads it there': 'autocaption.mjs beats.cjs choices.cjs grade-pick.cjs locks.cjs recreate.cjs reel.cjs reelmd.cjs reframe.cjs sections.cjs title-mix.cjs word-edits.cjs',
   'writes captions, so it has to know which words already show': 'word-cover.cjs',
   'a check: it judges what the two files say': 'check.mjs fidelity.cjs joins.cjs legibility.py picturecheck.cjs plan-check.mjs smoke.mjs verify.mjs studio/judge.mjs studio/render-review.mjs',
   'has to know if a picture can be used again': 'export-frame.cjs placing.cjs',
@@ -55,9 +55,9 @@ const PAINT = {
 };
 // more than 400 lines, with how many
 const LONG = {
-  'studio/server.mjs': 2304, 'overlay.html': 1904, 'studio/web/src/studio.css': 1522, 'reel.cjs': 1360, 'smoke.mjs': 1315, 'studio/core.mjs': 1011, 'teardown.py': 927, 'showcase.mjs': 857, 'spoken_fx/effects.py': 665,
-  'mcp.mjs': 640, 'brain.cjs': 602, 'reelmd.cjs': 600, 'check.mjs': 483, 'studio/broll-api.mjs': 583, 'clip.py': 501, 'assemble.cjs': 496, 'motion/library.cjs': 493, 'studio/reference.mjs': 491, 'menu.mjs': 478,
-  'mask.py': 478, 'titlelook.py': 448, 'studio/wizard/plan.mjs': 446, 'brand_art.py': 423, 'studio/web/src/BRoll.jsx': 421, 'repo-broll.mjs': 418, 'mask_refine.py': 407,
+  'studio/server.mjs': 2328, 'overlay.html': 1944, 'studio/web/src/studio.css': 1522, 'reel.cjs': 1360, 'smoke.mjs': 1315, 'studio/core.mjs': 1043, 'teardown.py': 927, 'showcase.mjs': 857, 'spoken_fx/effects.py': 665,
+  'mcp.mjs': 669, 'brain.cjs': 602, 'reelmd.cjs': 600, 'check.mjs': 562, 'studio/broll-api.mjs': 583, 'clip.py': 501, 'assemble.cjs': 496, 'motion/library.cjs': 493, 'studio/reference.mjs': 491, 'menu.mjs': 478,
+  'mask.py': 508, 'titlelook.py': 448, 'studio/wizard/plan.mjs': 446, 'brand_art.py': 423, 'studio/web/src/BRoll.jsx': 421, 'repo-broll.mjs': 418, 'mask_refine.py': 407, 'rules.cjs': 408,
 };
 const MOST = 400, ROOM = 20;
 

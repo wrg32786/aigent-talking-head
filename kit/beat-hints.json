@@ -43,7 +43,7 @@
    "tools": [{ "tool": "fetch_logo", "for": "every product or company named, before you draw anything" }, { "tool": "capture_page", "for": "its page, when the line is about what it does. It comes up as a page card with its name" }, { "tool": "match_mascot", "for": "a character from the reference" }],
    "when": "The first time it is named. After that only when the line is about it.",
    "where": "Beside the head at eye height, or in the top corner. Never on the mouth.",
-   "avoid": "A logo you drew from memory, a logo for a word that only sounds like a brand, or two names at once."
+   "avoid": "A logo you drew from memory, a letter on a tile in place of the logo (with no real logo the plan shows none and says so plainly), a logo for a word that only sounds like a brand, or two names at once."
   },
   "contrast": {
    "label": "Contrast",

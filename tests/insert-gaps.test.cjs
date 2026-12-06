@@ -15,14 +15,19 @@ function test(name, fn) {
   catch (e) { process.exitCode = 1; console.error('FAIL ' + name + ': ' + (e.stack || e)); }
 }
 
-test('off-grid times that butt in the plan meet on the same 24 fps frame', () => {
+test('two full clips that butt in the plan overlap by one frame, so no talking-head frame shows between them', () => {
   const out = IG.snapInserts([
     { file: 'a.mp4', at: 1.62, dur: 0.9, in: 1.62, place: 'full' },
     { file: 'a.mp4', at: 2.52, dur: 0.72, in: 2.52, place: 'full' }
   ]);
   const end0 = +out[0].at + +out[0].dur, start1 = +out[1].at;
-  assert.equal(IG.frameOf(end0), IG.frameOf(start1));
+  assert.equal(IG.frameOf(end0), IG.frameOf(start1) + 1);
   assert.equal(+out[0].in, 1.62); // source in-points stay as written
+});
+
+test('fleet 55: one clip on two adjacent beats (8.53 s for 0.85, then 9.38 s for 0.63) overlaps by one frame', () => {
+  const out = IG.snapInserts([{ file: 'drain.mp4', at: 8.53, dur: 0.85, place: 'full' }, { file: 'drain.mp4', at: 9.38, dur: 0.63, in: 0.85, place: 'full' }]);
+  assert.equal(IG.frameOf(+out[0].at + +out[0].dur), IG.frameOf(+out[1].at) + 1, 'the first one runs one frame under the second');
 });
 
 test('the enable window covers each insert\'s frames and not the first frame of the next', () => {

@@ -1,0 +1,638 @@
+{
+ "schema": 1,
+ "id": "aigent/skool-ad-v4",
+ "source": {
+  "account": "aigent",
+  "shortcode": "skool-ad-v4",
+  "url": null,
+  "views": null,
+  "likes": null,
+  "date": "2026-12-05",
+  "caption": "The AIgent x Skool ad as Higgsfield cut it (AIgent_Skool_Ad_9x16_v4.mp4), from the edit plan of its maker",
+  "outlier_score": null,
+  "account_median_views": null
+ },
+ "video": {
+  "duration_s": 54.72,
+  "width": 1080,
+  "height": 1920,
+  "fps": 25
+ },
+ "summary": "One take of a talking head where every sentence gets the treatment of what it is doing: a hook word behind the head, a not-this-that pair across a whip, panels for a list, a takeover for the bridge, the brand moment and an end card. Words land one or two frames before the voice, and the camera changes in the pause before every sentence.",
+ "topics": [
+  "talking head",
+  "ad",
+  "AI",
+  "course",
+  "reference example",
+  "sentence classes"
+ ],
+ "pacing": {
+  "cuts": 24,
+  "cuts_per_sec": 0.47,
+  "avg_shot_s": 2.1,
+  "longest_hold_s": 3.3,
+  "text_beats_per_10s": 4.6,
+  "notes": "one framing per sentence, cut a median 0.10 s before the first sound; the shortest shot 0.76 s, the longest 3.3 s"
+ },
+ "text_roles": [
+  {
+   "role": "hero",
+   "font_class": "condensed sans (Anton)",
+   "weight": "heavy",
+   "style": "upright",
+   "case": "upper",
+   "color_hex": "#f1e8dc",
+   "size_pct_of_frame_height": 14.6,
+   "placement": "behind the head, the cap biting the foot of two or three letters",
+   "entrance": "slam 1.16 to 1.00, opaque from the first frame",
+   "exit": "none: ends on the cut",
+   "hold_s": 2.0
+  },
+  {
+   "role": "support",
+   "font_class": "brush script (Mr Dafoe)",
+   "weight": "regular",
+   "style": "script",
+   "case": "as said",
+   "color_hex": "#f1e8dc",
+   "size_pct_of_frame_height": 8.0,
+   "placement": "above the bold word, 14 px clear, or 12 percent over it",
+   "entrance": "swing in from 5 degrees",
+   "exit": "none",
+   "hold_s": 1.5
+  },
+  {
+   "role": "caption",
+   "font_class": "condensed sans small caps (Anton)",
+   "weight": "heavy",
+   "style": "upright",
+   "case": "upper",
+   "color_hex": "#f1e8dc",
+   "size_pct_of_frame_height": 4.2,
+   "placement": "lead-ins of four words or more, at the top of the stage",
+   "entrance": "drift 36 px from the left",
+   "exit": "none",
+   "hold_s": 1.5
+  }
+ ],
+ "font_pairs": [
+  {
+   "display": "Anton",
+   "partner": "Mr Dafoe",
+   "display_role": "hero",
+   "partner_role": "support",
+   "closest_free_fonts": [
+    "Anton",
+    "Mr Dafoe"
+   ],
+   "why_it_works": "heavy straight caps for the claim, a loose hand for the lead-in and tail where he talks to the viewer"
+  },
+  {
+   "display": "Playfair Display",
+   "partner": "Hanken Grotesk",
+   "display_role": "hero",
+   "partner_role": "caption",
+   "closest_free_fonts": [
+    "Playfair Display",
+    "Hanken Grotesk"
+   ],
+   "why_it_works": "a serif with a plain sans where the screen shows something: the three things, B-roll, prices, tiles"
+  }
+ ],
+ "effects_by_word_kind": {
+  "hero noun": {
+   "effect": "big caps behind the head",
+   "notes": "one hero a sentence, two for a pair, one per item for a list"
+  },
+  "number": {
+   "effect": "yellow, big, behind the head or under a focus zoom",
+   "notes": "MILLIONS, $9, $89, 3, NINE"
+  },
+  "cancelled word": {
+   "effect": "a red strike line that opens into the takeover",
+   "notes": "EVERYONE ELSE'S"
+  },
+  "product name": {
+   "effect": "the brand moment for its own brand only",
+   "notes": "the room dark, the speaker lit"
+  },
+  "cta": {
+   "effect": "the end card timed back from its click",
+   "notes": "the click on the last word"
+  },
+  "filler": {
+   "effect": "lead-in, small",
+   "notes": "pronouns, articles, connectives, prepositions"
+  }
+ },
+ "placement": {
+  "vs_face": "above the head and in a side column beside it; text in front never crosses the head box",
+  "layer": "mixed",
+  "safe_areas": "x 50 to 1030, y 250 to 1620",
+  "avoid": "words on the face, a script word over more than 12 percent of the bold one"
+ },
+ "captions": {
+  "style": "kinetic lockups: lead-in, hero, tail",
+  "position": "above the head",
+  "color_hex": "#f1e8dc",
+  "lines": 3,
+  "words_on_screen": "every word as its own element with its own start",
+  "edge": "a 0.07 em shadow under script and small text, none under big words",
+  "words_all_shown": true
+ },
+ "outlines": {
+  "used": false,
+  "where": "none"
+ },
+ "palette": [
+  {
+   "role": "default text",
+   "hex": "#f1e8dc"
+  },
+  {
+   "role": "brand ground",
+   "hex": "#0b0907"
+  },
+  {
+   "role": "ember glow",
+   "hex": "#e29648"
+  },
+  {
+   "role": "brand accent",
+   "hex": "#5cf9e2"
+  },
+  {
+   "role": "eyebrow",
+   "hex": "#a39585"
+  }
+ ],
+ "effect_inventory": [
+  {
+   "t0": 0.0,
+   "t1": 2.92,
+   "kind": "text",
+   "what": "small caps lead-in, AVERAGE behind the head, script \"answers?\" on its corner, letter flicker, focus zoom",
+   "detail": "hook: the first seconds decide if people stay"
+  },
+  {
+   "t0": 2.92,
+   "t1": 4.22,
+   "kind": "camera",
+   "what": "right column, speaker left; the type leaves with the whip",
+   "detail": "contrast-pair: two halves of one thought: the eye follows them across"
+  },
+  {
+   "t0": 4.22,
+   "t1": 5.56,
+   "kind": "camera",
+   "what": "whip pan, left column, speaker right",
+   "detail": "contrast-pair: the answer to the \"not this\" line"
+  },
+  {
+   "t0": 5.56,
+   "t1": 7.44,
+   "kind": "card",
+   "what": "a prompt bar types \"one line\" as it is said",
+   "detail": "screen-action: they see the thing done"
+  },
+  {
+   "t0": 7.44,
+   "t1": 10.36,
+   "kind": "grade",
+   "what": "the picture drains to grey over the phrase, AVERAGE grey behind the head",
+   "detail": "bad-consequence: the picture feels what the words say"
+  },
+  {
+   "t0": 10.36,
+   "t1": 11.4,
+   "kind": "camera",
+   "what": "one-second tight punch-in, colour returns, the beat drops",
+   "detail": "turn: a short turn needs a short hard hit"
+  },
+  {
+   "t0": 11.4,
+   "t1": 13.56,
+   "kind": "text",
+   "what": "the font pair switches to the \"showing\" pair, yellow 3",
+   "detail": "count: it announces the panels"
+  },
+  {
+   "t0": 13.32,
+   "t1": 16.6,
+   "kind": "card",
+   "what": "three stacked panels, each lights up on its item",
+   "detail": "list: they can follow along"
+  },
+  {
+   "t0": 16.4,
+   "t1": 19.04,
+   "kind": "broll",
+   "what": "the supplied three-stack B-roll, full frame",
+   "detail": "broll-line: the clip shows what the line says"
+  },
+  {
+   "t0": 19.04,
+   "t1": 19.8,
+   "kind": "camera",
+   "what": "tight punch-in, ONCE behind the head",
+   "detail": "turn: a punch word"
+  },
+  {
+   "t0": 19.8,
+   "t1": 22.08,
+   "kind": "text",
+   "what": "a red strike line through EVERYONE ELSE'S that opens into the red page",
+   "detail": "plain: the payoff, and the entry of the takeover"
+  },
+  {
+   "t0": 22.08,
+   "t1": 24.36,
+   "kind": "card",
+   "what": "a red page with the speaker in a window",
+   "detail": "bridge: the chapter break: nothing to show, a rest for the eye"
+  },
+  {
+   "t0": 24.36,
+   "t1": 26.28,
+   "kind": "camera",
+   "what": "focus zoom on MILLIONS behind the head",
+   "detail": "credential: the proof is the number"
+  },
+  {
+   "t0": 26.28,
+   "t1": 29.44,
+   "kind": "card",
+   "what": "three colour bars slide in, one per verb",
+   "detail": "list: one bar per item"
+  },
+  {
+   "t0": 29.44,
+   "t1": 31.16,
+   "kind": "text",
+   "what": "zoom-through, left column, speaker right",
+   "detail": "plain: a short reason"
+  },
+  {
+   "t0": 31.16,
+   "t1": 32.84,
+   "kind": "text",
+   "what": "TEACH IT behind the head",
+   "detail": "plain: a people line"
+  },
+  {
+   "t0": 32.84,
+   "t1": 34.08,
+   "kind": "text",
+   "what": "right column, speaker left",
+   "detail": "plain: a people line"
+  },
+  {
+   "t0": 34.08,
+   "t1": 35.8,
+   "kind": "text",
+   "what": "a blinking record dot, and nothing else: kept quiet before the brand moment",
+   "detail": "symbol: a symbol everyone knows, and a quiet shot before a loud one"
+  },
+  {
+   "t0": 35.8,
+   "t1": 39.08,
+   "kind": "grade",
+   "what": "the room goes dark and the speaker stays lit, the brand type on each word",
+   "detail": "brand: the brand moment, with no cut in"
+  },
+  {
+   "t0": 39.08,
+   "t1": 41.44,
+   "kind": "broll",
+   "what": "the website wall on a screen behind the speaker",
+   "detail": "broll-line: the clip is the thing the line promises"
+  },
+  {
+   "t0": 41.44,
+   "t1": 43.4,
+   "kind": "text",
+   "what": "$89 big behind the head",
+   "detail": "price: the price is the thing to remember"
+  },
+  {
+   "t0": 43.4,
+   "t1": 46.44,
+   "kind": "text",
+   "what": "nine tiles count up",
+   "detail": "count: they see how many"
+  },
+  {
+   "t0": 46.44,
+   "t1": 49.4,
+   "kind": "text",
+   "what": "focus zoom, letter flicker on EXISTED behind the head",
+   "detail": "tagline: the last big moment before the ask"
+  },
+  {
+   "t0": 49.4,
+   "t1": 50.72,
+   "kind": "card",
+   "what": "$9 behind the head",
+   "detail": "cta: the ask, with its price"
+  },
+  {
+   "t0": 50.72,
+   "t1": 54.72,
+   "kind": "card",
+   "what": "the end card, the cursor clicks JOIN on the last word",
+   "detail": "cta: this is what they should do"
+  }
+ ],
+ "transitions": [
+  {
+   "t": 2.92,
+   "type": "hard cut + punch settle"
+  },
+  {
+   "t": 4.22,
+   "type": "whip pan"
+  },
+  {
+   "t": 5.56,
+   "type": "hard cut + punch settle"
+  },
+  {
+   "t": 10.36,
+   "type": "hard cut + punch settle"
+  },
+  {
+   "t": 22.08,
+   "type": "hard cut (into the takeover)"
+  },
+  {
+   "t": 29.44,
+   "type": "zoom-through"
+  },
+  {
+   "t": 35.8,
+   "type": "no cut (the room changes)"
+  },
+  {
+   "t": 50.72,
+   "type": "light sweep into the end card"
+  }
+ ],
+ "confidence": {
+  "level": "measured",
+  "method": "the edit plan its maker wrote for Studio (higgsfield-fable.md): times, pixels and levels measured on the files",
+  "caveats": "the sentence rules come from this one script and one reference reel; the colours were partly taste"
+ },
+ "sentence_classes": [
+  {
+   "n": 1,
+   "t0": 0.0,
+   "t1": 2.92,
+   "said": "You think AI just gives average answers?",
+   "class": "hook",
+   "hero": "AVERAGE",
+   "treatment": "small caps lead-in, AVERAGE behind the head, script \"answers?\" on its corner, letter flicker, focus zoom",
+   "why": "the first seconds decide if people stay"
+  },
+  {
+   "n": 2,
+   "t0": 2.92,
+   "t1": 4.22,
+   "said": "It isn't the AI.",
+   "class": "contrast-pair",
+   "hero": "ISN'T",
+   "treatment": "right column, speaker left; the type leaves with the whip",
+   "why": "two halves of one thought: the eye follows them across"
+  },
+  {
+   "n": 3,
+   "t0": 4.22,
+   "t1": 5.56,
+   "said": "It's how you ask it.",
+   "class": "contrast-pair",
+   "hero": "ASK IT",
+   "treatment": "whip pan, left column, speaker right",
+   "why": "the answer to the \"not this\" line"
+  },
+  {
+   "n": 4,
+   "t0": 5.56,
+   "t1": 7.44,
+   "said": "Most people type one line and hope,",
+   "class": "screen-action",
+   "hero": "one line",
+   "treatment": "a prompt bar types \"one line\" as it is said",
+   "why": "they see the thing done"
+  },
+  {
+   "n": 5,
+   "t0": 7.44,
+   "t1": 10.36,
+   "said": "so AI fills the gaps with its most average guess.",
+   "class": "bad-consequence",
+   "hero": "AVERAGE",
+   "treatment": "the picture drains to grey over the phrase, AVERAGE grey behind the head",
+   "why": "the picture feels what the words say"
+  },
+  {
+   "n": 6,
+   "t0": 10.36,
+   "t1": 11.4,
+   "said": "Try this.",
+   "class": "turn",
+   "hero": "TRY",
+   "treatment": "one-second tight punch-in, colour returns, the beat drops",
+   "why": "a short turn needs a short hard hit"
+  },
+  {
+   "n": 7,
+   "t0": 11.4,
+   "t1": 13.56,
+   "said": "Before you ask, give it three things.",
+   "class": "count",
+   "hero": "3 THINGS",
+   "treatment": "the font pair switches to the \"showing\" pair, yellow 3",
+   "why": "it announces the panels"
+  },
+  {
+   "n": 8,
+   "t0": 13.32,
+   "t1": 16.6,
+   "said": "Who you are, who it's for, and what great looks like.",
+   "class": "list",
+   "hero": "01 / 02 / 03",
+   "treatment": "three stacked panels, each lights up on its item",
+   "why": "they can follow along"
+  },
+  {
+   "n": 9,
+   "t0": 16.4,
+   "t1": 19.04,
+   "said": "Then have it ask you questions first.",
+   "class": "broll-line",
+   "hero": "QUESTIONS",
+   "treatment": "the supplied three-stack B-roll, full frame",
+   "why": "the clip shows what the line says"
+  },
+  {
+   "n": 10,
+   "t0": 19.04,
+   "t1": 19.8,
+   "said": "Do that once,",
+   "class": "turn",
+   "hero": "ONCE",
+   "treatment": "tight punch-in, ONCE behind the head",
+   "why": "a punch word"
+  },
+  {
+   "n": 11,
+   "t0": 19.8,
+   "t1": 22.08,
+   "said": "and the answers stop sounding like everyone else's.",
+   "class": "plain",
+   "hero": "EVERYONE ELSE'S",
+   "treatment": "a red strike line through EVERYONE ELSE'S that opens into the red page",
+   "why": "the payoff, and the entry of the takeover"
+  },
+  {
+   "n": 12,
+   "t0": 22.08,
+   "t1": 24.36,
+   "said": "That habit runs everything we do now.",
+   "class": "bridge",
+   "hero": "THAT HABIT",
+   "treatment": "a red page with the speaker in a window",
+   "why": "the chapter break: nothing to show, a rest for the eye"
+  },
+  {
+   "n": 13,
+   "t0": 24.36,
+   "t1": 26.28,
+   "said": "I've spent millions on Meta ads,",
+   "class": "credential",
+   "hero": "MILLIONS",
+   "treatment": "focus zoom on MILLIONS behind the head",
+   "why": "the proof is the number"
+  },
+  {
+   "n": 14,
+   "t0": 26.28,
+   "t1": 29.44,
+   "said": "and today AI writes, tests, and reads them with me",
+   "class": "list",
+   "hero": "WRITES / TESTS / READS",
+   "treatment": "three colour bars slide in, one per verb",
+   "why": "one bar per item"
+  },
+  {
+   "n": 15,
+   "t0": 29.44,
+   "t1": 31.16,
+   "said": "because I learned to ask it right.",
+   "class": "plain",
+   "hero": "RIGHT",
+   "treatment": "zoom-through, left column, speaker right",
+   "why": "a short reason"
+  },
+  {
+   "n": 16,
+   "t0": 31.16,
+   "t1": 32.84,
+   "said": "So Mike and I teach it the same way.",
+   "class": "plain",
+   "hero": "TEACH IT",
+   "treatment": "TEACH IT behind the head",
+   "why": "a people line"
+  },
+  {
+   "n": 17,
+   "t0": 32.84,
+   "t1": 34.08,
+   "said": "We build real things with you",
+   "class": "plain",
+   "hero": "REAL THINGS",
+   "treatment": "right column, speaker left",
+   "why": "a people line"
+  },
+  {
+   "n": 18,
+   "t0": 34.08,
+   "t1": 35.8,
+   "said": "on live calls every week.",
+   "class": "symbol",
+   "hero": "LIVE CALLS",
+   "treatment": "a blinking record dot, and nothing else: kept quiet before the brand moment",
+   "why": "a symbol everyone knows, and a quiet shot before a loud one"
+  },
+  {
+   "n": 19,
+   "t0": 35.8,
+   "t1": 39.08,
+   "said": "Start in the AIgent Academy at $9 a month with Build One",
+   "class": "brand",
+   "hero": "AIgent",
+   "treatment": "the room goes dark and the speaker stays lit, the brand type on each word",
+   "why": "the brand moment, with no cut in"
+  },
+  {
+   "n": 20,
+   "t0": 39.08,
+   "t1": 41.44,
+   "said": "and put your own website live while you learn.",
+   "class": "broll-line",
+   "hero": "LIVE",
+   "treatment": "the website wall on a screen behind the speaker",
+   "why": "the clip is the thing the line promises"
+  },
+  {
+   "n": 21,
+   "t0": 41.44,
+   "t1": 43.4,
+   "said": "Or go all in at $89",
+   "class": "price",
+   "hero": "$89",
+   "treatment": "$89 big behind the head",
+   "why": "the price is the thing to remember"
+  },
+  {
+   "n": 22,
+   "t0": 43.4,
+   "t1": 46.44,
+   "said": "for all nine builds and our marketing and video courses.",
+   "class": "count",
+   "hero": "NINE BUILDS",
+   "treatment": "nine tiles count up",
+   "why": "they see how many"
+  },
+  {
+   "n": 23,
+   "t0": 46.44,
+   "t1": 49.4,
+   "said": "Unlock the side of AI you never knew existed.",
+   "class": "tagline",
+   "hero": "EXISTED",
+   "treatment": "focus zoom, letter flicker on EXISTED behind the head",
+   "why": "the last big moment before the ask"
+  },
+  {
+   "n": 24,
+   "t0": 49.4,
+   "t1": 50.72,
+   "said": "Start for just $9",
+   "class": "cta",
+   "hero": "$9",
+   "treatment": "$9 behind the head",
+   "why": "the ask, with its price"
+  },
+  {
+   "n": 25,
+   "t0": 50.72,
+   "t1": 54.72,
+   "said": "and join our growing community.",
+   "class": "cta",
+   "hero": "COMMUNITY",
+   "treatment": "the end card, the cursor clicks JOIN on the last word",
+   "why": "this is what they should do"
+  }
+ ]
+}
