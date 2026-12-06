@@ -1,0 +1,446 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DSm-QQ_Dxh3",
+  "source": {
+    "url": "https://www.instagram.com/reel/DSm-QQ_Dxh3/",
+    "account": "nick_saraev"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.72,
+      3.8,
+      5.37,
+      5.93,
+      7.64,
+      10.73,
+      11.85,
+      15.11,
+      16.1,
+      20.15,
+      21.47,
+      26.83,
+      45.3,
+      46.05,
+      46.8,
+      47.55
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 48.3,
+    "head": {
+      "present_share": 0.37,
+      "x_center": 0.497,
+      "crown_y": 0.332,
+      "chin_y": 0.856,
+      "width_share": 0.548
+    },
+    "words_per_s": 3.84,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 3.93,
+    "cut_alignment": {
+      "mid-word": 1,
+      "on-boundary": 9,
+      "in-pause": 9
+    },
+    "cuts": [
+      {
+        "t": 0.75,
+        "at": "on-boundary",
+        "word": "been"
+      },
+      {
+        "t": 2.42,
+        "at": "in-pause",
+        "word": "Curzr,"
+      },
+      {
+        "t": 3.5,
+        "at": "in-pause",
+        "word": "released"
+      },
+      {
+        "t": 5.63,
+        "at": "in-pause",
+        "word": "and"
+      },
+      {
+        "t": 7.34,
+        "at": "on-boundary",
+        "word": "free."
+      },
+      {
+        "t": 11.55,
+        "at": "on-boundary",
+        "word": "lets"
+      },
+      {
+        "t": 14.81,
+        "at": "in-pause",
+        "word": "Then"
+      },
+      {
+        "t": 19.85,
+        "at": "in-pause",
+        "word": "Next"
+      },
+      {
+        "t": 20.86,
+        "at": "on-boundary",
+        "word": "Stitch,"
+      },
+      {
+        "t": 23.32,
+        "at": "on-boundary",
+        "word": "wireframes"
+      },
+      {
+        "t": 24.86,
+        "at": "on-boundary",
+        "word": "designs"
+      },
+      {
+        "t": 25.69,
+        "at": "on-boundary",
+        "word": "code."
+      },
+      {
+        "t": 26.15,
+        "at": "in-pause",
+        "word": "After"
+      },
+      {
+        "t": 27.24,
+        "at": "on-boundary",
+        "word": "Opal,"
+      },
+      {
+        "t": 32.24,
+        "at": "mid-word",
+        "word": "like"
+      },
+      {
+        "t": 33.83,
+        "at": "in-pause",
+        "word": "And"
+      },
+      {
+        "t": 35.12,
+        "at": "on-boundary",
+        "word": "Jules,"
+      },
+      {
+        "t": 42.05,
+        "at": "in-pause",
+        "word": "own."
+      },
+      {
+        "t": 44.84,
+        "at": "in-pause",
+        "word": "So"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "Well,",
+      "role": "caption",
+      "box": [
+        0.431,
+        0.486,
+        0.138,
+        0.034
+      ],
+      "cap_height_share": 0.027,
+      "fill": "#ffffff",
+      "font_look": "bold tight sans with a dark shadow",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "ChatGPT",
+      "role": "label",
+      "box": [
+        0.105,
+        0.239,
+        0.79,
+        0.078
+      ],
+      "cap_height_share": 0.075,
+      "fill": "#000000",
+      "font_look": "bold clean sans with open counters",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 5.37,
+      "text": "10 AI Vibe Coding Tools",
+      "role": "hero",
+      "box": [
+        0.123,
+        0.098,
+        0.76,
+        0.133
+      ],
+      "cap_height_share": 0.055,
+      "fill": "#542e33",
+      "font_look": "heavy tightly spaced italic sans on two lines",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 5.37,
+      "text": "coding tools,",
+      "role": "caption",
+      "box": [
+        0.315,
+        0.668,
+        0.37,
+        0.037
+      ],
+      "cap_height_share": 0.027,
+      "fill": "#ffffff",
+      "font_look": "bold tight sans on a gray pill",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 10.73,
+      "text": "New AI Coder",
+      "role": "hero",
+      "box": [
+        0.115,
+        0.177,
+        0.77,
+        0.07
+      ],
+      "cap_height_share": 0.063,
+      "fill": "#ffffff",
+      "font_look": "narrow italic serif with strong thick and thin strokes",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 16.1,
+      "text": "Google AI Studio",
+      "role": "label",
+      "box": [
+        0.186,
+        0.369,
+        0.752,
+        0.059
+      ],
+      "cap_height_share": 0.047,
+      "fill": "#ffffff",
+      "font_look": "clean mixed-case sans, heavier on Google",
+      "best_face": "inter-tight-medium",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 20.15,
+      "text": "Stitch",
+      "role": "label",
+      "box": [
+        0.129,
+        0.388,
+        0.428,
+        0.07
+      ],
+      "cap_height_share": 0.068,
+      "fill": "#ffffff",
+      "font_look": "bold upright sans with a large lowercase",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 46.8,
+      "text": "“Google”",
+      "role": "cta",
+      "box": [
+        0.145,
+        0.737,
+        0.709,
+        0.096
+      ],
+      "cap_height_share": 0.075,
+      "fill": "#6894a7",
+      "font_look": "heavy upright sans with quotation marks and a varied fill",
+      "best_face": "inter-tight",
+      "vs_head": "in-front"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "instrument-serif-italic"
+    ],
+    "pairing": "At @10.73s the slanted serif names the segment while the upright bold sans carries the spoken phrase, so type by role makes the two easy to tell apart.",
+    "case": "Mixed case for “New AI Coder” @10.73s, mostly lowercase for its caption “just like cursor,” and capitals for the small BETA tag @20.15s.",
+    "weights": "The captions stay bold @0.00s and @10.73s, while the heading changes from a heavy italic sans @5.37s to an italic serif with fine strokes @10.73s.",
+    "matched": {
+      "hero": {
+        "face": "kaushan-script",
+        "family": "Kaushan Script",
+        "score": 0.52,
+        "match": "guess",
+        "next": [
+          "protest-revolution",
+          "caveat-brush-italic",
+          "damion"
+        ]
+      },
+      "small": {
+        "face": "fredoka",
+        "family": "Fredoka",
+        "score": 0.35,
+        "match": "guess",
+        "next": [
+          "dm-serif",
+          "inter-tight-medium",
+          "barlow-condensed"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.1,
+      0.25
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.48,
+      0.81
+    ],
+    "note": "The two editorial headings sit high on face-free cards @5.37s and @10.73s, while captions center on the split @0.50s, near 69% on graphic cards @16.10s, and near 78% on the closing portrait @45.30s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#565656",
+      "role": "caption"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "background"
+    },
+    {
+      "hex": "#542e33",
+      "role": "title fill"
+    },
+    {
+      "hex": "#4b80ce",
+      "role": "accent"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of 19 measured hard cuts, 9 land on word boundaries and 9 in pauses, letting a new thought get a new picture, as in the pause before “Next” @19.85s and the cut on “Stitch” @20.86s.",
+    "text_sync": "The ChatGPT wordmark is already visible @0.75s, while the caption reads “ChatGPT” @1.25s, just before “chat” @1.28s and “GPT” @1.48s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Hard cut",
+        "count": 19,
+        "when": "Across the measured reel, including the upper-panel change @0.75s and the cut into the closing ask @44.84s."
+      },
+      {
+        "name": "Wordmark changes to a symbol",
+        "count": 1,
+        "when": "In the sampled hook, the upper card changes from the ChatGPT name @1.00s to a black knot shape @1.25s and the OpenAI mark @1.50s."
+      }
+    ],
+    "sparing": "The upper graphic changes @0.75s and again by @1.25s, while the host and centered caption keep their places below it.",
+    "easing": "The upper panel snaps to white on the measured cut @0.75s, but the easing between the knot shapes @1.25s and @1.50s is not visible."
+  },
+  "hook": {
+    "first_1_5s": "Speech starts with “While” @0.00s, though the first caption reads “Well,” over the seam between two speakers. “Everybody’s been” fills the same spot @0.50s. As “obsessing over” begins @0.74s, the upper speaker gives way to a white ChatGPT card @0.75s. The lower host stays in place as the name becomes a knot above him @1.25s and @1.50s.",
+    "structure": "pattern interrupt",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "The sudden switch from a warm portrait @0.50s to a white card with one black wordmark @0.75s gives the cut stopping power while the lower face holds the viewer’s place."
+  },
+  "close": {
+    "ask": "just comment Google and I'll send them to you directly.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Keep the host centered in the lower panel while the upper portrait becomes a ChatGPT card @0.50s to @0.75s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The eye can return to the same face after taking in the new picture."
+    },
+    {
+      "choice": "Show the ChatGPT name @0.75s before the voice reaches “chat” @1.28s.",
+      "principle": "edit-better/landing-before-action",
+      "note": "The viewer has time to recognize the name before hearing it."
+    },
+    {
+      "choice": "Set “10 AI Vibe” over “Coding Tools” @5.37s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The number gives the roundup a definite size, and the second line tells the viewer what is being counted."
+    },
+    {
+      "choice": "Use roughly 6% frame-height capitals for “New AI Coder” and roughly 3% for the caption @10.73s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size difference makes the topic readable first and leaves the smaller line to carry the comparison."
+    },
+    {
+      "choice": "Put white caption letters on a gray pill over both the pale diagram @5.37s and the black card @16.10s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The pill gives the letters a predictable dark edge to read against as the picture changes value."
+    },
+    {
+      "choice": "Follow the Stitch name card @20.15s with a view of several interface layouts above the host @21.47s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The viewer gets a concrete example of the design work as the caption calls Stitch a design tool."
+    },
+    {
+      "choice": "Cut in the pause by “Next” @19.85s, then cut again on “Stitch” @20.86s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The first cut opens a new list item and the second moves from naming the tool to showing it."
+    },
+    {
+      "choice": "Enlarge the quoted word “Google” @46.80s just after it is spoken @46.76s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer sees exactly what to type without having to pick the reply word out of the sentence."
+    }
+  ],
+  "avoid": [
+    "No long caption blocks in the sampled hook @0.00s to @1.75s.",
+    "No host portrait competing with the editorial headings @5.37s or @10.73s.",
+    "No second closing ask in the spoken CTA @44.94s to @47.94s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.06,
+    "title_vs_head": "no-head",
+    "title_zone": [
+      0.1,
+      0.25
+    ],
+    "max_title_colors": 1,
+    "effects_per_10s": 3.93,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.027
+  }
+}

@@ -1,0 +1,369 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/Dfaw2rZojUO",
+  "source": {
+    "url": "https://www.instagram.com/reel/Dfaw2rZojUO/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.9,
+      5.8,
+      8.7,
+      9.64,
+      10.06,
+      11.19,
+      11.6,
+      12.31,
+      14.51,
+      14.65,
+      17.41,
+      20.31,
+      23.11,
+      23.86,
+      24.61,
+      25.36
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 26.11,
+    "head": {
+      "present_share": 0.98,
+      "x_center": 0.48,
+      "crown_y": 0.457,
+      "chin_y": 0.575,
+      "width_share": 0.178
+    },
+    "words_per_s": 4.43,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.3,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 2,
+      "in-pause": 2
+    },
+    "cuts": [
+      {
+        "t": 9.34,
+        "at": "in-pause",
+        "word": "some"
+      },
+      {
+        "t": 9.76,
+        "at": "mid-word",
+        "word": "stuff,"
+      },
+      {
+        "t": 10.89,
+        "at": "on-boundary",
+        "word": "do"
+      },
+      {
+        "t": 12.01,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 14.35,
+        "at": "on-boundary",
+        "word": "There"
+      },
+      {
+        "t": 24.9,
+        "at": "in-pause",
+        "word": "stuff."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "GUYS",
+      "role": "hero",
+      "box": [
+        0.25,
+        0.236,
+        0.503,
+        0.114
+      ],
+      "cap_height_share": 0.113,
+      "fill": "#fabe3f",
+      "font_look": "heavy condensed caps with narrow counters",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "ARE",
+      "role": "hero",
+      "box": [
+        0.317,
+        0.237,
+        0.361,
+        0.111
+      ],
+      "cap_height_share": 0.111,
+      "fill": "#fabe3f",
+      "font_look": "heavy condensed caps with flat stroke ends",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.25,
+      "text": "INSANE!",
+      "role": "accent",
+      "box": [
+        0.119,
+        0.244,
+        0.761,
+        0.103
+      ],
+      "cap_height_share": 0.097,
+      "fill": "#ef4828",
+      "font_look": "forward-leaning brush caps with ragged stroke ends",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    },
+    {
+      "t": 5.8,
+      "text": "100K",
+      "role": "hero",
+      "box": [
+        0.172,
+        0.209,
+        0.661,
+        0.152
+      ],
+      "cap_height_share": 0.15,
+      "fill": "#fabe3f",
+      "font_look": "heavy condensed figures and caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 10.06,
+      "text": "TOYOTA",
+      "role": "hero",
+      "box": [
+        0.219,
+        0.231,
+        0.567,
+        0.086
+      ],
+      "cap_height_share": 0.084,
+      "fill": "#fabe3f",
+      "font_look": "heavy condensed caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 10.06,
+      "text": "4RUNNER",
+      "role": "accent",
+      "box": [
+        0.181,
+        0.289,
+        0.631,
+        0.066
+      ],
+      "cap_height_share": 0.059,
+      "fill": "#ef4828",
+      "font_look": "slanted brush lettering with long cross strokes",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    },
+    {
+      "t": 17.41,
+      "text": "THANK",
+      "role": "hero",
+      "box": [
+        0.089,
+        0.177,
+        0.822,
+        0.142
+      ],
+      "cap_height_share": 0.142,
+      "fill": "#fabe3f",
+      "font_look": "heavy condensed caps with broad vertical strokes",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 17.41,
+      "text": "YOU",
+      "role": "accent",
+      "box": [
+        0.264,
+        0.257,
+        0.511,
+        0.131
+      ],
+      "cap_height_share": 0.119,
+      "fill": "#ef4828",
+      "font_look": "slanted brush caps with sweeping tails",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "protest-revolution"
+    ],
+    "pairing": "The upright gold THANK gives the eye a steady first read, while the angled red YOU gives the second word a personal voice @17.41s (typography-principle/type-as-voice).",
+    "case": "Uppercase in both styles, including GUYS @0.25s and INSANE! @1.25s.",
+    "weights": "The gold strokes stay thick from end to end @0.25s, while the red brush strokes taper to fine points @1.25s.",
+    "matched": {
+      "hero": {
+        "face": "alumni-sans",
+        "family": "Alumni Sans",
+        "score": 0.83,
+        "match": "close",
+        "next": [
+          "oswald",
+          "anton",
+          "sofia-condensed"
+        ]
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.63,
+        "match": "close",
+        "next": [
+          "caveat-brush-italic",
+          "sedgwick-ave",
+          "kaushan-script"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.17,
+      0.39
+    ],
+    "vs_head": "above",
+    "captions_zone": null,
+    "note": "GUYS @0.25s, 100K @5.8s and THANK YOU @17.41s share a centerline in the open sky above the speaker, whose measured head center is at 48% of frame width."
+  },
+  "palette": [
+    {
+      "hex": "#fabe3f",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ef4828",
+      "role": "accent"
+    },
+    {
+      "hex": "#501719",
+      "role": "background"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    }
+  ],
+  "edit": {
+    "cut_rule": "The montage cuts in a pause @9.34s, within words @9.76s and @12.01s, and on a word boundary @10.89s, then returns to the speaker on “There” @14.35s so the new thought starts on his face (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Guys” starts @0.20s and GUYS is visible @0.25s, then stays through @0.50s even as “are” starts @0.48s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Word swap",
+        "count": 2,
+        "when": "Two visible changes in the opening reaction, from GUYS @0.50s to ARE @0.75s to INSANE! @1.00s."
+      },
+      {
+        "name": "Calendar date change",
+        "count": 1,
+        "when": "The two sampled calendar faces show October 9, 2026 @1.75s and November 6, 2026 @2.90s. Intermediate dates are not visible."
+      }
+    ],
+    "sparing": "The opener changes the lettering over the same bench shot @0.25s to @1.50s, and the return shots leave the sky clear @14.51s and @20.31s.",
+    "easing": "INSANE! holds the same size and position @1.00s, @1.25s and @1.50s, but its entrance and exit easing are not visible."
+  },
+  "hook": {
+    "first_1_5s": "The opening frame shows the empty bench as “You” starts @0.00s. The speaker points toward the lens under GUYS @0.25s. “Are” starts @0.48s and ARE is visible @0.75s. “Insane” starts @0.78s, then red INSANE! fills the sky @1.00s through @1.50s.",
+    "structure": "bold claim",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "After two compact gold words, the red INSANE! stretches across about three quarters of the frame @1.00s and gives the opening reaction one word to land on (cashvertising/hook-word)."
+  },
+  "close": {
+    "ask": "Follow for some cool stuff.",
+    "type": "follow",
+    "how_shown": "Spoken from “Follow” @23.76s to “stuff” @24.34s, with FOR @23.86s and STUFF @24.61s on screen. The word FOLLOW itself is not visible in the sampled frames."
+  },
+  "why": [
+    {
+      "choice": "GUYS ends at 35% of frame height @0.25s, with the face zone starting around 45%.",
+      "principle": "visual-design/title-headroom",
+      "note": "The strip of sky between the letters and his cap keeps both the word and his expression easy to read."
+    },
+    {
+      "choice": "GUYS @0.25s and ARE @0.75s are gold block caps, then INSANE! @1.00s takes the whole line in red brush lettering.",
+      "principle": "typography-principle/selective-color",
+      "note": "Saving the color change for the strongest word gives the exclamation a visible stress."
+    },
+    {
+      "choice": "The calendar shows October 9 @1.75s and November 6 @2.90s, then 100K stands alone @5.80s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The dates give the audience concrete points in time, and the large number makes the milestone readable in one glance."
+    },
+    {
+      "choice": "Gold TOYOTA and red 4RUNNER sit directly above the vehicle @10.06s.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The block letters establish the make, and the overlapping brush line picks out the model."
+    },
+    {
+      "choice": "A single red-framed vehicle shot @10.06s gives way to four horizontal strips @11.19s and four tiles in a two-by-two grid @12.31s.",
+      "principle": "graphic-design-bible/swiss-grid",
+      "note": "Aligned edges and the recurring dark red surround keep the examples organized as more pictures enter the frame."
+    },
+    {
+      "choice": "The red YOU crosses the lower part of the gold THANK @17.41s.",
+      "principle": "visual-design/clear-overlap",
+      "note": "The overlap binds the words into one phrase while the different colors and stroke shapes keep each word distinct."
+    },
+    {
+      "choice": "“Follow” starts @23.76s, STUFF is still visible @24.61s, and the hard cut in the pause @24.90s leads to the white KALYL’S FILMS mark on black @25.36s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The viewer gets one action to take, then a clean read of the creator’s name."
+    }
+  ],
+  "avoid": [
+    "No box behind the gold words over the sky @0.25s and @5.80s.",
+    "No second line of dialogue captions under the speaker @1.25s and @17.41s.",
+    "No title crossing the speaker’s eyes @0.75s, @17.41s or @24.61s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.11,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.17,
+      0.39
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 1.15,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

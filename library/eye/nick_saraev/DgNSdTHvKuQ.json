@@ -1,0 +1,439 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DgNSdTHvKuQ",
+  "source": {
+    "url": "https://www.instagram.com/reel/DgNSdTHvKuQ/",
+    "account": "nick_saraev"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.57,
+      4.17,
+      7.57,
+      8.34,
+      10.57,
+      12.51,
+      15.77,
+      16.68,
+      18.43,
+      20.85,
+      22.6,
+      25.02,
+      34.53,
+      35.28,
+      36.03,
+      36.78
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 37.53,
+    "head": {
+      "present_share": 0.61,
+      "x_center": 0.491,
+      "crown_y": 0.625,
+      "chin_y": 0.861,
+      "width_share": 0.351
+    },
+    "words_per_s": 4.75,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.93,
+    "cut_alignment": {
+      "mid-word": 1,
+      "on-boundary": 9,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 3.27,
+        "at": "on-boundary",
+        "word": "do."
+      },
+      {
+        "t": 7.27,
+        "at": "on-boundary",
+        "word": "All"
+      },
+      {
+        "t": 10.27,
+        "at": "on-boundary",
+        "word": "its"
+      },
+      {
+        "t": 15.47,
+        "at": "on-boundary",
+        "word": "work."
+      },
+      {
+        "t": 18.13,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 22.3,
+        "at": "mid-word",
+        "word": "or"
+      },
+      {
+        "t": 25.3,
+        "at": "on-boundary",
+        "word": "Plus"
+      },
+      {
+        "t": 29.93,
+        "at": "in-pause",
+        "word": "that"
+      },
+      {
+        "t": 32.2,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 33.87,
+        "at": "on-boundary",
+        "word": "So"
+      },
+      {
+        "t": 35.03,
+        "at": "on-boundary",
+        "word": "just"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "You're burning through",
+      "role": "hero",
+      "box": [
+        0.18,
+        0.141,
+        0.64,
+        0.028
+      ],
+      "cap_height_share": 0.022,
+      "fill": "#111111",
+      "font_look": "heavy geometric sans with round bowls",
+      "best_face": "league-spartan",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.25,
+      "text": "your tokens",
+      "role": "accent",
+      "box": [
+        0.34,
+        0.182,
+        0.31,
+        0.029
+      ],
+      "cap_height_share": 0.022,
+      "fill": "#ffffff",
+      "font_look": "bold geometric sans, white on a blue tab",
+      "best_face": "league-spartan",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.0,
+      "text": "burning through",
+      "role": "caption",
+      "box": [
+        0.18,
+        0.53,
+        0.65,
+        0.043
+      ],
+      "cap_height_share": 0.033,
+      "fill": "#111111",
+      "font_look": "heavy geometric sans, with burning reversed to white",
+      "best_face": "league-spartan",
+      "vs_head": "above"
+    },
+    {
+      "t": 10.57,
+      "text": "Opus",
+      "role": "label",
+      "box": [
+        0.255,
+        0.192,
+        0.228,
+        0.046
+      ],
+      "cap_height_share": 0.037,
+      "fill": "#111111",
+      "font_look": "heavy geometric sans with a broad round O",
+      "best_face": "league-spartan",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 16.68,
+      "text": "your main coder",
+      "role": "caption",
+      "box": [
+        0.17,
+        0.534,
+        0.66,
+        0.043
+      ],
+      "cap_height_share": 0.033,
+      "fill": "#111111",
+      "font_look": "heavy geometric sans, with coder reversed to white",
+      "best_face": "league-spartan",
+      "vs_head": "above"
+    },
+    {
+      "t": 20.85,
+      "text": "Advisor",
+      "role": "sub",
+      "box": [
+        0.252,
+        0.225,
+        0.16,
+        0.022
+      ],
+      "cap_height_share": 0.019,
+      "fill": "#ffffff",
+      "font_look": "small bold sans under the model name",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 36.03,
+      "text": "comment",
+      "role": "cta",
+      "box": [
+        0.328,
+        0.625,
+        0.37,
+        0.041
+      ],
+      "cap_height_share": 0.032,
+      "fill": "#ffffff",
+      "font_look": "slanted connected brush script",
+      "best_face": "kaushan-script",
+      "vs_head": "in-front"
+    },
+    {
+      "t": 36.03,
+      "text": "Claude",
+      "role": "cta",
+      "box": [
+        0.34,
+        0.683,
+        0.327,
+        0.043
+      ],
+      "cap_height_share": 0.041,
+      "fill": "#ffffff",
+      "font_look": "heavy upright geometric sans on a blue tab",
+      "best_face": "league-spartan",
+      "vs_head": "in-front"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "league-spartan",
+      "kaushan-script"
+    ],
+    "pairing": "At @36.03s the brush script gives “comment” a spoken feel, while the upright sans makes “Claude” easy to copy, a clear use of type by role.",
+    "case": "Sentence case for the hook @0.25s, lowercase for caption fragments @1.00s, initial capitals for model names @10.57s and the reply word @36.03s.",
+    "weights": "Heavy headline and captions @0.25s, smaller bold role labels @20.85s, and a brush stroke with changing thickness for “comment” @36.03s.",
+    "matched": {
+      "hero": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.78,
+        "match": "close",
+        "next": [
+          "inter-tight",
+          "inter-tight-medium",
+          "fredoka"
+        ]
+      },
+      "accent": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.72,
+        "match": "close",
+        "next": [
+          "inter-tight",
+          "archivo-black",
+          "fredoka"
+        ]
+      },
+      "sub": {
+        "face": "cardo-italic",
+        "family": "Cardo",
+        "score": 0.51,
+        "match": "guess",
+        "next": [
+          "kaushan-script",
+          "protest-revolution",
+          "instrument-serif-italic"
+        ]
+      },
+      "small": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.66,
+        "match": "close",
+        "next": [
+          "inter-tight-medium",
+          "inter-tight",
+          "dm-serif"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.14,
+      0.215
+    ],
+    "vs_head": "above",
+    "captions_zone": [
+      0.53,
+      0.77
+    ],
+    "note": "The caption sits just below the terminal at about 54% height @1.00s, drops below the card stack to about 73% @10.57s, and sits under the host's mouth in the close-up @36.03s."
+  },
+  "palette": [
+    {
+      "hex": "#111111",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#008bf5",
+      "role": "accent"
+    },
+    {
+      "hex": "#eeece8",
+      "role": "background"
+    },
+    {
+      "hex": "#1a1a1a",
+      "role": "background"
+    },
+    {
+      "hex": "#d67958",
+      "role": "accent"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Nine of 11 hard cuts land on word boundaries, including “All” @7.27s and “just” @35.03s, so the picture changes with the thought, with one mid-word cut @22.30s and one in a pause @29.93s.",
+    "text_sync": "The headline previews “your tokens” by @0.25s, while the lower caption shows that phrase @1.25s, just after “your” @0.96s and “tokens” @1.08s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Usage bar fills",
+        "count": 1,
+        "when": "One continuous rise under the opening warning, from 38% @0.00s to 76% @1.75s."
+      },
+      {
+        "name": "Selection window grows",
+        "count": 1,
+        "when": "The lower gray panel opens behind the host, with its top edge rising from about 88% height @0.00s to 70% @0.50s."
+      },
+      {
+        "name": "Coin flames appear",
+        "count": 2,
+        "when": "Two coins flank “your tokens” @0.50s, and each has a flame above it @0.75s."
+      },
+      {
+        "name": "Blue fill spreads across a card",
+        "count": 1,
+        "when": "The Opus row goes from white @10.57s to partly blue @12.51s as the caption reads “expensive”."
+      }
+    ],
+    "sparing": "Selective motion gives the changing numbers and selected model the emphasis, while the terminal stays in place @0.00s to @1.75s and the two lower cards stay white @10.57s and @12.51s.",
+    "easing": "The window makes its largest visible move by @0.25s, travels a shorter distance by @0.50s, and holds nearly the same bounds @0.75s, which reads as an ease out."
+  },
+  "hook": {
+    "first_1_5s": "The host and a terminal reading “38% used” are visible as “You're” starts @0.00s. By @0.25s the headline says “You're burning through your tokens” and the lower caption says “you're literally.” The coins have flames by @0.75s. Speech reaches “tokens” @1.08s and “if” @1.32s, while the meter reaches 68% @1.50s.",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“Burning” works as a hook word because the flaming coins @0.75s and the rising usage bar @1.50s give the viewer a picture of what they are losing."
+  },
+  "close": {
+    "ask": "just comment Claude down below and I'll send you the link directly.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "The hook names “your tokens” @0.25s before the spoken phrase finishes @1.08s.",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "The viewer knows what they stand to save before they need to understand the command."
+    },
+    {
+      "choice": "The usage readout climbs from 38% @0.00s to 76% @1.75s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "Two readable percentages give “burning through” a scale the viewer can judge at a glance."
+    },
+    {
+      "choice": "The headline holds while the lower caption moves from “you're literally” @0.25s to “burning through” @1.00s to “your tokens” @1.25s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "Each caption groups words the viewer would say together, so the line reads as a phrase even at 4.75 spoken words per second."
+    },
+    {
+      "choice": "Three white model cards line up @10.57s, then blue spreads across Opus alone @12.51s.",
+      "principle": "typography-principle/selective-color",
+      "note": "Blue identifies which model “expensive” refers to while the other names remain available for comparison."
+    },
+    {
+      "choice": "“Main coder” sits directly below Sonnet @18.43s and “Advisor” directly below Opus @20.85s.",
+      "principle": "typography-principle/levels-of-hierarchy",
+      "note": "The large name tells you which model to look at, and the smaller line answers what it does."
+    },
+    {
+      "choice": "The terminal sits above the host @7.57s and returns to the same position @15.77s and @22.60s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "When the demonstration returns, the viewer can look straight back to the same part of the screen for the next operation."
+    },
+    {
+      "choice": "The docs and lower host window @34.53s give way to a full-frame face @35.28s after the cut @35.03s.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "The jump in face size marks the switch from showing the guide to asking the viewer to act."
+    },
+    {
+      "choice": "“Claude” is spoken @35.36s and remains on a blue tab under “comment” @36.03s and @36.78s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer can copy the exact reply word even after the speaker has moved on to promising the link."
+    }
+  ],
+  "avoid": [
+    "No outline around the black hook letters @0.25s.",
+    "No full sentence packed into the caption gap @1.00s or @16.68s.",
+    "No equal blue emphasis on all three model cards @12.51s or @20.85s.",
+    "No second on-screen ask beside “comment Claude” @36.03s or @36.78s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.022,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.14,
+      0.215
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 1.33,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.033
+  }
+}

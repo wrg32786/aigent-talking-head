@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "id": "sebintel/DRZmDiPjEnz",
+  "source": {
+    "url": "https://www.instagram.com/reel/DRZmDiPjEnz/",
+    "account": "sebintel"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      4.0,
+      4.06,
+      6.46,
+      7.46,
+      7.99,
+      11.74,
+      11.99,
+      14.9,
+      15.98,
+      19.98,
+      20.26,
+      21.14,
+      32.96,
+      33.71,
+      34.46,
+      35.21
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 35.96,
+    "head": {
+      "present_share": 0.9,
+      "x_center": 0.495,
+      "crown_y": 0.594,
+      "chin_y": 0.801,
+      "width_share": 0.298
+    },
+    "words_per_s": 3.14,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.78,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 4,
+      "in-pause": 4
+    },
+    "cuts": [
+      {
+        "t": 3.76,
+        "at": "in-pause",
+        "word": "even"
+      },
+      {
+        "t": 6.16,
+        "at": "in-pause",
+        "word": "Here's"
+      },
+      {
+        "t": 7.16,
+        "at": "on-boundary",
+        "word": "Go"
+      },
+      {
+        "t": 11.44,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 14.6,
+        "at": "mid-word",
+        "word": "to"
+      },
+      {
+        "t": 19.96,
+        "at": "on-boundary",
+        "word": "But"
+      },
+      {
+        "t": 20.84,
+        "at": "on-boundary",
+        "word": "Once"
+      },
+      {
+        "t": 25.04,
+        "at": "in-pause",
+        "word": "Expand"
+      },
+      {
+        "t": 30.24,
+        "at": "in-pause",
+        "word": "Your"
+      },
+      {
+        "t": 33.28,
+        "at": "on-boundary",
+        "word": "watermark."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "You can now",
+      "role": "caption",
+      "box": [
+        0.369,
+        0.57,
+        0.261,
+        0.02
+      ],
+      "cap_height_share": 0.017,
+      "fill": "#ffffff",
+      "font_look": "medium weight sans with open lowercase letters",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "create unlimited",
+      "role": "caption",
+      "box": [
+        0.347,
+        0.57,
+        0.306,
+        0.02
+      ],
+      "cap_height_share": 0.017,
+      "fill": "#ffffff",
+      "font_look": "compact medium weight sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "motion graphics",
+      "role": "caption",
+      "box": [
+        0.347,
+        0.57,
+        0.306,
+        0.023
+      ],
+      "cap_height_share": 0.017,
+      "fill": "#ffffff",
+      "font_look": "compact medium weight sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 4.0,
+      "text": "Even though",
+      "role": "caption",
+      "box": [
+        0.367,
+        0.57,
+        0.267,
+        0.023
+      ],
+      "cap_height_share": 0.018,
+      "fill": "#ffffff",
+      "font_look": "upright medium weight sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 7.46,
+      "text": "Go to this",
+      "role": "caption",
+      "box": [
+        0.399,
+        0.528,
+        0.202,
+        0.02
+      ],
+      "cap_height_share": 0.018,
+      "fill": "#ffffff",
+      "font_look": "upright medium weight sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 32.96,
+      "text": "Growspace",
+      "role": "hero",
+      "box": [
+        0.097,
+        0.536,
+        0.806,
+        0.078
+      ],
+      "cap_height_share": 0.059,
+      "fill": "#ffffff",
+      "font_look": "heavy sans with broad, blunt strokes",
+      "best_face": "archivo-black",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 34.46,
+      "text": "Comment",
+      "role": "caption",
+      "box": [
+        0.395,
+        0.611,
+        0.211,
+        0.02
+      ],
+      "cap_height_share": 0.019,
+      "fill": "#ffffff",
+      "font_look": "upright medium weight sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "below"
+    },
+    {
+      "t": 34.46,
+      "text": "Motion",
+      "role": "cta",
+      "box": [
+        0.331,
+        0.647,
+        0.339,
+        0.042
+      ],
+      "cap_height_share": 0.038,
+      "fill": "#303a39",
+      "font_look": "bold display serif with wide, rounded letters",
+      "best_face": "caprasimo",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight-medium",
+      "caprasimo"
+    ],
+    "pairing": "Type by role makes “Comment” read like speech and gives “Motion” a distinct shape the viewer can copy @34.46s.",
+    "case": "The captions follow sentence case across pills @0.00s and @0.75s, while “Growspace” @32.96s and “Motion” @34.46s each start with a capital.",
+    "weights": "The caption has a medium stroke, while the reply word beneath it has a much heavier stroke @34.46s.",
+    "matched": {
+      "hero": {
+        "face": "inter-tight",
+        "family": "Inter Tight",
+        "score": 0.83,
+        "match": "close",
+        "next": [
+          "tiktok-sans",
+          "archivo-black",
+          "fredoka"
+        ]
+      },
+      "small": {
+        "face": "caveat-brush",
+        "family": "Caveat Brush",
+        "score": 0.69,
+        "match": "close",
+        "next": [
+          "big-shoulders",
+          "oswald",
+          "sofia-condensed"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.536,
+      0.69
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.528,
+      0.669
+    ],
+    "note": "The centered pill sits in the gap above the host window @0.75s, touches the top of the circular host crop @7.46s, and sits below the chin just above “Motion” @34.46s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#626268",
+      "role": "caption"
+    },
+    {
+      "hex": "#303a39",
+      "role": "accent"
+    },
+    {
+      "hex": "#105cff",
+      "role": "background"
+    },
+    {
+      "hex": "#f594ab",
+      "role": "accent"
+    },
+    {
+      "hex": "#7625e8",
+      "role": "accent"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four of the ten hard cuts land in pauses, four on word boundaries and two mid-word, with the cut on “But” @19.96s marking a new thought and the cut during “and” @11.44s carrying the sentence into the upload view.",
+    "text_sync": "The opening pill already reads “You can now” @0.00s as “You” starts, so the eye can read the phrase before “can” @0.14s and “now” @0.28s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Watch turns",
+        "count": 1,
+        "when": "During the opening promise, the angled watch turns face-on by @1.50s and is smaller and nearly edge-on @1.75s."
+      },
+      {
+        "name": "Logo reveal",
+        "count": 1,
+        "when": "The Growspace example goes from an empty white tile @14.90s to a blue mark and a name @15.98s."
+      },
+      {
+        "name": "Letters settle into a word",
+        "count": 1,
+        "when": "During the closing ask, the letters of “Motion” trail down the shirt @33.71s and sit on one line @34.46s."
+      }
+    ],
+    "sparing": "Three distinct animated moments are visible in the samples, while the opening caption changes phrase in the same plain gray pill @0.00s, @0.75s and @1.50s.",
+    "easing": "The watch is nearly face-on @1.50s and blurred in the turn @1.75s, while the closing letters settle between @33.71s and @34.46s; the exact easing curves are not visible."
+  },
+  "hook": {
+    "first_1_5s": "A silver ring sits forward of a pink cat-face watch @0.00s and lines up with its rim by @0.50s, while the host speaks in a rounded window below. He says “You can now create unlimited” and starts “motion” @1.20s. The pill reads “motion graphics” @1.50s, ahead of the spoken “graphics” @1.62s.",
+    "structure": "promise",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "Outcome first gives “You can now” a concrete payoff in the opening frame: the viewer sees the dimensional watch @0.00s and its changing angle @0.50s before being asked to follow any steps."
+  },
+  "close": {
+    "ask": "Comment motion and I'll send you the link.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Start the voice, the watch and “You can now” together @0.00s.",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "Addressing the viewer over a finished example makes the first line about what they can make."
+    },
+    {
+      "choice": "Keep the pill centered at about 58% of frame height through “You can now” @0.00s, “create unlimited” @0.75s and “motion graphics” @1.50s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The eye can return to the same spot for the next phrase while following the rotating watch above it."
+    },
+    {
+      "choice": "Group “create unlimited” @0.75s and “motion graphics” @1.50s into two short reads.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "Keeping “motion graphics” together lets the viewer recognize what is being promised in one glance."
+    },
+    {
+      "choice": "Use the same white letters on a gray pill over purple discs @4.00s, a pale website @7.46s and a white shirt @34.46s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The pill supplies its own dark value, so the letters stay readable as the picture changes brightness."
+    },
+    {
+      "choice": "Cut on “Go” @7.16s, moving from the full-frame host @6.46s to the Hera page with a circular host below @7.46s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The first instruction gets a new view at the moment the viewer needs to see where to go."
+    },
+    {
+      "choice": "Show the Hera mark on the Growspace output @15.98s, then show the same logo design full-frame with “No watermark.” @32.96s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "Repeating the same design gives the viewer a visual reference for checking the stated difference."
+    },
+    {
+      "choice": "Show the hard cut @19.96s as a full-frame host saying “But here's” @19.98s, then return to the editor @21.14s.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "Giving the speaker the whole frame makes the verbal pivot easy to register before attention returns to the interface."
+    },
+    {
+      "choice": "Say “motion” @33.66s and assemble “Motion” directly below “Comment” by @34.46s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "Putting the instruction and the exact reply on adjacent lines lets the viewer copy the answer at a glance."
+    }
+  ],
+  "avoid": [
+    "No opening title card before the example @0.00s.",
+    "No separate pill for every spoken word in “You can now” @0.00s.",
+    "No host bubble competing with the final Growspace logo @32.96s.",
+    "No second closing ask after “Comment motion” @33.54s to @35.40s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.059,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.536,
+      0.69
+    ],
+    "max_title_colors": 1,
+    "effects_per_10s": 0.83,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.018
+  }
+}

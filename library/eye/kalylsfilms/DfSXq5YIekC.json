@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfSXq5YIekC",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfSXq5YIekC/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      5.97,
+      11.19,
+      11.85,
+      11.94,
+      12.44,
+      12.98,
+      17.91,
+      23.88,
+      29.84,
+      34.0,
+      35.81,
+      38.0,
+      50.72,
+      51.47,
+      52.22,
+      52.97
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 53.72,
+    "head": {
+      "present_share": 0.89,
+      "x_center": 0.513,
+      "crown_y": 0.364,
+      "chin_y": 0.533,
+      "width_share": 0.254
+    },
+    "words_per_s": 4.2,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 1.49,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 4,
+      "in-pause": 2
+    },
+    "cuts": [
+      {
+        "t": 10.89,
+        "at": "on-boundary",
+        "word": "pretty"
+      },
+      {
+        "t": 11.55,
+        "at": "on-boundary",
+        "word": "my"
+      },
+      {
+        "t": 12.14,
+        "at": "on-boundary",
+        "word": "found"
+      },
+      {
+        "t": 12.68,
+        "at": "mid-word",
+        "word": "very"
+      },
+      {
+        "t": 33.7,
+        "at": "in-pause",
+        "word": "simple."
+      },
+      {
+        "t": 37.7,
+        "at": "on-boundary",
+        "word": "want"
+      },
+      {
+        "t": 43.21,
+        "at": "mid-word",
+        "word": "white."
+      },
+      {
+        "t": 52.43,
+        "at": "in-pause",
+        "word": "stuff."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "ALRIGHT",
+      "role": "hero",
+      "box": [
+        0.106,
+        0.13,
+        0.778,
+        0.109
+      ],
+      "cap_height_share": 0.107,
+      "fill": "#f8bf48",
+      "font_look": "heavy condensed sans caps with blunt ends",
+      "best_face": "anton",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 0.25,
+      "text": "YA'LL",
+      "role": "accent",
+      "box": [
+        0.222,
+        0.182,
+        0.564,
+        0.116
+      ],
+      "cap_height_share": 0.103,
+      "fill": "#ec4b2e",
+      "font_look": "slanted brush caps with rough stroke ends",
+      "best_face": "protest-revolution",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 1.0,
+      "text": "3",
+      "role": "hero",
+      "box": [
+        0.439,
+        0.144,
+        0.117,
+        0.109
+      ],
+      "cap_height_share": 0.108,
+      "fill": "#f8bf48",
+      "font_look": "heavy condensed numeral",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.25,
+      "text": "THINGS",
+      "role": "hero",
+      "box": [
+        0.153,
+        0.144,
+        0.686,
+        0.109
+      ],
+      "cap_height_share": 0.108,
+      "fill": "#f8bf48",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 11.85,
+      "text": "TOYOTA",
+      "role": "hero",
+      "box": [
+        0.208,
+        0.219,
+        0.575,
+        0.093
+      ],
+      "cap_height_share": 0.09,
+      "fill": "#f8bf48",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 11.85,
+      "text": "4RUNNER",
+      "role": "accent",
+      "box": [
+        0.17,
+        0.279,
+        0.653,
+        0.074
+      ],
+      "cap_height_share": 0.064,
+      "fill": "#ec4b2e",
+      "font_look": "slanted brush caps with uneven edges",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    },
+    {
+      "t": 12.98,
+      "text": "IMPACT",
+      "role": "hero",
+      "box": [
+        0.117,
+        0.091,
+        0.808,
+        0.123
+      ],
+      "cap_height_share": 0.12,
+      "fill": "#f8bf48",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 29.84,
+      "text": "STYLE & MOVEMENT",
+      "role": "hero",
+      "box": [
+        0.103,
+        0.1,
+        0.825,
+        0.243
+      ],
+      "cap_height_share": 0.125,
+      "fill": "#f8bf48",
+      "font_look": "stacked heavy condensed caps with a smaller red brush ampersand",
+      "best_face": "anton",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "protest-revolution"
+    ],
+    "pairing": "The straight gold caps give the slanted red strokes a steady shape to cross, so both words keep their own voice @11.85s (designing-with-type/type-pairing).",
+    "case": "Both faces use caps in TOYOTA and 4RUNNER @11.85s.",
+    "weights": "The gold letters have thick, even stems while the red strokes taper to rough points @0.25s.",
+    "matched": {
+      "hero": {
+        "face": "oswald",
+        "family": "Oswald",
+        "score": 0.58,
+        "match": "close",
+        "next": [
+          "anton",
+          "sofia-condensed",
+          "big-shoulders"
+        ]
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.64,
+        "match": "close",
+        "next": [
+          "sedgwick-ave",
+          "kaushan-script",
+          "damion"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.09,
+      0.35
+    ],
+    "vs_head": "above",
+    "captions_zone": null,
+    "note": "THINGS ends near 25% of frame height and the face zone begins near 33% @1.25s, while even the stacked STYLE & MOVEMENT ends near 34%, above the face @29.84s."
+  },
+  "palette": [
+    {
+      "hex": "#f8bf48",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ec4b2e",
+      "role": "accent"
+    },
+    {
+      "hex": "#50191c",
+      "role": "background"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four of eight measured cuts land on word boundaries, including the example changes @11.55s and @12.14s, two land mid-word and two in pauses, with the pause @52.43s giving the final card its own beat (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "The voice starts “three” @0.92s and the numeral is visible @1.00s, then “things” starts @1.06s and THINGS is visible @1.25s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Word swaps",
+        "count": 6,
+        "when": "Six visible changes after the greeting in the sampled hook: LET @0.50s, SHOW @0.75s, 3 @1.00s, THINGS @1.25s, DO @1.50s and TO @1.75s."
+      }
+    ],
+    "sparing": "At the sampled hook beats the lettering changes while the seated shot holds @0.50s to @1.75s, and the speaker gets a clear frame without a title @5.97s and @17.91s.",
+    "easing": "3 @1.00s and THINGS @1.25s occupy the same centered band at full size; the movement between those frames is not visible."
+  },
+  "hook": {
+    "first_1_5s": "“Alright” starts over an empty chair @0.00s, gold ALRIGHT and red YA'LL appear over it by @0.25s, and the speaker is seated beneath LET @0.50s. He says “let me show you three things you can” by @1.46s, raising three fingers under 3 @1.00s. DO is already visible @1.50s.",
+    "structure": "number",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The numeral and three raised fingers give the promise a count you can take in at a glance @1.00s (cashvertising/specific-over-vague)."
+  },
+  "close": {
+    "ask": "follow for some more cool stuff.",
+    "type": "follow",
+    "how_shown": "Spoken from @50.92s, with MORE @51.47s and STUFF @52.22s on screen; the word FOLLOW is not visible in the supplied frames."
+  },
+  "why": [
+    {
+      "choice": "“Three” @0.92s becomes a single gold 3 over three raised fingers @1.00s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The viewer knows exactly how many ideas the tutorial promises."
+    },
+    {
+      "choice": "THINGS sits at 14% to 25% of the frame height, clear of the speaker's glasses and fingers @1.25s.",
+      "principle": "visual-design/title-headroom",
+      "note": "The space above the face carries a large word while leaving the expression and counting gesture readable."
+    },
+    {
+      "choice": "The spoken hook runs through “let me show you,” while the sampled titles pick out LET @0.50s and SHOW @0.75s.",
+      "principle": "edit-better/read-over-talk",
+      "note": "A viewer can read the emphasized words in a glance while the voice carries the full phrase."
+    },
+    {
+      "choice": "Red 4RUNNER crosses the lower edge of gold TOYOTA @11.85s.",
+      "principle": "designing-with-type/type-pairing",
+      "note": "The slanted strokes stand apart from the upright stems even where the two names share space."
+    },
+    {
+      "choice": "The font-layering lesson shows finished titles over a portrait @11.19s, a vehicle @11.85s and a striped shirt @12.44s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The viewer can judge how the same pairing reads against three different pictures."
+    },
+    {
+      "choice": "STYLE takes the upper line, the wider word MOVEMENT takes a smaller lower line, and a red ampersand bridges them @29.84s.",
+      "principle": "designing-with-type/title-leading",
+      "note": "The close lines let the ampersand join the words into one title while leaving each row readable."
+    },
+    {
+      "choice": "The edit moves from the Text+ entry @34.00s to a title clip on the timeline @35.81s and the color picker @38.00s.",
+      "principle": "in-the-blink-of-an-eye/anticipate-the-viewer",
+      "note": "The pictures answer the practical questions in order: which title to choose, where it goes and where to pick its color."
+    },
+    {
+      "choice": "“Follow” starts @50.92s, STUFF holds @52.22s and the brand card is visible @52.97s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The ending gives the viewer one action and leaves the creator's name as the final thing to read."
+    }
+  ],
+  "avoid": [
+    "No solid caption bar behind LET @0.50s or THINGS @1.25s.",
+    "No title across the speaker's eyes @12.98s or @29.84s.",
+    "No second request on the end card @52.97s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.108,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.09,
+      0.35
+    ],
+    "max_title_colors": 3,
+    "effects_per_10s": 1.12,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

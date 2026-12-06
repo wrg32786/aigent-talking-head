@@ -1,0 +1,384 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DeZ4uvdTtn3",
+  "source": {
+    "url": "https://www.instagram.com/reel/DeZ4uvdTtn3/",
+    "account": "barsolmedia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.75,
+      4.04,
+      5.51,
+      5.77,
+      8.26,
+      9.08,
+      11.02,
+      12.55,
+      13.77,
+      14.65,
+      16.53,
+      18.25,
+      21.79,
+      22.54,
+      23.29,
+      24.04
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 24.79,
+    "head": {
+      "present_share": 0.89,
+      "x_center": 0.503,
+      "crown_y": 0.186,
+      "chin_y": 0.414,
+      "width_share": 0.365
+    },
+    "words_per_s": 2.87,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.82,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 3,
+      "in-pause": 4
+    },
+    "cuts": [
+      {
+        "t": 3.74,
+        "at": "in-pause",
+        "word": "system."
+      },
+      {
+        "t": 5.47,
+        "at": "in-pause",
+        "word": "it"
+      },
+      {
+        "t": 8.78,
+        "at": "in-pause",
+        "word": "And"
+      },
+      {
+        "t": 12.25,
+        "at": "on-boundary",
+        "word": "exist."
+      },
+      {
+        "t": 14.35,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 17.95,
+        "at": "on-boundary",
+        "word": "clients."
+      },
+      {
+        "t": 18.18,
+        "at": "in-pause",
+        "word": "We"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.5,
+      "text": "Stop",
+      "role": "hero",
+      "box": [
+        0.07,
+        0.295,
+        0.49,
+        0.295
+      ],
+      "cap_height_share": 0.105,
+      "fill": "#e52c3c",
+      "font_look": "heavy rounded sans with each letter turned along a curve",
+      "best_face": "league-spartan",
+      "vs_head": "beside"
+    },
+    {
+      "t": 1.75,
+      "text": "buying",
+      "role": "hero",
+      "box": [
+        0.49,
+        0.465,
+        0.28,
+        0.2
+      ],
+      "cap_height_share": 0.039,
+      "fill": "#faf9f7",
+      "font_look": "heavy lowercase sans bent around a tight curve",
+      "best_face": "league-spartan",
+      "vs_head": "below"
+    },
+    {
+      "t": 4.04,
+      "text": "one",
+      "role": "accent",
+      "box": [
+        0.21,
+        0.322,
+        0.22,
+        0.083
+      ],
+      "cap_height_share": 0.055,
+      "fill": "#fffaf2",
+      "font_look": "narrow italic serif with fine strokes on a tilted red tab",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "beside"
+    },
+    {
+      "t": 4.04,
+      "text": "good",
+      "role": "hero",
+      "box": [
+        0.36,
+        0.415,
+        0.46,
+        0.11
+      ],
+      "cap_height_share": 0.067,
+      "fill": "#fafafa",
+      "font_look": "heavy round lowercase sans on a shallow arc",
+      "best_face": "league-spartan",
+      "vs_head": "below"
+    },
+    {
+      "t": 5.77,
+      "text": "1",
+      "role": "hero",
+      "box": [
+        0.305,
+        0.445,
+        0.345,
+        0.205
+      ],
+      "cap_height_share": 0.205,
+      "fill": "#91251f",
+      "font_look": "heavy upright numeral with a broad flat foot",
+      "best_face": "archivo-black",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 5.77,
+      "text": "Days",
+      "role": "label",
+      "box": [
+        0.495,
+        0.66,
+        0.15,
+        0.037
+      ],
+      "cap_height_share": 0.029,
+      "fill": "#91251f",
+      "font_look": "small bold sans tucked under the numeral",
+      "best_face": "archivo-black",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 13.77,
+      "text": "CONSISTENCY",
+      "role": "hero",
+      "box": [
+        0.15,
+        0.503,
+        0.68,
+        0.172
+      ],
+      "cap_height_share": 0.17,
+      "fill": "#d22536",
+      "font_look": "very tall condensed caps crossed by a dark strip",
+      "best_face": "league-gothic",
+      "vs_head": "below"
+    },
+    {
+      "t": 23.29,
+      "text": "BARSOL MEDIA",
+      "role": "hero",
+      "box": [
+        0.27,
+        0.478,
+        0.46,
+        0.044
+      ],
+      "cap_height_share": 0.043,
+      "fill": "#e8e5d7",
+      "font_look": "condensed block caps with squared corners",
+      "best_face": "big-shoulders",
+      "vs_head": "no-head"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "league-spartan",
+      "instrument-serif-italic"
+    ],
+    "pairing": "At @4.04s the fine italic makes “one” a quick pickup and the heavier round letters give “good” the stress (designing-with-type/type-pairing).",
+    "case": "The hook uses an initial capital on “Stop” @0.50s and lowercase on “buying” @1.75s, then the takeaway goes all caps @13.77s.",
+    "weights": "Heavy sans carries the main words @0.50s and @4.04s, with a lighter italic accent @4.04s.",
+    "matched": {
+      "hero": {
+        "face": "big-shoulders",
+        "family": "Big Shoulders Display",
+        "score": 0.47,
+        "match": "guess",
+        "next": [
+          "sofia-condensed",
+          "barlow-condensed",
+          "oswald-medium"
+        ]
+      },
+      "accent": {
+        "face": "instrument-serif-italic",
+        "family": "Instrument Serif",
+        "score": 0.5,
+        "match": "guess",
+        "next": [
+          "kristi",
+          "rock-salt",
+          "fjalla-one"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.29,
+      0.68
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "Words curl beside the cheek @0.50s, hang below the chin @4.04s and cross the shirt @13.77s. A recurring caption band is not visible."
+  },
+  "palette": [
+    {
+      "hex": "#df2939",
+      "role": "title fill"
+    },
+    {
+      "hex": "#faf9f7",
+      "role": "title fill"
+    },
+    {
+      "hex": "#93251f",
+      "role": "accent"
+    },
+    {
+      "hex": "#99591f",
+      "role": "background"
+    },
+    {
+      "hex": "#030302",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four measured cuts land in pauses @3.74s, @5.47s, @8.78s and @18.18s, and three land on word boundaries @12.25s, @14.35s and @17.95s, giving each new picture a break in the phrasing (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Stop” is spoken @0.00s and first visible @0.25s, while “buying” is spoken @0.46s and its white letters are entering @0.75s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "words turning along a curve",
+        "count": 3,
+        "when": "Three hook words follow the bend: “Stop” @0.50s, “buying” @1.00s and the red “videos” entering from below @1.25s to @1.75s."
+      },
+      {
+        "name": "pull back",
+        "count": 1,
+        "when": "Across the opening sentence the view widens from the speaker's upper body @0.00s to his knees and the laptop @1.75s."
+      },
+      {
+        "name": "logo reveal",
+        "count": 1,
+        "when": "The closing wordmark is visible @21.79s and the symbol and contact lines have joined it @22.54s."
+      }
+    ],
+    "sparing": "The hook gives three words a sweeping entrance @0.25s to @1.75s, while the centered name and contact lines hold their positions @23.29s to @24.04s (typography-principle/selective-motion).",
+    "easing": "“Buying” enters large at the right edge @0.75s to @1.00s and settles into a smaller curve @1.50s to @1.75s. The exact easing between samples is not visible."
+  },
+  "hook": {
+    "first_1_5s": "A seated speaker faces the camera as “Stop” is spoken @0.00s. Red letters enter beside his face @0.25s. “Buying” is spoken @0.46s and “videos” @0.88s. As the view widens, white “buying” bends across his shirt @1.00s and the next red word enters from the bottom @1.25s to @1.50s.",
+    "structure": "pattern interrupt",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "“Stop” addresses the viewer on the first beat @0.00s, and its red letters swing into view @0.25s before the speaker names the thing to stop buying (cashvertising/hook-word)."
+  },
+  "close": {
+    "ask": "Shoot us a message.",
+    "type": "none",
+    "how_shown": "spoken"
+  },
+  "why": [
+    {
+      "choice": "The speaker stays near the horizontal center as the opening shot widens @0.00s to @1.75s. The measured face center across the reel is 50.3% of frame width.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The viewer can keep looking at the speaker while the letters travel around him."
+    },
+    {
+      "choice": "Red “Stop” at the left leads into white “buying” down the right @0.75s to @1.00s.",
+      "principle": "visual-design/path-of-the-eye",
+      "note": "The bend gives the eye a route through the words in spoken order."
+    },
+    {
+      "choice": "One calendar leaf gives the numeral about 20% of frame height and “Days” about 3% @5.77s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The count reads first, and the small label directly beneath supplies its unit."
+    },
+    {
+      "choice": "The speaker sits alone among rows of empty red cinema seats with “quiet” above his head @8.26s.",
+      "principle": "graphic-design-bible/purpose-led-look",
+      "note": "The empty seats give the quiet page a visible consequence: a speaker with no audience."
+    },
+    {
+      "choice": "A black side profile sits against white with red words wrapped around the head @9.08s and @11.02s.",
+      "principle": "visual-design/value-before-hue",
+      "note": "The light and dark contrast makes the profile clear even where the words turn sideways."
+    },
+    {
+      "choice": "A narrow dark strip carrying “is what compounds” crosses the tall red “CONSISTENCY” @13.77s.",
+      "principle": "graphic-design-bible/statement-bar",
+      "note": "The strip gives the smaller phrase a continuous reading line across both the red letters and the shirt."
+    },
+    {
+      "choice": "The standing speaker has a long shadow @14.65s, then a fan of vertical post cards fills the space beside him @16.53s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "Several distinct posts make weekly publishing easier to picture than the word “consistency” alone."
+    },
+    {
+      "choice": "The closing wordmark, email and website sit together in a small central area of black @23.29s and @24.04s.",
+      "principle": "visual-design/negative-space",
+      "note": "The open space keeps the brand name and contact details together as the final place to look."
+    }
+  ],
+  "avoid": [
+    "No fixed lower-third caption strip across the hook samples @0.00s to @1.75s.",
+    "No full sentence competing with the calendar numeral @5.77s.",
+    "No moving picture behind the contact details @23.29s and @24.04s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.1,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.29,
+      0.68
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 2,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

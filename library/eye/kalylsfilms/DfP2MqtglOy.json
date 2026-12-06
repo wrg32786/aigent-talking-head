@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfP2MqtglOy",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfP2MqtglOy/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.47,
+      4.55,
+      4.81,
+      9.62,
+      14.43,
+      14.97,
+      18.51,
+      19.24,
+      24.05,
+      28.86,
+      30.92,
+      33.67,
+      40.29,
+      41.04,
+      41.79,
+      42.54
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 43.29,
+    "head": {
+      "present_share": 0.98,
+      "x_center": 0.487,
+      "crown_y": 0.357,
+      "chin_y": 0.537,
+      "width_share": 0.277
+    },
+    "words_per_s": 3.64,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 1.39,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 3,
+      "in-pause": 3
+    },
+    "cuts": [
+      {
+        "t": 3.17,
+        "at": "on-boundary",
+        "word": "I"
+      },
+      {
+        "t": 4.25,
+        "at": "in-pause",
+        "word": "words."
+      },
+      {
+        "t": 14.67,
+        "at": "on-boundary",
+        "word": "If"
+      },
+      {
+        "t": 18.21,
+        "at": "on-boundary",
+        "word": "phone."
+      },
+      {
+        "t": 30.62,
+        "at": "in-pause",
+        "word": "try"
+      },
+      {
+        "t": 41.71,
+        "at": "in-pause",
+        "word": "mokusta."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "OK",
+      "role": "hero",
+      "box": [
+        0.317,
+        0.144,
+        0.381,
+        0.167
+      ],
+      "cap_height_share": 0.164,
+      "fill": "#fac044",
+      "font_look": "heavy condensed caps with blunt ends",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "HONESTLY",
+      "role": "hero",
+      "box": [
+        0.181,
+        0.189,
+        0.639,
+        0.077
+      ],
+      "cap_height_share": 0.075,
+      "fill": "#fac044",
+      "font_look": "heavy condensed caps with tight spacing",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 4.81,
+      "text": "Every single",
+      "role": "caption",
+      "box": [
+        0.319,
+        0.715,
+        0.361,
+        0.035
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#fffdf9",
+      "font_look": "sturdy serif with thick and thin strokes",
+      "best_face": "dm-serif",
+      "vs_head": "below"
+    },
+    {
+      "t": 14.43,
+      "text": "SHOOTING EVERY",
+      "role": "hero",
+      "box": [
+        0.097,
+        0.101,
+        0.806,
+        0.253
+      ],
+      "cap_height_share": 0.092,
+      "fill": "#fac044",
+      "font_look": "heavy condensed caps on two tight lines, with EVERY set larger",
+      "best_face": "anton",
+      "vs_head": "behind"
+    },
+    {
+      "t": 14.43,
+      "text": "DAY",
+      "role": "accent",
+      "box": [
+        0.158,
+        0.184,
+        0.708,
+        0.189
+      ],
+      "cap_height_share": 0.18,
+      "fill": "#ed4927",
+      "font_look": "slanted brush caps with rough ends and long diagonal strokes",
+      "best_face": "protest-revolution",
+      "vs_head": "behind"
+    },
+    {
+      "t": 28.86,
+      "text": "SHOOT",
+      "role": "hero",
+      "box": [
+        0.106,
+        0.148,
+        0.794,
+        0.142
+      ],
+      "cap_height_share": 0.138,
+      "fill": "#fac044",
+      "font_look": "heavy condensed caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 30.92,
+      "text": "TRY AGAIN",
+      "role": "hero",
+      "box": [
+        0.133,
+        0.094,
+        0.72,
+        0.291
+      ],
+      "cap_height_share": 0.136,
+      "fill": "#fac044",
+      "font_look": "heavy condensed caps on two centered lines",
+      "best_face": "anton",
+      "vs_head": "behind"
+    },
+    {
+      "t": 40.29,
+      "text": "KALYL",
+      "role": "label",
+      "box": [
+        0.208,
+        0.17,
+        0.578,
+        0.106
+      ],
+      "cap_height_share": 0.099,
+      "fill": "#ed4927",
+      "font_look": "slanted brush caps with an uneven baseline",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "dm-serif"
+    ],
+    "pairing": "The dense caps carry the command while the smaller serif carries the spoken phrase, giving each face a distinct job @14.43s (designing-with-type/type-by-role).",
+    "case": "All caps for SHOOT @28.86s, sentence case for “Every single” @4.81s, lowercase for the mid-sentence caption “recreate movie” @19.24s.",
+    "weights": "The hero has thick, nearly even strokes @28.86s, the caption has thinner joins @4.81s, and the brush accent tapers to sharp tips @14.43s.",
+    "matched": {
+      "hero": {
+        "face": "alumni-sans",
+        "family": "Alumni Sans",
+        "score": 0.62,
+        "match": "close",
+        "next": [
+          "oswald",
+          "sofia-condensed",
+          "big-shoulders"
+        ]
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.62,
+        "match": "close",
+        "next": [
+          "damion",
+          "kaushan-script",
+          "caveat-brush-italic"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.09,
+      0.385
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.71,
+      0.755
+    ],
+    "note": "Single words sit centered above the cap @0.25s and @28.86s, the cap covers part of AGAIN @30.92s, and the caption stays centered across the lower torso @19.24s."
+  },
+  "palette": [
+    {
+      "hex": "#fac044",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ed4927",
+      "role": "accent"
+    },
+    {
+      "hex": "#fffdf9",
+      "role": "caption"
+    },
+    {
+      "hex": "#00a38c",
+      "role": "grade"
+    },
+    {
+      "hex": "#10151f",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Three cuts land on word boundaries @3.17s, @14.67s and @18.21s, and three land in pauses @4.25s, @30.62s and @41.71s, so each picture change has a clean place in the speech (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Honestly” starts @0.34s while OK is still visible @0.50s, then HONESTLY is visible from @0.75s through @1.50s, giving the word a held reading beat (edit-better/read-over-talk).",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "caption fade-up",
+        "count": 1,
+        "when": "At the start of “Every single,” the same letters go from dim @4.55s to bright white @4.81s."
+      },
+      {
+        "name": "tighter framing",
+        "count": 1,
+        "when": "The head and shoulders fill more of the frame under SHOOTING EVERY DAY @14.43s, then the wider seated view returns @14.97s."
+      },
+      {
+        "name": "curved black wipe",
+        "count": 1,
+        "when": "After MORE @41.04s, a curved black edge covers part of a pink and blue texture @41.79s, followed by black @42.54s."
+      }
+    ],
+    "sparing": "These three visible changes are spread across the reel while the opening HONESTLY holds the same size and position across four samples @0.75s to @1.50s (typography-principle/selective-motion).",
+    "easing": "The caption brightens in place @4.55s to @4.81s and HONESTLY holds still @0.75s to @1.50s; the easing between sampled frames is not visible."
+  },
+  "hook": {
+    "first_1_5s": "“Okay” starts over the empty chair @0.00s. By @0.25s the speaker is seated with both palms raised and gold OK overhead. “Honestly” starts @0.34s, and HONESTLY is overhead @0.75s through @1.50s as his hands lower.",
+    "structure": "pattern interrupt",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The empty chair @0.00s becomes a face between two raised hands under one oversized word by @0.25s, giving the eye an immediate change to catch (graphic-design-bible/stopping-power)."
+  },
+  "close": {
+    "ask": "follow for some mokusta.",
+    "type": "follow",
+    "how_shown": "Spoken @40.64s to @41.04s, with MORE on screen @41.04s. The full ask in type is not visible."
+  },
+  "why": [
+    {
+      "choice": "OK is about 16% of frame height @0.25s, while the seven letters of HONESTLY are about 7.5% @0.75s.",
+      "principle": "typography-principle/phone-legibility",
+      "note": "Scaling each word separately keeps the longer word on one line and lets the two-letter opener read at a glance."
+    },
+    {
+      "choice": "OK ends near 31% of frame height @0.25s, above the blue cap, with the face centered beneath it.",
+      "principle": "visual-design/title-headroom",
+      "note": "The gap gives the word a clean silhouette and leaves the raised brows and open mouth visible."
+    },
+    {
+      "choice": "The cutaway puts a different face in a paper hat near the horizontal center @3.47s, and the speaker returns near center @4.55s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The setting changes while the viewer can keep looking near the same horizontal position to find the next expression."
+    },
+    {
+      "choice": "“Every single” occupies about 36% of the width @4.81s and “recreate movie” sits on one centered line @19.24s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "Each caption gives the reader a small group of words that belongs together in speech."
+    },
+    {
+      "choice": "Red-orange DAY crosses the gold EVERY above the speaker @14.43s.",
+      "principle": "typography-principle/selective-color",
+      "note": "The warm accent picks out the unit of practice, making “day” the part of the advice that gets the extra stress."
+    },
+    {
+      "choice": "TRY sits directly over AGAIN, with the blue cap hiding a small part of the lower line @30.92s.",
+      "principle": "visual-design/clear-overlap",
+      "note": "The cap gives the title depth while the exposed tops and sides of the letters keep the phrase readable."
+    },
+    {
+      "choice": "The speaker gives one closing instruction, “follow,” @40.64s, and MORE fills the title position @41.04s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The viewer gets one action to remember as the picture moves into the close."
+    }
+  ],
+  "avoid": [
+    "No visible outline or backing plate on OK @0.25s or SHOOT @28.86s.",
+    "No full-width caption strip behind “Every single” @4.81s or “recreate movie” @19.24s.",
+    "No title across the eyes, even when AGAIN overlaps the cap @30.92s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.135,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.09,
+      0.385
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.69,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": 0.026
+  }
+}

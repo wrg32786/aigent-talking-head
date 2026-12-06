@@ -1,0 +1,511 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfVVMX2SPNI",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfVVMX2SPNI/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.22,
+      4.72,
+      6.06,
+      7.93,
+      8.57,
+      12.98,
+      14.94,
+      15.52,
+      17.14,
+      17.65,
+      25.71,
+      34.28,
+      74.12,
+      74.87,
+      75.62,
+      76.37
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 77.12,
+    "head": {
+      "present_share": 0.72,
+      "x_center": 0.476,
+      "crown_y": 0.413,
+      "chin_y": 0.52,
+      "width_share": 0.123
+    },
+    "words_per_s": 1.73,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 4.28,
+    "cut_alignment": {
+      "mid-word": 6,
+      "on-boundary": 7,
+      "in-pause": 20
+    },
+    "cuts": [
+      {
+        "t": 1.92,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 4.42,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 5.76,
+        "at": "on-boundary",
+        "word": "myself,"
+      },
+      {
+        "t": 7.63,
+        "at": "mid-word",
+        "word": "breaking"
+      },
+      {
+        "t": 12.68,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 14.64,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 15.22,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 17.35,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 18.85,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 20.23,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 22.23,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 25.07,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 25.98,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 26.86,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 28.24,
+        "at": "in-pause",
+        "word": "go."
+      },
+      {
+        "t": 32.91,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 35.12,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 41.29,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 43.17,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 44.75,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 45.96,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 47.84,
+        "at": "in-pause",
+        "word": "Okay,"
+      },
+      {
+        "t": 49.05,
+        "at": "mid-word",
+        "word": "Okay,"
+      },
+      {
+        "t": 50.63,
+        "at": "in-pause",
+        "word": "I"
+      },
+      {
+        "t": 56.01,
+        "at": "on-boundary",
+        "word": "Rain"
+      },
+      {
+        "t": 58.31,
+        "at": "on-boundary",
+        "word": "aim"
+      },
+      {
+        "t": 60.19,
+        "at": "on-boundary",
+        "word": "you"
+      },
+      {
+        "t": 62.31,
+        "at": "on-boundary",
+        "word": "of"
+      },
+      {
+        "t": 64.11,
+        "at": "mid-word",
+        "word": "See"
+      },
+      {
+        "t": 66.48,
+        "at": "on-boundary",
+        "word": "up"
+      },
+      {
+        "t": 74.32,
+        "at": "mid-word",
+        "word": "we"
+      },
+      {
+        "t": 74.82,
+        "at": "on-boundary",
+        "word": "here"
+      },
+      {
+        "t": 75.99,
+        "at": "in-pause",
+        "word": "faces"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "OK",
+      "role": "hero",
+      "box": [
+        0.375,
+        0.164,
+        0.258,
+        0.113
+      ],
+      "cap_height_share": 0.113,
+      "fill": "#f9be41",
+      "font_look": "heavy condensed caps with blunt ends",
+      "best_face": "anton",
+      "vs_head": "behind"
+    },
+    {
+      "t": 0.5,
+      "text": "GROWING",
+      "role": "hero",
+      "box": [
+        0.033,
+        0.164,
+        0.933,
+        0.113
+      ],
+      "cap_height_share": 0.113,
+      "fill": "#f9be41",
+      "font_look": "heavy condensed caps with narrow counters",
+      "best_face": "anton",
+      "vs_head": "behind"
+    },
+    {
+      "t": 1.5,
+      "text": "HOUSE OF",
+      "role": "hero",
+      "box": [
+        0.156,
+        0.127,
+        0.664,
+        0.081
+      ],
+      "cap_height_share": 0.081,
+      "fill": "#f9be41",
+      "font_look": "heavy condensed caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "ATHLETES",
+      "role": "accent",
+      "box": [
+        0.069,
+        0.186,
+        0.819,
+        0.106
+      ],
+      "cap_height_share": 0.099,
+      "fill": "#f34c2e",
+      "font_look": "slanted brush caps with rough stroke ends",
+      "best_face": "protest-revolution",
+      "vs_head": "behind"
+    },
+    {
+      "t": 2.22,
+      "text": "DAD",
+      "role": "label",
+      "box": [
+        0.428,
+        0.463,
+        0.144,
+        0.042
+      ],
+      "cap_height_share": 0.042,
+      "fill": "#f8f8f8",
+      "font_look": "heavy condensed caps",
+      "best_face": "anton",
+      "vs_head": "below"
+    },
+    {
+      "t": 8.57,
+      "text": "90%",
+      "role": "accent",
+      "box": [
+        0.269,
+        0.167,
+        0.447,
+        0.116
+      ],
+      "cap_height_share": 0.109,
+      "fill": "#f34c2e",
+      "font_look": "slanted brush numerals with uneven edges",
+      "best_face": "protest-revolution",
+      "vs_head": "behind"
+    },
+    {
+      "t": 14.94,
+      "text": "ADIDAS",
+      "role": "label",
+      "box": [
+        0.7,
+        0.709,
+        0.211,
+        0.034
+      ],
+      "cap_height_share": 0.034,
+      "fill": "#f9be41",
+      "font_look": "heavy condensed caps",
+      "best_face": "anton",
+      "vs_head": "below"
+    },
+    {
+      "t": 74.87,
+      "text": "HERE",
+      "role": "hero",
+      "box": [
+        0.203,
+        0.2,
+        0.608,
+        0.144
+      ],
+      "cap_height_share": 0.144,
+      "fill": "#f8f8f8",
+      "font_look": "heavy condensed caps with squared edges",
+      "best_face": "anton",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "protest-revolution"
+    ],
+    "pairing": "At @1.50s the upright gold HOUSE OF sets up the phrase and the slanted red ATHLETES gives the last word a stronger voice (designing-with-type/type-pairing).",
+    "case": "Uppercase for the interview titles @0.50s and @1.50s and the smaller labels @2.22s and @14.94s.",
+    "weights": "Both faces look bold @1.50s, with even strokes on HOUSE OF and thick strokes tapering to rough points on ATHLETES.",
+    "matched": {
+      "hero": {
+        "face": "alumni-sans",
+        "family": "Alumni Sans",
+        "score": 0.91,
+        "match": "matched",
+        "next": [
+          "oswald",
+          "chewy",
+          "sofia-condensed"
+        ]
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.68,
+        "match": "close",
+        "next": [
+          "mr-dafoe",
+          "sedgwick-ave",
+          "caveat-brush-italic"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.13,
+      0.29
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "GROWING sits partly behind the crown @0.50s, HOUSE OF clears it @1.50s, and the smaller labels sit by their subjects @2.22s and @14.94s."
+  },
+  "palette": [
+    {
+      "hex": "#f9be41",
+      "role": "title fill"
+    },
+    {
+      "hex": "#f34c2e",
+      "role": "accent"
+    },
+    {
+      "hex": "#f8f8f8",
+      "role": "caption"
+    },
+    {
+      "hex": "#080709",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Three of the first four hard cuts land mid-word (@1.92s, @4.42s, @7.63s), while all 11 from @12.68s through @28.24s land in speech pauses, giving the training shots their own rhythm (in-the-blink-of-an-eye/emotional-pacing).",
+    "text_sync": "“Growing” starts @0.48s and GROWING is visible @0.50s, while “athletes” starts @1.30s and the full HOUSE OF ATHLETES is visible @1.50s.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "word swaps",
+        "count": 2,
+        "when": "OK @0.25s gives way to GROWING @0.50s and then IN A @0.75s."
+      },
+      {
+        "name": "phrase builds in place",
+        "count": 1,
+        "when": "HOUSE @1.00s becomes HOUSE OF @1.25s, then ATHLETES fills the line below @1.50s."
+      },
+      {
+        "name": "white negative figure",
+        "count": 2,
+        "when": "The athlete appears as a white negative against the color gym @12.98s and again beneath HERE @74.87s."
+      }
+    ],
+    "sparing": "The white negative figure stands out against the plain color treatment on the jump-rope shots @14.94s, @15.52s and @17.14s.",
+    "easing": "The words change between samples @0.25s, @0.50s and @0.75s, then the finished title holds from @1.50s to @1.75s. Entry and exit easing is not visible."
+  },
+  "hook": {
+    "first_1_5s": "The bench is empty when “OK” starts @0.00s. By @0.25s the athlete is seated, wrapping his hands under a gold OK. He says “growing up in a house of athletes” @0.48s to @1.30s as the titles move through GROWING @0.50s, IN A @0.75s and HOUSE OF ATHLETES @1.50s.",
+    "structure": "story open",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The empty bench @0.00s gives the athlete and the oversized OK @0.25s a clear entrance, with both changes readable in one glance (graphic-design-bible/stopping-power)."
+  },
+  "close": {
+    "ask": "none",
+    "type": "none",
+    "how_shown": "The sign-off is both spoken and on screen. “Here” is said @74.66s, HERE fills the frame above the athlete @74.87s, and the KALYL’S FILMS mark appears on black @76.37s."
+  },
+  "why": [
+    {
+      "choice": "OK @0.25s and GROWING @0.50s both occupy about 11% of frame height, even though GROWING spans 93% of the width.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "Holding the top and bottom of the letters steady lets the eye stay in one band as the word changes length."
+    },
+    {
+      "choice": "HOUSE @1.00s holds its left edge as OF appears @1.25s, and ATHLETES gets a line of its own @1.50s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "The setup stays readable while the family story lands on its defining word."
+    },
+    {
+      "choice": "ATHLETES @1.50s and 90% @8.57s use red brush lettering, while BEING @4.72s and OUT @7.93s use solid gold caps.",
+      "principle": "typography-principle/selective-color",
+      "note": "Red picks out the family identity and the number even if the viewer only catches those two beats."
+    },
+    {
+      "choice": "The crown covers a narrow strip of GROWING @0.50s while the face stays clear below.",
+      "principle": "visual-design/clear-overlap",
+      "note": "That small overlap puts the athlete in front of the type without costing the word its silhouette."
+    },
+    {
+      "choice": "The first hard cut @1.92s takes the family setup into cage footage labeled DAD @2.22s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The label connects the family claim to a specific person the viewer can see competing."
+    },
+    {
+      "choice": "ADIDAS is about 3.4% of frame height @14.94s, with smaller white SHOES underneath and a short line pointing toward the footwear.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The compact label identifies the gear and leaves the athlete’s full-body movement easy to follow."
+    },
+    {
+      "choice": "A full-body jump-rope view @17.14s cuts @17.35s to a shoe-level detail visible @17.65s.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "The wide shot establishes the exercise so the close view can concentrate on the feet leaving the turf."
+    },
+    {
+      "choice": "The monochrome speed bag is still visible @75.62s, followed by a hard cut @75.99s and a small white production mark on black @76.37s.",
+      "principle": "visual-design/negative-space",
+      "note": "The empty black field makes a small signature readable after the larger closing word."
+    }
+  ],
+  "avoid": [
+    "No outline around the gold titles @0.25s and @0.50s.",
+    "No full sentence across the athlete’s face @1.50s.",
+    "No gear label carried into the next jump-rope view @15.52s.",
+    "No follow prompt beside the closing mark @76.37s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.113,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.13,
+      0.29
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.65,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

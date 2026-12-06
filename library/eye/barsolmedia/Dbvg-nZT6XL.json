@@ -1,0 +1,435 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/Dbvg-nZT6XL",
+  "source": {
+    "url": "https://www.instagram.com/reel/Dbvg-nZT6XL/",
+    "account": "barsolmedia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      1.9,
+      2.87,
+      3.18,
+      3.47,
+      4.2,
+      6.36,
+      6.87,
+      9.53,
+      10.73,
+      11.37,
+      12.71,
+      15.89,
+      25.6,
+      26.35,
+      27.1,
+      27.85
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 28.6,
+    "head": {
+      "present_share": 0.82,
+      "x_center": 0.514,
+      "crown_y": 0.255,
+      "chin_y": 0.457,
+      "width_share": 0.26
+    },
+    "words_per_s": 2.62,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 5.59,
+    "cut_alignment": {
+      "mid-word": 7,
+      "on-boundary": 8,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 0.9,
+        "at": "on-boundary",
+        "word": "no"
+      },
+      {
+        "t": 1.6,
+        "at": "in-pause",
+        "word": "your"
+      },
+      {
+        "t": 2.57,
+        "at": "mid-word",
+        "word": "never"
+      },
+      {
+        "t": 3.17,
+        "at": "mid-word",
+        "word": "happened."
+      },
+      {
+        "t": 3.9,
+        "at": "on-boundary",
+        "word": "You've"
+      },
+      {
+        "t": 6.57,
+        "at": "on-boundary",
+        "word": "We're"
+      },
+      {
+        "t": 10.43,
+        "at": "on-boundary",
+        "word": "food."
+      },
+      {
+        "t": 11.07,
+        "at": "mid-word",
+        "word": "settling"
+      },
+      {
+        "t": 11.57,
+        "at": "on-boundary",
+        "word": "settling"
+      },
+      {
+        "t": 13.13,
+        "at": "mid-word",
+        "word": "that"
+      },
+      {
+        "t": 14.73,
+        "at": "on-boundary",
+        "word": "An"
+      },
+      {
+        "t": 16.9,
+        "at": "on-boundary",
+        "word": "But"
+      },
+      {
+        "t": 17.97,
+        "at": "on-boundary",
+        "word": "that's"
+      },
+      {
+        "t": 18.17,
+        "at": "mid-word",
+        "word": "that's"
+      },
+      {
+        "t": 20.93,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 23.47,
+        "at": "mid-word",
+        "word": "it"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.75,
+      "text": "If there's no",
+      "role": "caption",
+      "box": [
+        0.21,
+        0.36,
+        0.34,
+        0.44
+      ],
+      "cap_height_share": 0.07,
+      "fill": "#edf4f2",
+      "font_look": "bold sans, mixed sizes, words turning across the lap",
+      "best_face": "league-spartan",
+      "vs_head": "beside"
+    },
+    {
+      "t": 1.25,
+      "text": "VIDEO",
+      "role": "hero",
+      "box": [
+        0.08,
+        0.16,
+        0.72,
+        0.17
+      ],
+      "cap_height_share": 0.13,
+      "fill": "#a20b07",
+      "font_look": "thick display caps with dark sides and a curved baseline",
+      "best_face": "alfa-slab-one",
+      "vs_head": "behind"
+    },
+    {
+      "t": 2.87,
+      "text": "NEVER",
+      "role": "hero",
+      "box": [
+        0.09,
+        0.09,
+        0.81,
+        0.42
+      ],
+      "cap_height_share": 0.42,
+      "fill": "#ad0b08",
+      "font_look": "very tall, heavy, tightly spaced condensed caps",
+      "best_face": "league-gothic",
+      "vs_head": "behind"
+    },
+    {
+      "t": 3.18,
+      "text": "HAPPENED",
+      "role": "hero",
+      "box": [
+        0.09,
+        0.08,
+        0.82,
+        0.43
+      ],
+      "cap_height_share": 0.43,
+      "fill": "#e8eceb",
+      "font_look": "stretched condensed caps with narrow gaps",
+      "best_face": "league-gothic",
+      "vs_head": "behind"
+    },
+    {
+      "t": 6.36,
+      "text": "FOR MONTHS",
+      "role": "hero",
+      "box": [
+        0.13,
+        0.23,
+        0.78,
+        0.27
+      ],
+      "cap_height_share": 0.13,
+      "fill": "#f3f4f3",
+      "font_look": "rounded block caps with soft cloud edges, stacked on two lines",
+      "best_face": "fredoka",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 9.53,
+      "text": "VENUE",
+      "role": "label",
+      "box": [
+        0.24,
+        0.27,
+        0.3,
+        0.2
+      ],
+      "cap_height_share": 0.05,
+      "fill": "#b31209",
+      "font_look": "heavy sans caps angled up beside a smaller white word",
+      "best_face": "archivo-black",
+      "vs_head": "beside"
+    },
+    {
+      "t": 11.37,
+      "text": "SETTLING",
+      "role": "hero",
+      "box": [
+        0.08,
+        0.09,
+        0.86,
+        0.42
+      ],
+      "cap_height_share": 0.41,
+      "fill": "#bc180b",
+      "font_look": "tall condensed caps with a white offset edge",
+      "best_face": "league-gothic",
+      "vs_head": "behind"
+    },
+    {
+      "t": 12.71,
+      "text": "for three blurry stories",
+      "role": "sub",
+      "box": [
+        0.39,
+        0.25,
+        0.39,
+        0.12
+      ],
+      "cap_height_share": 0.024,
+      "fill": "#e9e2dc",
+      "font_look": "fine slanted script on a downward curve, all lowercase",
+      "best_face": "pinyon-script",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "league-gothic",
+      "inter-tight-medium"
+    ],
+    "pairing": "The narrow caps give one word the width of the shot @2.87s, while the lighter sans lets a connecting word like “the” sit beside VENUE @9.53s (designing-with-type/type-by-role).",
+    "case": "Display words use capitals @2.87s and @3.18s. Connecting words use lowercase, including “your” @1.90s and “the” @9.53s.",
+    "weights": "Heavy display strokes @2.87s, medium sans strokes @1.90s and a much finer script @12.71s.",
+    "matched": {
+      "hero": {
+        "face": "league-gothic",
+        "family": "League Gothic",
+        "score": 0.43,
+        "match": "guess",
+        "next": [
+          "pirata-one",
+          "fjalla-one",
+          "bebas-neue"
+        ]
+      },
+      "sub": {
+        "face": "pinyon-script",
+        "family": "Pinyon Script",
+        "score": 0.28,
+        "match": "guess",
+        "next": [
+          "allura",
+          "kristi",
+          "caveat-brush"
+        ]
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.08,
+      0.51
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "The tall words run from the top tenth to the middle behind the face @2.87s and @3.18s, while smaller phrases cross the lap @0.75s or curve above the speaker @12.71s."
+  },
+  "palette": [
+    {
+      "hex": "#ad0b08",
+      "role": "title fill"
+    },
+    {
+      "hex": "#e8eceb",
+      "role": "title fill"
+    },
+    {
+      "hex": "#c56567",
+      "role": "accent"
+    },
+    {
+      "hex": "#0a0a0a",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Eight of 16 measured cuts land on word boundaries, one falls in a pause and seven fall mid-word, giving new thoughts a clean entrance @3.90s while letting a stressed word carry across a cut @3.17s (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Video” starts in speech @0.88s, the cut lands @0.90s, the burst is visible @1.00s and VIDEO is readable @1.25s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Words turn across the lap",
+        "count": 1,
+        "when": "The opening condition builds from “If” @0.25s through “no” @0.75s."
+      },
+      {
+        "name": "Punch in with a starburst",
+        "count": 1,
+        "when": "The seated view @0.75s gives way to a close face and a burst behind VIDEO @1.00s to @1.50s."
+      },
+      {
+        "name": "Word changes color",
+        "count": 1,
+        "when": "HAPPENED goes from white @3.18s to red @3.47s."
+      },
+      {
+        "name": "Switch to illustration",
+        "count": 1,
+        "when": "The photographed speaker @9.53s becomes a drawn figure for the refusal @10.73s and @11.37s."
+      },
+      {
+        "name": "Logo reveal",
+        "count": 1,
+        "when": "The wordmark and separate red dot @25.60s give way to a white symbol above the name @26.35s."
+      }
+    ],
+    "sparing": "These five visible treatments each serve one beat, and the final white logo holds nearly the same position on black @26.35s, @27.10s and @27.85s (typography-principle/selective-motion).",
+    "easing": "The change from the lap text @0.75s to the burst @1.00s snaps on the measured cut @0.90s, while easing and overshoot between samples are not visible."
+  },
+  "hook": {
+    "first_1_5s": "The speaker starts “If” @0.00s in a wide seated shot. White words begin over her lap @0.25s as she says “there's” @0.28s and “no” @0.64s. On “video” @0.88s the shot cuts closer, with red VIDEO and a spiked burst behind her head @1.25s and @1.50s.",
+    "structure": "bold claim",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The small opening words make the viewer wait for the noun, then VIDEO gets a close-up, red letters and a burst all at once @1.25s (cashvertising/hook-word)."
+  },
+  "close": {
+    "ask": "none",
+    "type": "none",
+    "how_shown": "The spoken close is a brand promise. The on-screen close is the BARSOL MEDIA wordmark @25.60s and the symbol over the name @26.35s to @27.85s."
+  },
+  "why": [
+    {
+      "choice": "Speech starts @0.00s and the opening sentence reaches “happened” @2.94s.",
+      "principle": "edit-better/outcome-first",
+      "note": "The event organizer hears the consequence of missing the video before hearing how long the event took to plan."
+    },
+    {
+      "choice": "The face stays near the horizontal center through the jump from the seated view @0.75s to the close-up @1.00s, consistent with the measured 51.4% average face center.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The viewer can keep looking at the speaker while the burst appears around her."
+    },
+    {
+      "choice": "NEVER uses about 42% of frame height @2.87s, and the speaker covers the lower middle of the letters.",
+      "principle": "visual-design/clear-overlap",
+      "note": "The exposed tops and outer strokes carry the word while the overlap keeps the speaker in front."
+    },
+    {
+      "choice": "HAPPENED keeps its scale and position as its fill changes from white @3.18s to red @3.47s.",
+      "principle": "typography-principle/selective-color",
+      "note": "The color change gives the last word a second accent without making the eye find it again."
+    },
+    {
+      "choice": "FOR MONTHS takes up two lines of cloud lettering over the skyline @6.36s.",
+      "principle": "graphic-design-bible/title-as-picture",
+      "note": "The same shapes read as words and as part of the sky, so the duration gets a picture of its own."
+    },
+    {
+      "choice": "A small white “the” leads into heavier red VENUE on the same diagonal @9.53s.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The white word keeps the phrase conversational while the red noun identifies the expense at a glance."
+    },
+    {
+      "choice": "The speaker becomes an illustration for WE'RE NOT @10.73s and SETTLING @11.37s.",
+      "principle": "typography-principle/type-as-voice",
+      "note": "The drawn figure and tall block letters give the refusal the force of a comic panel."
+    },
+    {
+      "choice": "The symbol and name sit alone near the middle on black @26.35s, @27.10s and @27.85s.",
+      "principle": "visual-design/negative-space",
+      "note": "The empty space leaves one thing to read after a sequence full of competing shapes."
+    }
+  ],
+  "avoid": [
+    "No fixed lower caption strip in the sampled speech frames @0.75s, @9.53s and @12.71s.",
+    "No title crossing the speaker's eyes in the large background words @2.87s, @3.18s and @11.37s.",
+    "No extra slogan or social handle beside the final logo @26.35s to @27.85s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.42,
+    "title_vs_head": "behind",
+    "title_zone": [
+      0.08,
+      0.51
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 1.75,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}
