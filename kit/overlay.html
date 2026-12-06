@@ -127,12 +127,12 @@ const coverAt=t=>(CAP.cover||[]).some(([a,b])=>t>=a-.001&&t<b-.001);
 let BOOST=false;const boosted=t=>(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);
 // "shadow" (none, soft, strong) and "contrast" (0 to 1, a soft patch behind the words) on a title, or for a stretch of the
 // reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. The patch and the shadows are kit/text-ink.cjs.
-let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);return{s:o.shadow??z.shadow,k}};
+let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);const page=(!c||c[3]===0)&&(k||BOOST)&&PAGEPANELS.find(p=>t>=p.s&&t<p.e);return{s:o.shadow??z.shadow,k,clip:page&&{edge:page.box.y1,matrix:ctx.getTransform()}}};
 // what goes round the letters is kit/text-ink.cjs: a soft shadow, and an outline or a glow only when the look has one
 const shadow=(c,fs)=>TextInk.shadow(c,fs,TextInk.how({flat:FLAT,boost:BOOST,own:SH&&SH.s,look:LOOK.captionShadow}),c.fillStyle); // which one is TextInk.how (captionShadow none reaches every word); a small light word gets a darker soft one
 const COUT=LOOK.captionOutline,TOUT=LOOK.titleOutline,letters=(how,fs,s,x,y,col)=>TextInk.text(ctx,FLAT?null:how,fs,s,x,y,col),aura=(o,col,fs)=>{if(glowing(o))TextInk.glow(ctx,fs,LOOK.glowColor||(col&&col!==IV?col:CY),GV);else shadow(ctx,fs)};
 // words on a moment that read under 3:1 (a bright cutaway, fog): one soft patch behind all of them, dark behind light letters and light behind dark ones
-const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink)};
+const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink,SH?.clip)};
 function glyphs(txt,fs,cx,cy,p,fill,sh,fam=S){ctx.font=fnt(fam,fs);ctx.letterSpacing=fam===S?'0px':(TRK*fs)+'px';ctx.textAlign='left';ctx.textBaseline='middle';const tot=ctx.measureText(txt).width;let x=cx-tot/2;for(let i=0;i<txt.length;i++){const w=ctx.measureText(txt.slice(0,i+1)).width-ctx.measureText(txt.slice(0,i)).width,e=expo(cl((p-i*.035)/.3));ctx.save();ctx.globalAlpha*=e;ctx.translate(x,cy+(1-e)*fs*.42);if(sh)shadow(ctx,fs);ctx.fillStyle=fill;ctx.fillText(txt[i],0,0);ctx.restore();x+=w}}
 // measured with no letter spacing (a title drawn earlier in the frame can leave tracking set, and fixed px tracking never
 // shrinks, which looped forever on a long hormozi or karaoke line under a kinetic title), with a floor
@@ -755,7 +755,7 @@ const OW={small:.62,body:1.25,hero:2.3,under:.62},INS=(window.LOCKOVER||{}).inse
 // (LOCKOVER.cards: a made card in a picture-in-picture box, which moves nothing else on screen)
 const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),cardOn=t=>CARDSP.some(s=>t>=s.at&&t<s.at+s.dur),OFFCARD=new Set([1,2,7,9]);
 // the parts of a to z with no text card up: what a title or sticker really has on screen
-const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
+const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP),PAGEPANELS=PANELS.filter(p=>p.split.page); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
 const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
@@ -915,9 +915,9 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
 const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]&&!heldAt(c,t)))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]&&!heldAt(c,t))); // a top caption also waits for an ordinal word
 function capLayout(c,st){if(c.capLayout)return c.capLayout;use(c.ps);const light=LOOK.captionPlate==='light',fam=st==='pill'&&light?GXSANS:st==='hormozi'||st==='karaoke'?G:S;
- return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width:safeRect().x1-safeRect().x0,themeSize:CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
-function sentenceCap(c,t,st,yo){const {rows,size}=capLayout(c,st),pillStyle=st==='pill',y=(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(st==='classic'?CYB:c[4].y||PY);
- rows.forEach(({flip:row,dy})=>{const cy=y+dy;
+ return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width:safeRect().x1-safeRect().x0,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
+function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(st==='classic'?CYB:c[4].y||PY);
+ if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
  if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
 function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,st,yo)}
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
@@ -1730,7 +1730,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // 2. titles clear of graphics, then captions clear of graphics and titles
  const G=els.filter(x=>x.kind==='graphic'&&x.c[3]!==8&&!DECO(x.c)&&!BACKSC(x.c)&&x.action!=='face-veto'); // a colour card carries the words on it, so it is not something to move clear of, and a scene behind the person is under them
  // a title or sticker is not drawn while a text card is up (cardOn), so nothing moves or hides for it there
- const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return o.split?(SplitCards.holds(o.split,x.c[0])?[]:[[a,z]]):OFFCARD.has(o.c[3])?offCard(o.c[0],a,z):[[a,z]]};
+ const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return o.split?(x.kind!=='caption'&&SplitCards.holds(o.split,x.c[0])?[]:[[a,z]]):OFFCARD.has(o.c[3])?offCard(o.c[0],a,z):[[a,z]]};
  // Words that are said stay on screen. The words of a graphic, and whether it shows every word of a text element:
  const wordsIn=c=>String([c[2],c[4].sub,c[4].title,...[].concat(c[4].items||[]),String(c[4].html||'').replace(/<[^>]*>/g,' ')].filter(Boolean).join(' ')).split(/[\s|;\/]+/).map(wnorm).filter(Boolean),says=(o,x)=>{const g=wordsIn(o.c),w=wordsIn(x.c);return w.length>0&&w.every(q=>g.includes(q))};
  // with no room by its own place, the nearest free one in the frame, smaller when it has to be. ok(move, box): may it go there
@@ -1753,7 +1753,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   if(spot(x,(k,B)=>!near.some(o=>inter(o.box,B,M-2))&&interA(B,FACEZ)<=fz0+area(B)*.04)){x.action='shift';return}
   x.over=true;x.action='over'};
  const T=els.filter(x=>x.kind==='title');for(const x of T)if(!OWNP(x.c)&&!LOCKED(x.c))place(x,G.concat(PANELS)); // a title that comes with a page on the split stands off its panel
- const C=els.filter(x=>x.kind==='caption');for(const x of C)place(x,G.concat(T.filter(t=>t.action!=='hide'&&!OWNP(t.c)))) /* a cluster's words: step 4 */;
+ const C=els.filter(x=>x.kind==='caption');for(const x of C)place(x,G.concat(PAGEPANELS,T.filter(t=>t.action!=='hide'&&!OWNP(t.c)))) /* a cluster's words: step 4 */;
  // 3. face keep-out: every caption, title and kinetic word clear of the face zone at every moment it is on screen,
  // entrance and exit included (a slam title starts big): measured 8 times a second against the zone at that moment
  if(FACESAFE){const placed=[],f=FTRK.fps,tol=b=>Math.max(300,area(b)*.01);
@@ -1766,7 +1766,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    const bad=k=>S.filter(q=>interA(xfBox(q.b,k),q.z)>tol(q.b));
    const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1};
    if(!bad(k0).length)return put();
-   const obs=G.concat(placed,x.kind==='title'?PANELS.filter(p=>!SplitCards.holds(p.split,x.c[0])):[]).filter(o=>o!==x&&live(o,x)&&o.action!=='hide');
+   const panels=x.kind==='caption'?PAGEPANELS:x.kind==='title'?PANELS.filter(p=>!SplitCards.holds(p.split,x.c[0])):[],fixed=placed.concat(panels),obs=G.concat(fixed).filter(o=>o!==x&&live(o,x)&&o.action!=='hide');
    const H=x.raw.y1-x.raw.y0,Wd=x.raw.x1-x.raw.x0,cand=[];
    // every moment's zone, as one box for placing (the union over the element's time on screen)
    for(let sc=1;sc>=.6-1e-6;sc-=.05){const h=H*sc*(k0.s||1),w=Wd*sc*(k0.s||1);
@@ -1781,7 +1781,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    if(best&&best.nb===0){x.xf=best.k;x.box=best.B;x.action=x.action==='none'?FA:x.action+'+'+FA;return put()}
    if(hd)return put();
    // over a graphic before off the screen
-   if(spot(x,(k,B)=>!placed.some(o=>o!==x&&live(o,x)&&o.action!=='hide'&&inter(o.box,B,M-2))&&!bad(k).length)){x.over=true;x.action=x.action==='none'?'face':x.action+'+face';return put()}
+   if(spot(x,(k,B)=>!fixed.some(o=>o!==x&&live(o,x)&&o.action!=='hide'&&inter(o.box,B,M-2))&&!bad(k).length)){x.over=true;x.action=x.action==='none'?'face':x.action+'+face';return put()}
    // nothing clears every moment: take the best place, and hide the element only for the moments still on the face
    const k=best?best.k:k0;if(best){x.xf=k;x.box=best.B}
    const hs=[];for(const q of bad(k)){const a=q.t-.5/f,b=q.t+.5/f,l=hs[hs.length-1];if(l&&a<=l[1]+.01)l[1]=b;else hs.push([a,b])}
@@ -1801,7 +1801,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   const TX=els.filter(x=>isText(x.c)&&!x.takeover).sort((a,b)=>rank(a)-rank(b)||a.s-b.s);
   const wordAt=(x,t)=>OWSEQ&&x.kind==='caption'?OWSEQ.find(w=>w.c===x.c&&t>=w.s&&t<w.e)||null:null;
   const ftol=b=>Math.max(300,area(b)*.01),hit=(q,k)=>q.bs.some(w=>{const b=k?xfBox(w,k):w;return q.ob.some(o=>inter(o,b,GAP))});
-  for(const x of TX){const obs=done.filter(o=>live(o,x));done.push(x);if(!obs.length||LOCKED(x.c))continue;
+  for(const x of TX){const obs=done.filter(o=>live(o,x)),walls=x.kind==='caption'?G.concat(PAGEPANELS):G;done.push(x);if(!obs.length||LOCKED(x.c))continue;
    const end=Math.min(x.e,x.s+60),A=[];for(let f=Math.ceil(x.s/st);f*st<end;f++){const t=f*st,bs=boxesNow(x.c,t);if(!bs.length)continue;A.push({t,bs,b:bs.reduce(uni,null),w:wordAt(x,t),ob:obs.filter(o=>t>=o.s&&t<o.e).flatMap(o=>boxesNow(o.c,t))})}
    if(!A.some(q=>hit(q)))continue;
    // a small caption stays in its band: a word that only comes near it on its way in is no clash, and it never jumps across the frame
@@ -1814,7 +1814,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
     for(const c of cand){if(c.s*(x.xf?.s||1)<x.smin-1e-3)continue;const k={cx,cy,dx:0,dy:Math.round(c.dy),s:+c.s.toFixed(2)},B=xfBox(W,k);if(near&&Math.abs(k.dy)>150)continue;
      if(B.y0<R.y0-1||B.y1>R.y1+1||B.x0<R.x0-1||B.x1>R.x1+1)continue;
      if(Q.some(q=>{if(hit(q,k))return true;const b=xfBox(q.b,k),z=FACESAFE&&!cardAt(q.t)?faceAt(q.t):null;if(z&&interA(b,z)>ftol(b))return true;
-      return G.some(o=>!STARBEH(o.c)&&q.t>=o.s&&q.t<o.e&&inter(o.box,b,M-2))}))continue;
+      return walls.some(o=>!STARBEH(o.c)&&q.t>=o.s&&q.t<o.e&&inter(o.box,b,M-2))}))continue;
      const cost=Math.abs(k.dy)+(1-k.s)*600;if(!best||cost<best.cost)best={k,cost}}
     const note=a=>{if(!new RegExp('(^|\\+)'+a+'$').test(x.action))x.action=x.action==='none'?a:x.action+'+'+a};
     if(best){const k=best.k;
@@ -1823,7 +1823,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
       x.xf={cx:k0.cx,cy:k0.cy,s:+(s0*k.s).toFixed(3),dx:Math.round((k0.cx+(k0.dx||0)-k.cx)*k.s+k.cx-k0.cx),dy:Math.round((k0.cy+(k0.dy||0)-k.cy)*k.s+k.cy+k.dy-k0.cy)};x.box=xfBox(x.raw,x.xf)}
      note('text');(x.texts=x.texts||[]).push({at:+Q[0].t.toFixed(2),...(u!==x?{word:String(u.w)}:{}),move:{dy:k.dy,s:k.s}});continue}
     const was=x.xf||{cx:0,cy:0,dx:0,dy:0,s:1},un=b=>xfBox({x0:b.x0-(was.dx||0),x1:b.x1-(was.dx||0),y0:b.y0-(was.dy||0),y1:b.y1-(was.dy||0)},{cx:was.cx,cy:was.cy,s:1/(was.s||1)}); // where each frame's box is before any move
-    if(u===x&&!near&&!OWNP(x.c)&&spot(x,k=>!Q.some(q=>{const b=xfBox(un(q.b),k),z=FACESAFE&&!cardAt(q.t)?faceAt(q.t):null;return q.ob.some(o=>inter(o,b,GAP))||(z&&interA(b,z)>ftol(b))}))){x.over=true;note('text');(x.texts=x.texts||[]).push({at:+Q[0].t.toFixed(2),move:{dy:x.xf.dy,s:x.xf.s}});continue}
+    if(u===x&&!near&&!OWNP(x.c)&&spot(x,k=>!Q.some(q=>{const b=xfBox(un(q.b),k),z=FACESAFE&&!cardAt(q.t)?faceAt(q.t):null;return q.ob.some(o=>inter(o,b,GAP))||(z&&interA(b,z)>ftol(b))||(x.kind==='caption'&&PAGEPANELS.some(p=>q.t>=p.s&&q.t<p.e&&inter(p.box,b,M-2)))}))){x.over=true;note('text');(x.texts=x.texts||[]).push({at:+Q[0].t.toFixed(2),move:{dy:x.xf.dy,s:x.xf.s}});continue}
     const hs=[];for(const q of bad){const a=q.t-st/2,b=q.t+st/2,l=hs[hs.length-1];if(l&&a<=l[1]+.01)l[1]=b;else hs.push([a,b])}
     if(u!==x)u.hid=hs;else x.hide=x.hide.concat(hs);
     note('text-hide');(x.texts=x.texts||[]).push({at:+Q[0].t.toFixed(2),...(u!==x?{word:String(u.w)}:{}),hide:hs.map(h=>[+h[0].toFixed(2),+h[1].toFixed(2)])})}}}

@@ -33,11 +33,11 @@ function pageOf(s, cut, note) {
   const g = SPL.layout(s.x, null, { mask: !!cut.mask, frame: cut.frame || null }), p = g.panel, n = (note && note(s.x.file)) || {};
   const q = n.picture || (n.card === 'page' && Array.isArray(n.content) && s.x.place === 'top' ? [0, n.content[1], p.w, p.h] : null); // a note from before it kept the picture: the page starts where its content does
   const titleBox = n.titleBox && n.size && n.titleBox.map((v, i) => i % 2 ? p.y + v * p.h / n.size[1] : p.x + v * p.w / n.size[0]);
-  return { ...s, capture: !!s.x.page && n.card !== 'name', titleBox, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
+  return { ...s, capture: !!s.x.page && n.card !== 'name', card: n.panelFile || (s.x.card && path.isAbsolute(s.x.file || '') ? s.x.file : null), titleBox, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
 }
 const pages = (cut, note) => shots(cut).filter(s => SPL.SPLIT.includes(s.x.place) && (s.x.page || s.x.card)).map(s => pageOf(s, cut, note));
 // the note of a page card (kit/page-card.mjs) beside its picture, or in a build's pages folder for a render's copy of it (name-<size>-<time>.jpg)
-const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return n; } return null; };
+const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return { ...n, panelFile: c }; } return null; };
 // the frames of each page on the split whose face is read: a few across its span, past its first and before its last moment
 const framesOf = (s, fps) => {
   const first = Math.ceil(s.at * fps), last = Math.max(first, Math.ceil(s.end * fps) - 1);
@@ -48,7 +48,7 @@ function asks(cut, fps = 24, note) {
   const panels = {}, faces = new Set();
   for (const s of pages(cut, note)) for (const f of framesOf(s, fps)) {
     faces.add(f);
-    if (s.capture) panels[f] = { panel: s.panel, title: s.titleBox };
+    if (s.capture) panels[f] = { panel: s.panel, title: s.titleBox, card: s.card };
   }
   return { faces: [...faces].sort((a, b) => a - b), panels };
 }
@@ -81,6 +81,7 @@ function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => nu
     const empty = median(samples.map(m => m.empty).filter(Number.isFinite));
     const cap = median(samples.map(m => m.cap).filter(Number.isFinite));
     if (empty > 0.32) flag('page-empty', s.at, s.end, [s.name], `the page panel has an empty band spanning ${Math.round(empty * 100)} percent of its width or height`, 'Crop the captured page to the requested region and fill the whole panel with it.');
+    if (samples.some(m => m.smear)) flag('page-smear', s.at, s.end, [s.name], 'a visible blurred box covers part of the page background on the render', 'Check the page crop and keep the caption and its backing on the presenter’s side of the split.');
     if (cap < 40) flag('page-small', s.at, s.end, [s.name], `the page heading measures about ${cap} px high on the render; it needs about 40 px to read on a phone`, 'Crop closer to the page name, keeping the whole name in the panel.');
     // the face on the render's own frames: it stays under the panel's lower edge, as Studio placed it
     const F = framesOf(s, fps).filter(f => there(f / fps)), hit = F.filter(f => { const z = face(f); return !z || z[1] < s.edge - TOL; });

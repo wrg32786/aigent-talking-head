@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { findChrome } from '../kit/chrome.mjs';
 import { PY } from '../kit/logo-fetch.mjs';
 import rendered from '../kit/plan-fidelity/rendered.cjs';
 import * as PAGE from '../kit/page-card.mjs';
@@ -90,6 +91,47 @@ im.save('${F('tall.jpg')}')`]);
       const caps = Object.values(read.panels).map(s => s.cap);
       assert.ok(caps.every(px => px > 0), JSON.stringify(read.panels));
       assert.equal(flags.includes('page-small'), inset, JSON.stringify(read.panels));
+    }
+  });
+  let chrome; try { chrome = findChrome(); } catch { console.log('skipped split caption render: Chrome unavailable'); }
+  if (chrome) await t('a caption spanning a split stays readable below the page and its soft backing leaves the crop clean', () => {
+    const shot = PAGE.onLane(lane(F('plain.jpg')), build);
+    const words = 'See how the bakery makes sourdough';
+    const cut = { inserts: [{ ...shot, at: .25, dur: 1.5 }], segs: [] };
+    const caps = { captionStyle: 'classic', captionSize: 'small', captionAt: .80,
+      safeFrame: { w: 1080, h: 1920, safe: { top: 250, bottom: 430, left: 65, right: 130 } },
+      faceTrack: { fps: 8, zones: Array.from({ length: 16 }, (_, i) =>
+        i >= 2 && i < 14 ? [450, 1000, 860, 1435, 880] : [450, 730, 860, 1160, 616]) },
+      flips: [{ start: 0, end: 2, mode: 0, text: words, contrast: 1 }] };
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps));
+    writeFileSync(join(build, 'cut.json'), JSON.stringify(cut));
+    const render = [join(ROOT, 'kit/render.mjs'), '2'];
+    execFileSync(process.execPath, render, { cwd: build, env: { ...process.env, SHOWN: 'only' } });
+    const shown = JSON.parse(readFileSync(join(build, 'shown.json')));
+    assert.deepEqual(new Set(shown.words.map(w => w.w)), new Set(words.split(' ')));
+    assert.ok(shown.words.every(w => w.box[1] >= .5 && w.box[1] + w.box[3] <= 1491/1920));
+    execFileSync(process.execPath, [...render, '1'], { cwd: build });
+    // Composite the real caption layer over the page. In the bad case add the
+    // same kind of translucent blurred rectangle the old compositor painted.
+    execFileSync(PY, ['-c', `from PIL import Image, ImageDraw, ImageFilter
+import sys
+base = Image.new("RGB", (1080,1920))
+base.paste(Image.open(sys.argv[1]), (0,0))
+caption = Image.open(sys.argv[2]).convert("RGBA")
+base.paste(caption, mask=caption.getchannel("A"))
+base.save(sys.argv[3])
+mask = Image.new("L", base.size)
+ImageDraw.Draw(mask).rectangle((110,435,960,610), fill=145)
+base.paste((0,0,0), (0,0,1080,1920), mask.filter(ImageFilter.GaussianBlur(32)))
+base.save(sys.argv[4])`, shot.file, join(build, 'stills/t1.00.png'), F('clear.png'), F('blur.png')]);
+    const panels = rendered.asks(cut, 24, rendered.noteIn(build)).panels;
+    writeFileSync(F('ask.json'), JSON.stringify({ words: [], cuts: [], panels }));
+    for (const image of ['clear', 'blur']) {
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', F(image + '.png'),
+        '-vf', 'scale=540:960', '-r', '24', '-t', '2', '-pix_fmt', 'yuv420p', F('split.mp4')]);
+      const read = JSON.parse(execFileSync(PY, [join(ROOT, 'kit/judge_frames.py'), F('split.mp4'), F('ask.json')]));
+      const flags = rendered.flags({ cut, shown, panels: read.panels });
+      assert.equal(flags.some(f => f.drift === 'page-smear'), image === 'blur', JSON.stringify(read.panels));
     }
   });
   console.log(`\npage strip: ${n} tests passed`);
