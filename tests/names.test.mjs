@@ -127,5 +127,38 @@ try {
     assert.deepStrictEqual([[...new Set(tw.map(w => w.at))].length, [...new Set(tw.map(w => w.w))]], [2, ['AIGENT-OS']], `the big word in capitals in both titles: ${JSON.stringify(tw.map(w => [w.at, w.w]))}`);
     assert.deepStrictEqual([...new Set(cw.map(w => w.w))], ['aigent-os'], 'the caption keeps the small letters'); assert.deepStrictEqual(r.flags, [], 'and no flag for the capitals they asked for');
   });
+  // lap5c d7 and d8: under a caps hero style the agent's "THE AIGENT ACADEMY" was flagged by the names check (it knew only AIgent as the name in it), and its
+  // "The AIgent Academy" was drawn THE AIgent ACADEMY. Replayed with a bakery's academy, a name of five words with letters of its own in it
+  const ACAD = ['The DoughLab Academy on Main', 'Rosa'], heard = at('we teach it at The DoughLab Academy on Main', 0.2).map(([start, end, word]) => ({ start, end, word }));
+  await t('lap5c: a name that is the big word under a caps style draws in capitals, all of it, and the names check takes that as the name; kept as written it stays so', () => {
+    for (const text of ['THE DOUGHLAB ACADEMY|4.9 stars', 'The DoughLab Academy|4.9 stars']) {
+      const f = [{ mode: 7, start: 1.3, end: 3.4, text, key: text.split('|')[0], wordEdit: true, asked: 48 }]; N.write(f, N.list(ACAD), heard, { capsHero: true });
+      assert.deepStrictEqual([f[0].upper, f[0].keep], [['The', 'DoughLab', 'Academy'], undefined], text);
+      const C = N.start({ names: ACAD, said: heard, fps: 24, flips: f }), box = { x: 100, y: 300, w: 200, h: 90 };
+      for (let k = 0; k < 24; k++) C.frame(40 + k, 1.7 + k / 24, ['THE', 'DOUGHLAB', 'ACADEMY'].map((w, i) => ({ w, alpha: 1, el: 'e1', start: 1.3, from: heard[4 + i].start, to: heard[4 + i].end, box })));
+      assert.deepStrictEqual(C.end(), [], 'the name in capitals is the name: ' + text);
+    }
+    const kept = [{ mode: 7, start: 1.3, end: 3.4, text: 'The DoughLab Academy|4.9 stars', key: 'The DoughLab Academy', wordEdit: true, asked: 48, asWritten: true }]; N.write(kept, N.list(ACAD), heard, { capsHero: true });
+    assert.deepStrictEqual([kept[0].upper || null, kept[0].keep], [null, ['The', 'DoughLab', 'Academy']], 'a title they asked to keep as written');
+    const plain = [{ mode: 7, start: 5, end: 6, text: 'Main Academy', key: 'Main Academy' }]; N.write(plain, N.list(ACAD), heard, { capsHero: true }); assert.strictEqual(plain[0].upper, undefined, 'its ordinary words alone are no name');
+    // the plan check: a title they asked for in the name's own letters follows the caps style; in small letters, or kept as written, it is their answer
+    const PF = require('../kit/plan-fidelity/index.cjs'), beat = { n: 1, start: 0.2, end: 3.4, said: 'we teach it at The DoughLab Academy on Main', fires: [{ id: 'titleBuild:word' }], sense: { class: 'name', hero: ['DoughLab'], size: 'title' } };
+    const look = fl => ({ roles: { caps: ['hero'] }, style: 'classic', flips: fl }), title = o => [{ mode: 7, start: 1.3, end: 3.4, text: 'The DoughLab Academy', key: 'The DoughLab Academy', asked: 48, ...o }];
+    assert.deepStrictEqual([PF.place([beat], heard, look(title({})))[0].capsHero, PF.place([beat], heard, look(title({ asWritten: true })))[0].capsHero, PF.place([beat], heard, look(title({ text: 'the doughlab academy' })))[0].capsHero], [true, false, false]);
+  });
+  await t('lap5c: the big word of a title may be its stars, or a name with its stars; it need not be a word like 5.0', () => {
+    const WE = require('../kit/word-edits.cjs'), v = hero => WE.validate({ titles: [{ say: 'The DoughLab Academy on Main', text: 'The DoughLab Academy|\u2605\u2605\u2605\u2605\u2605', hero, asked: 57 }] }).errs;
+    assert.deepStrictEqual([v('\u2605\u2605\u2605\u2605\u2605'), v('The DoughLab Academy'), v('The DoughLab Academy \u2605\u2605\u2605\u2605\u2605')], [[], [], []]);
+    assert.match(v('\u2606\u2606')[0] || '', /is not in the title/, 'what is not in the title still is not');
+  });
+  if (chrome) await t('on the frames, lap5c: stars as the big word are drawn as the big word', () => {
+    const d = join(work, 'stars'); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+    const flips = [{ start: 0.3, end: 2.6, mode: 7, text: 'The DoughLab Academy|\u2605\u2605\u2605\u2605\u2605', key: '\u2605\u2605\u2605\u2605\u2605', phrase: true, snap: false, build: 'word' }];
+    writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', fonts: 'anton', flips }) + ';\n');
+    execFileSync(process.execPath, [join(KIT, 'render.mjs'), '3'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
+    // the record of drawn words keeps words with letters or numbers only, so the stars are seen by what they leave: none of the name's words is the big word
+    const W = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.filter(w => w.kind === 'title');
+    assert.ok(W.length === 3 && W.every(w => w.px < 90), 'the name is the small line over its stars, not the big word: ' + JSON.stringify(W.map(w => [w.w, w.px])));
+  });
   console.log(`\nnames: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
