@@ -319,7 +319,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     const key = it.kind === 'editing' ? 'editing' : it.kind;
     const slot = s.picks[key] || (s.picks[key] = { allow: [], deny: [] });
     slot.allow = slot.allow.filter(x => x !== it.id); slot.deny = slot.deny.filter(x => x !== it.id);
-    if (how === 'allow') { if (it.mode === 'one') slot.allow = []; slot.allow.push(it.id); }
+    if (how === 'allow') { if (it.mode === 'one' || it.kind === 'font') slot.allow = []; slot.allow.push(it.id); } // a video has one font pair (fleet 6): a new pick replaces the one before; forbidding one stays
     if (how === 'deny') { if (it.mode === 'one') { errs.push(`${ref}: pick another one instead of forbidding this`); continue; } slot.deny.push(it.id); }
     log.push(`${how === 'clear' ? 'cleared' : how === 'allow' ? 'picked' : 'forbade'} ${it.kind} ${it.id}`);
     // a font you pick yourself holds over a reference's font from here on (the lock); taking your last one back hands it back
@@ -530,7 +530,7 @@ export function compose(s, { refPack = null } = {}) {
   // picked a font since. Then the font the teardown matched is used and an older pick is never sent.
   { const mine = (s.picks.font && s.picks.font.allow) || [], fonts = mine.filter(f => f !== 'theme'), copied = copiesLook(s);
     if (copied && !s.fontLock) { if (mine.length) notes.push('fonts: the reference sets them; pick a font on Text and graphics to use yours instead'); }
-    else if (fonts.length) args.push('--fonts', fonts.join(','));
+    else if (fonts.length) args.push('--fonts', fonts[fonts.length - 1]); // one pair: the newest pick (a video saved with several cycled them per title)
     else if (copied && mine.includes('theme')) args.push('--fonts', 'theme'); }
   if (one('beatSync') === 'no-beat-sync') args.push('--no-beat-sync');
   args.push(...boostArgs(s), ...serifArgs(s));

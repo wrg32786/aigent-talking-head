@@ -71,3 +71,10 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** only on their ask, on every draft and render after it. Even then a face whose I is no plain bar gets none: the I is measured, and one whose ink fills less of its box than a plain bar (the slab serifs of Red Hat Mono, a script loop such as Mr Dafoe, an italic) is left as it is (kit/overlay.html `bar()`).
 - **Where:** captions and titles of that video, in any face whose I is a plain bar. A word that starts with I, a word of four or more capitals, and a capital before the I in the title face stay plain.
 - **Avoid:** turning it on for a brand word without being asked, or to fix a face that looks wrong (change the face instead). Never draw the serifs by hand in a scene.
+
+## One font pair per video
+
+- **What happens:** a video is set in one font pair. A pair picked on Text and graphics (or with `studio_set_selections` picks `font:<id>`) replaces the one picked before, and the draft carries only that pair, so the titles and captions keep one type system from the first second to the last (fleet 6: with several picked, every title took the next pair and the look changed section by section). A video saved with several still drafts in one: the newest.
+- **When:** every draft. The pair the agent chooses (`fontPair`) works the same way.
+- **Where:** all titles and captions. A cycle of pairs (`window.FONTSETS`) is drawn only when a look asks for it by itself, as the one-word look does with its three.
+- **Avoid:** picking a second pair to "add variety": change the accent word's face (`fontRoles`) or the title effect instead.
