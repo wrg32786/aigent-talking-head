@@ -93,6 +93,12 @@ export function actionNote(s, changes) {
   C.applyPatch(s, { reply: text, from: 'assistant', kind: 'action' });
   return text;
 }
+// a draft or render that failed, queued for the agent so it tells the user without being asked. The page shows the plain text; the agent also gets the last lines.
+// null for anything else (another kind, a draft nobody asked for, a chat that is not the agent's)
+export function failNotice(task, backend) {
+  if (backend !== 'agent' || task.status !== 'failed' || task.auto || !['draft', 'render'].includes(task.kind)) return null;
+  return { say: `My ${task.kind} stopped with an error. What happened, and what will you do next?`, from: 'studio', toAgent: true, attach: { kind: 'task-failed', task: task.kind, lines: (task.lines || []).slice(-8) } };
+}
 // for the Claude Code hook and studio_get_pending: a peek that does not mark anything seen
 export function peek(s = C.load()) {
   const q = pending(s);
