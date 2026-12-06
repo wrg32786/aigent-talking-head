@@ -160,7 +160,7 @@ try {
     const a = await FX.everyFrame(tg, 'v1'); assert.deepStrictEqual([a.sheets.length, a.sheets[0].frames, a.sheets[1].frames], [2, [0, 59], [60, 99]]); assert.ok(a.sheets.every(x => existsSync(x.file)) && a.measured.some(x => /word on/.test(x)));
     assert.match((await FX.everyFrame(tg, 'v1')).next, /not said what/); await assert.rejects(FX.everyFrame(tg, 'v1', { saw: 'ok' }), /Say what/); assert.match(FX.waiting(st), /0 of 100/, 'handed over is not read');
     const b = await FX.everyFrame(tg, 'v1', { saw: 'CONTENT in yellow for half a second, a hard cut, two white frames' }); assert.ok(b.done); assert.match(FX.waiting(st), /frame by frame/, 'now the list of effects');
-    st.job = 'v2'; assert.match(FX.waiting(st), /0 of 100/, 'and again for the next video');
+    st.job = 'v2'; assert.match(FX.waiting(st), /frame by frame/, 'the next video with the same reel reads it no more (lap5c, kit/read-cache.cjs): its frames are read, only the list of effects is left'); assert.deepStrictEqual(FX.coverage(tg, 'v2').left, []);
     const r = await FX.everyFrame(tg, 'v2', { from: 1, to: 2 }); assert.deepStrictEqual(r.sheets[0].frames, [24, 48], 'any stretch, every frame of it');
     const e = { id: 'x', kind: 'text', studio_effect: 'titleBuild:word', status: 'has', description: 'a word', times: [{ start: 1, end: 1.5 }] }; assert.ok(FX.save(tg, [e]).missed.length, 'what the log has and the list has not');
   });

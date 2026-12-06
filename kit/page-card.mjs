@@ -54,6 +54,20 @@ export function room(place, words = {}, x = {}) {
 }
 // where the head of a page with no picture ends: under its last line that has no fine print over it, with its bar and its name still in it. 0: no head to show
 const headOf = R => { if (!R.head) return 0; const bad = (R.words || []).filter(l => fine(l.text)).map(l => l.box[1]), end = Math.max(0, ...R.head.filter(y => !bad.some(b => b < y))); return end && (!R.words || R.words.filter(l => l.box[1] + l.box[3] <= end).length >= 2) ? end : 0; };
+// which part of a page the split shows in its strip (lap5c: it landed on the byline, and nobody could choose another): its top down to its rating under the name
+// ('rating', the default: its name and its stars), down to its name ('name'), its own bar ('header'), or a part given as [x0, y0, x1, y1] shares of the capture.
+// A reader takes a capital I for a small l (AIgent read as Algent), so a name is found either way. Without the line asked for: its name, else its whole head.
+// R: the reading; head: where its head ends. -> the crop [x, y, w, h] in pixels of the capture, or null
+export const PAGE_REGION = ['rating', 'name', 'header'];
+const RATING = /(^|\s)[0-5][.,]\d(\s|$)|[\u2605\u2606\u2b50]|\b\d[\d,.]*\s*(reviews?|ratings?)\b/i, said = t => String(t || '').toLowerCase().replace(/[l1|]/g, 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function stripOf(R, head, name, region = 'rating') {
+  if (Array.isArray(region)) { const [a, b, c, d] = region.map(Number); return c > a && d > b ? [a * R.w, b * R.h, (c - a) * R.w, (d - b) * R.h].map(Math.round) : null; }
+  if (!head) return null;
+  const L = (R.words || []).filter(l => l.box[1] + l.box[3] <= head), nm = said(name), mine = nm ? L.filter(l => said(l.text).includes(nm)) : [], own = mine[mine.length - 1];
+  const under = l => { const b = l.box[1] + l.box[3]; return Math.min(head, (R.head || []).find(y => y >= b) ?? Math.round(b + 0.04 * R.w)); }; // the cut under a line, in the room after it
+  const rate = region === 'rating' ? L.find(l => RATING.test(l.text) && (!own || l.box[1] >= own.box[1])) : null, end = region === 'header' && mine.length ? mine[0] : rate || own;
+  return [0, 0, R.w, end ? under(end) : head];
+}
 // what a picture holds (kit/page_card.py read), kept beside the build so a page is read once
 function reading(file, dir) { const f = join(dir, `rd-${key(VERSION, file, stamp(file))}.json`); let r = json(f); if (!r) { r = draw('read', file, '--words'); mkdirSync(dir, { recursive: true }); writeFileSync(f, JSON.stringify(r)); } return r; }
 
@@ -65,17 +79,18 @@ export function onLane(x, build) {
     const dir = join(build, 'pages'), file = isAbsolute(x.file) ? x.file : resolve(build, x.file), R = reading(file, dir); if (!R.page) return x; // a photo that came from a page stays a photo
     const { look, caps } = LK.open(build), place = x.place || 'full', { size, free, line, fill } = room(place, look.words, x), C = look.paint.cards[LK.inkOn(look.words.captionColor || '#ffffff') === '#111' ? 'dark' : 'light'], F = look.paint.faces || {};
     // the top of the page down to the foot of its picture, or with no picture down to the foot of its head, unless the reader finds fine print in it
-    // on a split the head ends under the page's own name, its last line above that (lap3b: the band showed half the name, then the byline under it)
-    const head = R.hero ? R.header : headOf(R), nm = String(x.page.name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), own = nm && SPL.SPLIT.includes(place) ? (R.words || []).filter(l => l.box[1] + l.box[3] <= head && String(l.text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').includes(nm)).pop() : null;
-    const top = own ? Math.min(head, Math.round(own.box[1] + own.box[3] + 0.04 * R.w)) : head, read = top ? (R.words || []).filter(l => l.box[1] < top).map(l => l.text) : [], crop = top && !read.some(fine) ? [0, 0, R.w, top] : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
+    // on a split the strip shows the page's name and rating, or the part asked for (stripOf; lap3b: the band showed half the name, then the byline under it)
+    const head = R.hero ? R.header : headOf(R), cut = SPL.SPLIT.includes(place) ? stripOf(R, head, x.page.name, x.region || 'rating') : head ? [0, 0, R.w, head] : null;
+    const read = cut ? (R.words || []).filter(l => l.box[1] < cut[1] + cut[3] && l.box[1] + l.box[3] > cut[1]).map(l => l.text) : [], crop = cut && !read.some(fine) ? cut : null, address = addressOf(x.page.url), name = crop ? '' : nameOf(x.page.name, (caps || {}).names, x.page.url);
     const spec = { picture: file, size, free, crop, ...(fill && crop ? { fill: true } : {}), logo: crop ? null : R.logo, name, address, colors: { ground: C.bg, panel: C.panel, line: C.line, name: C.accent, small: C.muted }, faces: { name: F.hero || { file: PLAIN, weight: 800 }, small: F.small || F.hero || { file: PLAIN, weight: 500 } } };
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
-      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content } = draw('make', ask);
-      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
+      const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content, picture } = draw('make', ask);
+      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
     }
     const fx = x.fx && COVERS.includes(place) ? { fx: { ...x.fx, ...Object.fromEntries(['in', 'out'].filter(k => SOFT.includes(x.fx[k])).map(k => [k, 'cut'])) } } : {};
-    return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
+    const nt = json(note) || {}, pic = nt.picture || (nt.card === 'page' && place === 'top' && Array.isArray(nt.content) ? [0, nt.content[1], size[0], size[1]] : null); // where the page's picture lies in its panel: a title stands on it or off it
+    return { ...x, file: out, card: true, ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
   } catch { failed.add(x.file); return x; } // no picture tools here: the capture stays as it is
 }
 

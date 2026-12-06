@@ -110,13 +110,14 @@ const pad = 0.12; // a breath before and after each range
 // the sentences a clip is made of: a line that is only "Uh..." goes, and an "um" at the start or end of a line is
 // trimmed off. The edge moves to the gap between two words, so no word is cut, and the breath there (pa, pb) is never
 // longer than that gap, so a clip does not open on the tail of the "um". Each keeps its place in the take (i)
-function spoken(S) {
+export function spoken(S) {
   return S.map(s => { const w = s.w.slice(); let a = null, b = null; while (w.length && isUh(w[0])) a = w.shift(); while (w.length && isUh(w[w.length - 1])) b = w.pop();
     return !a && !b ? s : w.length ? { ...s, start: w[0][0], end: w[w.length - 1][1], text: say(w), words: w.length, w,
       ...(a ? { pa: Math.max(0, Math.min(pad, w[0][0] - a[1])) } : {}), ...(b ? { pb: Math.max(0, Math.min(pad, b[0] - w[w.length - 1][1])) } : {}) } : null; }).filter(Boolean);
 }
 // a sentence's edges with its breath, inside the take
 const lo = s => +Math.max(0, s.start - (s.pa ?? pad)).toFixed(2), hi = (s, dur) => +Math.min(dur || Infinity, s.end + (s.pb ?? pad)).toFixed(2);
+export const edges = (s, dur) => [lo(s), hi(s, dur)];
 export function sentences(words, { gap = 0.9 } = {}) {
   const out = []; let cur = [];
   const flush = () => { if (!cur.length) return; out.push({ i: out.length, start: cur[0][0], end: cur[cur.length - 1][1], text: say(cur), words: cur.length, w: cur }); cur = []; };
@@ -209,6 +210,7 @@ function bestVersion(S, L, o, dur, pt, { point, cats } = {}) {
   const best = new Set(choose(build(L, { goal, cats, point }).pieces, bestRange(o)).ids);
   let keep = S.filter(s => best.has('l' + (s.i + 1)));
   if (!keep.length) keep = S; // a take with no line we would call Best: every spoken line
+  const end = S[S.length - 1]; if (dur <= 120 && !keep.includes(end) && !['aside', 'retake'].includes((cats || {})['l' + (end.i + 1)])) keep.push(end); // the last line said ends a short take: kept, unless they set it aside (lap5c)
   // neighbouring sentences join into one range
   const ranges = [];
   for (const s of keep) { const a = lo(s), b = hi(s, dur), l = ranges[ranges.length - 1]; if (l && a - l[1] < 0.6) l[1] = b; else ranges.push([a, b]); }
@@ -325,7 +327,7 @@ const contentWords = t => t.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\
 export function lineHints(S, { within = 120, overlap = 0.7 } = {}) {
   return S.map((s, i) => {
     const secs = s.end - s.start, tail = s.text.trim();
-    if (secs < 0.6 || (s.words <= 2 && !END.test(tail))) return { hint: 'fragment', why: secs < 0.6 ? 'under 0.6 s' : 'a few words, cut off' };
+    if ((secs < 0.6 && !(END.test(tail) && CTA.test(tail))) || (s.words <= 2 && !END.test(tail))) return { hint: 'fragment', why: secs < 0.6 ? 'under 0.6 s' : 'a few words, cut off' }; // a whole ask said fast is no fragment (lap5c: "Comment freedom.", 0.52 s)
     const mine = contentWords(s.text.replace(OPENER, '')); if (mine.length < 3) return { hint: null };
     for (let j = i + 1; j < S.length && S[j].start - s.end <= within; j++) {
       const o = S[j], theirs = new Set(contentWords(o.text.replace(OPENER, '')));

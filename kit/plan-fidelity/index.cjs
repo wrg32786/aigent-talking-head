@@ -35,8 +35,9 @@ function place(beats, words, look = {}) {
     const a = k >= 0 ? words[k].start : +b.start, z = k >= 0 ? words[Math.min(W.length - 1, k + ws.length - 1)].end : +b.end; if (k >= 0) from = k + 1;
     const fires = (b.fires || []).map(f => String(f.id || f)), titled = !b.plain && s.size !== 'plain' && fires.some(f => /^title(Style|Build|Effect):/.test(f)), list = s.class === 'list' && s.size !== 'plain' && fires.includes('titleBuild:line');
     const st = list ? require('../line-graphics/index.cjs').stickyOf(b.said) : null, said = (words || []).filter(w => w.start >= a - 0.05 && w.start < z);
-    // a title they asked for with the big word in small letters is their answer to the caps style there (lap4a: "go with small letters for now")
-    const lower = (look.flips || []).some(f => f.mode === 7 && (f.asked != null || f.cardEdit) && f.start < z && f.end > a && String(f.text || '').split(/[\s|]+/).some(t => (s.hero || []).map(DR.norm).includes(DR.norm(t)) && /\p{Ll}/u.test(t)));
+    // a title they asked for with the big word in small letters is their answer to the caps style there (lap4a: "go with small letters for now"), and so is one
+    // they asked to keep as written; a name typed in its own letters follows the caps style (lap5c, kit/names.cjs)
+    const lower = (look.flips || []).some(f => f.mode === 7 && (f.asked != null || f.cardEdit) && f.start < z && f.end > a && String(f.text || '').split(/[\s|]+/).some(t => (s.hero || []).map(DR.norm).includes(DR.norm(t)) && /\p{Ll}/u.test(t) && (f.asWritten || !/\p{Lu}/u.test(t))));
     return { n: b.n, a: +(+a).toFixed(2), b: +(+z).toFixed(2), said: b.said, cls: s.class, hero: (s.hero || []).map(String), items: list ? (st ? st.big : s.hero || []).map(String) : null, titled, where: ABOVE.has(s.class) ? 'above' : 'any',
       captions: on && s.piece !== 'end-card', want: said.filter(w => !hid(w)).map(w => DR.norm(w.word)).filter(w => w && !DR.SMALL.test(w)), capsHero: capsHero && !lower, moves: fires.some(f => MOVES.test(f)) || (s.fx || []).includes('focus-zoom') };
   }).filter(L => L.b > L.a);
@@ -56,8 +57,9 @@ function flags(dir, o = {}) {
 // of the sentence, and the words of a line with nothing on screen as captions
 // held: the cut a caller holds (kit/reel.cjs writes it again later, so it is changed in place), else the one on disk
 function fix(build, held = null) {
-  const lines = linesFor(build); if (!lines.length) return [];
-  const cf = path.join(build, 'cut.json'), cut = held || json(cf), log = [];
+  const cf = path.join(build, 'cut.json'), cut = held || json(cf), log = [], c0 = capsOf(build);
+  if (c0 && cut) { const l = require('./rendered.cjs').endAtCut(c0, cut); if (l.length) { fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(c0, null, 1) + ';\n'); log.push(...l); } } // a title of a page or a shot ends at its cut, plan or no plan (lap5c)
+  const lines = linesFor(build); if (!lines.length) return log;
   if (cut && Array.isArray(cut.segs)) { const ds = CAM.drift(lines, cut).filter(d => !(cut.segs[d.seg] || {}).asked); if (ds.length) { log.push(...CAM.fix(cut, ds).log); fs.writeFileSync(cf, JSON.stringify(cut, null, 1)); } }
   const capf = path.join(build, 'captions.js'), caps = capsOf(build); if (!caps) return log; const was = JSON.stringify(caps);
   for (const fl of caps.flips || []) if (fl.mode === 7 && typeof fl.text === 'string') { const L = lines.find(l => fl.start < l.b && fl.end > l.a && l.titled), H = L ? L.hero.map(DR.norm) : []; if (!H.length) continue;

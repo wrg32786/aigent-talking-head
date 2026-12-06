@@ -67,6 +67,7 @@ function wordErrs(w, toks) {
   num('angle', -180, 180); num('curve', -300, 300); num('delay', 0, 10); num('stay', 0.3, 30); return errs;
 }
 
+KEYS.titles.push('asWritten'); // a title they asked to keep exactly as written (kit/names.cjs)
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
@@ -87,7 +88,9 @@ function validate(x) {
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
-        const toks = flat(e.text || e.say); if (e.hero !== undefined && !known(toks, e.hero)) no(`hero: "${e.hero}" is not in the title`);
+        // the big word is any part of the title as it is written: a word, a name, or its stars (lap5c: "the big word must be a real word" made it 5.0)
+        const toks = flat(e.text || e.say); if (e.hero !== undefined && !known(toks, e.hero) && !(typeof e.hero === 'string' && e.hero.trim() && String(e.text || e.say).includes(e.hero.trim()))) no(`hero: "${e.hero}" is not in the title`);
+        if (e.asWritten !== undefined && typeof e.asWritten !== 'boolean') no('asWritten is true or false');
         if (e.words !== undefined) { if (Array.isArray(e.words) && e.words.length) e.words.forEach((w, k) => wordErrs(w, toks).forEach(m => no(`words[${k}]: ${m}`))); else no('words: a list, one entry for each word you set'); }
         if (e.lock !== undefined && !(e.lock && typeof e.lock === 'object' && Object.keys(e.lock).length && Object.keys(e.lock).every(k => ['at', 'width'].includes(k)) && (e.lock.at === undefined || spot(e.lock.at)) && (e.lock.width === undefined || (e.lock.width >= 0.05 && e.lock.width <= 1)))) no('lock is { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is (0.05 to 1)');
         if (e.follow !== undefined && typeof e.follow !== 'boolean') no('follow is true or false'); num('rings', 1, 3); if (e.spin !== undefined && !(typeof e.spin === 'number' && Math.abs(e.spin) >= 1 && Math.abs(e.spin) <= 60)) no('spin is the seconds of one turn, 1 to 60 (minus turns the other way)');
@@ -171,7 +174,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'asWritten'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {

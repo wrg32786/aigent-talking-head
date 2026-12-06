@@ -62,7 +62,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
     // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place. Where its panel sat (y, w) stays in
     // the plan: on an insert "y" is the line of the captions, so a panel's height sent the captions to the top of the frame
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
-    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.box ? { box: sl.box } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.box ? { box: sl.box } : {}), ...(sl.region ? { region: sl.region } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
       ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
       ...(isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed

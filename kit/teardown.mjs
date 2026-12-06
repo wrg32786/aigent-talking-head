@@ -3,6 +3,7 @@
 //   npm run teardown -- <reel.mp4> [--out teardown/<name>] [--engine rea|lite] [--install] [--no-asr] [--no-ocr] [--vlm [--max-vlm-shots n]] [--reuse]
 //   npm run teardown -- --url https://www.instagram.com/reel/<code>/   (optional, needs: pip install instaloader)
 //   --reuse keeps an earlier rea-video breakdown and transcript in the out folder and only redoes the mapping
+//   a reel this version of the reader read before, in any job, is not read again: its reading is copied in (kit/read-cache.cjs); --fresh reads it again
 //   then: npm run reel -- --recipe teardown/<name>/Reel.md --clip inbox/my-clip.mp4
 //
 // Engine: rea-video (https://github.com/JuneYaooo/rea-video, Apache-2.0) does the breakdown: shots, captions and styled
@@ -68,6 +69,8 @@ if (!existsSync(video)) die('Not found: ' + video);
 const name = (opt('name') || basename(video).replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reference';
 const out = resolve(opt('out', join(ROOT, 'teardown', name)));
 mkdirSync(out, { recursive: true });
+const RCACHE = require('./read-cache.cjs'), HOW = [opt('engine') ? 'engine ' + opt('engine') : '', ...['no-ocr', 'no-asr', 'vlm', 'no-scenes'].filter(flag)].filter(Boolean).join(' '); // what was asked for is part of the key
+if (!flag('fresh') && !flag('reuse') && RCACHE.restore(video, out, HOW)) { console.log(`teardown: reused the reading of this reel (the same file, read by this version of the kit), with its frame log, font match and frame by frame read\n\nTeardown: ${join(out, 'Reel.md')}`); process.exit(0); }
 if (!process.env.PYTHONUTF8) process.env.PYTHONUTF8 = '1'; // every Python step reads, writes and prints utf-8, whatever the Windows code page
 const run = (cmd, args, o = {}) => { console.log('>', basename(cmd), args.map(a => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')); execFileSync(cmd, args, { stdio: 'inherit', ...o }); };
 
@@ -285,6 +288,7 @@ try {
 const r = RM.load(join(out, 'Reel.md'));
 const { errs } = RM.validate(r);
 if (errs.length) console.warn('note: the Reel.md needs a fix before a remake:\n- ' + errs.join('\n- '));
+RCACHE.remember(video, out, HOW); // the next job with this reel copies this folder, with what is read into it later
 console.log('\n' + RM.summary(r));
 console.log(`\nTeardown: ${join(out, 'Reel.md')}\nReport:   ${join(out, 'teardown.md')} (contact sheet: contact.jpg${engine === 'rea' ? ', full rea-video report: videomd/report.html' : ''})
 Show the user what was detected, let them change it, then remake:

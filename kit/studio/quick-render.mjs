@@ -15,7 +15,7 @@ import { ahead, asRendered } from './as-rendered.mjs';
 import { sigOf } from './board-preview.mjs';
 import { PY } from '../logo-fetch.mjs';
 
-const require = createRequire(import.meta.url), R = require('../rules.cjs'), PL = require('../placing.cjs'), SPL = require('../split.cjs'), LK = require('../look.cjs'), HF = require('../head-front.cjs');
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), PL = require('../placing.cjs'), SPL = require('../split.cjs'), LK = require('../look.cjs'), HF = require('../head-front.cjs'), CAMP = require('../camera-plan/index.cjs');
 const ME = fileURLToPath(import.meta.url), KIT = dirname(dirname(ME)), ROOT = dirname(KIT), { FXPY } = PL;
 export const SIZE = [540, 960], buildOf = job => join(ROOT, 'jobs', job, 'build'), dirOf = job => join(buildOf(job), 'quick'), fileOf = job => join(dirOf(job), 'quick.mp4');
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['ignore', 'ignore', 'pipe'] }), node = (cwd, script, args, env = {}) => execFileSync(process.execPath, [join(KIT, script), ...args], { cwd, stdio: 'pipe', env: { ...process.env, MASK_WARNED: '1', ...env } });
@@ -70,7 +70,8 @@ export function stage(build, log = () => {}) {
   const picture0 = join2(G.map((g, i) => piece(g, i, (cut.inserts || []).some(x => !x.skip && +x.at < g.t0 + g.dur && +x.at + +x.dur > g.t0) || (cut.hits || []).concat(cut.dropHits || []).some(h => h[0] >= g.t0 && h[0] < g.t0 + g.dur), fz)), 'all'); log(`the picture, small: ${sec()} s`);
   // the effects of the render's last pass, in the look of the reel. They are asked for this size: left alone they come back 1080 wide, and the
   // last step, which lays the cutout and the words over a picture of SIZE, stops on a picture of another size
-  const fx = LK.effectsIn(LK.open(build).look.paint, ahead(build).effects.map(({ captions, sfx, ...e }) => e)); let picture = picture0;
+  // no camera move under a page on the split (zoomed, the panel showed only its byline) nor on a line with its big word above the head (lap5c, kit/camera-plan)
+  const fx = LK.effectsIn(LK.open(build).look.paint, CAMP.effectsFor(build, ahead(build).effects, cut.inserts).effects.map(({ captions, sfx, ...e }) => e)); let picture = picture0;
   if (fx.effects.length && PL.ready()) try { picture = once('fx-' + key(basename(picture0), fx, SIZE), '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify(fx)); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, '--width', String(SIZE[0]), picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
   // the words
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); const cut2 = { ...cut, segs: S.map(s => ({ ...s, file: abs(s.file) })), inserts: (cut.inserts || []).map(s => ({ ...s, file: abs(s.file) })) }; writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut2));

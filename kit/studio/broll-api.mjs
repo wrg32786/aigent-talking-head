@@ -33,6 +33,7 @@ import * as CN from './chat-notes.mjs';
 import * as BA from './broll-anchor.mjs';
 import * as SN from './names.mjs';
 import { brainOf } from '../plan-check.mjs';
+import { PAGE_REGION } from '../page-card.mjs'; // which part of a page the split shows
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
@@ -156,6 +157,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   function fill(s0, n, clipId, o = {}) {
     const bt = beatOk(s0, n);
     if (clipId && !BR.get(clipId)) { const it = V.get(clipId); throw it && it.rights === 'reference' ? bad('That is saved as reference only. It is someone else\'s, so it is never placed in a reel.', 403) : it ? bad('That link has no picture yet, so it cannot be placed.') : bad(`no b-roll ${clipId}`, 404); }
+    if (o.region != null && !PAGE_REGION.includes(o.region) && !(Array.isArray(o.region) && o.region.length === 4 && o.region.every(v => +v >= 0 && +v <= 1) && +o.region[2] > +o.region[0] && +o.region[3] > +o.region[1])) throw bad(`region: ${PAGE_REGION.join(', ')}, or [x0, y0, x1, y1] as shares of the page`);
     if (o.box && !['x', 'y', 'w'].every(k => +o.box[k] >= 0 && +o.box[k] <= 1)) throw bad('box: { x, y, w } as shares of the frame, 0 to 1');
     if (o.span != null && typeof o.span !== 'boolean') throw bad('span: true or false');
     if (o.plain != null && typeof o.plain !== 'boolean') throw bad('plain: true or false');
@@ -168,6 +170,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
         ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...((o.span ?? (prev.clip === clipId && prev.span)) ? { span: true } : {}), ...((o.plain ?? (prev.clip === clipId && prev.plain)) ? { plain: true } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
       b.slots[n].anchor = BA.mark(b.slots[n], saidIn(s.job)); // the words it is put on: a new cut takes it along (kit/studio/broll-anchor.mjs)
+      { const rg = o.region ?? (prev.clip === clipId ? prev.region : null); if (rg) b.slots[n].region = rg; } // which part of a page the split shows (kit/page-card.mjs stripOf)
       delete b.ideas[n];
     });
   }

@@ -18,6 +18,13 @@ The user picks what to make from a take: format, length, full edit or clips or b
 
 On Best lines every transcript line has a group: hook, story, tip, proof, list, cta, aside or retake. The tools call a line a piece and the user's own clip the Combo; the page says "lines" and "Your clip", so say those to the user. Read them with `get_pieces`, which also returns the topics (a few themes of two or more words that filter the lines) and `best` (the lines we would pick). When the user asks you to build the reel, `set_combo` with the ids in play order and one short reason each (no em dashes), or `choose_combo` for Studio's pick. The user's own clip drafts and renders ahead of the other kept clips. Lines are whole, with edges on the audio's quiet, so a clip never cuts a word: tighten by dropping or reordering lines or by changing Pacing, never by trimming one. `list_outputs` lists every rendered version with the look, length, pieces and files that made it; `reopen_reel` edits one again.
 
+## The planned ending is never cut away
+
+- **What happens:** the first cut keeps every line of the plan and, in a take of up to two minutes, the last line said (lap4a and lap5c: "Comment FREEDOM", the planned ending, is half a second long, so it was read as a fragment and fell under the shortest line Best lines kept; the cut stopped at 13.3 s). A whole ask said fast is no fragment, the ask is in Best lines however short it is, the full edit ends on the last line, and a line of the plan that the kept part left out is added back in its place (kit/studio/kept-lines.mjs, on the pieces of every draft).
+- **When:** by itself, on the Cut step and on every draft.
+- **Where:** the full edit and the pieces a draft is made from; the plan and the storyboard follow.
+- **Avoid:** working round a lost ending with `keepEnds`; and a line they set aside or marked a retake on Best lines stays out, so when they want the ending gone, set it aside there.
+
 ## Dead air
 
 - **What happens:** after every draft Studio looks for pauses of a second or more with nobody talking, where a take ends or between two words. It tells the person where they are, once, in plain words, and offers to trim them. `get_storyboard` has the same as each card's `deadAir`.

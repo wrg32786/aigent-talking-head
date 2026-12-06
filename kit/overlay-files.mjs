@@ -55,4 +55,4 @@ export const lockoverDoc = C => ({ hero: C.hero || null,
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face
       // a page on the split: its panel, which a title that comes with it keeps off (kit/split-cards.cjs)
       ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => { const g = SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }), p = g.panel;
-        return { at: +s.at, dur: +s.dur, y: s.y || g.capY, tint: s.tint, split: s.place, light: SPL.lightBg(s), ...(s.card || s.repo ? { card: true, panel: [p.x, p.y, p.x + p.w, p.y + p.h] } : {}) }; })] });
+        return { at: +s.at, dur: +s.dur, y: s.y || g.capY, tint: s.tint, split: s.place, light: SPL.lightBg(s), ...(s.card || s.repo ? { card: true, panel: [p.x, p.y, p.x + p.w, p.y + p.h], ...(Array.isArray(s.pic) ? { pic: [p.x + s.pic[0], p.y + s.pic[1], p.x + s.pic[2], p.y + s.pic[3]] } : {}) } : {}) }; })] });

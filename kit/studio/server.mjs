@@ -78,6 +78,7 @@ import * as DL from './draft-loop.mjs';
 import * as DA from './dead-air.mjs';
 import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
+import * as KEPT from './kept-lines.mjs';
 import * as BEATS from './beat-plan.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
@@ -549,6 +550,7 @@ function renderSteps(s) {
   // effects placed where their names are said (set_spoken_effects): onto the reel, after the effects pass if there is one
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel
+  if (judges()) steps.push(['kit/plan-fidelity/refix.mjs', ['--name', s.job, '--steps', JSON.stringify(steps.slice(steps.indexOf(reel)))]]); // a drift of the plan on the render's own frames that Studio can put right: once more, before it is handed over
   return { steps, reel, fx, effects: [...new Set([...pinned.map(p => p.fx), ...comp.effects])] };
 }
 // every render and quick render is judged right away (kit/studio/judge.mjs); not with a stand-in engine (the tests) or when it is turned off
@@ -930,6 +932,7 @@ function comboOf(s) {
   }
   const ls = linesState(s, src), L = !pieces.some(x => x.kind === 'piece') && ls.bites.length ? linesCached(src) : null;
   if (L) for (const b of ls.bites) { const ranges = CUT.biteRanges(b.lines, L); if (ranges.length) pieces.push({ kind: 'bite', id: b.id, label: b.name || b.id, ranges, cutKind: b.kind === 'full' ? 'full' : 'clip' }); }
+  if (pieces.length && s.job) KEPT.keep(pieces, { words: wordsOf(src) || [], dur: durOf(src), plan: ((NOTES.read(s.job).plan || {}).beats) || [], cats: ps.cats || {} }); // a planned line and the last line said are never cut away (lap5c)
   // testimonial pieces from the B-roll step play in the Combo with their own sound, after the piece you picked
   // (else before your last piece, where the proof usually sits)
   if (pieces.length) for (const t of BRL.cutins(s)) {

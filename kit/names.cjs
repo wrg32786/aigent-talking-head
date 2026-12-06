@@ -3,7 +3,8 @@
 // frame (kit/word-checks.mjs). kit/studio/names.mjs finds them.
 // In: the names, what is said with its times, and the captions and titles of captions.js
 // Out: the same captions and titles with each name as it is written ("keep": the words of one that capitals leave alone; "upper": a name a title sets in capitals,
-//      as the big word of a caps hero style or as the person wrote it), the words of a take with the same (cased), and a flag for a name that is not
+//      as the big word of a caps hero style, all its words, or as the person wrote it; "asWritten" on a title: exactly as typed), the words of a take with the
+//      same (cased), and a flag for a name that is not
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.Names = make(); })(this, () => {
   const up = String.prototype.toUpperCase, core = w => String(w).replace(/^[^\p{L}\p{N}@#$]+|['’]s$|[^\p{L}\p{N}%+]+$/gu, '').replace(/['’]s$/u, ''), bare = w => up.call(core(w)).replace(/[^\p{L}\p{N}]/gu, '');
   const plain = n => /^(\p{Lu}\p{Ll}*|\p{Lu}+)$/u.test(n); // an ordinary word but for its capitals (Mike, FREEDOM): the transcript says where it is the name
@@ -17,6 +18,11 @@
       if (got !== want || parts.length !== j - i || (plain(n) && !loose && core(words[i]) !== n)) continue;
       parts.forEach((p, k) => { out[i + k] = core(p); }); i = j - 1; break;
     }
+    // a run of two words or more of a longer name, with a part that has letters of its own in it, is that name too (lap5c: "THE AIGENT ACADEMY" of "The AIgent
+    // Academy on Skool" knew only AIgent as the name, so the check flagged THE and ACADEMY in capitals)
+    for (const n of names.filter(n => /\s/.test(n))) { const P = n.split(' '); for (let i = 0; i < W.length; i++) for (let j = 0; j < P.length && !out[i]; j++) {
+      let k = 0; while (i + k < W.length && j + k < P.length && !out[i + k] && W[i + k] && W[i + k] === bare(P[j + k])) k++;
+      if (k >= 2 && P.slice(j, j + k).some(p => !plain(p))) { for (let q = 0; q < k; q++) out[i + q] = core(P[j + q]); i += k - 1; break; } } }
     // a part with letters of its own (AIgent) is never another word
     const own = names.flatMap(n => n.split(' ')).filter(p => !plain(p) && !/^\p{Ll}+$/u.test(p)); return out.map((n, i) => n || core(own.find(p => bare(p) === W[i]) || '') || null);
   }
@@ -54,7 +60,9 @@
         const free = find(at.map(i => T[i]), names, !W);
         at.forEach((i, q) => { const n = (W && during(marks, T[i], W[q][0], W[q][1])) || free[q]; if (!n) return;
           const caps = /\p{L}/u.test(core(T[i])) && core(T[i]) === up.call(core(T[i])) && core(T[i]) !== n; // typed in capitals
-          if (k === 'text' && (theirs ? caps : (o.capsHero && key.includes(bare(n))) || (own && caps))) { upper.push(n); return; } // capitals win here; in a title they asked for, as they typed it
+          if (f.mode === 7 && f.asWritten) { keep.push(core(T[i])); return; } // a title they asked to keep as written: exactly as typed, the style's capitals too
+          const small = /\p{Ll}/u.test(core(T[i])) && !/\p{Lu}/u.test(core(T[i])); // typed all in small letters in a title they asked for: their answer to a caps style (lap4a)
+          if (k === 'text' && ((o.capsHero && key.includes(bare(n)) && !(theirs && small)) || (own && caps))) { upper.push(n); return; } // capitals win here: the big word of a caps style, or typed so
           keep.push(n); T[i] = T[i].replace(core(T[i]), () => n); if (W) W[q][2] = String(W[q][2]).replace(core(W[q][2]), () => n); });
         f[k] = T.join('');
       }
@@ -95,11 +103,12 @@
   function start({ names = [], said = [], fps = 24, flips = [] } = {}) {
     const marks = heard(said, list(names)), own = new Map(list(names).filter(n => !plain(n) && !/\s/.test(n)).map(n => [bare(n), n])), seen = new Map();
     const caps = (flips || []).filter(f => f && Array.isArray(f.upper)).map(f => [+f.start, f.upper]); // a name a title sets in capitals on purpose (write)
+    const asIs = (flips || []).filter(f => f && f.mode === 7 && f.asWritten).map(f => +f.start); // a title they asked to keep as written
     function frame(f, t, L) {
       for (const q of L) {
         if (q.alpha < 0.6 || q.part || q.fx || q.ring) continue; // letters an effect is still changing
         const n = during(marks, q.w, q.from, q.to) || own.get(bare(q.w)); if (!n || core(q.w) === n) continue;
-        if (core(q.w) === up.call(n) && caps.some(([a, u]) => Math.abs(a - q.start) < 0.002 && u.includes(n))) continue;
+        if ((core(q.w) === up.call(n) && caps.some(([a, u]) => Math.abs(a - q.start) < 0.002 && u.includes(n))) || asIs.some(a => Math.abs(a - q.start) < 0.002)) continue;
         const e = seen.get(q.el) || { at: t, start: q.start, words: new Map() }, w = e.words.get(n) || { w: core(q.w), x: q.box.x + q.box.y * 9, frames: 0 }; w.frames++; e.to = t; e.words.set(n, w); seen.set(q.el, e);
       }
     }

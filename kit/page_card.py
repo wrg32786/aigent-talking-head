@@ -158,7 +158,8 @@ def fill(spec, W, H, crop):
     tmp = spec["out"] + ".tmp.jpg"
     im.save(tmp, quality=92)
     os.replace(tmp, spec["out"])
-    return {"content": [round(max(x0, left)), round(top), round(min(x1, left + big.width)), round(min(y1, top + big.height))]}
+    return {"content": [round(max(x0, left)), round(top), round(min(x1, left + big.width)), round(min(y1, top + big.height))],
+            "picture": [left, round(top), left + big.width, min(H, round(top) + big.height)]}  # where the page's own picture lies: a title stands on it or off it
 
 
 def make(spec):

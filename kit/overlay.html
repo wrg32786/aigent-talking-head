@@ -248,7 +248,7 @@ const normW=w=>String(w).toLowerCase().replace(/[^a-z0-9']/g,'');
 const cleanW=w=>String(w).replace(/^[\s"“'(]+|[,;:.!?"”)]+$/g,'');
 const allCaps=s=>/[A-Z]/.test(s)&&s===s.toUpperCase();
 function heroOf(ws,o){const n=ws.length;let h=o.hero!==undefined?o.hero:o.emph;
- if(typeof h==='string'){const want=h.split(/[\s|]+/).map(normW).filter(Boolean);for(let i=0;want.length&&i+want.length<=n;i++)if(want.every((w,k)=>normW(ws[i+k][2])===w))return[i,i+want.length-1];h=null}
+ if(typeof h==='string'){const nw=w=>normW(w)||String(w),want=h.split(/[\s|]+/).filter(Boolean).map(nw);for(let i=0;want.length&&i+want.length<=n;i++)if(want.every((w,k)=>nw(ws[i+k][2])===w))return[i,i+want.length-1];h=null}
  if(Array.isArray(h)&&h.length){const v=h.filter(i=>i>=0&&i<n);if(v.length)return[Math.min(...v),Math.max(...v)]}
  let b=0,bl=-1;ws.forEach(([, ,w],i)=>{const x=normW(w),l=/\d/.test(x)?99:STOP.has(x)?x.length/10:x.length;if(l>bl){bl=l;b=i}});return[b,b]}
 function meas(f,size,track,txt){ctx.font=fnt(f,size);ctx.letterSpacing=track+'px';const m=ctx.measureText(txt);return{w:m.width-(txt.length?track:0),asc:m.actualBoundingBoxAscent,desc:m.actualBoundingBoxDescent}}
@@ -1703,6 +1703,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
  for(const x of els)if(LOCKED(x.c)){x.xf=lockXf(x.c[4].lock,x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
+ // a title set by hand stands wholly on a page on the split or wholly off it, never across one of its edges (lap5c, kit/split-cards.cjs edge)
+ for(const x of els)if(LOCKED(x.c)&&x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf={...x.xf,dy:x.xf.dy+dy};x.box=xfBox(x.raw,x.xf)}}
  // 1. export frame and safe areas, every element but a full-frame takeover
  // a graphic is never slid onto the eyes: it shrinks, goes to the other side or under the chin, else it is left out and the report says so (kit/safe-fit.cjs offFace)
  if(EXPF)for(const x of els){if(x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
