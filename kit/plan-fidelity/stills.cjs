@@ -9,9 +9,9 @@ function elementsOf(flips, inserts) {
   const els = [];
   for (const f of flips || []) {
     if (!f || f.mode === 0 || f.mode === 1 || !(+f.end > +f.start)) continue; // captions run on every line: the cards show them anyway
-    const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length && Array.isArray(f.words[f.words.length - 1]) ? +f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.4;
-    if (b - a < 0.3) continue;
-    els.push({ what: f.mode === 7 ? 'title' : f.mode === 39 ? 'scene' : 'graphic', text: String(f.text || f.scene || f.kind || '').replace(/\|/g, ' ').slice(0, 40), a: r2(Math.min(w, b - 0.15)), b: r2(Math.max(Math.min(w, b - 0.15), b - 0.3)) });
+    const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length && Array.isArray(f.words[f.words.length - 1]) ? +f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55, all = Math.min(w, b - 0.15); // as the storyboard's own stills read it (kit/studio/board-preview.mjs momentsOf)
+    if (b - a <= 0.3) continue;
+    els.push({ what: f.mode === 7 ? 'title' : f.mode === 39 ? 'scene' : 'graphic', text: String(f.text || f.scene || f.kind || '').replace(/\|/g, ' ').slice(0, 40), a: r2(all), b: r2(Math.max(all, b - 0.3)) });
   }
   for (const x of inserts || []) if (x && !x.skip && +x.dur > 0.3) els.push({ what: x.page || x.card ? 'page' : 'B-roll', text: String((x.page && x.page.name) || x.file || '').split('/').pop().slice(0, 40), a: r2(+x.at + Math.min(0.4, x.dur * 0.4)), b: r2(+x.at + +x.dur - Math.min(0.3, x.dur * 0.3)) });
   return els.filter(e => e.b >= e.a);
