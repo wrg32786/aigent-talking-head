@@ -92,3 +92,10 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **When:** every draft and render, by itself, for kinetic caption lines and titles drawn as lockups.
 - **Where:** the small words of the lockup set in that script. Other lines keep the script.
 - **Avoid:** spelling the word another way to dodge the I. When a new script face draws its I as a loop, mark it in faces.json.
+
+## A pairing of your own
+
+- **What happens:** a font pairing the person keeps in kit/fonts/local/pairings.json is in Studio's menu beside ours, its label ending in "(yours)", and can be picked like any other (fleet 13: the pick was refused as "no such effect", so it was set by hand in captions.js). The draft and the render use it as `--fonts <its name>`.
+- **When:** as soon as the file is there; nothing to restart but the page's menu.
+- **Where:** Text and graphics, Fonts, and `studio_set_selections` picks `font:<name>`.
+- **Avoid:** copying it into kit/fonts/pairings.json (that file is the kit's own and is replaced on an update).
