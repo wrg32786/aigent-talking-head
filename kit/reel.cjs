@@ -42,8 +42,8 @@
 //          Every draft writes jobs/<name>/choices.json and prints each pick per beat with its reason; edit it and run
 //            npm run choices -- <name> --apply, then --rebuild (kit/choices.cjs).
 //          --title-layer front|behind|auto  job default for whether titles sit in front or behind the head (default front)
-//          --title-effect type|slot-roll|count-up|stack-fade|decode|split-flap  the effect of every title that names none
-//          --title-exit blow-up|polaroid|glitch-slice|dip-black  how every title leaves; on a cut it is the transition there
+//          --title-effect type|slot-roll|count-up|stack-fade|decode|split-flap|none  the effect of every title that names none
+//          --title-exit blow-up|polaroid|glitch-slice|dip-black|none  how every title leaves; on a cut it is the transition there
 //          --recipe Reel.md  make it from a Reel.md recipe (docs/reel-md.md): brand kit, music, style, per-shot finishes and
 //            punches, title entrances and layers in order. Flags win over the recipe; the recipe wins over the preset it names.
 //            --recipe-titles also uses the recipe's title text and times instead of titles drafted from your words, only
@@ -720,8 +720,8 @@ if (!flag('rebuild')) {
   // titleExit; a title's own "effect" or "exit" wins). Flags win over the recipe's Style lines.
   for (const [k, into, list] of [['title-effect', 'titleEffect', R.TITLE_EFFECTS], ['title-exit', 'titleExit', R.TITLE_EXITS]]) {
     if (!opt(k)) continue;
-    const v = String(opt(k)).toLowerCase(); if (!list.includes(v)) die(`--${k} must be one of ${list.join(', ')}`);
-    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF); caps[into] = v;
+    const v = String(opt(k)).toLowerCase(); if (!list.includes(v) && v !== 'none') die(`--${k} must be none or one of ${list.join(', ')}`);
+    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF); if (v === 'none') delete caps[into]; else caps[into] = v;
     fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   }
   // --key-words off|subtle|strong|dramatic: how big the strongest word of a kinetic caption line gets (captions.js

@@ -121,6 +121,8 @@ function readCaptions(file) {
   const c = g.CAPTIONS || { flips: [] }; if (Array.isArray(c.flips)) c.flips = c.flips.filter(realFlip); return c;
 }
 
+// Only plain cuts: the cut's transition lock holds nothing but hard cuts. Then nothing moves the picture at a cut, a title's exit neither (lap5d)
+const plainCuts = cut => { const t = cut && cut.locks && cut.locks.transitions; return Array.isArray(t) && t.length > 0 && t.every(x => xfadeMode(x) === null); };
 // Titles in order of their start, with the entrance, effect, exit, flicker and layer of each. They are decided here and nowhere else: the page and
 // every preview are told (look.js, kit/look.cjs wordsOf).
 // layer is always 'front' or 'behind' after this (auto is resolved). Job default: CAP.titleLayer or cut.titleLayer, else front.
@@ -130,7 +132,8 @@ function resolveTitles(CAP, cut) {
   const free = ENTRANCES.filter(e => !used.has(e));
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
-  const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null;
+  const plain = plainCuts(cut), moves = x => plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
+  const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = moves(TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null);
     const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
   // no person mask: nothing sits behind you. A card is always in front. A ring is half behind you, and a title placed at your face is behind your head, whatever its layer says
@@ -284,7 +287,7 @@ function holdCta(CAP, cut) {
 // references/seam-presets.py.txt (MIT; Seam)).
 const TITLE_EXIT_MOVES = Object.fromEntries(TITLE_TABLE.filter(r => r.kind === 'exit').map(r => [r.id, { m: r.xfade, d: r.dur, lead: r.lead, sound: r.sound || null }]));
 function titleExitSeams(CAP, cut) {
-  const out = {}, segs = timeline(cut || {}).segs;
+  const out = {}, segs = timeline(cut || {}).segs; if (plainCuts(cut)) return out; // plain cuts asked for: every cut stays a hard cut (lap5d)
   for (const t of resolveTitles(CAP || {}, cut)) {
     if (!t.exit || !(t.end < 90)) continue;
     let best = null;
@@ -402,4 +405,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { plainCuts, scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

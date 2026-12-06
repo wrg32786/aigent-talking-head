@@ -57,6 +57,7 @@
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
     "kit/studio/color-taste.mjs": "The colors somebody does not want, remembered for every video",
+    "kit/studio/plan-use.mjs": "What a yes to the plan switches on from the references, and the plain cuts the person asks for in the chat",
     "kit/studio/draft-loop.mjs": "The storyboard is shown when the person asks, and three drafts with no word to them wait for one",
     "kit/studio/effect-list.mjs": "The list of effects to pick from: the 8 a reel does most, in groups, and more when they ask",
     "kit/studio/dead-air.mjs": "Pauses of a second or more in a draft, said once with an offer to trim them",

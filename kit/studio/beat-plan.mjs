@@ -20,6 +20,7 @@ import { logosToFetch } from './td-bank.mjs';
 import { BEATS } from '../effect-skills.mjs';
 import { fetchLogo } from '../logo-fetch.mjs';
 import * as BF from './brand-fetch.mjs';
+import * as PU from './plan-use.mjs';
 
 const require = createRequire(import.meta.url);
 const USE = require('../effect-use.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), SP = require('../spoken.cjs'), PINS = require('../card-pins.cjs'), LG = require('../line-graphics/index.cjs'), SS = require('../script-sense/index.cjs');
@@ -83,6 +84,7 @@ const WHY = { hook: 'the first seconds decide if people stay', claim: 'this is t
 // everything the planner may choose from: { id, what, use, from (why it is worth choosing) , bonus }
 function shelf(s) {
   const forbid = new Set(Object.entries(s.picks || {}).flatMap(([k, v]) => ((v && v.deny) || []).map(id => `${k}:${id}`))), fxOk = C.effectsReady();
+  const tx = ((s.picks || {}).transition || {}).allow || []; if (tx.length) for (const x of RFX.effectCatalog()) if (kindOf(x.id) === 'transition' && !tx.includes(nameOf(x.id))) forbid.add(x.id); // the transitions they picked are the only ones
   const items = new Map(RFX.guide({ kind: null, ids: RFX.effectCatalog().map(x => x.id) }).filter(x => x.use && !forbid.has(x.id) && !(s.titles === 'off' && isTitle(x.id)) && (x.learned || USE.PIN.includes(kindOf(x.id)) || (kindOf(x.id) === 'effect' && fxOk))).map(x => [x.id, { ...x, bonus: x.learned ? 3 : 0, from: x.learned ? { why: 'I built this for you before', when: x.learned.from } : null }]));
   // what the references of this video do: their own effects come first, the lead one's before the others
   const refs = refsOf(s); for (const r of refs) for (const e of r.effects) { const it = items.get(e.studio_effect); if (it && e.status !== 'missing' && !(it.from && it.from.ref)) Object.assign(it, { bonus: r.lead ? 6 : 5, opens: e.times.some(x => x.start < 3), closes: e.times.some(x => x.start > 0.8 * Math.max(...r.effects.flatMap(q => q.times.map(y => y.end)))), from: { ref: r.ref, id: e.id, why: `${r.name} does this at ${e.times.slice(0, 2).map(t => clock(t.start)).join(' and ')}` } }); }
@@ -243,9 +245,8 @@ export function plan(s, beats, o = {}) {
   const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
-  // the references' own effects it uses, and the ones that belong to the whole video (fonts, grade, captions)
-  const fired = new Set(P.beats.flatMap(b => b.fires.map(f => f.id)));
-  P.use = base.refs.flatMap(r => r.effects.filter(e => e.status !== 'missing' && (fired.has(e.studio_effect) || !(USE.PIN.includes(kindOf(e.studio_effect || '')) || /^(effect|learned|spoken)$/.test(kindOf(e.studio_effect || ''))))).map(e => ({ ref: r.ref, id: e.id })));
+  // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
+  P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
   if (!BF.off()) BF.fetchNamed(s, P.beats.map(b => named(b.said)).filter(Boolean), { fetch: fetchLogo }).catch(() => {}); // the real logos of the products named, by itself (kit/studio/brand-fetch.mjs)
   P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
   const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it

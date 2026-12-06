@@ -242,7 +242,10 @@ export function choose(s, p, { from, message } = {}) {
   // what the menu has is switched on there, and off again when it is no longer chosen
   const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(e => e.studio_effect))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
-  for (const r of old.filter(x => !want.includes(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
+  // one they switched off stays off: a yes to a plan, or another reference taking the lead, never switches it on again (lap5d); allowing it brings it back
+  const off = r => { const [kind, id] = r.split(':'); return kind !== 'bed' && (((s.picks[kind] || {}).deny) || []).includes(id); };
+  for (const r of want.filter(off)) { notes.push(`${r} is switched off by you, so it stays off`); want.splice(want.indexOf(r), 1); }
+  for (const r of old.filter(x => !want.includes(x) && !off(x))) applyPatch(s, { picks: { [r]: 'clear' } }, cat);
   const mine = want.filter(r => !on(r) || old.includes(r)), why = Object.fromEntries(want.filter(r => !on(r)).map(r => [r, applyPatch(s, { picks: { [r]: 'allow' } }, cat).errs.join('; ')]));
   // looked at when all are in: some rule each other out, and only one caption style can be on
   for (const r of want) { if (!on(r)) notes.push(`${r} was chosen but is not on: ${why[r] || 'another choice rules it out'}`); else if (mine.includes(r)) picks.push(r); }
