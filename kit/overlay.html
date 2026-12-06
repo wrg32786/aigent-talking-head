@@ -168,14 +168,14 @@ const LOGO=LOOK.logo;const SK=new Image();if(LOGO)SK.src=DU(LOGO);
 function logoPlate(dt,c){const o=(c&&c[4])||{},own=!!o.logo,im=own?gimg(o.logo):SK;if(!im||!im.naturalWidth)return;const s=.4+.6*backOut(cl(dt/.2)),w=o.size||(own?320:620),h=w*(im.naturalHeight/im.naturalWidth||.325),pad=own?30:46,y=own?(o.y!=null?+o.y:.2)*1920:Y;ctx.save();ctx.translate(540,y);ctx.rotate(.035+Math.exp(-7*dt)*Math.sin(dt*26)*.05);ctx.scale(s,s);shadow(ctx,70);ctx.fillStyle=own?(o.plate||'#ffffff'):TH.colors.plate;ctx.fillRect(-w/2-pad,-h/2-pad,w+2*pad,h+2*pad);ctx.shadowColor='transparent';if(im.complete)ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
 // Kinetic title. Our own code; entrance ideas (stagger, slam with overshoot, blur rise, elastic, flip, pop zoom) follow
 // common kinetic-type recipes such as nexu-io/motion-anything (Apache-2.0, reference only; see THIRD_PARTY.md).
-const elastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1;const overshoot=(x,o)=>{const c=o*10.5;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const elastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1;const overshoot=(x,o)=>Entrance.over(cl(x)); // Higgsfield's overshoot (0.22, 1.22, 0.36, 1) for every entrance that had a bounce of its own (kit/entrance.cjs)
 function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\s|]+/).filter(Boolean)[0]||'':c[2],lines=txt.split('|'),o=c[4],col=o.color||(o.accent===false?IV:CY),fs0=fit(lines,G,o.size||230,960),lh=fs0*.95,y0=(o.y||TY)-(lines.length-1)/2*lh,E=.45,p=cl(dt/E);
  if(c.flick&&dt<.55){const fr=Math.floor(dt*24);if([2,4,5,9,11].includes(fr))return}
  const ex=c[1]>90?1:cl((c[1]-t)/.08);ctx.save();ctx.globalAlpha*=ex;ctx.translate(0,riseOff(c,dt));ctx.font=fnt(G,fs0);ctx.letterSpacing=(TRK*fs0)+'px';ctx.textAlign='center';ctx.textBaseline='middle';{const w=Math.max(...lines.map(l=>ctx.measureText(l).width))/2;if(!FLAT)scrim([540-w,y0-lh/2,540+w,y0+(lines.length-.5)*lh],col,cl(dt/.2))}ctx.fillStyle=col;
  const line=(l,li,fn)=>{const y=y0+li*lh;ctx.save();fn(y,li);letters(TOUT,fs0,l,0,0);ctx.restore()};
  const e=c.entr;
  if(e==='stagger-rise'){lines.forEach((l,li)=>{const w=ctx.measureText(l).width;let x=540-w/2;for(let k=0;k<l.length;k++){const cw=ctx.measureText(l.slice(0,k+1)).width-ctx.measureText(l.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x+cw/2,y0+li*lh+(1-q)*fs0*.55);aura(o,col,fs0);letters(TOUT,fs0,l[k],0,0);ctx.restore();x+=cw}})}
- else if(e==='slam'){const q=cl(dt/.35),sc=q<1?1.7-.7*overshoot(q,.08):1,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.06);ctx.translate(540+sh,y);ctx.scale(sc,sc);aura(o,col,fs0)}))}
+ else if(e==='slam'){const sc=Entrance.slam(dt).scale,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;lines.forEach((l,li)=>line(l,li,y=>{ctx.translate(540+sh,y);ctx.scale(sc,sc);aura(o,col,fs0)}))} // kit/entrance.cjs
  else if(e==='blur-rise'){const q=expo(p);lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=q;ctx.filter=`blur(${((1-q)*22).toFixed(1)}px)`;ctx.translate(540,y+(1-q)*fs0*.9);aura(o,col,fs0)}))}
  else if(e==='slide-left'){lines.forEach((l,li)=>{const q=expo(cl((dt-li*.06)/.4));line(l,li,y=>{ctx.globalAlpha*=cl(q*3);ctx.translate(540+(1-q)*900,y);ctx.transform(1,0,-(1-q)*.35,1,0,0);aura(o,col,fs0)})})}
  else if(e==='elastic'){const sc=elastic(cl(dt/.7));lines.forEach((l,li)=>line(l,li,y=>{ctx.globalAlpha*=cl(dt/.08);ctx.translate(540,y);ctx.scale(sc,sc);aura(o,col,fs0)}))}
@@ -311,7 +311,7 @@ function typeOn(txt,x,y,s,dt,caret=true,how){if(dt<0)return;const n=txt.length,k
  ctx.textAlign=al}
 function heroEnter(e,h,li,dt){const s=h.size,py=h.y-h.asc/2,ty=h.asc/2,draw=()=>letters(TOUT,s,h.txt,0,ty);ctx.save();ctx.textAlign='center';
  if(e==='stagger-rise'){ctx.textAlign='left';let x=h.x-h.w/2;for(let k=0;k<h.txt.length;k++){const cw=ctx.measureText(h.txt.slice(0,k+1)).width-ctx.measureText(h.txt.slice(0,k)).width,q=expo(cl((dt-k*.03-li*.08)/.32));ctx.save();ctx.globalAlpha*=q;ctx.translate(x,h.y+(1-q)*s*.55);letters(TOUT,s,h.txt[k],0,0);ctx.restore();x+=cw}}
- else if(e==='slam'){const q=cl(dt/.35),sc=q<1?1.7-.7*overshoot(q,.08):1,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;ctx.globalAlpha*=cl(dt/.06);ctx.translate(h.x+sh,py);ctx.scale(sc,sc);draw()}
+ else if(e==='slam'){const sc=Entrance.slam(dt).scale,sh=dt<.5?Math.exp(-12*dt)*Math.sin(dt*70)*14:0;ctx.translate(h.x+sh,py);ctx.scale(sc,sc);draw()} // kit/entrance.cjs
  else if(e==='blur-rise'){const q=expo(cl(dt/.45));ctx.globalAlpha*=q;ctx.filter=`blur(${((1-q)*22).toFixed(1)}px)`;ctx.translate(h.x,py+(1-q)*s*.9);draw()}
  else if(e==='slide-left'){const q=expo(cl((dt-li*.06)/.4));ctx.globalAlpha*=cl(q*3);ctx.translate(h.x+(1-q)*900,py);ctx.transform(1,0,-(1-q)*.35,1,0,0);draw()}
  else if(e==='elastic'){const sc=elastic(cl(dt/.7));ctx.globalAlpha*=cl(dt/.08);ctx.translate(h.x,py);ctx.scale(sc,sc);draw()}
