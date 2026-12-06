@@ -77,6 +77,7 @@ const INTENTS = [
   ['"too much", "too fast", "not that", any pushback', 'studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again'],
   ['"too many cuts", "it feels jumpy", "it drags", a zoom that looks off', 'video-ai-skills/in-the-blink-of-an-eye/SKILL.md: a cut where a thought ends, a clear change of framing or none, calm lines hold and heated ones move; then studio_plan_video again'],
   ['"it starts slow", "I can\'t follow what they say", "too much text", "the music is too loud", "too many transitions", the colour jumps', 'video-ai-skills/edit-better/SKILL.md: open on the first word that says something, words on screen are the words said, straight cuts, the music under the voice, one finish through a line; then studio_plan_video again'],
+  ['"the title doesn\'t stand out", "I can\'t read the words", "the fonts look off", "too much text on one line", words that look cramped or scattered', 'video-ai-skills/designing-with-type/SKILL.md: a face for each job, one word that clearly leads, big letters tight and small capitals open, short lines broken where the phrase breaks, words on a calm part of the picture; then studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
   ['"which font?", "that font is ugly", "other fonts", "other colors"', 'topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for'],

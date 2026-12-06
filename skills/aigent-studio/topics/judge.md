@@ -37,6 +37,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 
 `edit sense` is another, from [Edit Better](../../../video-ai-skills/edit-better/SKILL.md): a reel that opens late or on a warm-up, shots that all run as long, cuts that march on the beat, music too loud under the voice, a title that goes out a moment before or after a cut, words on screen that are not said while they talk, a caption over two lines, transitions on many cuts or in the middle of a line, a finish that changes mid-line. The same: `at`, `what` and `fix`, warnings only. What the person asked for, or a reference they copy, wins.
 
+`type sense` is the third, from [Designing with Type](../../../video-ai-skills/designing-with-type/SKILL.md): two faces that are near twins, an accent too close to the big word, a face set for a job it is not drawn for, more than two fonts and one accent, a word almost as big as the big one in its colour, a title hardly bigger than the captions, big letters set tight or spread, small capitals run together, the lines of a title that drift apart or crowd, a line too long for a phone, and a moment still hard to read on the picture after Studio darkened it. The same: `at`, `what` and `fix`, warnings only, read from what the draft drew (`shown.json`, `lockups.json`) and a render's contrast (`legibility.json`).
+
 The quick preview has the same cuts, B-roll, effects and words as the render, small and with a rough cutout. Only the edge of the cutout is left for the real render.
 
 ## The plan check: the board follows the plan

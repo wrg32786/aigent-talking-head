@@ -1,6 +1,6 @@
 # Which fonts go together, and why
 
-Read this whenever titles, fonts or title colors come up. The plan sends you here before every draft.
+Read this whenever titles, fonts or title colors come up. The plan sends you here before every draft. The type rules behind it, each with its reason and the check that measures it (`type sense` in the judge), are in [Designing with Type](../../../video-ai-skills/designing-with-type/SKILL.md).
 
 You choose. Nobody names a font. A video has **one pair: two fonts and one accent**, and you can say in one line why it works.
 
