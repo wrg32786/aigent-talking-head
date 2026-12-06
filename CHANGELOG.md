@@ -4,6 +4,21 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 
 ## Unreleased
 
+- **Fixes from the two-doors ad (fleet round).** What Will fixed by hand while making the two-doors ad now happens by itself:
+  - **A capital I as the font draws it.** No serifs are added to an I unless you ask (`serifI`), and a mono or script I never gets a block.
+  - **No shadow means no shadow.** "No shadow" takes it off every caption and title, not only the one-word style; a hard-to-read moment still gets its soft patch.
+  - **Hard-to-read words, measured again each render.** The soft patch behind them no longer piles up from old renders, changes with the scene, and "make them easier to read" off reaches the render too.
+  - **Captions read on the picture behind them.** Each caption is read pixel by pixel, scene by scene: on a light shot our own look turns it to dark ink, a line over a cut from a light clip to a dark one is split at the cut, and a bright split panel gets dark ink.
+  - **One font pair per video.** A second pair you pick replaces the first, so the titles keep one type system.
+  - **B-roll that runs over several spots, bands round you and a flicker in.** A clip can run on past its spot without a cut, sit in a band above and below you, or strobe in.
+  - **Your agent can reconnect to Studio.** Studio answers your agent's tools over HTTP at /mcp, so a dropped connection loses nothing.
+  - **The 4:5 Feed version keeps every word in its frame,** also a sticker near the edge and a big title as it lands.
+  - **A lockup's words never lie on the big word,** an inline script keeps its room, and Mr Dafoe keeps a space between its words; a script whose capital I is a loop leaves that line to the other face.
+  - **Clips stay in lip sync.** Clips cut from a long recording start their picture and sound on the same frame, at one level for the whole take.
+  - **Blends are real frames or a hard cut,** never a frozen face; a single take blends only at its hook and call to action.
+  - **The face track keeps no misread,** and a face track you cleaned by hand stays.
+  - **See-through on the big word only** (`heroAlpha`), **scenes that end on a cut** (`hold`), **music that starts late** (a bed start below 0), **a clip that cuts in and out plain**, **a fixed file that keeps its clip**, **a grey drain under the titles**, **your own font pairs in the menu**, **renders below your own programs**, **a cut that moves you in the frame**, and **the teardown on Windows**.
+
 - **The storyboard follows the plan, and says where it does not.** After every draft Studio checks each line against its plan: the big word is big, above or beside your head (never small on your chest), in capitals when your style is, once, and without a full stop; a list shows its items one under the other, big; every line has its words on screen; the camera does not push in where the plan did not ask (never on your face under a page); a page on the split shows its head; and every planned title, page or picture is on at least one storyboard picture. What it can, Studio puts right by itself; anything else keeps the storyboard from being ready and the render from starting, with what is off in plain words.
 - **One draft for each go, and you see every one.** Your agent shows you each draft with what is still off, and drafts again when you answer, instead of drafting several times before you see a board.
 - **A list of phrases shows its items.** "They write our content, build our courses, and post our reels" comes up as CONTENT, COURSES, REELS, big and each on its word, not as three small sentences.
