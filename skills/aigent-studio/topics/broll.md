@@ -72,3 +72,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** whenever the bed start is below 0; 0 and later starts are as before.
 - **Where:** the bed only. Sound effects and the voice keep their times.
 - **Avoid:** cutting silence into the front of a music file to make it late: the grid would not know.
+
+## A clip that cuts in and out plain
+
+- **What happens:** a B-roll spot that copies a reference slot gives the clip on it that slot's moves (its slide, zoom entrance, takeover, layer). With `plain: true` on the spot (`fill_slot`), the clip cuts in and out with none of them; its border and where it came from stay (fleet 50: a slide rode onto the red page and a zoom came in halfway through the grey drain).
+- **When:** when the clip is a look of its own (a grade over your footage, a page, a band) or the reference's move does not suit it. It stays on that spot's clip until you send `plain: false` or place another clip.
+- **Where:** that one spot. The other spots keep the reference's moves.
+- **Avoid:** taking the moves off every spot to fix one: say which spot.

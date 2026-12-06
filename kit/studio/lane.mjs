@@ -1,6 +1,6 @@
 // The b-roll lane: one slot per beat of the drafted reel. A beat is one segment of build/cut.json (output time, after
 // the cut), with the caption words that fall in it. A slot puts a library clip over part of its beat:
-//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box, span (runs on over the next spots) }
+//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box, span (runs on over the next spots), plain (cuts in and out) }
 // box { x, y, w } (shares of the frame: its middle and its width) is where a pip or a panel sits. It never covers the face (kit/placing.cjs insets)
 // and becomes a cut.json insert at render (kit/studio/broll-run.mjs, kit/assemble.cjs).
 // top: the split, its panel behind the top of your head; frame: two rounded cards, you in the smaller one with your head
@@ -69,7 +69,8 @@ export function inserts(slots, bts, clipOf, pathOf) {
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}),
+      // a plain slot (plain: true, fleet 50) cuts in and out: the reference slot's moves (its effects, takeover, entrance type, layer) stay off this clip
+      ...(rs ? { slot: rs.n, ...(sl.plain ? {} : { fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.layer ? { layer: rs.layer } : {}) }), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}) } : {}),
       // a free-library find carries its license and where it came from, for the plan check's brain-license row
       ...(FREE.has(c.source) ? { src: { stage: sl.stage === 'research' ? 'research' : 'search', source: c.source, extId: c.extId || null, license: { ...(c.license || {}), id: (c.license && c.license.id) || (['pexels', 'pixabay', 'nasa'].includes(c.source) ? c.source : null) }, author: c.author || null, sourceUrl: c.sourceUrl || null } } : {}) });
   }
