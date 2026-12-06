@@ -556,6 +556,18 @@ try {
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'smoke-pack.mp4'], build).trim();
     if (Math.abs(d - 3.5) > 0.25) fail('pack assemble duration ' + d);
   });
+  step('assemble.cjs keeps every sample of a piece whose sound stamps jump', () => {
+    // 3 s of tone with every sample there, but from second 1 on each sound stamp is 70 ms late: what a clip cut with
+    // loudnorm (kit/clip.py) can carry. A trim by stamp ends the piece's sound 70 ms early and pads the rest with silence.
+    const sj = join(work, 'stamp-jump'); mkdirSync(join(sj, 'ovl'), { recursive: true });
+    run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2040c0:s=1080x1920:r=24:d=3', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3:sample_rate=48000',
+      '-af', 'asetpts=PTS+if(gte(N\\,48000)\\,0.07/TB\\,0)', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', 'clip.mkv'], sj);
+    writeFileSync(join(sj, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip.mkv', in: 0.5, out: 2.5 }], tail: 0 }));
+    run(node, [join(KIT, 'assemble.cjs'), 'out.mp4'], sj);
+    const rms = run('ffmpeg', ['-v', 'error', '-i', 'out.mp4', '-af', 'atrim=1.935:1.965,astats=metadata=1:reset=0,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-', '-vn', '-f', 'null', '-'], sj);
+    const level = +rms.trim().split('\n').pop().split('=').pop();
+    if (!(level > -40)) fail('the piece went quiet before its end (RMS ' + level + ' dB from 1.935 to 1.965 s): its sound was trimmed by stamp');
+  });
   step('assemble.cjs -> smoke.mp4', () => run(node, [join(KIT, 'assemble.cjs'), 'smoke.mp4'], build));
   step('output is 1080x1920 with audio, ~3.5 s', () => {
     const j = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', 'smoke.mp4'], build));
