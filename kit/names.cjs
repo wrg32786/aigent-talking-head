@@ -1,0 +1,96 @@
+// Names the way the person writes them. A name they gave (in a message, in their word list, in a fix of the transcript) is on screen with the same capitals and the
+// same dash, also where a style sets everything else in capitals. The draft writes them (kit/reel.cjs), the overlay's page leaves them alone and checks them on every
+// frame (kit/word-checks.mjs). kit/studio/names.mjs finds them.
+// In: the names, what is said with its times, and the captions and titles of captions.js
+// Out: the same captions and titles with each name as it is written ("keep": the words of one that capitals leave alone), the words of a take with the same (cased), and a flag for a name that is not
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.Names = make(); })(this, () => {
+  const up = String.prototype.toUpperCase, core = w => String(w).replace(/^[^\p{L}\p{N}@#$]+|['’]s$|[^\p{L}\p{N}%+]+$/gu, '').replace(/['’]s$/u, ''), bare = w => up.call(core(w)).replace(/[^\p{L}\p{N}]/gu, '');
+  const plain = n => /^(\p{Lu}\p{Ll}*|\p{Lu}+)$/u.test(n); // an ordinary word but for its capitals (Mike, SUCCESS): the transcript says where it is the name
+  const list = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(';')).map(n => String(n).trim().replace(/\s+/g, ' ')).filter(Boolean))].sort((a, b) => b.length - a.length);
+
+  // the words of a text that are in a name: for each word how it is written, or nothing. loose: an ordinary word counts as the name whatever its capitals are
+  function find(words, names, loose = false) {
+    const out = words.map(() => null), W = words.map(bare);
+    for (let i = 0; i < W.length; i++) for (const n of W[i] ? names : []) {
+      const want = bare(n), parts = n.split(' '); let got = '', j = i; while (j < W.length && got.length < want.length) got += W[j++];
+      if (got !== want || parts.length !== j - i || (plain(n) && !loose && core(words[i]) !== n)) continue;
+      parts.forEach((p, k) => { out[i + k] = core(p); }); i = j - 1; break;
+    }
+    // a part with letters of its own (AIgent) is never another word
+    const own = names.flatMap(n => n.split(' ')).filter(p => !plain(p) && !/^\p{Ll}+$/u.test(p)); return out.map((n, i) => n || core(own.find(p => bare(p) === W[i]) || '') || null);
+  }
+  // the words of a take ([[start, end, word]]) with each name as it is written, whatever capitals the transcript gave it: the transcript Studio shows and drafts
+  // from. A word written all in capitals (SUCCESS) is that wherever it is said; an ordinary name (Mike) stays where the transcript says it is the name
+  const cased = (words, names) => { const W = words || [], use = list(names).filter(n => !plain(n) || /^\p{Lu}{2,}$/u.test(n)), n = use.length ? find(W.map(w => w[2]), use, true) : []; return W.map((w, i) => (n[i] ? [w[0], w[1], String(w[2]).replace(core(w[2]), () => n[i]), ...w.slice(3)] : w)); };
+  // what is said, where it is a name: [{ start, end, n, b }]
+  const heard = (said, names) => find(said.map(s => s.word), names).map((n, i) => n && { start: said[i].start, end: said[i].end, n, b: bare(n) }).filter(Boolean);
+  const during = (marks, w, a, z) => { const b = bare(w), m = b && marks.filter(m => m.b === b && m.start < z + 0.5 && m.end > a - 0.5).sort((x, y) => Math.abs(x.start - a) - Math.abs(y.start - a))[0]; return m ? m.n : null; };
+
+  // a name of one word that was typed as two ("AIGENT OS") is one word again, with the times of both
+  function glue(f, names) {
+    const T = f.text.split(/([\s|]+)/), W = Array.isArray(f.words) && f.words.length === T.filter((w, i) => !(i % 2) && w).length ? f.words : null;
+    for (const n of names.filter(n => !/\s/.test(n))) for (let i = 0; i < T.length; i += 2) {
+      let j = i, got = bare(T[i]); while (got && got.length < bare(n).length && T[j + 1] === ' ') got += bare(T[j += 2]); if (j === i || got !== bare(n)) continue;
+      const a = i / 2, more = (j - i) / 2, shift = k => (k > a ? Math.max(a, k - more) : k); T.splice(i, j - i + 1, n); if (W) W.splice(a, more + 1, [W[a][0], W[a + more][1], n]);
+      for (const e of f.each || []) e.i = shift(e.i); if (Array.isArray(f.hero)) f.hero = [...new Set(f.hero.map(shift))];
+    }
+    f.text = T.join('');
+  }
+  // flips of captions.js, in place. Returns a line for each name that was written another way
+  function write(flips, names, said = []) {
+    const marks = heard(said, names), log = [];
+    for (const f of flips) {
+      const keep = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names);
+      for (const k of ['text', 'name', 'sub', 'left', 'right', 'title']) {
+        if (typeof f[k] !== 'string' || !f[k].trim()) continue;
+        const T = f[k].split(/([\s|]+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), W = k === 'text' && Array.isArray(f.words) && f.words.length === at.length && Array.isArray(f.words[0]) ? f.words : null;
+        const free = find(at.map(i => T[i]), names, !W);
+        at.forEach((i, q) => { const n = (W && during(marks, T[i], W[q][0], W[q][1])) || free[q]; if (!n) return; keep.push(n); T[i] = T[i].replace(core(T[i]), () => n); if (W) W[q][2] = String(W[q][2]).replace(core(W[q][2]), () => n); });
+        f[k] = T.join('');
+      }
+      if (keep.length) f.keep = [...new Set(keep)]; else delete f.keep;
+      if (was !== JSON.stringify([f.text, f.words])) log.push(`names: written the way you write them in "${String(f.text).replace(/\|/g, ' ')}"`);
+    }
+    return log;
+  }
+  // a draft is done, or a render starts: the names of the video (jobs/<job>/names.json) go into its captions.js. Only runs in Node
+  function into(build) {
+    const fs = require('fs'), path = require('path'), R = require('./rules.cjs'), S = require('./spoken.cjs'), file = path.join(build, 'captions.js'), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+    if (!fs.existsSync(file)) return [];
+    const caps = R.readCaptions(file), names = list((json(path.join(path.dirname(path.resolve(build)), 'names.json')) || {}).names || caps.names), cut = json(path.join(build, 'cut.json')); if (!names.length) return [];
+    let said = []; try { said = S.timeline(cut.segs, build); } catch { /* no transcript: the names alone */ }
+    // what was said, with their case: a word they wrote in capitals (SUCCESS) is that word wherever it is said, also in clips read again.
+    // shortcut: every time the word is said; upgrade to the phrase they wrote it in if an ordinary word is said in another sense
+    const sc = cased(said.map(x => [x.start, x.end, x.word]), names); said = said.map((x, i) => ({ ...x, word: sc[i][2] }));
+    const log = write(caps.flips, names, said); caps.names = names; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
+  }
+
+  // ---------- in the page ----------
+  let now = [], always = []; const made = new WeakMap(), rule = w => [new RegExp(`(^|[^\\p{L}\\p{N}])${up.call(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^\\p{L}\\p{N}]|$)`, 'gu'), w];
+  // everything that is set in capitals from here on leaves the names as they are. always: words that keep their case everywhere ("keepCase", kit/glossary.cjs)
+  function capitals(words = []) {
+    always = words.filter(w => typeof w === 'string' && w.trim()).map(rule);
+    String.prototype.toUpperCase = function () { const s = String(this); let x = up.call(s); for (const [r, w] of always) x = x.replace(r, (m, a) => a + w); for (const [r, w] of now) if (s.includes(w)) x = x.replace(r, (m, a) => a + w); return x; };
+  }
+  // the element that is drawn next
+  const on = o => { if (!o || !o.keep) { now = []; return; } if (!made.has(o)) made.set(o, o.keep.map(rule)); now = made.get(o); };
+  const kept = w => [...now, ...always].some(([, n]) => n === core(w)); // a word that keeps its letters as they are
+
+  // the check of every frame, next to the others (kit/word-checks.mjs)
+  function start({ names = [], said = [], fps = 24 } = {}) {
+    const marks = heard(said, list(names)), own = new Map(list(names).filter(n => !plain(n) && !/\s/.test(n)).map(n => [bare(n), n])), seen = new Map();
+    function frame(f, t, L) {
+      for (const q of L) {
+        if (q.alpha < 0.6 || q.part || q.fx || q.ring) continue; // letters an effect is still changing
+        const n = during(marks, q.w, q.from, q.to) || own.get(bare(q.w)); if (!n || core(q.w) === n) continue;
+        const e = seen.get(q.el) || { at: t, start: q.start, words: new Map() }, w = e.words.get(n) || { w: core(q.w), x: q.box.x + q.box.y * 9, frames: 0 }; w.frames++; e.to = t; e.words.set(n, w); seen.set(q.el, e);
+      }
+    }
+    const end = () => [...seen.values()].map(e => ({ ...e, l: [...e.words].filter(([, w]) => w.frames / fps >= 0.2).sort((a, b) => a[1].x - b[1].x) })).filter(e => e.l.length).map(e => ({ check: 'name', at: +e.at.toFixed(2), end: +e.to.toFixed(2), words: e.l.map(([, w]) => w.w),
+      what: `"${e.l.map(([, w]) => w.w).join(' ')}" is not how they write it: ${e.l.map(([n]) => n).join(' ')}`, fix: 'Type the name letter for letter, or leave the text of that title out: Studio writes what is said the way they write it.', start: e.start }));
+    return { frame, end };
+  }
+  // a text on a page of ours that sets it in capitals (a B-roll card): its names are written as they are, and stay so. esc: makes a piece safe to put in the page
+  const html = (text, names, esc = x => x) => { const T = String(text).split(/(\s+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), n = names.length ? find(at.map(i => T[i]), names, true) : []; return T.map((w, i) => { const name = n[at.indexOf(i)]; return name ? `<span style="text-transform:none">${esc(w.replace(core(w), () => name))}</span>` : esc(w); }).join(''); };
+  return { list, find, cased, write, into, capitals, on, kept, start, html };
+});

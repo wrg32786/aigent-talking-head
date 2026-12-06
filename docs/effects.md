@@ -2,7 +2,7 @@
 
 Every transition, title entrance, caption entrance and caption style in aigent-talking-head, with a looping preview rendered by the kit itself, the exact name to use, and where to put it. Graphics and video effects are listed at the end.
 
-**56 transitions · 9 title entrances · 10 title effects and exits · 10 caption entrances · 7 caption styles · 30 graphics · 51 effects**
+**63 transitions · 9 title entrances · 10 title effects and exits · 10 caption entrances · 7 caption styles · 30 graphics · 51 effects**
 
 Jump to: [Transitions](#transitions) · [Title entrances](#title-entrances) · [Title effects and exits](#title-effects-and-exits) · [Caption entrances](#caption-entrances) · [Caption styles](#caption-styles) · [Graphics](#graphics) · [Effects](#effects) · [Editing principles](#editing-principles) · [For agents](#for-agents)
 
@@ -16,7 +16,7 @@ Jump to: [Transitions](#transitions) · [Title entrances](#title-entrances) · [
 
 ## Transitions
 
-56 named cuts between segments. The default is `glitch`, a hard cut with a quick shake on the seam. Set one per segment in `cut.json` (`"transition": "crossfade"`, optional `"transitionDur"` in seconds, default 0.3), at the top level of `cut.json` for every cut, or in a Reel.md (`- transition: crossfade` under Style, or `| transition crossfade` on a shot line). Any raw ffmpeg xfade mode name also works.
+63 named cuts between segments. The default is `glitch`, a hard cut with a quick shake on the seam. Set one per segment in `cut.json` (`"transition": "crossfade"`, optional `"transitionDur"` in seconds, default 0.3), at the top level of `cut.json` for every cut, or in a Reel.md (`- transition: crossfade` under Style, or `| transition crossfade` on a shot line). Any raw ffmpeg xfade mode name also works.
 
 <img src="menu/sheets/transitions.webp" width="720" alt="Animated grid of all transitions, each labelled with its name">
 
@@ -73,11 +73,18 @@ Jump to: [Transitions](#transitions) · [Title entrances](#title-entrances) · [
 | <img src="menu/transitions/diagonal.webp" width="120" alt="diagonal transition"> | `diagonal` | A diagonal edge wipes across from one corner to the other. Same as `warp`. | `"transition": "diagonal"`<br>Reel.md `transition diagonal` |
 | <img src="menu/transitions/distance.webp" width="120" alt="distance transition"> | `distance` | The old shot melts into the new one by colour difference. | `"transition": "distance"`<br>Reel.md `transition distance` |
 | <img src="menu/transitions/slats.webp" width="120" alt="slats transition"> | `slats` | Twelve vertical slats open one after another, left to right. | `"transition": "slats"`<br>Reel.md `transition slats` |
-| <img src="menu/transitions/checkerboard.webp" width="120" alt="checkerboard transition"> | `checkerboard` | A grid of tiles in the theme accent flips across on a diagonal. | `"transition": "checkerboard"`<br>Reel.md `transition checkerboard` |
-| <img src="menu/transitions/light-leak.webp" width="120" alt="light-leak transition"> | `light-leak` | A warm glow drifts across and blooms while the shots cross. | `"transition": "light-leak"`<br>Reel.md `transition light-leak` |
+| <img src="menu/transitions/checkerboard.webp" width="120" alt="checkerboard transition"> | `checkerboard` | A grid of white tiles flips across on a diagonal. | `"transition": "checkerboard"`<br>Reel.md `transition checkerboard` |
+| <img src="menu/transitions/light-leak.webp" width="120" alt="light-leak transition"> | `light-leak` | A soft white glow drifts across and blooms while the shots cross. | `"transition": "light-leak"`<br>Reel.md `transition light-leak` |
 | <img src="menu/transitions/zoom-blur.webp" width="120" alt="zoom-blur transition"> | `zoom-blur` | Zooms into the old shot and out of the new one with a radial blur. | `"transition": "zoom-blur"`<br>Reel.md `transition zoom-blur` |
 | <img src="menu/transitions/news-ribbon.webp" width="120" alt="news-ribbon transition"> | `news-ribbon` | A red and white broadcast ribbon sweeps up across the frame. | `"transition": "news-ribbon"`<br>Reel.md `transition news-ribbon` |
 | <img src="menu/transitions/breaking-news.webp" width="120" alt="breaking-news transition"> | `breaking-news` | A red and white broadcast ribbon sweeps up across the frame. Same as `news-ribbon`. | `"transition": "breaking-news"`<br>Reel.md `transition breaking-news` |
+| <img src="menu/transitions/whip-pan.webp" width="120" alt="whip-pan transition"> | `whip-pan` | A fast camera pan: both shots smear sideways as the new one comes in. | `"transition": "whip-pan"`<br>Reel.md `transition whip-pan` |
+| <img src="menu/transitions/zoom-punch.webp" width="120" alt="zoom-punch transition"> | `zoom-punch` | A hard cut that lands zoomed in and snaps back to the full frame. | `"transition": "zoom-punch"`<br>Reel.md `transition zoom-punch` |
+| <img src="menu/transitions/shake.webp" width="120" alt="shake transition"> | `shake` | A hard cut that shakes the new shot and settles. | `"transition": "shake"`<br>Reel.md `transition shake` |
+| <img src="menu/transitions/torn-paper.webp" width="120" alt="torn-paper transition"> | `torn-paper` | The old shot tears away like paper, with a rough white edge. | `"transition": "torn-paper"`<br>Reel.md `transition torn-paper` |
+| <img src="menu/transitions/film-burn.webp" width="120" alt="film-burn transition"> | `film-burn` | A purple and pink film burn with grain, torn open in a round hole on the new shot. | `"transition": "film-burn"`<br>Reel.md `transition film-burn` |
+| <img src="menu/transitions/glitch-slice.webp" width="120" alt="glitch-slice transition"> | `glitch-slice` | The old shot breaks into bands that tear out sideways. | `"transition": "glitch-slice"`<br>Reel.md `transition glitch-slice` |
+| <img src="menu/transitions/match-cut.webp" width="120" alt="match-cut transition"> | `match-cut` | A plain hard cut with the same framing on both sides, so the two shots line up. | `"transition": "match-cut"`<br>Reel.md `transition match-cut` |
 
 ## Title entrances
 
@@ -103,10 +110,6 @@ A title can be set as a designed phrase: one to three lines split by `|`, small 
 
 An effect is how the title arrives, one per title: `"effect"` on the title, or `"titleEffect"` in `captions.js` for every title that names none. An exit is how it leaves, over its last 0.2 to 0.45 s: `"exit"` on the title, or `"titleExit"` for the job. When the title ends within 0.2 s of a cut, the exit is the transition at that cut: the picture makes the same move, in place of the segment's own transition, and the build log says so. The previews show the title only. `"glow": "soft"` or `"strong"` and `"dim": 0.4` work on one title, also when the job has `titleGlow` and `titleDim` off.
 
-Key words: `--key-words off|subtle|strong|dramatic` sets how big the strongest word of a kinetic caption line gets (captions.js `"keyWords"`). `off`, or leaving it out, keeps the size it always had. The layout pass still moves a bigger word off the face. In Studio it is the Key words step of the builder.
-
-Transition timing: `--transitions-when every-cut|topic|hook-cta` keeps named transitions only on those joins; the rest are plain hard cuts (no blend and no shake). Each segment of `cut.json` is tagged `"section": "hook" | "body" | "cta"` (`kit/sections.cjs`: the hook runs to the end of the first sentence after 3 s, the call to action from the last line or two that asks for something), and the timing stays in `cut.json` (`transitionsWhen`) so `--rebuild` applies it again. `every-cut`, or leaving it out, is how it always was.
-
 For the whole reel: `--title-effect <name>` and `--title-exit <name>`, or `- title-effect:` and `- title-exit:` under Style in a Reel.md. In Studio they are one Effect and one Exit pick on Text and graphics. Some effects need something from the title: `slot-roll` a number in the key word or a `"swap"` list, `count-up` a number, `stack-fade` two lines or more, and `polaroid`, `glitch-slice` and `dip-black` a cut where the title ends. When a draft from a reference cannot give an effect what it needs, the title comes in by its plain build (an exit just ends) and the build log says which effect was not drawn and why. The table behind this is `kit/title-effects.json`.
 
 <img src="menu/sheets/title-effects.webp" width="720" alt="Animated grid of the title effects and exits, each labelled with its name">
@@ -119,7 +122,7 @@ For the whole reel: `--title-effect <name>` and `--title-exit <name>`, or `- tit
 | <img src="menu/title-effects/stack-fade.webp" width="160" alt="stack-fade title effect"> | `stack-fade` | Lines arrive one at a time; older lines go grey, blur and fade as new ones stack under them. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "effect": "stack-fade" }` |
 | <img src="menu/title-effects/decode.webp" width="160" alt="decode title effect"> | `decode` | Random glyphs scramble, then settle into the key word from left to right. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "effect": "decode" }` |
 | <img src="menu/title-effects/split-flap.webp" width="160" alt="split-flap title effect"> | `split-flap` | The title on a flap board: dark tiles flip through characters and settle line by line, the key word in the accent. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "effect": "split-flap" }` |
-| <img src="menu/title-effects/blow-up.webp" width="160" alt="blow-up title exit"> | `blow-up` | Exit: the key word scales up past the lens into a full-frame flash of its colour that fades after the cut. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "exit": "blow-up" }` |
+| <img src="menu/title-effects/blow-up.webp" width="160" alt="blow-up title exit"> | `blow-up` | Exit: the key word scales up past the lens into a full-frame white flash that fades after the cut. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "exit": "blow-up" }` |
 | <img src="menu/title-effects/polaroid.webp" width="160" alt="polaroid title exit"> | `polaroid` | Exit: the picture and the title shrink into a tilted white-border print that slides off, the next shot under it. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "exit": "polaroid" }` |
 | <img src="menu/title-effects/glitch-slice.webp" width="160" alt="glitch-slice title exit"> | `glitch-slice` | Exit: the title and the picture tear out sideways in horizontal bands. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "exit": "glitch-slice" }` |
 | <img src="menu/title-effects/dip-black.webp" width="160" alt="dip-black title exit"> | `dip-black` | Exit: the title fades as the picture dips to black and back. | `{ "mode": 7, "text": "THE ONLY\|Question\|YOU NEED", "phrase": true, "key": "Question", "exit": "dip-black" }` |

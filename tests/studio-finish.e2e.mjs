@@ -31,7 +31,7 @@ const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdi
 // a 9 s clip: tone bursts are the words, at the times the stand-in transcriber says
 const SYN = join(STATE, 'syn.mp4'), REAL = [[1.0, 1.6], [1.75, 2.4], [3.3, 4.0], [4.1, 4.8], [6.0, 6.7], [6.8, 7.5]];
 ff(['-f', 'lavfi', '-i', 'color=c=0x303840:s=360x640:r=12:d=9', '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${REAL.map(([a, b]) => `between(t,${a},${b})`).join('+')})+0.006*(random(1)-0.5)':s=48000:d=9`,
-  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
+  '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
 const TXW = join(STATE, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'finish-take': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.4, 'two.'], [3.3, 4.0, 'Three'], [4.1, 4.8, 'four.'], [6.0, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
 const env = { ...process.env, FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '100', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
@@ -192,10 +192,10 @@ try {
     const names = (await client.listTools()).tools.map(x => x.name); assert.ok(names.includes('get_edit') && names.includes('studio_run'));
     const call = async (name, args) => { const r = await client.callTool({ name, arguments: args }); assert.ok(!r.isError, JSON.stringify(r).slice(0, 400)); return JSON.parse(r.content[0].text); };
     const e = await call('get_edit', {}); assert.strictEqual(e.combo.pieces.length, 2); assert.ok(e.edit.making.text);
-    const t0 = await taskId(); await call('studio_run', { action: 'draft', from: 'take' }); let v = await waitTask(t0); assert.strictEqual(v.task.status, 'done');
+    const t0 = await taskId(); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'take' }); let v = await waitTask(t0); assert.strictEqual(v.task.status, 'done');
     assert.strictEqual(v.state.finish.from, 'take'); assert.strictEqual(v.state.drafted.from, 'take');
     const L = log(JOB).trim().split('\n').pop(); assert.ok(!/--as-is/.test(L) && /finish-take/.test(L), 'the whole take: ' + L);
-    const t1 = await taskId(); await call('studio_run', { action: 'draft', from: 'pieces' }); v = await waitTask(t1); assert.strictEqual(v.state.drafted.from, 'pieces');
+    const t1 = await taskId(); await call('studio_reply', { text: 'Drafting the next one.' }); await call('studio_run', { action: 'draft', from: 'pieces' }); v = await waitTask(t1); assert.strictEqual(v.state.drafted.from, 'pieces');
     const t2 = await taskId(); const r = await call('studio_run', { action: 'render', exports: { clips: true } }); assert.strictEqual(r.clips.length, 2);
     v = await waitTask(t2); assert.strictEqual(v.task.status, 'done'); assert.ok(existsSync(join(ROOT, 'jobs', JOB, 'reel-v3.mp4')) || existsSync(join(ROOT, 'jobs', JOB, 'reel-v2.mp4')));
   });

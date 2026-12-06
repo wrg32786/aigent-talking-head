@@ -8,7 +8,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-FONT_PATH = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+# the labels' font: one of ours where the system has no DejaVu (macOS, Windows)
+FONT_PATH = next(p for p in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), Path(__file__).parent / "fonts" / "ArchivoBlack-Regular.ttf") if p.exists())
 BG = (17, 16, 20)
 INK = (243, 238, 230)
 MUTED = (154, 146, 136)

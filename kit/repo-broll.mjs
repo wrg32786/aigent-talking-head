@@ -26,6 +26,7 @@ import https from 'https';
 import { join, dirname, relative, sep, isAbsolute, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { still } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -68,8 +69,8 @@ export function safeLookup(resolver = dnsLookup) {
     });
   };
 }
-const TEXT = /^(text\/|application\/(json|vnd\.github))/i, MEDIA = /^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime))/i, IMAGE = /^image\//i;
-// GET one public URL, every redirect hop checked the same way. kind: text (the README, the repo facts), media, or image (logos: SVG and ICO too).
+const TEXT = /^(text\/|application\/(json|vnd\.github))/i, MEDIA = /^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime))/i, IMAGE = /^image\//i, FONT = /^(font\/|application\/(octet-stream|x-font|font))/i;
+// GET one public URL, every redirect hop checked the same way. kind: text (the README, the repo facts), media, image (logos: SVG and ICO too) or font.
 // o.request (tests) replaces the network: (url, { lookup }) => Promise<{ status, headers, body: Buffer | AsyncIterable }>
 export async function safeGet(url, { kind = 'media', max = MAX_BYTES, hops = 5, headers = {}, request = null, resolver, deadline = 60000 } = {}) {
   let u = String(url); const t0 = Date.now(); // the deadline covers the whole file, redirects included
@@ -91,7 +92,7 @@ async function readOne(r, u, kind, max) {
     if ([301, 302, 303, 307, 308].includes(r.status)) { const to = r.headers.location; if (!to) throw new Error(`a redirect with nowhere to go: ${u}`); throw Object.assign(new Error('redirect'), { redirect: to }); }
     if (r.status !== 200) throw new Error(`${r.status} for ${u}`);
     const type = String(r.headers['content-type'] || '').split(';')[0].trim();
-    if (!(kind === 'text' ? TEXT : kind === 'image' ? IMAGE : MEDIA).test(type)) throw new Error(`not ${kind === 'text' ? 'text' : 'a picture or a video'} (${type || 'no type'}): ${u}`);
+    if (!(kind === 'text' ? TEXT : kind === 'image' ? IMAGE : kind === 'font' ? FONT : MEDIA).test(type)) throw new Error(`not ${kind === 'text' ? 'text' : 'a picture or a video'} (${type || 'no type'}): ${u}`);
     const len = +r.headers['content-length'] || 0; if (len > max) throw new Error(`over ${Math.round(max / 1048576)} MB: ${u}`);
     const chunks = []; let n = 0;
     for await (const c of (Buffer.isBuffer(r.body) ? [r.body] : r.body)) { n += c.length; if (n > max) { if (r.abort) r.abort(); throw new Error(`over ${Math.round(max / 1048576)} MB: ${u}`); } chunks.push(c); }
@@ -222,6 +223,7 @@ export async function fetchRepo(link, { request = null, resolver, max = 12, trie
       if (g.type === 'image/webp' && animatedWebp(g.body)) { skipped.push({ url: a.url, why: 'an animated WebP' }); continue; }
       const n = String(assets.length + 1).padStart(2, '0'); let file = `${n}.${EXT[g.type] || 'bin'}`;
       writeFileSync(join(tmp, file), g.body);
+      const bad = kind === 'image' && g.type !== 'image/gif' && await still(join(tmp, file)); if (bad) { rmSync(join(tmp, file)); throw new Error(`it shows ${bad}`); }
       if (g.type === 'image/gif') { const mp4 = `${n}.mp4`; convert(join(tmp, file), join(tmp, mp4)); rmSync(join(tmp, file), { force: true }); file = mp4; kind = 'video'; }
       const secs = kind === 'video' ? seconds(join(tmp, file)) : null;
       if (kind === 'video' && !secs) throw new Error('a video with no length');

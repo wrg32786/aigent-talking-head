@@ -1,6 +1,7 @@
 // The b-roll lane: one slot per beat of the drafted reel. A beat is one segment of build/cut.json (output time, after
 // the cut), with the caption words that fall in it. A slot puts a library clip over part of its beat:
-//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip) }
+//   { clip, place: full | top | pip | frame, offset (seconds into the beat), dur, in (seconds into the clip), box }
+// box { x, y, w } (shares of the frame: its middle and its width) is where a pip or a panel sits. It never covers the face (kit/placing.cjs insets)
 // and becomes a cut.json insert at render (kit/studio/broll-run.mjs, kit/assemble.cjs).
 // top: the split, its panel behind the top of your head; frame: two rounded cards, you in the smaller one with your head
 // over its top edge (kit/split.cjs)
@@ -31,7 +32,7 @@ export function timing(slot, beat, clip) {
   const dur = Math.max(0.4, Math.min(slot.dur != null ? +slot.dur : beat.ref && beat.ref.slot ? Math.max(0.8, +beat.ref.slot.end - (beat.start + offset)) : 3.5, room, cl));
   return { offset: r2(offset), dur: r2(dur), at: r2(beat.start + offset), in: r2(+slot.in || 0) };
 }
-const FREE = new Set(['openverse', 'commons', 'nasa', 'pixabay', 'pexels']);
+const FREE = new Set(['openverse', 'commons', 'nasa', 'nps', 'pixabay', 'pexels']), OWN = new Set(['upload', 'screen']);
 // cut.json inserts for every filled slot (absolute paths; broll-run.mjs makes them relative to build/)
 export function inserts(slots, bts, clipOf, pathOf) {
   const out = [];
@@ -39,14 +40,17 @@ export function inserts(slots, bts, clipOf, pathOf) {
     const sl = slots && slots[b.n]; if (!sl || !sl.clip) continue;
     const c = clipOf(sl.clip); if (!c) continue;
     const t = timing(sl, b, c);
-    // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place
+    // a spot that is a reference B-roll slot keeps the slot's treatment (kit/broll-slots.cjs): its effects, border and place. Where its panel sat (y, w) stays in
+    // the plan: on an insert "y" is the line of the captions, so a panel's height sent the captions to the top of the frame
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
-    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full', ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+    out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full', ...(sl.box ? { box: sl.box } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
+      ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
+      ...(c.kind === 'image' && c.from && c.from.what === 'page' && !/\.(jpe?g|png|webp|gif)([?#]|$)/i.test(c.sourceUrl || '') ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.y != null ? { y: rs.y } : {}), ...(rs.w != null ? { w: rs.w } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}),
+      ...(rs ? { slot: rs.n, fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}), ...(rs.layer ? { layer: rs.layer } : {}) } : {}),
       // a free-library find carries its license and where it came from, for the plan check's brain-license row
       ...(FREE.has(c.source) ? { src: { stage: sl.stage === 'research' ? 'research' : 'search', source: c.source, extId: c.extId || null, license: { ...(c.license || {}), id: (c.license && c.license.id) || (['pexels', 'pixabay', 'nasa'].includes(c.source) ? c.source : null) }, author: c.author || null, sourceUrl: c.sourceUrl || null } } : {}) });
   }

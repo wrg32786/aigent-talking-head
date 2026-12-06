@@ -173,7 +173,8 @@ try {
     if (builder) writeFileSync(join(build, 'video-plan.json'), JSON.stringify(builder === true ? blank() : builder));
     return { build, plan, len };
   }
-  const NEW = ['brain-words', 'brain-count', 'brain-ceiling', 'brain-share', 'brain-license', 'brain-takeovers', 'brain-face', 'brain-echo'];
+  // and after them the safe-area row, which every check carries (kit/safe-areas; tests/safe-areas.test.cjs has its own cases)
+  const NEW = ['brain-words', 'brain-count', 'brain-ceiling', 'brain-share', 'brain-license', 'brain-takeovers', 'brain-face', 'brain-echo', 'safe-area'];
   const failed = build => PC.run(build).checks.filter(c => c.ok === false).map(c => c.id);
   await t('the brain rows: all green on a good draft, shown with no builder plan, and run by themselves at the end of a draft', () => {
     const { build } = brainJob('bgood');

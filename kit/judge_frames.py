@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Is what should be on screen really on the frames? Reads one finished video and checks words and cuts on its own pixels.
+
+    python kit/judge_frames.py video.mp4 ask.json      -> one JSON line (kit/studio/judge.mjs)
+
+ask.json   { "words": [{ "f": [frames to look at, the best one counts: a title may flicker], "color": "#rrggbb", "box": [x, y, w, h] shares of the frame }], "cuts": [frame, ...] }
+answer     { "frames", "words": [[how much of the box has the word's color (letters fill a quarter to a half), the color as it
+             is in the video or null], ...], "cuts": [{ "f", "change": how much the picture changes there (0 to 255),
+             "black": a black frame on it, "stray": a frame on it that belongs to neither shot }] }
+"""
+import json, sys
+import cv2
+import numpy as np
+
+W, H = 540, 960
+
+
+def word(im, w):
+    """Letters in their own color inside the word's box, and what that color is on the frame. A thin letter is never quite its
+    color on a small frame, so what counts is how far a pixel goes from the picture round the word to the color of the word."""
+    x, y, bw, bh = w["box"]
+    x0, y0, x1, y1 = max(0, int(round(x * W))), max(0, int(round(y * H))), int(round((x + bw) * W)) + 1, int(round((y + bh) * H)) + 1
+    p = im[y0:y1, x0:x1].reshape(-1, 3).astype(float)
+    if not len(p):
+        return [0.0, None]
+    ring = np.concatenate([im[max(0, y0 - 7):max(0, y0 - 2), x0:x1].reshape(-1, 3), im[y1 + 2:y1 + 7, x0:x1].reshape(-1, 3)]).astype(float)
+    c, back = np.array([int(w["color"][k:k + 2], 16) for k in (5, 3, 1)], float), np.median(ring, axis=0) if len(ring) else np.zeros(3)
+    d = c - back
+    if np.abs(d).max() < 45:
+        return [None, None]  # letters the color of the picture: nobody can tell
+    go = (p - back) @ d / (d @ d)
+    off = np.linalg.norm(p - back - np.outer(go, d), axis=1)  # on the way there, not a third color
+    hit = p[(go > 0.5) & (go < 1.35) & (off < 60)]
+    pure = p[(go > 0.8) & (go < 1.2) & (off < 45)]
+    return [round(len(hit) / len(p), 3), "#%02x%02x%02x" % tuple(int(min(255, v)) for v in np.median(pure, axis=0)[::-1]) if len(pure) > 12 else None]
+
+
+def main(video, ask):
+    q = json.load(open(ask, encoding="utf-8"))
+    at, near = {}, {}
+    for i, w in enumerate(q["words"]):
+        for f in w["f"] if isinstance(w["f"], list) else [w["f"]]:
+            at.setdefault(int(f), []).append(i)
+    for c in q["cuts"]:
+        for f in range(int(c) - 3, int(c) + 4):
+            near[f] = None
+    cap, n, out = cv2.VideoCapture(video), 0, [None] * len(q["words"])
+    while True:
+        ok, im = cap.read()
+        if not ok:
+            break
+        if n in at or n in near:
+            s = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
+            for i in at.get(n, []):
+                r = word(s, q["words"][i])
+                if out[i] is None or (r[0] or 0) > (out[i][0] or 0):
+                    out[i] = r
+            if n in near:
+                near[n] = cv2.resize(cv2.cvtColor(s, cv2.COLOR_BGR2GRAY), (90, 160), interpolation=cv2.INTER_AREA).astype(np.float32)
+        n += 1
+    cap.release()
+    diff = lambda a, b: float(np.abs(a - b).mean()) if a is not None and b is not None else 0.0
+    cuts = []
+    for c in q["cuts"]:
+        c = int(c)
+        F = [near.get(f) for f in range(c - 3, c + 4)]  # F[3] is the first frame of the new shot
+        dark = [f is not None and f.mean() < 8 for f in F]
+        lit = [f for f in F if f is not None and f.mean() > 20]
+        # one frame that looks like neither the one before nor the one after, while those two belong together
+        stray = any(min(diff(F[k], F[k - 1]), diff(F[k], F[k + 1])) > 26 and diff(F[k - 1], F[k + 1]) < 9 for k in range(1, 6))
+        cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray})
+    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts}))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

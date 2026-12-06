@@ -1,0 +1,93 @@
+// Storyboard previews: frames of each card as the render will draw them (picture with its B-roll, effects, black and white and colors,
+// words behind and in front of the person, graphics, scenes, and a picture in the middle of every drawn transition, with the cut's name on
+// it), so all of it can be judged before a render. The picture and the place of every word come from the quick preview
+// (kit/studio/quick-render.mjs stage), which places words the way the render does. The text check of the whole draft comes with them.
+//   node kit/studio/board-preview.mjs jobs/<job>/build      writes build/storyboard/previews.json and the JPGs
+import { createHash } from 'crypto';
+import { execFileSync, spawn } from 'child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { aheadFile, laneFile } from './as-rendered.mjs';
+import { stage } from './quick-render.mjs';
+import { PY } from '../logo-fetch.mjs';
+const require = createRequire(import.meta.url), R = require('../rules.cjs');
+const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
+const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+
+export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '4').digest('hex').slice(0, 16);
+export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
+
+// every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going
+export function cutsOf(cut, words) {
+  const word = t => { const w = (words || []).reduce((a, x) => (!a || Math.abs(x.start - t) < Math.abs(a.start - t) ? x : a), null); return w && Math.abs(w.start - t) < 0.6 ? String(w.word).trim() : null; };
+  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]);
+  return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), transition: x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut') })),
+    ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut' }))]
+    .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
+}
+
+// the moments that show everything on a card, six at most: each title, graphic and B-roll shot once it has settled
+export function momentsOf(card, flips, inserts) {
+  // the last 0.3 s or so of a title or graphic is its way out (kit/overlay.html): half gone, it cannot be judged. One up for less than that has no picture
+  const spans = [...flips.filter(f => f.mode !== 0 && f.end - f.start > 0.3).map(f => { const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length ? f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55, all = Math.min(w, b - 0.15); return [all, Math.max(all, b - 0.3)]; }),
+    ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
+    .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
+  const out = []; for (const [a, b] of spans) if (!out.some(t => t > a - 0.1 && t < b + 0.1)) out.push(b); // a tenth of a second away is the same picture
+  return (out.length ? out.slice(0, 6) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
+}
+
+// the middle of every transition that draws something: { n, at, t, tx }
+const PLAIN = new Set(['cut', 'match-cut', 'glitch']);
+export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(x => !PLAIN.has(x.transition)).map(x => { const s = R.timeline(cut).segs.find(g => Math.abs(g.start - x.at) < 0.06), d = x.kind === 'scene' ? +((s && s.s.transitionDur) || (R.xfadeMode(x.transition) || {}).seconds || 0.3) : 0.35; return { n: c.n, at: x.at, t: r3(x.at + (x.kind === 'broll out' ? -d / 2 : d / 2)), tx: x.transition }; })).slice(0, 24);
+
+// cards: [{ n, start, end, cuts, effects }]
+async function make(build, cards) {
+  const sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
+  const P = stage(build), { caps, real: cut } = P, said = (c, t) => (c.effects || []).filter(e => e.placed === 'spoken' && t >= e.at - 0.1 && t < e.at + e.seconds + 0.1).map(e => `+ ${e.label || e.id}`); // an effect that goes on the finished reel
+  const shots = [...cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, mark: [...(k ? [] : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`)), ...said(c, t)].join('   ') || null }))),
+    ...movesOf(cut, cards).map((m, i) => ({ ...m, k: 'x' + i, mark: `${m.tx} ${clock(m.at)}` }))];
+  // the picture at each of them
+  const last = Math.round(P.len * 24) - 1, frame = t => Math.max(0, Math.min(last, Math.round(t * 24))), want = [...new Set(shots.map(s => frame(s.t)))].sort((a, b) => a - b);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', P.picture, '-vf', `select='${want.map(n => `eq(n,${n})`).join('+')}'`, '-fps_mode', 'passthrough', join(tmp, 'p%03d.png')]);
+  for (const s of shots) s.picture = join(tmp, `p${String(want.indexOf(frame(s.t)) + 1).padStart(3, '0')}.png`);
+  // and the words on it
+  const od = P.dir, py = existsSync(FXPY) ? FXPY : PY, env = { ...process.env, PYTHONUTF8: '1' }; for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
+  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
+  let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
+  for (const f of ['shown.json', 'layout.json', 'textflags.json', 'facezone.json']) if (existsSync(join(od, f))) copyFileSync(join(od, f), join(dir, f)); // what is where, for a click on a picture (kit/studio/point-at.mjs), and the text check
+  shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
+  writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
+  let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
+  for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
+  rmSync(tmp, { recursive: true, force: true }); for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
+}
+
+// why a run failed, from what it printed: the exception, else the first thing the program that failed said. Never the line of code Node prints above an error
+export const whyOf = err => { const L = err.split('\n');
+  return (L.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l)) || L.slice(L.findIndex(l => /^Error: Command failed/.test(l)) + 1).find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l)) || 'the pictures could not be drawn').replace(/^Error: /, '').slice(0, 300); };
+
+// ---------- Studio: one at a time, beside the server, never while a draft or render runs ----------
+let child = null; const failed = new Map();
+export const failedWhy = build => failed.get(sigOf(build)) || null;
+export const stop = () => { if (child) { const c = child; child = null; try { process.platform === 'win32' ? c.kill() : process.kill(-c.pid, 'SIGKILL'); } catch {} } };
+// -> { status: ready | building | failed | waiting, shots, why }
+export function ensure(build, cards, { busy = false } = {}) {
+  const p = saved(build); if (p) return { status: 'ready', shots: p.shots, notes: p.notes };
+  const sig = sigOf(build); if (failed.has(sig)) return { status: 'failed', shots: [], why: failed.get(sig) };
+  if (busy || process.env.STUDIO_PREVIEWS === 'off') return { status: 'waiting', shots: [], why: busy ? 'a draft or render is running' : 'previews are off' };
+  if (child && child.sig !== sig) stop();
+  if (!child) {
+    mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts, effects }) => ({ n, start, end, cuts, effects }))));
+    const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
+    c.stderr.on('data', d => { err = (err + d).slice(0, 40000); }); c.unref();
+    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } });
+    c.on('error', e => { if (child === c) child = null; failed.set(sig, e.message); });
+  }
+  return { status: 'building', shots: [] };
+}
+if (process.argv[1] && resolve(process.argv[1]) === ME) { const b = resolve(process.argv[2]); await make(b, JSON.parse(read(join(b, 'storyboard', 'cards.json')))); }

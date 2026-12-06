@@ -1,0 +1,622 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DeZ4uvdTtn3",
+  "source": {
+    "account": "barsolmedia",
+    "shortcode": "DeZ4uvdTtn3",
+    "url": "https://www.instagram.com/reel/DeZ4uvdTtn3/",
+    "views": 116000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 4.42,
+    "account_median_views": 26250.0
+  },
+  "video": {
+    "duration_s": 24.79,
+    "width": 1080,
+    "height": 1920,
+    "fps": 29.97
+  },
+  "summary": "A 'stop buying videos, start buying a system' reel. A male speaker in a red-and-gold set; type bends along arcs, rotates, and turns into scenes: a red stage with silhouettes for SYSTEM, a calendar that flips 1-2-3 Days as 'It Gets views', a cinema of empty red seats, a grey silhouette where the algorithm 'forgets that you even EXIST', a golden studio with a long shadow where CONSISTENCY stacks as 3D letters and 'The brands that post every week' is the point, ending on a BARSOL MEDIA logo card. Each stressed word becomes the scene.",
+  "topics": [
+    "agency promo",
+    "marketing advice",
+    "talking head",
+    "kinetic typography",
+    "scene per concept"
+  ],
+  "pacing": {
+    "cuts": 6,
+    "cuts_per_sec": 0.24,
+    "avg_shot_s": 3.54,
+    "longest_hold_s": 6.84,
+    "text_beats_per_10s": 19.3,
+    "notes": "Fast kinetic type: 48 typography events in 24.8 s, 19.3 text beats per 10 s. Words land about every 0.3 to 0.8 s in talking bursts, then hold a little on claim words (SYSTEM, SPIKE, EXIST, CONSISTENCY, CHASING). White flashes and whip-ins between scenes. The last 3.3 s is a black BARSOL MEDIA end card with contact lines."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "geometric sans white, medium, plus orange tag-labelled words (Video on an orange pill)",
+      "weight": "medium",
+      "style": "upright, arced",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#F0D0D0",
+      "size_pct_of_frame_height": 4.5,
+      "placement": "median centre 50% down the frame, x 31-66%",
+      "entrance": "word by word around the head or on the chest",
+      "exit": "with phrase",
+      "hold_s": 0.5,
+      "n_spans": 24
+    },
+    {
+      "role": "caption",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "ALL CAPS",
+      "color_hex": "#507070",
+      "color_hex_2": "#707070",
+      "size_pct_of_frame_height": 3.9,
+      "placement": "median centre 70% down the frame, x 31-71%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 7
+    },
+    {
+      "role": "hero",
+      "font_class": "condensed heavy red caps, sometimes thin tall condensed (SYSTEM) or 3D orange extrusion (CONSISTENCY)",
+      "weight": "heavy",
+      "style": "upright, rotated or in perspective",
+      "case": "mixed",
+      "color_hex": "#101010",
+      "color_hex_2": "#D0D0D0",
+      "size_pct_of_frame_height": 13.9,
+      "placement": "median centre 50% down the frame, x 24-78%",
+      "entrance": "slides up from the bottom or scales in on a scene backdrop; letters distorted by a wobble on entry",
+      "exit": "scene cut",
+      "hold_s": 0.5,
+      "n_spans": 22
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "red or orange heavy condensed caps",
+      "partner": "white geometric sans medium",
+      "display_role": "the concept noun (SYSTEM, CONSISTENCY, one, SPIKE)",
+      "partner_role": "connective words",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Oswald",
+        "Poppins Medium"
+      ],
+      "why_it_works": "Same family as Barsol's other reels: heavy condensed concept word, small clean connective words. The accent colour follows the scene (red on the red set, orange in the golden scene)."
+    }
+  ],
+  "effects_by_word_kind": {
+    "action phrase (Stop buying)": {
+      "effect": "words rotate and arc around the speaker's head and chest, red heavy first word, small white rest, one word flipped upside-down",
+      "notes": ""
+    },
+    "concept noun (SYSTEM, CONSISTENCY, EXIST)": {
+      "effect": "word becomes a scene: huge letters on a themed backdrop with an illustrated prop row or silhouette, or stacked 3D letters in perspective",
+      "notes": ""
+    },
+    "numbers and units (1 Days)": {
+      "effect": "calendar-card graphic on a red grid backdrop",
+      "notes": ""
+    },
+    "growth word (SPIKE)": {
+      "effect": "white pill tag over the shirt, a red line graph climbs behind the head with a red target ring",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "words arc around and below the head and cross the chest; big caps sit over the shirt area or behind the speaker; the face is never covered",
+    "layer": "front, with big caps in front of the torso",
+    "safe_areas": "chest and torso band for most text; scenes use the full frame",
+    "avoid": "text on the face"
+  },
+  "captions": {
+    "style": "kinetic words instead of subtitles",
+    "position": "around speaker",
+    "color_hex": "#FFFFFF",
+    "lines": 0,
+    "words_on_screen": "phrase builds then clears",
+    "edge": "none",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; white outline sticker on the SPIKE pill and thin glow on the grey EXIST scene"
+  },
+  "palette": [
+    {
+      "role": "hero",
+      "hex": "#C8101C"
+    },
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "scene gold",
+      "hex": "#B8741C"
+    },
+    {
+      "role": "dark",
+      "hex": "#0C0C0E"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: BOUNDLESS PASSK",
+      "detail": "5.5% tall, #606975, box [31, 78, 75, 84]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: MTCH,SPARK...FIRE",
+      "detail": "4.1% tall, #766975, box [33, 59, 75, 63]"
+    },
+    {
+      "t0": 0.25,
+      "t1": 2.6,
+      "kind": "text",
+      "what": "rotating 3D/arc type over the talking head: Stop (red) buying Videos (white), then instead",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: Sto",
+      "detail": "28.4% tall, #C52031, box [3, 23, 41, 52]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: TCHSPARK",
+      "detail": "2.9% tall, #807A84, box [33, 51, 56, 54]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "hero: bu",
+      "detail": "11.3% tall, #C5C6CA, box [48, 45, 71, 56]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: MTCHSARY",
+      "detail": "2.5% tall, #8E969B, box [33, 51, 56, 53]"
+    },
+    {
+      "t0": 2.75,
+      "t1": 3.7,
+      "kind": "card",
+      "what": "red stage, silhouettes of a crew, huge SYSTEM, residual 'start buying' under it",
+      "detail": ""
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "hero: buyin",
+      "detail": "15.4% tall, #CB9E9D, box [4, 68, 93, 83]"
+    },
+    {
+      "t0": 3.0,
+      "t1": 3.5,
+      "kind": "text",
+      "what": "hero: STE",
+      "detail": "10.5% tall, #B93344, box [31, 19, 77, 30]"
+    },
+    {
+      "t0": 3.74,
+      "t1": 3.74,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.75,
+      "t1": 5.4,
+      "kind": "text",
+      "what": "one Good Video is a SPIKE, stacked over the speaker, with a rising line-graph overlay",
+      "detail": "Good is outline white, Video is orange, SPIKE is red serif"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: Video",
+      "detail": "4.5% tall, #E9D6CE, box [32, 46, 56, 51]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: is",
+      "detail": "6.4% tall, #FAF6FB, box [34, 46, 47, 52]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: one",
+      "detail": "4.9% tall, #E4C9C7, box [26, 32, 40, 37]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: SPIKE",
+      "detail": "4.5% tall, #F6FCF4, box [46, 54, 72, 59]"
+    },
+    {
+      "t0": 5.47,
+      "t1": 5.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.9,
+      "kind": "card",
+      "what": "red calendar graphic, italic 'It Gets views', a page numbered 1 / 2 / 3 Days",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: Oct",
+      "detail": "3.4% tall, #D5A8A6, box [33, 35, 45, 38]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 7.0,
+      "kind": "text",
+      "what": "support: views",
+      "detail": "5.2% tall, #7D1A1E, box [24, 29, 74, 34]"
+    },
+    {
+      "t0": 7.0,
+      "t1": 8.7,
+      "kind": "text",
+      "what": "empty red cinema, speaker small in the seats, words fly on arcs: and then page goes quieter",
+      "detail": ""
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "40.1% tall, #D9D9D9, box [55, 37, 100, 77]"
+    },
+    {
+      "t0": 8.0,
+      "t1": 8.5,
+      "kind": "text",
+      "what": "support: goes",
+      "detail": "5.1% tall, #E1E5E6, box [40, 34, 60, 39]"
+    },
+    {
+      "t0": 8.75,
+      "t1": 12.2,
+      "kind": "text",
+      "what": "white-background silhouette profile; red arc type: and the algorithm forgets that you even EXIST (EXIST huge, stacked)",
+      "detail": ""
+    },
+    {
+      "t0": 8.78,
+      "t1": 8.78,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: anq",
+      "detail": "41.2% tall, #050505, box [0, 7, 43, 48]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.5,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "22.7% tall, #0A0A0A, box [53, 11, 93, 33]"
+    },
+    {
+      "t0": 11.0,
+      "t1": 11.5,
+      "kind": "text",
+      "what": "hero: you",
+      "detail": "23.5% tall, #040404, box [47, 10, 94, 34]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "hero: en",
+      "detail": "25.7% tall, #0D060C, box [4, 7, 45, 33]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 12.0,
+      "kind": "text",
+      "what": "hero: ev",
+      "detail": "20.6% tall, #AD0929, box [4, 25, 24, 45]"
+    },
+    {
+      "t0": 12.25,
+      "t1": 12.25,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: SPARK.FIRE",
+      "detail": "2.7% tall, #7D7A81, box [44, 46, 62, 48]"
+    },
+    {
+      "t0": 12.5,
+      "t1": 14.4,
+      "kind": "text",
+      "what": "CONSISTENCY builds letter by letter as stacked 3D red type, then a small white line 'is what compounds'",
+      "detail": ""
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: is what",
+      "detail": "3.9% tall, #E1E6EA, box [16, 47, 41, 51]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "hero: UUUIUILIIUI",
+      "detail": "7.0% tall, #7A7C88, box [15, 50, 81, 57]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: is what compounds",
+      "detail": "3.8% tall, #F7FCFE, box [16, 47, 83, 51]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: UIIUIUILIUI",
+      "detail": "6.4% tall, #99818C, box [15, 51, 81, 57]"
+    },
+    {
+      "t0": 14.35,
+      "t1": 14.35,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.5,
+      "t1": 15.0,
+      "kind": "text",
+      "what": "support: Thebr",
+      "detail": "5.9% tall, #E2D7D0, box [22, 12, 48, 18]"
+    },
+    {
+      "t0": 14.5,
+      "t1": 18.1,
+      "kind": "text",
+      "what": "golden studio, long shadow: The brands that post, then every / week, phones fan in, then gold 3D stop CHASING clients",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "hero: that post",
+      "detail": "7.6% tall, #E9BFB3, box [23, 15, 79, 22]"
+    },
+    {
+      "t0": 15.0,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: The brands",
+      "detail": "4.7% tall, #FDF9F7, box [22, 11, 66, 16]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: and we make",
+      "detail": "2.7% tall, #B9C3CC, box [68, 20, 81, 22]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "hero: sto",
+      "detail": "13.8% tall, #884D18, box [29, 79, 61, 93]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 17.0,
+      "kind": "text",
+      "what": "hero: week",
+      "detail": "17.2% tall, #F9EFE3, box [15, 24, 41, 42]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: stop",
+      "detail": "22.9% tall, #AD6826, box [25, 77, 78, 100]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: clients",
+      "detail": "7.3% tall, #A76222, box [71, 60, 100, 67]"
+    },
+    {
+      "t0": 17.95,
+      "t1": 17.95,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.2,
+      "t1": 21.4,
+      "kind": "text",
+      "what": "back in the set; We, take off, content, CALENDAR, then a close-up CTA: Shoot us a message (on-screen as 'a massage')",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: MATCH.SPARK...FIRE",
+      "detail": "3.1% tall, #5E6770, box [32, 55, 64, 58]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "hero: conte",
+      "detail": "9.0% tall, #FAFAFD, box [23, 45, 58, 54]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: MATCH,SPARK...FIRE",
+      "detail": "3.7% tall, #5B646D, box [31, 60, 72, 64]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "hero: content",
+      "detail": "13.9% tall, #F9F9FB, box [18, 43, 80, 57]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: HTHSIARRFIRA",
+      "detail": "9.8% tall, #757475, box [30, 74, 79, 84]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: Shootus",
+      "detail": "5.8% tall, #F3F2F5, box [28, 62, 70, 68]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "hero: amassage",
+      "detail": "7.9% tall, #C6C5C4, box [23, 60, 76, 68]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.0,
+      "kind": "text",
+      "what": "hero: WTCH.SPARK..FE",
+      "detail": "10.7% tall, #767575, box [28, 75, 80, 86]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "hero: MITOH.SPARR..FIE",
+      "detail": "11.2% tall, #646263, box [29, 76, 82, 87]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: BARSOLITEDIA",
+      "detail": "4.5% tall, #24201B, box [22, 48, 65, 52]"
+    },
+    {
+      "t0": 21.5,
+      "t1": 24.8,
+      "kind": "card",
+      "what": "black end card, BARSOL MEDIA logo, a contact email and www.barsolmedia.com",
+      "detail": ""
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: BARSOL MEDIA",
+      "detail": "4.7% tall, #1D1C19, box [26, 48, 72, 52]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 25.0,
+      "kind": "text",
+      "what": "support: BARSOLMEDIA",
+      "detail": "4.7% tall, #1A1B17, box [27, 48, 73, 52]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 3.74,
+      "type": "kinetic typography scene / whip / flash"
+    },
+    {
+      "t": 5.47,
+      "type": "kinetic typography scene / whip / flash"
+    },
+    {
+      "t": 8.78,
+      "type": "kinetic typography scene / whip / flash"
+    },
+    {
+      "t": 12.25,
+      "type": "kinetic typography scene / whip / flash"
+    },
+    {
+      "t": 14.35,
+      "type": "kinetic typography scene / whip / flash"
+    },
+    {
+      "t": 17.95,
+      "type": "kinetic typography scene / whip / flash"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 9 dense contact sheets at 0.25 s steps (0.00 to 24.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s) Shirt print (MATCH, SPARK...FIRE / BOUNDLESS PASSION) is wardrobe, not editor typography.",
+    "frames_read": "all 9 dense contact sheets at 0.25 s steps (0.00 to 24.50 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

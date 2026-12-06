@@ -1,0 +1,852 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/Dbvg-nZT6XL",
+  "source": {
+    "account": "barsolmedia",
+    "shortcode": "Dbvg-nZT6XL",
+    "url": "https://www.instagram.com/reel/Dbvg-nZT6XL/",
+    "views": 112000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 4.27,
+    "account_median_views": 26250.0
+  },
+  "video": {
+    "duration_s": 28.6,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "An event-promo reel where almost every phrase gets a different typographic treatment tied to its meaning: small white sans words in perspective across the speaker's lap, a 3D red VIDEO starburst, curved your EVENT words with picture-in-picture cameos, huge condensed red NEVER / HAPPENED, cloud-letter FOR MONTHS over a sky, rotated red PEOPLE / VENUE / FOOD labels, a comic-illustration beat for WE'RE NOT SETTLING, floor-perspective THE BLURRY SHOTS under the script line 'for three blurry shots', a top-down desk card THAT EXPIRED AT, rounded B-roll cards for and EVENT is one NIGHT, CONTENT glowing on her body, and a We are BARSOL MEDIA barcode plus and we make sure every one KNOWS. It works because a tiny white sans word and one bold red word always share a phrase, and the red word is the idea.",
+  "topics": [
+    "event marketing",
+    "agency promo",
+    "talking head",
+    "kinetic typography",
+    "B-roll cards"
+  ],
+  "pacing": {
+    "cuts": 15,
+    "cuts_per_sec": 0.52,
+    "avg_shot_s": 1.79,
+    "longest_hold_s": 5.13,
+    "text_beats_per_10s": 18.2,
+    "notes": "Kinetic type almost continuously for the first 23 s, then a light-flare wipe into a 3.5 s logo end card. Phrase-builds land every 0.25 to 0.75 s (If there is no / VIDEO / your EVENT / NEVER HAPPENED / you've been planning this event FOR MONTHS / We're talking THOUSANDS on the PEOPLE the VENUE the FOOD / WE'RE NOT SETTLING / for three blurry shots THE BLURRY SHOTS / THAT EXPIRED AT / and EVENT is one NIGHT / but the CONTENT / thats what sells the next one / We are BARSOL MEDIA / and we make sure every one KNOWS). Whip blurs hide cuts at about 3.75, 6.50, 11.50, 16.75 and 18.00 s. 52 typography events across 28.6 s, 18.2 text beats per 10 s. The previous 16.1 figure, from a full 0.5 s read, missed word-build steps between samples."
+  },
+  "text_roles": [
+    {
+      "role": "hero",
+      "font_class": "tall condensed heavy grotesque caps, or rotated heavy sans for the red key word",
+      "weight": "heavy",
+      "style": "upright, rotated 10-25 degrees for the key word",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#D0F0F0",
+      "size_pct_of_frame_height": 10.3,
+      "placement": "median centre 29% down the frame, x 17-70%",
+      "entrance": "slams in behind or beside the speaker, often with a whip blur; single words pop on the beat",
+      "exit": "cut with the shot",
+      "hold_s": 0.25,
+      "n_spans": 38
+    },
+    {
+      "role": "support",
+      "font_class": "clean geometric sans, medium weight, plus a thin italic script line (for three busy days) once",
+      "weight": "medium",
+      "style": "upright, rotated and curved on an arc",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#303030",
+      "size_pct_of_frame_height": 4.3,
+      "placement": "median centre 34% down the frame, x 20-68%",
+      "entrance": "words arrive one by one along a curve, letter wobble on entry",
+      "exit": "with phrase",
+      "hold_s": 0.25,
+      "n_spans": 20
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "tall condensed heavy caps in red (#C8101C) and white",
+      "partner": "small clean rounded sans in white, with a red bold word for the idea",
+      "display_role": "the claim word or phrase (NEVER HAPPENED, WE'RE NOT SETTING, THE VENUE, THE FOOD, THE PEOPLE)",
+      "partner_role": "connective words (on the, we're talking, and we make sure)",
+      "closest_free_fonts": [
+        "Anton",
+        "Bebas Neue",
+        "Oswald Bold",
+        "Poppins Medium",
+        "Montserrat SemiBold"
+      ],
+      "why_it_works": "Scale and colour contrast: huge red caps against tiny white words. Only one red idea per phrase, so the eye goes there first."
+    },
+    {
+      "display": "thin italic script",
+      "partner": "clean sans",
+      "display_role": "soft aside (for three busy days)",
+      "partner_role": "main words",
+      "closest_free_fonts": [
+        "Pinyon Script",
+        "Playfair Display Italic"
+      ],
+      "why_it_works": "Used once, small, to change the tone for one clause."
+    }
+  ],
+  "effects_by_word_kind": {
+    "claim / noun phrase (NEVER HAPPENED, WE'RE NOT SETTING)": {
+      "effect": "full-height condensed red caps sitting behind the speaker (behind layer), lines of 1 to 2 words, each word cut in on the beat",
+      "notes": "holds about 1 s per word; text is large enough to fill the top half"
+    },
+    "emotion / time words (for months)": {
+      "effect": "text built from clouds or textured fill over a cloud-sky background shot, words in curved white lines with a red small line",
+      "notes": "full B-roll scene replaces the speaker for 2.5 s"
+    },
+    "list items (the venue, the food, the people)": {
+      "effect": "each item arrives rotated around the speaker, red bold word on a white rotated sentence, 3 items stacked in different corners; a cut-out cameo window with red outline shows the thing",
+      "notes": "red thin outline on cameo windows only"
+    },
+    "metaphor (event, sells the next one)": {
+      "effect": "words follow a circular or arc path around the head, growing size in sequence",
+      "notes": ""
+    },
+    "brand name (BARSOL MEDIA)": {
+      "effect": "white heavy condensed with MEDIA in red, letters stacked on each other with a vertical stripe fill, then a glow logo end card on black",
+      "notes": "closing logo with soft white glow"
+    },
+    "number / time (expired at 7)": {
+      "effect": "wide-tracked thin white sans with red accents placed on the table in perspective over a top-down desk B-roll",
+      "notes": ""
+    }
+  },
+  "placement": {
+    "vs_face": "text sits around the head and shoulders and arcs over the head at small size; the big red caps sit behind the speaker (cutout) in the top half so they never cover the face; B-roll cutaways are full screen or small rounded cards",
+    "layer": "mixed: behind the head for big caps, front for small words",
+    "safe_areas": "top 40% for big behind-text; lower body area for small rotated words; caption zone is not used (kinetic text replaces captions)",
+    "avoid": "text over the face; more than 3 sizes per phrase"
+  },
+  "captions": {
+    "style": "kinetic words instead of subtitles",
+    "position": "around speaker",
+    "color_hex": "#FFFFFF",
+    "lines": 0,
+    "words_on_screen": "phrase builds then clears",
+    "edge": "none, soft glow on end logo only",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": true,
+    "where": "thin red outline only on the cameo cut-out windows around the speaker and a light glow on the end logo; no outline on any text"
+  },
+  "palette": [
+    {
+      "role": "hero",
+      "hex": "#C8101C"
+    },
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "background dark",
+      "hex": "#110F10"
+    },
+    {
+      "role": "set warm orange",
+      "hex": "#C8552B"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.25,
+      "t1": 0.9,
+      "kind": "text",
+      "what": "If the / If there is no, white small sans words laid across the lap in perspective",
+      "detail": ""
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "hero: ere",
+      "detail": "12.9% tall, #E6E6E6, box [31, 53, 55, 66]"
+    },
+    {
+      "t0": 0.75,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "hero: no",
+      "detail": "8.4% tall, #E5FDF9, box [21, 35, 30, 44]"
+    },
+    {
+      "t0": 0.9,
+      "t1": 0.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 1.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "VIDEO in 3D red caps in a starburst behind her head (1.00), then your in white with a cursor arrow (1.75), then your / EVENT (EVENT in red) curved around a faceted frame of picture-in-picture close-ups (2.00-2.50)",
+      "detail": ""
+    },
+    {
+      "t0": 1.6,
+      "t1": 1.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.25,
+      "kind": "text",
+      "what": "hero: EVENT",
+      "detail": "22.6% tall, #B17C6D, box [55, 25, 82, 48]"
+    },
+    {
+      "t0": 2.57,
+      "t1": 2.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 2.75,
+      "t1": 3.75,
+      "kind": "text",
+      "what": "NEVER then HAPPENED in huge red condensed caps behind her; a whip smear exits the word",
+      "detail": ""
+    },
+    {
+      "t0": 3.17,
+      "t1": 3.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.9,
+      "t1": 3.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 4.0,
+      "t1": 4.25,
+      "kind": "text",
+      "what": "hero: you",
+      "detail": "6.5% tall, #D8F1F0, box [15, 17, 39, 23]"
+    },
+    {
+      "t0": 4.0,
+      "t1": 6.5,
+      "kind": "broll",
+      "what": "cloud-sky B-roll; you've been planning this event types on in small white and red sans, then FOR MONTHS lands in thick white cloud letters",
+      "detail": ""
+    },
+    {
+      "t0": 4.25,
+      "t1": 4.5,
+      "kind": "text",
+      "what": "hero: you've",
+      "detail": "7.6% tall, #DCF8F7, box [15, 25, 54, 33]"
+    },
+    {
+      "t0": 4.5,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "hero: you've been",
+      "detail": "6.9% tall, #E6E7E7, box [15, 29, 83, 36]"
+    },
+    {
+      "t0": 4.75,
+      "t1": 5.0,
+      "kind": "text",
+      "what": "hero: planning",
+      "detail": "9.0% tall, #A56D72, box [15, 34, 52, 43]"
+    },
+    {
+      "t0": 5.0,
+      "t1": 5.25,
+      "kind": "text",
+      "what": "hero: planning this",
+      "detail": "8.3% tall, #9B3D46, box [17, 34, 68, 42]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 5.75,
+      "kind": "text",
+      "what": "support: planning this ovent",
+      "detail": "4.6% tall, #983F49, box [18, 30, 93, 35]"
+    },
+    {
+      "t0": 5.5,
+      "t1": 5.75,
+      "kind": "text",
+      "what": "hero: you'yebee",
+      "detail": "8.8% tall, #E0E3E4, box [17, 23, 81, 31]"
+    },
+    {
+      "t0": 5.75,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: planning this ovont",
+      "detail": "6.0% tall, #9A4550, box [12, 17, 100, 23]"
+    },
+    {
+      "t0": 5.75,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "hero: you'veb",
+      "detail": "9.9% tall, #DFE2E3, box [12, 9, 73, 19]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "support: planning this event",
+      "detail": "5.3% tall, #E1DEE0, box [13, 11, 99, 16]"
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.25,
+      "kind": "text",
+      "what": "hero: you've bee",
+      "detail": "8.9% tall, #E3E5E6, box [12, 3, 93, 12]"
+    },
+    {
+      "t0": 6.25,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: planning this event",
+      "detail": "5.3% tall, #91303D, box [15, 0, 95, 6]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 6.7,
+      "kind": "transition",
+      "what": "blur whip back to the studio",
+      "detail": ""
+    },
+    {
+      "t0": 6.57,
+      "t1": 6.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.75,
+      "t1": 10.25,
+      "kind": "text",
+      "what": "We're talking THOUSANDS (THOUSANDS in red) builds over her, then on the PEOPLE, the VENUE and the FOOD arrive as rotated red-and-white labels with red-outlined cameo windows of event footage",
+      "detail": ""
+    },
+    {
+      "t0": 7.25,
+      "t1": 7.5,
+      "kind": "text",
+      "what": "hero: KHO",
+      "detail": "7.4% tall, #96040D, box [20, 23, 36, 30]"
+    },
+    {
+      "t0": 8.25,
+      "t1": 9.0,
+      "kind": "text",
+      "what": "hero: on the",
+      "detail": "14.8% tall, #D5A7A3, box [45, 42, 80, 54]"
+    },
+    {
+      "t0": 8.5,
+      "t1": 8.75,
+      "kind": "text",
+      "what": "hero: PEOP",
+      "detail": "12.1% tall, #BFA090, box [36, 46, 73, 58]"
+    },
+    {
+      "t0": 9.0,
+      "t1": 9.25,
+      "kind": "text",
+      "what": "hero: THOL",
+      "detail": "15.5% tall, #976C6E, box [13, 15, 41, 30]"
+    },
+    {
+      "t0": 9.25,
+      "t1": 9.75,
+      "kind": "text",
+      "what": "hero: PEOP",
+      "detail": "20.6% tall, #BEA195, box [56, 65, 100, 85]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "hero: ENUE",
+      "detail": "19.8% tall, #A3272F, box [22, 25, 56, 45]"
+    },
+    {
+      "t0": 9.5,
+      "t1": 9.75,
+      "kind": "text",
+      "what": "hero: on",
+      "detail": "8.1% tall, #E6E4E3, box [73, 65, 90, 73]"
+    },
+    {
+      "t0": 9.75,
+      "t1": 10.5,
+      "kind": "text",
+      "what": "hero: on the",
+      "detail": "17.1% tall, #D8CCBC, box [58, 57, 95, 74]"
+    },
+    {
+      "t0": 9.75,
+      "t1": 10.0,
+      "kind": "text",
+      "what": "hero: PEOPL",
+      "detail": "17.8% tall, #C5AFA4, box [46, 60, 89, 78]"
+    },
+    {
+      "t0": 9.75,
+      "t1": 10.25,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "10.7% tall, #E3E0DD, box [9, 27, 26, 37]"
+    },
+    {
+      "t0": 10.0,
+      "t1": 10.25,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "17.3% tall, #E0E0E2, box [71, 16, 94, 33]"
+    },
+    {
+      "t0": 10.43,
+      "t1": 10.43,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 10.5,
+      "t1": 11.5,
+      "kind": "grade",
+      "what": "she turns into a comic illustration (colour, then black-and-white) while WE'RE then WE'RE NOT then SETTLING land in huge condensed caps behind her; a white-red whip exits",
+      "detail": ""
+    },
+    {
+      "t0": 11.07,
+      "t1": 11.07,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 11.57,
+      "t1": 11.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 12.0,
+      "t1": 12.25,
+      "kind": "text",
+      "what": "support: for Chree",
+      "detail": "5.3% tall, #868081, box [40, 21, 60, 26]"
+    },
+    {
+      "t0": 12.0,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "wide high angle: 'for three blurry shots' in thin white italic script above her head, while THE, then BLURRY, then SHOTS appear as huge red condensed caps in perspective on the floor; at 13.00 SHOTS knocks out to white and her body becomes a white silhouette",
+      "detail": ""
+    },
+    {
+      "t0": 12.25,
+      "t1": 12.5,
+      "kind": "text",
+      "what": "hero: three blury",
+      "detail": "8.7% tall, #6E5F5F, box [45, 23, 71, 32]"
+    },
+    {
+      "t0": 13.13,
+      "t1": 13.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.25,
+      "t1": 14.5,
+      "kind": "broll",
+      "what": "top-down desk (laptop, cutting mat, stylus): THAT, then THAT EXPIRED, then THAT EXPIRED AT plus a red rounded badge/time lockup, in thin tracked beige sans on the table plane",
+      "detail": ""
+    },
+    {
+      "t0": 13.75,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: IFREEC",
+      "detail": "4.1% tall, #F5E9CD, box [54, 50, 88, 54]"
+    },
+    {
+      "t0": 14.25,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: PIFRE",
+      "detail": "3.5% tall, #F7EBD3, box [51, 50, 78, 54]"
+    },
+    {
+      "t0": 14.73,
+      "t1": 14.73,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 14.75,
+      "t1": 16.75,
+      "kind": "broll",
+      "what": "rounded-corner picture cards on black: trombone, group posed, crowd, dance floor; small red-and-white 'and EVENT' in the corner grows to 'and EVENT is one' then 'and EVENT is one NIGHT'",
+      "detail": ""
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.25,
+      "kind": "text",
+      "what": "hero: EVEI",
+      "detail": "11.0% tall, #544B50, box [13, 23, 35, 34]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.25,
+      "kind": "text",
+      "what": "support: is one",
+      "detail": "3.0% tall, #E2E0E0, box [15, 33, 33, 36]"
+    },
+    {
+      "t0": 16.25,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: isrone",
+      "detail": "2.6% tall, #EBE9E9, box [15, 34, 33, 36]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "hero: EVEIT",
+      "detail": "10.8% tall, #78686E, box [14, 24, 34, 35]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "support: NIGHT",
+      "detail": "5.2% tall, #A51828, box [14, 36, 34, 41]"
+    },
+    {
+      "t0": 16.5,
+      "t1": 16.75,
+      "kind": "text",
+      "what": "support: one",
+      "detail": "2.9% tall, #CBCBCB, box [20, 34, 33, 37]"
+    },
+    {
+      "t0": 16.9,
+      "t1": 16.9,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.75,
+      "kind": "text",
+      "what": "but the in white words around her; CONTENT appears and glows across her torso",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 17.75,
+      "kind": "text",
+      "what": "hero: Dut the",
+      "detail": "29.3% tall, #AF9D98, box [10, 13, 61, 42]"
+    },
+    {
+      "t0": 17.75,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "hero: but the",
+      "detail": "30.6% tall, #A38981, box [8, 13, 60, 43]"
+    },
+    {
+      "t0": 17.97,
+      "t1": 17.97,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 18.25,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "hero: thats",
+      "detail": "18.4% tall, #DEDEDF, box [0, 20, 58, 38]"
+    },
+    {
+      "t0": 18.25,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "support: what",
+      "detail": "4.6% tall, #B4ACAB, box [60, 28, 75, 32]"
+    },
+    {
+      "t0": 18.25,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "thats what, then sells (red), then the next, then one: words grow along an arc around her",
+      "detail": ""
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "hero: sells",
+      "detail": "6.6% tall, #940000, box [49, 35, 77, 42]"
+    },
+    {
+      "t0": 18.75,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "hero: next",
+      "detail": "13.0% tall, #D5D2D4, box [11, 59, 57, 71]"
+    },
+    {
+      "t0": 18.75,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "hero: the",
+      "detail": "7.9% tall, #E4FBF6, box [64, 44, 84, 52]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.25,
+      "kind": "text",
+      "what": "hero: one",
+      "detail": "7.7% tall, #E9FDF8, box [69, 67, 91, 75]"
+    },
+    {
+      "t0": 19.25,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "hero: We",
+      "detail": "8.1% tall, #E8E8EA, box [24, 18, 49, 26]"
+    },
+    {
+      "t0": 19.25,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "We, then are, then BAR, BARSOL, BARSOL MEDIA (MEDIA in red), then red barcode lines rise behind the wordmark",
+      "detail": ""
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.0,
+      "kind": "text",
+      "what": "support: are",
+      "detail": "6.4% tall, #020102, box [51, 18, 78, 24]"
+    },
+    {
+      "t0": 20.0,
+      "t1": 20.25,
+      "kind": "text",
+      "what": "hero: BAR",
+      "detail": "9.0% tall, #FFFFFF, box [7, 15, 32, 24]"
+    },
+    {
+      "t0": 20.25,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "hero: BARSOL",
+      "detail": "9.2% tall, #FFFFFF, box [6, 15, 54, 24]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 20.75,
+      "kind": "text",
+      "what": "hero: BARSOL MEDIA",
+      "detail": "14.7% tall, #FEFEFE, box [4, 13, 96, 28]"
+    },
+    {
+      "t0": 20.93,
+      "t1": 20.93,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 21.0,
+      "t1": 21.25,
+      "kind": "text",
+      "what": "support: and",
+      "detail": "6.1% tall, #ECFCFB, box [13, 10, 31, 16]"
+    },
+    {
+      "t0": 21.0,
+      "t1": 23.25,
+      "kind": "text",
+      "what": "and we make sure every one types on in small white sans; KNOWS slams in as huge red condensed caps in perspective behind her",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "hero: and we make",
+      "detail": "6.6% tall, #EBEDF0, box [17, 12, 75, 17]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.25,
+      "kind": "text",
+      "what": "support: sure everyon",
+      "detail": "2.8% tall, #E7EFF3, box [20, 17, 43, 20]"
+    },
+    {
+      "t0": 22.25,
+      "t1": 23.25,
+      "kind": "text",
+      "what": "support: sure every one",
+      "detail": "2.6% tall, #EBF0F6, box [21, 18, 46, 21]"
+    },
+    {
+      "t0": 22.5,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "hero: NOWS",
+      "detail": "13.1% tall, #B10000, box [51, 19, 77, 32]"
+    },
+    {
+      "t0": 23.47,
+      "t1": 23.47,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 25.0,
+      "kind": "transition",
+      "what": "a light hits her eye, then a fade to black",
+      "detail": ""
+    },
+    {
+      "t0": 25.25,
+      "t1": 28.3,
+      "kind": "card",
+      "what": "BARSOL MEDIA glowing logo builds on black, a red dot, then the K mark settles above the wordmark and holds",
+      "detail": ""
+    },
+    {
+      "t0": 25.5,
+      "t1": 25.75,
+      "kind": "text",
+      "what": "support: BARSOLIMEDA",
+      "detail": "3.3% tall, #3E2F2E, box [30, 48, 64, 51]"
+    },
+    {
+      "t0": 25.75,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: BARSOLIMEDIA",
+      "detail": "3.8% tall, #2D2B2B, box [31, 48, 67, 52]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.25,
+      "kind": "text",
+      "what": "support: BARSOEmEDIA",
+      "detail": "5.2% tall, #FEFDFD, box [31, 47, 69, 52]"
+    },
+    {
+      "t0": 26.25,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: BARSOL MEDIA",
+      "detail": "3.9% tall, #2B2B2B, box [32, 48, 69, 52]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 0.9,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 1.6,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 2.57,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 3.17,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 3.9,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 6.57,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 10.43,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 11.07,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 11.57,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 13.13,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 14.73,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 16.9,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 17.97,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 20.93,
+      "type": "whip / blur smear or hard cut"
+    },
+    {
+      "t": 23.47,
+      "type": "whip / blur smear or hard cut"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 10 dense contact sheets at 0.25 s steps (0.00 to 28.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s). The red badge at the end of 'THAT EXPIRED AT' is a tight still and is described as a badge/time lockup rather than a letter-sure reading. Sparse-sheet guesses 'WE'RE NOT SETTING', 'for three busy days' and 'THESE SPACES' were wrong: the phrases are WE'RE NOT SETTLING and for three blurry shots / THE BLURRY SHOTS.",
+    "frames_read": "all 10 dense contact sheets at 0.25 s steps (0.00 to 28.25 s, every sampled frame) plus cut and text-change keyframes and top/mid/cap text strips"
+  }
+}

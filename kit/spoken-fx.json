@@ -17,7 +17,18 @@
    "seconds": [
     0.8,
     1.6
-   ]
+   ],
+   "use": {
+    "moments": [
+     "claim",
+     "story"
+    ],
+    "when": "The line is about growing, scaling up or picking something out. A box snaps round the speaker and a cursor drags them bigger.",
+    "where": "Round the whole body, with its size in numbers above the hair. The cursor is at the bottom corner, below the safe area. Captions stay.",
+    "pairs": "focus-pull just before it, so the speaker already stands out. select-resize does this for a number.",
+    "avoid": "Close shots, where the box runs off the frame. Arms or objects across the body, which break the cut-out. Once a reel.",
+    "example": "On \"so we had to scale up fast\", the box snaps on at \"scale\" and the cursor drags the speaker bigger."
+   }
   },
   {
    "id": "clone-line",
@@ -36,7 +47,18 @@
    "seconds": [
     0.8,
     1.4
-   ]
+   ],
+   "use": {
+    "moments": [
+     "hook",
+     "claim"
+    ],
+    "when": "The speaker does several jobs at once, or wishes there were more of them. Copies slide out behind the shoulders.",
+    "where": "Two smaller copies on each side, at head height. Hide captions for it: words on the chest show up on the copies.",
+    "pairs": "A cut back to just the speaker, then lean-in on the next line.",
+    "avoid": "Close shots, or a seat near the edge of the frame: there is no room for the copies. A busy background, which shows in the cut-out. Once a reel.",
+    "example": "On \"I am the writer, the editor and the boss\", the copies slide out on \"writer\"."
+   }
   },
   {
    "id": "color-flip",
@@ -52,7 +74,17 @@
    "seconds": [
     0.9,
     1.6
-   ]
+   ],
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker says color flip, or talks about changing a colour. Those two words turn over letter by letter, and they are fixed.",
+    "where": "In front of the speaker: COLOR above the hair, FLIP across the hair and forehead. Captions stay.",
+    "pairs": "A plain shot before it, with no title up. focus-pull right after it, to calm the frame.",
+    "avoid": "Rooms other than the one it was made for: the letters change colour along its wall lines. A head high in the frame. Once a reel.",
+    "example": "On \"color flip\", COLOR and then FLIP turn over letter by letter."
+   }
   },
   {
    "id": "halo-ring",
@@ -70,7 +102,17 @@
    "seconds": [
     0.8,
     1.4
-   ]
+   ],
+   "use": {
+    "moments": [
+     "claim"
+    ],
+    "when": "The speaker says halo ring, or plays innocent (\"I never skip a workout\"). The words HALO RING circle the head.",
+    "where": "A ring of letters at mouth height: behind the head at the back, across the mouth at the front. Captions stay.",
+    "pairs": "A short line or a pause, because letters cross the mouth. A plain shot after it.",
+    "avoid": "Serious lines, or words people lip-read. Close shots, where the ring is as wide as the frame. A rough cut-out. Other words: these are fixed. Once a reel.",
+    "example": "On \"I have never missed a deadline\", the ring of words starts to turn on \"never\"."
+   }
   },
   {
    "id": "code-body",
@@ -87,7 +129,18 @@
    "seconds": [
     0.7,
     1.2
-   ]
+   ],
+   "use": {
+    "moments": [
+     "claim",
+     "reveal"
+    ],
+    "when": "The line says a machine did it (\"an agent wrote all of this\"). The speaker turns into a wall of code for a second.",
+    "where": "The whole screen turns into code, the face and the captions included.",
+    "pairs": "The real face in a plain shot right after it. layer-split next, when the line goes on about how it was made.",
+    "avoid": "Lines where people must see the face or read captions. A rough cut-out, where the shape breaks up. Once a reel.",
+    "example": "On \"an agent wrote every line of this\", the speaker turns into code on \"agent\"."
+   }
   },
   {
    "id": "post-grid",
@@ -105,7 +158,17 @@
    "seconds": [
     0.7,
     1.2
-   ]
+   ],
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker says post grid. On another line it fits only when 1,711 posts is the true number, because the count always ends there.",
+    "where": "Behind the speaker, from the top down to the captions, which stay. The count is at the very top, above the safe area.",
+    "pairs": "profile-wall instead, for their own covers and their own number.",
+    "avoid": "Lines about their own posting with another number. Close shots, where the body hides the tiles. A rough cut-out. Once a reel.",
+    "example": "On \"post grid\", tiny posts fill the wall behind the head while the count runs up to 1,711."
+   }
   },
   {
    "id": "letter-window",
@@ -121,7 +184,17 @@
     0.8,
     1.3
    ],
-   "fullscreen": true
+   "fullscreen": true,
+   "use": {
+    "moments": [
+     "transition"
+    ],
+    "when": "The line has the word window in it. The video plays inside that word, then the camera dives through it.",
+    "where": "A cream page covers the whole screen, the speaker and captions too, with the word just below the middle.",
+    "pairs": "The first line of a new part right after it, because it lands back on the speaker.",
+    "avoid": "Lines without the word window, which is fixed. Lines people need captions for. Once a reel.",
+    "example": "On \"there is a small window for this\", the page appears on \"window\" and the camera dives through the letter i."
+   }
   },
   {
    "id": "comment-rain",
@@ -136,7 +209,17 @@
     0.9,
     1.5
    ],
-   "text": "BUILD"
+   "text": "BUILD",
+   "use": {
+    "moments": [
+     "cta"
+    ],
+    "when": "The line asks people to comment BUILD. The word rains down letter by letter, fills the comment bar and gets posted.",
+    "where": "Above the speaker and over the top of the hair. Captions stay.",
+    "pairs": "The last line of the reel, with no title up. comment-box instead, for any other word.",
+    "avoid": "Any other comment word: BUILD and the reply under it are fixed. A second ask at the same time.",
+    "example": "On \"comment BUILD and I will show you how\", the letters fall on \"BUILD\" and post as a comment."
+   }
   },
   {
    "id": "room-drop",
@@ -153,7 +236,18 @@
    "seconds": [
     0.6,
     1.2
-   ]
+   ],
+   "use": {
+    "moments": [
+     "reveal",
+     "story"
+    ],
+    "when": "Everything around the speaker goes away: a studio they no longer need, the day it all fell apart. The room drops out.",
+    "where": "Behind the speaker, down to a plain green and back. Hide captions for it: letters past the shoulders fall too.",
+    "pairs": "A 3 to 10 second clip of the empty room, filmed from the same spot. A pause before it.",
+    "avoid": "A handheld take, or no empty-room clip: the gap behind the speaker is then a guess. A rough cut-out. Once a reel.",
+    "example": "On \"and then everything I built was gone\", the room drops away on \"gone\"."
+   }
   },
   {
    "id": "layer-split",
@@ -171,7 +265,17 @@
     1.1,
     1.5
    ],
-   "fullscreen": true
+   "fullscreen": true,
+   "use": {
+    "moments": [
+     "reveal"
+    ],
+    "when": "The line explains what a video is made of. The frame opens into a glass box of layers: room, speaker, list, text, sound.",
+    "where": "Covers the whole screen. The speaker and the captions shrink into one of the layers.",
+    "pairs": "A 3 to 10 second clip of the empty room, filmed from the same spot. The timeline effect on the next line.",
+    "avoid": "Topics with no editing in them: a big title says layer split. Less than 1.1 seconds. No empty-room clip, or a rough cut-out: the layers show gaps. Once a reel.",
+    "example": "On \"every reel is only five layers\", the frame opens up on \"layers\" and folds back."
+   }
   },
   {
    "id": "pencil-words",
@@ -187,7 +291,17 @@
    "seconds": [
     0.9,
     1.4
-   ]
+   ],
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker says pencil words, or talks about writing by hand. Those two words are drawn on a page behind them.",
+    "where": "A cream page replaces the room, with the words above the head. Hide captions for it: only the part on the chest stays.",
+    "pairs": "crayon-write instead, for any other word written by hand.",
+    "avoid": "Other words: these two are fixed. A head high in the frame, which covers them. A rough cut-out, which shows on the pale page. Once a reel.",
+    "example": "On \"pencil words\", a page appears, pencil is written small and words is drawn big in pink."
+   }
   },
   {
    "id": "blade-cut",
@@ -203,7 +317,18 @@
    "seconds": [
     0.6,
     1.0
-   ]
+   ],
+   "use": {
+    "moments": [
+     "claim",
+     "objection"
+    ],
+    "when": "The line cuts something: a price, a step, the waste. A white slash crosses the frame and the top half slides along it.",
+    "where": "Slanted across the face, from cheek to forehead. Captions stay, below it.",
+    "pairs": "The slash title style for the key word, on the next line.",
+    "avoid": "Kind or sad lines. Words people lip-read. Another slash or glitch within 5 seconds. Once a reel.",
+    "example": "On \"we cut the price in half\", the slash crosses the face on \"cut\"."
+   }
   },
   {
    "id": "focus-pull",
@@ -219,7 +344,18 @@
    "seconds": [
     0.8,
     1.2
-   ]
+   ],
+   "use": {
+    "moments": [
+     "claim",
+     "reveal"
+    ],
+    "when": "The speaker wants full attention or shuts out the noise (\"forget all that\"). The room goes soft and they stay sharp.",
+    "where": "Everything behind the speaker. Caption letters past the shoulders blur too, so keep captions short or hide them.",
+    "pairs": "lean-in on the next word. spotlight does the same with light.",
+    "avoid": "A room that is blurred already, where nothing changes. A rough cut-out, which leaves a halo round the hair. Once a reel.",
+    "example": "On \"forget all of that for a second\", the room goes soft on \"forget\"."
+   }
   },
   {
    "id": "dollar-portrait",
@@ -237,7 +373,17 @@
     1.3
    ],
    "fullscreen": true,
-   "text": "1,298"
+   "text": "1,298",
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker says dollar portrait in a reel about these effects. Their face is engraved on a banknote.",
+    "where": "Covers the whole screen, captions too. The face is in the oval.",
+    "pairs": "select-resize or liquid-glass-graph for a number of their own.",
+    "avoid": "Their own money or results: the note always says 1,298 lines of code in this reel, built with Claude. No face in the shot. Once a reel.",
+    "example": "On \"dollar portrait\", the banknote fills the screen with the face in it and a number runs up to 1,298."
+   }
   },
   {
    "id": "voice-bubble",
@@ -250,7 +396,18 @@
    "seconds": [
     0.7,
     1.0
-   ]
+   ],
+   "use": {
+    "moments": [
+     "proof",
+     "story"
+    ],
+    "when": "The speaker quotes a voice note or a call (\"she sent me this\"). A voice message with a moving wave pops up.",
+    "where": "Across the top, above the head in most shots, partly above the safe area. Captions stay.",
+    "pairs": "The quote card graphic instead, when the words were written. No title at the same time.",
+    "avoid": "Lines with no audio in them: a small label says Voice bubble. A head high in the frame, which it covers. Once a reel.",
+    "example": "On \"then my mum sent me a voice note\", the bubble pops up on \"voice\"."
+   }
   },
   {
    "id": "comic-hit",
@@ -268,7 +425,18 @@
     0.7,
     1.0
    ],
-   "fullscreen": true
+   "fullscreen": true,
+   "use": {
+    "moments": [
+     "reveal",
+     "story"
+    ],
+    "when": "The line has a blow, a win or a sudden idea (\"and then it hit me\"). The speaker turns into comic art with a huge HIT!",
+    "where": "Covers the whole screen, captions too. HIT! is at the bottom, below the safe area.",
+    "pairs": "A short pause before it. A plain shot after it, back on the real face.",
+    "avoid": "Gentle or sad lines. Viewers who cannot watch flashing: it starts with a flash. A rough cut-out. Other words: HIT! is fixed. Once a reel.",
+    "example": "On \"and then it hit me\", the frame turns into comic art on \"hit\"."
+   }
   },
   {
    "id": "vertigo-zoom",
@@ -286,7 +454,18 @@
    "seconds": [
     0.9,
     1.3
-   ]
+   ],
+   "use": {
+    "moments": [
+     "reveal",
+     "story"
+    ],
+    "when": "Someone realises that something is wrong or has changed. The room rushes in while they stay the same size.",
+    "where": "Everything behind the speaker. Hide captions for it: letters past the shoulders stretch.",
+    "pairs": "A 3 to 10 second clip of the empty room, filmed from the same spot. A short silence right after it.",
+    "avoid": "A handheld take, or no empty-room clip: the gap behind the speaker is then a guess. A blank wall, where nobody sees it move. A rough cut-out. Once a reel.",
+    "example": "On \"that is when I read the contract\", the room rushes in on \"contract\"."
+   }
   },
   {
    "id": "front-page",
@@ -303,7 +482,17 @@
     0.9,
     1.3
    ],
-   "fullscreen": true
+   "fullscreen": true,
+   "use": {
+    "moments": [
+     "list"
+    ],
+    "when": "The speaker says front page in a reel about these 20 effects. They become the photo on a newspaper.",
+    "where": "Covers the whole screen, captions too. The photo of the speaker is in the middle.",
+    "pairs": "paper-rip right after it, which tears the same page. match-cut for a news page with another word.",
+    "avoid": "Any other topic: the headline (20 video effects, built with Claude) and the date are fixed. No face in the shot. Once a reel.",
+    "example": "On \"front page\", the newspaper drops in with the speaker as its photo."
+   }
   },
   {
    "id": "paper-rip",
@@ -319,7 +508,18 @@
    "seconds": [
     0.7,
     1.0
-   ]
+   ],
+   "use": {
+    "moments": [
+     "objection",
+     "transition"
+    ],
+    "when": "An old plan is thrown out, or a new part starts. A newspaper page rips down the middle and the speaker is behind it.",
+    "where": "Covers the screen at first, captions too. The halves pull apart to the sides.",
+    "pairs": "front-page right before it, so there is a page to tear.",
+    "avoid": "Slow lines on other topics: the page is about 20 video effects and can be read for half a second. Once a reel.",
+    "example": "On \"so I threw the old plan out\", the page tears down the middle on \"threw\"."
+   }
   },
   {
    "id": "dust-away",
@@ -338,7 +538,18 @@
    "seconds": [
     1.0,
     1.6
-   ]
+   ],
+   "use": {
+    "moments": [
+     "story",
+     "transition"
+    ],
+    "when": "Something is over: a job, a habit, the video itself. The speaker crumbles into dust and blows away.",
+    "where": "The whole person, from the bottom up, head last. The empty chair stays. Hide captions for it: words on the chest go too.",
+    "pairs": "A 3 to 10 second clip of the empty room, filmed from the same spot. The last word of the reel, which then ends on the empty chair.",
+    "avoid": "A handheld take, or no empty-room clip: the chair is then a guess. A rough cut-out. A line that goes on after it. Once a reel.",
+    "example": "On \"and that was my last day there\", the speaker crumbles into dust on \"last\"."
+   }
   }
  ],
  "extras": [

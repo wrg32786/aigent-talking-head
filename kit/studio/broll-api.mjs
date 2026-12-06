@@ -7,7 +7,7 @@
 // a spot a beat (beat: n), so agents that know fill_slot keep working. Library clips live in kit/studio/broll.mjs.
 import { createWriteStream, existsSync, readFileSync, rmSync, renameSync, copyFileSync, writeFileSync } from 'fs';
 import { spawnSync } from 'child_process';
-import { join } from 'path';
+import { basename, join } from 'path';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import * as KEYS from './keys.mjs';
@@ -23,16 +23,23 @@ import * as S from './settings.mjs';
 import * as CUT from './cut.mjs';
 import * as SHOTS from './shots.mjs';
 import * as FL from './freelib.mjs';
+import * as CLIP from './clip-search.mjs';
 import * as FILL from './brain-fill.mjs';
 import { spawn } from 'child_process';
 import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
 import { typeOf } from './brain-type.mjs';
+import * as CN from './chat-notes.mjs';
+import * as BA from './broll-anchor.mjs';
+import * as SN from './names.mjs';
 import { brainOf } from '../plan-check.mjs';
 const BS = createRequire(import.meta.url)('../broll-slots.cjs');
 const FRUN = createRequire(import.meta.url)('../fastrun.cjs');
 const BB = createRequire(import.meta.url)('../broll-brief.cjs');
+const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 const PINS = createRequire(import.meta.url)('../card-pins.cjs');
+const LK = createRequire(import.meta.url)('../look.cjs');
+const SPK = createRequire(import.meta.url)('../spoken.cjs');
 
 const bad = (m, code = 400, extra) => Object.assign(new Error(m), { code }, extra || {});
 const clean = t => String(t == null ? '' : t).replace(/\u2014/g, ', ').slice(0, 300);
@@ -102,7 +109,9 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // the brief of each plan slot (kit/broll-brief.cjs: the plan's own when an agent or you rewrote it, else the rules with
   // your words, brands and the point), and its candidates from the Vault (kit/studio/vault-match.mjs). An empty slot's
   // best pick is kept for it, so no two slots are offered the same item first; a filled slot gets what Swap can offer.
-  const briefCtx = s => ({ glossary: s.glossary || [], brands: s.brands || [], point: s.point || '' });
+  // the place the take is set in, from its words, its point and its file names (your agent can say it better: set_broll_brief)
+  const settings = new WeakMap(), settingOf = s => { if (!settings.has(s)) settings.set(s, BF.sceneOf([s.point, ...(s.footage || []).flatMap(f => [f.split('/').pop(), ...(wordsOf(f) || []).map(w => w.word || w[2])])].join(' '), 2)); return settings.get(s); };
+  const briefCtx = s => ({ glossary: s.glossary || [], brands: s.brands || [], point: s.point || '', setting: settingOf(s) });
   const briefFor = (s, bt) => BB.of({ ...bt.ref.slot, line: bt.ref.slot.line || bt.text }, briefCtx(s));
   function slotBriefs(s, d, b, byId) {
     const items = V.load().items, used = new Set(Object.values(b.slots).map(x => x.clip)), brief = {}, open = [];
@@ -127,13 +136,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       ...(br ? { show: BB.text(br) } : {}), suggest, ...(!top && !sl.run ? { none: 'Nothing in your Vault fits yet.' } : {}),
       stock, ask: BS.agentAsk(slot, { job, spot: bt.n }) } };
   }
-  // the render step's plan: every filled slot as an insert, and the credits
-  function plan(s) {
+  // the render step's plan: every filled slot as an insert, and the credits. dry: only read (the storyboard), nothing is marked as used
+  function plan(s, { dry = false } = {}) {
     const d = draftOf(s.job, s); if (!d) return null; const b = peek(s), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
     const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c));
     // a fast run credits the clips it was cut from too
     const used = [...new Set(ins.flatMap(x => [x.clip, ...(((byId[x.clip] || {}).run || {}).clips || [])]))].map(id => byId[id]).filter(Boolean);
-    for (const c of used) BR.update(c.id, { usedIn: s.job });
+    if (!dry) for (const c of used) BR.update(c.id, { usedIn: s.job });
     // skipped: the plan's slots you chose to leave empty (kit/studio/broll-run.mjs keeps them out of the render)
     const at = {}; for (const x of ins) if (at[x.clip] == null) at[x.clip] = x.at;
     return { inserts: ins, credits: used.length ? BR.credits(used, s.job, { at }) : '', creditsJson: used.length ? BR.creditsJson(used, s.job, { at }) : null, skipped: [...new Set([...Object.keys(b.skips || {}).filter(k => b.skips[k]).map(Number), ...d.beats.filter(bt => bt.ref && bt.ref.slot && removedAt(b, bt.ref.slot, bt.text)).map(bt => bt.ref.slot.n)])] };
@@ -147,16 +156,17 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   function fill(s0, n, clipId, o = {}) {
     const bt = beatOk(s0, n);
     if (clipId && !BR.get(clipId)) { const it = V.get(clipId); throw it && it.rights === 'reference' ? bad('That is saved as reference only. It is someone else\'s, so it is never placed in a reel.', 403) : it ? bad('That link has no picture yet, so it cannot be placed.') : bad(`no b-roll ${clipId}`, 404); }
-    return update(s => { const b = jobState(s);
+    if (o.box && !['x', 'y', 'w'].every(k => +o.box[k] >= 0 && +o.box[k] <= 1)) throw bad('box: { x, y, w } as shares of the frame, 0 to 1');
+    return update(s => { const b = jobState(s); CN.touched(b, n, o.quiet ? 'you' : o.by);
       if (!clipId) { delete b.slots[n]; return; }
       // on a reference B-roll slot the clip sits the way the reference's did, unless you pick another way
       const rs = bt.ref && bt.ref.slot, prev = b.slots[n] || {}, place = LANE.PLACES.includes(o.place) ? o.place : prev.place || BS.placeOf(rs);
       if (rs) { delete b.skips[rs.n]; b.removed = SHOTS.putBack(b, rs, bt.text); }
       b.slots[n] = { clip: clipId, place, offset: o.offset != null ? +o.offset : prev.clip === clipId ? prev.offset : null, dur: o.dur != null ? +o.dur : prev.clip === clipId ? prev.dur : null, in: o.in != null ? Math.max(0, +o.in) : prev.clip === clipId ? prev.in || 0 : 0, by: o.by || 'you', why: o.why ? clean(o.why) : prev.clip === clipId ? prev.why || null : null,
-        ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
+        ...(o.box ? { box: { x: +o.box.x, y: +o.box.y, w: Math.max(0.15, +o.box.w) } } : prev.box && o.place === undefined ? { box: prev.box } : {}), ...(o.footage ? { footage: o.footage } : {}), ...(o.alt ? { alt: o.alt } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.research ? { research: o.research } : {}) };
       b.slots[n].at = +(bt.start + (b.slots[n].offset != null ? b.slots[n].offset : rs ? Math.max(0, +rs.start - bt.start) : 0.2)).toFixed(2);
+      b.slots[n].anchor = BA.mark(b.slots[n], saidIn(s.job)); // the words it is put on: a new cut takes it along (kit/studio/broll-anchor.mjs)
       delete b.ideas[n];
-      if (o.by && o.by !== 'you' && !o.quiet) C.applyPatch(s, { reply: `${o.by} put ${BR.get(clipId).name} on spot ${n} (${LANE.PLACE_LABEL[place].toLowerCase()}).`, from: 'assistant', kind: 'action' });
     });
   }
   // ---------- the rules: what to show on each spot, picked from what you said ----------
@@ -168,12 +178,13 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // what Studio may place on its own (after a draft, or Suggest with fill): never a made card (text) from another
   // video, and no made card at all in repo mode, where the card holds the repo and plain text never goes in it.
   // Those stay in the Vault for you to pick, and an idea you approve can still use them.
-  // (a made card is stamped with the video it was made for, so one never rendered still counts as that video's)
+  // (a made card is stamped with the video it was made for, so one never rendered still counts as that video's, and with the look it was drawn in: one
+  // that was drawn again stays for Undo, and is not put on another spot in its old colors)
   const repoMode = s => { const c = (s.videoPlan && s.videoPlan.content) || {}; return !!(c.repoFeature && (c.repos || []).length); };
-  const autoOk = (s, c) => { if (!c || c.source !== 'agent') return true; const vids = [...(c.usedIn || []), ...(c.madeFor ? [c.madeFor] : [])]; return !repoMode(s) && vids.length > 0 && vids.every(j => j === s.job); };
+  const autoOk = s => { let now; return c => { if (!c || c.source !== 'agent') return true; const vids = [...(c.usedIn || []), ...(c.madeFor ? [c.madeFor] : [])]; return !repoMode(s) && vids.length > 0 && vids.every(j => j === s.job) && (!c.card || c.card.paint === (now ??= inPaint(paintFor(s.job)))); }; };
   function pickIdeas(s, { gap = 6, all = false, auto = false } = {}) {
-    const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it'); const j = peek(s), lib = BR.load().clips.filter(c => !auto || autoOk(s, c));
-    const used = new Set([...Object.values(j.slots).map(x => x.clip), ...(auto ? BR.load().clips.filter(c => !autoOk(s, c)).map(c => c.id) : [])]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
+    const d = draftOf(s.job, s); if (!d) throw bad('make a draft first: the spots come from it'); const j = peek(s), clips = BR.load().clips, ok = auto ? autoOk(s) : () => true, lib = clips.filter(ok);
+    const used = new Set([...Object.values(j.slots).map(x => x.clip), ...clips.filter(c => !ok(c)).map(c => c.id)]), taken = Object.entries(j.slots).map(([n, x]) => x.at != null ? +x.at : (d.beats.find(b => b.n === +n) || {}).start).filter(x => x != null);
     const out = [], planned = d.beats.some(bt => bt.ref && bt.ref.slot && bt.ref.slot.fill);
     // plan slots are matched to the Vault by their brief (a slot on a line that serves your point chooses first)
     const va = VM.assign(d.beats.filter(bt => bt.ref && bt.ref.slot && !bt.ref.slot.run && !j.slots[bt.n] && bt.seconds >= 1.2 && !underOf(bt, d.beats)).map(bt => ({ key: bt.n, brief: briefFor(s, bt) })), V.load().items, { used, n: 1 });
@@ -228,10 +239,25 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   const researchShots = s => { const d = draftOf(s.job, s), j = peek(s); if (!d) return [];
     return Object.entries(j.slots).filter(([, x]) => x.footage && x.stage === 'builtin').map(([n, x]) => { const bt = d.beats.find(b => b.n === +n) || {};
       return { beat: +n, kind: x.footage.kind, query: x.footage.query, line: bt.text || null, cls: (bt.ref && bt.ref.slot && bt.ref.slot.cls) || null, brief: bt.ref && bt.ref.slot ? briefFor(s, bt) : null, seconds: x.dur || bt.seconds || null }; }); };
-  let autoRun = Promise.resolve();
+  // A card has the look of its reel, and it is a finished clip. One drawn before the reel looked like this (another reference, other colors) is drawn
+  // again on its spot. One on a card they locked stays
+  const paintFor = job => LK.paint(join(ROOT, 'jobs', String(job || '-'), 'build')), inPaint = p => JSON.stringify([p.colors, Object.values(p.faces || {}).map(f => f && basename(f.file) + (f.width || ''))]);
+  async function repaint(job) {
+    const d = draftOf(job); if (!d || C.load().noBroll) return; const now = inPaint(paintFor(job));
+    for (const [n, sl] of Object.entries(peek(C.load(), job).slots)) {
+      const c = BR.get(sl.clip), bt = d.beats.find(x => x.n === +n); if (!c || !c.card || c.card.paint === now || !bt || PINS.lockedIn(join(ROOT, 'jobs', job), bt.start, bt.end).length) continue;
+      if (C.load().job !== job) return; // they opened another video
+      try { const x = await makeCard(c.card.spec); update(st => { const q = jobState(st, job).slots[n]; if (q && q.clip === c.id) { q.clip = x.id; if (q.cards && q.cards[c.id]) q.cards[x.id] = q.cards[c.id]; } }); } catch (e) { console.error(`b-roll card ${c.name} in the look of the reel: ${e.message}`); } // it stays as it was
+    }
+  }
+  let autoRun = Promise.resolve(), redrawn = autoRun; // redrawn: a render waits for this, so it has no old cards
   // Studio's own free-library search after a draft stops at the budget (kit/brain-sources.json): shots and seconds
   let flLeft = 0, flUntil = 0;
+  // what is said in the draft of a video, on the reel's clock
+  const saidIn = job => { try { const b = join(ROOT, 'jobs', String(job), 'build'); return SPK.timeline(JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8')).segs, b); } catch { return []; } };
   function autoPick(job) {
+    { const s = C.load(), d = s.job === job && draftOf(job, s); if (d) update(st => { const j = jobState(st), r = BA.follow(j.slots, d.beats, saidIn(job)); if (r.moved.length) j.slots = r.slots; }); } // every shot stays on its words after a new cut
+    redrawn = repaint(job).catch(e => console.error('b-roll cards in the look of the reel: ' + e.message)); autoRun = autoRun.then(() => redrawn);
     if (!autoOn() || C.load().noBroll) return autoRun; // the person said no B-roll for this video
     autoRun = autoRun.then(async () => {
       const s = C.load(); if (s.job !== job || s.noBroll || !draftOf(job, s)) return;
@@ -243,17 +269,16 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (asked) { try { await askAgent(`Find free footage for ${asked} B-roll shot${asked === 1 ? '' : 's'}. Read get_broll_research, search with search_free_library and place picks with use_found_asset. Pick nothing rather than a weak match.`, { kind: 'broll-research', shots: asked }); } catch {} }
       // one count that matches the step: what was placed, what waits for a yes, and the slots that need a clip from you
       const vw = view(C.load()), needs = vw.beats.filter(x => x.need && !x.need.skipped).length, waits = ideas.length - placed;
-      if (!ideas.length && !needs) return;
-      const parts = [placed ? `${placed} placed from what you said` : null, waits ? `${waits} idea${waits === 1 ? ' waits' : 's wait'} for you` : null, needs ? `${needs} slot${needs === 1 ? '' : 's'} need${needs === 1 ? 's' : ''} a clip` : null].filter(Boolean);
-      update(st => { if (st.job === job) C.applyPatch(st, { reply: `B-roll picked itself: ${parts.join(', ')}. See the B-roll step.`, from: 'assistant', kind: 'action' }); });
+      // said the first time, and again only when something new is there (kit/studio/chat-notes.mjs picked)
+      update(st => { const x = st.job === job && CN.picked(jobState(st, job), { placed, waits, needs }); if (x) C.applyPatch(st, { reply: x, from: 'assistant', kind: 'action' }); });
     }).catch(e => console.error('b-roll auto: ' + e.message));
     return autoRun;
   }
   async function makeCard(spec, extra = {}) {
     if (spec.kind !== 'still' && !chromeOk()) throw bad('Agent-made B-roll needs Chrome, and it is not installed.', 400, { fix: ['chrome'] });
     if (!MAKE.KINDS.includes(spec.kind)) throw bad(`kind: ${MAKE.KINDS.join(', ')}`);
-    const job = C.load().job, r = await MAKE.make(spec); // the video it is made for, read before the render
-    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...extra });
+    const job = C.load().job, paint = paintFor(job), r = await MAKE.make(spec, { paint, names: SN.of(C.load()) }); // the video it is made for, read before the render
+    return BR.add(r.file, { move: true, name: `${spec.kind}-${randomBytes(2).toString('hex')}.mp4`, title: cardTitle(spec), source: 'agent', tags: [spec.kind, ...(extra.tags || [])], ...(job ? { madeFor: job } : {}), ...(spec.kind === 'still' ? {} : { card: { spec, paint: inPaint(paint) } }), ...extra });
   }
   // ---------- fast run: N library clips cut on the beat, as one clip ----------
   // the pace the job's bed gives: seconds for a beat and half a beat (build/beat-grid.json after a render with a bed,
@@ -281,9 +306,10 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       run: { clips: clips.map(x => x.id), step: sc.durs[0], beat: beat === 'beat' ? 'beat' : 'half', bpm: pace.bpm, seconds: made.seconds } });
     return { clip: c, place: where, seconds: made.seconds, pace };
   }
-  async function captureClip(url) {
+  // full frame in an upright video: the page as a phone shows it, not a wide one cropped or squeezed. find: words to start at
+  async function captureClip(url, { phone = false, find, without } = {}) {
     if (!chromeOk()) throw bad('Web capture needs Chrome');
-    const r = await capturePage(url, { scroll: 6, width: 720 });
+    const r = await capturePage(url, { scroll: 6, width: 720, ...(phone ? { phone: true } : {}), ...(find ? { find } : {}), ...(without ? { without } : {}) });
     const f = join(r.dir, 'scroll.mp4'); if (!existsSync(f)) throw bad('the capture made no video');
     return BR.add(f, { name: 'capture.mp4', title: (r.title || url).slice(0, 70), source: 'capture', sourceUrl: url, tags: BR.words(url) });
   }
@@ -291,7 +317,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // as a quote slide: a spot with nothing to show stays empty. Library clips and made cards need no account.
   async function approveIdea(s, n, by = 'you', o = {}) {
     const idea = peek(s).ideas[n]; if (!idea) throw bad(`no idea on spot ${n}`, 404);
-    const ok = c => !o.auto || autoOk(s, c), cards = !(o.auto && repoMode(s));
+    const ok = o.auto ? autoOk(s) : () => true, cards = !(o.auto && repoMode(s));
     let clip = idea.clip && BR.get(idea.clip); if (!ok(clip)) clip = null; const tried = [];
     // a search or a card can take seconds: a shot you removed meanwhile stays removed
     const off = () => { if (!o.auto) return false; const bt = beatOk(s, n), rs = bt.ref && bt.ref.slot; return !!(rs && removedAt(peek(C.load()), rs, bt.text)); };
@@ -314,7 +340,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const st = S.load(); GEN.check(a, st);
     return update(s => { const b = jobState(s), id = 'g' + randomBytes(3).toString('hex');
       b.asks.push({ id, provider: a.provider, kind: a.kind || null, prompt: clean(a.prompt), seconds: a.seconds || null, aspect: a.aspect || null, model: a.model || null, beat: a.beat != null ? +a.beat : null, place: a.place || null, estimate: a.estimate || null, by: a.by || 'your agent', at: Date.now() });
-      if (a.by) C.applyPatch(s, { reply: `${a.by} asks to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${KEYS.byId(a.provider).name}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
+      if (a.by) C.applyPatch(s, { reply: `I would like to generate b-roll${a.beat != null ? ' for beat ' + a.beat : ''} with ${KEYS.byId(a.provider).name}: "${clean(a.prompt).slice(0, 90)}". Approve or decline it on the B-roll step.`, from: 'assistant', kind: 'action' });
       return id; });
   }
   function startGen(job, r, est) {
@@ -400,7 +426,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const sl = d && pl && Array.isArray(pl.broll) ? pl.broll.find(x => x.n === b.slot) : null, bt = sl && d.beats.find(x => x.ref && x.ref.slot && x.ref.slot.n === b.slot);
       if (!sl || !bt) throw bad(`no B-roll slot ${b.slot} in this draft (list_broll shows them)`, 404);
       sl.brief = BB.merge(briefFor(s, bt), b, by); writeFileSync(f, JSON.stringify(pl, null, 1) + '\n');
-      const v = update(st => { st.vaultRev = (st.vaultRev || 0) + 1; if (by !== 'you') C.applyPatch(st, { reply: `${by} rewrote what slot ${b.slot} should show: ${sl.brief.subject}.`, from: 'assistant', kind: 'action' }); });
+      const v = update(st => { st.vaultRev = (st.vaultRev || 0) + 1; if (by !== 'you') C.applyPatch(st, { reply: `I rewrote what slot ${b.slot} should show: ${sl.brief.subject}.`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { slot: b.slot, brief: { ...sl.brief, slot: b.slot, text: BB.text(sl.brief) }, broll: view(v) });
     }
     if (p === '/api/broll/library' && M === 'GET') return json(res, 200, { dir: BR.libDir(), clips: BR.search(q('q') || '', { source: q('source') || null, kind: q('kind') || null }).map(clipBrief) });
@@ -416,14 +442,14 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/library' && M === 'POST') { const b = await readBody(req); if (b.action === 'remove' && req.headers['x-studio-page'] !== '1') throw bad('Only the page can delete from the Vault. Deleting is the user\'s.', 403); const c = b.action === 'remove' ? BR.remove(b.id) : BR.update(b.id, { name: b.name, tags: b.tags, type: b.type }); if (b.action === 'remove') dropSlots(b.id); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick
     if (p === '/api/broll/research' && M === 'GET') return json(res, 200, FILL.research(researchShots(s), { type: (s.videoPlan && s.videoPlan.content && s.videoPlan.content.type) || s.contentType || null, deps: flDeps() }));
-    if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, { results: await FL.search(String(b.provider || ''), b.query, { kind: b.kind === 'video' ? 'video' : 'photo' }, flDeps()) }); }
+    if (p === '/api/broll/freelib/search' && M === 'POST') { const b = await readBody(req); return json(res, 200, b.provider ? { results: await FL.search(String(b.provider), b.query, { kind: b.kind === 'video' ? 'video' : 'photo', subject: b.subject, setting: b.setting }, flDeps()) } : await CLIP.every(b.subject || b.query, { kind: b.kind, setting: b.setting }, flDeps())); }
     if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat); lockGuard(req, s, bt);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
       // checked again after the license check and download, which take seconds
       const mine = () => { const j0 = peek(C.load()), p0 = j0.slots[bt.n], rs0 = bt.ref && bt.ref.slot; return (p0 && p0.by === 'you' && !p0.stage) || (rs0 && ((j0.skips || {})[rs0.n] || removedAt(j0, rs0, bt.text))); };
       const yours = { refused: true, why: 'The user chose this spot themselves (their own clip, or left empty). Leave it as it is.' };
       if (mine()) return json(res, 200, yours);
-      const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
+      const r = await FL.useFound({ provider: String(b.provider || ''), extId: String(b.extId || ''), query: b.query, subject: b.subject, setting: b.setting, by: b.by ? `agent:${b.by}` : 'agent' }, flDeps()); if (r.refused) return json(res, 200, r);
       if (mine()) return json(res, 200, yours);
       const prev = peek(C.load()).slots[bt.n], nx = FILL.landLate(prev, r.item.id);
       const v = fill(C.load(), bt.n, r.item.id, { by: b.by ? CH.prettyName(String(b.by)) : 'Your agent', why: b.why || `Found for "${b.query || ''}".`, alt: nx.alt, stage: 'research', research: 'done' });
@@ -431,7 +457,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     if (p === '/api/broll/stock' && M === 'GET') return json(res, 200, { provider: q('provider'), results: await BR.searchStock(q('provider'), { query: q('q'), orientation: q('orientation'), min: q('min') != null && q('min') !== '' ? +q('min') : null, max: q('max') != null && q('max') !== '' ? +q('max') : null, page: +(q('page') || 1) }) });
     if (p === '/api/broll/stock/add' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await BR.downloadStock(b.provider, b.item); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     if (p === '/api/broll/make' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await makeCard(b.spec || {}); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place, by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
-    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || '')); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
+    if (p === '/api/broll/capture' && M === 'POST') { const b = await readBody(req); lockBeat(req, s, b); const c = await captureClip(String(b.url || ''), { phone: b.phone ?? b.place === 'full', find: b.find, without: b.without }); const v = b.beat != null ? fill(C.load(), b.beat, c.id, { place: b.place || 'pip', by: b.by }) : C.load(); return json(res, 200, { clip: clipBrief(c), broll: view(v) }); }
     // Fast run: clips (library ids, in order) and urls (public pages, captured first) become one clip cut on the beat,
     // placed on the spot as one insert
     if (p === '/api/broll/run' && M === 'POST') {
@@ -445,7 +471,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const b = await readBody(req).catch(() => ({}));
       if (!b.undo) lockGuardAll(req, s); else if (!fromPage(req) && s.job && PINS.read(join(ROOT, 'jobs', s.job)).locks.cards.length) throw bad('Locked by the user: a card is locked, so you can\'t put cleared B-roll back (it could land on a locked card). Ask the user.', 423);
       const v = update(st => {
-        const j = jobState(st);
+        const j = jobState(st); if (!fromPage(req)) CN.touched(j);
         if (b.undo) {
           if (!j.undo || !j.undo.slots) throw bad('nothing to undo');
           j.slots = { ...j.undo.slots }; delete j.undo; return;
@@ -461,7 +487,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (b.clear && (b.all || b.beat == null)) lockGuardAll(req, s); else if (b.beat != null) lockGuard(req, s, beatOk(s, b.beat));
       if (b.clear && (b.all || b.beat == null)) {
         const v = update(st => {
-          const j = jobState(st);
+          const j = jobState(st); if (!fromPage(req)) CN.touched(j);
           if (!Object.keys(j.slots || {}).length) throw bad('no b-roll on the timeline to clear');
           j.undo = { slots: JSON.parse(JSON.stringify(j.slots)), at: Date.now() };
           j.slots = {};
@@ -477,7 +503,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (!Array.isArray(b.ideas)) throw bad('ideas: [{ beat, idea, query or clip or card, place }]');
       for (const x of b.ideas) { beatOk(s, x.beat); if (x.clip && !BR.get(x.clip)) throw bad(`no b-roll ${x.clip}`); if (x.card) MAKE.html(x.card); if (x.place && !LANE.PLACES.includes(x.place)) throw bad(`place: ${LANE.PLACES.join(', ')}`); }
       const v = update(st => { const j = jobState(st); for (const x of b.ideas.slice(0, 60)) j.ideas[+x.beat] = { idea: clean(x.idea || x.query || (x.card && x.card.kind + ' card')), why: x.why ? clean(x.why) : null, query: x.query ? clean(x.query).slice(0, 80) : null, clip: x.clip || null, card: x.card || null, place: x.place || null, offset: x.offset != null && Number.isFinite(+x.offset) ? Math.max(0, +x.offset) : null, source: x.source || null, by };
-        if (b.by) C.applyPatch(st, { reply: `${by} suggested b-roll for ${b.ideas.length} spot${b.ideas.length === 1 ? '' : 's'}. Approve or dismiss each on the B-roll step.`, from: 'assistant', kind: 'action' }); });
+        if (b.by) C.applyPatch(st, { reply: `I suggested b-roll for ${b.ideas.length} spot${b.ideas.length === 1 ? '' : 's'}. Approve or dismiss each on the B-roll step.`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { broll: view(v), state: v });
     }
     if (p === '/api/broll/suggest' && M === 'POST') {
@@ -561,5 +587,5 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     }
     return false;
   }
-  return { route, view, plan, peek, autoPick, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
+  return { route, view, plan, peek, autoPick, redrawn: () => redrawn, cutins: s => peek(s).cutins.map(x => ({ ...x, c: BR.get(x.clip) })).filter(x => x.c && x.c.raw) };
 }

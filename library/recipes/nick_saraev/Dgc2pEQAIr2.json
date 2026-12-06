@@ -1,0 +1,882 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/Dgc2pEQAIr2",
+  "source": {
+    "account": "nick_saraev",
+    "shortcode": "Dgc2pEQAIr2",
+    "url": "https://www.instagram.com/reel/Dgc2pEQAIr2/",
+    "views": 323000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 2.88,
+    "account_median_views": 112000.0
+  },
+  "video": {
+    "duration_s": 42.7,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0
+  },
+  "summary": "A five-plugin roundup ('Claude can now design websites like a pro'). Light graph-paper background and the same black-plus-blue-highlight caption system as the token-cost reel. A progress tracker at the top reads Plugin No N with five numbered chips (the current chip is blue, finished chips are black, later chips are light). Each plugin is a website or GitHub card, sometimes with the host in a blue-handled window below, sometimes with no host. The five plugins are Astryx, Hallmark, 21st Dev MCP, Hairline and Unslop. Unslop is the most designed block: white label pills call out 'telltale' AI-design signs on a page, then a nine-cell grid of design steps fills blue one cell at a time, then the rebuilt site appears in a blue-handled frame. It ends on the same tight close-up CTA as the token-cost reel: 'comment' in white over 'Claude' in the blue highlight.",
+  "topics": [
+    "Claude plugins",
+    "design tools",
+    "plugin tracker",
+    "blue highlight word",
+    "graph paper",
+    "Unslop annotations"
+  ],
+  "pacing": {
+    "cuts": 18,
+    "cuts_per_sec": 0.42,
+    "avg_shot_s": 2.25,
+    "longest_hold_s": 4.74,
+    "text_beats_per_10s": 16.9,
+    "notes": "Caption phrases swap or grow about every 0.4 to 0.7 s (about 72 caption changes by eye, 16.9 text beats per 10 s). Each plugin block runs about 6 to 8 s. A full-frame close-up ('five free plugins') sits between the hook and plugin 1, and the same close-up CTA closes the reel."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "same family for the plugin name under the first card of a block, and for the Plugin No tracker",
+      "weight": "bold",
+      "style": "upright",
+      "case": "Capitalised on plugin names",
+      "color_hex": "#111111",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.3,
+      "placement": "median centre 42% down the frame, x 26-63%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 65
+    },
+    {
+      "role": "caption",
+      "font_class": "heavy rounded geometric sans in black, one key word in white on a blue rounded highlight",
+      "weight": "black",
+      "style": "upright",
+      "case": "lower/sentence",
+      "color_hex": "#111111",
+      "color_hex_2": "#FFFFFF",
+      "size_pct_of_frame_height": 4.2,
+      "placement": "just under the demo card, or over the chest when the host is in the lower window, or centred on the close-up",
+      "entrance": "phrase swap or word-grow about every 0.5 s",
+      "exit": "phrase swap",
+      "hold_s": 0.5,
+      "n_spans": 46
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "heavy rounded geometric sans in black on a light grid",
+      "partner": "same family in white inside a blue rounded highlight",
+      "display_role": "the spoken phrase",
+      "partner_role": "the key word being stressed (tokens, burning, everything, official, expensive)",
+      "closest_free_fonts": [
+        "Outfit Black",
+        "Poppins ExtraBold",
+        "Plus Jakarta Sans ExtraBold"
+      ],
+      "why_it_works": "One family only. The key word swaps ink and background (white on blue) instead of changing font, so emphasis is obvious and no second typeface is needed."
+    }
+  ],
+  "effects_by_word_kind": {
+    "number of items (five free plugins)": {
+      "effect": "host close-up at full frame, 'five' in a blue highlight box then 'free plugins' in white caption",
+      "notes": ""
+    },
+    "step tracker (Plugin No 1)": {
+      "effect": "small bold label plus five round chips; current chip blue with white digit, others grey",
+      "notes": "advances at every new plugin"
+    },
+    "claim with a number (13,000 apps)": {
+      "effect": "blue highlight box on the whole sentence in the card and on the spoken number in the caption",
+      "notes": ""
+    },
+    "plugin name (Astryx)": {
+      "effect": "bold black name under the browser card",
+      "notes": ""
+    },
+    "title line": {
+      "effect": "two-line heavy sans at the top with 'websites like a pro' in the blue highlight and pixel robot icons at the sides",
+      "notes": ""
+    },
+    "step tracker (Plugin No 1 to 5)": {
+      "effect": "small bold label plus five round chips; current chip blue with a white digit, finished chips black with a white digit, later chips light or outlined",
+      "notes": "advances at the start of each plugin; completed chips stay black, they are not grey"
+    },
+    "number (five, 13,000, 40,000, 10,000, 50, nine)": {
+      "effect": "the number in the blue highlight, sometimes with the unit word beside it in black",
+      "notes": ""
+    },
+    "plugin name (Astryx, Hallmark, 21st Dev MCP, Hairline, Unslop)": {
+      "effect": "bold black name under the first website card of that block, tracker already showing the new number",
+      "notes": ""
+    },
+    "Unslop annotation": {
+      "effect": "small white rounded pills (Pill badge, Gradient text, Emoji icons, Unsourced stars) pointed at the 'telltale' parts of a page, then a 3x3 grid of design steps that fill blue one cell at a time",
+      "notes": "only in plugin 5"
+    },
+    "CTA (comment Claude)": {
+      "effect": "tight full-frame close-up, graph paper and host box gone, comment in white over Claude in the blue highlight",
+      "notes": "same close-up used earlier for 'five free plugins'"
+    }
+  },
+  "placement": {
+    "vs_face": "on talking-head shots the host sits in a blue-handled window in the lower third and the caption sits just above it, never over the face. Some website-only shots have no face. On the close-up hook and CTA the face fills the frame and the caption sits over the chest, below the chin.",
+    "layer": "front",
+    "safe_areas": "tracker in the top 12 percent; captions at about 70 to 80 percent down over full-width cards, about 55 percent down when a host window is below",
+    "avoid": "more than one blue highlight at a time; a caption over the face"
+  },
+  "captions": {
+    "style": "heavy black sans phrase captions, one blue-highlighted key word",
+    "position": "just under the demo or just above the host window; over the chest on the close-ups",
+    "color_hex": "#111111",
+    "lines": 1,
+    "words_on_screen": "1 to 5 words",
+    "edge": "none (the highlight is a filled blue rounded box, not an outline)",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; white card borders and blue selection handles only"
+  },
+  "palette": [
+    {
+      "role": "highlight blue",
+      "hex": "#1E7BFF"
+    },
+    {
+      "role": "text",
+      "hex": "#111111"
+    },
+    {
+      "role": "card white",
+      "hex": "#FAF8F4"
+    },
+    {
+      "role": "terminal dark",
+      "hex": "#1C1C1E"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: Claude can",
+      "detail": "4.1% tall, #171517, box [19, 53, 62, 57]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: Claude can now design",
+      "detail": "4.4% tall, #11110F, box [17, 14, 83, 18]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: Farm records",
+      "detail": "2.5% tall, #14100A, box [12, 34, 41, 37]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: kept at",
+      "detail": "3.0% tall, #16100C, box [12, 37, 28, 40]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: the gate.",
+      "detail": "3.0% tall, #14100C, box [12, 40, 31, 43]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 0.5,
+      "kind": "text",
+      "what": "support: websiteslikeapi",
+      "detail": "3.4% tall, #F9FDFC, box [24, 18, 72, 22]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.5,
+      "kind": "card",
+      "what": "title Claude can now design websites like a pro (websites like a pro in the blue highlight, pixel robot icons), a website mock in a blue-handled frame, host in a blue-handled window below",
+      "detail": ""
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: design",
+      "detail": "4.9% tall, #191718, box [18, 53, 45, 58]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 1.0,
+      "kind": "text",
+      "what": "support: Farm records,",
+      "detail": "2.7% tall, #14100B, box [12, 28, 42, 30]"
+    },
+    {
+      "t0": 0.5,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: websiteslikeapro",
+      "detail": "3.3% tall, #FCFEFD, box [24, 18, 76, 21]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: like",
+      "detail": "4.3% tall, #181617, box [32, 54, 46, 58]"
+    },
+    {
+      "t0": 1.0,
+      "t1": 1.5,
+      "kind": "text",
+      "what": "support: the gate.",
+      "detail": "2.8% tall, #140F0C, box [12, 28, 31, 30]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: and",
+      "detail": "4.0% tall, #191816, box [33, 54, 49, 58]"
+    },
+    {
+      "t0": 1.5,
+      "t1": 2.0,
+      "kind": "text",
+      "what": "support: tiiegatc.",
+      "detail": "2.6% tall, #171818, box [7, 25, 32, 28]"
+    },
+    {
+      "t0": 2.0,
+      "t1": 2.5,
+      "kind": "text",
+      "what": "support: takes",
+      "detail": "3.6% tall, #171617, box [32, 53, 54, 57]"
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.75,
+      "kind": "broll",
+      "what": "tight full-frame close-up, graph paper gone, five in a blue highlight then five free plugins",
+      "detail": ""
+    },
+    {
+      "t0": 2.6,
+      "t1": 2.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 5.5,
+      "kind": "text",
+      "what": "support: asTRYX",
+      "detail": "5.1% tall, #F9F4EE, box [29, 39, 71, 44]"
+    },
+    {
+      "t0": 3.5,
+      "t1": 4.0,
+      "kind": "text",
+      "what": "support: Plugin No",
+      "detail": "2.8% tall, #12110F, box [35, 14, 60, 17]"
+    },
+    {
+      "t0": 3.67,
+      "t1": 3.67,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 3.75,
+      "t1": 11.75,
+      "kind": "broll",
+      "what": "Plugin No 1, Astryx site, host returns at 5.75, blue highlight on 13,000 in both the caption and the page heading",
+      "detail": ""
+    },
+    {
+      "t0": 5.5,
+      "t1": 6.0,
+      "kind": "text",
+      "what": "support: that",
+      "detail": "4.0% tall, #191816, box [31, 54, 48, 58]"
+    },
+    {
+      "t0": 5.67,
+      "t1": 5.67,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 6.0,
+      "t1": 6.5,
+      "kind": "text",
+      "what": "support: built",
+      "detail": "4.2% tall, #181715, box [25, 53, 43, 57]"
+    },
+    {
+      "t0": 6.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: Astryxpowersover13,oo0apps",
+      "detail": "2.5% tall, #E6FFFF, box [20, 33, 80, 35]"
+    },
+    {
+      "t0": 7.5,
+      "t1": 8.0,
+      "kind": "text",
+      "what": "support: own",
+      "detail": "2.7% tall, #E6E4E3, box [31, 55, 48, 58]"
+    },
+    {
+      "t0": 8.13,
+      "t1": 8.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 11.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: that ends AI slop.",
+      "detail": "4.6% tall, #111111, box [26, 43, 73, 47]"
+    },
+    {
+      "t0": 11.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: The design skill",
+      "detail": "3.2% tall, #0F0F0E, box [29, 40, 71, 43]"
+    },
+    {
+      "t0": 11.75,
+      "t1": 19.25,
+      "kind": "broll",
+      "what": "Plugin No 2, Hallmark site then a GitHub card (40,000 stars in blue), then a grid of 50 premium design themes, host in the window for the GitHub and the closer",
+      "detail": ""
+    },
+    {
+      "t0": 12.5,
+      "t1": 13.0,
+      "kind": "text",
+      "what": "support: Plugin No2",
+      "detail": "2.8% tall, #121210, box [35, 14, 65, 17]"
+    },
+    {
+      "t0": 12.87,
+      "t1": 12.87,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.0,
+      "kind": "text",
+      "what": "support: stars",
+      "detail": "3.3% tall, #181715, box [55, 54, 76, 57]"
+    },
+    {
+      "t0": 13.5,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: √ Activity",
+      "detail": "2.6% tall, #6F6F72, box [13, 33, 30, 36]"
+    },
+    {
+      "t0": 14.0,
+      "t1": 14.5,
+      "kind": "text",
+      "what": "support: on GitHub",
+      "detail": "4.1% tall, #191818, box [30, 53, 70, 57]"
+    },
+    {
+      "t0": 14.33,
+      "t1": 14.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Repair",
+      "detail": "2.7% tall, #080605, box [85, 22, 96, 25]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 16.5,
+      "kind": "text",
+      "what": "support: design themes",
+      "detail": "5.6% tall, #1A1918, box [21, 71, 80, 77]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 17.5,
+      "kind": "text",
+      "what": "support: that ends AI slop",
+      "detail": "2.9% tall, #191818, box [34, 44, 66, 47]"
+    },
+    {
+      "t0": 17.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: The design skill",
+      "detail": "2.8% tall, #101010, box [35, 41, 65, 44]"
+    },
+    {
+      "t0": 17.17,
+      "t1": 17.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 17.5,
+      "t1": 18.0,
+      "kind": "text",
+      "what": "support: so nothing it",
+      "detail": "4.5% tall, #191817, box [25, 53, 75, 58]"
+    },
+    {
+      "t0": 17.5,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: that ends AI slop.",
+      "detail": "3.0% tall, #121212, box [32, 45, 67, 48]"
+    },
+    {
+      "t0": 18.0,
+      "t1": 18.5,
+      "kind": "text",
+      "what": "support: ever",
+      "detail": "2.7% tall, #E6E4E3, box [32, 54, 49, 57]"
+    },
+    {
+      "t0": 18.5,
+      "t1": 19.0,
+      "kind": "text",
+      "what": "support: vibe-coded",
+      "detail": "4.1% tall, #FEFEFD, box [28, 53, 72, 57]"
+    },
+    {
+      "t0": 19.0,
+      "t1": 19.5,
+      "kind": "text",
+      "what": "support: again",
+      "detail": "5.2% tall, #191817, box [39, 53, 61, 58]"
+    },
+    {
+      "t0": 19.25,
+      "t1": 26.25,
+      "kind": "broll",
+      "what": "Plugin No 3, 21st Dev MCP site and GitHub, then The library of premium components (Shader Animation card), host in the window on the GitHub shots",
+      "detail": ""
+    },
+    {
+      "t0": 19.37,
+      "t1": 19.37,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 19.5,
+      "t1": 20.5,
+      "kind": "text",
+      "what": "support: Just copy-paste",
+      "detail": "3.3% tall, #0C0C17, box [32, 38, 69, 41]"
+    },
+    {
+      "t0": 19.5,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: real designs.",
+      "detail": "3.1% tall, #0B0C16, box [36, 41, 64, 44]"
+    },
+    {
+      "t0": 20.5,
+      "t1": 21.5,
+      "kind": "text",
+      "what": "support: Justcopy-paste",
+      "detail": "3.0% tall, #0B0C14, box [32, 38, 69, 41]"
+    },
+    {
+      "t0": 21.33,
+      "t1": 21.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 21.5,
+      "t1": 22.0,
+      "kind": "text",
+      "what": "support: Claude",
+      "detail": "3.9% tall, #191816, box [37, 54, 64, 58]"
+    },
+    {
+      "t0": 22.0,
+      "t1": 22.5,
+      "kind": "text",
+      "what": "support: access",
+      "detail": "2.8% tall, #E3E1E1, box [22, 55, 49, 57]"
+    },
+    {
+      "t0": 23.33,
+      "t1": 23.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 23.5,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: The library",
+      "detail": "2.9% tall, #0E0D0F, box [6, 28, 26, 31]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 26.5,
+      "kind": "text",
+      "what": "support: Plugin No",
+      "detail": "2.8% tall, #111110, box [35, 14, 60, 17]"
+    },
+    {
+      "t0": 26.13,
+      "t1": 26.13,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 26.25,
+      "t1": 31.5,
+      "kind": "broll",
+      "what": "Plugin No 4, Hairline site, a 'ten rules' card with a blue heading, then a line-drawing isometric grid that reacts to the cursor, host on the rules shot only",
+      "detail": ""
+    },
+    {
+      "t0": 27.83,
+      "t1": 27.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 28.0,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: design",
+      "detail": "4.9% tall, #191817, box [26, 53, 52, 58]"
+    },
+    {
+      "t0": 28.0,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: The ten rules",
+      "detail": "3.0% tall, #EEFDFF, box [15, 25, 51, 28]"
+    },
+    {
+      "t0": 28.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "support: design rules",
+      "detail": "4.8% tall, #191817, box [26, 53, 75, 58]"
+    },
+    {
+      "t0": 28.5,
+      "t1": 29.0,
+      "kind": "text",
+      "what": "support: Thetenrules",
+      "detail": "2.8% tall, #EFFDFE, box [14, 25, 51, 28]"
+    },
+    {
+      "t0": 29.17,
+      "t1": 29.17,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 31.5,
+      "t1": 39.25,
+      "kind": "broll",
+      "what": "Plugin No 5, Unslop GitHub then a purple site with white annotation pills (Pill badge, Gradient text, Emoji icons, Unsourced stars), then a 3x3 design-step grid filling blue one cell at a time, then the rebuilt site in a blue-handled frame",
+      "detail": "host only on the first Unslop site shot"
+    },
+    {
+      "t0": 32.5,
+      "t1": 33.5,
+      "kind": "text",
+      "what": "support: Unslop",
+      "detail": "6.0% tall, #121211, box [34, 69, 66, 75]"
+    },
+    {
+      "t0": 33.33,
+      "t1": 33.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 33.5,
+      "t1": 34.0,
+      "kind": "text",
+      "what": "support: finished",
+      "detail": "3.9% tall, #FEFEFD, box [19, 54, 51, 57]"
+    },
+    {
+      "t0": 33.5,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "support: Invoicing With Al",
+      "detail": "4.5% tall, #AB8DF3, box [18, 35, 72, 38]"
+    },
+    {
+      "t0": 33.5,
+      "t1": 34.5,
+      "kind": "text",
+      "what": "support: Supercharge Your",
+      "detail": "3.8% tall, #D799FA, box [21, 31, 79, 34]"
+    },
+    {
+      "t0": 34.33,
+      "t1": 34.33,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 34.5,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "support: Pill badge",
+      "detail": "2.6% tall, #100F10, box [40, 60, 60, 63]"
+    },
+    {
+      "t0": 34.5,
+      "t1": 35.0,
+      "kind": "text",
+      "what": "support: SuperchargeYour",
+      "detail": "4.1% tall, #D99AFB, box [18, 32, 82, 37]"
+    },
+    {
+      "t0": 35.0,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "support: Invoicing WithAl",
+      "detail": "4.5% tall, #AA8DF3, box [14, 37, 75, 41]"
+    },
+    {
+      "t0": 35.0,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "support: Supercharge Your",
+      "detail": "4.1% tall, #D89AF9, box [18, 32, 82, 36]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "support: InvoicingWithAl",
+      "detail": "4.3% tall, #AA8DF3, box [14, 37, 75, 41]"
+    },
+    {
+      "t0": 36.0,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "support: Invoicing WithAl",
+      "detail": "4.3% tall, #AA8DF3, box [14, 37, 75, 41]"
+    },
+    {
+      "t0": 36.3,
+      "t1": 36.3,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Aa",
+      "detail": "4.7% tall, #FFFEFE, box [50, 34, 62, 38]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Color",
+      "detail": "2.8% tall, #FDFEFD, box [38, 26, 54, 29]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Copy",
+      "detail": "3.8% tall, #FCFEFD, box [7, 44, 22, 48]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Icons",
+      "detail": "2.8% tall, #FCFEFE, box [69, 26, 85, 29]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Layout",
+      "detail": "3.1% tall, #111111, box [69, 45, 88, 48]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Spacing",
+      "detail": "3.6% tall, #FBFEFD, box [7, 26, 31, 29]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: Type",
+      "detail": "3.6% tall, #FCFEFE, box [38, 45, 52, 48]"
+    },
+    {
+      "t0": 38.0,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "support: chase themselves",
+      "detail": "3.1% tall, #F2F2F3, box [11, 32, 63, 35]"
+    },
+    {
+      "t0": 38.0,
+      "t1": 39.5,
+      "kind": "text",
+      "what": "support: Invoices that",
+      "detail": "3.1% tall, #F3F3F4, box [12, 28, 48, 31]"
+    },
+    {
+      "t0": 38.2,
+      "t1": 38.2,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 39.25,
+      "t1": 42.7,
+      "kind": "broll",
+      "what": "tight full-frame close-up, so if you guys want them all, comment over Claude in the blue highlight, host pointing at the camera, Columbia mic logo",
+      "detail": "CTA"
+    },
+    {
+      "t0": 39.3,
+      "t1": 39.3,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    }
+  ],
+  "transitions": [
+    {
+      "t": 2.6,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 3.67,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 5.67,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 8.13,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 12.87,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 14.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 17.17,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 19.37,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 21.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 23.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 26.13,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 27.83,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 29.17,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 33.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 34.33,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 36.3,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 38.2,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    },
+    {
+      "t": 39.3,
+      "type": "hard cut between the hook, the close-up, and each plugin block; inside a block the website scrolls or a new card slides in"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 15 dense contact sheets at 0.25 s steps (0.00 to 42.50 s, every sampled frame) plus the scene-cut keyframes on cuts_01.jpg and cuts_02.jpg)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid; 16.9 beats per 10 s counts each caption phrase change, including words that grow in place",
+    "frames_read": "all 15 dense contact sheets at 0.25 s steps (0.00 to 42.50 s, every sampled frame) plus the scene-cut keyframes on cuts_01.jpg and cuts_02.jpg"
+  }
+}

@@ -61,7 +61,7 @@ The agent asks one thing at a time. Skip anything you like.
 
 1. **The take.** Drop your recording into the chat, or press Record and read your script off the teleprompter. The agent reads it and tells you what it heard.
 2. **A repo link.** Paste a GitHub link and the README pictures become B-roll.
-3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too.
+3. **An Instagram reference.** Paste a reel you like (TikTok and YouTube links work too). The agent breaks it down and says what it would copy: pace, captions, music energy, effects. You choose the look only, or the timeline too. Then two questions come, and the first draft waits for your answers: which of its effects you want ("all you can do", or the numbers), and your title fonts and colors. You see the fonts as a picture next to the reel's own title, with one line on why they work together, and others you can swap them for with a click. The colors are swatches to click.
 4. **A template.** Name one, or say "like last time".
 5. **The cut.** The agent picks the lines that fit your point and length, and tells you the hook.
 6. **B-roll.** The agent says where it would put B-roll and asks before it fills it.
@@ -74,13 +74,16 @@ The agent asks one thing at a time. Skip anything you like.
 
 The storyboard appears after the first draft. Before that it says "not drafted yet".
 
-- **The draft to watch**, at the top. If it is older than your edits (the cut, the captions, the agent's card edits, your own hand changes, the effects or the motion pick), the page says so on the top player and on every card: ask for a sample or a render.
+- **The draft to watch**, at the top. If it is older than your edits (the cut, the captions, the agent's card edits, your own hand changes, the effects or the motion pick), the page says so on the top player and on every card. **Quick render** makes the whole draft small and rough in one to three minutes.
+- **How it measures up.** Every quick render and render is checked on its own frames, against your references: words you say that never show, how long the key words stay, how much text there is, pace, colors, cuts. A video with open flags says so in yellow.
+- **How long the render takes and what it costs**, before you start it.
 - **The music**, with a player, and whether the cuts follow the beat.
 - **One card per line you say.** Each card has:
-  - a still from your take, the time, and the words
+  - pictures of it as the render will draw it, with your B-roll, titles, scenes and graphics, and one in the middle of every drawn cut
   - the cut into it (for example "whip cut")
   - titles, graphics, B-roll and effects that land on it
   - a **Lock** box and an **Edit by hand** fold (see below)
+- **Show safe zones**, a box at the top. Tick it and every card picture and the draft get the app's own bars and buttons laid over them: red for the top bar, the caption line and the side margins, amber for the like and comment buttons, and a dashed box for what your profile grid shows. The list next to it picks the app (Instagram Reels until you change it, or tell the agent "this one is for TikTok" or "it runs as an ad"). The zones are drawn on this page only and are never in a draft or a render. The kit keeps titles, captions, logos and cards out of them by itself; when something still sits in one, the card says so in a red line, for example "This title runs 40 px into the like and comment buttons on Instagram Reels. Move it left or up." The numbers and where they come from are in [skills/aigent-studio/safe-areas.md](../skills/aigent-studio/safe-areas.md).
 
 The agent sees more than the page draws. Ask it:
 
@@ -90,9 +93,25 @@ The agent sees more than the page draws. Ask it:
 
 The storyboard reads your draft. The things it writes are the small stills (`jobs/<job>/build/storyboard/`) and, only when you press something on the page, your locks and hand changes (`jobs/<job>/card-pins.json`).
 
+## Point and say
+
+Click the thing you mean on a card's picture or its clip, or press **Point at something** under the player and click there. Say what should change ("make this word red", "show the lake here"). Your agent gets the moment, the place and what is there, and changes only that.
+
+## Undo, redo, compare
+
+Every change after the first draft is a version. **Undo** and **Redo** are under the player, and **Before and after** shows what is different, with pictures. Under each answer Studio writes what changed and what was left alone, read from the edit itself.
+
+## Effort
+
+The switch at the top: **quick** to try things out (a rough cutout), **normal** for most videos, **best** for the final render (the finest cutout, much slower).
+
+## My styles
+
+Under **Looks and templates**: paste the link of a reel you like, give it a name, and press **Create from a reel**. Studio reads every frame and keeps its fonts, colors, text, pace, cuts and effects. You can also drop a video in the chat and choose "a style to keep". Later say "make it like <the style>".
+
 ## Play one card
 
-Hover a card's picture and that line plays from the draft to watch: only its own seconds, looping, silent, so you see the kinetic captions, motion panels and effects for exactly that line. Click it to play with sound until you click again. The card says "older draft" when the picture is older than your edits, so you know what you are watching.
+Hover a card's picture and that line plays from the draft to watch: only its own seconds, looping, silent, so you see the kinetic captions, motion panels and effects for exactly that line. **Sound**, in the corner of the picture, plays it with sound until you press it again. The card says "older draft" when the picture is older than your edits, so you know what you are watching.
 
 If you ask for a change while a card has been playing, the note goes to the agent with the card and the exact moment you were watching: `[Card 3, 0:06.0 to 0:08.0, "Go make videos"] (watching at 0:07.1 of the draft) make the caption bigger`. Without a playing card the note is the usual `[Card N, m:ss to m:ss, "line"] text`. The board does not redraw while a clip plays, a note has text, or an **Edit by hand** fold is open.
 
@@ -113,6 +132,8 @@ Until you approve, Studio refuses to draft or render and says why. Any later cha
 ## The storyboard is a required stop
 
 Under every storyboard card there is a **Looks good** box and a text box with its own **Send** button. Typing alone sends nothing; your note goes to the agent as `[Card N, m:ss to m:ss, "line"] your note`, and it answers about that card or changes only that card.
+
+Studio reads every frame of the draft for text nobody can read: letters or words on top of each other, a stretched font, words in the wrong order, text on the face or cut off. A card like that says what is wrong and when, and you can't check it until it is fixed. **It's fine like this** keeps it as it is.
 
 Studio will not render until every card is checked. A card unchecks itself when it changes or when you write under it, so check it again after. Only you can check a box; the agent cannot. The agent reads what is still open with `get_storyboard` (`ready`, `readyWhy`, `signoff`) and `get_task_log` (`storyboard.open`, `notes`).
 

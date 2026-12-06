@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "id": "sebintel/Df4g26UjVxq",
+  "source": {
+    "account": "sebintel",
+    "shortcode": "Df4g26UjVxq",
+    "url": "https://www.instagram.com/reel/Df4g26UjVxq/",
+    "views": 48700,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 2.9,
+    "account_median_views": 16800.0
+  },
+  "video": {
+    "duration_s": 30.03,
+    "width": 1080,
+    "height": 1920,
+    "fps": 60.0
+  },
+  "summary": "A side-by-side generation test that never changes its layout: two rounded clips stacked in the frame, labelled FABLE 5.2 on top and FABLE 5.1 below, with a small orange VOSU STARTING FROM $1 badge at the top, running one continuous morphing scene (street motorbike, quad, UTV, supercar, jet ski, seaplane). The older model morphs earlier on several vehicles while the newer model holds the current vehicle longer. It works because the viewer judges the difference with their own eyes and the only typography is three tiny static labels.",
+  "topics": [
+    "AI model comparison",
+    "side by side",
+    "generated video",
+    "sponsor badge",
+    "label only",
+    "morph"
+  ],
+  "pacing": {
+    "cuts": 0,
+    "cuts_per_sec": 0.0,
+    "avg_shot_s": 30.03,
+    "longest_hold_s": 30.03,
+    "text_beats_per_10s": 0.0,
+    "notes": "No typography changes in any of the 120 sampled frames (0.00 to 29.75 s at 0.25 s steps). The three labels (VOSU STARTING FROM $1, FABLE 5.2, FABLE 5.1) are present from the first frame to the last. The footage morphs through the same vehicle chain on both sides, with 5.1 changing first at about 2.50 s (bike to quad), 11.00 s (quad to three-wheeler then supercar), 20.50 s (supercar to jet ski) and 26.00 s (jet ski to seaplane); 5.2 follows later, at about 3.50 s, 5.75 s (quad to UTV, a step 5.1 skips), 13 to 14 s, 23.00 s and 26.25 s. 0 typography swaps in 30.06 s is 0.0 text beats per 10 s. That count is confirmed by eye, not an OCR miss: the labels exist, they just never change."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "white bold geometric sans, all caps, two small labels plus an orange rounded sponsor badge with a white wordmark and a tiny STARTING FROM $1 line",
+      "weight": "bold",
+      "style": "upright",
+      "case": "ALL CAPS",
+      "color_hex": "#FFFFFF",
+      "size_pct_of_frame_height": 2.2,
+      "placement": "directly above each clip, about 14 and 41 percent down the frame",
+      "entrance": "present from frame 0",
+      "exit": "present to the end",
+      "hold_s": 30.0,
+      "n_spans": 2
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "white bold geometric sans caps for the two model labels",
+      "partner": "orange rounded badge with a white italic or tight-sans wordmark and a tiny sub line (sponsor)",
+      "display_role": "labels naming each side",
+      "partner_role": "sponsor",
+      "closest_free_fonts": [
+        "Inter Bold",
+        "Poppins SemiBold"
+      ],
+      "why_it_works": "Labels sit directly above each clip so no legend is needed, and they never move, so attention stays on the morph."
+    }
+  ],
+  "effects_by_word_kind": {
+    "label": {
+      "effect": "static white caps above each clip, no motion",
+      "notes": "FABLE 5.2 above the top clip, FABLE 5.1 above the bottom clip, same words for the whole reel"
+    },
+    "sponsor": {
+      "effect": "orange rounded badge at the top, static, wordmark VOSU with STARTING FROM $1 underneath",
+      "notes": ""
+    },
+    "footage": {
+      "effect": "two framed rounded-corner clips with a hairline light border on a dark blurred-footage background; each clip morphs through the vehicle chain, with 5.1 typically changing first",
+      "notes": "the morph is the only motion in the typography-free layout"
+    }
+  },
+  "placement": {
+    "vs_face": "no host face; the two clips stack in the centre 60 percent of the frame",
+    "layer": "front",
+    "safe_areas": "badge at about 7 percent down, FABLE 5.2 directly above the top clip (about 14 percent down), FABLE 5.1 directly above the bottom clip (about 41 percent down), dark gradient above and below",
+    "avoid": "text over the footage; more than a label per clip; any typography change that would pull the eye off the morph"
+  },
+  "captions": {
+    "style": "none",
+    "position": "none",
+    "color_hex": "#FFFFFF",
+    "lines": 0,
+    "words_on_screen": "0",
+    "edge": "none",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none (the clips have a thin light hairline border, the type has none)"
+  },
+  "palette": [
+    {
+      "role": "text",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "sponsor badge",
+      "hex": "#F26A1B"
+    },
+    {
+      "role": "background",
+      "hex": "#3A3633"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 30.06,
+      "kind": "card",
+      "what": "orange VOSU STARTING FROM $1 badge, fixed at the top",
+      "detail": "static for the whole reel"
+    },
+    {
+      "t0": 0.0,
+      "t1": 30.06,
+      "kind": "card",
+      "what": "two rounded framed clips stacked, FABLE 5.2 above the top clip and FABLE 5.1 above the bottom clip, on a blurred copy of the footage",
+      "detail": "labels static for the whole reel"
+    },
+    {
+      "t0": 0.0,
+      "t1": 2.5,
+      "kind": "broll",
+      "what": "both sides: street motorcycle in a European alley",
+      "detail": ""
+    },
+    {
+      "t0": 2.5,
+      "t1": 3.5,
+      "kind": "broll",
+      "what": "5.1 morphs to a red then yellow ATV; 5.2 still on the blue motorcycle",
+      "detail": ""
+    },
+    {
+      "t0": 3.5,
+      "t1": 5.75,
+      "kind": "broll",
+      "what": "5.2 morphs to a blue ATV; 5.1 stays on the yellow ATV",
+      "detail": ""
+    },
+    {
+      "t0": 5.75,
+      "t1": 11.0,
+      "kind": "broll",
+      "what": "5.2 morphs to a black UTV / buggy and drives along a lakeside road; 5.1 stays on the yellow ATV",
+      "detail": "a vehicle step 5.1 never takes"
+    },
+    {
+      "t0": 11.0,
+      "t1": 14.0,
+      "kind": "broll",
+      "what": "5.1 morphs ATV to a three-wheeler then a black-and-white supercar; 5.2 follows from the UTV into an open three-wheeler then a blue supercar around 13 to 14 s",
+      "detail": ""
+    },
+    {
+      "t0": 14.0,
+      "t1": 20.5,
+      "kind": "broll",
+      "what": "both sides drive the supercar along the waterfront; 5.1 pulls ahead and leaves a ramp",
+      "detail": ""
+    },
+    {
+      "t0": 20.5,
+      "t1": 23.0,
+      "kind": "broll",
+      "what": "5.1 morphs mid-air from the supercar into a green jet ski; 5.2 is still a flying supercar until about 23.00 s",
+      "detail": ""
+    },
+    {
+      "t0": 23.0,
+      "t1": 26.0,
+      "kind": "broll",
+      "what": "both sides on jet skis",
+      "detail": ""
+    },
+    {
+      "t0": 26.0,
+      "t1": 30.06,
+      "kind": "broll",
+      "what": "both morph jet ski to seaplane (5.2 a white-and-blue high-wing, 5.1 an orange biplane) and take off over the lake",
+      "detail": ""
+    }
+  ],
+  "transitions": [],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 10 dense contact sheets at 0.25 s steps (0.00 to 29.75 s, every sampled frame). No scene cuts and no typography changes in any frame.)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; OCR cleaned zero spans because the labels sit under the 2.5 percent height filter, so the 0.0 text-beat count is from the 0.25 s eye read, not from OCR; morph times are as seen on the 0.25 s grid",
+    "frames_read": "all 10 dense contact sheets at 0.25 s steps (0.00 to 29.75 s, every sampled frame). No scene cuts and no typography changes in any frame."
+  }
+}

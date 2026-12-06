@@ -5,9 +5,12 @@
 //   agent reads -> status seen      (studio_wait_for_message long-polls; studio_get_pending checks without waiting)
 //   agent reply -> status answered  (studio_reply with replyTo)
 // Presence lives in agent.json next to the session: who is connected, when it was last seen, whether it is waiting.
-import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
+import * as NOTES from './notes.mjs';
+import * as CN from './chat-notes.mjs';
+import { get as clipOf } from './broll.mjs';
 
 export const presencePath = () => join(C.stateDir(), 'agent.json');
 export const CONNECTED_MS = 120e3, LISTENING_MS = 20e3;
@@ -39,6 +42,7 @@ export function context(s) {
   const lookFrom = copies ? { from: 'reference', mode: s.reference.mode, yours: sl ? sl.yours : [], note: 'The style comes from the reference. Do not bring back picks, fonts, music or search words from an earlier video; change a pick only when the user asks for it now.' } : sl && sl.inUse ? { from: 'saved', name: sl.name, note: sl.text + '. Offer studio_set_selections with useReferenceLook: true to switch.' } : { from: 'yours' };
   return { job: s.job, footage: s.footage, point: s.point || null, lookFrom, pack: s.pack, picks: s.picks, music: s.music, sound: s.sound, pace: s.pace, export: s.export,
     reference: C.refContext(s), takes: (s.takes || []).map(t => ({ id: t.id, file: t.file, seconds: t.seconds, status: t.status, kept: t.kept })), task: s.task, outputs: C.outputsOf(s), reelArgs: comp.args, problems: comp.errs,
+    ...(s.job ? { notes: { file: `jobs/${s.job}/NOTES.md`, openAsks: NOTES.read(s.job).notes.filter(x => x.kind === 'ask' && !x.done).map(x => `(${x.id}) ${x.text}`), read: 'studio_job_notes' } } : {}),
     recentStudioChat: (s.chat || []).slice(-10).map(m => ({ id: m.id, role: m.role, text: m.text, status: m.status, kind: m.kind })) };
 }
 // mark the queued page lines seen and return them; nothing queued returns []
@@ -54,35 +58,41 @@ export function take(limit = 20) {
 // is applied first; names the engine does not have are refused and nothing is changed.
 // suggest: a change the user applies with one click (Apply on the answer), never made now: { patch, combo: { ids,
 // reasons }, step, label }. The patch is checked on a copy first, so a bad one is refused before the user sees it.
-export function reply({ text, replyTo, patch, suggest, agent } = {}) {
+// changes: what is different since the last answer (kit/studio/versions.mjs since), read from the edit and shown under it
+// picture: one a tool made, as the page asks for it (a path in the kit)
+// a picture a tool made, by its path in the kit (teardown/... or jobs/...): one the chat shows, or the library keeps (memory-tools.mjs)
+export const kitPicture = p => /^(teardown|jobs)\/[^\\]+\.(jpe?g|png|webp)$/i.test(p) && !p.includes('..') && existsSync(join(C.ROOT, p));
+export function reply({ text, replyTo, patch, suggest, picture, agent, changes } = {}) {
   const s = C.load();
+  if (picture && !kitPicture(picture)) return { errs: ['picture: the path of a picture a tool gave you (teardown/... or jobs/...)'] };
+  { const j = CN.jargon(text, CN.theirs(s)); if (j.length) return { errs: [`The person does not know what "${j[0]}" is. Say it in plain words: what they see or hear, never the name of a setting, a tool or a file. A name of their own goes in quotes, letter for letter.`] }; }
   // a patch that changes nothing says so (noChange), so an agent never tells the user it did something it did not
-  let log = [], noChange = false;
-  if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, patch); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
+  let log = [], noChange = false, told = null;
+  if (patch && Object.keys(patch).length) { const r = C.applyPatch(s, { ...patch, from: prettyName(agent) }); if (r.errs.length) return { errs: r.errs }; log = r.log; noChange = !!r.noop; }
   const ids = [].concat(replyTo || []).map(Number).filter(Boolean);
   const target = ids.length ? ids : unanswered(s).map(m => m.id);
   let sg = null;
   if (suggest && typeof suggest === 'object') {
-    if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, suggest.patch); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }
+    if (suggest.patch) { const copy = JSON.parse(JSON.stringify(s)), r = C.applyPatch(copy, { ...suggest.patch, from: 'ui' }); if (r.errs.length) return { errs: r.errs.map(e => 'suggest: ' + e) }; }
     sg = { ...(suggest.patch ? { patch: suggest.patch } : {}), ...(suggest.combo && Array.isArray(suggest.combo.ids) ? { combo: { ids: suggest.combo.ids.map(String).slice(0, 60), reasons: suggest.combo.reasons || {} } } : {}),
       ...(suggest.step ? { step: String(suggest.step) } : {}), label: String(suggest.label || 'Apply').replace(/\u2014/g, ', ').slice(0, 40) };
     if (!sg.patch && !sg.combo) sg = null;
   }
-  if (text) { C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; }
+  if (text) { const spots = CN.broll(s, id => (clipOf(id) || {}).name); if (spots) C.applyPatch(s, { reply: spots, from: 'assistant', kind: 'action' }); C.applyPatch(s, { reply: String(text), from: prettyName(agent), replyTo: target[target.length - 1] || undefined, kind: 'reply' }); if (sg) s.chat[s.chat.length - 1].suggest = sg; if (picture) s.chat[s.chat.length - 1].picture = picture; const ch = changes && s.job ? changes(s) : null; if (ch) s.chat[s.chat.length - 1].changes = ch; told = ch; }
   // the page shows it too, so the user is never told about a change that did not happen
   if (noChange) C.applyPatch(s, { reply: 'Studio: that change did nothing (it was already set that way).', from: 'Studio', kind: 'action' });
   const at = new Date().toISOString();
   for (const m of s.chat) if (target.includes(m.id) && m.role === 'user' && m.to === 'agent') { m.status = 'answered'; m.answeredAt = at; }
   C.save(s);
-  return { errs: [], changed: log, answered: target, ...(noChange ? { noChange: true, note: 'The patch changed nothing: those settings were already set, or the field does nothing. Do not tell the user it changed.' } : {}) };
+  return { errs: [], changed: log, answered: target, ...(told ? { told } : {}), ...(noChange ? { noChange: true, note: 'The patch changed nothing: those settings were already set, or the field does nothing. Do not tell the user it changed.' } : {}) };
 }
-// a one-line action note for an edit made from another channel (the terminal). Never conversation text.
-export function actionNote(s, changes, agent) {
+// a one-line action note for an edit made from another channel (the terminal). Never conversation text, and never the name of the program the agent runs in
+export function actionNote(s, changes) {
   if (!changes || !changes.length) return null;
   const KINDS = { captionStyle: 'caption style', captionEntrance: 'caption entrance', entrance: 'title entrance', titleLayer: 'title layer', beatSync: 'beat sync', bed: 'music bed' };
   const words = changes.map(c => c.replace(/\b(captionStyle|captionEntrance|entrance|titleLayer|beatSync|bed)\b/g, k => KINDS[k]));
-  const text = `${prettyName(agent)}: ${words.slice(0, 6).join(', ')}${words.length > 6 ? ` and ${words.length - 6} more` : ''} (from your agent).`;
-  C.applyPatch(s, { reply: text, from: prettyName(agent), kind: 'action' });
+  const text = `Changed: ${words.slice(0, 6).join(', ')}${words.length > 6 ? ` and ${words.length - 6} more` : ''} (from your agent).`;
+  C.applyPatch(s, { reply: text, from: 'assistant', kind: 'action' });
   return text;
 }
 // for the Claude Code hook and studio_get_pending: a peek that does not mark anything seen

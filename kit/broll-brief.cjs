@@ -6,6 +6,7 @@
 // The card reads text(brief): "Show X. Y."
 'use strict';
 
+const BF = require('./broll-fit.cjs');
 const SHOTS = ['screen recording', 'product', 'hands', 'place', 'person', 'graphic'];
 const AVOID = ['faces of other people', 'logos we have not confirmed'];
 // tools and apps people name on camera; a line that names one gets a screen recording of it
@@ -62,10 +63,11 @@ function shotOf(line, nm, slot) {
 }
 function rules(slot, ctx = {}) {
   const line = String(slot.line || '').trim(), nm = namedIn(line, ctx), shot = shotOf(line, nm, slot), ns = nouns(line);
-  const first = nm.tools[0] || nm.names[0];
+  const first = nm.tools[0] || nm.names[0], animal = BF.subjectOf(line, ctx.point);
   let subject, why;
   if (nm.sites.length) { subject = `the page at ${nm.sites[0]}`; why = 'You name it in this line.'; }
   else if (first) { subject = shot === 'screen recording' ? `${first} on screen` : first; why = 'You name it in this line.'; }
+  else if (animal) { subject = animal; why = 'You name it in this line.'; }
   else if (nm.numbers.length) { subject = `the number ${nm.numbers[0]} on screen`; why = 'You say a number here.'; }
   else if (ns.length) { subject = shot === 'screen recording' ? `the ${ns.join(' and ')} on screen` : `the ${ns.join(' and the ')}`; why = 'It fits what you say here.'; }
   else if (slot.what) { subject = String(slot.what); why = slot.ref ? 'The reference showed this here.' : 'The plan asks for it here.'; }
@@ -75,15 +77,16 @@ function rules(slot, ctx = {}) {
   const fx = slot.fx || {};
   return { subject, why, line, named: uniq([...nm.tools, ...nm.sites, ...nm.names, ...nm.numbers]), shot, motion: fx.motion || 'still',
     seconds: +((+slot.end - +slot.start || 0) + 1).toFixed(2), frame: slot.kind === 'full' ? 'upright 9:16' : 'wide 16:9',
-    ...(slot.ref ? { reference: { showed: slot.what || null, shot: slot.shot || null, source: slot.source || null } } : {}), avoid: AVOID.slice(), ...(serves ? { serves: true } : {}), by: 'rules' };
+    ...(slot.ref ? { reference: { showed: slot.what || null, shot: slot.shot || null, source: slot.source || null } } : {}), avoid: AVOID.slice(), ...(ctx.setting ? { setting: ctx.setting } : {}), ...(serves ? { serves: true } : {}), by: 'rules' };
 }
 const one = (t, n) => String(t == null ? '' : t).replace(/[\u2013\u2014]/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n);
-// a rewrite on top of a brief: only subject, shot and why change; the rest stays what the slot is
+// a rewrite on top of a brief: only subject, shot, setting and why change; the rest stays what the slot is
 function merge(brief, p = {}, by = 'your agent') {
   const out = { ...brief };
   if (p.subject != null) { const s = one(p.subject, 120); if (!s) throw Object.assign(new Error('subject: what the slot should show, in one plain line'), { code: 400 }); out.subject = s; }
   if (p.shot != null) { if (!SHOTS.includes(lower(p.shot))) throw Object.assign(new Error(`shot: ${SHOTS.join(', ')}`), { code: 400 }); out.shot = lower(p.shot); }
   if (p.why != null) out.why = one(p.why, 160);
+  if (p.setting != null) out.setting = one(p.setting, 60);
   if (Array.isArray(p.named)) out.named = uniq(p.named.map(x => one(x, 40))).slice(0, 8);
   out.by = by; return out;
 }

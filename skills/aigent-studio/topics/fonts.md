@@ -1,0 +1,59 @@
+# Match the fonts and colors of a reel
+
+Read this when a reference is broken down, and when they say a font or a title color is wrong. Which fonts go together and why is [font-pairing.md](font-pairing.md).
+
+Nobody names a font. You see the words in the frames, Studio measures them, and you decide. Do it for every reference of every video, before the first draft.
+
+## 1. Find the words
+
+Go through the frames and note each kind of title word. Pick two or three words of each kind, on frames where they stand still.
+
+| Role | What it is |
+| --- | --- |
+| `hero` | the big heavy word |
+| `accent` | the brush, script, marker or italic word, alone or laid over the big one |
+| `sub` | a clean line under the brush word |
+| `small` | the other words of a title |
+| a name of your own | another kind of word: `condensed`, `italic` |
+
+One font to a role. A brush word and a rounded italic are two roles, not one.
+
+**Where a brush word lies on the big word, give both words from one frame that has both.** The big word is darker near the brush, and that run of color is what people see as the gradient.
+
+## 2. Match them
+
+`studio_match_font { ref, words: [{ t, box, text, color, role }] }`. The box is tight round one word. The text is exactly what is written, with the same capitals. Do what `fix` says, and call again for that role.
+
+Then **Read the picture in `look`**. Each row has the reel's word and our four nearest, drawn with the same letters. The numbers measure stroke weight, width, x-height, slant and how ragged the edges are. Your eyes have the last word. Look at:
+
+- How heavy it is, and how wide.
+- Smooth or rough. A dry brush has torn ends and streaks. A smooth round marker is never a match for it.
+- Upright or slanted.
+
+Another one is closer: `pick: { accent: "kristi" }`. None of ours is near: name two or three open fonts of Google Fonts that look like it, `fetch: ["Mansalva"]`. Studio gets them with their license and compares them too. Say honestly how near it is: `matched` is the same or nearly, `close` is the same kind, `guess` is not near.
+
+## 3. Show it
+
+The pair is in the next draft by itself, in every title of the video. `leftOut` lists what else the reel has: a video has two fonts and one accent.
+
+When every reel is matched, call `studio_color_pick` with nothing. It puts one question in the chat: the reel's title next to theirs, why the pair works, other pairs to swap it for, and the colors to choose from. Wait for the click or the answer. The same picture is on the storyboard.
+
+**A pair has a name people can say.**
+
+- **How:** the question calls each pair by its fonts and by where it is from: "Poppins Italic + Kristi (from DfcnXbpOozx)", "Oswald + Protest Revolution (Trail map)".
+- **When:** they answer in words ("the trail map one", "the ones from the first reel"): pass what the question calls that pair as `fonts` ("Trail map", "DfcnXbpOozx"), with `message`. The name of the reel, the name of the pair and the fonts themselves all work, and so does the id in the tool's answer.
+- **Where:** the chat, and every answer of yours about fonts.
+- **Avoid:** an id in anything they read (`reel:...-mp4`, `rugged`). Say the fonts, or the name.
+
+Two reels: the pair comes from the one that lays its brush word over its big word. The other reel's pair is the first one they can swap to.
+
+## When they say a font is off
+
+Match that role again from a better frame, or `pick` another one from the picture. Draft, and look at the storyboard preview next to the reel before you answer.
+
+## A font that was fetched
+
+- **What happens:** a font you had fetched is in the list of picks with all the others, as `fontFace:` and its name, and says when and where to use it like every other one: its kind, the role it fits, what goes with it, what to avoid and the reel it was fetched for. `studio_effect_catalog { kind: "fontFace" }` has it.
+- **When:** a reel they copy has letters none of ours comes near, and the picture in `look` shows the fetched one is nearer. Only then.
+- **Where:** one role of that video. A brush or a script is the accent word, never more. A plain heavy face is the big word or the line under it. The pair it makes is in the next draft by itself.
+- **Avoid:** a video that copies no reel with such letters: our own pairs are measured and each has a reason ([font-pairing.md](font-pairing.md)). Fetching one to have more to choose from. And counting on it elsewhere: it is on this computer only, so a look or a style saved with it needs it fetched again on another one.

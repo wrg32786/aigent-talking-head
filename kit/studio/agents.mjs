@@ -71,7 +71,7 @@ export function setups({ py = python(), node = NODE, mcp = MCP, url } = {}) {
 export function setupPrompt({ url } = {}) {
   return `Set up AIgent Studio for yourself. Read ${join(ROOT, 'AGENTS.md')} (the Studio section) and follow it: register the MCP server ${NAME} in your own MCP config with the command ${q(NODE)} ${q(MCP)}${python() ? ` and PYTHON=${python()} in its environment` : ''}, install the Studio hook if you are Claude Code, reload your MCP servers, then run the Studio chat loop so you answer me in the Studio page${url ? ` at ${url}` : ''}.`
     // free footage for B-roll (SPEC 6.2): three tools, and the rule for picking
-    + ' When Studio asks you to find free footage: read get_broll_research, search with search_free_library (no-key libraries first),'
+    + ' When Studio asks you to find free footage: read get_broll_research, search with search_free_library (without a provider it asks them all, clips first),'
     + ' and place a pick with use_found_asset. Studio checks every license itself with the library; you never pass a link.'
     + ' Prefer no people and no logos, at most 3 searches a shot, and pick nothing rather than a weak match.';
 }

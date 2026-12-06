@@ -21,9 +21,15 @@ const EMPTY = () => ({ titles: { add: [], remove: [] }, captionsOff: [] });
 const fileOf = jobDir => path.join(jobDir, 'card-edits.json');
 const r2 = x => +(+x).toFixed(2);
 const hits = (a, b) => a.start < b.end && b.start < a.end;
+// the pieces as they were before cuts were put on words (kit/word-edits.cjs): the same footage, so the same clock
+const joined = segs => (segs || []).reduce((a, s) => {
+  const p = a[a.length - 1];
+  if (s.wordCut && p) p.out = s.out;
+  else { const { wordRoll, ...x } = s; if (wordRoll != null && p) p.out = x.in = wordRoll; a.push(x); }
+  return a; }, []);
 // the cut the times belong to, or null with no cut yet
 const cutSig = jobDir => {
-  try { return crypto.createHash('sha1').update(JSON.parse(fs.readFileSync(path.join(jobDir, 'build', 'cut.json'), 'utf8')).segs.map(s => [s.file, s.in, s.out].join('|')).join('\n')).digest('hex').slice(0, 16); } catch { return null; }
+  try { return crypto.createHash('sha1').update(joined(JSON.parse(fs.readFileSync(path.join(jobDir, 'build', 'cut.json'), 'utf8')).segs).map(s => [s.file, s.in, s.out].join('|')).join('\n')).digest('hex').slice(0, 16); } catch { return null; }
 };
 
 // -> { errs: [plain lines], edits: the clean shape }
@@ -169,4 +175,4 @@ function applyToBuild(build) {
   return log;
 }
 
-module.exports = { EMPTY, fileOf, cutSig, validate, read, stale, write, merge, apply, applyToBuild };
+module.exports = { joined, EMPTY, fileOf, cutSig, validate, read, stale, write, merge, apply, applyToBuild };

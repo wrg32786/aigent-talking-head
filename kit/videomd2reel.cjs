@@ -83,6 +83,7 @@ function titleLookFrom(tl) {
   return { lockup: two ? 'two-line' : 'one-line', key, partner, pairing, glow: g >= 0.3 ? 'strong' : g >= 0.12 ? 'soft' : null, dim: d >= 0.12 ? Math.min(0.6, +d.toFixed(2)) : 0, n: { titles: +lk.titles || 0, twoLine: +lk.two_line || 0 } };
 }
 
+const near = (a, b) => [1, 3, 5].reduce((n, i) => n + (parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) ** 2, 0) < 60 ** 2;
 const captionLine = c => ({ ...(c.plate === 'none' ? {} : { style: 'pill', plate: c.plate, words: Math.min(5, c.words) }), at: c.y, splitAt: c.splitY || null, y: c.y, position: RM.bandOf(c.y),
   why: `measured on the picture: ${c.words} word${c.words === 1 ? '' : 's'} at most, ${Math.round(c.y * 100)}% down${c.splitY ? ` (${Math.round(c.splitY * 100)}% in split shots)` : ''}, ${c.plate === 'none' ? 'no plate' : `on a ${c.plate === 'light' ? 'see-through grey' : 'dark'} plate`}` });
 
@@ -114,8 +115,12 @@ function convert(b, extras = {}, opts = {}) {
   const phrases = opts.agentTitles ? PH.withAgent(ocrPh, opts.agentTitles, b.shots, opts.agentUnread) : phOn && ocrPh.length >= 2 ? ocrPh : null;
   // no running captions: what looked like one-word captions was the phrases being built, or there are no caption cues at all
   if (phrases && phOn && (cs.was === 'one-word' || !((b.packaging || {}).text_cues || []).some(c => c.kind === 'subtitle' && (c.line_h ?? (c.bbox ? c.bbox[3] : 1)) >= 0.025))) cs.running = false;
+  if (phrases) PH.clusters(phrases, (b.packaging || {}).text_cues);
   let titles = phrases ? phrases.slice(0, PH.MAX_TITLES).map(t => ({ ...t, seenAs: t.build ? `built by ${t.build}` : 'a phrase', layer: 'front' })) : picked.filter(t => !owned(t) && !isCaption(t)).slice(0, 7);
   titles.forEach((t, i) => { t.n = i + 1; });
+  // the titles' own pixels (kit/title_roles.py, read off the frames): key and small word colours, front or behind the person
+  const roles = extras.title_roles || null;
+  if (roles) titles.forEach((t, i) => { const x = (roles.titles || [])[i]; if (!x) return; if (x.key) t.keyColor = x.key; if (x.small) t.smallColor = x.small; if (x.layer) t.layer = x.layer; });
   const dropped = phrases ? [] : [...(picked.dropped || []), ...picked.filter(t => owned(t)).map(t => ({ t: t.start, text: t.text, why: `part of the ${owned(t).type} at ${owned(t).start}s` }))];
   // a sticker or app label that is a piece of a phrase title read apart ("WASTHE", a glow read as a sticker) is that title
   if (phrases) { const sq = x => norm(x).replace(/\s+/g, ''); for (let i = graphics.length - 1; i >= 0; i--) { const g = graphics[i]; if (!/^(app-label|ordinal-sticker)$/.test(g.type) || !g.text) continue;
@@ -152,8 +157,8 @@ function convert(b, extras = {}, opts = {}) {
   const zoomShots = shots.filter(s => s.move && /zoom|push|punch/i.test(s.move)).length;
   const jumpCuts = shots.filter(s => /jump/.test(s.transitionIn || '')).length;
   const avgShot = shots.length ? dur / shots.length : dur;
-  const big = shots.length >= 3 ? [2, shots.length] : [];
-  const colours = brandColours(b, titles, graphics);
+  const big = shots.filter(s => /punch/i.test(s.move || '')).map(s => s.n); // a punch that was seen, never one of ours
+  const RL = (roles && roles.look) || {}, colours = [...new Set([RL.key, RL.accent, ...brandColours(b, titles, graphics).filter(c => ![RL.key, RL.accent].some(k => k && near(k, c)))].filter(Boolean))].slice(0, 5);
   const speech = b.speech || {};
   const words = speech.words || [];
   const lines = speech.lines || [];
@@ -163,8 +168,8 @@ function convert(b, extras = {}, opts = {}) {
   // the reference's sound effects (rea-video audio_plan.sfx_merged), the loud enough ones
   const sfx = (((b.audio_plan || {}).sfx_merged) || []).filter(x => x && Number.isFinite(+x.t) && x.type && !(x.level_db < -60)).slice(0, 24)
     .map(x => ({ t: r2(x.t), dur: +x.dur || 0.2, type: String(x.type).toLowerCase().replace(/[_\s]+/g, '-').replace(/[^a-z-]/g, ''), on: x.on && x.on.type ? String(x.on.type).replace(/[^a-z_]/g, '') : null }));
-  const { extraG, scenes } = placeScenes({ b, opts, src, shots, graphics, titles });
-  const ctx = { phrases, tlook, b, extras, opts, src, name, dur, engine, shots, titles, dropped, graphics, extraG, scenes, sfx, lines, speech, cs, look, font, colours, bpm, level, hasMusic, bed, beatEdit, jobFinish, ambient, layerDefault, zoomShots, jumpCuts, avgShot, big };
+  const { extraG, scenes } = placeScenes({ b, opts, src, shots, graphics, titles, colours });
+  const ctx = { roles, phrases, tlook, b, extras, opts, src, name, dur, engine, shots, titles, dropped, graphics, extraG, scenes, sfx, lines, speech, cs, look, font, colours, bpm, level, hasMusic, bed, beatEdit, jobFinish, ambient, layerDefault, zoomShots, jumpCuts, avgShot, big };
   return { md: recipeMd(ctx), report: report(ctx), phrases: !!phrases, runningCaptions: cs.running !== false, scenes, titles, shots, font, titleLook: tlook, captionStyle: cs.style, captionPosition: cs.position, captionColor: cs.color, graphics, dropped, jobFinish, bpm, bed };
 }
 

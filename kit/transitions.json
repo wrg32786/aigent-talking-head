@@ -1,5 +1,5 @@
 {
- "note": "Named cut transitions for cut.json (per segment: \"transition\": \"<name>\", optional \"transitionDur\" in seconds, default 0.3). Each name maps to a stock ffmpeg xfade mode, so no gltransition build is needed. Any raw xfade mode name also works. An object ({\"custom\": \"<id>\"}) is a drawn transition from kit/xfx.cjs (an xfade custom expression; checkerboard takes the theme accent). The default (no \"transition\") stays the hard cut with the glitch seam. Name list adapted from ANVEAI/motion-pack transitions/lib/xfade.js (MIT); see THIRD_PARTY.md. \"about\" holds a one-line plain description of each name for npm run list and docs/effects.md.",
+ "note": "Named cut transitions for cut.json (per segment: \"transition\": \"<name>\", optional \"transitionDur\" in seconds, default 0.3). Each name maps to a stock ffmpeg xfade mode, so no gltransition build is needed. Any raw xfade mode name also works. An object ({\"custom\": \"<id>\"}) is a drawn transition from kit/xfx.cjs (an xfade custom expression). The default (no \"transition\") stays the hard cut with the glitch seam. Name list adapted from ANVEAI/motion-pack transitions/lib/xfade.js (MIT); see THIRD_PARTY.md. \"about\" holds a one-line plain description of each name for npm run list and docs/effects.md.",
  "default": "glitch",
  "names": {
   "glitch": null,
@@ -69,7 +69,27 @@
   },
   "breaking-news": {
    "custom": "news-ribbon"
-  }
+  },
+  "whip-pan": {
+   "custom": "whip-pan"
+  },
+  "zoom-punch": {
+   "custom": "zoom-punch"
+  },
+  "shake": {
+   "custom": "shake"
+  },
+  "torn-paper": {
+   "custom": "torn-paper"
+  },
+  "film-burn": {
+   "custom": "film-burn",
+   "seconds": 0.167
+  },
+  "glitch-slice": {
+   "custom": "glitch-slice"
+  },
+  "match-cut": null
  },
  "about": {
   "glitch": "hard cut with a quick shake and colour split on the seam (the default)",
@@ -123,10 +143,17 @@
   "diagonal": "a diagonal edge wipes across from one corner to the other",
   "distance": "the old shot melts into the new one by colour difference",
   "slats": "twelve vertical slats open one after another, left to right",
-  "checkerboard": "a grid of tiles in the theme accent flips across on a diagonal",
-  "light-leak": "a warm glow drifts across and blooms while the shots cross",
+  "checkerboard": "a grid of white tiles flips across on a diagonal",
+  "light-leak": "a soft white glow drifts across and blooms while the shots cross",
   "zoom-blur": "zooms into the old shot and out of the new one with a radial blur",
   "news-ribbon": "a red and white broadcast ribbon sweeps up across the frame",
-  "breaking-news": "a red and white broadcast ribbon sweeps up across the frame"
+  "breaking-news": "a red and white broadcast ribbon sweeps up across the frame",
+  "whip-pan": "a fast camera pan: both shots smear sideways as the new one comes in",
+  "zoom-punch": "a hard cut that lands zoomed in and snaps back to the full frame",
+  "shake": "a hard cut that shakes the new shot and settles",
+  "torn-paper": "the old shot tears away like paper, with a rough white edge",
+  "film-burn": "a purple and pink film burn with grain, torn open in a round hole on the new shot",
+  "glitch-slice": "the old shot breaks into bands that tear out sideways",
+  "match-cut": "a plain hard cut with the same framing on both sides, so the two shots line up"
  }
 }

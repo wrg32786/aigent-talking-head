@@ -19,7 +19,8 @@
 //           shadow, only the cutout's own 1 to 2 px feather (kit/mask_refine.py tighten). Without the mask you stay
 //           inside the box.
 // Insert keys: "overlap" (px the head reaches into the split panel, default 72), "frameColor" (border and glow,
-// default #3d8bff), "frameBg" ([top, bottom] backdrop colours, default cream to lavender), "fit" on a "top" insert:
+// default #3d8bff), "frameBg" ([top, bottom] backdrop colours, default cream to lavender; in a reel with colours of its own both
+// follow those, kit/look.cjs frameOf), "fit" on a "top" insert:
 // "cover" (the clip fills the panel, its sides cropped) or "whole" (the whole clip sharp, flush on the seam, over a
 // blurred copy of itself, so your head rises in front of it). A wide clip (16:9, a website) is shown whole by default.
 const W = 1080, H = 1920;
@@ -88,6 +89,7 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
     }
     return { place, panel: { x: 0, y: fy, w: W, h: half }, seam, s: 1, dx: 0, dy, band: mask && over > 0 ? { y0: Math.max(fy, seam - over - 150), y1: Math.min(fy + fh, seam + SHADOW_H + 4) } : null, capY: Math.round(seam - Math.max(over, 0) - 110), mask };
   }
+  const lk = ins.look || ins; // a render has the look of the clip apart (kit/look.cjs)
   const fit = r => (frame ? { ...r, y: Math.round(fy + r.y * k), h: even(r.h * k) } : r);
   const box = !!(ins && ins.frameStyle === 'box' && !ins.bands);
   const base = ins && ins.bands ? frameFromBands(ins.bands, H, W) : box ? BOX : FRAME;
@@ -102,8 +104,8 @@ function layout(ins, face, { mask = true, frame = null } = {}) {
   // (from under the b-roll card down: a lamp or chair back the mask keeps by mistake never draws over the card)
   const band = !mask ? null : box ? { y0: F.top.y + F.top.h, y1: fy + fh } : { y0: Math.max(fy, c.y - F.breakout - 190), y1: c.y + F.border + 2 };
   return { place, panel: { ...F.top }, card: { ...c }, s, sw, sh, dx, dy, band, capY: F.capY, ...(box ? { box: true, handle: F.handle, border: F.border } : {}),
-    color: /^#[0-9a-f]{6}$/i.test(ins.frameColor || '') ? ins.frameColor : DEF_COLOR,
-    bg: Array.isArray(ins.frameBg) && ins.frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? ins.frameBg.slice(0, 2) : DEF_BG,
+    color: /^#[0-9a-f]{6}$/i.test(lk.frameColor || '') ? lk.frameColor : DEF_COLOR,
+    bg: Array.isArray(lk.frameBg) && lk.frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? lk.frameBg.slice(0, 2) : DEF_BG,
     shadow: !!(ins && ins.bands), mask };
 }
 
@@ -134,8 +136,8 @@ function coverZones(zones, fps, inserts) {
   const out = zones.slice();
   for (const s of inserts || []) {
     if (s.skip || (s.place && s.place !== 'full') || !(+s.dur > 0)) continue;
-    const soft = k => (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
-    for (let i = Math.ceil((+s.at + soft('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - soft('out')) * fps); i++) out[i] = null;
+    const soft = k => { const c = s[k === 'in' ? 'cutIn' : 'cutOut']; return c && !/^(cut|match-cut|glitch)$/.test(c.transition) ? +c.seconds || 0.3 : 0; }, edge = k => soft(k) || (/^(fade|pop|slide-)/.test((s.fx || {})[k] || '') ? 0.3 : 0);
+    for (let i = Math.ceil((+s.at + edge('in')) * fps); i < Math.min(out.length, (+s.at + +s.dur - edge('out')) * fps); i++) out[i] = null;
   }
   return out;
 }
@@ -191,7 +193,7 @@ function boxChromeGeq(g) {
 // is the framed backdrop light (captions then draw in dark ink, kit/overlay.html)?
 function lightBg(ins) {
   if (!ins || ins.place !== 'frame') return false;
-  const bg = Array.isArray(ins.frameBg) && ins.frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? ins.frameBg : DEF_BG;
+  const { frameBg } = ins.look || ins, bg = Array.isArray(frameBg) && frameBg.every(x => /^#[0-9a-f]{6}$/i.test(x)) ? frameBg : DEF_BG;
   const [r, g, b] = rgb(bg[0]); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
 }
 // a soft shadow under the split panel's lower edge (1080x36 RGBA), drawn under your head

@@ -43,7 +43,7 @@ A stall:
 
 A start:
 
-> I left my computer at home, went elk hunting, and the newsletter still went out.
+> I left my computer at home, went hiking, and the newsletter still went out.
 
 Another stall:
 
@@ -61,11 +61,11 @@ If you do not have the number, the date, the tool, or the result, ask them. Neve
 
 ## Say it for a stranger
 
-The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one owns a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels). If they ask for the names on purpose, use them: their pick wins.
+The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one does a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels). If they ask for the names on purpose, use them: their pick wins.
 
 ## Prove the claim
 
-A bold hook needs one concrete proof line right after it, from what the user told you: what kept happening, what never missed, what they did not have to do. "The newsletter never missed a send" proves "our business kept running" in eight words. If they have not given you a proof, ask for one. Never make one up.
+A bold hook needs one concrete proof line right after it, from what the user told you: what kept happening, what never missed, what they did not have to do. "The newsletter never missed a send" proves "our business kept growing" in eight words. If they have not given you a proof, ask for one. Never make one up.
 
 ## Credit the people
 

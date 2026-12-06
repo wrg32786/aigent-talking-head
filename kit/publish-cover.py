@@ -100,10 +100,11 @@ def detect_zone(im):
 
 def font(size):
     from PIL import ImageFont
+    from fontmatch import font_at
     for p in FONTS:
         if p.is_file():
             try:
-                return ImageFont.truetype(str(p), size)
+                return font_at({"file": str(p), "weight": 800}, size)  # its own heavy weight
             except Exception:
                 continue
     return ImageFont.load_default()
@@ -131,17 +132,21 @@ def draw(im, box, lines):
     gap = int(size * 0.2)
     total = n * size + (n - 1) * gap
     y = box["y"] + max(0, (box["h"] - total) / 2)
-    stroke = max(3, size // 18)
     # where the letters really land (a thin band can overflow at the floor size), so onFace is measured on the ink
-    bb = None
+    put, bb = [], None
     for line in lines:
-        tw = draw.textlength(line, font=fnt)
-        x = box["x"] + (box["w"] - tw) / 2
-        b = draw.textbbox((x, y), line, font=fnt, stroke_width=stroke)
+        x = box["x"] + (box["w"] - draw.textlength(line, font=fnt)) / 2
+        b = draw.textbbox((x, y), line, font=fnt)
         bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
-        # dark stroke so white letters stay readable on a light or dark still
-        draw.text((x, y), line, font=fnt, fill=(255, 255, 255, 255), stroke_width=stroke, stroke_fill=(12, 18, 22, 255))
+        put.append((x, y, line))
         y += size + gap
+    if put:  # the picture is a little darker behind the words, as in the video (kit/text-ink.cjs), so white letters read on a light still. No outline
+        shade = Image.new("L", im.size)
+        ImageDraw.Draw(shade).rectangle([bb[0] - 56, bb[1] - 56, bb[2] + 56, bb[3] + 56], fill=128)
+        im = Image.composite(Image.new(im.mode, im.size), im, shade.filter(ImageFilter.GaussianBlur(64)))
+        draw = ImageDraw.Draw(im)
+    for x, y, line in put:
+        draw.text((x, y), line, font=fnt, fill=(255, 255, 255))
     ink = dict(x=int(bb[0]), y=int(bb[1]), w=int(bb[2] - bb[0]), h=int(bb[3] - bb[1])) if bb else dict(x=box["x"], y=box["y"], w=0, h=0)
     return im, ink
 

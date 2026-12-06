@@ -4,7 +4,7 @@
 // - a note on a stretch (t to end) says from and to, on the reel or on a take; a single frame still says at
 // - Ask my agent sends the step along with the words
 // - an agent answer can carry a suggested change (studio_reply suggest): nothing changes until Apply, a bad patch is
-//   refused before the user sees it, Apply makes it once
+//   refused before the user sees it, Apply makes it once, and only the page's Apply (x-studio-page: 1) counts as the person's
 // - the wizards: goals and clip counts from the server, bad input refused, footage needed first
 // - MCP: run_wizard is listed with its inputs, studio_reply takes suggest
 // Run: node tests/studio-agent-ux.test.mjs   (npm run check runs it too)
@@ -32,7 +32,7 @@ const env = { ...process.env, CI: '1', STUDIO_DIR: SDIR, STUDIO_CHAT: 'agent', S
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 let srvOut = '';
 const url = await new Promise((ok, bad) => { srv.stdout.on('data', d => { srvOut += d; const m = srvOut.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { srvOut += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + srvOut))); });
-const req = async (path, body) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); return { status: r.status, ...j }; };
+const req = async (path, body, more = {}) => { const r = await fetch(url + path, { method: body !== undefined ? 'POST' : 'GET', headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...more }, body: body !== undefined ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); return { status: r.status, ...j }; };
 const chat = async () => (await req('/api/state')).state.chat;
 
 let client;
@@ -76,6 +76,10 @@ try {
     const ap = await req('/api/chat/apply', { id: m.id }); assert.strictEqual(ap.status, 200, JSON.stringify(ap)); assert.strictEqual(ap.state.pack, 'magazine');
     assert.ok(ap.state.chat.find(x => x.id === m.id).applied); assert.ok(ap.state.chat.some(x => x.kind === 'action' && /^Applied /.test(x.text)));
     assert.strictEqual((await req('/api/chat/apply', { id: m.id })).status, 400, 'once');
+    // only the page's Apply (x-studio-page: 1) is the person's; the same call without it is the agent's, so its gates (the colour sign-off) hold
+    const fonts = async () => { await client.callTool({ name: 'studio_reply', arguments: { text: 'These fonts fit.', suggest: { patch: { fontPair: 'marker' } } } }); return (await chat()).filter(x => x.suggest && !x.applied).at(-1).id; };
+    assert.strictEqual((await req('/api/chat/apply', { id: await fonts() })).state.fontPair.by, 'agent', 'no page header: the agent applied it');
+    assert.strictEqual((await req('/api/chat/apply', { id: await fonts() }, { 'x-studio-page': '1' })).state.fontPair.by, 'you', 'the page click: the person applied it');
     const combo = await req('/api/state'); assert.ok(combo.state.chat.length);
   });
   await t('wizards: goals and clip counts from the server, bad input refused, footage first', async () => {

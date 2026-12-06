@@ -10,7 +10,7 @@
 // t, what }, by: "reference" | "agent", made }. {{text}} in the html is filled with the words said at that moment.
 // Saved in scenes/local/<id>.json (SCENES_DIR overrides).
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), INK = require('./text-ink.cjs'), SF = require('./scene-fonts.cjs');
 
 const ROOT = path.dirname(__dirname);
 const dir = () => process.env.SCENES_DIR || path.join(ROOT, 'scenes', 'local');
@@ -43,7 +43,7 @@ function normal(sc) {
   s.seconds = r3(cl(+s.seconds || 2, 0.4, 8));
   const b = s.box || {}; s.box = { x: r3(+b.x || 0), y: r3(+b.y || 0), w: r3(b.w == null ? 1 : +b.w), h: r3(b.h == null ? 1 : +b.h) };
   if (!s.id) s.id = 'ref-' + (slug(s.name) || 'scene') + '-' + hash(s).slice(0, 6);
-  if (s.text != null) s.text = String(s.text).slice(0, 80);
+  if (s.text != null) s.text = String(s.text).slice(0, 80); if (s.soft != null) s.soft = !!s.soft;
   s.made = s.made || new Date().toISOString(); s.by = s.by || 'reference';
   return s;
 }
@@ -54,14 +54,26 @@ const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.htm
 function page(sc, text) {
   const s = sc || {}, t = esc(text != null && String(text).trim() ? text : s.text || '');
   const html = String(s.html || '').replace(/\{\{\s*text\s*\}\}/g, t);
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${SF.css(`${s.css || ''}${html}`)}${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
+
+// Overlays that ship with the kit, drawn by kit/overlay.html itself (DRAWS), so the iris can follow your face. They go on a word
+// like a scene you made. lead: how long before the word it starts.
+const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
+  'drifting-light': { id: 'drifting-light', name: 'Drifting light', kind: 'effect', draw: 'drifting-light', soft: true, seconds: 6, box: FULL, what: 'a soft warm light that drifts slowly over the picture, blurred and faint' },
+  iris: { id: 'iris', name: 'Iris', kind: 'effect', draw: 'iris', lead: 0.35, seconds: 0.6, box: FULL, what: 'the frame closes to a circle on your face and opens again on the word' },
+};
+// a light over the whole frame is soft, whatever its HTML draws: blurred, faint and slow (kit/overlay.html "soft"). soft: false on the scene says no
+const isSoft = sc => (sc.soft !== undefined ? !!sc.soft : sc.box.w * sc.box.h > 0.55 && /\b(light|lights|glow|leak|haze|flare|sun|sunlight|sunbeams?|bokeh|shimmer)\b/i.test(sc.name));
+// a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}; layer behind puts it under the person
+const asFlip = (sc, text, { layer = 'front', color } = {}) => ({ mode: 39, scene: sc.id, sceneName: sc.name, ...(sc.draw ? { draw: sc.draw } : { html: sc.html, css: sc.css || '' }), seconds: sc.seconds, x: sc.box.x, y: sc.box.y, w: sc.box.w, h: sc.box.h, layer, ...(color ? { color } : {}), ...(isSoft(sc) ? { soft: true } : {}), ...(text && needsText(sc) ? { text } : {}), ...(sc.loop ? { loop: true } : {}) });
+const needsText = sc => /\{\{\s*text\s*\}\}/.test(sc.html || '');
 
 function list() {
   let fl = []; try { fl = fs.readdirSync(dir()).filter(f => f.endsWith('.json')); } catch { return []; }
   return fl.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir(), f), 'utf8')); } catch { return null; } }).filter(s => s && !check(s).length).sort((a, b) => String(b.made).localeCompare(String(a.made)));
 }
-function get(id) { if (!/^ref-[a-z0-9-]+$/.test(String(id || ''))) return null; try { const s = JSON.parse(fs.readFileSync(path.join(dir(), id + '.json'), 'utf8')); return check(s).length ? null : s; } catch { return null; } }
+function get(id) { if (Object.hasOwn(BUILT, String(id))) return BUILT[id]; if (!/^ref-[a-z0-9-]+$/.test(String(id || ''))) return null; try { const s = JSON.parse(fs.readFileSync(path.join(dir(), id + '.json'), 'utf8')); return check(s).length ? null : s; } catch { return null; } }
 // save: the same scene twice (same html, css, length and box) keeps the one already there
 function save(sc) {
   const s = normal(sc), errs = check(s); if (errs.length) throw Object.assign(new Error('scene: ' + errs.join('; ')), { code: 400 });
@@ -71,7 +83,7 @@ function save(sc) {
   fs.writeFileSync(path.join(dir(), s.id + '.json'), JSON.stringify(s, null, 1) + '\n');
   return { scene: s, added: true };
 }
-function remove(id) { const s = get(id); if (!s) return false; fs.rmSync(path.join(dir(), id + '.json'), { force: true }); fs.rmSync(path.join(dir(), id + '.png'), { force: true }); return true; }
+function remove(id) { const s = get(id); if (!s || s.draw) return false; fs.rmSync(path.join(dir(), id + '.json'), { force: true }); fs.rmSync(path.join(dir(), id + '.png'), { force: true }); return true; }
 const stillPath = id => path.join(dir(), id + '.png');
 
 // ---- made from a reference ----
@@ -94,7 +106,7 @@ const NAMES = [['white', 255, 255, 255], ['black', 0, 0, 0], ['grey', 128, 128, 
 const colourName = h => { const v = parseInt(String(h).slice(1), 16), c = [v >> 16 & 255, v >> 8 & 255, v & 255]; let best = NAMES[0], d = Infinity; for (const x of NAMES) { const e = (x[1] - c[0]) ** 2 + (x[2] - c[1]) ** 2 + (x[3] - c[2]) ** 2; if (e < d) { d = e; best = x; } } return best[0]; };
 function labelScene(cue, { ref } = {}) {
   const st = cue.style || {}, fill = hex(st.fill, '#ffffff'), stroke = hex(st.stroke, '#111111'), boxc = st.box ? hex(st.box_color, '#ffcc33') : null;
-  const ow = st.stroke_ratio > 0.01 ? Math.round(cl(st.stroke_ratio * 300, 2, 12)) : 0;
+  const ow = st.stroke_ratio > 0.01 ? Math.round(cl(st.stroke_ratio * 300, 2, 4)) : 0; // thin, so the holes of the letters stay open (kit/text-ink.cjs)
   const bb = Array.isArray(cue.bbox) ? cue.bbox : [0.15, 0.4, 0.7, 0.08], h = cl((+bb[3] || 0.06) * 2.2, 0.06, 0.3), y = cl((+bb[1] || 0.4) - (h - (+bb[3] || 0.06)) / 2, 0.02, 0.95 - h);
   const ang = cl(+cue.angle || 0, -20, 20), kind = String((cue.anim_in && cue.anim_in.kind) || (cue.reveal ? 'typewriter' : 'pop'));
   const enter = /type|reveal|write/.test(kind) ? 'clip-path:inset(0 100% 0 0);animation:wipe .45s steps(12) forwards' : /slide|fly|left|right/.test(kind) ? 'transform:translateX(-40%);opacity:0;animation:slide .35s cubic-bezier(.2,.9,.2,1) forwards' : /fade/.test(kind) ? 'opacity:0;animation:fade .3s ease forwards' : 'transform:scale(.2);opacity:0;animation:pop .4s cubic-bezier(.2,1.5,.4,1) forwards';
@@ -121,13 +133,14 @@ const EFFECTS = {
     css: `.fx{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px);opacity:0;animation:sc 1.5s ease forwards}@keyframes sc{0%{opacity:0;background-position:0 0}20%{opacity:1}80%{opacity:1}100%{opacity:0;background-position:0 40px}}` },
   spin: { re: /\bspin(ning)? (transition|cut)|\bspin\b|rotat(e|ing|ion) (transition|cut)/i, name: 'Spin', seconds: 0.6,
     css: `.fx{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.0) 0deg 10deg,rgba(255,255,255,.35) 12deg 14deg);filter:blur(6px);opacity:0;animation:sp .6s ease-in-out forwards}@keyframes sp{0%{opacity:0;transform:rotate(0)}40%{opacity:.9}100%{opacity:0;transform:rotate(200deg)}}` },
-  confetti: { re: /confetti|celebrat/i, name: 'Confetti burst', seconds: 1.6,
-    html: `<div class="fx">${Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(0.2 + ((i * 13) % 9) / 10).toFixed(2)}s;--c:${['#ffcc33', '#ff5f8a', '#4fd1c5', '#7c83ff', '#ffffff'][i % 5]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
+  confetti: { re: /confetti|celebrat/i, name: 'Confetti burst', seconds: 1.6, colors: ['#ffcc33', '#ff5f8a', '#4fd1c5', '#7c83ff', '#ffffff'], // when the reference's own could not be read
+    html: colors => `<div class="fx">${Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(0.2 + ((i * 13) % 9) / 10).toFixed(2)}s;--c:${colors[i % colors.length]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
     css: `.fx{position:absolute;inset:0}.fx i{position:absolute;left:var(--x);top:-4%;width:1.6%;height:.9%;background:var(--c);border-radius:2px;transform:rotate(var(--r));animation:fall 1.6s cubic-bezier(.3,.6,.5,1) var(--d) both}@keyframes fall{0%{top:-4%;opacity:1}100%{top:104%;opacity:.8;transform:rotate(calc(var(--r) + 540deg))}}` },
 };
-function effectScene(key, { ref, t } = {}) {
+// colors: the reference's, for an effect that has colors
+function effectScene(key, { ref, t, colors = [] } = {}) {
   const e = EFFECTS[key]; if (!e) return null;
-  return { kind: 'effect', name: e.name, seconds: e.seconds, box: { x: 0, y: 0, w: 1, h: 1 }, html: e.html || '<div class="fx"></div>', css: e.css, from: { reference: ref || null, t: t != null ? r3(t) : null, what: 'effect' } };
+  return { kind: 'effect', name: e.name, seconds: e.seconds, box: { x: 0, y: 0, w: 1, h: 1 }, html: e.colors ? e.html(colors.length ? colors : e.colors) : '<div class="fx"></div>', css: e.css, from: { reference: ref || null, t: t != null ? r3(t) : null, what: 'effect' } };
 }
 // the strings in a reference's description (rea-video VLM text: whole video or one shot), joined
 function textOf(v) {
@@ -141,4 +154,4 @@ function effectsNamed(b) {
   return effectsIn([textOf(b && b.whole_video_vlm), ...((b && b.shots) || []).map(s => textOf(s && s.vlm))].join('\n'));
 }
 
-module.exports = { textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };
+module.exports = { BUILT, isSoft, asFlip, needsText, textOf, effectsIn, dir, check, normal, page, list, get, save, remove, stillPath, stickerScene, labelScene, effectScene, effectsNamed, EFFECTS, KINDS, hash };

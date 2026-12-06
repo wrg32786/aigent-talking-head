@@ -115,12 +115,14 @@ try {
     await theme(pg, 'light'); await pg.click('#chat-close'); await pg.waitForSelector('#chat', { state: 'hidden' }); await shot(pg, 'r4-chat-closed-light.png');
     await pg.click('#chat-open'); await pg.waitForSelector('#chat', { state: 'visible' }); await shot(pg, 'r4-chat-open-light.png'); await theme(pg, 'dark');
   });
-  await t('Text and graphics: one switch for hard-to-read words; a reference with bare captions starts it off, your click wins', async () => {
+  await t('Text and graphics: one switch for hard-to-read words; on until you turn it off, your click wins', async () => {
     await open(pg, '#step=text'); await pg.waitForSelector('#text-extra #boost');
     assert.strictEqual((await pg.textContent('#text-extra')).trim(), 'Make hard-to-read words easier to read');
     const SW = '#boost input[role="switch"]', on = () => pg.$eval(SW, e => e.checked);
-    assert.strictEqual(await on(), false, 'off: the reference draws its captions with no outline');
-    let v = await api('/api/state'); assert.deepStrictEqual(v.boost, { on: false, by: 'reference' }); assert.ok(v.compose.args.includes('--no-boost'));
+    assert.strictEqual(await on(), true, 'on by default: a reference no longer switches it off, the soft patch is the only help');
+    let v = await api('/api/state'); assert.deepStrictEqual(v.boost, { on: true, by: 'default' }); assert.ok(!v.compose.args.includes('--no-boost'));
+    await pg.click(SW); await pg.waitForFunction(q => !document.querySelector(q).checked, SW);
+    v = await api('/api/state'); assert.strictEqual(v.state.boost, 'off'); assert.deepStrictEqual(v.boost, { on: false, by: 'you' }); assert.ok(v.compose.args.includes('--no-boost'));
     await shot(pg, 'r4-boost-off-dark.png', '#s-menu');
     await pg.click(SW); await pg.waitForFunction(q => document.querySelector(q).checked, SW);
     v = await api('/api/state'); assert.strictEqual(v.state.boost, 'on'); assert.deepStrictEqual(v.boost, { on: true, by: 'you' }); assert.ok(!v.compose.args.includes('--no-boost'));

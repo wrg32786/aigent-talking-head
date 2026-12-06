@@ -1,0 +1,697 @@
+{
+  "schema": 1,
+  "id": "sebintel/DfwlyfepfM1",
+  "source": {
+    "account": "sebintel",
+    "shortcode": "DfwlyfepfM1",
+    "url": "https://www.instagram.com/reel/DfwlyfepfM1/",
+    "views": 53000,
+    "likes": null,
+    "date": null,
+    "caption": null,
+    "outlier_score": 3.15,
+    "account_median_views": 16800.0
+  },
+  "video": {
+    "duration_s": 100.48,
+    "width": 1080,
+    "height": 1920,
+    "fps": 60.0
+  },
+  "summary": "A 100 s tutorial for building a consistent-character AI fight scene. The first 28.5 s is the finished video stacked over a storyboard grid, with a purple VOSU START FOR $1 badge, a Final Video label, and a persistent 'Wait for the Full Tutorial' line. A comment-wall of the problem follows, then a talking-head walk-through and a long Claude and VOSU screen recording. Captions are one to three words, white bold sans with a soft shadow, swapping about every 0.5 s; the key word of a phrase goes large and yellow underneath (show you, workflow, and a persistent Story under the closing CTA). Yellow highlighter boxes also mark the same key words inside the on-screen prompts.",
+  "topics": [
+    "AI tutorial",
+    "consistent characters",
+    "screen recording walk-through",
+    "yellow highlighter",
+    "yellow key word under white caption",
+    "sponsor badge",
+    "comment bait"
+  ],
+  "pacing": {
+    "cuts": 11,
+    "cuts_per_sec": 0.11,
+    "avg_shot_s": 8.37,
+    "longest_hold_s": 40.25,
+    "text_beats_per_10s": 13.1,
+    "notes": "No caption swaps in the first 34.5 s: a persistent Wait for the Full Tutorial line plus Final Video and Storyboard labels until 28.50 s, then a comment-wall with no overlay typography until 34.25 s. From 34.50 s to 100.25 s there are 132 caption phrase swaps, typically every 0.5 s, holds 0.25 to 1.5 s. Two of those swaps are word-growth steps where a large yellow word lands under a shorter white line (Let me → Let me / show you at 34.75 s; a simple → a simple / workflow at 35.75 s). From 95.75 s a large yellow Story stays on screen under the swapping white CTA words (Drop / in the / comments / below / and I'll / send you / the complete / setup / guide and / prompts.). 132 caption swaps in 100.50 s is 13.1 text beats per 10 s. The earlier 3.7 figure was an artefact of sampling at about 1.4 s steps, which missed most of the 0.5 s swaps."
+  },
+  "text_roles": [
+    {
+      "role": "support",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "mixed",
+      "color_hex": "#F0F0F0",
+      "color_hex_2": "#103070",
+      "size_pct_of_frame_height": 4.5,
+      "placement": "median centre 51% down the frame, x 32-76%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 46
+    },
+    {
+      "role": "caption",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#101010",
+      "color_hex_2": "#F0F0F0",
+      "size_pct_of_frame_height": 3.9,
+      "placement": "median centre 69% down the frame, x 34-66%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 106
+    },
+    {
+      "role": "hero",
+      "font_class": "see read.json",
+      "weight": "see read.json",
+      "style": "see read.json",
+      "case": "lower/sentence",
+      "color_hex": "#F0F010",
+      "color_hex_2": null,
+      "size_pct_of_frame_height": 9.9,
+      "placement": "median centre 66% down the frame, x 16-84%",
+      "entrance": "see read.json",
+      "exit": "see read.json",
+      "hold_s": 0.5,
+      "n_spans": 4
+    }
+  ],
+  "font_pairs": [
+    {
+      "display": "big heavy yellow sans for the key word (show you, workflow, Story)",
+      "partner": "white bold sans caption",
+      "display_role": "the single payoff word",
+      "partner_role": "narration over the host and the screen recordings",
+      "closest_free_fonts": [
+        "Inter Black",
+        "Inter Bold",
+        "Poppins Bold"
+      ],
+      "why_it_works": "A plain white caption all the way through makes the yellow word feel like the call to action, used once in the mid-reel hook and then as a persistent Story under the closing line."
+    }
+  ],
+  "effects_by_word_kind": {
+    "narration": {
+      "effect": "1 to 3 word white caption swapping about every 0.5 s, centred on the chest or lower middle, soft dark shadow, no motion on the type",
+      "notes": "the word swap is the motion; holds 0.25 to 1.5 s"
+    },
+    "key word under the caption": {
+      "effect": "a larger yellow word lands under the shorter white line (show you under Let me, workflow under a simple, Story under the closing CTA)",
+      "notes": "show you 34.75 to 35.25 s; workflow 35.75 to 36.00 s; Story 95.75 s to the end, staying put while the white words above it keep swapping"
+    },
+    "key term in prompts": {
+      "effect": "yellow highlighter box drawn over the word inside the on-screen prompt (characters, appearance, locations, backgrounds, camera angles, environment, weather, lighting and similar)",
+      "notes": "the highlight lands on the same idea the caption is saying"
+    },
+    "hook line": {
+      "effect": "persistent Wait for the Full Tutorial with an emoji under the finished video, plus Final Video and Storyboard labels",
+      "notes": "stays 28.5 s, no swaps"
+    },
+    "sponsor": {
+      "effect": "purple VOSU START FOR $1 badge, top right of the hook",
+      "notes": "0 to 28.5 s"
+    },
+    "app icons": {
+      "effect": "Claude starburst icon under the word Claude, then Claude and VOSU icons side by side under and VOSU",
+      "notes": "36.50 to 37.75 s, floating over the host's chest"
+    }
+  },
+  "placement": {
+    "vs_face": "face appears from 34.50 s and from 95.75 s; caption sits over the chest, below the face, in both. No host during the hook, the comment wall, or most of the screen recording.",
+    "layer": "front",
+    "safe_areas": "purple sponsor badge top right at about 7 percent down during the hook; caption in the mid to lower middle; never over the face",
+    "avoid": "caption over the face; text over the product demo corner UI"
+  },
+  "captions": {
+    "style": "short phrase captions, white bold, soft shadow, with a large yellow key word under the line at the mid-reel hook and through the closing CTA",
+    "position": "mid-chest on talking-head shots, lower middle on screen recordings",
+    "color_hex": "#FFFFFF",
+    "lines": 1,
+    "words_on_screen": "1 to 3 white words, plus a yellow key word under them when one is active",
+    "edge": "soft dark shadow",
+    "words_all_shown": true
+  },
+  "outlines": {
+    "used": false,
+    "where": "none; the highlighter is a filled box, not an outline"
+  },
+  "palette": [
+    {
+      "role": "caption",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "key word",
+      "hex": "#F6F000"
+    },
+    {
+      "role": "badge purple",
+      "hex": "#5B3FD0"
+    },
+    {
+      "role": "screen white",
+      "hex": "#FFFFFF"
+    },
+    {
+      "role": "dark footage",
+      "hex": "#18242A"
+    }
+  ],
+  "effect_inventory": [
+    {
+      "t0": 0.0,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: Storyboard",
+      "detail": "2.6% tall, #FFFEFD, box [9, 56, 27, 58]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 15.5,
+      "kind": "text",
+      "what": "support: Wait for the Full Tutorial",
+      "detail": "2.9% tall, #FFFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 0.0,
+      "t1": 28.5,
+      "kind": "card",
+      "what": "purple VOSU START FOR $1 badge top right, Final Video label, finished clip in a rounded frame, Wait for the Full Tutorial line, Storyboard label and storyboard grid, on a blurred footage background",
+      "detail": "layout and typography are static; only the finished-video clip changes"
+    },
+    {
+      "t0": 15.25,
+      "t1": 15.25,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 15.5,
+      "t1": 16.0,
+      "kind": "text",
+      "what": "support: Wait forthe Full Tutorial",
+      "detail": "2.8% tall, #FFFDFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 16.0,
+      "t1": 23.0,
+      "kind": "text",
+      "what": "support: Wait for the Full Tutorial",
+      "detail": "2.9% tall, #FFFFFF, box [16, 50, 77, 52]"
+    },
+    {
+      "t0": 23.0,
+      "t1": 23.5,
+      "kind": "text",
+      "what": "support: Wait forthe Full Tutorial",
+      "detail": "2.8% tall, #FEFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 23.5,
+      "t1": 24.5,
+      "kind": "text",
+      "what": "support: Waitforthe Full Tutorial",
+      "detail": "2.7% tall, #FFFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 24.5,
+      "t1": 25.5,
+      "kind": "text",
+      "what": "support: Wait for the Full Tutorial",
+      "detail": "2.7% tall, #FFFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 25.5,
+      "t1": 26.0,
+      "kind": "text",
+      "what": "support: Waitforthe Full Tutorial",
+      "detail": "2.7% tall, #FEFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 26.0,
+      "t1": 27.0,
+      "kind": "text",
+      "what": "support: Wait for the Full Tutorial",
+      "detail": "2.8% tall, #FFFEFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 27.0,
+      "t1": 27.5,
+      "kind": "text",
+      "what": "support: Wait forthe Full Tutorial",
+      "detail": "2.8% tall, #FEFFFF, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 27.5,
+      "t1": 28.5,
+      "kind": "text",
+      "what": "support: Wait for the Full Tutorial",
+      "detail": "2.9% tall, #FFFEFE, box [16, 50, 76, 52]"
+    },
+    {
+      "t0": 28.5,
+      "t1": 34.5,
+      "kind": "card",
+      "what": "full-screen social comments scrolling in place, each with an avatar and a reply link, describing the consistency problem",
+      "detail": "no overlay caption on this section"
+    },
+    {
+      "t0": 28.52,
+      "t1": 28.52,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 34.5,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "support: Let me",
+      "detail": "6.2% tall, #FFFFFF, box [33, 60, 68, 66]"
+    },
+    {
+      "t0": 34.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "talking head in a neon gaming room; captions Let me, then Let me / show you (yellow), a simple, a simple / workflow (yellow), using, Claude (with a Claude icon), and VOSU (with both app icons)",
+      "detail": ""
+    },
+    {
+      "t0": 34.57,
+      "t1": 34.57,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 35.0,
+      "t1": 35.5,
+      "kind": "text",
+      "what": "hero: show you",
+      "detail": "10.7% tall, #FDFF0B, box [11, 60, 89, 71]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "support: a simple",
+      "detail": "4.5% tall, #FFFFFF, box [16, 56, 47, 60]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "support: DONTSI",
+      "detail": "5.1% tall, #062F6C, box [86, 32, 100, 37]"
+    },
+    {
+      "t0": 35.5,
+      "t1": 36.0,
+      "kind": "text",
+      "what": "hero: workflow",
+      "detail": "9.2% tall, #FCFF09, box [11, 61, 89, 70]"
+    },
+    {
+      "t0": 36.0,
+      "t1": 36.5,
+      "kind": "text",
+      "what": "support: using",
+      "detail": "5.6% tall, None, box [39, 56, 61, 62]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "support: Claude",
+      "detail": "4.6% tall, None, box [36, 57, 65, 61]"
+    },
+    {
+      "t0": 36.5,
+      "t1": 37.0,
+      "kind": "text",
+      "what": "support: ISTCKE",
+      "detail": "5.2% tall, #062A59, box [85, 37, 100, 43]"
+    },
+    {
+      "t0": 37.0,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: and vOSU",
+      "detail": "4.7% tall, None, box [29, 57, 71, 61]"
+    },
+    {
+      "t0": 37.0,
+      "t1": 37.5,
+      "kind": "text",
+      "what": "support: DONTS!",
+      "detail": "5.1% tall, #072A63, box [86, 32, 100, 37]"
+    },
+    {
+      "t0": 37.5,
+      "t1": 38.0,
+      "kind": "text",
+      "what": "support: DONTSI",
+      "detail": "4.9% tall, #062F6B, box [86, 32, 100, 37]"
+    },
+    {
+      "t0": 37.97,
+      "t1": 37.97,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 38.0,
+      "t1": 50.0,
+      "kind": "broll",
+      "what": "Claude app screens: Customize connector, Vosu.ai setup instructions, then a new chat",
+      "detail": "caption swaps about every 0.5 s (First, connect, VOSU to, Claude, using, the MCP, connection, option on, Vosu.ai, Follow, the setup, instructions, to complete, connection, Once, connected, open, Claude, and start, a new chat)"
+    },
+    {
+      "t0": 38.5,
+      "t1": 39.0,
+      "kind": "text",
+      "what": "support: Data",
+      "detail": "2.6% tall, #2F1537, box [61, 30, 72, 33]"
+    },
+    {
+      "t0": 39.5,
+      "t1": 40.0,
+      "kind": "text",
+      "what": "support: Claudeforlegal",
+      "detail": "2.7% tall, #5E2D65, box [9, 33, 42, 36]"
+    },
+    {
+      "t0": 40.22,
+      "t1": 40.22,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 46.83,
+      "t1": 46.83,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 47.5,
+      "t1": 48.0,
+      "kind": "text",
+      "what": "support: Evening thoughts",
+      "detail": "4.4% tall, #3D2140, box [21, 23, 82, 27]"
+    },
+    {
+      "t0": 48.0,
+      "t1": 49.5,
+      "kind": "text",
+      "what": "support: * Evening thoughts",
+      "detail": "3.3% tall, #732F6C, box [24, 28, 72, 31]"
+    },
+    {
+      "t0": 49.5,
+      "t1": 52.0,
+      "kind": "text",
+      "what": "support: 米 Evening thoughts",
+      "detail": "2.8% tall, #6F2B71, box [28, 29, 69, 32]"
+    },
+    {
+      "t0": 50.0,
+      "t1": 87.0,
+      "kind": "broll",
+      "what": "typing a long prompt into Claude with yellow highlighter marks on key words, then asking for character and location reference prompts",
+      "detail": "caption continues at about 0.5 s per phrase"
+    },
+    {
+      "t0": 52.0,
+      "t1": 52.5,
+      "kind": "text",
+      "what": "support: * Evening thoughts",
+      "detail": "2.7% tall, #6E2B71, box [28, 22, 69, 25]"
+    },
+    {
+      "t0": 52.5,
+      "t1": 55.5,
+      "kind": "text",
+      "what": "support: 米 Evening thoughts",
+      "detail": "2.7% tall, #6E2B71, box [28, 22, 69, 25]"
+    },
+    {
+      "t0": 55.5,
+      "t1": 56.5,
+      "kind": "text",
+      "what": "support: * Evening thoughts",
+      "detail": "3.6% tall, #59355D, box [29, 20, 74, 23]"
+    },
+    {
+      "t0": 56.5,
+      "t1": 57.0,
+      "kind": "text",
+      "what": "support: Evening thoughts",
+      "detail": "3.5% tall, #461C4C, box [39, 12, 91, 16]"
+    },
+    {
+      "t0": 57.0,
+      "t1": 57.5,
+      "kind": "text",
+      "what": "support: Eveningthoughts",
+      "detail": "3.6% tall, #461C4B, box [39, 12, 91, 16]"
+    },
+    {
+      "t0": 87.0,
+      "t1": 95.75,
+      "kind": "broll",
+      "what": "a design-tool screen and cut-ins of the finished fight footage (eyes with a blade, red-suited gang) with the caption still swapping",
+      "detail": ""
+    },
+    {
+      "t0": 87.08,
+      "t1": 87.08,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 88.12,
+      "t1": 88.12,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 91.6,
+      "t1": 91.6,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 92.0,
+      "t1": 92.5,
+      "kind": "text",
+      "what": "support: keep your",
+      "detail": "5.5% tall, #FFFEFD, box [31, 65, 69, 70]"
+    },
+    {
+      "t0": 93.53,
+      "t1": 93.53,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 95.75,
+      "t1": 100.5,
+      "kind": "text",
+      "what": "host back on camera; large yellow Story holds under swapping white CTA words (Drop, in the, comments, below, and I'll, send you, the complete, setup, guide and, prompts.)",
+      "detail": ""
+    },
+    {
+      "t0": 95.77,
+      "t1": 95.77,
+      "kind": "transition",
+      "what": "picture change (scene detect)",
+      "detail": ""
+    },
+    {
+      "t0": 96.0,
+      "t1": 96.5,
+      "kind": "text",
+      "what": "hero: Drop",
+      "detail": "7.3% tall, None, box [36, 54, 64, 61]"
+    },
+    {
+      "t0": 96.0,
+      "t1": 100.5,
+      "kind": "text",
+      "what": "hero: Story",
+      "detail": "14.3% tall, #FCFF0B, box [22, 61, 78, 75]"
+    },
+    {
+      "t0": 96.5,
+      "t1": 97.0,
+      "kind": "text",
+      "what": "support: DONT",
+      "detail": "5.5% tall, #053271, box [88, 27, 100, 32]"
+    },
+    {
+      "t0": 96.5,
+      "t1": 97.0,
+      "kind": "text",
+      "what": "support: in the",
+      "detail": "4.9% tall, #FFFFFF, box [38, 53, 62, 58]"
+    },
+    {
+      "t0": 97.0,
+      "t1": 97.5,
+      "kind": "text",
+      "what": "support: below",
+      "detail": "4.2% tall, #FFFFFF, box [39, 53, 61, 57]"
+    },
+    {
+      "t0": 97.0,
+      "t1": 97.5,
+      "kind": "text",
+      "what": "support: DONTSIK",
+      "detail": "4.8% tall, #063B7D, box [84, 29, 100, 34]"
+    },
+    {
+      "t0": 97.0,
+      "t1": 98.0,
+      "kind": "text",
+      "what": "support: ISTCKEA",
+      "detail": "5.4% tall, #072850, box [84, 34, 100, 39]"
+    },
+    {
+      "t0": 97.5,
+      "t1": 100.5,
+      "kind": "text",
+      "what": "support: DONTSIC",
+      "detail": "4.9% tall, #063476, box [84, 29, 100, 34]"
+    },
+    {
+      "t0": 97.5,
+      "t1": 98.0,
+      "kind": "text",
+      "what": "support: send you",
+      "detail": "4.9% tall, #FFFFFF, box [33, 52, 67, 57]"
+    },
+    {
+      "t0": 98.0,
+      "t1": 98.5,
+      "kind": "text",
+      "what": "support: ITCKEA",
+      "detail": "5.3% tall, #072A53, box [83, 34, 100, 40]"
+    },
+    {
+      "t0": 98.0,
+      "t1": 98.5,
+      "kind": "text",
+      "what": "support: the complete",
+      "detail": "4.9% tall, #FFFFFF, box [26, 52, 74, 57]"
+    },
+    {
+      "t0": 98.5,
+      "t1": 99.5,
+      "kind": "text",
+      "what": "support: INTCKEA",
+      "detail": "5.3% tall, #072A52, box [83, 34, 100, 40]"
+    },
+    {
+      "t0": 98.5,
+      "t1": 99.0,
+      "kind": "text",
+      "what": "support: setup",
+      "detail": "4.9% tall, #FFFFFF, box [39, 53, 61, 57]"
+    },
+    {
+      "t0": 99.0,
+      "t1": 100.0,
+      "kind": "text",
+      "what": "support: guide and",
+      "detail": "5.2% tall, #FFFFFF, box [32, 52, 68, 57]"
+    },
+    {
+      "t0": 99.5,
+      "t1": 100.0,
+      "kind": "text",
+      "what": "support: ISTCKEA",
+      "detail": "5.3% tall, #072C57, box [83, 34, 100, 40]"
+    },
+    {
+      "t0": 100.0,
+      "t1": 100.5,
+      "kind": "text",
+      "what": "support: ISTOKEA",
+      "detail": "5.3% tall, #062B57, box [83, 34, 100, 40]"
+    },
+    {
+      "t0": 100.0,
+      "t1": 100.5,
+      "kind": "text",
+      "what": "support: prompts.",
+      "detail": "4.3% tall, #FFFFFF, box [34, 53, 66, 57]"
+    }
+  ],
+  "transitions": [
+    {
+      "t": 15.25,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 28.52,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 34.57,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 37.97,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 40.22,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 46.83,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 87.08,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 88.12,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 91.6,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 93.53,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    },
+    {
+      "t": 95.77,
+      "type": "hard cut between full-screen sections; the finished-video clips cut hard inside the hook frame"
+    }
+  ],
+  "confidence": {
+    "level": "measured+read-by-eye",
+    "method": "ffmpeg scene detect (0.3), OCR at 2-4 fps for text timing/size/colour, contact sheets read by eye (all 34 dense contact sheets at 0.25 s steps (0.00 to 100.25 s, every sampled frame) plus the 11 scene-cut keyframes on cuts_01.jpg, plus 11 caption-band strips at the same 0.25 s step covering the full reel)",
+    "caveats": "text colour is a median of edge pixels; fonts are closest free matches; caption swap times are as seen on the 0.25 s grid (a swap can fall between samples by up to 0.25 s); on-screen comment text and Claude UI type are content of the recording, not counted as editor typography; the 132-swap count is an eye count of phrase changes including the two yellow word-growth steps",
+    "frames_read": "all 34 dense contact sheets at 0.25 s steps (0.00 to 100.25 s, every sampled frame) plus the 11 scene-cut keyframes on cuts_01.jpg, plus 11 caption-band strips at the same 0.25 s step covering the full reel"
+  }
+}

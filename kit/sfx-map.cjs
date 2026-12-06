@@ -11,6 +11,7 @@
 // you placed beats an auto one. cut.json "sfxCap": { "minGap": 0.25, "per10": 6 } (the default) or false to turn it off.
 'use strict';
 const R = require('./rules.cjs');
+const LK = require('./look.cjs');
 const SFXPLAN = require('./sfx-plan.cjs');
 
 const MAP = { transition: '05-whoosh-fast', card: '08-swipe-up', text: '11-pop-sticker', number: '10-pop-bubble', type: '35-ui-keyboard-typing', key: '33-ui-mouse-click' };
@@ -30,12 +31,12 @@ function kindOf(id) {
 // its row in kit/title-effects.json, at the start of the move, and the transition it replaced makes none
 function autoHits(cut, flips = [], caps = null) {
   const out = [], add = (key, t, why) => { if (t >= 0) out.push({ id: MAP[key], t: +(+t).toFixed(3), auto: true, why }); };
-  const TL = R.timeline(cut), exits = R.titleExitSeams({ ...(caps || {}), flips }, cut);
+  const TL = R.timeline(cut), cuts = LK.cutsOf(cut, { ...(caps || {}), flips });
   TL.segs.forEach(({ s, start }, i) => {
     if (!i) return;
-    const x = exits[i];
-    if (x) { if (x.sound) out.push({ id: x.sound, t: +Math.max(0, start - x.lead).toFixed(3), auto: true, why: `title exit ${x.exit}` }); }
-    else if (s.transition && R.xfadeMode(s.transition)) add('transition', start, `transition ${s.transition}`);
+    const x = cuts[i];
+    if (x && x.exit) { if (x.sound) out.push({ id: x.sound, t: +Math.max(0, start - x.lead).toFixed(3), auto: true, why: `title exit ${x.exit}` }); }
+    else if (x && x.m) add('transition', start, `transition ${s.transition}`);
     else if (s.bigPunch) add('key', start, 'big punch-in');
   });
   for (const f of flips) {
@@ -48,6 +49,12 @@ function autoHits(cut, flips = [], caps = null) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+
+// sounds that mark a phrase, a title or a sticker, not a cut. cut.json "sfxClicks": false leaves them out, and keeps the whooshes and the ones you placed
+const CLICKS = new Set(['click', 'pop', 'typing']);
+const noClicks = (events, cut) => (cut && cut.sfxClicks === false ? events.filter(e => e.mine || !CLICKS.has(e.kind)) : events);
+// a pack sound you placed: not from the sound map (auto), a reference (ref), a saved look (look) or an effect (fx) that picked its own
+const isMine = h => !!h.named || !(h.auto || h.ref || h.look || h.fx);
 
 // events: [{ t, kind, manual }] -> the same list with keep: true|false. Bigger moves first, then yours, then earlier.
 function capHits(events, cap) {
@@ -66,4 +73,4 @@ function capHits(events, cap) {
   return events.map((e, i) => ({ ...e, keep: keep.has(i) }));
 }
 
-module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits };
+module.exports = { MAP, CAP, PRIO, kindOf, autoHits, capHits, noClicks, isMine };

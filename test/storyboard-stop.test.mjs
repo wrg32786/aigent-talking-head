@@ -104,7 +104,9 @@ test('server: render is 409 until every card is checked, get_task_log names the 
     const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server stopped: ' + out.slice(-400)))); setTimeout(() => bad(new Error('no server')), 30000); });
     const req = async (p, body) => { const r = await fetch(url + p, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); let j = null; try { j = await r.json(); } catch {} return { status: r.status, j }; };
     await req('/api/state', { job: JOB });
-    const b0 = (await req('/api/storyboard')).j;
+    // the board once its pictures are through (here they cannot be made): until then the text on them is not checked, and nothing is ready
+    const board = async () => { for (let i = 0; ; i++) { const b = (await req('/api/storyboard')).j; if (!b.previews || b.previews.status !== 'building' || i > 200) return b; await new Promise(ok => setTimeout(ok, 150)); } };
+    const b0 = await board();
     assert.equal(b0.ready, true); assert.ok(b0.cards.length >= 1); assert.equal(b0.signoff.allReady, false); assert.ok(b0.cards.every(c => c.ready === false));
     assert.ok(b0.cards[0].extras.some(x => x.kind === 'intro title'), 'the intro rides on the card it starts in');
     // render: 409, and it says which cards are open
@@ -120,10 +122,10 @@ test('server: render is 409 until every card is checked, get_task_log names the 
     // the person checks every card: the storyboard no longer blocks (the render may fail later, here on the fake clip)
     for (const c of b0.cards) assert.equal((await req('/api/storyboard/ready', { n: c.n, ready: true })).status, 200);
     // ... but card 1 had a note, written before the check: the check is newer, so it is ready
-    const b1 = (await req('/api/storyboard')).j; assert.equal(b1.signoff.allReady, true);
+    const b1 = await board(); assert.equal(b1.signoff.allReady, true, JSON.stringify(b1.signoff));
     // a change on a card (an effect moves) unchecks it
     writeFileSync(join(JD, 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'halo-ring', start: 2, end: 3 }], intro: { start: 0, end: 1, text: 'Hello' } }));
-    const b2 = (await req('/api/storyboard')).j; assert.equal(b2.signoff.allReady, false); assert.ok(b2.cards.some(c => !c.ready && /changed/.test(c.readyWhy)));
+    const b2 = await board(); assert.equal(b2.signoff.allReady, false); assert.ok(b2.cards.some(c => !c.ready && /changed/.test(c.readyWhy)));
     r = await req('/api/render', {}); assert.equal(r.status, 409); assert.match(r.j.error, /Waiting for the storyboard/);
     for (const c of b2.cards) await req('/api/storyboard/ready', { n: c.n, ready: true });
     // low memory (3 GB free, the fast cutout needs about 7.9): still refused with the numbers, and with "front" it goes ahead only after Studio tells the person

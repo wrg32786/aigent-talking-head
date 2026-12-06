@@ -8,14 +8,14 @@
 import { existsSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { createRequire } from 'module';
-import { styleKey } from './reference.mjs';
+import { styleKey, confirmedColors } from './reference.mjs';
 import * as MIX from './lookmix.mjs';
 import * as SAMP from './look-sample.mjs';
 import * as TPL from './templates.mjs';
 import { refTitle } from './teardown-layers.mjs';
 
 const require = createRequire(import.meta.url);
-const SL = require('../stylelook.cjs');
+const SL = require('../stylelook.cjs'), RL = require('../ref-look.cjs'), CL = require('../caption-look.cjs');
 const FID = require('../fidelity.cjs');
 
 export const MODES = ['influence', 'recreate', 'look', 'off'];
@@ -62,19 +62,24 @@ export const refLabel = s => refTitle(s.reference) || 'your reference';
 export function inUseLabel(s, root) { const p = plan(s, root); return !p || p.kind === 'missing' ? null : p.kind === 'reference' ? refLabel(s) : labelOf(p.name); }
 
 // make the look from a teardown folder and save it under name (replaces one of the same name)
-// label: the name you typed. title: the reference's name, for "from ...". internal: the engine's own copy, in no library
-export function saveFrom(dir, name, { label, title, internal } = {}) {
+// colors: the confirmed title colours { key, small, accent }. label: the name you typed. title: the reference's name, for "from ...". internal: the engine's own copy, in no library
+export function saveFrom(dir, name, { label, title, internal, colors } = {}) {
   let look; try { look = SL.fromTeardown(dir, { name }); } catch (e) { throw fail(`We could not read the look of this reference: ${e.message}`); }
+  if (colors) { // the colours the person kept or switched to, and no other: a saved look must not bring back one they left out
+    const mine = [colors.key, colors.small, colors.accent].filter(Boolean), list = [...new Set(mine)];
+    const cap = CL.color(look.style, mine); look = RL.recolor(look, mine, RL.ownColors(look.style)); // the captions keep the reel's own color, in theirs (kit/caption-look.cjs)
+    look = { ...look, style: { ...look.style, 'title-key-color': colors.key, 'title-partner-color': colors.small, ...(cap ? { 'caption-color': cap } : {}) }, brand: { ...look.brand, colors: list }, titles: { ...look.titles, colors: list }, captions: { ...look.captions, accent: colors.key, ...(cap ? { color: cap } : {}) } };
+  }
   return SL.save({ ...look, ...(label ? { label } : {}), ...(internal ? { internal: true } : {}), from: { ...(look.from || {}), ...(title ? { title } : {}) } }, name);
 }
-export const saveForDraft = (s, dir) => saveFrom(dir, jobLookName(s.job || 'reference'), { label: refLabel(s), internal: true });
+export const saveForDraft = (s, dir) => saveFrom(dir, jobLookName(s.job || 'reference'), { label: refLabel(s), internal: true, colors: confirmedColors(s.reference) });
 // Save the current reference's look under a name the user chose. Returns { name, file }.
 export function saveCurrent(s, root, rawName) {
   const name = SL.slug(rawName);
   if (!name || !SL.NAME_RE.test(name)) throw fail('Give the look a name with letters or numbers.');
   const dir = refDir(s, root);
   if (!dir) throw fail('Add a reference and let us break it down first. Then we can save its look.');
-  return saveFrom(dir, name, { label: String(rawName).trim().slice(0, 60), title: refTitle(s.reference) });
+  return saveFrom(dir, name, { label: String(rawName).trim().slice(0, 60), title: refTitle(s.reference), colors: confirmedColors(s.reference) });
 }
 
 // The draft's reel arguments for a style look: like Recreate, no pack (the look names its own style), then
