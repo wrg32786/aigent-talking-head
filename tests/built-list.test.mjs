@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import WE from '../kit/word-edits.cjs';
 import R from '../kit/rules.cjs';
+import onset from '../kit/word-onset/index.cjs';
 import { findChrome } from '../kit/chrome.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'built-list-'));
@@ -31,6 +32,8 @@ try {
   assert.equal(title.build, 'built-list');
   assert.equal(title.text.toLowerCase(), 'bulbs|roses|herbs');
   assert.deepEqual(title.words.map(w => w[0]), [0.87, 1.74, 2.9]);
+  const opening = {flips: [{...title, start: title.words[0][0]}]};
+  assert.deepEqual(onset.hookFirst(opening), [], 'a list on the opening line still joins on its named items');
   for (const edit of [{say: said, effect: [id]}, {say: said, text: 'bulbs|roses|herbs', effect: ['titleBuild:line']}]) {
     const draft = {flips: []}; WE.applyCaptions(draft, {...WE.EMPTY(), titles: [edit]}, words);
     assert.equal(draft.flips[0].build, 'built-list');

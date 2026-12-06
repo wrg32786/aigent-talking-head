@@ -11,6 +11,7 @@ const HOOK = 2, LAND = 0.3, FRAME = 1 / 24, r3 = x => +(+x).toFixed(3);
 function hookFirst(caps) {
   const f = ((caps && caps.flips) || []).filter(x => x && x.mode === 7).sort((a, b) => a.start - b.start)[0];
   if (!f || caps.hookWord === false || f.lock || f.pinned || f.cardEdit || !(f.start > FRAME && f.start <= HOOK) || !(Array.isArray(f.words) && Array.isArray(f.words[0]) && +f.words[0][0] > 0)) return [];
+  if (f.build === 'built-list') return []; // the first item joins when it is named, just like the later rows
   const was = f.start, w0 = +f.words[0][0]; f.start = 0; if (f.flicker == null) f.flicker = false;
   // the first word's own style entry: one of its own, so only it is pulled forward
   const each = Array.isArray(f.each) ? f.each : [], k = each.findIndex(e => +e.i <= 0 && +e.i + (+e.n || 1) > 0), e = k >= 0 ? each[k] : null;
