@@ -429,10 +429,12 @@ def vf_for(src):
 def encode(job):
     cid, src, s, d = job
     def go(enc):
-        # asetpts: on a cut of 3 s or more, loudnorm stamps the last 2.9 s late by what the length lacks to a full 100 ms
-        # (4.05 s: 50 ms), with no sound missing. Stamps counted from the samples keep the sound on the picture.
+        # On a cut of 3 s or more, loudnorm stamps the last 2.9 s late by what the length lacks to a full 100 ms (4.05 s:
+        # 50 ms), with no sound missing. So the stamps are counted from the samples after it (asetpts). Before it, a hole
+        # in the take's sound of 10 ms or more and a sound track that starts late are filled with silence (the first
+        # aresample), or the count would close them and later speech would play early (tests/clip-sound.test.mjs).
         return run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", vf_for(src),
-                    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB", *ENC[enc],
+                    "-af", "aresample=48000:async=1:min_hard_comp=0.01:first_pts=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB", *ENC[enc],
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", os.path.join(a.out, cid + ".mp4")])
     p = go(ENCODER)
     if p.returncode and ENCODER != "x264":

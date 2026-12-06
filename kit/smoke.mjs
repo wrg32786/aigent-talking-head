@@ -637,18 +637,8 @@ try {
     const hk = JSON.parse(readFileSync(join(mt, 'clips-hook', 'clips.json'), 'utf8')).clips.filter(c => c.status.startsWith('keep'))[0];
     if (hk.take !== 'take2.mp4') fail('--hook did not pick the hook take: ' + hk.take);
   });
-  step('clip.py: a cut of 3 s or more keeps its sound stamps on its samples', () => {
-    // loudnorm stamps the last 2.9 s of such a cut late by what its length lacks to a full 100 ms: in the file, one audio packet longer than an AAC frame (21.3 ms)
-    const lc = join(work, 'long-cut'); mkdirSync(lc);
-    run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24:duration=8', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=8:sample_rate=48000', '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', 'long.mp4'], lc);
-    writeFileSync(join(lc, 'words.json'), JSON.stringify({ 'long.mp4': 'Stop editing every single reel by hand and ask for the whole reel today.'.split(' ').map((w, i) => [0.4 + i * 0.3, 0.4 + i * 0.3 + 0.28, w, 0.9]) }));
-    run(process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3'), [join(KIT, 'clip.py'), 'long.mp4', '--words', 'words.json', '--out', 'clips', '--min', '1'], lc);
-    const probe = what => run('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', what, '-of', 'csv=p=0', join('clips', 'clip-001.mp4')], lc).trim().split(/\s+/).map(parseFloat).filter(Number.isFinite);
-    const [sound] = probe('stream=duration'), packets = probe('packet=duration_time'), longest = Math.max(...packets), off = Math.round(sound * 1000) % 100;
-    if (!(sound >= 3) || packets.length < 100) fail('the clip should carry 3 s or more of sound: ' + sound + ' s in ' + packets.length + ' packets');
-    if (longest > 0.025) fail('an audio packet is ' + (longest * 1000).toFixed(1) + ' ms long: the sound stamps jump there');
-    // the length must be off a full 100 ms, or the cut without the fix would have had no jump to show
-    if (off < 5 || off > 95) fail('pick other words for this step: the clip is ' + sound + ' s, too near a full 100 ms to show a jump');
+  step('clip.py keeps the sound of a cut on its picture (tests/clip-sound.test.mjs): the loudnorm stamp jump, holes in the sound, a late sound track', () => {
+    run(node, [join(dirname(KIT), 'tests', 'clip-sound.test.mjs')], work);
   });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
