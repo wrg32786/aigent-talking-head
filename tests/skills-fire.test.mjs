@@ -17,7 +17,7 @@ try {
     for (const f of links) { assert.ok(existsSync(join(SK, f)), f); if (f.startsWith('topics/')) assert.ok(/^# .+\n\nRead this when /.test(read(f)) || /Read this when/.test(read(f).slice(0, 400)), `${f} says when to read it`); }
     for (const f of readdirSync(join(SK, 'topics'))) assert.ok(links.includes('topics/' + f), `topics/${f} is not in the main file, so nobody reads it`);
     for (const f of [...readdirSync(join(SK, 'topics')).map(x => 'topics/' + x), ...readdirSync(join(SK, 'beats')).map(x => 'beats/' + x), 'SKILL.md']) { assert.ok(!read(f).includes('—'), f + ' has an em dash'); for (const m of read(f).matchAll(/\]\((?!https?:)([^)#]+\.md)/g)) assert.ok(existsSync(join(SK, dirname(f), m[1])), `${f} links to ${m[1]}, which is not there`); }
-    const p = read('chat-agent-prompt.md'); assert.ok(/Read skills\/aigent-studio\/SKILL\.md now/.test(p) && /do not read the others before/.test(p) && /studio_judge/.test(p) && /Fix EVERY flag/.test(p));
+    const p = read('chat-agent-prompt.md'); assert.ok(/Read skills\/aigent-studio\/SKILL\.md now/.test(p) && /do not read the others before/.test(p) && /studio_judge/.test(p) && /fix every flag in your next draft when they say go: one draft for each go/.test(p));
   });
 
   t('each kind of line says what it is, what happens, when, where and what to avoid, with things that exist and tools that exist', () => {

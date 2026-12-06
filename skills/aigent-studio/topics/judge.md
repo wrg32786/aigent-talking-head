@@ -1,4 +1,4 @@
-# The judge: every flag fixed before they see it
+# The judge: every draft shown, with what is still off
 
 Read this when a draft is ready, when a video has flags, or when they say something looks off.
 
@@ -20,8 +20,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
    - It only asks for effects they picked (`studio_effect_pick`). Never add one to please a flag, and never tell them something they left out is missing.
    - What they picked stays in. A change that takes a picked effect out of the video (the line behind the head, the slow camera move) is refused: ask them first, with the reason, then send it again with `theySaid` and the id of their answer.
 3. **Watch what moves.** `studio_watch` with a card's number gives every frame of it, before any render: a card that stretches in, words that fly past, a drawn cut. A thing that is wrong for a quarter of a second is on no still. Read the sheets frame by frame.
-4. **Draft and judge again** until `verdict` is `pass`. Change only what the flags name: each round is a version, and you can go back.
-5. **Then** show the storyboard, and after the render judge the render too. The numbers go on the video by themselves: one with open flags says so on the page.
+4. **Show them the draft** with what is still off, in plain words, and what you would change. Fix every flag in the next draft when they say go, all at once: one draft for each go, never a redraft they did not see. Change only what the flags name: each round is a version, and you can go back.
+5. **The storyboard is ready** when nothing is open; after the render judge the render too. The numbers go on the video by themselves: one with open flags says so on the page.
 6. **A flag you cannot fix** (the footage, a missing effect): tell them which one, in plain words, and why. Never hide it and never call the video done.
 
 ## When the quick preview cannot be made
@@ -34,3 +34,17 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 `checks` with `ok: null` are for your eyes only, such as where each cut of the reference falls on your own words. `studio_review_draft` and `studio_review_render` put your frames next to theirs: read every sheet, because numbers do not see everything.
 
 The quick preview has the same cuts, B-roll, effects and words as the render, small and with a rough cutout. Only the edge of the cutout is left for the real render.
+
+## The plan check: the board follows the plan
+
+What: after every draft, and again in every render, Studio holds what is drawn to what the plan says for each line (kit/plan-fidelity). It reads the words as they are really drawn, frame by frame, and the cut, the B-roll and the stills. A drift is a flag on its card (`check: plan`, with `drift`, `what` and `fix`): the storyboard is not ready and nothing renders while one is open.
+
+- **The big word** of a line with a title: on screen while it is said, at least 5.5% of the frame high and bigger than the words round it, in the free area above the head or beside it (never low on the chest; the ask may stand on the chest), in capitals when the reel's hero style is capitals (also a name: the hero style wins over how the name is written, and a name they write in capitals in their own title stays so), once (no second copy above it), and without the full stop of the sentence.
+- **A list** line: its items together, one under the other, filling its area (half the frame wide or more, not small in a corner), with no lead-in or caption over it.
+- **The words of every line** on screen while it is said: at least 60% of the words that say something, in a caption or a title. A look that shows only some words does not take a line's words away.
+- **The camera**: no push-in the plan did not ask for (a turn's punch-in, a focus zoom, a zoom or whip into a line, the reference's own framing, the camera plan). Under a page on the split nothing pushes in on the face.
+- **A page on the split** shows the head of the page (its bar, its whole name, its picture), the same crop for the whole span, never a zoomed slice or its byline.
+- **Every planned element** (a title, a graphic, a page, a B-roll shot) is on at least one still of the storyboard; Studio adds a still where one falls between them.
+
+What Studio puts right by itself after a draft, before you see the board: the full stop off a big word, a push-in nobody asked for, the words of a line with nothing on screen (as captions). How: read the flag's `fix`; most are a title edit (`set_word_edits`: keep the hero in the title, let it stand alone, a list as `titleBuild:line`). When: every draft. Where: `get_storyboard` cards (`problems`), `signoff.fixFirst`. Avoid: drafting again to clear a flag before you showed them the draft (one draft for each go), moving the gold off the line's big word, setting a list as whole sentences.
+

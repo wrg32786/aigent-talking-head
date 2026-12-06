@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 import { aheadFile, laneFile } from './as-rendered.mjs';
 import { stage } from './quick-render.mjs';
 import { PY } from '../logo-fetch.mjs';
-const require = createRequire(import.meta.url), R = require('../rules.cjs');
+const require = createRequire(import.meta.url), R = require('../rules.cjs'), PFI = require('../plan-fidelity/index.cjs');
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT), ME = fileURLToPath(import.meta.url);
 const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
@@ -37,7 +37,9 @@ export function momentsOf(card, flips, inserts) {
     ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
     .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
   const out = []; for (const [a, b] of spans) if (!out.some(t => t > a - 0.1 && t < b + 0.1)) out.push(b); // a tenth of a second away is the same picture
-  return (out.length ? out.slice(0, 6) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
+  // six at most, and then one more for each planned element none of them shows (lap3c: a page panel and a word cluster fell between the stills)
+  const six = out.slice(0, 6), more = PFI.stillTimes(flips.filter(f => f.start < card.end && f.end > card.start), inserts.filter(x => +x.at < card.end && +x.at + +x.dur > card.start), six).filter(t => t > card.start && t < card.end);
+  return (out.length ? [...six, ...more].sort((a, b) => a - b) : [(card.start + card.end) / 2]).map(t => +t.toFixed(2));
 }
 
 // the middle of every transition that draws something: { n, at, t, tx }

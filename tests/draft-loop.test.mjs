@@ -16,10 +16,12 @@ await t('Loop 4d: "make it and show me the storyboard" lets the first draft run 
   assert.match(DL.ended(s, T(54)), /^Your storyboard is ready on the right, as it is now/); assert.match(DL.wait(s), /^Studio showed them the storyboard at the end of the last draft, as they asked \(message 31\)/);
   say(35, 57, 'trim the pauses'); assert.strictEqual(DL.wait(s), null, 'they answered: a draft for what they asked');
 });
-await t('three drafts with no word to them: the fourth waits until the agent says what it is fixing; Studio\'s own notes are no word of the agent\'s', () => {
-  reply(37, 58, 'Trimming the two pauses now.'); DL.ended(s, T(59)); note(36, 60); DL.ended(s, T(61)); assert.strictEqual(DL.wait(s), null); DL.ended(s, T(63));
-  assert.match(DL.wait(s), /^3 drafts since you last told them anything\. Tell them in one line what you are fixing now \(studio_reply\)/);
-  reply(40, 64, 'Still working on the draft: the captions drop out on half your lines, I am fixing that and the brush words in one go.'); assert.strictEqual(DL.wait(s), null);
+await t('lap2: one draft for each go, and every draft shown: the agent drafts again only after it showed the last one and they wrote; Studio\'s own notes are no word of the agent\'s', () => {
+  reply(37, 58, 'Trimming the two pauses now.'); DL.ended(s, T(59)); assert.match(DL.wait(s), /^You have not shown them the draft you just made\. Show it first/, 'a redraft without showing it');
+  note(36, 60); assert.match(DL.wait(s), /^You have not shown them the draft/, 'a note of Studio\'s is no showing');
+  reply(38, 61, 'Here it is: the pauses are out, and the list on card 2 is still small, I can make it bigger.'); assert.match(DL.wait(s), /^They have not answered the draft you showed them yet/, 'shown, but no go since');
+  say(39, 62, 'yes make the list bigger'); assert.strictEqual(DL.wait(s), null, 'their go: one draft');
+  DL.ended(s, T(63)); reply(40, 64, 'The list is bigger now, have a look.'); assert.match(DL.wait(s), /^They have not answered/, 'one draft for that go');
 });
 await t('asked while a draft runs: it is shown when that draft ends; asked while none runs: the agent shows it first, as it is', () => {
   say(41, 83, 'hows it coming? show me the storyboard when you can'); assert.strictEqual(DL.ended(s, T(84)) !== null, true); assert.match(DL.wait(s), /message 41/);

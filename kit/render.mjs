@@ -193,10 +193,11 @@ if (only && process.env.FRAMECHECK) writeFileSync(join(ROOT, 'framecheck.json'),
 if ((!only || process.env.FRAMECHECK) && process.env.SHOWN !== '0') {
   // and on the same frames what the word checks find (kit/word-checks.mjs): textflags.json
   let said = []; try { const c = LK.open(ROOT).cut; said = createRequire(import.meta.url)('./spoken.cjs').timeline(c.segs, ROOT).map(w => ({ start: w.start, end: w.end, word: w.word })); } catch { /* no words: the order is not checked */ }
-  const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
+  const PFI = createRequire(import.meta.url)('./plan-fidelity/index.cjs'), plan = PFI.linesFor(ROOT); // the planned lines, so the words are held to the plan too (kit/plan-fidelity)
+  const t0 = Date.now(), { shown: sh, flags } = await checkWords(p, { seconds: DUR, fps: +(process.env.SHOWN_FPS || FPS), said, plan }); writeFileSync(join(ROOT, 'shown.json'), JSON.stringify(sh) + '\n');
   // words of a pile that had no free spot anywhere were left out, and that is said too
   for (const e of (await p.evaluate(() => window.__layout().elements)).filter(e => (e.gone || []).length)) flags.push({ check: 'left out', at: +e.start.toFixed(2), end: +Math.min(e.end, DUR).toFixed(2), words: e.gone, what: `"${e.gone.join(' ')}" had no free spot in "${e.text}", so it is left out`, fix: 'Fewer words in that title, smaller ones, or one thing less on screen with it.', start: e.start });
-  flags.push(...await STILL.flags(ROOT), ...await PAGE.flags(ROOT), ...createRequire(import.meta.url)('./title-moves.cjs').flags(ROOT), ...createRequire(import.meta.url)('./word-clusters.cjs').flags(ROOT)); // the cutaways, the pages among them, titles that all stand still, and too few word clusters for a kinetic reel
+  flags.push(...await STILL.flags(ROOT), ...await PAGE.flags(ROOT), ...createRequire(import.meta.url)('./title-moves.cjs').flags(ROOT), ...createRequire(import.meta.url)('./word-clusters.cjs').flags(ROOT), ...PFI.flags(ROOT, { lines: plan })); // the cutaways, the pages among them, titles that all stand still, too few word clusters for a kinetic reel, and the camera and pages against the plan
   writeFileSync(join(ROOT, 'textflags.json'), JSON.stringify({ frames: sh.frames, fps: sh.fps, flags }, null, 1) + '\n');
   for (const x of flags) console.warn(`WARNING: text at ${x.at}s: ${x.what}`);
   console.log(`on screen: ${sh.words.length} words over ${sh.frames} frames, read in ${((Date.now() - t0) / 1000).toFixed(1)} s (shown.json)`);

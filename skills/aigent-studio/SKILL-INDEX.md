@@ -19,8 +19,8 @@ Made by `npm run effects:skills`. People never name effects, tools or skills. Yo
 - "what did you do and why?": studio_run_report
 - "which font?", "that font is ugly", "other fonts", "other colors": topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for
 - "more text", "busy like those edits", a reference full of words: set_word_edits: density dense, whole sentences in titleBuild:pile
-- a draft is ready: studio_judge: fix every flag, judge again; with a reference also studio_review_draft; then show the storyboard
-- a reel just finished rendering: studio_judge: fix every flag; studio_review_render, read the sheets, studio_judge_render, then tell them
+- a draft is ready: get_storyboard: Studio checked it against the plan and put right what it could; studio_judge, with a reference also studio_review_draft; then show them the draft with what is still off, and fix it on their go (one draft for each go)
+- a reel just finished rendering: studio_judge; studio_review_render, read the sheets, studio_judge_render, then tell them what still falls short
 
 ## What fits each moment
 

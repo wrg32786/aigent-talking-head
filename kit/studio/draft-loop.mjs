@@ -3,7 +3,9 @@
 // while each new draft took the storyboard away again. Now:
 // - asked to see it: Studio shows it at the end of the next draft (a line in the chat says it is there), and the agent's next draft waits for what they say.
 //   Asked while no draft runs: the agent shows it first, the draft waits.
-// - three drafts with no word to the person: the fourth waits until the agent says in one line what it is fixing, and it fixes all it can in one draft.
+// - every draft is shown, one draft for each go (owner, 13:49; lap2: seven drafts in eight minutes after one go, none shown): the agent's next draft waits until
+//   it has shown the last one (a word to the person since it ended) and the person has written since (kit/plan-fidelity silent). What Studio puts right by
+//   itself after a draft (kit/plan-fidelity fix) is no draft of the agent's.
 // A message that asks for the draft and the storyboard at once ("make it and show me the storyboard") is for the draft it asks for: it shows that one.
 // - they ask to hold off ("please hold off on changes", "don't change anything yet", "stop", Loop 4e): no draft, quick preview or render of the agent's until they
 //   say go ("go ahead", "fix all three", "yes, do the split"). A question, a thank-you or "I'll come back to it" after it keeps the hold. The agent's tools
@@ -12,7 +14,9 @@
 // In: the session (its chat, and the drafts that ended, kept in boardLoop)
 // Out: asked(s) the message that asks to see it, or null; ended(s) when a draft is done: the line for the chat when it is shown, or null; wait(s) why the
 //      agent's next draft waits, or null; held(s) why nothing may change now (they asked to hold off), or null
-export const MOST = 3;
+import { createRequire } from 'module';
+const PFI = createRequire(import.meta.url)('../plan-fidelity/index.cjs');
+export const MOST = 1; // drafts of the agent's in a row with no word from the person (kit/plan-fidelity silent)
 // "hold on", "hold up" and "hold it" hold only said on their own ("hold on, let me check", "hold it!"): "hold it a bit longer" and "hold on the logo for two seconds" are edits
 const HOLD = /\b(?:hold (?:off|for now)|hold (?:on|up|it)(?:\s+(?:a (?:sec|second|minute|moment)|right there|for now|please))?(?=\s*(?:[-.,!?;:]|$|(?:let me|i|wait|don'?t|do not)\b))|(?:don'?t|do not) (?:change|touch|redo|draft) (?:any ?thing|any more|it)|no more changes|stop (?:changing|drafting|editing|making changes)|leave it (?:as it is|for now)|wait (?:for me|a (?:sec|second|minute|moment))|i'?ll (?:come|be|get) back|i will (?:come|be|get) back)\b/i;
 // a bare stop as a sentence of its own ("stop", "stop!", "please stop", "ok stop, why is it tiny"); "stop the music at 0:12" is an edit, not a hold
@@ -52,8 +56,6 @@ export function wait(s) {
   // they asked while the storyboard was there: it is shown before anything else, as it is
   if (m && drafted && last < ms(m.at) && !CHANGE.test(String(m.text || '')) && !theirs(s).some(x => ms(x.at) > ms(m.at))) return `They asked to see the storyboard as it is now (message ${m.id}). Show it to them first, as it is: tell them in one line it is on the right and walk them through the cards. Draft again after they answer.`;
   if (b.shown && !theirs(s).some(x => ms(x.at) > b.shown.at)) return `Studio showed them the storyboard at the end of the last draft, as they asked (message ${b.shown.message}). Wait for what they say about it before you draft again.`;
-  // drafts since the agent last told them anything
-  const told = Math.max(0, ...(s.chat || []).filter(x => x.role === 'assistant' && x.kind !== 'action' && x.from !== 'studio').map(x => ms(x.at))), n = b.ends.filter(t => t > told).length;
-  if (n >= MOST) return `${n} drafts since you last told them anything. Tell them in one line what you are fixing now (studio_reply), and fix everything you can in one draft, then draft.`;
-  return null;
+  // every draft shown, one draft for each go
+  const q = PFI.silent(s.chat, b.ends, b.shown ? b.shown.at : 0); return q ? q.why : null;
 }
