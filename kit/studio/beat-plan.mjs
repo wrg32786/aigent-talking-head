@@ -247,6 +247,7 @@ export function plan(s, beats, o = {}) {
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   require('../word-onset/index.cjs').phrase.plan(P.beats);
   const listWarnings = require('../list-start.cjs').checkPlan(P.beats, {repair: true});
+  const pile = CLUSTERS.coverage(s); if (pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
