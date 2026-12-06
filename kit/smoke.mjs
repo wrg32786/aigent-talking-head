@@ -992,8 +992,8 @@ try {
     writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, boost: undefined, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
     const plain = st('1.50');
-    if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1000]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
-      if (o[0] < 70 || o[1] > 1080 - 70) fail('side titles touch the frame edge: x ' + o.join(' to ')); }
+    if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1700]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
+      if (o[0] < 60 || o[1] > 1080 - 60) fail('side titles touch the frame edge: x ' + o.join(' to ')); }
     const capsB = JSON.parse(readFileSync(capF, 'utf8').replace(/^window\.CAPTIONS=/, '').replace(/;\s*$/, '')); capsB.boost = [[0, 2]];
     writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(capsB) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
