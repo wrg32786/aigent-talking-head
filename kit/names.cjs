@@ -46,24 +46,24 @@
     f.text = T.join('');
   }
   // flips of captions.js, in place. Returns a line for each name that was written another way
-  // o.capsHero: the reel sets the big word of a title in capitals (captions.js titleRoles). A name that is that big word follows it (lap3f: "aigent-os" stayed in
-  // small letters under a caps hero style), and so does a name the person or the agent wrote in capitals in a title of theirs: their capitals are the override.
-  // A title the person asked for (asked, or their edit of a card) has the name as they typed it, small letters too (lap4a: "go with small letters for now")
+  // o.capsHero: the reel sets its titles in capitals (captions.js titleRoles). There the word list sets the letters of a name in a title and the style its case,
+  // also in a title they asked for (lap3f, lap5e: "aigent-os" stayed in small letters on its title through four drafts); captions keep the name as written. A name
+  // the person or the agent typed in capitals in a title of theirs stays so, with the name's own dash. o.keepCase: the words the glossary keeps as written
+  // (kit/glossary.cjs), names of the titles too. asWritten on a title: exactly as typed, the only way small letters stay under a caps style
   function write(flips, names, said = [], o = {}) {
-    const marks = heard(said, names), log = [];
+    const marks = heard(said, names), log = [], titled = list([...names, ...(o.keepCase || [])]);
     for (const f of flips) {
-      const own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null), theirs = f.mode === 7 && (f.cardEdit || f.asked != null), keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names, own);
-      const key = f.mode === 7 && typeof f.key === 'string' ? [...f.key.split(/\s+/), f.key].map(bare) : []; // the whole key too: "AIGENT OS" is the name aigent-os
+      const own = f.mode === 7 && (f.wordEdit || f.cardEdit || f.asked != null), keep = [], upper = [], was = JSON.stringify([f.text, f.words]); if (typeof f.text === 'string') glue(f, names, own);
       for (const k of ['text', 'name', 'sub', 'left', 'right', 'title']) {
         if (typeof f[k] !== 'string' || !f[k].trim()) continue;
         const T = f[k].split(/([\s|]+)/), at = T.map((_, i) => i).filter(i => !(i % 2) && T[i]), W = k === 'text' && Array.isArray(f.words) && f.words.length === at.length && Array.isArray(f.words[0]) ? f.words : null;
-        const free = find(at.map(i => T[i]), names, !W);
+        const title = k === 'text' && f.mode === 7, free = find(at.map(i => T[i]), title ? titled : names, !W);
         at.forEach((i, q) => { const n = (W && during(marks, T[i], W[q][0], W[q][1])) || free[q]; if (!n) return;
           const caps = /\p{L}/u.test(core(T[i])) && core(T[i]) === up.call(core(T[i])) && core(T[i]) !== n; // typed in capitals
-          if (f.mode === 7 && f.asWritten) { keep.push(core(T[i])); return; } // a title they asked to keep as written: exactly as typed, the style's capitals too
-          const small = /\p{Ll}/u.test(core(T[i])) && !/\p{Lu}/u.test(core(T[i])); // typed all in small letters in a title they asked for: their answer to a caps style (lap4a)
-          if (k === 'text' && ((o.capsHero && key.includes(bare(n)) && !(theirs && small)) || (own && caps))) { upper.push(n); return; } // capitals win here: the big word of a caps style, or typed so
-          keep.push(n); T[i] = T[i].replace(core(T[i]), () => n); if (W) W[q][2] = String(W[q][2]).replace(core(W[q][2]), () => n); });
+          const set = w => { T[i] = T[i].replace(core(T[i]), () => w); if (W) W[q][2] = String(W[q][2]).replace(core(W[q][2]), () => w); };
+          if (f.mode === 7 && f.asWritten) { if (caps) upper.push(n); else keep.push(core(T[i])); return; } // exactly as typed: their capitals, or their own letters
+          if (title && (o.capsHero || (own && caps))) { upper.push(n); set(own && caps ? up.call(n) : n); return; } // the list's letters in the style's case, or in their capitals
+          keep.push(n); set(n); });
         f[k] = T.join('');
       }
       if (upper.length) f.upper = [...new Set(upper)]; else delete f.upper;
@@ -76,13 +76,13 @@
   function into(build) {
     const fs = require('fs'), path = require('path'), R = require('./rules.cjs'), S = require('./spoken.cjs'), file = path.join(build, 'captions.js'), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
     if (!fs.existsSync(file)) return [];
-    const caps = R.readCaptions(file), names = list((json(path.join(path.dirname(path.resolve(build)), 'names.json')) || {}).names || caps.names), cut = json(path.join(build, 'cut.json')); if (!names.length) return [];
+    const caps = R.readCaptions(file), names = list((json(path.join(path.dirname(path.resolve(build)), 'names.json')) || {}).names || caps.names), cut = json(path.join(build, 'cut.json')); if (!names.length && !(caps.keepCase || []).length) return [];
     let said = []; try { said = S.timeline(cut.segs, build); } catch { /* no transcript: the names alone */ }
     // what was said, with their case: a word they wrote in capitals (FREEDOM) is that word wherever it is said, also in clips read again.
     // shortcut: every time the word is said; upgrade to the phrase they wrote it in if an ordinary word is said in another sense
     const sc = cased(said.map(x => [x.start, x.end, x.word]), names); said = said.map((x, i) => ({ ...x, word: sc[i][2] }));
     let roles = null; try { roles = require('./look.cjs').open(build).look.words.titleRoles; } catch { /* no look: no caps hero style */ }
-    const log = write(caps.flips, names, said, { capsHero: ((roles || {}).caps || []).includes('hero') }); caps.names = names; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
+    const log = write(caps.flips, names, said, { capsHero: ((roles || {}).caps || []).includes('hero'), keepCase: caps.keepCase }); caps.names = names; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); return log;
   }
 
   // ---------- in the page ----------
