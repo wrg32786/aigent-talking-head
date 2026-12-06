@@ -232,16 +232,25 @@ function snapLines(moved) {
   return (moved || []).map(m => `title '${m.text}' ${m.from.toFixed(2)} to ${m.to.toFixed(2)}, on the beat${m.words ? ` (its caption word${m.words > 1 ? 's' : ''} moved with it)` : ''}`);
 }
 
+// A bed that starts late (bedStart below 0, fleet 52: the track's first drum hit lands on a story cut): the track is read from its own start and
+// comes in lead seconds into the reel. from and to: the part of the track the reel of len seconds plays
+function bedTrim(start, len) { const st = +start || 0, lead = st < 0 ? -st : 0, from = Math.max(0, st); return { from, to: +(from + len + 0.2 - lead).toFixed(2), lead }; }
+// the beat grid of such a bed, on the reel's clock: every time moves on by the lead, and the energy curve is quiet before it
+function shiftGrid(g, lead) {
+  if (!g || !lead) return g; const s = t => +(+t + lead).toFixed(4), e = g.energy_curve || null, pad = e ? Math.round(lead / (e.hop_seconds || 1)) : 0;
+  return { ...g, lead, beats: (g.beats || []).map(s), onsets: (g.onsets || []).map(s), downbeats: Array.isArray(g.downbeats) ? g.downbeats.map(s) : g.downbeats, drops: (g.drops || []).map(x => ({ ...x, time: s(x.time) })), ...(e ? { energy_curve: { ...e, values: [...Array(pad).fill(0), ...(e.values || [])] } } : {}) };
+}
+
 function analyseBed(cut, buildDir, opts = {}) {
   if (!wantBeatSync(cut) || !cut.bed) return null;
   const bed = R.bedFile(cut.bed);
   const file = path.isAbsolute(String(bed)) ? bed : path.resolve(buildDir, String(bed));
   if (!fs.existsSync(file)) throw new Error(`beat-sync: bed not found (${file})`);
   const len = R.timeline(cut).total;
-  const start = +(cut.bedStart || 0);
+  const { from: start, lead } = bedTrim(cut.bedStart, len);
   const out = path.join(buildDir, 'beat-grid.json');
   const py = opts.python || process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
-  const args = [path.join(__dirname, 'beats.py'), file, '--start', String(start), '--duration', String(len), '--out', out];
+  const args = [path.join(__dirname, 'beats.py'), file, '--start', String(start), '--duration', String(Math.max(0.5, len - lead)), '--out', out];
   try {
     execFileSync(py, args, { stdio: opts.stdio || 'inherit' });
   } catch (e) {
@@ -252,7 +261,8 @@ function analyseBed(cut, buildDir, opts = {}) {
     return null;
   }
   if (!fs.existsSync(out)) return null;
-  return JSON.parse(fs.readFileSync(out, 'utf8'));
+  const g = shiftGrid(JSON.parse(fs.readFileSync(out, 'utf8')), lead); if (lead) fs.writeFileSync(out, JSON.stringify(g)); // on the reel's clock for every reader
+  return g;
 }
 
 function loadGrid(dir) {
@@ -265,6 +275,7 @@ function writeCaptions(file, caps) {
 }
 
 module.exports = {
+  bedTrim, shiftGrid,
   WINDOW, DROP_INTENSITY_MIN, MAX_SHAKES_PER_SEG, FINISH, CANON,
   finishName, parseFinish, finishChain,
   wantBeatSync, windowOf, anchors, snap, strongDrops, planDropShakes,

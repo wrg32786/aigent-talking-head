@@ -65,3 +65,10 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 - **When:** `hold` on `studio_make_scene`, on a graphic pinned with `set_word_edits`, or on the flip in captions.js; the keys and the grid start on every draft and render, by themselves.
 - **Where:** mode 39 scenes. An overlay the page draws itself (the iris, the drifting light, the end card) keeps its own timing.
 - **Avoid:** starting a second scene a hair early to keep it apart from another (the old workaround): give both the same start.
+
+## Music that starts late
+
+- **What happens:** the music bed can come in after the reel starts: a bed start below 0 (`bedStart: -1.5` in cut.json, `bed-start: -1.5` in a Reel.md, `--bed-start -1.5`) plays the track from its first second, 1.5 s into the reel, so its first drum hit lands on a story cut (fleet 52). The beat grid moves by the same lead, so titles and cuts that follow the beat land on the beats that are heard (kit/beats.cjs `bedTrim`, `shiftGrid`).
+- **When:** whenever the bed start is below 0; 0 and later starts are as before.
+- **Where:** the bed only. Sound effects and the voice keep their times.
+- **Avoid:** cutting silence into the front of a music file to make it late: the grid would not know.

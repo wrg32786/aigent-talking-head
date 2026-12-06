@@ -468,8 +468,8 @@ const bed = !process.env.NOBED && C.bed;
 if (bed) {
   const bf = R.bedFile(bed); if (!fs.existsSync(bf)) { console.error(`bed "${bed}": no such file ${bf}` + (R.isBed(bed) ? ' (beds.json lists it; restore kit/music)' : ' (not a library bed either: npm run music)')); process.exit(1); }
   const n = inp('-i', bf);
-  const st = +(C.bedStart || 0), vol = +(process.env.BEDVOL || C.bedVol || 0.22), nofade = process.env.BEDNOFADE || C.bedNoFade, fo = +(C.bedFadeOut ?? 1.4);
-  f.push(`[${n}:a]atrim=${st}:${(st + LEN + .2).toFixed(2)},${A},volume=${vol}${nofade ? '' : ',afade=t=in:d=0.3'},afade=t=out:st=${(LEN - fo).toFixed(2)}:d=${fo}[bed]`);
+  const tr = B.bedTrim(C.bedStart, LEN), vol = +(process.env.BEDVOL || C.bedVol || 0.22), nofade = process.env.BEDNOFADE || C.bedNoFade, fo = +(C.bedFadeOut ?? 1.4); // a start below 0 comes in that late (kit/beats.cjs bedTrim)
+  f.push(`[${n}:a]atrim=${tr.from}:${tr.to.toFixed(2)},${A}${nofade ? '' : ',afade=t=in:d=0.3'}${tr.lead ? `,adelay=${Math.round(tr.lead * 1000)}:all=1` : ''},volume=${vol},afade=t=out:st=${(LEN - fo).toFixed(2)}:d=${fo}[bed]`);
 }
 // Duck SFX and the bed under the voice. Without bed ducking, hi-hats masked "school" into "pool".
 if (lbl.length || bed) {
