@@ -112,7 +112,7 @@ try {
   await t('it is wired in: every frame check, the render flags, the draft and render passes, the storyboard stills, the gate and its words', () => {
     const src = f => readFileSync(join(KIT, f), 'utf8');
     assert.ok(src('word-checks.mjs').includes("PlanFidelity: 'plan-fidelity/drawn.cjs'") && src('render.mjs').includes('PFI.flags(ROOT, { lines: plan })'), 'the checks');
-    assert.strictEqual((src('reel.cjs').match(/\.\.\.PFI\.fix\(build\)/g) || []).length, 2, 'after a draft and before a render');
+    assert.strictEqual((src('reel.cjs').match(/\.\.\.PFI\.fix\(build(, cut)?\)/g) || []).length, 2, 'after a draft and before a render (on the cut a render holds)');
     assert.ok(src('studio/board-preview.mjs').includes('PFI.stillTimes(') && src('studio/draft-loop.mjs').includes('PFI.silent(') && src('studio/sb-ready.mjs').includes("plan: 'something drawn another way than the plan they said yes to'"));
   });
 

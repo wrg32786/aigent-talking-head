@@ -16,5 +16,5 @@ t('never zoomed out past the take itself, and a shot with room is left as it is'
   const c = { segs: [{ in: 0, out: 5, zoom: 1.5, punchY: 0.6, head: [0.3, 0.45] }] }, r = CP.room(c, [{ a: 0, b: 4, said: 'x', titled: true, where: 'above' }]); assert.strictEqual(r.cut.segs[0].zoom, 1);
   const ok = { segs: [{ in: 0, out: 5, zoom: 1.2, punchY: 0.5, head: [0.42, 0.6] }] }; assert.deepStrictEqual(CP.room(ok, [{ a: 0, b: 4, said: 'x', titled: true, where: 'above' }]).log, []);
 });
-t('it runs after every draft and before every render, with the plan check', () => { assert.strictEqual((readFileSync(new URL('../kit/reel.cjs', import.meta.url), 'utf8').match(/\.\.\.CAMP\.into\(build\), \.\.\.PFI\.fix\(build\)/g) || []).length, 2); });
+t('it runs after every draft and before every render, with the plan check', () => { assert.strictEqual((readFileSync(new URL('../kit/reel.cjs', import.meta.url), 'utf8').match(/\.\.\.CAMP\.into\(build(, cut)?\), \.\.\.PFI\.fix\(build(, cut)?\)/g) || []).length, 2); assert.ok(readFileSync(new URL('../kit/reel.cjs', import.meta.url), 'utf8').includes('...CAMP.into(build, cut), ...PFI.fix(build, cut)'), 'a render: on the cut it holds'); });
 console.log(`\ncamera plan: ${n} tests passed`);

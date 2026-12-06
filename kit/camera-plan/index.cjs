@@ -5,7 +5,7 @@
 // What comes in a later run: a framing for every sentence, the cut inside the pause before it, the ways into a shot, the drift and the focus zoom.
 // In:  cut (cut.json: segs with zoom, punchY and head [top, bottom] as shares of the take, as kit/reframe.cjs sets them), lines (kit/plan-fidelity linesFor:
 //      { n, a, b, said, titled, where }); a build folder for into()
-// Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build) does it on a draft's cut.json and returns the lines
+// Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build, cut) does it on a draft's cut (in place, and on disk) and returns the lines
 'use strict';
 const fs = require('fs'), path = require('path');
 const SAFE_TOP = 0.13, ROOM = 0.22, r3 = x => +(+x).toFixed(3);
@@ -23,8 +23,9 @@ function room(cut, lines) {
   }
   return { cut, log };
 }
-function into(build) {
-  const f = path.join(build, 'cut.json'); let cut; try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
+// cut: the cut a caller holds (kit/reel.cjs writes it again later, so it is changed in place), else the one on disk
+function into(build, held = null) {
+  const f = path.join(build, 'cut.json'); let cut = held; if (!cut) try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
   const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
   const { log } = room(cut, lines); if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }

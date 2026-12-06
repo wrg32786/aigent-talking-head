@@ -9,7 +9,7 @@
 // (kit/studio/sb-ready.mjs). After every draft Studio puts right what it can by itself before the agent sees the board (fix).
 // In:  a build folder (captions.js, cut.json with its inserts as placed, the plan in the job's notes.json) or the parts of it
 // Out: linesFor(dir) the planned lines on the reel clock for drawn.cjs; flags(dir) [{ check: 'plan', drift, at, end, words, what, fix }] for what is not
-//      words; fix(build) [plain lines] what was put right after a draft; stillTimes(flips, inserts, times) the stills to add so each element is on one;
+//      words; fix(build, cut) [plain lines] what was put right after a draft (the cut a caller holds is changed in place); stillTimes(flips, inserts, times) the stills to add so each element is on one;
 //      silent(chat, ends) why the agent's next draft waits, or null; place(beats, words, { roles, style, flips }) and the parts for tests
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -52,9 +52,10 @@ function flags(dir, o = {}) {
 }
 // after a draft: what Studio puts right by itself, before the agent sees the board. The camera back where the plan has it, a big word without the full stop
 // of the sentence, and the words of a line with nothing on screen as captions
-function fix(build) {
+// held: the cut a caller holds (kit/reel.cjs writes it again later, so it is changed in place), else the one on disk
+function fix(build, held = null) {
   const lines = linesFor(build); if (!lines.length) return [];
-  const cf = path.join(build, 'cut.json'), cut = json(cf), log = [];
+  const cf = path.join(build, 'cut.json'), cut = held || json(cf), log = [];
   if (cut && Array.isArray(cut.segs)) { const ds = CAM.drift(lines, cut).filter(d => !(cut.segs[d.seg] || {}).asked); if (ds.length) { log.push(...CAM.fix(cut, ds).log); fs.writeFileSync(cf, JSON.stringify(cut, null, 1)); } }
   const capf = path.join(build, 'captions.js'), caps = capsOf(build); if (!caps) return log; const was = JSON.stringify(caps);
   for (const fl of caps.flips || []) if (fl.mode === 7 && typeof fl.text === 'string') { const L = lines.find(l => fl.start < l.b && fl.end > l.a && l.titled), H = L ? L.hero.map(DR.norm) : []; if (!H.length) continue;

@@ -1206,7 +1206,7 @@ behindMask(build, cut);
 // shadow (captions.js "boost") go too, so a rebuild draws every word in the style as picked
 if (flag('no-boost')) { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF)) { const caps = R.readCaptions(capF); if (Array.isArray(caps.boost) && caps.boost.length) { console.log(`legibility: off for this reel, ${caps.boost.length} marked moment${caps.boost.length > 1 ? 's' : ''} cleared`); delete caps.boost; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build)].forEach(l => console.log(l)); titlesInto(build);
+[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)
