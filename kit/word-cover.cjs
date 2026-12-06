@@ -72,9 +72,12 @@ function finish(build) {
   const file = path.join(build, 'captions.js');
   if (!fs.existsSync(file) || !fs.existsSync(path.join(build, 'cut.json'))) return [];
   const {caps, words, off} = read(build);
+  const added = require('./word-clusters.cjs').cover(build, caps, words, off);
+  if (added.length) caps.flips = CB.regroup(caps.flips, {style:caps.captionStyle, said:words,
+    together:WE.read(path.dirname(build))?.together || [], running:caps.runningCaptions !== false}).flips;
   const repaired = fill(caps, words, off);
-  if (!repaired.length) return [];
+  if (!repaired.length && !added.length) return [];
   fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
-  return [`captions: restored ${repaired.length} spoken words after title timing was set`];
+  return [...added, `captions: restored ${repaired.length} spoken words after title timing was set`];
 }
 module.exports = { finish, NEVER, stay, wanted, shows, missing, fill, plan, applyToBuild };

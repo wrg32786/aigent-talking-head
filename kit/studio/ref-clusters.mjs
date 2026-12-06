@@ -63,8 +63,15 @@ export function short(beats, s) {
   if (s.job && (SBR.read(C.ROOT, s.job).textOk || {}).motion) return null; // they signed the board off with fewer (lap3g): their answer stands
   return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:cluster on ${w.n === 1 ? 'one line' : `${w.n} lines`} at least, a short phrase each${w.words ? ` of ${w.words} words at most, as they asked` : ''} with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
 }
+// An explicit pick applies across the reel even when it has too few beats for a density estimate.
+export function coverage(s) {
+  if (!C.copiesStyle(s.reference) || s.reference.mode === 'recreate') return null;
+  const picks = (RFX.chosen(s)?.use || []).filter(e => CLUSTER.test(e.studio_effect) && e.status !== 'missing');
+  const limits = picks.map(e=>+e.words).filter(n=>n>0);
+  return picks.length ? {continuous:true, ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
+}
 // beside the draft, for the check of what it really has
 export function save(s, beats) {
-  if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats); if (!w) { rmSync(f, { force: true }); return null; }
-  mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w.n, from: w.title, times: w.times, seconds: w.seconds }) + '\n'); return w;
+  if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats), pick = coverage(s); if (!w && !pick) { rmSync(f, { force: true }); return null; }
+  mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w?.n || 0, from: w?.title, times: w?.times, seconds: w?.seconds, ...pick }) + '\n'); return w;
 }

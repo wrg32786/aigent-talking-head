@@ -25,4 +25,27 @@ function into(build) {
   for (const f of piles) f.build = 'cluster'; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return [`titles: ${piles.length} word pile${piles.length === 1 ? '' : 's'} round the head and shoulders, as ${want.from || 'the reel'} has its clusters`];
 }
-module.exports = { is, count, flags, into };
+// Older kinetic plans stored just the required count. New ones also carry the picked phrase limit.
+function setting(build) {
+  const w = json(path.join(path.dirname(build),'clusters.json'));
+  return w && (w.continuous || w.maxWords || w.need > 0) ? w : null;
+}
+function cover(build,caps,words,off = []) {
+  const pick = setting(build);
+  const cut = json(path.join(build,'cut.json'));
+  if (!cut) return [];
+  const base = caps.flips.filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
+  const enabled = !!pick && cut.locks?.maxTitles == null;
+  const settingChanged = !!caps.pileCoverage !== enabled;
+  if (!enabled && !previous.length && !settingChanged) return [];
+  const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off);
+  const cuts = R.timeline(cut).segs.slice(1).map(segment => segment.start);
+  const added = enabled ? require('./pile-coverage.cjs').phrases(words,taken,cuts,pick.maxWords)
+    .map(f=>({...f,coveragePile:true})) : [];
+  if (!settingChanged && JSON.stringify(added) === JSON.stringify(previous)) return [];
+  caps.pileCoverage = enabled;
+  caps.flips = base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode);
+  return [enabled ? `titles: large-word coverage checked, ${added.length} piles fill uncovered speech`
+    : 'titles: cleared automatic piles after the selection changed'];
+}
+module.exports = { is, count, flags, into, setting, cover };
