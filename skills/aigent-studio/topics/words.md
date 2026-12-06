@@ -250,3 +250,5 @@ Each title word arrives whole. A stagger or drop moves the word on its beat, and
 A built list reserves one row for each named item. Studio shows the entire first item on frame zero when the list opens the reel. Later rows join on their spoken words and remain visible together. Spoken introductions and connectors use the small caption style. Lists later in the reel start on their first item’s spoken onset.
 
 For a list that starts on the first frame of a take, put `fields.anchor: "take"` on the built list. Use `"cut"` for the start of its edit segment or a zero-based frame number for a specific frame. The first row appears there and the other rows join on their words. Keep the spoken introduction in the small captions. The plan and judge flag a first row repeated in nearby titles.
+
+A title ends before the first frame of the next shot. To deliberately hold a title over that cut, set `fields.carryOver: true` on its plan fire. A list requested from the cut holds across edits within that take through its last planned row. The render judge reports even a single leftover title frame.

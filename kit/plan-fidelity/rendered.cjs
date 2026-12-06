@@ -17,7 +17,7 @@
 //      rows(flags) the judge's row; fix(build, flags) [plain lines] what was put right (captions.js, and fx.json beside the build)
 'use strict';
 const fs = require('fs'), path = require('path');
-const SPL = require('../split.cjs');
+const SPL = require('../split.cjs'), clock = require('../shot-clock.cjs');
 const TOL = 16, LEAD = 0.25, TIE = 0.3, AFTER = 0.15, EDGE = 6;
 const r2 = x => +(+x).toFixed(2), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const quote = t => `"${t.join(' ').replace(/\|/g, ' ')}"`, nameOf = x => (x.page && (x.page.name || x.page.url)) || '';
@@ -71,7 +71,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 
 // a cut that is planned plain, the frames round it that may move before it is no plain cut, and what a title's exit does to the picture, in plain words
 const HARD = ['cut', 'match-cut'], MOVING = 4, EXITS = { polaroid: 'the picture shrinks into a tilted card and slides off', 'glitch-slice': 'the picture tears apart in bands', 'dip-black': 'the picture dips to black', 'blow-up': 'the word blows up into a white flash' };
-function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
+function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [], build = '.' }) {
   const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
   const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
   const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
@@ -102,8 +102,20 @@ function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => nu
         'Take it off the page (the strip shows the page\'s own name and rating), or set it where it reads: off the page, or on a plate of its own.', { title: x.at });
     }
   }
+  const planned = (caps?.flips || []).filter(f => f.mode === 7);
+  const sourceCuts = clock.starts(cut || {}, build);
+  for (const title of planned) {
+    const edge = clock.endOfTitle(title, sourceCuts);
+    if (edge == null) continue;
+    // shown.b is exclusive. Even one visible frame on the next shot counts.
+    const ink = (shown?.words || []).filter(w => w.mode === 7 && Math.abs(w.at - title.start) < .001);
+    const endFrame = Math.max(-1, ...ink.map(w => w.b));
+    if (endFrame > Math.round(edge * fps)) flag('linger', edge, endFrame / fps, [title.text],
+      `The title "${title.text}" stays on the next shot after the cut at ${edge} s.`,
+      'End the title on its shot boundary.', {title: title.start, shot: {end: edge}});
+  }
   // a title that came with a shot ends at that shot's cut
-  for (const s of shots(cut)) for (const x of T.filter(x => x.a / fps >= s.at - LEAD && x.a / fps < s.end - TIE && x.b / fps > s.end + AFTER)) {
+  for (const s of shots(cut)) for (const x of T.filter(x => !planned.some(f => f.carryOver && Math.abs(f.start - x.at) < .001) && x.a / fps >= s.at - LEAD && x.a / fps < s.end - TIE && x.b / fps > s.end + AFTER)) {
     const what = s.x.page ? `the page${nameOf(s.x) ? ` "${nameOf(s.x)}"` : ''}` : 'the B-roll shot';
     flag('linger', s.end, x.b / fps, x.words, `the title ${quote(x.words)} came with ${what} and stays on after its cut at ${r2(s.end)} s, into the next shot, until ${(x.b / fps).toFixed(1)} s`,
       'Studio ends it at the cut of its shot and makes the render again.', { title: x.at, shot: { at: r2(s.at), end: r2(s.end) } });
@@ -121,9 +133,16 @@ function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => nu
 }
 // item 5, before anything is drawn: a title that came with a page or a B-roll shot ends at that shot's cut (kit/plan-fidelity fix after every draft and before
 // every render, and the storyboard's picture of the draft, kit/studio/as-rendered.mjs). caps: captions.js (changed in place); cut: with its inserts. -> plain lines
-function endAtCut(caps, cut) {
-  const log = [];
-  for (const s of shots(cut)) for (const f of ((caps && caps.flips) || []).filter(f => f.mode === 7 && +f.start >= s.at - LEAD && +f.start < s.end - TIE && +f.end > s.end + AFTER && !(f.words || []).some(w => +w[0] >= s.end - 0.1))) {
+function endAtCut(caps, cut, build = '.') {
+  const log = [], sourceCuts = clock.starts(cut || {}, build);
+  for (const f of (caps?.flips || []).filter(f => f.mode === 7)) {
+    const end = clock.endOfTitle(f, sourceCuts);
+    if (end != null && f.end > end) {
+      f.end = end;
+      log.push(`titles: "${f.text}" ends at its shot cut at ${end} s`);
+    }
+  }
+  for (const s of shots(cut)) for (const f of ((caps && caps.flips) || []).filter(f => f.mode === 7 && !f.carryOver && +f.start >= s.at - LEAD && +f.start < s.end - TIE && +f.end > s.end + AFTER && !(f.words || []).some(w => +w[0] >= s.end - 0.1))) {
     f.end = r2(s.end); log.push(`titles: "${String(f.text || '').replace(/\|/g, ' ')}" ends at the cut of its ${s.x.page ? 'page' : 'B-roll shot'} at ${f.end} s, not on into the next shot`);
   }
   return log;
@@ -135,7 +154,7 @@ const rows = fl => [{ id: 'plan on the render', ok: !fl.length, ours: fl.length 
 function fix(build, fl) {
   const log = [], capf = path.join(build, 'captions.js'), cap = (() => { try { return require('../rules.cjs').readCaptions(capf); } catch { return null; } })();
   if (cap) { let n = 0;
-    for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && +t.end > f.shot.end + 0.05)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
+    for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && !t.carryOver && +t.end > f.shot.end)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
     for (const f of fl.filter(x => x.drift === 'cut-swap')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && t.exit == null)) { t.exit = false; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" leaves without its ${f.exit}, so the cut at ${f.cut} s is plain as planned`); }
     if (n) fs.writeFileSync(capf, 'window.CAPTIONS=' + JSON.stringify(cap, null, 1) + ';\n'); }
   const fxf = path.join(path.dirname(build), 'fx.json'), fx = json(fxf), spans = fl.filter(x => x.drift === 'page-face').map(x => ({ at: x.shot.at, dur: x.shot.end - x.shot.at, place: 'top' }));

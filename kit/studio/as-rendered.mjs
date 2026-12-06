@@ -21,6 +21,6 @@ export function asRendered(build) {
   const out = placeLane(build, json(join(build, 'cut.json')), existsSync(join(build, 'captions.js')) ? R.readCaptions(join(build, 'captions.js')) : null), A = ahead(build), size = X.parseList(A.size);
   if (out.caps && size.main) out.caps.exportFrame = X.frameOf(size.main); else if (out.caps && !(out.caps.exportFrame && !X.isReframed(out.caps.exportFrame.name))) delete out.caps.exportFrame;
   if (out.caps) SA.intoCaps(out.caps, out.cut, A.safe); // and in the frame of the app, as that render writes it
-  if (out.caps) PFR.endAtCut(out.caps, out.cut); // a title of a page or a B-roll shot ends at its cut, as the render has it (lap5c)
+  if (out.caps) PFR.endAtCut(out.caps, out.cut, build); // a title of a page or a B-roll shot ends at its cut, as the render has it (lap5c)
   return out;
 }

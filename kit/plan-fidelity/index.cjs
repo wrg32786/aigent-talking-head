@@ -58,7 +58,7 @@ function flags(dir, o = {}) {
 // held: the cut a caller holds (kit/reel.cjs writes it again later, so it is changed in place), else the one on disk
 function fix(build, held = null) {
   const cf = path.join(build, 'cut.json'), cut = held || json(cf), log = [], c0 = capsOf(build);
-  if (c0 && cut) { const l = require('./rendered.cjs').endAtCut(c0, cut); if (l.length) { fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(c0, null, 1) + ';\n'); log.push(...l); } } // a title of a page or a shot ends at its cut, plan or no plan (lap5c)
+  if (c0 && cut) { const l = require('./rendered.cjs').endAtCut(c0, cut, build); if (l.length) { fs.writeFileSync(path.join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(c0, null, 1) + ';\n'); log.push(...l); } } // a title of a page or a shot ends at its cut, plan or no plan (lap5c)
   const lines = linesFor(build); if (!lines.length) return log;
   if (cut && Array.isArray(cut.segs)) { const ds = CAM.drift(lines, cut).filter(d => !(cut.segs[d.seg] || {}).asked); if (ds.length) { log.push(...CAM.fix(cut, ds).log); fs.writeFileSync(cf, JSON.stringify(cut, null, 1)); } }
   const capf = path.join(build, 'captions.js'), caps = capsOf(build); if (!caps) return log; const was = JSON.stringify(caps);

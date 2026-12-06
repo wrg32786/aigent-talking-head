@@ -20,12 +20,31 @@ function takeOfFor(build) {
 }
 function starts(cut, build) {
   const takeOf = takeOfFor(build);
+  const sameScale = require('./plan-fidelity/index.cjs').camera.OVER;
   let previous;
   return R.timeline(cut).segs.map(({ start, s, i }) => {
     const source = takeOf(s) || s.file;
     const take = i === 0 || previous !== source;
     previous = source;
-    return { at: WO.show(start), take };
+    // Automatic subdivisions also mark the ends of camera moves. If the same
+    // footage and framing run straight through, there is no new shot on screen.
+    const prior = cut.segs[i - 1];
+    const continuous = s.recut && !s.wordCut && !s.wordWas && !s.jump && !take &&
+      prior.file === s.file && Math.abs(prior.out - s.in) < .001 && !s.pad;
+    const z = (s.zoom || 1) / (prior?.zoom || 1);
+    const sameFrame = z <= sameScale && 1/z <= sameScale &&
+      Math.abs((s.punchX ?? .5) - (prior?.punchX ?? .5)) < .01 &&
+      Math.abs((s.punchY ?? .5) - (prior?.punchY ?? .5)) < .01;
+    return { at: WO.show(start), take, shot: !(continuous && sameFrame) };
   });
 }
-module.exports = { takeOfFor, starts };
+// A list explicitly built from a cut through later spoken rows owns those intervening
+// edits within the take. Other titles hand over at the next edit unless the plan carries them.
+function endOfTitle(title, clock) {
+  if (title.carryOver === true) return;
+  const firstFrame = Math.ceil(title.start * 24 - 1e-6);
+  const listThrough = title.firstRowAt != null && title.build === 'built-list'
+    ? Math.max(title.start, ...(title.words || []).map(w => w[0])) : title.start;
+  return clock.find(c => c.shot && Math.round(c.at * 24) > firstFrame && (c.take || c.at > listThrough))?.at;
+}
+module.exports = { takeOfFor, starts, endOfTitle };
