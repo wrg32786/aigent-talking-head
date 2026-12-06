@@ -6,7 +6,8 @@
 // In:  cut (cut.json: segs with zoom, punchY and head [top, bottom] as shares of the take, as kit/reframe.cjs sets them), lines (kit/plan-fidelity linesFor:
 //      { n, a, b, said, titled, where }); a build folder for into()
 // Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build, cut) does it on a draft's cut (in place, and on disk) and returns the lines;
-//      offSplits(effects, inserts) and effectsFor(build, effects) { effects, log }: no camera effect while a page is on the split
+//      keepOff(effects, { inserts, lines }), offSplits(effects, inserts) and effectsFor(build, effects, inserts) { effects, log }: no camera effect while a page
+//      is on the split or on a line whose planned big word stands above the head
 'use strict';
 const fs = require('fs'), path = require('path');
 const SAFE_TOP = 0.13, ROOM = 0.22, r3 = x => +(+x).toFixed(3);
@@ -20,7 +21,7 @@ function room(cut, lines) {
     if (!(z > 1.001) || top == null || !(top < py)) continue;
     const L = (lines || []).find(l => l.titled && l.where === 'above' && l.b > a && l.a < t); if (!L || move(top, z, py) >= need) continue;
     const zMax = Math.max(1, (py - need) / (py - top)); if (zMax >= z) continue;
-    s.zoom = r3(zMax); log.push(`camera: less push-in from ${a.toFixed(1)} s (${Math.round(z * 100)}% to ${Math.round(zMax * 100)}%), so the big word of "${String(L.said).split(/\s+/).slice(0, 6).join(' ')}" has its room above the head`);
+    s.zoom = Math.floor(zMax * 1000) / 1000; log.push(`camera: less push-in from ${a.toFixed(1)} s (${Math.round(z * 100)}% to ${Math.round(zMax * 100)}%), so the big word of "${String(L.said).split(/\s+/).slice(0, 6).join(' ')}" has its room above the head`);
   }
   return { cut, log };
 }
@@ -30,22 +31,32 @@ function into(build, held = null) {
   const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
   const { log } = room(cut, lines); if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }
-// No camera move while a page is on the split (lap5c: the effects pass pushed the take in under a page that stayed where it was placed, and the panel came down
-// over the eyes). A camera effect of the catalog (effects/catalog.json "camera") keeps the longer part of its window off every split span, or goes when what is
-// left is too short to be a move. effects: [{ fx, start, end }] on the reel's clock; inserts: cut.json inserts. -> { effects, log }
+// No camera move while a page is on the split, nor on a line whose planned big word stands above the head. An effect moves the picture after the words and the
+// page were placed for the head as it was: lap5c, the effects pass pushed the take in under a page that stayed where it was placed (the panel came down over
+// the eyes), and in d8 the plan's slow-push ran on into "Mike and I just set the direction" and the head rose into DIRECTION (draft 9 was right only because
+// the agent cut the push short by hand). A camera effect of the catalog (effects/catalog.json "camera") keeps the longer part of its window off every such
+// span, or goes when what is left is too short to be a move. effects: [{ fx, start, end }] on the reel's clock; inserts: cut.json inserts; lines: the plan's
+// lines (kit/plan-fidelity linesFor). -> { effects, log }
 const MIN = 0.8; let CAMS = null;
 const camera = id => { if (!CAMS) try { CAMS = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'effects', 'catalog.json'), 'utf8')).effects.filter(e => e.camera).map(e => e.name)); } catch { CAMS = new Set(); } return CAMS.has(id); };
-function offSplits(effects, inserts) {
-  const S = (inserts || []).filter(x => x && !x.skip && ['top', 'frame'].includes(x.place) && +x.dur > 0).map(x => [+x.at, +x.at + +x.dur]), log = [], out = [];
+function keepOff(effects, { inserts = [], lines = [] } = {}) {
+  const S = [...(inserts || []).filter(x => x && !x.skip && ['top', 'frame'].includes(x.place) && +x.dur > 0).map(x => ({ a: +x.at, b: +x.at + +x.dur, why: 'a page on the split is up', where: 'the page on the split', so: 'the face stays under the page as it was placed' })),
+    ...(lines || []).filter(l => l && l.titled && l.where === 'above' && +l.b > +l.a).map(l => ({ a: +l.a, b: +l.b, why: `"${String(l.said).split(/\s+/).slice(0, 6).join(' ')}" is said, whose big word stands above the head`, where: 'the lines with a big word above the head', so: 'no head rises into a title placed for it as it was' }))], log = [], out = [];
   for (const e of effects || []) {
-    const on = S.filter(([a, b]) => +e.start < b && +e.end > a);
+    const on = S.filter(x => +e.start < x.b && +e.end > x.a);
     if (!camera(e.fx) || !on.length) { out.push(e); continue; }
-    const parts = on.reduce((ps, [a, b]) => ps.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([u, v]) => v - u > 1e-3)), [[+e.start, +e.end]]).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
-    const k = parts[0]; if (k && k[1] - k[0] >= MIN) out.push({ ...e, start: r3(k[0]), end: r3(k[1]) });
-    log.push(`camera: the ${e.fx} at ${(+e.start).toFixed(1)} s ${k && k[1] - k[0] >= MIN ? `keeps off the page on the split (now ${k[0].toFixed(1)} to ${k[1].toFixed(1)} s)` : 'is left out: a page on the split is up for most of it'}, so the face stays under the page as it was placed`);
+    const parts = on.reduce((ps, x) => ps.flatMap(([p, q]) => [[p, Math.min(q, x.a)], [Math.max(p, x.b), q]].filter(([u, v]) => v - u > 1e-3)), [[+e.start, +e.end]]).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+    const k = parts[0], first = on.sort((p, q) => p.a - q.a)[0], all = new Set(on.map(x => x.where));
+    if (k && k[1] - k[0] >= MIN) out.push({ ...e, start: r3(k[0]), end: r3(k[1]) });
+    log.push(`camera: the ${e.fx} at ${(+e.start).toFixed(1)} s ${k && k[1] - k[0] >= MIN ? `keeps off ${[...all].join(' and ')} (now ${k[0].toFixed(1)} to ${k[1].toFixed(1)} s)` : `is left out: ${first.why} for most of it`}, so ${first.so}`);
   }
   return { effects: out, log };
 }
-// the same on the effects of a build, against its own cut (kit/fx.cjs, the render's effects pass)
-const effectsFor = (build, effects) => { let ins = []; try { ins = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).inserts || []; } catch { /* no cut: no page */ } return offSplits(effects, ins); };
-module.exports = { room, into, move, offSplits, effectsFor, SAFE_TOP, ROOM };
+const offSplits = (effects, inserts) => keepOff(effects, { inserts });
+// the same on the effects of a build (kit/fx.cjs, the render's effects pass; kit/studio/quick-render.mjs with the inserts it shows): its cut and its plan's lines
+const effectsFor = (build, effects, inserts = null) => {
+  let ins = inserts; if (!ins) try { ins = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).inserts || []; } catch { ins = []; /* no cut: no page */ }
+  let lines = []; try { lines = require('../plan-fidelity/index.cjs').linesFor(build); } catch { /* no plan: no planned big word */ }
+  return keepOff(effects, { inserts: ins, lines });
+};
+module.exports = { room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };

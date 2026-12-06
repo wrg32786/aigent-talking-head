@@ -36,6 +36,22 @@ t('the effects pass of a render and the preview of the storyboard both keep came
   } finally { rmSync(b, { recursive: true, force: true }); }
   const src = f => readFileSync(new URL('../kit/' + f, import.meta.url), 'utf8');
   assert.match(src('fx.cjs'), /camera-plan\/index\.cjs'\)\.effectsFor\(/, 'the effects pass (kit/fx.cjs) runs it on its plan');
-  assert.match(src('studio/quick-render.mjs'), /CAMP\.offSplits\(/, 'the quick preview and the storyboard run it on the effects they draw');
+  assert.match(src('studio/quick-render.mjs'), /CAMP\.(offSplits|effectsFor)\(/, 'the quick preview and the storyboard run it on the effects they draw');
+});
+// lap5c d8: the plan's slow-push on "is their operating system" ran on into "Mike and I just set the direction", and the take pushed in under DIRECTION,
+// which was placed for the head as it was: it crossed his eyes. (Draft 9 was right only because the agent cut the push short by hand.) Replayed on a bakery
+const lines5 = [{ n: 1, a: 0, b: 3.02, said: 'We bake it slow every single night', titled: true, where: 'above' }, { n: 2, a: 3.52, b: 5, said: 'Crumbly is their best seller', titled: true, where: 'above' },
+  { n: 3, a: 5.6, b: 6.68, said: 'Rosa and I just set the recipe', titled: true, where: 'above' }, { n: 4, a: 7.26, b: 11.7, said: 'and the rest is just the oven', titled: true, where: 'any' }];
+t('lap5c d8: a camera effect keeps off every line whose planned big word stands above the head, as off a page on the split', () => {
+  const r = CP.keepOff([{ fx: 'slow-push', start: 3.92, end: 6.42 }, { fx: 'slow-push', start: 6.9, end: 10 }, { fx: 'checklist', start: 4, end: 6, text: 'a|b' }], { lines: lines5 });
+  assert.deepStrictEqual(r.effects.map(e => [e.fx, e.start, e.end]), [['slow-push', 6.9, 10], ['checklist', 4, 6]], JSON.stringify(r.effects));
+  assert.strictEqual(r.log.length, 1); assert.match(r.log[0], /slow-push at 3\.9 s is left out: .*big word stands above the head/);
+  const both = CP.keepOff([{ fx: 'lean-in', start: 4.5, end: 9.5 }], { lines: lines5, inserts: [{ at: 8, dur: 2, place: 'top', card: true }] });
+  assert.deepStrictEqual(both.effects.map(e => [e.start, e.end]), [[6.68, 8]], 'the longer part between the big word and the page');
+  assert.match(readFileSync(new URL('../kit/camera-plan/index.cjs', import.meta.url), 'utf8'), /linesFor\(build\)/, 'the effects pass and the preview read the plan\'s lines');
+});
+t('lap5c: a push-in that is held back is held back for real, never rounded up to what it was', () => {
+  const c = { segs: [{ in: 6.06, out: 7.06, zoom: 1.327, punchY: 1, head: [0.51, 0.698] }] }, r = CP.room(c, [{ a: 0, b: 1, said: 'Rosa and I just set the recipe', titled: true, where: 'above' }]);
+  assert.ok(r.cut.segs[0].zoom < 1.327 && CP.move(0.51, r.cut.segs[0].zoom, 1) >= CP.SAFE_TOP + CP.ROOM, JSON.stringify(r.cut.segs[0]));
 });
 console.log(`\ncamera plan: ${n} tests passed`);
