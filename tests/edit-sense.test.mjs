@@ -95,5 +95,17 @@ try {
     for (const x of ['kit/render.mjs', 'kit/word-checks.mjs', 'kit/studio/sb-ready.mjs']) assert.ok(!/edit-sense/.test(read(x)), x);
   });
 
+  await t('the Edit Better skill ships in video-ai-skills/ with each rule, its why and its check, credits the book, never splices words, and Studio\'s agent is pointed at it', () => {
+    const s = read('video-ai-skills/edit-better/SKILL.md'), more = read('video-ai-skills/edit-better/mix-and-grade.md');
+    assert.ok(/^---\nname: edit-better\ndescription: "[^"]+"\n---\n/.test(s) && /Jeff Bartsch/.test(s) && /Edit Better/.test(s) && !(s + more).includes(EM), 'frontmatter, the book credited, no em dash');
+    const rows = s.split('\n').filter(l => /^\| [A-Z]/.test(l) && !/^\| Rule/.test(l)); assert.ok(rows.length >= 25 && rows.every(l => l.split(' | ').length === 3), 'each rule has its why and its check');
+    for (const d of DRIFTS) assert.ok(new RegExp(`\`edit sense\`[^|]*\\b${d}\\b`).test(s), `the skill names the check ${d}`);
+    assert.ok(/Studio never reorders or splices spoken words to change what the speaker said/.test(s) && !/franken/i.test(s + more), 'the meaning stays theirs, and the splicing trick is left out');
+    assert.ok(s.includes('[mix-and-grade.md](mix-and-grade.md)') && /^# Edit Better: the mix and the grade/.test(more) && s.includes('](../in-the-blink-of-an-eye/SKILL.md)'), 'its other file and the Murch skill are linked');
+    for (const f of ['skills/aigent-studio/SKILL-INDEX.md', 'skills/aigent-studio/topics/judge.md', 'video-ai-skills/README.md']) assert.ok(read(f).includes('edit-better/SKILL.md'), `${f} points at the skill`);
+    assert.ok(/edit sense note from studio_judge/.test(read('skills/aigent-studio/chat-agent-prompt.md')) && /`edit sense`/.test(read('skills/aigent-studio/topics/judge.md')));
+    for (const f of ['AGENTS.md', 'README.md']) assert.ok(read(f).includes("Jeff Bartsch's Edit Better"), `${f} names the book`);
+    assert.ok(JSON.parse(read('kit/modules.json')).modules['kit/edit-sense/index.cjs'], 'edit sense is a module of the kit');
+  });
   console.log(`\nedit sense: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }

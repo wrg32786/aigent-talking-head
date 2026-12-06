@@ -7,6 +7,7 @@ Skills for an AI agent that edits video, one for each book on editing. Each one 
 | Skill | Book | Author | What it covers | Checks in the kit |
 | --- | --- | --- | --- | --- |
 | [in-the-blink-of-an-eye](in-the-blink-of-an-eye/SKILL.md) | In the Blink of an Eye (2nd ed.) | Walter Murch | What a cut gives up first, a cut where a thought ends, a clear change of framing or none, fewer and cleaner cuts, pace that follows how heated each line is | `kit/cut-sense` (`cut sense` in the judge) |
+| [edit-better](edit-better/SKILL.md) | Edit Better | Jeff Bartsch | Decide the outcome first, enter late, contrast and simplicity, straight cuts over transitions, music that serves the line, the voice on top of the mix, titles and captions that never fight the speech, a grade that matches; the mix and the grade in more detail in [mix-and-grade.md](edit-better/mix-and-grade.md) | `kit/edit-sense` (`edit sense` in the judge) |
 
 ## How Studio's agent loads them
 
@@ -24,7 +25,7 @@ The skills stand alone: a folder is all an agent needs.
 
 - **Claude Code:** copy a folder into `.claude/skills/` in your project, or into `~/.claude/skills/` for every project, for example `cp -r video-ai-skills/in-the-blink-of-an-eye ~/.claude/skills/`. Claude reads the description and loads the skill when an edit calls for it.
 - **Cursor, Codex and other agents:** copy the folder into `.agents/skills/`, or wherever your agent keeps skills.
-- **Any agent that reads files:** point it at the folder, for example "Read video-ai-skills/in-the-blink-of-an-eye/SKILL.md before you plan the cuts."
+- **Any agent that reads files:** point it at the folder, for example "Read video-ai-skills/edit-better/SKILL.md before you set the titles and the music."
 
 Outside Studio, skip what is Studio's own: the tool names (`studio_judge`, `set_word_edits`) and the checks in `kit/`. The rules and their reasons hold for any editor.
 

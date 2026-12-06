@@ -35,6 +35,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 
 `cut sense` is one of them: a cut the edit put in that lands inside a thought, a change of framing too small to read as a new shot, a line busier or flatter than it feels, a reel with more than one change a second. Each has `at`, `what` and `fix`. They are warnings from [the editing rules](../../../video-ai-skills/in-the-blink-of-an-eye/SKILL.md), never flags: fix one in your next draft when it makes the line better, and never hold the storyboard or a render for one.
 
+`edit sense` is another, from [Edit Better](../../../video-ai-skills/edit-better/SKILL.md): a reel that opens late or on a warm-up, shots that all run as long, cuts that march on the beat, music too loud under the voice, a title that goes out a moment before or after a cut, words on screen that are not said while they talk, a caption over two lines, transitions on many cuts or in the middle of a line, a finish that changes mid-line. The same: `at`, `what` and `fix`, warnings only. What the person asked for, or a reference they copy, wins.
+
 The quick preview has the same cuts, B-roll, effects and words as the render, small and with a rough cutout. Only the edge of the cutout is left for the real render.
 
 ## The plan check: the board follows the plan
