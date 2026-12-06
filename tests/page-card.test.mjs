@@ -172,6 +172,11 @@ try {
     const n2 = card.file.replace(/\.jpg$/, '.json'), was = readFileSync(n2, 'utf8'); writeFileSync(n2, JSON.stringify({ ...JSON.parse(was), words: ['The Elk Academy', 'JOIN $9/month'] })); writeFileSync(join(build, 'shown.json'), '{}');
     assert.match((await PAGE.flags(build))[0].what, /shows fine print: "JOIN \$9\/month"/); writeFileSync(n2, was);
     set([]); assert.deepStrictEqual(await PAGE.flags(build), []); assert.deepStrictEqual(await PAGE.flags(F('none')), []);
+    // lap3i: a page on the split over the top of the head. Framed as the reference frames its speaker, with no person cut-out, the head stands above the seam
+    writeFileSync(join(build, 'facezone.json'), JSON.stringify({ fps: 8, zones: Array.from({ length: 80 }, () => [400, 420, 680, 800, 400]) }));
+    set([{ ...card, at: 4, dur: 2, place: 'top', speaker: { h: 0.2, eye: 0.42, cx: 0.5 } }]); const hd = (await PAGE.flags(build)).filter(x => x.words[1] === 'head');
+    assert.ok(hd.length === 1 && /^the page on the split covers the top of the head at 4\.0 s, by up to \d+ px/.test(hd[0].what) && hd[0].fix, JSON.stringify(hd));
+    set([{ ...card, at: 4, dur: 2, place: 'top' }]); assert.deepStrictEqual((await PAGE.flags(build)).filter(x => x.words[1] === 'head'), [], 'placed by Studio itself, the head is under the page'); rmSync(join(build, 'facezone.json'));
   });
   await t('lap3b: on a split a phone-tall head of a page is fitted whole into the band, its name and all, with the page\'s own color beside it; never cut at the seam', () => {
   // a tall page: a bar, a big picture, the name in magenta and the byline in red under it; the head is cut under the name

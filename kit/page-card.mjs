@@ -84,13 +84,15 @@ const FIX = {
   fine: 'Capture the page again and put the new capture on that spot. A page on screen never shows a price, a member count, a guarantee or a discount.',
   caption: 'Give the page the top half or a box beside them (fill_slot place top or pip), or let it go before that caption starts.',
   fade: 'Let it cut in and out. A page that covers the person never fades.',
+  head: 'Draft again: Studio places the head under the page, or over its edge with the person cut-out. If it stays, give the page a shorter span or a box beside them (fill_slot place pip), and tell them why.',
 };
 // the captured pages among the cutaways and panels of a build that are not shown as a page card should be: a block of body text, fine print, a caption on it, a
-// fade over the face. Only what Studio captured as a page, or made a card of, is looked at: a screenshot in a recipe or a picture of a repo is theirs to show
+// fade over the face, a page on the split over the top of the head. Only what Studio captured as a page, or made a card of, is looked at: a screenshot in a recipe or a picture of a repo is theirs to show
 export async function flags(build) {
   let o; try { o = LK.open(build); } catch { return []; }
   const abs = f => (isAbsolute(f) ? f : resolve(build, f)), shown = json(join(build, 'shown.json')) || {}, fps = shown.fps || 24, said = (shown.words || []).filter(w => w.kind === 'caption' && Array.isArray(w.box)), out = []; // every word as it was drawn (kit/render.mjs)
-  const up = [...(o.cut.inserts || []).filter(x => x.file && !x.skip && !x.own && +x.dur > 0).map(x => ({ file: abs(x.file), at: +x.at, end: +x.at + +x.dur, place: x.place || 'full', fx: (x.look || {}).fx || {}, page: !!x.page })),
+  const fz = json(join(build, 'facezone.json')); // the face on every moment, for the head under a page on the split (kit/split.cjs headCovered)
+  const up = [...(o.cut.inserts || []).filter(x => x.file && !x.skip && !x.own && +x.dur > 0).map(x => ({ file: abs(x.file), at: +x.at, end: +x.at + +x.dur, place: x.place || 'full', fx: (x.look || {}).fx || {}, page: !!x.page, x })),
     ...((o.caps || {}).flips || []).filter(f => f.mode === 11 && f.src).map(f => ({ file: abs(String(f.src)), at: +f.start, end: +f.end, place: 'card', fx: {} }))].filter(s => PICTURE.test(s.file) && existsSync(s.file));
   for (const s of up) {
     const card = (c => (c && c.card ? c : null))(json(s.file.replace(/\.\w+$/, '.json'))); let R = null;
@@ -103,6 +105,8 @@ export async function flags(build) {
     const on = box ? said.filter(w => Math.min(w.b, s.end * fps) - Math.max(w.a, s.at * fps) >= 0.15 * fps && w.box[0] < box[2] && w.box[0] + w.box[2] > box[0] && w.box[1] < box[3] && w.box[1] + w.box[3] > box[1]).sort((p, q) => p.a - q.a || p.box[0] - q.box[0]).map(w => w.w) : [];
     if (on.length) flag(['caption'], `the caption "${on.slice(0, 6).join(' ')}" sits on the page, so neither can be read`, FIX.caption);
     const soft = COVERS.includes(s.place) ? ['in', 'out'].filter(k => SOFT.includes(s.fx[k])) : []; if (soft.length) flag(['fade'], `the page fades over the face as it ${soft.includes('out') ? 'leaves' : 'comes in'}`, FIX.fade);
+    const hit = s.x ? SPL.headCovered(s.x, fz, { mask: !!o.cut.mask, frame: o.cut.frame || null }) : []; // lap3i: the Skool page came down across the top of his cap
+    if (hit.length) flag(['head'], `the page on the split covers the top of the head at ${hit[0].t.toFixed(1)} s, by up to ${Math.max(...hit.map(h => h.by))} px, on ${hit.length} moment${hit.length > 1 ? 's' : ''}`, FIX.head);
   }
   return out;
 }

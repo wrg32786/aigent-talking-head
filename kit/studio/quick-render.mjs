@@ -37,6 +37,9 @@ export function behindOf(caps, cut, len) {
 }
 
 // the picture, with B-roll and effects, and every word where the render puts it: { dir, picture, cut, caps, len, behind }. Beside it, what kit/render.mjs reads
+// a piece with a split: with the light cutout your head stands over the panel as in the render; without it the head goes under the panel, not where the cutout
+// would put it (item 2 of fx26 run 2b: placed as if cut out, with no cutout, the panel came down across the top of the head)
+export const splitEnv = (env, split, cutout) => (cutout ? (({ SPLIT_NO_MASK, ...e }) => e)(env) : split ? (({ SPLIT_AS_MASKED, ...e }) => e)(env) : env);
 export function stage(build, log = () => {}) {
   const dir = join(build, 'quick'), home = join(dir, 'keep'), tmp = join(dir, 'parts'), t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(0), used = new Set();
   if (!existsSync(join(build, 'cut.json'))) throw new Error('make a draft first');
@@ -56,7 +59,7 @@ export function stage(build, log = () => {}) {
     // HEAD IN FRONT on a split screen (kit/head-front.cjs): with the light cutout of those moments your head stands over the panel here too, as in the render. Without it the head was cut off at the seam
     const spans = full && PL.ready() ? c.inserts.filter(x => !x.skip && SPL.SPLIT.includes(x.place) && +x.dur > 0).map(x => [Math.max(0, +x.at - 0.1), +x.at + +x.dur + 0.1]) : []; let mk = null;
     if (spans.length) try { const you = piece(g, i, false); mk = once('mk-' + key(basename(you), spans), '.mkv', t => execFileSync(FXPY, [join(KIT, 'outline.py'), 'mask', you, t, ...spans.map(w => w.map(x => x.toFixed(2)).join('-'))], { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'] })); } catch { log('note: the light cutout did not run, so on the split screen your head stays under the panel'); }
-    const en = mk ? (({ SPLIT_NO_MASK, ...e }) => e)(env) : env; if (mk) c.mask = mk;
+    const en = splitEnv(env, spans.length > 0, !!mk); if (mk) c.mask = mk;
     return once('pc-' + key(PL.PIECE.map(k => c[k] ?? null), c.inserts.map(x => made(x.file)), face, en, exits, mk && basename(mk)), '.mp4', t => { const d = join(tmp, (full ? 'b' : 'h') + i); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify(c)); if (face) writeFileSync(join(d, 'facezone.json'), JSON.stringify(face)); node(d, 'assemble.cjs', ['o.mp4'], en); renameSync(join(d, 'o.mp4'), t); }); };
   const join2 = (list, name) => once(name + '-' + key(list.map(f => basename(f)), N), '.mp4', t => ff(...list.flatMap(f => ['-i', f]), '-filter_complex', list.map((_, i) => `[${i}:v]fps=24,tpad=stop=12:stop_mode=clone,trim=end_frame=${N[i]},setpts=PTS-STARTPTS[v${i}]`).join(';') + ';' + list.map((_, i) => `[v${i}]`).join('') + `concat=n=${list.length}:v=1:a=0[v]`, '-map', '[v]', '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', t));
   // you alone, for your face and your outline: kept for the render, which then puts the words in the same places
