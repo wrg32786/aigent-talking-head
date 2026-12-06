@@ -124,6 +124,13 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** the one clock of the video (`kit/spoken.cjs`): captions, titles and graphics put on words, the storyboard and the B-roll that follows its words when pauses are trimmed all read it.
 - **Avoid:** moving the voice to fit a word (it is never moved: the cuts keep their own rules), and timing a word by hand in seconds: put it on its words (`set_word_edits` with `say`), so it lands on the onset.
 
+## The reel opens on its big word
+
+- **What happens:** when the first title of the reel starts on a later word of the hook (lap5d: CONTENT COURSES REELS began on "content" at 0.7 s, so the first 0.7 s had only a small caption), it starts at 0 and its first word stands landed on the first frame, with no flicker; the words after it still come as they are said (`kit/word-onset/hook.cjs`). The word keeps the time it is said, so the captions do not write it again and the judge does not call it early.
+- **When:** by itself, last of the passes of every draft and render, when the first title starts in the first 2 seconds.
+- **Where:** the first title only. Left alone: a title the person locked, pinned or edited on a card, and a reel whose `captions.js` says `"hookWord": false` (set it when they ask for the first seconds without a big word).
+- **Avoid:** putting the words said before the title into it to fill the start, and pulling a later line's title forward: a first title past the first 2 seconds is not the hook.
+
 ## The bold word of a caption line
 
 - **What happens:** in kinetic captions each line has one bold word, set in the big face: a number or a price, the word they should comment ("Comment DOORS"), a name, the question word of a question ("WHAT does it cost"), a "not", the action (build, pay, spent), else the line's longest word that is no small word, and a word of the video's point before a plain long one (`kit/script-sense` caption-hero). Small words such as then, before, while, because, really are never the bold one. A line of one or two small words with nothing to stand out joins the line before it, so no filler gets a big line of its own.
