@@ -164,3 +164,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, storyboard, quick preview and render, by itself (kit/caption-scene-color.cjs through kit/caption-contrast.cjs). The render check (kit/legibility.py) reads the finished frames the same way.
 - **Where:** caption lines over the take, full B-roll and the split panel. A pill has its own plate. A reel that copies a reference keeps its own colours: there only the shadow and patch is offered.
 - **Avoid:** setting a caption colour by hand to get it read on one shot: it holds for the whole reel. Do not join a split piece back to its neighbour across the cut.
+
+## The 4:5 Feed version lays its words out again
+
+- **What happens:** the 4:5 (and 1:1) version is laid out inside its own frame: every title, caption and sticker is moved (and shrunk to no less than 60%) to stand inside that frame's safe rect and off the face. Two things kept it from holding (fleet 10): a sticker or title that reached past the edge of the frame was measured by the part that showed, so it was moved in too little; the layout pass now measures on a canvas with a margin round the frame, so it is measured whole. And a slam title lands lower and then rises to its place: it now lands no lower than the frame's safe bottom (kit/safe-fit.cjs `land`), so in the Feed frame it never lands under the crop.
+- **When:** every export with a frame of its own (`--export feed45`, `square`, Studio's 4:5 size), and every 9:16 render too (the same pass, the frame being the whole reel).
+- **Where:** captions, titles and stickers. A takeover (a card that fills the frame) keeps its place; a title they locked stays where they put it, and `npm run verify -- --export` says in plain words what it covers.
+- **Avoid:** placing a title by hand outside the frame to "slide in": it is moved in. Build anything for the Feed after the 9:16 is right, not before: the Feed version is laid out from it.

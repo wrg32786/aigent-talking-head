@@ -107,8 +107,9 @@ const CLAY=['front','behind','auto'].includes(LOOK.captionLayer)?LOOK.captionLay
 window.__captionLayer=CAPBEH?'behind':'front';
 const TY=LOOK.titleY||345,TSY=LOOK.titleSlamY||600,PY=LOOK.pillY||POSY||1480,KY=LOOK.kineticY||POSY||LOOK.captionY||1320,CYB=POSY||Y,ALTY=LOOK.altY||(CPOS==='top'?1320:330),CSTYLE=LOOK.captionStyle||'kinetic';
 const ONEW=CSTYLE==='one-word'; // the simple one-word style; "oneword" is the full look further down
-// Slam rise: lands at titleSlamY, holds 0.5 s, then a smooth 0.35 s ease up to the resting titleY. Returns the y offset.
-const RISE={hold:.5,dur:.35};const riseOff=(c,dt)=>{if(c.entr!=='slam'||c[4].titleRise===false||LOOK.titleRise===false||PLACES.includes(c[4].place))return 0;const d=TSY-TY;if(d<=0)return 0;const q=cl((dt-RISE.hold)/RISE.dur),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;return d*(1-e)};
+// Slam rise: lands at titleSlamY, holds 0.5 s, then a smooth 0.35 s ease up to the resting titleY. Returns the y offset. It lands no lower than the
+// frame has room for (the layout pass's land, kit/safe-fit.cjs)
+const RISE={hold:.5,dur:.35};const riseOff=(c,dt)=>{if(c.entr!=='slam'||c[4].titleRise===false||LOOK.titleRise===false||PLACES.includes(c[4].place))return 0;const L=LAYOUT.get(c),d=Math.min(TSY-TY,L&&L.land!=null?L.land:1e9);if(d<=0)return 0;const q=cl((dt-RISE.hold)/RISE.dur),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;return d*(1-e)};
 const riseEnd=c=>riseOff(c,0)?RISE.hold+RISE.dur*.6-.24:0; // partners start as the rise settles
 // Pairing per flip. With a cycle the titles take the pairings in turn, and every other flip takes the pairing of the
 // title beat it sits in, so one combo is on screen at a time. No cycle (or no titles) = the base pairing throughout.
@@ -658,7 +659,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
      if(dec)return put(ring[Math.floor(hsh(sd+k.i*131+j*17,Math.floor(tt*20))*ring.length)],0,.8);
      const p=cl(dt/(lock(j)-k.a)),N=6+2*j,pos=N*(1-Math.pow(1-p,3)),j0=Math.floor(pos),fr=pos-j0,H=k.size*1.05,gl=q=>q>=N?ch:ring[((ring.indexOf(ch)-(N-q))%ring.length+ring.length)%ring.length],sm=Math.min(.5,(1-p)*(1-p)*1.2)*H;
      ctx.save();ctx.beginPath();ctx.rect(cx-cw,l.top-k.size*.06,cw*3,l.asc+l.desc+k.size*.12);ctx.clip();for(const [g,off] of[[gl(j0),-fr*H],[gl(j0+1),(1-fr)*H]])for(let b=-1;b<=1;b++)put(g,off+b*sm*.5,b?.3:1);ctx.restore()})}
-   else if(!fx&&k.key&&dt<1&&!set&&!(OWNP(c)&&pl)){const z=faceAt(t);if(z&&k.y<=z.y0+8){const m=ctx.getTransform(),y=((z.y0-8)*(ctx===MSX?.25:1)-m.f)/m.d;ctx.beginPath();ctx.rect(-2000,-4000,5000,y+4000);ctx.clip()} // a word that comes up from below rises from the brow line, not across the face
+   else if(!fx&&k.key&&dt<1&&!set&&!(OWNP(c)&&pl)){const z=faceAt(t);if(z&&k.y<=z.y0+8){const m=ctx.getTransform(),y=((ctx===MSX?(z.y0-8)*.25+MSO:z.y0-8)-m.f)/m.d;ctx.beginPath();ctx.rect(-2000,-4000,5000,y+4000);ctx.clip()} // a word that comes up from below rises from the brow line, not across the face
     const h={txt:k.txt,size:k.size,x:k.x+k.w/2,y:k.y,w:k.w,asc:k.asc};ctx.fillStyle=col; // the key word comes in with the title's entrance
     aura(o,col,k.size);heroEnter(c.entr,h,0,dt)}
    else rise();
@@ -1603,7 +1604,8 @@ let LAYER='all';
 //    only hides while a full-frame graphic shows the same words. Graphics keep their place (they are the point of the moment).
 // window.__layout() reports what moved or hid; window.__boxesAt(t) measures every element on screen at t (npm run verify).
 const LAYOUT=new Map();let RAW=false;
-const MSC=document.createElement('canvas');MSC.width=270;MSC.height=480;const MSX=MSC.getContext('2d',{willReadFrequently:true});
+// BXP: a margin round the frame on the scratch canvas, so a box that reaches past the frame's edge is measured whole and moved in all the way (fleet 10); MSO: that offset while boxNow() draws
+const BXP=32,MSC=document.createElement('canvas');MSC.width=270+2*BXP;MSC.height=480+2*BXP;const MSX=MSC.getContext('2d',{willReadFrequently:true});let MSO=0;
 // the app the reel is posted on is the frame (the look's safeFrame, kit/safe-areas through reel.cjs), and a 9:16 export leaves no less room
 // than it (kit/safe-fit.cjs), so the same pass keeps every element clear of that app's bars and buttons
 const EXPF=SafeFit.frame(CAP.exportFrame,LOOK.safeFrame),COLB=SafeFit.column(EXPF); // COLB: the app's buttons, which words that find their own spots keep clear of
@@ -1630,11 +1632,11 @@ const FACESAFE=CAP.faceSafe!==false&&!!FTRK;
 // the same wherever it is drawn. HFON: where the person can be cut out, a word that still lies on the head goes under them
 const HFPL=FACESAFE&&LOOK.headFront!==false,HFON=HFPL&&CAP.personMask!==false;
 let INK=0; // how many pixels the last boxNow() found drawn
-function boxNow(cs,t,raw,word){const keep=ctx,L=LAYER,R0=RAW,W0=WORDONLY;WORDONLY=!!word;MSX.setTransform(1,0,0,1,0,0);MSX.globalAlpha=1;MSX.clearRect(0,0,270,480);MSX.setTransform(.25,0,0,.25,0,0);ctx=MSX;LAYER='all';RAW=!!raw;
- try{flip(t,cs)}catch(e){}finally{ctx=keep;LAYER=L;RAW=R0;WORDONLY=W0}
- const d=MSX.getImageData(0,0,270,480).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;INK=0;
- for(let y=0;y<480;y++){const r=y*1080;for(let x=0;x<270;x++)if(d[r+x*4+3]>56){INK+=16;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
- return x1<0?null:{x0:x0*4,y0:y0*4,x1:x1*4+4,y1:y1*4+4}}
+function boxNow(cs,t,raw,word){const keep=ctx,L=LAYER,R0=RAW,W0=WORDONLY,W=MSC.width,H=MSC.height;WORDONLY=!!word;MSX.setTransform(1,0,0,1,0,0);MSX.globalAlpha=1;MSX.clearRect(0,0,W,H);MSX.setTransform(.25,0,0,.25,BXP,BXP);MSO=BXP;ctx=MSX;LAYER='all';RAW=!!raw;
+ try{flip(t,cs)}catch(e){}finally{ctx=keep;LAYER=L;RAW=R0;WORDONLY=W0;MSO=0}
+ const d=MSX.getImageData(0,0,W,H).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;INK=0;
+ for(let y=0;y<H;y++){const r=y*W*4;for(let x=0;x<W;x++)if(d[r+x*4+3]>56){INK+=16;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ return x1<0?null:{x0:(x0-BXP)*4,y0:(y0-BXP)*4,x1:(x1-BXP)*4+4,y1:(y1-BXP)*4+4}}
 const uni=(a,b)=>!a?b:!b?a:{x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)};
 const area=b=>b?Math.max(0,b.x1-b.x0)*Math.max(0,b.y1-b.y0):0;
 const inter=(a,b,m=0)=>!!a&&!!b&&a.x0<b.x1+m&&b.x0<a.x1+m&&a.y0<b.y1+m&&b.y0<a.y1+m;
@@ -1801,7 +1803,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  {const up=new Set(els.filter(x=>x.over).map(x=>x.c));for(const c of up)if(c[3]===7)c.layer='front';const top=c=>ASK(c)?2:up.has(c)?1:0;ORDER.sort((a,b)=>top(a)-top(b))}
  LAYOUT.clear();
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
- for(const x of els){if(x.xf||x.hide.length)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide});if(x.texts)x.rep={texts:x.texts};
+ for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
   if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}

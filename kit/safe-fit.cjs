@@ -8,6 +8,7 @@
 //      the app's button column and grid. Studio lays every video out for an export, so without this the app's safe area would never be asked.
 //      extra() where that thing goes to end left of the column and, the opening title, inside the grid: { xf, box }, or null when it stays.
 //      column() the box the buttons take, or null: a title that places its own words one by one keeps them out of it by itself
+//      land() how far below its place a slam title may land: inside the safe rect
 //      top() where a title starts at the highest: under the app's top bar, with room to spare where the head leaves room. In Loop 4d titles were set round a middle 345 px down,
 //      so a title of three lines began at 145, inside Instagram's 250; the pass moved it down the least it could, to touch the bar, and made it smaller,
 //      which put its foot on the head (MINI)
@@ -33,5 +34,8 @@
     const k = { cx: k0.cx, cy: k0.cy, s, dx: Math.round(at(k0.cx + (k0.dx || 0), r.x0 + w / 2, r.x1 - w / 2) - k0.cx), dy: Math.round(at(k0.cy + (k0.dy || 0), r.y0 + h / 2, r.y1 - h / 2) - k0.cy) }, B = moved(raw, k);
     return ['x0', 'x1', 'y0', 'y1'].every(e => Math.abs(B[e] - box[e]) < 1) ? null : { xf: k, box: B };
   }
-  return { frame, extra, column, top, GAP };
+  // how far below its place a slam title may land before it rises there (kit/overlay.html riseOff): never past the frame's safe bottom (fleet 10:
+  // in a 4:5 Feed frame a low title landed under the crop and rose into it). box: where it rests, R: the safe rect, d: the look's drop
+  const land = (box, R, d) => Math.max(0, Math.min(d, Math.floor(R.y1 - box.y1)));
+  return { frame, extra, column, top, land, GAP };
 });
