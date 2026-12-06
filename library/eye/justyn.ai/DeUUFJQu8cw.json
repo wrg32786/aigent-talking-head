@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/DeUUFJQu8cw",
+  "source": {
+    "url": "https://www.instagram.com/reel/DeUUFJQu8cw/",
+    "account": "justyn.ai"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      6.0,
+      12.0,
+      18.0,
+      24.0,
+      27.43,
+      30.0,
+      36.0,
+      42.0,
+      43.77,
+      48.0,
+      51.0,
+      51.75,
+      52.5,
+      53.25
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 54.0,
+    "head": {
+      "present_share": 0.98,
+      "x_center": 0.49,
+      "crown_y": 0.4,
+      "chin_y": 0.625,
+      "width_share": 0.303
+    },
+    "words_per_s": 4.1,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 0.37,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 2,
+      "in-pause": 0
+    },
+    "cuts": [
+      {
+        "t": 27.13,
+        "at": "on-boundary",
+        "word": "lots"
+      },
+      {
+        "t": 43.47,
+        "at": "on-boundary",
+        "word": "I"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "I DIDN’T",
+      "role": "hero",
+      "box": [
+        0.115,
+        0.113,
+        0.77,
+        0.113
+      ],
+      "cap_height_share": 0.11,
+      "fill": "#eeeade",
+      "font_look": "tall upright serif caps with fine hairlines",
+      "best_face": "playfair",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.5,
+      "text": "EDIT",
+      "role": "hero",
+      "box": [
+        0.195,
+        0.23,
+        0.62,
+        0.156
+      ],
+      "cap_height_share": 0.153,
+      "fill": "#eeeade",
+      "font_look": "high-contrast serif caps with narrow stems and broad serifs",
+      "best_face": "playfair",
+      "vs_head": "behind"
+    },
+    {
+      "t": 1.0,
+      "text": "A SINGLE",
+      "role": "hero",
+      "box": [
+        0.052,
+        0.13,
+        0.8,
+        0.079
+      ],
+      "cap_height_share": 0.077,
+      "fill": "#eeeade",
+      "font_look": "heavy tightly set sans caps",
+      "best_face": "archivo-black",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "SECOND",
+      "role": "hero",
+      "box": [
+        0.055,
+        0.215,
+        0.895,
+        0.094
+      ],
+      "cap_height_share": 0.092,
+      "fill": "#eeeade",
+      "font_look": "heavy sans caps set almost edge to edge",
+      "best_face": "archivo-black",
+      "vs_head": "above"
+    },
+    {
+      "t": 6.0,
+      "text": "One sentence and the",
+      "role": "caption",
+      "box": [
+        0.288,
+        0.694,
+        0.428,
+        0.031
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#eeeade",
+      "font_look": "narrow upright serif with fine strokes",
+      "best_face": "playfair",
+      "vs_head": "below"
+    },
+    {
+      "t": 42.0,
+      "text": "BIGGER",
+      "role": "hero",
+      "box": [
+        0.096,
+        0.132,
+        0.725,
+        0.09
+      ],
+      "cap_height_share": 0.089,
+      "fill": "#eeeade",
+      "font_look": "heavy block sans caps",
+      "best_face": "archivo-black",
+      "vs_head": "above"
+    },
+    {
+      "t": 42.0,
+      "text": "captions.",
+      "role": "accent",
+      "box": [
+        0.251,
+        0.229,
+        0.636,
+        0.108
+      ],
+      "cap_height_share": 0.079,
+      "fill": "#c5a45e",
+      "font_look": "slender italic serif with a long lowercase p, cap height estimated from the ascender",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "above"
+    },
+    {
+      "t": 48.0,
+      "text": "Comment “EDIT” and I’ll send you the walkthrough",
+      "role": "cta",
+      "box": [
+        0.202,
+        0.13,
+        0.596,
+        0.07
+      ],
+      "cap_height_share": 0.022,
+      "fill": "#111111",
+      "font_look": "bold compact sans in two centered lines",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "playfair",
+      "archivo-black"
+    ],
+    "pairing": "The fine serif gives “I DIDN’T” a speaking voice @0.25s, and the dense sans puts the stress on “A SINGLE” @1.00s, a clear use of type pairing.",
+    "case": "The hook uses caps @0.25s and @1.00s, the running caption uses sentence case @6.00s, and “BIGGER captions.” changes case within one headline @42.00s.",
+    "weights": "The serif gets its contrast from thick and thin strokes @0.50s, while the sans keeps thick strokes across the whole word @1.50s.",
+    "matched": {
+      "hero": {
+        "face": "fredoka",
+        "family": "Fredoka",
+        "score": 0.63,
+        "match": "close",
+        "next": [
+          "league-spartan",
+          "inter-tight",
+          "archivo-black"
+        ],
+        "real": "a soft rounded sans close to Fredoka"
+      },
+      "accent": {
+        "face": "cardo-italic",
+        "family": "Cardo",
+        "score": 0.65,
+        "match": "close",
+        "next": [
+          "instrument-serif-italic",
+          "kristi",
+          "instrument-serif"
+        ],
+        "real": "Cardo or a similar book serif"
+      },
+      "small": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "rock-salt",
+          "instrument-serif-italic",
+          "cardo-italic"
+        ],
+        "real": "a small roman serif or grotesque for the comment line"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.11,
+      0.39
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.685,
+      0.732
+    ],
+    "note": "The cap covers the lower edge of “EDIT” @0.50s, “BIGGER captions.” clears the cap @42.00s, and the caption stays near 70% height in both frames."
+  },
+  "palette": [
+    {
+      "hex": "#163126",
+      "role": "background"
+    },
+    {
+      "hex": "#eeeade",
+      "role": "title fill"
+    },
+    {
+      "hex": "#c5a45e",
+      "role": "accent"
+    },
+    {
+      "hex": "#111111",
+      "role": "caption"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Both measured hard cuts land on word boundaries, “lots” @27.13s and “I” @43.47s, so the new view arrives with the shift to other creators and then to the walkthrough offer.",
+    "text_sync": "The E of “EDIT” is visible @0.25s, the spoken word starts @0.42s, and the full word is readable @0.50s.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "headline reveals in pieces",
+        "count": 1,
+        "when": "Across the opening claim, “EDIT” builds @0.25s to @0.50s and “SECOND” builds @1.25s to @1.50s within one headline sequence."
+      },
+      {
+        "name": "follow button changes state",
+        "count": 1,
+        "when": "The profile strip reads “Follow” @51.00s and shows a check beside “Following” @51.75s."
+      }
+    ],
+    "sparing": "These are two countable sequences in the supplied frames, while the running caption keeps the same simple strip @6.00s, @18.00s and @36.00s.",
+    "easing": "Only part of “SECOND” shows @1.25s and the full word shows @1.50s, but the easing between those frames is not visible."
+  },
+  "hook": {
+    "first_1_5s": "He faces the camera holding a small mic beneath “I DIDN’T” @0.00s. By @0.25s the room has given way to flat green, “EDIT” sits behind his cap @0.50s, and “A SINGLE” takes over @0.75s. He starts “I didn’t edit a single second of” by @1.36s, with “SECOND” fully readable @1.50s.",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“I DIDN’T” is already on screen @0.00s, and the visibly edited word behind his cap @0.50s makes you want the missing explanation, an outcome-first hook."
+  },
+  "close": {
+    "ask": "follow me for more daily AI tips just like this",
+    "type": "follow",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "The first spoken “I” and the headline share @0.00s, with “video” reached by @1.74s.",
+      "principle": "edit-better/enter-late",
+      "note": "The viewer gets the entire claim in one short breath without sitting through an introduction."
+    },
+    {
+      "choice": "The lower edge of the giant serif “EDIT” disappears behind the cap @0.50s.",
+      "principle": "visual-design/clear-overlap",
+      "note": "The overlap puts the speaker in front while leaving enough of each letter exposed to read the word."
+    },
+    {
+      "choice": "The “SECOND” caps are about 9% of frame height @1.50s, while the caption capitals are about 2.6% @6.00s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size difference tells you which word carries the emphasis and which line carries the sentence."
+    },
+    {
+      "choice": "The caption sits on a forest-green strip near 70% height over the shirt @6.00s and the busier room view @18.00s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The strip gives the fine cream letterforms a steady dark surface across two very different shots."
+    },
+    {
+      "choice": "A footage inset carries the label “1:16 of raw footage” @18.00s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The duration gives the viewer a concrete measure of the material the speaker says he started with."
+    },
+    {
+      "choice": "The cut on “lots” @27.13s leads into a field of creator thumbnails visible @27.43s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The frame fills with examples just as the sentence shifts from his own process to the people using it."
+    },
+    {
+      "choice": "“BIGGER” uses heavy cream caps and “captions.” uses a gold italic directly underneath @42.00s.",
+      "principle": "typography-principle/type-as-voice",
+      "note": "The block letters give “BIGGER” force, and the lighter second line lets that stress come through on sight."
+    },
+    {
+      "choice": "The offer names the walkthrough and shows “EDIT” already entered in a comment field @48.00s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer can see exactly what to type and what that single word gets them."
+    },
+    {
+      "choice": "The profile strip changes from “Follow” @51.00s to “Following” @51.75s as he says “follow me” @51.18s to @51.40s.",
+      "principle": "typography-principle/selective-motion",
+      "note": "A small change on the button demonstrates the spoken action while the walkthrough offer stays in place above it."
+    }
+  ],
+  "avoid": [
+    "No outlines on the cream headline letters @0.50s or @1.50s.",
+    "No full-width banner behind the short running caption @6.00s or @18.00s.",
+    "No second bright accent competing with the gold italic in the headline @42.00s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.09,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.11,
+      0.39
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.37,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.026
+  }
+}

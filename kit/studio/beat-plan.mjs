@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { join } from 'path';
 import { createRequire } from 'module';
+import { planEyes } from './eye-plan.mjs';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as FMT from './font-match.mjs';
@@ -226,6 +227,11 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
 export function plan(s, beats, o = {}) {
+  const result = makePlan(s, beats, o);
+  let eyes = {}; try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); } catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; } // kit/studio/eye-plan.mjs
+  return { ...result, ...eyes };
+}
+function makePlan(s, beats, o) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
   const saved = NOTES.read(s.job).plan;
   // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved

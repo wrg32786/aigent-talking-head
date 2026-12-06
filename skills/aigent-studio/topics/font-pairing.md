@@ -196,6 +196,24 @@ Sofia Sans Extra Condensed with DM Serif Display Italic over it, and TikTok Sans
 - **When:** News, numbers, explainers.
 - **Where:** Headline on top, facts in the captions.
 - **Avoid:** Jokes, and more than one serif word a title.
+
+### Editorial page: `editorial-page`
+
+Instrument Serif with Instrument Serif Italic over it, and Inter Tight for the rest. Elegant, factual.
+
+- **Why:** An upright serif carries the headline the way a newspaper page does, the italic of the same face marks one word, and Inter Tight keeps the supporting line easy to read over video.
+- **When:** Tutorials, essays, building in public, anything that should feel printed rather than posted.
+- **Where:** The big word in the upper third, the italic on one word only, the clean sans for the line under it or the captions.
+- **Avoid:** A second serif family in the same title, and tiny thin strokes on shaky footage.
+
+### Jakarta italic hook: `jakarta-italic`
+
+Plus Jakarta Sans Italic for the hook, Plus Jakarta Sans upright for the rest. Confident, minimal.
+
+- **Why:** One heavy slanted grotesk carries the stressed verb, and the same family upright and lighter carries the rest of the sentence, so the hook moves and the other words stay still.
+- **When:** Product walkthroughs, tool lists, a hook that is a verb.
+- **Where:** The italic word is the hook, large, usually across the middle or just above the head. The upright face is for the line under it and the captions.
+- **Avoid:** A script or a brush on top of the italic hook, and more than one slanted word in a title.
 <!-- /pairs -->
 
 A reel with its own fonts needs none of these. Studio says why that pair works too, from what its letters measure.

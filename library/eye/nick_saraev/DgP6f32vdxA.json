@@ -1,0 +1,456 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DgP6f32vdxA",
+  "source": {
+    "url": "https://www.instagram.com/reel/DgP6f32vdxA/",
+    "account": "nick_saraev"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.1,
+      5.0,
+      5.35,
+      5.87,
+      6.77,
+      10.6,
+      10.7,
+      12.27,
+      13.47,
+      15.3,
+      16.06,
+      21.41,
+      45.17,
+      45.92,
+      46.67,
+      47.42
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 48.17,
+    "head": {
+      "present_share": 0.66,
+      "x_center": 0.479,
+      "crown_y": 0.624,
+      "chin_y": 0.861,
+      "width_share": 0.348
+    },
+    "words_per_s": 3.97,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 3.74,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 15,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 2.8,
+        "at": "on-boundary",
+        "word": "that"
+      },
+      {
+        "t": 4.7,
+        "at": "on-boundary",
+        "word": "all"
+      },
+      {
+        "t": 5.57,
+        "at": "on-boundary",
+        "word": "free."
+      },
+      {
+        "t": 6.47,
+        "at": "on-boundary",
+        "word": "Ponytail,"
+      },
+      {
+        "t": 10.3,
+        "at": "mid-word",
+        "word": "without"
+      },
+      {
+        "t": 11.97,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 13.17,
+        "at": "on-boundary",
+        "word": "which"
+      },
+      {
+        "t": 15.0,
+        "at": "in-pause",
+        "word": "apps"
+      },
+      {
+        "t": 17.2,
+        "at": "on-boundary",
+        "word": "it."
+      },
+      {
+        "t": 19.33,
+        "at": "on-boundary",
+        "word": "which"
+      },
+      {
+        "t": 22.03,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 25.9,
+        "at": "on-boundary",
+        "word": "which"
+      },
+      {
+        "t": 27.7,
+        "at": "mid-word",
+        "word": "even"
+      },
+      {
+        "t": 33.9,
+        "at": "on-boundary",
+        "word": "which"
+      },
+      {
+        "t": 36.83,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 41.43,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 43.33,
+        "at": "on-boundary",
+        "word": "There"
+      },
+      {
+        "t": 44.7,
+        "at": "on-boundary",
+        "word": "so"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "25 Claude Code plugins",
+      "role": "hero",
+      "box": [
+        0.165,
+        0.141,
+        0.672,
+        0.033
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#171615",
+      "font_look": "heavy, tightly set sans with open lowercase letters",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.25,
+      "text": "all completely free",
+      "role": "accent",
+      "box": [
+        0.245,
+        0.183,
+        0.507,
+        0.032
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "bold lowercase sans reversed out of blue",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "Claude Code plugins",
+      "role": "caption",
+      "box": [
+        0.173,
+        0.539,
+        0.655,
+        0.034
+      ],
+      "cap_height_share": 0.028,
+      "fill": "#171615",
+      "font_look": "heavy mixed-case sans on one line",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 5.35,
+      "text": "free",
+      "role": "caption",
+      "box": [
+        0.411,
+        0.697,
+        0.181,
+        0.041
+      ],
+      "cap_height_share": 0.04,
+      "fill": "#ffffff",
+      "font_look": "heavy lowercase sans on a blue rectangle",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 5.87,
+      "text": "Plugin number",
+      "role": "label",
+      "box": [
+        0.29,
+        0.141,
+        0.42,
+        0.033
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#171615",
+      "font_look": "bold compact sans",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 5.87,
+      "text": "One",
+      "role": "accent",
+      "box": [
+        0.446,
+        0.184,
+        0.108,
+        0.026
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "bold sans with an initial capital on blue",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 46.67,
+      "text": "comment",
+      "role": "cta",
+      "box": [
+        0.325,
+        0.625,
+        0.372,
+        0.038
+      ],
+      "cap_height_share": 0.034,
+      "fill": "#ffffff",
+      "font_look": "connected lowercase brush script with a right slant",
+      "best_face": "kaushan-script",
+      "vs_head": "below"
+    },
+    {
+      "t": 46.67,
+      "text": "Claude",
+      "role": "cta",
+      "box": [
+        0.346,
+        0.685,
+        0.306,
+        0.044
+      ],
+      "cap_height_share": 0.04,
+      "fill": "#ffffff",
+      "font_look": "heavy upright sans on a blue rectangle",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "kaushan-script"
+    ],
+    "pairing": "At @46.67s the brush script gives “comment” a spoken feel while the upright sans makes “Claude” easy to copy, using type pairing.",
+    "case": "Mixed case for names, lowercase for “all completely free” @0.25s and “comment” @46.67s, initial capitals for “One” @5.87s and “Two” @12.27s.",
+    "weights": "Heavy sans for both headline and captions @1.50s, with a bold, uneven brush stroke for the closing verb @46.67s.",
+    "matched": {
+      "hero": {
+        "face": "dm-serif",
+        "family": "DM Serif Display",
+        "score": 0.73,
+        "match": "close",
+        "next": [
+          "inter-tight-medium",
+          "inter-tight",
+          "tiktok-sans"
+        ],
+        "real": "DM Serif Display"
+      },
+      "accent": {
+        "face": "inter-tight",
+        "family": "Inter Tight",
+        "score": 0.79,
+        "match": "close",
+        "next": [
+          "tiktok-sans",
+          "archivo-black",
+          "fredoka"
+        ],
+        "real": "Inter Tight"
+      },
+      "small": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.68,
+        "match": "close",
+        "next": [
+          "inter-tight-medium",
+          "inter-tight",
+          "dm-serif"
+        ],
+        "real": "TikTok Sans or Inter Tight"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.14,
+      0.22
+    ],
+    "vs_head": "above",
+    "captions_zone": [
+      0.53,
+      0.76
+    ],
+    "note": "The caption sits between the card and the speaker @1.50s, then moves onto the dark hoodie below his mouth in the close-up @5.00s."
+  },
+  "palette": [
+    {
+      "hex": "#171615",
+      "role": "title fill"
+    },
+    {
+      "hex": "#078bf0",
+      "role": "accent"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#eeede9",
+      "role": "background"
+    },
+    {
+      "hex": "#d87858",
+      "role": "accent"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of 18 measured hard cuts, 15 land on word boundaries, including “which” @13.17s and “so” @44.70s, giving a new thought a new picture, with two mid-word cuts and one in a pause.",
+    "text_sync": "“25” starts in speech @0.28s while the caption still reads “these are the” @0.50s, then the blue “25” is visible @0.75s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Graph squares light up",
+        "count": 1,
+        "when": "During the spoken list introduction, the pale grid @0.25s gains one blue square @0.50s and many more by @1.50s."
+      },
+      {
+        "name": "Picture frame expands",
+        "count": 1,
+        "when": "As the speaker starts, the blue-handled gray rectangle behind him grows from a low strip @0.00s to most of the lower third @0.75s."
+      },
+      {
+        "name": "Caption builds in chunks",
+        "count": 2,
+        "when": "Two visible builds take “these are” @0.25s to “these are the” @0.50s and “25” @0.75s to “25 best” @1.00s."
+      }
+    ],
+    "sparing": "The grid and lower picture change while the two-line headline holds its position from @0.25s to @1.75s, keeping motion selective.",
+    "easing": "The lower picture makes a larger jump from @0.00s to @0.25s than from @0.25s to @0.50s and holds by @0.75s, suggesting an ease out, though the exact curve is not visible."
+  },
+  "hook": {
+    "first_1_5s": "Speech starts with “These” @0.00s over a GitHub-style card labeled “claude-code-plugin” and the speaker below. By @0.25s the headline reads “25 Claude Code plugins” over “all completely free.” Blue squares accumulate as he says “the 25 best Claude Code plugins,” reaching “plugins” @1.40s, with that three-word name on screen @1.50s.",
+    "structure": "number",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“25” gives the roundup a specific size and the blue price line tells viewers what they can get before the first plugin appears @0.25s, putting viewer gain first."
+  },
+  "close": {
+    "ask": "so if you guys want the full list, comment Claude down below and I'll send it to you",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "“25 Claude Code plugins” sits directly over “all completely free” @0.25s.",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "The viewer can read what the list contains and what it costs in a single glance."
+    },
+    {
+      "choice": "One blue square appears in the pale repository grid @0.50s, followed by a scattering of blue squares @1.50s.",
+      "principle": "typography-principle/selective-motion",
+      "note": "Changing a small part of the card gives the eye something to follow while the promise stays still long enough to read."
+    },
+    {
+      "choice": "The title, repository card, caption and speaker stack down the center @1.50s.",
+      "principle": "visual-design/path-of-the-eye",
+      "note": "The eye can move straight down from the promise through the example to the person explaining it."
+    },
+    {
+      "choice": "Black captions sit on graph paper @1.50s and white captions sit on the black hoodie @5.00s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "Switching the letter value preserves contrast when the background changes from paper to clothing."
+    },
+    {
+      "choice": "“Plugin number” holds its place while the blue number word changes from “One” @5.87s to “Two” @12.27s.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The repeated label identifies the section and the highlighted word tells the viewer where they are in the list."
+    },
+    {
+      "choice": "The purple Unslop dashboard @13.47s gives way to a larger dark dashboard @15.30s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "Showing both designs lets viewers judge the visual change the speaker describes."
+    },
+    {
+      "choice": "The cut on “so” @44.70s leads into the tight speaker shot seen @45.17s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The shot change marks the turn from explaining the list to addressing the viewer directly."
+    },
+    {
+      "choice": "The script verb “comment” sits above the single blue-backed word “Claude” @46.67s and @47.42s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer gets the exact word to enter and can still read it after the speaker has moved on."
+    }
+  ],
+  "avoid": [
+    "No outline around the black headline @0.25s.",
+    "No row of numbered chips on the visible plugin openers @5.87s and @12.27s.",
+    "No second response option beside “comment Claude” @46.67s or @47.42s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.025,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.14,
+      0.22
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.83,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.03
+  }
+}

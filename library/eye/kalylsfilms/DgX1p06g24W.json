@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DgX1p06g24W",
+  "source": {
+    "url": "https://www.instagram.com/reel/DgX1p06g24W/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      5.87,
+      11.74,
+      17.61,
+      23.49,
+      29.36,
+      35.23,
+      36.84,
+      41.1,
+      46.97,
+      47.1,
+      49.84,
+      50.59,
+      51.34,
+      52.09
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 52.84,
+    "head": {
+      "present_share": 0.95,
+      "x_center": 0.541,
+      "crown_y": 0.336,
+      "chin_y": 0.536,
+      "width_share": 0.294
+    },
+    "words_per_s": 3.37,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 0.57,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 0,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 36.54,
+        "at": "mid-word",
+        "word": "i"
+      },
+      {
+        "t": 46.8,
+        "at": "mid-word",
+        "word": "Thank"
+      },
+      {
+        "t": 51.47,
+        "at": "in-pause",
+        "word": "stuff."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "OKAY",
+      "role": "hero",
+      "box": [
+        0.28,
+        0.142,
+        0.45,
+        0.102
+      ],
+      "cap_height_share": 0.1,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 0.5,
+      "text": "IF",
+      "role": "hero",
+      "box": [
+        0.433,
+        0.144,
+        0.139,
+        0.098
+      ],
+      "cap_height_share": 0.098,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.25,
+      "text": "CONTENT",
+      "role": "hero",
+      "box": [
+        0.122,
+        0.142,
+        0.761,
+        0.102
+      ],
+      "cap_height_share": 0.1,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "CREATION",
+      "role": "accent",
+      "box": [
+        0.117,
+        0.198,
+        0.772,
+        0.091
+      ],
+      "cap_height_share": 0.084,
+      "fill": "#ed492e",
+      "font_look": "slanted dry-brush caps with ragged stroke ends",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    },
+    {
+      "t": 17.61,
+      "text": "20% OFF TODAY!! - LINK IN BIO",
+      "role": "cta",
+      "box": [
+        0.158,
+        0.198,
+        0.683,
+        0.03
+      ],
+      "cap_height_share": 0.027,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 35.23,
+      "text": "the M3 offers isolated tracks,\nwhich means I can",
+      "role": "caption",
+      "box": [
+        0.133,
+        0.777,
+        0.739,
+        0.049
+      ],
+      "cap_height_share": 0.016,
+      "fill": "#f2bd55",
+      "font_look": "compact semibold sans in sentence case",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 49.84,
+      "text": "FOLLOW",
+      "role": "hero",
+      "box": [
+        0.175,
+        0.167,
+        0.656,
+        0.1
+      ],
+      "cap_height_share": 0.098,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 51.34,
+      "text": "STUFF",
+      "role": "hero",
+      "box": [
+        0.253,
+        0.167,
+        0.494,
+        0.1
+      ],
+      "cap_height_share": 0.098,
+      "fill": "#f8bd43",
+      "font_look": "heavy condensed sans caps",
+      "best_face": "anton",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "protest-revolution"
+    ],
+    "pairing": "The upright gold letters give CONTENT a steady shape, while the slanted red strokes give CREATION its own voice even where the words overlap @1.50s (designing-with-type/type-pairing).",
+    "case": "Both headline styles use caps @1.50s. The lower caption uses sentence case @35.23s.",
+    "weights": "The gold headline has thick, even strokes @1.25s. The red brush strokes taper to thin tips @1.50s. The caption is semibold @35.23s.",
+    "matched": {
+      "hero": {
+        "face": "alumni-sans",
+        "family": "Alumni Sans",
+        "score": 0.79,
+        "match": "close",
+        "next": [
+          "oswald",
+          "big-shoulders",
+          "anton"
+        ],
+        "real": "Alumni Sans (tall gold condensed caps)"
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.63,
+        "match": "close",
+        "next": [
+          "sedgwick-ave",
+          "mr-dafoe",
+          "kaushan-script"
+        ],
+        "real": "Protest Revolution (dry brush)"
+      },
+      "small": {
+        "face": "alumni-sans",
+        "family": "Alumni Sans",
+        "score": 0.65,
+        "match": "close",
+        "next": [
+          "chewy",
+          "oswald",
+          "big-shoulders"
+        ],
+        "real": "Alumni Sans or a similar condensed grotesque"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.14,
+      0.29
+    ],
+    "vs_head": "above",
+    "captions_zone": [
+      0.775,
+      0.83
+    ],
+    "note": "The headline stays centered above the cap @1.50s and @49.84s, while the two-line caption sits across the lower torso @35.23s."
+  },
+  "palette": [
+    {
+      "hex": "#f8bd43",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ed492e",
+      "role": "accent"
+    },
+    {
+      "hex": "#f2bd55",
+      "role": "caption"
+    },
+    {
+      "hex": "#093665",
+      "role": "grade"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "The measured hard cuts land inside “I” @36.54s and “Thank” @46.80s, then in the pause after “stuff” @51.47s, giving the closing ask time to land before the logo (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Content” starts in speech @1.16s and CONTENT is visible @1.25s, then “creation” starts @1.38s and its red lettering is visible over CONTENT @1.50s.",
+    "pace": "calm"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Word swaps in place",
+        "count": 4,
+        "when": "Four visible changes take OKAY through IF, YOU'RE and NEW to CONTENT @0.25s, @0.50s, @0.75s, @1.00s and @1.25s."
+      },
+      {
+        "name": "Brush word added over a held title",
+        "count": 1,
+        "when": "CONTENT is on its own @1.25s, then CREATION sits across its lower half @1.50s and @1.75s."
+      },
+      {
+        "name": "Closing word swap",
+        "count": 1,
+        "when": "FOLLOW @49.84s gives way to STUFF by @50.59s."
+      }
+    ],
+    "sparing": "The six counted changes are visible headline changes, while the product offer @17.61s and speech caption @35.23s use plain lettering; the second speaker is visible @36.84s, but the wipe itself is not visible.",
+    "easing": "OKAY @0.25s and IF @0.50s occupy the same centered band, and STUFF holds its position from @50.59s to @51.34s. Easing between samples is not visible."
+  },
+  "hook": {
+    "first_1_5s": "“Okay” starts over an empty chair @0.00s. OKAY is visible above the chair @0.25s, and the seated speaker is visible under IF @0.50s. He says “if you're new to content creation” from @0.54s to the start of “creation” @1.38s. The titles pick out YOU'RE @0.75s, NEW @1.00s and CONTENT @1.25s, then add red CREATION @1.50s.",
+    "structure": "pattern interrupt",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The voice starts over an empty chair @0.00s, so the big gold OKAY @0.25s gives the eye a target before the speaker fills the chair @0.50s (graphic-design-bible/stopping-power)."
+  },
+  "close": {
+    "ask": "Follow for some more cool stuff.",
+    "type": "follow",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "The chair is empty when speech starts @0.00s, OKAY appears by @0.25s, and the speaker is seated by @0.50s.",
+      "principle": "graphic-design-bible/stopping-power",
+      "note": "The empty chair sets up a visual question that the speaker's arrival answers within half a second."
+    },
+    {
+      "choice": "CONTENT is about 76% of frame width @1.25s, yet its caps are almost the same height as the two-letter IF @0.50s.",
+      "principle": "typography-principle/phone-legibility",
+      "note": "The condensed letters fit a longer word across the phone screen while keeping the strokes large enough to read at a glance."
+    },
+    {
+      "choice": "The stacked title ends around 29% of frame height @1.50s, with the seated speaker's cap below it.",
+      "principle": "visual-design/title-headroom",
+      "note": "A strip of background between the brush tips and the cap keeps the whole title readable and the face clear."
+    },
+    {
+      "choice": "Gold CONTENT stays in place from @1.25s to @1.75s as red CREATION joins it by @1.50s.",
+      "principle": "typography-principle/selective-color",
+      "note": "Red singles out the new word while the held gold word lets the viewer read the two as a phrase."
+    },
+    {
+      "choice": "The offer sits near 20% of frame height, the Hollyland unit rests in a hand near the middle, and the caption says “just as light, just as compact” @17.61s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The hand gives the viewer a familiar size reference for the claim that the unit is compact."
+    },
+    {
+      "choice": "The caption breaks after “isolated tracks,” and keeps “which means I can” together on the second line @35.23s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "The first line names the feature and the next starts its explanation, so the line break follows the speaker's thought."
+    },
+    {
+      "choice": "The seated face stays near center from @35.23s to @36.84s as a second speaker leans in from the left.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The familiar face anchors the cut while the arriving speaker gives the eye a clear second destination during the two-track example."
+    },
+    {
+      "choice": "The spoken ask starts @49.80s, FOLLOW fills the upper band @49.84s, and STUFF is still held @51.34s before the logo @52.09s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "Giving FOLLOW a headline of its own makes the requested action clear before the sign-off."
+    }
+  ],
+  "avoid": [
+    "No outline around the gold hero letters @1.25s or @49.84s.",
+    "No headline across the speaker's eyes @1.50s or @51.34s.",
+    "No solid caption bar behind the two-line speech text @23.49s or @35.23s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.1,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.14,
+      0.29
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 1.14,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": 0.016
+  }
+}

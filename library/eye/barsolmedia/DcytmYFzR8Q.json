@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcytmYFzR8Q",
+  "source": {
+    "url": "https://www.instagram.com/reel/DcytmYFzR8Q/",
+    "account": "barsolmedia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.1,
+      4.51,
+      6.87,
+      7.37,
+      9.01,
+      13.52,
+      16.03,
+      16.7,
+      16.9,
+      18.03,
+      19.53,
+      20.7,
+      37.57,
+      38.32,
+      39.07,
+      39.82
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 40.57,
+    "head": {
+      "present_share": 0.77,
+      "x_center": 0.502,
+      "crown_y": 0.163,
+      "chin_y": 0.652,
+      "width_share": 0.637
+    },
+    "words_per_s": 2.56,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 3.94,
+    "cut_alignment": {
+      "mid-word": 3,
+      "on-boundary": 6,
+      "in-pause": 7
+    },
+    "cuts": [
+      {
+        "t": 1.8,
+        "at": "on-boundary",
+        "word": "Ring"
+      },
+      {
+        "t": 6.57,
+        "at": "mid-word",
+        "word": "exist."
+      },
+      {
+        "t": 7.07,
+        "at": "in-pause",
+        "word": "exist."
+      },
+      {
+        "t": 15.73,
+        "at": "mid-word",
+        "word": "online."
+      },
+      {
+        "t": 16.4,
+        "at": "on-boundary",
+        "word": "online."
+      },
+      {
+        "t": 16.6,
+        "at": "on-boundary",
+        "word": "Your"
+      },
+      {
+        "t": 19.23,
+        "at": "in-pause",
+        "word": "They're"
+      },
+      {
+        "t": 20.4,
+        "at": "on-boundary",
+        "word": "by"
+      },
+      {
+        "t": 21.1,
+        "at": "on-boundary",
+        "word": "feed."
+      },
+      {
+        "t": 21.33,
+        "at": "in-pause",
+        "word": "That's"
+      },
+      {
+        "t": 22.63,
+        "at": "on-boundary",
+        "word": "impression."
+      },
+      {
+        "t": 22.9,
+        "at": "in-pause",
+        "word": "That's"
+      },
+      {
+        "t": 24.27,
+        "at": "in-pause",
+        "word": "do."
+      },
+      {
+        "t": 24.5,
+        "at": "in-pause",
+        "word": "At"
+      },
+      {
+        "t": 27.73,
+        "at": "mid-word",
+        "word": "that"
+      },
+      {
+        "t": 33.1,
+        "at": "in-pause",
+        "word": "message."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 1.25,
+      "text": "Hello",
+      "role": "accent",
+      "box": [
+        0.18,
+        0.19,
+        0.21,
+        0.25
+      ],
+      "cap_height_share": 0.07,
+      "fill": "#f6f2ed",
+      "font_look": "light mixed-case sans, tilted uphill",
+      "best_face": "inter-tight-medium",
+      "vs_head": "beside"
+    },
+    {
+      "t": 2.1,
+      "text": "Ring",
+      "role": "accent",
+      "box": [
+        0.18,
+        0.07,
+        0.23,
+        0.23
+      ],
+      "cap_height_share": 0.07,
+      "fill": "#f6f2ed",
+      "font_look": "light mixed-case sans, tilted uphill",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 6.87,
+      "text": "EXIST",
+      "role": "hero",
+      "box": [
+        0.1,
+        0.095,
+        0.81,
+        0.81
+      ],
+      "cap_height_share": 0.8,
+      "fill": "#ad1016",
+      "font_look": "heavy, extremely tall condensed caps with tight spacing",
+      "best_face": "league-gothic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 7.37,
+      "text": "So",
+      "role": "sub",
+      "box": [
+        0.135,
+        0.41,
+        0.09,
+        0.08
+      ],
+      "cap_height_share": 0.06,
+      "fill": "#f5e5d2",
+      "font_look": "slender mixed-case sans on a slight angle",
+      "best_face": "sofia-condensed",
+      "vs_head": "beside"
+    },
+    {
+      "t": 16.03,
+      "text": "ONLINE",
+      "role": "hero",
+      "box": [
+        0.08,
+        0.09,
+        0.82,
+        0.71
+      ],
+      "cap_height_share": 0.69,
+      "fill": "#69171c",
+      "font_look": "tall condensed caps with a forward slant and a bright offset edge",
+      "best_face": "league-gothic",
+      "vs_head": "behind"
+    },
+    {
+      "t": 18.03,
+      "text": "Your next",
+      "role": "small",
+      "box": [
+        0.17,
+        0.18,
+        0.17,
+        0.04
+      ],
+      "cap_height_share": 0.03,
+      "fill": "#f2e9dc",
+      "font_look": "narrow, light mixed-case sans",
+      "best_face": "sofia-condensed",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 18.03,
+      "text": "CUSTOMER",
+      "role": "accent",
+      "box": [
+        0.17,
+        0.215,
+        0.17,
+        0.13
+      ],
+      "cap_height_share": 0.12,
+      "fill": "#d52c25",
+      "font_look": "heavy, tightly packed condensed caps with a pale offset edge",
+      "best_face": "league-gothic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 39.82,
+      "text": "BARSOL MEDIA",
+      "role": "label",
+      "box": [
+        0.315,
+        0.526,
+        0.38,
+        0.082
+      ],
+      "cap_height_share": 0.08,
+      "fill": "#e9e5d8",
+      "font_look": "angular, tightly fitted condensed capitals",
+      "best_face": "big-shoulders",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "league-gothic",
+      "sofia-condensed"
+    ],
+    "pairing": "For type by role, League Gothic matches the dense red CUSTOMER while Sofia Sans Extra Condensed matches the lighter words that carry the sentence @18.03s.",
+    "case": "Mixed case for the caller's Hello @1.25s and the setup Your next @18.03s, capitals for EXIST @6.87s and ONLINE @16.03s.",
+    "weights": "Heavy display words and light supporting words, visible together @18.03s.",
+    "matched": {
+      "accent": {
+        "face": "kristi",
+        "family": "Kristi",
+        "score": 0.45,
+        "match": "guess",
+        "next": [
+          "allura",
+          "instrument-serif-italic",
+          "cardo-italic"
+        ],
+        "real": "a light tilted grotesque; CUSTOMER in this role is the Druk display face"
+      },
+      "hero": {
+        "face": "league-gothic",
+        "family": "League Gothic",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "fjalla-one",
+          "bebas-neue",
+          "pirata-one"
+        ],
+        "real": "Druk (and Druk Italic or an oblique of the same face; the bright offset edge is a 3D effect)"
+      },
+      "sub": {
+        "face": "cardo-italic",
+        "family": "Cardo",
+        "score": 0.69,
+        "match": "close",
+        "next": [
+          "instrument-serif-italic",
+          "hanken-grotesk",
+          "rock-salt"
+        ],
+        "real": "Cardo or a similar book serif"
+      },
+      "small": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "kristi",
+          "allura",
+          "rock-salt"
+        ],
+        "real": "a narrow light mixed-case grotesque"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.09,
+      0.9
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "The hero words span most of the height @6.87s and @16.03s, while dialogue sits beside the face @1.25s and @20.7s without a fixed caption row."
+  },
+  "palette": [
+    {
+      "hex": "#ad1016",
+      "role": "title fill"
+    },
+    {
+      "hex": "#f8b16d",
+      "role": "background"
+    },
+    {
+      "hex": "#69171c",
+      "role": "title fill"
+    },
+    {
+      "hex": "#f2e9dc",
+      "role": "caption"
+    },
+    {
+      "hex": "#080808",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of 16 measured hard cuts, seven land in pauses and six on word boundaries, while three cut mid-word, including @6.57s on “exist,” giving that thought its own picture @6.87s.",
+    "text_sync": "“Hello?” is spoken @0.00s, the frame @0.75s is still clear of lettering, and Hello is first visible @1.00s as the phone reaches her ear.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "word shifts sideways",
+        "count": 1,
+        "when": "Hello moves farther left of the speaker from @1.00s to @1.25s."
+      },
+      {
+        "name": "words build across a picture",
+        "count": 1,
+        "when": "The storefront carries a partial line @16.70s, the start of a red word @16.90s and the longer phrase @18.03s."
+      },
+      {
+        "name": "logo rises",
+        "count": 1,
+        "when": "The symbol touches the wordmark @38.32s and sits clear above it @39.07s."
+      }
+    ],
+    "sparing": "In the sampled close, the symbol changes position while the wordmark holds its line from @38.32s to @39.82s, keeping the motion selective.",
+    "easing": "The logo rises between @38.32s and @39.07s and holds nearly the same position @39.82s, but its exact easing is not visible."
+  },
+  "hook": {
+    "first_1_5s": "The speaker says “Hello?” @0.00s, lifts a dark phone toward her ear @0.50s to @0.75s, and holds it there as a pale diagonal Hello appears beside her @1.00s to @1.50s.",
+    "structure": "story open",
+    "first_text_s": 1.0,
+    "why_it_stops_the_scroll": "Entering late on “Hello?” @0.00s gives the viewer a question to follow while the raised handset @0.75s makes clear who she is addressing."
+  },
+  "close": {
+    "ask": "Send us a message.",
+    "type": "none",
+    "how_shown": "spoken"
+  },
+  "why": [
+    {
+      "choice": "Start on “Hello?” @0.00s and bring the phone to the ear by @0.75s.",
+      "principle": "edit-better/enter-late",
+      "note": "The viewer joins a call already underway and can follow the action before the caller is identified."
+    },
+    {
+      "choice": "Set Hello on an upward diagonal left of the speaker @1.25s and repeat that treatment with Ring @2.10s.",
+      "principle": "typography-principle/type-as-voice",
+      "note": "The shared tilt makes the two short words read like beats of the same phone exchange."
+    },
+    {
+      "choice": "Cut mid-word @6.57s and give EXIST about 80% of the frame height @6.87s before the next cut @7.07s.",
+      "principle": "graphic-design-bible/title-as-picture",
+      "note": "The single word fills the shot and gives the punch line a visual beat of its own."
+    },
+    {
+      "choice": "Place ONLINE behind the speaker @16.03s, with tall letters still visible on both sides of her head.",
+      "principle": "visual-design/clear-overlap",
+      "note": "Her face stays readable in front while the exposed ends of the word establish its scale."
+    },
+    {
+      "choice": "Put the customer line over a street-level storefront @16.70s to @18.03s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The entrance and passing figures give the viewer a literal front door to picture when the speaker describes walking by."
+    },
+    {
+      "choice": "Set CUSTOMER about four times the cap height of Your next @18.03s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size jump picks out the person the sentence is about while the smaller words preserve its reading order."
+    },
+    {
+      "choice": "Cut on the boundary of “by” @20.40s, then show “walk by” beside the speaker @20.70s before the boundary cut on “feed” @21.10s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The repeated walking phrase carries the viewer from the storefront to the thought about the feed."
+    },
+    {
+      "choice": "Finish the spoken request “Send us a message” by the pause @33.10s and show the email beneath the brand @39.07s to @39.82s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The email gives the viewer a direct way to act on the one spoken request."
+    }
+  ],
+  "avoid": [
+    "No opening title card before the first spoken word @0.00s.",
+    "No caption strip across the speaker's chin @1.25s or @20.70s.",
+    "No extra copy competing with EXIST @6.87s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.75,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.09,
+      0.9
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.74,
+    "first_text_s": 1.0,
+    "caption_cap_height_share": 0.04
+  }
+}

@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "note": "The design principles a trained-eye entry names in why. Taken from the book skills in video-ai-skills/.",
+  "principles": [
+    {
+      "id": "cashvertising/hook-word",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Hook word",
+      "rule": "Put a question, a familiar name, a number the speaker gave or a word for what the viewer wants in the first 1.5 seconds."
+    },
+    {
+      "id": "cashvertising/core-desire",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Core desire",
+      "rule": "Choose one viewer and tie the hook to one thing they already want, such as protecting their family or saving time."
+    },
+    {
+      "id": "cashvertising/viewer-gain-first",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Viewer gain first",
+      "rule": "Use the first line to say what the viewer gets before introducing the speaker."
+    },
+    {
+      "id": "cashvertising/specific-over-vague",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Specific over vague",
+      "rule": "Replace a broad promise with a named thing, a concrete action or an exact figure the speaker supplied."
+    },
+    {
+      "id": "cashvertising/honest-proof",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Honest proof",
+      "rule": "Back a claim with a demonstration, a figure the speaker supplied or a customer's actual words."
+    },
+    {
+      "id": "cashvertising/honest-urgency",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "Honest urgency",
+      "rule": "Show a deadline or a limit only when it is real and the speaker has confirmed it."
+    },
+    {
+      "id": "cashvertising/one-closing-ask",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "One closing ask",
+      "rule": "End with one action the viewer can take now and say what they get for taking it."
+    },
+    {
+      "id": "cashvertising/one-word-response",
+      "book": "Cashvertising",
+      "author": "Drew Eric Whitman",
+      "name": "One word response",
+      "rule": "When asking for a comment, say the exact word to type and show it large on the end card."
+    },
+    {
+      "id": "designing-with-type/type-pairing",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Type pairing",
+      "rule": "Choose one family in distinct weights or pair two faces that look clearly different at a glance."
+    },
+    {
+      "id": "designing-with-type/type-by-role",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Type by role",
+      "rule": "Give the display face the short title and use an easily read face for captions that change as the speaker talks."
+    },
+    {
+      "id": "designing-with-type/title-to-caption-scale",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Title to caption scale",
+      "rule": "On a 1080 by 1920 frame, aim for caption letters about 36 to 80 pixels tall and make the lead word at least one and a half times their height."
+    },
+    {
+      "id": "designing-with-type/tracking-by-size",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Tracking by size",
+      "rule": "Keep large title letters close and open the spacing a little on a small line of capitals."
+    },
+    {
+      "id": "designing-with-type/title-leading",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Title leading",
+      "rule": "Bring stacked title lines close enough to read as one block while leaving a visible gap between the letters on adjacent lines."
+    },
+    {
+      "id": "designing-with-type/short-line-length",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Short line length",
+      "rule": "Aim for at most four words or 18 characters on a big title line and six words or 28 characters on a caption line."
+    },
+    {
+      "id": "designing-with-type/phrase-breaks",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Phrase breaks",
+      "rule": "Break a line where the spoken phrase breaks so words that belong together stay on the same line."
+    },
+    {
+      "id": "designing-with-type/type-against-picture",
+      "book": "Designing with Type",
+      "author": "James Craig and Irene Korol Scala",
+      "name": "Type against picture",
+      "rule": "Place words over a quiet part of the shot or give them a plain panel when detail behind the letters makes them hard to read."
+    },
+    {
+      "id": "edit-better/outcome-first",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Outcome first",
+      "rule": "Decide what the viewer should take away before choosing the opening line or making the first cut."
+    },
+    {
+      "id": "edit-better/enter-late",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Enter late",
+      "rule": "Start on the first word that carries the point and trim the spoken warm-up before it."
+    },
+    {
+      "id": "edit-better/landing-before-action",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Landing before action",
+      "rule": "When cutting into fast movement, give the viewer three to six frames to find the action before it happens."
+    },
+    {
+      "id": "edit-better/speaker-blink",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Speaker blink",
+      "rule": "Place the cut just clear of the speaker's visible blink so the eyelid movement and the edit do not interrupt the picture twice."
+    },
+    {
+      "id": "edit-better/straight-cut",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Straight cut",
+      "rule": "Join shots with a straight cut unless the transition itself helps communicate the change."
+    },
+    {
+      "id": "edit-better/read-over-talk",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Read over talk",
+      "rule": "Keep the words on screen close to what the speaker is saying so viewers can read and listen to the same thought."
+    },
+    {
+      "id": "edit-better/voice-first-mix",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Voice first mix",
+      "rule": "Set the voice level first, then bring in music and effects low enough for every spoken word to stay clear."
+    },
+    {
+      "id": "edit-better/matching-the-grade",
+      "book": "Edit Better",
+      "author": "Jeff Bartsch",
+      "name": "Matching the grade",
+      "rule": "Match the light and color of adjoining shots so the speaker looks consistent across a cut."
+    },
+    {
+      "id": "graphic-design-bible/purpose-led-look",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Purpose led look",
+      "rule": "Choose the look by what the reel needs to communicate and how its audience should read it."
+    },
+    {
+      "id": "graphic-design-bible/stopping-power",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Stopping power",
+      "rule": "Give the first second one strong visual idea the viewer can grasp while scrolling."
+    },
+    {
+      "id": "graphic-design-bible/title-as-picture",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Title as picture",
+      "rule": "Let the shape and scale of the title carry the image when the words themselves are the point."
+    },
+    {
+      "id": "graphic-design-bible/visual-identity",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Visual identity",
+      "rule": "Repeat the same type roles, colors and layout across a series so viewers can recognize it at a glance."
+    },
+    {
+      "id": "graphic-design-bible/swiss-grid",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Swiss grid",
+      "rule": "Align the title and steps on one edge beside the head, using a heavy and a regular weight of the same sans serif."
+    },
+    {
+      "id": "graphic-design-bible/statement-bar",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Statement bar",
+      "rule": "Keep a statement to six words or fewer and wipe a solid bar in behind the key word."
+    },
+    {
+      "id": "graphic-design-bible/editorial-cover",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Editorial cover",
+      "rule": "Set a large serif title above and behind the head and bring its parts up one after another."
+    },
+    {
+      "id": "graphic-design-bible/mid-century-pop",
+      "book": "The Graphic Design Bible",
+      "author": "Theo Inglis",
+      "name": "Mid-century pop",
+      "rule": "For a playful line, place a short heavy word above the head, cross it with a hand-drawn word and let small stickers spring in beside the face."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/rule-of-six",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Rule of Six",
+      "rule": "When a cut forces a tradeoff, protect emotion first, then story, rhythm, where the eye lands, screen direction and finally continuity of physical space."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/emotion-first",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Emotion first",
+      "rule": "Keep the cut that preserves how the speaker meant the line to feel, even if the framing changes."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/cut-on-thought",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Cut on thought",
+      "rule": "Cut where the viewer would naturally blink as a thought finishes, keeping a word with the next word it needs."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/eye-trace",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Eye trace",
+      "rule": "Place the next shot's face or key word where the viewer was already looking before the cut."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/clear-reframing",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Clear reframing",
+      "rule": "When cutting closer on the same face, go about a quarter closer or keep the original framing."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/fewer-cleaner-cuts",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Fewer cleaner cuts",
+      "rule": "Remove the weakest cut or effect from a busy line so the remaining change has time to register."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/emotional-pacing",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Emotional pacing",
+      "rule": "Hold the frame through a calm explanation and save changes for a hook, a turn or a line with more heat."
+    },
+    {
+      "id": "in-the-blink-of-an-eye/anticipate-the-viewer",
+      "book": "In the Blink of an Eye",
+      "author": "Walter Murch",
+      "name": "Anticipate the viewer",
+      "rule": "Bring in the next word, picture or shot just as the viewer wants to see it."
+    },
+    {
+      "id": "typography-principle/type-as-voice",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Type as voice",
+      "rule": "Match the letter shapes and weight to the speaker's tone, using rounded letters for a friendly line or heavy letters for a forceful one."
+    },
+    {
+      "id": "typography-principle/phone-legibility",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Phone legibility",
+      "rule": "Choose caption letters with tall lowercase forms, open spaces and strokes that hold up on a moving phone screen."
+    },
+    {
+      "id": "typography-principle/legibility-and-readability",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Legibility and readability",
+      "rule": "Check that individual letters are easy to tell apart, then read the whole line to judge its spacing, length and contrast."
+    },
+    {
+      "id": "typography-principle/levels-of-hierarchy",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Levels of hierarchy",
+      "rule": "Use two or three distinct sizes so the hook reads first, the supporting line second and the caption last."
+    },
+    {
+      "id": "typography-principle/one-lead",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "One lead",
+      "rule": "When a title and a graphic compete, make one clearly smaller or bring it in after the other leaves."
+    },
+    {
+      "id": "typography-principle/selective-color",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Selective color",
+      "rule": "Put the accent color on the key word or the ask and keep the surrounding words plain."
+    },
+    {
+      "id": "typography-principle/selective-motion",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Selective motion",
+      "rule": "Animate only the key message and keep its word readable throughout the move."
+    },
+    {
+      "id": "typography-principle/consistent-alignment",
+      "book": "Typography Principle",
+      "author": "Majid Nawaz",
+      "name": "Consistent alignment",
+      "rule": "Center only short lines and keep one alignment on each screen so the eye can find the next line."
+    },
+    {
+      "id": "visual-design/title-headroom",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Title headroom",
+      "rule": "Frame the speaker with enough quiet space above the head for the title to clear the face."
+    },
+    {
+      "id": "visual-design/path-of-the-eye",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Path of the eye",
+      "rule": "Lead the eye from the face to the key word beside it and then down to the supporting words."
+    },
+    {
+      "id": "visual-design/negative-space",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Negative space",
+      "rule": "Leave part of the frame empty around the lead so a few words can carry the line."
+    },
+    {
+      "id": "visual-design/clear-overlap",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Clear overlap",
+      "rule": "Give a title and the outline of the head either a visible gap or a deliberate overlap so their edges never just graze."
+    },
+    {
+      "id": "visual-design/golden-ratio",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Golden ratio",
+      "rule": "When words and picture share the frame, give them an uneven split of about 62 to 38."
+    },
+    {
+      "id": "visual-design/safe-area",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Safe area",
+      "rule": "Keep words and logos clear of the app's top and bottom bars and its buttons along the right edge."
+    },
+    {
+      "id": "visual-design/value-before-hue",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Value before hue",
+      "rule": "Check the frame in grayscale and separate the words from the picture in lightness before choosing their hues."
+    },
+    {
+      "id": "visual-design/limited-palette",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Limited palette",
+      "rule": "Choose one key color and one accent, then use white, gray or black for the rest."
+    },
+    {
+      "id": "visual-design/color-vibration",
+      "book": "Visual Design",
+      "author": "Jim Krause",
+      "name": "Color vibration",
+      "rule": "When adjacent colored words seem to buzz at their edges, make one lighter or separate them with a neutral word."
+    }
+  ]
+}

@@ -65,6 +65,9 @@ Match that role again from a better frame, or `pick` another one from the pictur
 - **Where:** one role of that video. A brush or a script is the accent word, never more. A plain heavy face is the big word or the line under it. The pair it makes is in the next draft by itself.
 - **Avoid:** a video that copies no reel with such letters: our own pairs are measured and each has a reason ([font-pairing.md](font-pairing.md)). Fetching one to have more to choose from. And counting on it elsewhere: it is on this computer only, so a look or a style saved with it needs it fetched again on another one.
 
+The trained eye also keeps a few look-alikes in the kit, so you do not have to fetch them: Instrument Serif Regular for upright newspaper headlines (pair it with Instrument Serif Italic and Inter Tight: `editorial-page`), Plus Jakarta Sans Italic for a heavy slanted hook (pair it with Plus Jakarta Sans upright: `jakarta-italic`), and Hanken Grotesk for a clean mid-weight grotesk next to either of those. They are in `kit/fonts/faces.json` with the others.
+
+
 ## A thin brush is drawn as heavy as the reel's
 
 - **What happens:** the brush word of a title (the red word laid over the big one) is drawn as heavy as the brush of the reels it is from, in its own color: its strokes are made thicker until they measure about a sixth of its capital height, never more than a tenth of the capital height thicker, so the shape and the rough edge of the face stay. A brush that is heavy already stays as it is, and a script (a joined handwriting face) is never made heavier (kit/brush-title.cjs).

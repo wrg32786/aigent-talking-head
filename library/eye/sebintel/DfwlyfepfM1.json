@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "id": "sebintel/DfwlyfepfM1",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfwlyfepfM1/",
+    "account": "sebintel"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      11.16,
+      15.55,
+      22.33,
+      28.82,
+      33.49,
+      34.87,
+      38.27,
+      40.52,
+      44.66,
+      47.13,
+      55.82,
+      66.99,
+      97.48,
+      98.23,
+      98.98,
+      99.73
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 100.48,
+    "head": {
+      "present_share": 0.5,
+      "x_center": 0.311,
+      "crown_y": 0.263,
+      "chin_y": 0.508,
+      "width_share": 0.085
+    },
+    "words_per_s": 2.84,
+    "first_word_s": 30.0,
+    "cuts_per_10s": 1.09,
+    "cut_alignment": {
+      "mid-word": 3,
+      "on-boundary": 2,
+      "in-pause": 6
+    },
+    "cuts": [
+      {
+        "t": 15.25,
+        "at": "in-pause",
+        "word": "character"
+      },
+      {
+        "t": 28.52,
+        "at": "in-pause",
+        "word": "character"
+      },
+      {
+        "t": 34.57,
+        "at": "on-boundary",
+        "word": "Let"
+      },
+      {
+        "t": 37.97,
+        "at": "in-pause",
+        "word": "First,"
+      },
+      {
+        "t": 40.22,
+        "at": "mid-word",
+        "word": "using"
+      },
+      {
+        "t": 46.83,
+        "at": "on-boundary",
+        "word": "Once"
+      },
+      {
+        "t": 87.08,
+        "at": "in-pause",
+        "word": "Save"
+      },
+      {
+        "t": 88.12,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 91.6,
+        "at": "in-pause",
+        "word": "This"
+      },
+      {
+        "t": 93.53,
+        "at": "mid-word",
+        "word": "locations"
+      },
+      {
+        "t": 95.77,
+        "at": "in-pause",
+        "word": "Drop"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "Final Video",
+      "role": "label",
+      "box": [
+        0.092,
+        0.169,
+        0.181,
+        0.018
+      ],
+      "cap_height_share": 0.015,
+      "fill": "#ffffff",
+      "font_look": "compact bold sans",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.0,
+      "text": "Wait for the Full Tutorial 🤯",
+      "role": "cta",
+      "box": [
+        0.158,
+        0.489,
+        0.678,
+        0.036
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "bold tightly spaced sans",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 0.0,
+      "text": "Storyboard",
+      "role": "label",
+      "box": [
+        0.089,
+        0.557,
+        0.181,
+        0.019
+      ],
+      "cap_height_share": 0.016,
+      "fill": "#ffffff",
+      "font_look": "compact bold sans",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 34.87,
+      "text": "Let me",
+      "role": "caption",
+      "box": [
+        0.35,
+        0.583,
+        0.303,
+        0.045
+      ],
+      "cap_height_share": 0.042,
+      "fill": "#ffffff",
+      "font_look": "heavy upright sans",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 34.87,
+      "text": "show you",
+      "role": "hero",
+      "box": [
+        0.074,
+        0.639,
+        0.849,
+        0.103
+      ],
+      "cap_height_share": 0.082,
+      "fill": "#fff000",
+      "font_look": "heavy tight sans with broad lowercase letters",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 38.27,
+      "text": "First",
+      "role": "caption",
+      "box": [
+        0.416,
+        0.691,
+        0.167,
+        0.037
+      ],
+      "cap_height_share": 0.035,
+      "fill": "#080808",
+      "font_look": "bold upright sans",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 98.23,
+      "text": "the complete",
+      "role": "caption",
+      "box": [
+        0.258,
+        0.528,
+        0.48,
+        0.044
+      ],
+      "cap_height_share": 0.034,
+      "fill": "#ffffff",
+      "font_look": "compact bold sans",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 98.23,
+      "text": "Story",
+      "role": "cta",
+      "box": [
+        0.326,
+        0.576,
+        0.348,
+        0.077
+      ],
+      "cap_height_share": 0.06,
+      "fill": "#fff000",
+      "font_look": "heavy upright sans with tight spacing",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "inter-tight-medium"
+    ],
+    "pairing": "These close matches can share the same letter shapes while weight and size separate a keyword like “Story” @98.23s from a small label like “Final Video” @0.0s.",
+    "case": "Sentence case for “Wait for the Full Tutorial” with the last two words capitalized @0.0s, lowercase for “show you” @34.87s, initial capital for “Story” @98.23s.",
+    "weights": "Bold for captions and heavy for emphasis @34.87s and @98.23s. Exact fonts and weights are not visible.",
+    "matched": {
+      "small": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.67,
+        "match": "close",
+        "next": [
+          "inter-tight",
+          "inter-tight-medium",
+          "playfair"
+        ],
+        "real": "TikTok Sans or Inter Tight"
+      },
+      "hero": {
+        "face": "inter-tight",
+        "family": "Inter Tight",
+        "score": 0.7,
+        "match": "close",
+        "next": [
+          "tiktok-sans",
+          "playfair",
+          "inter-tight-medium"
+        ],
+        "real": "Inter Tight"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.57,
+      0.75
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.52,
+      0.73
+    ],
+    "note": "The opening labels sit above and below the action @0.0s, while the large yellow words sit under the chin, centered on the dark shirt @34.87s and @98.23s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#fff000",
+      "role": "accent"
+    },
+    {
+      "hex": "#080808",
+      "role": "caption"
+    },
+    {
+      "hex": "#10191e",
+      "role": "background"
+    },
+    {
+      "hex": "#30203f",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Six measured hard cuts land in pauses, two on word boundaries and three mid-word, with the boundary on “Let” @34.57s giving the presenter a clean entrance on a new thought.",
+    "text_sync": "“the complete” is already visible @98.23s, after “the” starts @98.08s and just before “complete” starts @98.28s, so the pair reads as one phrase.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "caption changes over a held keyword",
+        "count": 3,
+        "when": "The white line changes across @97.48s, @98.23s, @98.98s and @99.73s while yellow “Story” stays in place."
+      }
+    ],
+    "sparing": "Across @0.0s to @1.75s the action moves inside the upper window while the tutorial line and storyboard hold still.",
+    "easing": "“Story” holds the same size and position @97.48s through @99.73s, and the easing between the sampled white caption changes is not visible."
+  },
+  "hook": {
+    "first_1_5s": "A man turns toward camera in the “Final Video” window above a two-row storyboard @0.0s to @0.5s. A blurred object crosses his face @0.75s to @1.25s, then a side view shows its thin profile at eye level @1.5s. “Wait for the Full Tutorial” is on screen @0.0s. No words are spoken in this interval.",
+    "structure": "story open",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "The object crossing the actor's eyes @0.75s gives the finished shot an immediate point of tension, and the storyboard directly below promises a way to learn how it was made."
+  },
+  "close": {
+    "ask": "Drop story in the comments below and I'll send you the complete setup guide and prompts.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Show the finished shot above ten storyboard panels @0.0s, before the first spoken word @30.0s.",
+      "principle": "edit-better/outcome-first",
+      "note": "The viewer sees what the workflow can produce before deciding whether to learn it."
+    },
+    {
+      "choice": "Keep the tutorial line and storyboard fixed while the object passes across the face @0.5s to @1.25s.",
+      "principle": "typography-principle/selective-motion",
+      "note": "The moving object draws the eye to the action while the still line stays available to read."
+    },
+    {
+      "choice": "Show comments about a changing outfit @28.82s and a door moving to another wall @33.49s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "Those examples give “consistency” a concrete meaning before the walkthrough begins."
+    },
+    {
+      "choice": "Cut on “Let” @34.57s and show the presenter with “Let me” over “show you” @34.87s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The new speaker view arrives as the narration turns from naming the problem to offering help."
+    },
+    {
+      "choice": "Set “Let me” at about 4% of frame height and give the yellow “show you” letters about twice that height @34.87s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size jump puts the promise of a demonstration ahead of the introductory words."
+    },
+    {
+      "choice": "Use white captions over the black shirt @34.87s and black captions over the pale interface @38.27s.",
+      "principle": "visual-design/value-before-hue",
+      "note": "Reversing the letter brightness preserves contrast when the background changes."
+    },
+    {
+      "choice": "Highlight “CAMERA ANGLES” inside the prompt @55.82s and “WIDE ANGLE” beside the matching caption @66.99s.",
+      "principle": "typography-principle/selective-color",
+      "note": "Yellow picks a few terms out of dense prompt text so the viewer can locate the instruction being discussed."
+    },
+    {
+      "choice": "Hold “Story” in yellow across all four closing samples @97.48s to @99.73s as the white offer text changes.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The exact word to comment stays in view while the presenter explains what the viewer gets."
+    }
+  ],
+  "avoid": [
+    "No opening voiceover @0.0s to @1.75s.",
+    "No large caption over the presenter's eyes @34.87s or @97.48s.",
+    "No second closing ask alongside “Story” @97.48s to @99.73s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.06,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.57,
+      0.75
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.3,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.035
+  }
+}

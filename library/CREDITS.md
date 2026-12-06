@@ -13,3 +13,5 @@ One recipe is our own: `aigent/skool-ad-v4` is the AIgent x Skool ad as Higgsfie
 The recipes teach pacing and layout ideas. Studio's AI uses them as a starting point and writes its own words, picks its own logos and uses the person's own footage.
 
 If you are a creator listed here and want a recipe removed, open an issue and it goes.
+
+The trained-eye entries in `library/eye/` are the same kind of study notes: measurements (where the face is, when words are said, where cuts land, which of our own fonts is closest) and a designer's reading of a few frames of each reel, with why each choice works. No frames or video are included.

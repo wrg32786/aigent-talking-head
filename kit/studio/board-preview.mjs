@@ -3,6 +3,7 @@
 // it), so all of it can be judged before a render. The picture and the place of every word come from the quick preview
 // (kit/studio/quick-render.mjs stage), which places words the way the render does. The text check of the whole draft comes with them.
 //   node kit/studio/board-preview.mjs jobs/<job>/build      writes build/storyboard/previews.json and the JPGs
+import { check as checkEye } from './eye-check.mjs';
 import { createHash } from 'crypto';
 import { execFileSync, spawn } from 'child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
@@ -67,6 +68,7 @@ async function make(build, cards) {
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
   writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));
+  try { checkEye(dirname(build)); } catch (err) { console.warn('Eye check skipped:', err.message); }
   rmSync(tmp, { recursive: true, force: true }); for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
 }
 

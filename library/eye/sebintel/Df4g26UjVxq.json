@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "id": "sebintel/Df4g26UjVxq",
+  "source": {
+    "url": "https://www.instagram.com/reel/Df4g26UjVxq/",
+    "account": "sebintel"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.34,
+      6.67,
+      10.01,
+      13.35,
+      16.69,
+      20.02,
+      23.36,
+      26.7,
+      27.03,
+      27.78,
+      28.53,
+      29.28
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 30.03,
+    "head": {
+      "present_share": 0.54,
+      "x_center": 0.555,
+      "crown_y": 0.303,
+      "chin_y": 0.338,
+      "width_share": 0.052
+    },
+    "words_per_s": 1.0,
+    "first_word_s": 30.0,
+    "cuts_per_10s": 0.0,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 0,
+      "in-pause": 0
+    },
+    "cuts": []
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "VOSU",
+      "role": "accent",
+      "box": [
+        0.407,
+        0.109,
+        0.186,
+        0.026
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "wide chunky custom caps with rounded edges",
+      "best_face": "unbounded",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.0,
+      "text": "STARTING FROM 1$",
+      "role": "small",
+      "box": [
+        0.387,
+        0.141,
+        0.229,
+        0.014
+      ],
+      "cap_height_share": 0.012,
+      "fill": "#ffffff",
+      "font_look": "small bold italic sans caps",
+      "best_face": "barlow-condensed-italic",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.0,
+      "text": "FABLE 5.2",
+      "role": "label",
+      "box": [
+        0.328,
+        0.181,
+        0.344,
+        0.032
+      ],
+      "cap_height_share": 0.031,
+      "fill": "#ffffff",
+      "font_look": "heavy upright sans caps with tight spacing",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.0,
+      "text": "FABLE 5.1",
+      "role": "label",
+      "box": [
+        0.328,
+        0.528,
+        0.34,
+        0.032
+      ],
+      "cap_height_share": 0.031,
+      "fill": "#ffffff",
+      "font_look": "heavy upright sans caps with tight spacing",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "barlow-condensed-italic"
+    ],
+    "pairing": "The upright version labels carry the comparison while the smaller italic line keeps the price inside the badge @0.00s (designing-with-type/type-by-role).",
+    "case": "Uppercase throughout, with numerals in the version labels and price @0.00s.",
+    "weights": "Heavy model labels, chunky logo lettering and a finer price line @0.00s.",
+    "matched": {
+      "accent": {
+        "face": "inter-tight-medium",
+        "family": "Inter Tight",
+        "score": 0.53,
+        "match": "guess",
+        "next": [
+          "dm-serif-italic",
+          "tiktok-sans",
+          "dm-serif"
+        ],
+        "real": "a custom wordmark (VOSU is drawn, not a retail font)"
+      },
+      "small": {
+        "face": "playfair-italic",
+        "family": "Playfair Display",
+        "score": 0.47,
+        "match": "guess",
+        "next": [
+          "playfair",
+          "caveat-brush",
+          "barlow-condensed-italic"
+        ],
+        "real": "a small bold italic grotesque (STARTING FROM 1$)"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.181,
+      0.56
+    ],
+    "vs_head": "above",
+    "captions_zone": null,
+    "note": "The two labels occupy separate bands at 18% to 21% and 53% to 56% of frame height, each centered just above its own picture @0.00s, @13.35s and @29.28s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ef6004",
+      "role": "accent"
+    },
+    {
+      "hex": "#242321",
+      "role": "background"
+    },
+    {
+      "hex": "#72716d",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "The measurement found zero hard cuts across 30.03s, leaving the vehicle changes easy to follow through the lone word “You” @30.00s (in-the-blink-of-an-eye/fewer-cleaner-cuts).",
+    "text_sync": "“FABLE 5.2” is already on screen @0.00s and is never spoken, while an on-screen match for “You” @30.00s is not visible.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "paired vehicle morph sequence",
+        "count": 1,
+        "when": "Across the ride, with different stages visible at the same moment, including a bike above a quad @3.34s and a buggy above a car @13.35s."
+      }
+    ],
+    "sparing": "The vehicles change while the badge and model labels hold their positions @0.00s, @13.35s and @29.28s (typography-principle/selective-motion).",
+    "easing": "No text easing is visible between @0.00s and @1.75s or between @27.03s and @29.28s."
+  },
+  "hook": {
+    "first_1_5s": "Two motorcycles are already riding down a narrow street @0.00s. The upper view follows from a rear angle, the lower view from almost directly behind, and both version labels stay in place through @1.50s. No words are spoken.",
+    "structure": "other",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "Two views of the same action carry different version numbers @0.00s, giving the viewer a difference to look for on the first frame (cashvertising/viewer-gain-first)."
+  },
+  "close": {
+    "ask": "none",
+    "type": "none",
+    "how_shown": "No ask is visible @29.28s or audible in “You” @30.00s."
+  },
+  "why": [
+    {
+      "choice": "Open with both riders already moving @0.00s to @0.25s.",
+      "principle": "edit-better/enter-late",
+      "note": "The viewer can start comparing the two rides immediately."
+    },
+    {
+      "choice": "Give both rounded pictures the same width, from about 5% to 95% of the frame @0.00s and @29.28s.",
+      "principle": "graphic-design-bible/swiss-grid",
+      "note": "Shared edges and equal picture sizes give each version the same visual weight."
+    },
+    {
+      "choice": "Set “FABLE 5.2” and “FABLE 5.1” in matching type, with only the final digit changing @0.00s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The viewer can identify exactly which two versions are being compared."
+    },
+    {
+      "choice": "Place the white model labels on the darker bands outside the footage @1.25s and @23.36s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The letters keep their contrast as the scene changes from a shaded street to bright water."
+    },
+    {
+      "choice": "Show a blue motorcycle above a quad @3.34s, then a black buggy above a white car @13.35s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The viewer can see the lower version reach a different vehicle stage without needing a written verdict."
+    },
+    {
+      "choice": "Keep both vehicles near the horizontal middle of their panels as they lift off the water @27.78s to @28.53s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "A short glance down is enough to compare the two takeoffs."
+    },
+    {
+      "choice": "Hold the comparison through the wide view of both planes @29.28s.",
+      "principle": "in-the-blink-of-an-eye/fewer-cleaner-cuts",
+      "note": "The viewer gets to see both vehicles airborne in the same layout that introduced the motorcycles."
+    }
+  ],
+  "avoid": [
+    "No opening title card @0.00s.",
+    "No animated label entrances visible @0.00s to @1.75s.",
+    "No winner banner over the final flight @29.28s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.031,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.181,
+      0.56
+    ],
+    "max_title_colors": 1,
+    "effects_per_10s": 0.33,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": null
+  }
+}
