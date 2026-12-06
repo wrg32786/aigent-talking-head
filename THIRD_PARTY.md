@@ -138,6 +138,17 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 
 - **[zhouxiaoka/autoclip](https://github.com/zhouxiaoka/autoclip)** (MIT): the idea of finding highlight moments in a long talk, then packing a cover, post copy and a ZIP publish kit with the finished reel. Our scoring, covers, copy and ZIP are written here; no AutoClip code is included.
 
+## Ideas from (the final render in time chunks, Dec 5, 2026; no code copied)
+
+`kit/cloud/render-chunks.mjs` and `render_chunk` in `kit/cloud/modal_app.py` were written here. Licences were read from each repo's own licence file on Dec 5, 2026; why each idea was or was not taken is in `kit/cloud/README.md`.
+
+- **[Revideo](https://github.com/redotvideo/revideo)** (MIT, Copyright (c) 2022 motion-canvas): a render split into partial renders, one per worker (`renderPartialVideo`), joined with ffmpeg's concat demuxer and `-c copy` (`concatenateMedia`), with the sound made apart and put on once (`mergeAudioWithVideo`).
+- **[martindisch/shepherd](https://github.com/martindisch/shepherd)** (MIT or Apache-2.0): chunks of picture alone, and the sound encoded once and added at the join, so no chunk edge cuts an AAC frame.
+- **[Remotion](https://github.com/remotion-dev/remotion) Lambda** (the Remotion License: free only for individuals and companies of up to 3 people, and it does not allow copying its code into a derivative like this kit): read for how it sets frames per function and why its AAC joins need extra packets and the encoder's priming samples. Not copied; the kit sidesteps the AAC join by never cutting the sound.
+- **[wistia/seamless-aac-split-and-stitch-demo](https://github.com/wistia/seamless-aac-split-and-stitch-demo)** (MIT): seamless AAC joins with libfdk_aac, which is the reason Remotion's are built as they are. Not needed here, for the same reason.
+- **[modal-labs/modal-examples](https://github.com/modal-labs/modal-examples)** (MIT) `06_gpu_and_ml/blender/blender_video.py`: fanning one render out over containers with `.map`.
+- Looked at and not used: [Av1an](https://github.com/rust-av/Av1an) and [dve](https://github.com/patademahesh/dve) (GPL-3.0); [editly](https://github.com/mifi/editly) (MIT), [timecut](https://github.com/tungs/timecut) (BSD-3-Clause), [puppeteer-capture](https://github.com/alexey-pelykh/puppeteer-capture) (MIT) and [Motion Canvas](https://github.com/motion-canvas/motion-canvas) (MIT), which capture in one process with nothing chunked to learn from.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.

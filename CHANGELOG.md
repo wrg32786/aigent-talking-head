@@ -147,6 +147,7 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - Bundled, with their licences: 177 Tabler icons (`kit/icons`, MIT) and 45 Fluent Emoji (`kit/emoji`, MIT), each picked by the words in `map.json` beside them. See `THIRD_PARTY.md`.
 - `kit/brain.json` has a `decisions` block for the open choices (`drawnFirst`, `selfSearch`, `cinematicNewOnly`, `offlineBar`). `drawnFirst` is read today: on, a number, list, how-to or contrast line gets its drawn card first; off, a Vault match goes first on those lines too, but only where the line's weights row offers a Vault clip (today: vlog).
 - The slow move on a generated picture now uses the same helper as the `still` card (`stillClip` in `kit/studio/broll-make.mjs`); a push looks as before.
+- **A render can finish on rented computers.** With the cloud boost on (`STUDIO_CLOUD=modal` or `auto`), the last step of a render of 20 s or more is made in chunks of about 6 s on Modal's processors, by the same code that makes it at home, and joined at home with no seam; the sound is mixed once, at home. On a 60 s reel that step took 26 to 31 s instead of 68 (88 to 120 s on a busy computer), for about 2 cents, and the picture matches a home render frame for frame. Anything that goes wrong in the cloud makes it at home as before, and each render's cost is kept with its saved build (`cloud-render.json`).
 
 ## 1.32.1
 
