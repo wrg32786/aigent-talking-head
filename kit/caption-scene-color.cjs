@@ -23,7 +23,8 @@ const r3 = x => +(+x).toFixed(3);
 function pictureAt(cut, t, y) {
   const B = LIMIT.band, w = Math.round(1080 * LIMIT.width), ins = (cut.inserts || []).filter(x => x && !x.skip && +x.dur > 0 && t >= +x.at && t < +x.at + +x.dur && x.place !== 'pip').pop();
   if (ins && !ins.file) return null; // a card made later, or a frame: not read here (a framed backdrop has its own ink, kit/split.cjs lightBg)
-  if (ins && (!ins.place || ins.place === 'full')) return { file: ins.file, t: (+ins.in || 0) + t - +ins.at, size: [1080, 1920], rect: [540 - w / 2, y - B / 2, w, B] };
+  // a flicker holds full frame after its strobe (kit/broll-places.cjs); bands round you are not read
+  if (ins && (!ins.place || ins.place === 'full' || ins.place === 'flicker')) return { file: ins.file, t: (+ins.in || 0) + t - +ins.at, size: [1080, 1920], rect: [540 - w / 2, y - B / 2, w, B] };
   if (ins && ins.place !== 'top') return null;
   if (ins) { // the captions stand on the line the split leaves for them, on the B-roll in the panel (shortcut: the panel's clip read as cover, a run shown whole reads a little off)
     const g = SPL.layout(ins, null, { mask: !!cut.mask, frame: cut.frame || null }), p = g.panel;
