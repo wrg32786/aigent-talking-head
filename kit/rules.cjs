@@ -216,6 +216,8 @@ function ctaWord(words) {
 const flat = t => String(t).split(/[\s|]+/).filter(Boolean);
 // the hero word alone on its line, so it is the big one
 const heroLine = (toks, i, n = 1) => [toks.slice(0, i), toks.slice(i, i + n), toks.slice(i + n)].filter(x => x.length).map(x => x.join(' ')).join('|');
+// the text with its k-th word (the big one's last) without the full stop or comma of the sentence: FREEDOM., never FREEDOM (fx26 run 2b item 9). A question mark stays
+const heroBare = (text, k) => { let i = -1; return String(text).replace(/[^\s|]+/g, w => (++i === k ? w.replace(/[.,;:!…]+$/u, '') || w : w)); };
 // The title that says that word: the word is its hero (big, accent color), it is in front of the person, and "ask" is when the
 // word is said, which holdCta counts from. No title says it, and the reel has titles: one is made. Returns the title, or null
 function heroCta(CAP, words) {
@@ -228,7 +230,7 @@ function heroCta(CAP, words) {
     const says = flat(f.text).map(bare); // the caption that says just these words goes, the title says them
     CAP.flips = CAP.flips.filter(q => !(q.mode === 0 && q.start >= f.start - 0.1 && q.start < f.end && flat(q.text).every(w => says.includes(bare(w)))) && !(q.mode === TITLE_MODE && q.start < f.end && q.end > f.start && q.start >= f.start - 0.05)).map(q => (q.mode === TITLE_MODE && q.start < f.start && q.end > f.start ? { ...q, end: f.start } : q)).concat(f).sort((a, b) => a.start - b.start);
   }
-  const k = at(f), tk = flat(f.text), set = f.phrase || f.build;
+  const k = at(f); f.text = heroBare(f.text, k); const tk = flat(f.text), set = f.phrase || f.build;
   Object.assign(f, { cta: true, ask: x.start, layer: 'front' }); if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
   if (set && !FREE_BUILDS.includes(f.build) && !f.stack) f.text = heroLine(tk, k);
   return f;
@@ -400,4 +402,4 @@ const dupWords = (plan, caps, hidden = []) => {
   }
   return out;
 };
-module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };
+module.exports = { scenesBehind, needsOutline, ctaWord, heroLine, heroBare, heroCta, BARS, glitchAt, FREE_BUILDS, FONT_ROLES, SCRIPT, fontFaces, titleSizes, fontRoleErrs, fontRules, titleRoleErrs, CTA_HOLD, holdCta, BEDS, isBed, bedFile, ENERGIES, bedsByEnergy, scriptEnergy, pickBed, SFX, CUT_SOUNDS, sfxHits, ENTRANCES, TITLE_ENTER, TITLE_EFFECTS, KEY_WORDS, TITLE_EXITS, TITLE_BUILDS, TITLE_EXIT_MOVES, TITLE_TABLE, titleRow, titleExitSeams, TITLE_MODE, TITLE_LAYERS, normalizeLayer, PUNCH, TRANSITIONS, xfadeMode, timeline, lintCopy, scriptShape, readCaptions, realFlip, resolveTitles, placeBehind, maskSpec, MASK_MODELS, captionLayer, PANEL_LAYERS, PANEL_MODES, panelLayer, panelsBehind, dupWords };

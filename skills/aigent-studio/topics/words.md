@@ -35,6 +35,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **Where:** over the head, two to four words.
 - **Avoid:** a curve for a change of look, long sentences on it, and turning it by hand (`angle`). Words that stand steep, or a curve that hangs to one side, keep the storyboard from being ready.
 
+## The big word without its full stop
+
+- **What happens:** the big word of a title stands without the full stop, comma or exclamation mark of its sentence (FREEDOM, never FREEDOM.); a question mark stays. **How:** the title that puts the big word on its own line drops it, for Studio's titles, the word they are asked to write (also when that title is built on one that has it) and yours (kit/rules.cjs heroBare, kit/word-edits.cjs). **When:** every draft, by itself; the plan check flags one that is left (`check: plan`, `hero-punct`). **Where:** the big word only; the small words of the title keep theirs. **Avoid:** typing the stop into `text` or `hero`.
+
 ## Words that stand over each other
 
 - **What happens:** a short word that says something of its own ("AI", "3", "24/7") is on the line of the big word it belongs to, as big as it is: AI AGENTS is one unit. A brush word is about as wide as the word it lies on. Two big lines are about as wide and share their middle. That is how the references stack: the narrow line is 75 to 100 percent of the wide one.

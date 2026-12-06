@@ -64,6 +64,13 @@ try {
     assert.deepStrictEqual(drift(rising, 'Protest Revolution'), []);
     assert.ok(readFileSync(join(KIT, 'plan-fidelity', 'drawn.cjs'), 'utf8').includes('observe(lines, o.accent)'), 'the check of every frame knows the brush face');
   });
+  await t('item 9: a big word is set without the full stop of its sentence wherever its title is made: the ask built on a title that has it ("Comment FREEDOM."), and a title of the agent\'s with it in its text; a question mark stays', () => {
+    const R = require('../kit/rules.cjs'), WE = require('../kit/word-edits.cjs'), W = [['Comment', 13.17], ['FREEDOM.', 13.58]].map(([word, start]) => ({ word, start, end: start + 0.3 }));
+    const caps = { flips: [{ mode: 7, start: 13.1, end: 14.4, text: 'Comment FREEDOM.', hero: [1] }] }, f = R.heroCta(caps, W); assert.deepStrictEqual([f.text, f.key || null, f.hero], ['Comment FREEDOM', null, [1]], 'an autocaption title (lap3 render 1 drew "FREEDOM.")');
+    const p = { flips: [{ mode: 7, start: 13.1, end: 14.4, text: 'Comment FREEDOM.', phrase: true, build: 'word' }] }, g = R.heroCta(p, W); assert.deepStrictEqual([g.text, g.key], ['Comment|FREEDOM', 'FREEDOM']);
+    const own = { flips: [] }; WE.applyCaptions(own, { ...WE.EMPTY(), titles: [{ say: 'Comment FREEDOM', text: 'Comment FREEDOM.', hero: 'FREEDOM.' }, { say: 'Want two weeks away too', text: 'Want TWO WEEKS?', hero: 'TWO WEEKS?' }] }, [...['Want', 'two', 'weeks', 'away', 'too'].map((word, i) => ({ word, start: 11.8 + i * 0.25, end: 12 + i * 0.25 })), ...W]);
+    assert.deepStrictEqual(own.flips.map(x => [x.text, x.key]).sort(), [['Comment|FREEDOM', 'FREEDOM'], ['Want|TWO WEEKS?', 'TWO WEEKS?']]);
+  });
   await t('lap2: a push-in nobody asked for fails, and most of all under a page on the split; the reference\'s framing and a planned move pass; Studio takes it out', () => {
     const lines = [{ n: 1, a: 0, b: 3, said: 'Flour, water, salt and time.', moves: false }, { n: 2, a: 3, b: 6, said: 'Try this.', moves: true }, { n: 3, a: 6, b: 9, said: 'Crustly is our kit.', moves: false }];
     const cut = { segs: [{ in: 0, out: 3, zoom: 1.3 }, { in: 3, out: 6, zoom: 1.3 }, { in: 6, out: 9, zoom: 1.25 }, { in: 9, out: 10, zoom: 1.1 }], refShots: [{ start: 9, end: 10, zoom: 1.1 }], inserts: [{ file: 'pages/page-crustly-1.jpg', place: 'top', at: 6.2, dur: 2.4, card: true, page: { name: 'Crustly' } }] };
