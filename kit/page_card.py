@@ -92,8 +92,11 @@ def read(path, words=False):
     # the hero: the first big picture, near the top and before any body text
     hero = next((l for l in L if l["kind"] == "picture" and l["y0"] < min(first, 1.2 * A)), None)
     pictures = sum(l["y1"] - l["y0"] for l in L if l["kind"] == "picture")
-    # the head of a page with no picture: what stands before its body text, no taller than most of its width. It is cut in the room under a line
-    top = [l for l in L if l["y1"] <= min(first, 0.8 * A)] if body and not hero else []
+    # the head of a page with no picture: what stands before its body text, no taller than most of its width. It is cut in the room under a line. A blank
+    # band as tall as a banner does not count in that height: a video taken off the page leaves one, and the strip leaves it out (strip; lap5e)
+    gaps = [(m["y0"], m["y0"] - l["y1"]) for l, m in zip(L, L[1:]) if m["y0"] - l["y1"] >= 0.15 * A]
+    lost = lambda y: sum(g - 16 for at, g in gaps if at <= y)
+    top = [l for l in L if l["y1"] <= first and l["y1"] - lost(l["y0"]) <= 0.8 * A] if body and not hero else []
     after = lambda l: min([m["y0"] for m in L if m["y0"] >= l["y1"]] or [H])
     head = [l["y1"] + min((after(l) - l["y1"]) / 2, 0.04 * A) for l in top] if len(top) >= 2 and top[-1]["y1"] >= 0.12 * A else None
     px = lambda v: int(round(v / k))
@@ -137,15 +140,42 @@ def rounded(im, r):
     return m
 
 
-def fill(spec, W, H, crop):
+def strip(src, crop):
+    """The part of the capture a card shows, with its blank bands taken out: rows of one colour at its top and at its foot, and a band of them inside it
+    as tall as a banner (lap5e: a video taken off the page leaves a blank band where it was; the strip starts at the page's own bar or name)."""
+    from PIL import Image
+    x, y, w, h = crop
+    im = src.crop((x, y, x + w, y + h))
+    a = np.asarray(im.convert("RGB")).astype(np.int16)
+    m = a.mean(axis=1)  # a row with something on it: not all one grey, white or near black (a picture of one colour is something)
+    busy = ((a.max(axis=1) - a.min(axis=1)).max(axis=1) > 12) | ((m.max(axis=1) - m.min(axis=1)) > 14)
+    if not busy.any():
+        return im
+    rows = np.where(busy)[0]
+    keep, run, band, edge = [], [], max(160, round(0.3 * h)), 28  # edge: the page's own margin kept round what is on it
+    for r in range(max(0, rows[0] - edge), min(h, rows[-1] + 1 + edge)):
+        if busy[r]:
+            if len(run) >= band:  # a blank band as tall as a banner: a gap of a line is left of it
+                run = run[:32]
+            keep += run + [r]
+            run = []
+        else:
+            run.append(r)
+    keep += run[:edge]
+    out = Image.new("RGB", (w, len(keep)))
+    out.paste(Image.fromarray(np.asarray(im.convert("RGB"))[keep]), (0, 0))
+    return out
+
+
+def fill(spec, W, H, crop, src):
     """The head of the page over the whole panel, all of it: as wide as the panel when it fits, else fitted in its height and centred, with the page's own
     color beside it. Its top starts under the app's top bar (the top of free, which leaves room for the 8 percent a still grows), with the color of the page's
     own top above it, so its name bar is never under the bar. Loop 4d: a phone-tall capture fitted whole into the top half was a card 45 percent as wide, on
-    dark ground; lap3b: the head of a phone-tall page as wide as the panel ran past its seam and showed half the name, then the byline."""
+    dark ground; lap3b: the head of a phone-tall page as wide as the panel ran past its seam and showed half the name, then the byline. Only for a head too
+    tall to read framed: a strip of a page is a card on the ground of the look (make; lap5e: a short strip with the page's white over it was a bare bar)."""
     from PIL import Image
-    x, y, w, h = crop
+    w, h = src.size
     x0, top, x1, y1 = spec["free"]  # what must be read stays in free: the page runs on under it to the seam
-    src = Image.open(spec["picture"]).convert("RGB").crop((x, y, x + w, y + h))
     k = min(W / w, max(1, H - round(top)) / h)  # the whole head in the panel: as wide as it, or as tall as its room
     big = src.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
     color = lambda b: tuple(int(v) for v in np.median(np.array(b).reshape(-1, 3), axis=0))
@@ -167,12 +197,15 @@ def make(spec):
     W, H = spec["size"]
     x0, y0, x1, y1 = spec["free"]
     C, F, crop = spec["colors"], spec["faces"], spec.get("crop")
-    if spec.get("fill") and crop:  # a split screen: the top of the page covers the whole half, from its top, as a page in a real split screen
-        return fill(spec, W, H, crop)
     fw, fh = x1 - x0, y1 - y0
     im = Image.new("RGB", (W, H), C["ground"])
     d = ImageDraw.Draw(im)
     src = Image.open(spec["picture"]).convert("RGB")
+    piece = strip(src, crop) if crop else None
+    # a split screen: a strip of the page is a card on the ground of the look, framed, so it never reads as a bare white bar (lap5e); a head too tall to
+    # read framed fills the half, as a page in a real split screen (Loop 4d)
+    if spec.get("fill") and crop and piece.width * min(fw / piece.width, fh / piece.height) < 0.65 * W:
+        return fill(spec, W, H, crop, piece)
     address, words = str(spec.get("address") or "").strip(), str(spec.get("name") or "").split()
     size = lambda p: p.size if hasattr(p, "size") else (d.textlength(p[0], font=p[1]), p[1].size)
 
@@ -184,9 +217,9 @@ def make(spec):
             apx *= 0.92
             small = face(F["small"], apx)
         if crop:
-            x, y, w, h = crop
+            w, h = piece.size
             k = min(fw / w, (fh - (3 * u + small.size if address else 0)) / h)
-            parts.append((src.crop((x, y, x + w, y + h)).resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS), 3 * u))
+            parts.append((piece.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS), 3 * u))
         else:
             if spec.get("logo"):
                 x, y, w, h = spec["logo"]
@@ -221,6 +254,7 @@ def make(spec):
     box = [(x0 + x1 - wide) / 2 - pad, y - pad, (x0 + x1 + wide) / 2 + pad, y + tall + pad]
     if not crop and parts:  # a card of its own: a panel under the name
         d.rounded_rectangle(box, 4 * u, fill=C["panel"], outline=C["line"], width=max(2, round(0.3 * u)))
+    picture = None
     for p, gap in parts:
         w, h = size(p)
         x = round((x0 + x1 - w) / 2)
@@ -234,6 +268,7 @@ def make(spec):
             im.paste(p, (x, round(y)), rounded(p, r))
             if crop:
                 d.rounded_rectangle([x, round(y), x + w - 1, round(y) + h - 1], r, outline=C["line"], width=max(2, round(0.25 * u)))
+                picture = [x, round(y), x + w, round(y) + h]  # where the page's own picture lies: a title stands on it or off it
         else:
             b = d.textbbox((0, 0), p[0], font=p[1])
             d.text((x - b[0], round(y) - b[1] + (h - (b[3] - b[1])) / 2), p[0], font=p[1], fill=p[2])
@@ -242,7 +277,7 @@ def make(spec):
     tmp = spec["out"] + ".tmp.jpg"
     im.save(tmp, quality=92)
     os.replace(tmp, spec["out"])
-    return {"content": [round(v) for v in box]}
+    return {"content": [round(v) for v in box], **({"picture": picture} if picture else {})}
 
 
 if __name__ == "__main__":

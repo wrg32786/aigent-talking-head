@@ -5,8 +5,9 @@
 // captions free, and it cuts in and out, so nothing fades over a face. Studio does this by itself when a captured page goes on a spot (kit/studio/broll-run.mjs),
 // and the storyboard is not ready while a page is shown another way (kit/render.mjs). kit/page_card.py reads the pictures and draws the cards.
 // In: a B-roll insert of the lane that is a captured page ({ file, place, page: { name, url } }) and its build; or a build with its cutaways
-// Out: the insert as it is shown (the card as its file, the line its captions keep, plain cuts; on a split screen the top of the page fills the top half and the
-//      captions stand on the person's half), or one flag for each page that is shown another way
+// Out: the insert as it is shown (the card as its file, the line its captions keep, plain cuts; on a split screen the strip of the page with its name and stars,
+//      framed on the ground of the look in the top half, or a head too tall for that filling it, and the captions on the person's half), or one flag for each
+//      page that is shown another way
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs';
@@ -17,7 +18,7 @@ import { PY, py, slugOf } from './logo-fetch.mjs';
 import { FINE, wordRe } from './clean-still.mjs';
 
 const require = createRequire(import.meta.url), LK = require('./look.cjs'), SPL = require('./split.cjs'), X = require('./exports.cjs'), N = require('./names.cjs'), CB = require('./caption-breaks.cjs'), SF = require('./safe-fit.cjs');
-const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 4; // of the reading and the drawing: a higher one makes every card again
+const KIT = dirname(fileURLToPath(import.meta.url)), PICTURE = /\.(jpe?g|png|webp)$/i, VERSION = 5; // of the reading and the drawing: a higher one makes every card again (5: a strip of a page on the split is a framed card, lap5e)
 // these cover the person, so nothing on them may be half there; and the room the captions need on each side of their line
 const COVERS = ['full', 'top', 'frame'], SOFT = ['fade', 'pop'], BAND = 165, GROWS = 1.08; // a still grows by that much while it is up (kit/assemble.cjs)
 const PLAIN = join(KIT, 'fonts', 'InterTight-VF.ttf'); // for a reel that has no fonts of its own yet
