@@ -24,7 +24,7 @@
 // "cover" (the clip fills the panel, its sides cropped) or "whole" (the whole clip sharp, flush on the seam, over a
 // blurred copy of itself, so your head rises in front of it). A wide clip (16:9, a website) is shown whole by default.
 const W = 1080, H = 1920;
-const PLACES = ['full', 'top', 'pip', 'frame'];
+const PLACES = ['full', 'top', 'pip', 'frame', 'stacked-bands', 'flicker']; // the last two are kit/broll-places.cjs
 const SPLIT = ['top', 'frame'];
 const FRAME = { top: { x: 54, y: 72, w: 972, h: 760, r: 40 }, card: { x: 96, y: 1110, w: 888, h: 740, r: 40 }, scale: 0.9, breakout: 60, border: 4, capY: 912 };
 // the head-over-box geometry: the box is a little narrower than your picture at scale (0.8 x 1080 = 864), so your face

@@ -140,7 +140,7 @@ try {
   });
   await t('split layouts: the split panel behind the top of your head, framed cards with your head over the edge (kit/split.cjs)', async () => {
     const SPL = createRequire(import.meta.url)('../kit/split.cjs');
-    assert.deepStrictEqual(LANE.PLACES, ['full', 'top', 'pip', 'frame', 'card']); assert.strictEqual(LANE.PLACE_LABEL.frame, 'Framed cards');
+    assert.deepStrictEqual(LANE.PLACES, ['full', 'top', 'pip', 'frame', 'card', 'stacked-bands', 'flicker']); assert.strictEqual(LANE.PLACE_LABEL.frame, 'Framed cards'); // the last two: fleet 7 (kit/broll-places.cjs)
     assert.deepStrictEqual(SPL.PLACES, LANE.PLACES.filter(x => x !== 'card'), 'one list of placements (the panel is drawn in the overlay, not by assemble)');
     const face = { crown: 400, cx: 600 };
     const top = SPL.layout({ place: 'top' }, face);

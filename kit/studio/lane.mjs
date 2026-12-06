@@ -6,9 +6,10 @@
 // top: the split, its panel behind the top of your head; frame: two rounded cards, you in the smaller one with your head
 // over its top edge (kit/split.cjs)
 // card (1.28.0): a framed panel under your face, drawn as a screen card in the overlay (kit/broll-slots.cjs flipOf)
+// stacked-bands: the clip above and below you, your face in a band across the middle; flicker: the clip strobes in, then holds (kit/broll-places.cjs)
 import BS from '../broll-slots.cjs';
-export const PLACES = ['full', 'top', 'pip', 'frame', 'card'];
-export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you' };
+export const PLACES = ['full', 'top', 'pip', 'frame', 'card', 'stacked-bands', 'flicker'];
+export const PLACE_LABEL = { full: 'Full cutaway', top: 'Split top panel', pip: 'Picture in picture', frame: 'Framed cards', card: 'Panel under you', 'stacked-bands': 'Bands round you', flicker: 'Flicker in' };
 // how a reference B-roll slot sits, by its kind (kit/broll-slots.cjs)
 export const KIND_PLACE = BS.KIND_PLACE;
 const r2 = x => +(+x).toFixed(2);

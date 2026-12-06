@@ -1,5 +1,5 @@
-// Close 1-5 frame holes between adjacent full-frame overlays (place full, top or
-// frame). Planned times often sit off the 24 fps grid, and ffmpeg's trim then
+// Close 1-5 frame holes between adjacent full-frame overlays (place full, top,
+// frame, stacked-bands or flicker). Planned times often sit off the 24 fps grid, and ffmpeg's trim then
 // comes out a frame or two short, so eof_action=pass lets the talking head show
 // through: a visible flash. This snaps each insert to the frame grid and, when
 // two covering inserts almost touch, extends the earlier one so they overlap by
@@ -17,7 +17,7 @@ const timeOf = (n, fps = FPS) => n / fps;
 function covers(s) {
   if (!s || s.skip || !(+s.dur > 0) || !s.file) return false;
   const p = s.place == null || s.place === '' ? 'full' : s.place;
-  return p === 'full' || p === 'top' || p === 'frame';
+  return p === 'full' || p === 'top' || p === 'frame' || p === 'stacked-bands' || p === 'flicker';
 }
 
 function quantize(s, fps = FPS) {
