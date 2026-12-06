@@ -260,3 +260,5 @@ The whole opening headline should read by about 0.3 s, including a headline bene
 When a headline names a full spoken phrase but its cue names the emphasized word, Studio matches the phrase around that occurrence. Each timed word enters independently, including small words leading into a pile. The judge compares the title ink's first frame with each spoken onset and flags lateness over 0.05 s.
 
 Picking phrase piles makes Studio check the whole reel for stretches of speech longer than 2.5 seconds without large text. Studio adds short groups to the plan, checks again on the cut's word clock, and fits each group around the presenter until the next group, title, or cut. The judge measures coverage from the large title words actually drawn.
+
+When bold headline words wrap onto multiple rows, Studio leaves at least 14% of the adjacent cap height between the ink boxes. A brush accent gets a separate band with at least 18% clearance from the adjacent row. Both gaps scale with the fitted type.

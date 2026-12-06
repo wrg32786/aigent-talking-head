@@ -95,13 +95,8 @@
     // the brush on its own line. Overall width is still fitted to the frame.
     row.separate = emphatic && !fixedHeight && inside < capScale * sizes.minEmphasisCap / sizes.emphasisCap;
     const grow = Math.max(spanScale, row.separate ? capScale : Math.min(capScale, inside));
-    // Spend some of the leading above the bold rows before the face-fit pass
-    // shrinks the whole lockup. Leave at least a third of each original gap.
-    if (grow > spanScale && over > 1) {
-      const extra = (grow - spanScale) * (row.asc + row.desc);
-      for (const line of metrics.slice(0, over - 1))
-        line.gap = Math.max(gap / 3, gap - extra / (over - 1));
-    }
+    // A multi-row headline reserves a complete band for the accent, including its ink below the baseline.
+    if (key.filter(Boolean).length > 1) row.separate = true;
     if (grow === 1) return;
     const gaps = words.reduce((n, k) => n + [...k.txt].length, 0) - 1;
     const scale = fixedHeight && gaps > 0 ? 1 : grow;
@@ -132,6 +127,15 @@
     if (i === (below ? over - 1 : over)) return -ls[i].desc - (K.depth ?? K.asc * (S.overlap ?? .30));
     if (below && i === over && ls[i + 1]) return ls[i + 1].asc * (apart ? .12 : .22);
     return null;
+  }
+  // Ink-to-ink leading, measured again whenever the whole headline is fitted to its available width or height.
+  // A single bold row with an explicitly overlaid accent keeps that treatment.
+  function leading(ls, key, over, i, preferred) {
+    const next = ls[i+1];
+    if (!next) return 0;
+    if (preferred < 0 && !ls[over]?.separate && key.filter(Boolean).length === 1) return preferred;
+    const cap = Math.max(ls[i].cap || ls[i].asc, next.cap || next.asc);
+    return Math.max(preferred, cap * (over === i || over === i+1 ? .18 : .14));
   }
   // A title color can run down its letters, from the top of a capital to its foot: fills has the color and its stops, read off the letters of a reel. Every text
   // drawn in that color has it, in any entrance and on a curve. While words are only read (reading) they keep the one color they are named by
@@ -175,5 +179,5 @@
   }
   // A requested height changes the brush size. It leaves the overlap limit intact.
   const sizes = (S, o) => { const v = +((o || {}).overShare || 0); return v > 0 ? { ...S, reach: v, accent: [Math.max(0.2, v - 0.04), v + 0.04] } : S; };
-  return { colors, rows, layoutRows, emphasis, fitLines, dress, fits, measured, fit, room, clear, runs, thick, weight, sizes, BOLD, MOST };
+  return { colors, rows, layoutRows, emphasis, fitLines, dress, fits, measured, fit, room, leading, clear, runs, thick, weight, sizes, BOLD, MOST };
 });

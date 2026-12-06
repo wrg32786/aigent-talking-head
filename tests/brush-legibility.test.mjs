@@ -92,7 +92,8 @@ try {
         const overlap = Math.max(0, Math.min(brush.y + brush.h, k.y + k.h) - Math.max(brush.y, k.y));
         assert.ok(overlap <= .35 * k.h + 1, `brush covers ${overlap / k.h} of the bold letters`);
       }
-      assert.ok(brush.y < keys.at(-1).y + keys.at(-1).h, 'the brush still crosses the lower line');
+      if (together) assert.ok(brush.y < keys.at(-1).y + keys.at(-1).h, 'one bold row can carry an overlay');
+      else assert.ok(brush.y > keys.at(-1).y + keys.at(-1).h, 'stacked bold rows give the brush a band below');
       assert.deepEqual(a.flags, []);
     }
   });
