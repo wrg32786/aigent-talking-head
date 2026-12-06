@@ -39,7 +39,7 @@ try {
     for (const k of ['lock', 'pinned', 'cardEdit']) { const c = bakery(); c.flips[1][k] = true; assert.deepStrictEqual(WO.hookFirst(c), [], k); assert.strictEqual(c.flips[1].start, 0.9); }
     const off = { ...bakery(), hookWord: false }; assert.deepStrictEqual(WO.hookFirst(off), []);
     const late = bakery(); late.flips[1].start = 2.5; assert.deepStrictEqual(WO.hookFirst(late), [], 'a first title past the hook says the words of another line');
-    const zero = bakery(); zero.flips[1].start = 0.02; assert.deepStrictEqual(WO.hookFirst(zero), []);
+    const zero = bakery(); zero.flips[1].start = zero.flips[1].words[0][0] = 0.02; assert.deepStrictEqual(WO.hookFirst(zero), []);
     assert.deepStrictEqual(WO.hookFirst({ flips: bakery().flips.filter(f => f.mode === 0) }), []);
     const text = bakery(); delete text.flips[1].words; assert.deepStrictEqual(WO.hookFirst(text), [], 'no times for its words: all of them would come before they are said'); assert.strictEqual(text.flips[1].start, 0.9);
   });

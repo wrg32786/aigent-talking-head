@@ -254,3 +254,5 @@ For a list that starts on the first frame of a take, put `fields.anchor: "take"`
 A title ends before the first frame of the next shot. To deliberately hold a title over that cut, set `fields.carryOver: true` on its plan fire. A list requested from the cut holds across edits within that take through its last planned row. The render judge reports even a single leftover title frame.
 
 When a hero takes a word out of a caption, Studio matches its spelling and timing. A printed number can cover its spoken number. A different word on the adjacent frame still needs its own caption. Studio fills uncovered words again after title timing settles, before drawing the storyboard or render.
+
+The whole opening headline should read by about 0.3 s, including a headline beneath a small lead-in. Studio brings those words forward together and keeps their spoken times for caption matching. Set `fields.hookWord: false` on the opening title when the person wants the later spoken entrance.

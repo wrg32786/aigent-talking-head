@@ -445,7 +445,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  toks.forEach((k,j)=>{if(k.a==null)k.a=byLine?c[0]+k.li*Math.min(.5,dur*.6/LT.length):c[0]+j*Math.min(.2,dur*.5/toks.length)});if(list)BuiltList.time(LT,o.openingList,o.firstRowAt);B.ls.forEach((l,li)=>{l.a=Math.min(...LT[li].map(k=>k.a))});
  for(const k of toks){k.a+=k.e.delay||0;k.z=k.e.stay?k.a+k.e.stay:1e9}if(['pile','cluster'].includes(o.build))PileLead.shareExit(toks,end,k=>k.e.size?wpx(k.e.size):k.key?(o.size||250):80);
  // typing: 12 letters a second, one word after another; a word said later waits for its start
- const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=Math.max(tt,W?k.a:c[0]);tt=k.ta+(k.txt.length+1)*per}
+ const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=Math.max(tt,W?k.a:c[0]);tt=k.ta+(k.txt.length+1)*per}if(o.openingWords)Entrance.opening(toks,o.openingWords);
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);

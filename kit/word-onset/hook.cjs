@@ -10,7 +10,23 @@
 const HOOK = 2, LAND = 0.3, FRAME = 1 / 24, r3 = x => +(+x).toFixed(3);
 function hookFirst(caps) {
   const f = ((caps && caps.flips) || []).filter(x => x && x.mode === 7).sort((a, b) => a.start - b.start)[0];
-  if (!f || caps.hookWord === false || f.lock || f.pinned || f.cardEdit || !(f.start >= 0 && f.start <= HOOK) || !Array.isArray(f.words?.[0])) return [];
+  if (!f || caps.hookWord === false || f.hookWord === false || f.pinned || f.cardEdit || f.firstRowAt != null || (f.each || []).some(e => e.delay > 0) ||
+      !(f.start >= 0 && (f.start <= HOOK || f.hookWord === true))) return [];
+  // A small supporting row can precede the headline. Pull both into the opening,
+  // keeping the transcript times intact for word coverage and karaoke captions.
+  const rows = String(f.text || '').split('|').map(line => line.trim().split(/\s+/).filter(Boolean));
+  const hero = typeof f.key === 'string' ? f.key.trim().toLowerCase() : '';
+  const secondIsHeadline = hero && rows[1]?.join(' ').toLowerCase() === hero;
+  if ((f.phrase || f.build) && !['built-list','pile','cluster','arc','ring','card'].includes(f.build) &&
+      (rows[0].length > 1 || secondIsHeadline)) {
+    const count = rows[0].length + (secondIsHeadline ? rows[1].length : 0);
+    if (f.openingWords === count && f.start === 0 && f.flicker === false) return [];
+    f.start = 0;
+    f.openingWords = count;
+    f.flicker = false;
+    return ['titles: the whole opening headline arrives in the first 0.3 s'];
+  }
+  if (f.lock || !Array.isArray(f.words?.[0])) return [];
   if (f.build === 'built-list') {
     if (f.start === 0 && f.openingList && f.flicker === false) return [];
     f.start = 0;
@@ -18,7 +34,9 @@ function hookFirst(caps) {
     f.flicker = false;
     return ['titles: the first item of the opening list is on frame zero'];
   }
-  if (!(f.start > FRAME && +f.words[0][0] > 0)) return [];
+  const originalOnset = +f.words[0][0];
+  const firstDelay = f.each?.find(e => e.i === 0)?.delay || 0;
+  if (f.start <= FRAME && originalOnset + firstDelay <= FRAME) return [];
   if (['pile', 'cluster'].includes(f.build)) {
     const hero = f.key ?? f.hero ?? f.emph;
     const first = s => String(s || '').trim().split(/[\s|]+/)[0].toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

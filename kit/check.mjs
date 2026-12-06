@@ -424,6 +424,7 @@ if (target) {
       ['point-and-say.test.mjs', 'point and say (tests/point-and-say.test.mjs: a click on a picture is a time, a place and what is there, and the agent gets exactly that)'],
       ['preview-fails.test.mjs', 'a preview that fails stops nobody (tests/preview-fails.test.mjs: the quick preview has one size with an effect of the last pass under a title behind the person, the crash of Loop 4c; after two failures in a row Studio tells the person once and the agent\'s draft waits for their answer; what they picked from their references is not taken out without their yes)'],
       ['spoken-coverage.test.mjs', 'a nearby hero cannot claim another spoken word'],
+      ['opening-line.test.mjs', 'the complete opening headline is legible in the first 0.3 seconds'],
       ['shot-title-end.test.mjs', 'titles hand over on the shot cut unless planned across it'],
       ['list-start.test.mjs', 'one built list from the first frame of its take'],
       ['planned-titles.test.mjs', 'only the titles of the plan, and brush words that leave room (tests/planned-titles.test.mjs: with a plan they said yes to the draft makes no title of its own, BACK HERE of Loop 4c is gone, a title on other words is named until they asked for it; a brush word lies over the lower four tenths of the bold word as measured on the reference, Loop 4c is flagged; on the head or cap it is flagged, and behind the head the whole title stands clear of it)'],
