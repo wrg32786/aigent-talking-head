@@ -2,6 +2,9 @@
  "effect:tape-label": {
   "q": 60
  },
+ "finish:drain": {
+  "q": 60
+ },
  "pace:calm": {
   "q": 12
  },
