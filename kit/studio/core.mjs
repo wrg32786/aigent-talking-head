@@ -352,7 +352,8 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   if (p.fontPair !== undefined) { if (p.fontPair === null) { delete s.fontPair; log.push('title fonts: Studio chooses'); } else { const r = FMT.choose(s, p.fontPair, p.from === 'ui' ? 'you' : 'agent'); errs.push(...r.errs); log.push(...r.log); if (!r.errs.length) clearFontPick(s); } }
   if (p.fontRoles !== undefined) { const e = p.fontRoles === null ? [] : R.fontRoleErrs(p.fontRoles), r = R.fontRules(e.length ? {} : p.fontRoles); if (e.length) errs.push('fontRoles: ' + e.join('; ')); else if (p.fontRoles || s.fontRoles) { s.fontRoles = r.roles; log.push(`title fonts ${fontRolesArg(s)}`, ...r.log); } }
   // which seams keep a named transition (reel.cjs --transitions-when, kit/sections.cjs); every-cut is how it always was
-  if (p.transitionsWhen !== undefined) { if (!['every-cut', 'topic', 'hook-cta'].includes(p.transitionsWhen)) errs.push('transitionsWhen: every-cut, topic or hook-cta'); else if (p.transitionsWhen !== (s.transitionsWhen || 'every-cut')) { s.transitionsWhen = p.transitionsWhen; log.push(`transitions ${p.transitionsWhen === 'every-cut' ? 'on every cut' : p.transitionsWhen === 'topic' ? 'on topic changes only' : 'on the hook and CTA only'}`); } }
+  if (p.transitionsWhen === null) { if (s.transitionsWhen) { delete s.transitionsWhen; log.push(`transitions where we decide (${whenOf(s) === 'topic' ? 'on topic and take changes' : 'on the hook and CTA only'})`); } } // null: we decide (whenOf)
+  else if (p.transitionsWhen !== undefined) { if (!['every-cut', 'topic', 'hook-cta'].includes(p.transitionsWhen)) errs.push('transitionsWhen: every-cut, topic, hook-cta, or null (we decide)'); else if (p.transitionsWhen !== s.transitionsWhen) { s.transitionsWhen = p.transitionsWhen; log.push(`transitions ${p.transitionsWhen === 'every-cut' ? 'on every cut' : p.transitionsWhen === 'topic' ? 'on topic changes only' : 'on the hook and CTA only'}`); } }
   // where the filters show (reel.cjs --finish-when): on their own pieces of the video; none is how it always was
   // a filter changed where there is no timing control (a classic step, the chat, an agent's picks) puts timing back to
   // the look's way, so a later classic filter never shows only on the hook; the builder always says its timing
@@ -485,6 +486,9 @@ const allowed = (s, kind) => { const p = s.picks[kind]; if (!p) return null; if 
 
 // the app this video is posted on as reel.cjs flags (kit/safe-areas): only once it was picked, Instagram Reels is the kit's own default
 export const safeArgs = s => SA.flags(s.safe);
+// where blends go when the person has not said (fleet 12, brief26 E1): a single take only at its hook and call to action, two or more where
+// the topic or the take changes. Between two pieces of one take a blend shows what was cut out, so those cut hard. A copied reference keeps its own
+export const whenOf = s => (copiesLook(s) ? 'every-cut' : (s.footage || []).length > 1 ? 'topic' : 'hook-cta');
 // the serifs on a capital I (serifI on or off), for a draft and a render alike; never set, the build keeps what it has
 export const serifArgs = s => (s.serifI ? ['--serif-i', s.serifI] : []);
 export function compose(s, { refPack = null } = {}) {
@@ -524,7 +528,7 @@ export function compose(s, { refPack = null } = {}) {
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
   if (fontRolesArg(s) !== 'none') args.push('--font-roles', fontRolesArg(s));
-  if (s.transitionsWhen && s.transitionsWhen !== 'every-cut') args.push('--transitions-when', s.transitionsWhen);
+  if ((s.transitionsWhen || whenOf(s)) !== 'every-cut') args.push('--transitions-when', s.transitionsWhen || whenOf(s));
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not
   // picked a font since. Then the font the teardown matched is used and an older pick is never sent.
