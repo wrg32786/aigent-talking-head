@@ -80,6 +80,8 @@ const INTENTS = [
   ['"the title doesn\'t stand out", "I can\'t read the words", "the fonts look off", "too much text on one line", words that look cramped or scattered', 'video-ai-skills/designing-with-type/SKILL.md: a face for each job, one word that clearly leads, big letters tight and small capitals open, short lines broken where the phrase breaks, words on a calm part of the picture; then studio_plan_video again'],
   ['"the font doesn\'t fit the mood", "the words look cheap", "keep it like my other videos"', 'video-ai-skills/typography-principle/SKILL.md: a face that carries the feeling of the line, two or three levels and one lead on a frame, colour on the key word only, the same faces and colours through a series; then studio_plan_video again'],
   ['"it looks busy", "where do I look?", "the colours clash", "the gold looks off", too much on screen at once', 'video-ai-skills/visual-design/SKILL.md: one lead each moment, room round what matters, a path from the face to the words, one key colour and one accent, no colours that almost match or buzz side by side; then studio_plan_video again'],
+  ['"make it look Swiss", "more retro", "like a poster", "like a magazine cover", a look by its era or style', 'video-ai-skills/graphic-design-bible/looks.md: ten named looks (Swiss grid, Bauhaus primaries, Constructivist, protest placard, statement bar, film poster, editorial cover, mid-century pop, vernacular sign, retro digital), each with its fonts, colours, layout and what Studio sets; then studio_plan_video again'],
+  ['"is my hook strong?", "people scroll past the start", "what do I say at the end?", "add some urgency"', 'video-ai-skills/cashvertising/SKILL.md: a hook word in the first 1.5 s, the core desire it speaks to, one ask with what they get, and never scarcity, a deadline or a result they did not give; then studio_plan_video again'],
   ['"can it do that thing from the other video?"', 'studio_memory_get { kind: "effects" }, then studio_use_library_item'],
   ['"what did you do and why?"', 'studio_run_report'],
   ['"which font?", "that font is ugly", "other fonts", "other colors"', 'topics/font-pairing.md: choose a pair and say why it works, then studio_color_pick shows it with others to swap it for'],
@@ -132,6 +134,12 @@ ${c.does[0].toUpperCase()}${c.does.slice(1)}.
 ## Across the whole edit
 
 ${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
+
+## The hook, the ask and the claims on screen
+
+\`studio_plan_video\` also reads how the script opens and how it asks, after Drew Eric Whitman's Cashvertising ([the skill](../../../video-ai-skills/cashvertising/SKILL.md)). What it finds is a warning on its line, in \`sense.rules\` with \`result: "warning"\` and a \`fix\`, and all of them are in \`warnings\`: never a block, and Studio never changes the person's words. The first beat's \`sense.desires\` names the core desires the hook speaks to: say which one when you show the plan.
+
+${SS.PITCH.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
 
 ## A title keeps what its line does
 
