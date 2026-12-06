@@ -192,3 +192,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, quick preview and render that reads the face. A face read before this rule is kept until the picture changes.
 - **Where:** the zone the layout pass keeps captions, titles and stickers off, and the face check.
 - **Avoid:** cleaning the zones in captions.js (`faceTrack`): it is written from facezone.json on every build. Do not set `hand` and then change the cut expecting the old track to follow the new picture: it does not.
+
+## A line beside the head, sized from the face then
+
+- **What happens:** a caption or title placed left or right of the head is sized from the face over its own seconds (the face track), not one fixed head box for the whole reel, and a caption there may grow to three times the caption size where the room allows (kit/place-side.cjs; fleet 24: it was capped at about 99 px). A line that would be drawn under 60% of the size it has in its own place goes to the chest band instead (fleet 40: "LIVE CALLS every week" became a 320 px sliver), and layout.json says so for that line (`place`: asked, drawn, share).
+- **When:** every draft, preview and render, by itself, for titles and kinetic caption lines with `place: "left"` or `"right"`.
+- **Where:** beside the head, on the side that has the room then; else the chest band under the chin.
+- **Avoid:** asking for a side with a long line: give the side a short line (one to three words) or let it sit on the chest. Do not shrink the words by hand to force it there.

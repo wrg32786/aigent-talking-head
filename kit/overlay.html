@@ -339,8 +339,10 @@ function heroEnter(e,h,li,dt){const s=h.size,py=h.y-h.asc/2,ty=h.asc/2,draw=()=>
 const PLACES=['left','right','above','chest','face'];
 const placeOf=o=>o&&PLACES.includes(o.place)?o.place:null;
 const HEADB=()=>({x0:CAP.headX0||330,x1:CAP.headX1||750,y0:CAP.faceTop||400,y1:CAP.faceBottom||1180});
-function placeSpec(pl,P,kind){const H=HEADB(),T=kind==='T',eye=Math.round(H.y0+(H.y1-H.y0)*.36);
- if(pl==='left'||pl==='right'){const room=Math.round(Math.max(220,(pl==='left'?H.x0:1080-H.x1)+24-Math.round(1080*.065))/1.06);return{P:{...P,maxW:room,target:room*.9,max:T?270:Math.round(CSZ*1.7),min:T?72:44,pmin:34},y:eye}}
+// the head beside which a side line stands: the face over the line's own time (kit/place-side.cjs), else the fixed head box
+const sideHead=c=>(c&&faceSpan(c[0],endOf(c)))||HEADB();
+function placeSpec(pl,P,kind,c){const H=HEADB(),T=kind==='T';
+ if(pl==='left'||pl==='right')return PlaceSide.spec(pl,P,kind,sideHead(c),CSZ,SIDEM);
  if(pl==='above')return{P:{...P,maxW:900,target:T?720:560,max:T?260:P.max},y:Math.max(230,H.y0-120)};
  if(pl==='chest')return{P,y:Math.min(1560,H.y1+170)};
  if(pl==='face')return{P:{...P,maxW:1000,target:980,max:T?440:Math.round(CSZ*3.3)},y:Math.round(H.y0+(H.y1-H.y0)*.45)};
@@ -349,11 +351,13 @@ function placeSpec(pl,P,kind){const H=HEADB(),T=kind==='T',eye=Math.round(H.y0+(
 // of the width (SIDEM, wider than the 5% title-safe margin, with room for italic overhang) and shrinks to fit the space
 // between that margin and the head when it is wider, so a side word never touches or clips the frame edge
 const SIDEM=Math.round(1080*.065);
-function placeXf(pl,box){if(pl!=='left'&&pl!=='right')return;const H=HEADB(),bw=box[2]-box[0],pad=bw*.03,w=bw+2*pad;
- const room=pl==='left'?Math.max(220,H.x0+24-SIDEM):Math.max(220,1080-SIDEM-(H.x1-24)),s=Math.min(1,room/w),ws=w*s;
- const x0=pl==='left'?Math.max(SIDEM,H.x0+24-ws):Math.max(SIDEM,Math.min(1080-SIDEM-ws,H.x1-24)),cy=(box[1]+box[3])/2;
- ctx.translate(x0+pad*s,cy);ctx.scale(s,s);ctx.translate(-box[0],-cy)}
-window.__placeFit=(pl,box)=>{const H=HEADB(),bw=box[2]-box[0],pad=bw*.03,w=bw+2*pad,room=pl==='left'?Math.max(220,H.x0+24-SIDEM):Math.max(220,1080-SIDEM-(H.x1-24)),s=Math.min(1,room/w),ws=w*s,x0=pl==='left'?Math.max(SIDEM,H.x0+24-ws):Math.max(SIDEM,Math.min(1080-SIDEM-ws,H.x1-24));return{x0:Math.round(x0),x1:Math.round(x0+ws),scale:+s.toFixed(3)}};
+function placeXf(pl,box,c){if(pl!=='left'&&pl!=='right')return;const f=PlaceSide.fit(pl,box,sideHead(c),SIDEM),cy=(box[1]+box[3])/2;
+ ctx.translate(f.x0+f.pad*f.s,cy);ctx.scale(f.s,f.s);ctx.translate(-box[0],-cy)}
+// a line beside the head that would be drawn under 60% of its own size goes to the chest band, decided once per line and kept on it (c.side) for the report
+function sidePlace(c,ws,o,P0,kind){const pl=placeOf(c[4]);if(pl!=='left'&&pl!=='right')return pl;
+ if(c.side===undefined){const S=placeSpec(pl,P0,kind,c),a=lockup(ws,o,S.y,S.P),b=lockup(ws,o,S.y,P0),sz=a.heroes[0].size*PlaceSide.fit(pl,a.box,sideHead(c),SIDEM).s;c.side=PlaceSide.tooSmall(sz,b.heroes[0].size)?{asked:pl,drawn:'chest',share:+(sz/b.heroes[0].size).toFixed(2)}:null}
+ return c.side?'chest':pl}
+window.__placeFit=(pl,box)=>{const bw=box[2]-box[0],f=PlaceSide.fit(pl,box,HEADB(),SIDEM),ws=(bw+2*f.pad)*f.s;return{x0:Math.round(f.x0),x1:Math.round(f.x0+ws),scale:+f.s.toFixed(3)}};
 // Glow and dim (Studio report 4, item 8). "titleGlow": "soft" | "strong" | 0 to 1 puts a glow in the key word's own
 // colour (the accent when the key word is in the plain text colour; "glowColor" sets another) behind every title's key word and every
 // kinetic key word. "titleDim": 0 to 0.8 darkens the picture while a title is up (it fades in and out with the title).
@@ -372,9 +376,9 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
  if(c.ph)return phrase(c,t,part);
  let ws=c[2].replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(w=>[0,0,w]),oo=o;
  if(!titleFull(c)&&ws.length){ws=[ws[heroOf(ws,o)[0]]];oo={...o,hero:[0]}} // one-word style with no partner line: the key word alone
- const cd=cardAt(t),pl=cd?null:placeOf(o),P0=o.size?{...LKP.T,target:1e4,max:o.size}:LKP.T,ps=pl?placeSpec(pl,P0,'T'):null;
+ const cd=cardAt(t),P0=o.size?{...LKP.T,target:1e4,max:o.size}:LKP.T,pl=cd?null:sidePlace(c,ws,oo,P0,'T'),ps=pl?placeSpec(pl,P0,'T',c):null;
  const R=lockup(ws,oo,o.y||(ps&&ps.y)||TY,ps?ps.P:P0),hc=cd?cd.ink:R.hc,pc=cd?cd.ink:R.pc;
- const ex=c[1]>90?1:cl((c[1]-t)/.08),dy=riseOff(c,dt),late=riseEnd(c);ctx.save();ctx.globalAlpha*=ex;ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box);FLAT=!!cd;if(!cd&&part!=='partner')scrim([R.box[0],R.box[1]+dy,R.box[2],R.box[3]+dy],pc,cl(dt/.2));
+ const ex=c[1]>90?1:cl((c[1]-t)/.08),dy=riseOff(c,dt),late=riseEnd(c);ctx.save();ctx.globalAlpha*=ex;ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box,c);FLAT=!!cd;if(!cd&&part!=='partner')scrim([R.box[0],R.box[1]+dy,R.box[2],R.box[3]+dy],pc,cl(dt/.2));
  if(part!=='partner'){ctx.save();ctx.translate(0,dy);ctx.globalAlpha*=R.ha||1;R.heroes.forEach((h,li)=>{ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=hc;aura(o,hc,h.size);heroEnter(c.entr,h,li,dt);ctx.restore()});ctx.restore()}
  if(part!=='hero')R.parts.forEach((p,pi)=>partnerDraw({...p,outline:TOUT},pc,(k,i)=>dt-late-.24-pi*.06-i*.07));FLAT=false;ctx.restore()}
 // Phrase titles and title effects (1.29.0, from the frame by frame teardown of reference 5: every piece of text in it
@@ -669,7 +673,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    else rise();
    ctx.restore()}
   if(caret&&tt<R.tend+TYPE.hold&&(tt<R.tend||Math.floor((tt-R.tend)/.18)%2===0)){const [k,nv,col]=caret,h=k.size*.78;ctx.save();ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.fillStyle=col;ctx.globalAlpha*=.9;ctx.fillRect(k.x+ctx.measureText(k.txt.slice(0,nv)).width+k.size*.05,k.y-h,Math.max(4,k.size*.07),h);ctx.restore()}};
- ctx.save();if(pl)placeXf(pl,R.box);FLAT=!!cd;if(!cd&&!set&&FOLLOWS(c))ctx.translate(...headShift(c,t));
+ ctx.save();if(pl)placeXf(pl,R.box,c);FLAT=!!cd;if(!cd&&!set&&FOLLOWS(c))ctx.translate(...headShift(c,t));
  if(OWNP(c)&&pl){if(!set&&!R.ring)for(const k of R.toks)if(t>=k.a&&t<k.z&&(part==='all'||(part==='hero')===backK(c,k)))scrim(k.box,pc,cl((t-k.a)/.2)*cl((Math.min(end,k.z)-t)/.15))}
  else if(!set&&!cd&&part!=='partner')scrim(R.box,pc,cl((t-c[0])/.2)*cl((end-t)/.15));
  if(xe>0&&c.exit==='glitch-slice'){const keep=ctx,X=PHX||(PHX=mk().getContext('2d'));X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,1080,1920);X.setTransform(ctx.getTransform());X.globalAlpha=1;X.save();ctx=X;try{body()}finally{ctx=keep;X.restore()}
@@ -702,10 +706,10 @@ function capEnter(m,h,dt,seed){const txt=h.txt,n=txt.length,s=h.size,W=ctx.measu
   if(a<=0){if(m==='compute'&&dt<.08+k*.03)ctx.restore();continue}
   ctx.save();ctx.globalAlpha*=a;if(bl>.3)ctx.filter=`blur(${bl.toFixed(1)}px)`;ctx.translate(cx+dx,h.y+dy);ctx.rotate(r);ctx.scale(sx,sy);letters(COUT,s,g,-ctx.measureText(g).width/2,0);ctx.restore();
   if(m==='compute'&&dt<.08+k*.03)ctx.restore()}}
-function kinetic(c,t){const o=c[4];if(o.lockup===false)return kineticSolo(c,t);const cd=cardAt(t),pl=cd?null:placeOf(o),ps=pl?placeSpec(pl,LKP.K,'K'):null;
+function kinetic(c,t){const o=c[4];if(o.lockup===false)return kineticSolo(c,t);const cd=cardAt(t),pl=cd?null:sidePlace(c,wordsOf(c),o,LKP.K,'K'),ps=pl?placeSpec(pl,LKP.K,'K',c):null;
  // on a colour card the words sit mid-card (under the numeral on a chapter card) in the card's ink, flat
  const y=cd?(cd[4].chapter!=null?1290:960):splitY(t)||(zoneAt(t)==='move'?ALTY:(o.y||(ps&&ps.y)||KY));
- const R0=lockup(wordsOf(c),o,y,ps?ps.P:LKP.K),R=cd?{...R0,hc:cd.ink,pc:cd.ink}:R0;ctx.save();ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box);FLAT=!!cd;
+ const R0=lockup(wordsOf(c),o,y,ps?ps.P:LKP.K),R=cd?{...R0,hc:cd.ink,pc:cd.ink}:R0;ctx.save();ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box,c);FLAT=!!cd;
  const ce=CENTR.includes(o.entrance)?o.entrance:CENTR.includes(LOOK.captionEntrance)?LOOK.captionEntrance:'pop';
  const ga0=ctx.globalAlpha;ctx.globalAlpha=ga0*(R.ha||1); // heroAlpha: only the bold word is see-through (kit/lockup-rules.cjs alpha)
  R.heroes.forEach(h=>{const dt=t-h.a+.04;if(dt<0)return;if(ce!=='pop'){ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.fillStyle=R.hc;aura(o,R.hc,h.size);capEnter(ce,h,dt,Math.round(h.a*100));ctx.restore();return}const q=cl(dt/.22),s=q<1?1.5-.5*overshoot(q,.2):1;ctx.save();ctx.font=h.font;ctx.letterSpacing=h.track+'px';ctx.textAlign='center';ctx.fillStyle=R.hc;aura(o,R.hc,h.size);ctx.globalAlpha*=cl(dt/.05);ctx.translate(h.x,h.y-h.asc/2);ctx.scale(s,s);letters(COUT,h.size,h.txt,0,h.asc/2);ctx.restore()});
@@ -1813,7 +1817,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
   if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
-  REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.rep||{})})}}
+  REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.c.side?{place:x.c.side}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF?EXPF.name||'custom':null,safe:safeRect(),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
 // With a safe frame the report's "safe" also says which app it is, its button column and grid crop, and what moved for it:
 // from and to, so a reader can ask kit/safe-areas check() which bar or button the box was in. "export" stays the name of an export.
