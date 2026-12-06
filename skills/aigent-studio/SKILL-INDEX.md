@@ -14,6 +14,7 @@ Made by `npm run effects:skills`. People never name effects, tools or skills. Yo
 - a message that starts with [Point: the thing they clicked is in it: edit that and nothing else
 - "quick", "rough", "best quality", "take your time": studio_set_selections effort: quick, normal or best
 - "looks good" about the storyboard, all of it or some cards: approve_storyboard { message, cards }
+- "keep it", "go with small letters for now" about a flag on a card: waive_flag { card, drift, why, message }: that one drift from the plan is kept and blocks nothing
 - "too much", "too fast", "not that", any pushback: studio_job_notes (pushback), studio_memory_lesson, studio_plan_video again
 - "can it do that thing from the other video?": studio_memory_get { kind: "effects" }, then studio_use_library_item
 - "what did you do and why?": studio_run_report

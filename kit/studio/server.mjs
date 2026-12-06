@@ -2167,7 +2167,7 @@ async function api(req, res, u) {
   }
   // the teleprompter in the chat page's recorder (/record, RecordOnly.jsx): a script from a chat script box or the
   // agent's load_teleprompter tool. Studio keeps the latest one in state.prompter; the recorder loads it when at changes.
-  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/approve$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
+  if (/^\/api\/(memory|beat-plan$|effect-pick$|color-pick$|storyboard\/(approve|waive)$)/.test(p)) { const r = await MEMORY(req, res, u); if (r !== false) return r; }
   if (p === '/api/prompter' && M === 'POST') {
     const b = await readBody(req), text = String(b.text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return json(res, 400, { error: 'text: the script to read' });

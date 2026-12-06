@@ -58,6 +58,14 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       update(x => { C.applyPatch(x, { reply: `Signed off ${say} (you said so in the chat).`, from: 'assistant', kind: 'action' }); });
       return json(res, 200, { ok: true, signed: want.map(c => c.n), signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
     }
+    // a drift from the plan the person chose on purpose: that one flag is waived with their message and why (kit/studio/sb-ready.mjs waive)
+    if (p === '/api/storyboard/waive' && M === 'POST') {
+      const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      const card = board.cards.find(c => c.n === +b.card); if (!card) throw bad(`no card ${b.card}`, 404);
+      const m = C.personSaid(s, b.message), w = SBR.waive(C.ROOT, s.job, card, { drift: b.drift, why: b.why, message: m.id, said: m.text, by: 'chat' });
+      NOTES.log(s.job, { kind: 'decision', text: `Kept as they chose, card ${card.n}: ${w.what} (${w.why})`, message: m.id }, { chat: s.chat });
+      return json(res, 200, { ok: true, waived: w, signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
+    }
     if (p === '/api/memory' && M === 'GET') return json(res, 200, view());
     if (p === '/api/memory/item' && M === 'POST') {
       page(req); const b = await readBody(req); if (b.action === 'delete') { if (!MEM.remove(b.kind, b.name)) throw bad('it is gone already', 404); } else MEM.edit(b.kind, b.name, b);
