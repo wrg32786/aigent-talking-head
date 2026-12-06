@@ -12,7 +12,7 @@ import * as NOTES from './notes.mjs';
 import * as SBR from './sb-ready.mjs';
 import { placeLane } from './as-rendered.mjs';
 const require = createRequire(import.meta.url);
-const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
+const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs'), CS = require('../cut-sense/index.cjs');
 
 const rd = f => { try { const j = JSON.parse(readFileSync(f, 'utf8')); return j && typeof j === 'object' ? j : null; } catch { return null; } };
 const rel = (root, abs) => { const r = relative(root, abs).split(sep).join('/'); return r.startsWith('..') ? null : r; };
@@ -23,13 +23,16 @@ const PAUSE = 0.5; // a gap between words longer than this is dead air
 
 // words on the output clock into lines: a new line after a pause, a sentence end, or 6 s
 export function linesOf(words) {
-  const out = []; let cur = null;
+  const out = [], long = []; let cur = null;
   for (const w of words) {
-    if (cur && (w.start - cur.end > 0.6 || cur.end - cur.start > 6 || /[.!?]$/.test(cur.words[cur.words.length - 1].word))) { out.push(cur); cur = null; }
+    const ends = cur && (w.start - cur.end > 0.6 || /[.!?]$/.test(cur.words[cur.words.length - 1].word));
+    if (cur && (ends || cur.end - cur.start > 6)) { if (!ends) long.push(out.length); out.push(cur); cur = null; }
     if (!cur) cur = { start: w.start, end: w.end, words: [] };
     cur.words.push(w); cur.end = w.end;
   }
   if (cur) out.push(cur);
+  // a line cut at 6 s ends where a thought ends near there instead, so no card or planned beat stops in the middle of one (kit/cut-sense snap)
+  for (const i of long) { const ws = [...out[i].words, ...out[i + 1].words], m = CS.snap([out[i].end], ws, { maxShift: 1.5, minStub: 1.5 }).moves[0]; if (m) [out[i], out[i + 1]] = [ws.slice(0, m.after + 1), ws.slice(m.after + 1)].map(l => ({ start: l[0].start, end: l[l.length - 1].end, words: l })); }
   // a word clipped at a cut (a few hundredths of a second) is not a card of its own: it joins the line before
   for (let i = out.length - 1; i > 0; i--) if (out[i].end - out[i].start < 0.12) { out[i - 1].words.push(...out[i].words); out[i - 1].end = out[i].end; out.splice(i, 1); }
   return out;
