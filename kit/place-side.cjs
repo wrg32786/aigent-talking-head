@@ -2,7 +2,7 @@
 // brief26 C4). The side room came from one fixed head box for the whole reel (captions.js headX0, headX1) and a side caption was capped at 1.7
 // times the caption size (about 99 px), so a wide room drew small words and a narrow one squeezed "LIVE CALLS every week" to a 320 px sliver.
 // Now the room is measured from the face track over the line's own time, a side caption may grow to 3 times the caption size, and a line that
-// would be drawn below 60% of the size it has in its own place goes to the chest band instead, and the layout report says so.
+// would be drawn below 60% of the size it would have there with room enough goes to the chest band instead, and the layout report says so.
 // In:  the place (left or right), the face then ({ x0, y0, x1, y1 }, or the fixed head box when there is no face track), the lockup's sizing P,
 //      the kind (T a title, K a caption line), the caption size, the side margin; a lockup's box
 // Out: spec() { P, y } for lockup(); fit() { x0, s } where the box goes and how much it shrinks; tooSmall() whether the side squeezes it too much
@@ -20,7 +20,7 @@
     const x0 = pl === 'left' ? Math.max(M, head.x0 + 24 - ws) : Math.max(M, Math.min(W - M - ws, head.x1 - 24));
     return { x0, s, pad };
   }
-  // the bold word beside the head against the same line in its own place: under LEAST of it, it goes to the chest band
+  // the bold word as the room squeezes it against the same line beside the head with room enough: under LEAST of it, it goes to the chest band
   const tooSmall = (side, own) => side > 0 && own > 0 && side < own * LEAST;
   return { LEAST, CAP, room, spec, fit, tooSmall };
 });
