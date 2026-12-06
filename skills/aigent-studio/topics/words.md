@@ -199,3 +199,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, preview and render, by itself, for titles and kinetic caption lines with `place: "left"` or `"right"`.
 - **Where:** beside the head, on the side that has the room then; else the chest band under the chin.
 - **Avoid:** asking for a side with a long line: give the side a short line (one to three words) or let it sit on the chest. Do not shrink the words by hand to force it there.
+
+## The layout says what it moved and hid
+
+- **What happens:** every time the layout pass hides a line (with its seconds), moves a word or graphic more than 40 px or to under 85% of its size (how far, which way, why), or sends a side line to the chest band, the render log prints one plain line for it, and `npm run verify` lists the same lines (kit/layout-report.cjs; fleet 41: "people TYPE" was hidden for 1.3 s and a title jumped 290 px, and the log only gave counts).
+- **When:** every render and verify, by itself. The count before the lines is their number.
+- **Where:** the render log and the verify report; layout.json keeps the details.
+- **Avoid:** reading a moved or hidden line as done: say it to the person in plain words, or fix the cause (move the graphic, shorten the line, pick another place).

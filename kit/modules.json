@@ -5,6 +5,7 @@
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
     "kit/caption-scene-color.cjs": "Each caption in the ink that reads on the picture behind it, scene by scene, split at a cut when that helps",
+    "kit/layout-report.cjs": "Every hide and big move of the layout pass as one plain line, for the render log and verify",
     "kit/place-side.cjs": "A line beside the head sized from the face at its moment, or sent to the chest band when it would be squeezed",
     "kit/rea-launch.cjs": "How the teardown starts rea-video, through the kit's Python on Windows where the launcher is blocked",
     "kit/render-priority.cjs": "Each draft and render step Studio starts runs below the person's own programs",
