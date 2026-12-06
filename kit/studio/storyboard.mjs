@@ -9,6 +9,7 @@ import { execFile } from 'child_process';
 import { createRequire } from 'module';
 import * as BP from './board-preview.mjs';
 import * as NOTES from './notes.mjs';
+import * as SBR from './sb-ready.mjs';
 import { placeLane } from './as-rendered.mjs';
 const require = createRequire(import.meta.url);
 const SP = require('../spoken.cjs'), WE = require('../word-edits.cjs'), R = require('../rules.cjs'), ME = require('../motion/engine.cjs');
@@ -105,7 +106,7 @@ function boardOf(root, s, catalog) {
   const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
   const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
-  const capFlips = arr((caps0 || {}).flips);
+  const capFlips = arr((caps0 || {}).flips), waived = SBR.read(root, s.job);
   // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
   // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
   const titles = capFlips.filter(f => f.mode === 7).sort((a, b) => a.start - b.start), drawn = R.resolveTitles({ ...caps0, flips: capFlips }, cut);
@@ -126,7 +127,7 @@ function boardOf(root, s, catalog) {
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
       previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
-      problems: flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, at, end, words, what, fix }) => ({ check, at, end, words, what, fix })), ...(unchecked ? { unchecked } : {}),
+      problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
       thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card

@@ -226,7 +226,8 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 export function plan(s, beats, o = {}) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
   const saved = NOTES.read(s.job).plan;
-  if (o.message !== undefined) return agree(s, saved, o.message);
+  // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved
+  if (o.message !== undefined) { if (!o.beats && o.whole === undefined) return agree(s, saved, o.message); if (!saved) throw bad('there is no plan yet'); C.personSaid(s, o.message, saved.at, 'this plan'); }
   // a change to some beats is made on the plan there is, so the others stay as they were agreed
   // the agent's own reading (class, hero): what it sends now over what it sent for the plan there is, so a reading sent after the first plan is not lost
   const key = keyOf(beats), on = o.beats && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
@@ -235,7 +236,7 @@ export function plan(s, beats, o = {}) {
   const base = suggest(s, beats, read), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
     const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
-    for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; b.fires = b.fires || []; }
+    for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too
   const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
@@ -247,12 +248,13 @@ export function plan(s, beats, o = {}) {
   P.use = base.refs.flatMap(r => r.effects.filter(e => e.status !== 'missing' && (fired.has(e.studio_effect) || !(USE.PIN.includes(kindOf(e.studio_effect || '')) || /^(effect|learned|spoken)$/.test(kindOf(e.studio_effect || ''))))).map(e => ({ ref: r.ref, id: e.id })));
   if (!BF.off()) BF.fetchNamed(s, P.beats.map(b => named(b.said)).filter(Boolean), { fetch: fetchLogo }).catch(() => {}); // the real logos of the products named, by itself (kit/studio/brand-fetch.mjs)
   P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
+  const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
   return { plan: { beats: P.beats }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
-    next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.' };
+    next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
 }
 // what the whole video looks like, in one line
 function wholeOf(s) {
@@ -269,8 +271,8 @@ function apply(job, P) {
   WE.write(dir, next); return `${n} put on their words; the next draft shows them`;
 }
 // the person said yes: the references' effects count as chosen with that message, and the notes keep it
-function agree(s, P, message) {
-  if (!P) throw bad('there is no plan yet'); const m = C.personSaid(s, message, P.at, 'this plan');
+function agree(s, P, message, since = P && P.at) {
+  if (!P) throw bad('there is no plan yet'); const m = C.personSaid(s, message, since, 'this plan');
   // what they picked from the references holds; the plan only says where it goes
   if (!RFX.pickOf(s) && (P.use.length || C.copiesStyle(s.reference))) { const r = C.applyPatch(s, { reference: { effects: { use: P.use }, message: m.id }, from: 'agent' }); if (r.errs.length) throw bad(r.errs.join('; ')); C.save(s); }
   NOTES.setPlan(s.job, { ...P, ok: m.id }); NOTES.add(s.job, { kind: 'signoff', text: 'The plan is fine', message: m.id }, { chat: s.chat });
