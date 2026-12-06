@@ -6,10 +6,13 @@
 //   title-edge  a title stands half on the page and half off it: across the panel's lower edge, or the top or foot of the page's own picture in it
 //   title-ink   a title on the page reads under 3 to 1 against the page behind it, as the render's frames show it (gold on a white page)
 //   linger      a title that came with a page or a B-roll shot is still up after that shot's cut, over the next one (the stars of a page's name title)
+//   cut-swap    a cut planned plain, and the render drew a title's exit there instead (lap5d: the shrink-to-card of a reference took two plain cuts)
+//   cut-moves   a cut planned plain, and on the render's own frames the whole picture moves round it (kit/judge_frames.py "moving")
 // Studio puts right in the build what it can (fix), and the render is made again once before it is handed over (refix.mjs, a step of every render).
 // In:  cut (cut.json: inserts as the render placed them), shown (shown.json), faces { frame: [x0, y0, x1, y1, eye line] | null } read on the render's frames,
 //      fz (facezone.json: the face of the take, 8 a second, before a split moved it), note(file) the page card's note (kit/page-card.mjs) or null,
-//      inks [[share, color, the color round it]] for shown.words (kit/judge_frames.py) or null
+//      inks [[share, color, the color round it]] for shown.words (kit/judge_frames.py) or null, caps (captions.js) and cuts: the scene cuts as the render drew them
+//      (kit/studio/board-preview.mjs cutsOf with caps: transition, planned, title) with what the frames show round each (kit/judge_frames.py)
 // Out: asks(cut, fps) { faces: [frames] } to read; flags({ cut, shown, faces, fz, note }) [{ check: 'plan', drift, at, end, words, what, fix, ... }];
 //      rows(flags) the judge's row; fix(build, flags) [plain lines] what was put right (captions.js, and fx.json beside the build)
 'use strict';
@@ -54,7 +57,9 @@ const across = (b, y) => b[1] < y - EDGE && b[3] > y + EDGE, side = (b, p) => Ma
 const lum = h => { const v = [1, 3, 5].map(k => parseInt(String(h).slice(k, k + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, INK = 3, hex = /^#[0-9a-f]{6}$/i;
 
-function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = null }) {
+// a cut that is planned plain, the frames round it that may move before it is no plain cut, and what a title's exit does to the picture, in plain words
+const HARD = ['cut', 'match-cut'], MOVING = 4, EXITS = { polaroid: 'the picture shrinks into a tilted card and slides off', 'glitch-slice': 'the picture tears apart in bands', 'dip-black': 'the picture dips to black', 'blow-up': 'the word blows up into a white flash' };
+function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
   const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
   const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
   const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
@@ -84,6 +89,15 @@ function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = nu
     flag('linger', s.end, x.b / fps, x.words, `the title ${quote(x.words)} came with ${what} and stays on after its cut at ${r2(s.end)} s, into the next shot, until ${(x.b / fps).toFixed(1)} s`,
       'Studio ends it at the cut of its shot and makes the render again.', { title: x.at, shot: { at: r2(s.at), end: r2(s.end) } });
   }
+  // every cut planned plain, as the render drew it: a title's exit of the whole reel in its place, or the picture moving round it on the frames. A title's own exit is planned
+  const T7 = ((caps && caps.flips) || []).filter(f => f.mode === 7);
+  for (const c of (cuts || []).filter(c => c.kind === 'scene' && HARD.includes(c.planned || c.transition))) {
+    const t = c.planned && c.transition !== c.planned ? T7.find(f => Math.abs(+f.end - c.at) <= 0.2 && String(f.text || '').replace(/\|/g, ' ') === c.title) : null;
+    if (t && t.exit == null) flag('cut-swap', c.at - (c.lead || 0), c.at, [c.title], `the cut at ${r2(c.at)} s was planned as a plain cut, and the render drew the title ${quote([c.title])} leaving by ${c.transition} there instead: ${EXITS[c.transition] || 'the picture moves'}`,
+      'Studio takes that title\'s exit off, so the cut is plain as planned, and makes the render again.', { title: r2(t.start), cut: r2(c.at), exit: c.transition });
+    else if (!t && c.moving >= MOVING) flag('cut-moves', c.at - 0.5, c.at + 0.35, ['cut'], `the cut at ${r2(c.at)} s was planned as a plain cut, and on the render the whole picture moves on ${c.moving} frames round it`,
+      'Look at the frames round it and take off what moves the picture there (a title\'s exit, a transition, an effect), then render again.', { cut: r2(c.at) });
+  }
   return out.sort((a, b) => a.at - b.at);
 }
 // item 5, before anything is drawn: a title that came with a page or a B-roll shot ends at that shot's cut (kit/plan-fidelity fix after every draft and before
@@ -103,10 +117,11 @@ function fix(build, fl) {
   const log = [], capf = path.join(build, 'captions.js'), cap = (() => { try { return require('../rules.cjs').readCaptions(capf); } catch { return null; } })();
   if (cap) { let n = 0;
     for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && +t.end > f.shot.end + 0.05)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
+    for (const f of fl.filter(x => x.drift === 'cut-swap')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && t.exit == null)) { t.exit = false; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" leaves without its ${f.exit}, so the cut at ${f.cut} s is plain as planned`); }
     if (n) fs.writeFileSync(capf, 'window.CAPTIONS=' + JSON.stringify(cap, null, 1) + ';\n'); }
   const fxf = path.join(path.dirname(build), 'fx.json'), fx = json(fxf), spans = fl.filter(x => x.drift === 'page-face').map(x => ({ at: x.shot.at, dur: x.shot.end - x.shot.at, place: 'top' }));
   if (fx && spans.length) { const list = Array.isArray(fx) ? fx : fx.effects || [], r = require('../camera-plan/index.cjs').offSplits(list, spans);
     if (r.log.length) { fs.writeFileSync(fxf, JSON.stringify(Array.isArray(fx) ? r.effects : { ...fx, effects: r.effects }, null, 2)); log.push(...r.log); } }
   return log;
 }
-module.exports = { asks, flags, rows, fix, endAtCut, noteIn, titles, shots, contrast, LIMITS: { TOL, LEAD, TIE, AFTER, INK } };
+module.exports = { asks, flags, rows, fix, endAtCut, noteIn, titles, shots, contrast, LIMITS: { TOL, LEAD, TIE, AFTER, INK, MOVING } };

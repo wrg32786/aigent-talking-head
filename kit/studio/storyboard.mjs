@@ -103,7 +103,7 @@ function boardOf(root, s, catalog) {
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
-  const allCuts = BP.cutsOf({ ...cut, inserts }, words), pv = BP.saved(build);
+  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || null), pv = BP.saved(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
   const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips), waived = SBR.read(root, s.job);

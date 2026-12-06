@@ -24,10 +24,11 @@ const key = (...x) => createHash('sha1').update(JSON.stringify(x)).digest('hex')
 // the quick preview there is shows the draft as it is now
 export const isFresh = job => { try { return existsSync(fileOf(job)) && readFileSync(join(dirOf(job), 'quick.sig'), 'utf8') === sigOf(buildOf(job)); } catch { return false; } };
 
-// the picture is made a few shots at a time, so memory stays small however many there are; the groups meet only at plain cuts
-export function groupsOf(cut, { seconds = 7, shots = 5 } = {}) {
-  const S = R.timeline(cut).segs, out = []; let a = 0;
-  for (let i = 1; i <= S.length; i++) if (i === S.length || ((S[i - 1].end - S[a].start >= seconds || i - a >= shots) && !R.xfadeMode(S[i].s.transition))) { out.push({ t0: S[a].start, dur: S[i - 1].end - S[a].start, frames: Math.round(S[i - 1].end * 24) - Math.round(S[a].start * 24), last: i === S.length }); a = i; }
+// the picture is made a few shots at a time, so memory stays small however many there are; the groups meet only at plain cuts. caps: the cuts as the render
+// draws them (kit/look.cjs cutsOf), so a title's exit that moves the picture at a cut is drawn in one piece too (lap5d: the preview never drew it)
+export function groupsOf(cut, { seconds = 7, shots = 5, caps = null } = {}) {
+  const S = R.timeline(cut).segs, out = [], mv = caps ? LK.cutsOf(cut, caps) : null; let a = 0;
+  for (let i = 1; i <= S.length; i++) if (i === S.length || ((S[i - 1].end - S[a].start >= seconds || i - a >= shots) && !(mv ? mv[i] && mv[i].m : R.xfadeMode(S[i].s.transition)))) { out.push({ t0: S[a].start, dur: S[i - 1].end - S[a].start, frames: Math.round(S[i - 1].end * 24) - Math.round(S[a].start * 24), last: i === S.length }); a = i; }
   return out;
 }
 // where something is drawn under the person: titles, stickers, scenes and captions behind (the times of the cutout)
@@ -48,19 +49,20 @@ export function stage(build, log = () => {}) {
   let { cut, caps } = asRendered(build); ({ cut, caps } = PL.timed(cut, caps, build, PY)); caps = caps || { flips: [] };
   // a file made once for what it is made of
   const once = (k, ext, fn) => { const f = join(home, k + ext); used.add(basename(f)); if (!existsSync(f)) { const t = join(home, 't-' + k + ext); fn(t); renameSync(t, f); } return f; };
-  const len = R.timeline(cut).total, S = cut.segs, small = new Map(), sig = PL.pictureSig(cut, build, caps), G = groupsOf(cut, { seconds: 4, shots: 3 }), total = Math.round(len * 24);
+  const len = R.timeline(cut).total, S = cut.segs, small = new Map(), sig = PL.pictureSig(cut, build, caps), G = groupsOf(cut, { seconds: 4, shots: 3, caps }), total = Math.round(len * 24);
   for (const s of S) { const f = abs(s.file); if (!small.has(f)) small.set(f, once('px-' + key(made(f)), '.mp4', t => ff('-i', f, '-vf', `scale=${SIZE[0]}:-2`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'copy', t))); }
   const px = { ...cut, segs: S.map(s => ({ ...s, file: small.get(abs(s.file)) })) }, N = G.map(g => g.frames); N[N.length - 1] = total - N.slice(0, -1).reduce((a, b) => a + b, 0); // every group has its exact frames, so the picture stays with the sound
   const env = { SAMPLE_SCALE: SIZE.join('x'), SAMPLE_FAST: '1', SAMPLE_MUTE: '1', SPLIT_NO_MASK: '1', ...(PL.ready() ? { SPLIT_AS_MASKED: '1' } : {}) };
   // the titles that leave on a cut are the transition there (kit/look.cjs), so the titles are part of a piece
-  const exits = JSON.stringify((caps.flips || []).filter(f => f.exit).map(f => [f.start, f.end, f.exit]));
+  // a piece is drawn with the titles whose exit leaves on a cut in it, on its own clock: assemble.cjs makes the same move as the render there
+  const exits = JSON.stringify(LK.cutsOf(cut, caps).map(x => (x && x.exit ? [x.exit, x.text] : null))), titlesOf = g => ({ titleExit: caps.titleExit, flips: (caps.flips || []).filter(f => f.mode === 7 && +f.end >= g.t0 - 0.25 && +f.end <= g.t0 + g.dur + 0.25).map(({ words, ...f }) => ({ ...f, start: +f.start - g.t0, end: +f.end - g.t0 })) });
   const piece = (g, i, full, fz) => { const c = sampleCut(px, [g], build); if (g.last) c.tail = cut.tail; if (i) c.segs[0].fadeIn = 0; delete c.bed; Object.assign(c, { sfx: {}, sfxHits: [], ...(full ? {} : { inserts: [], hits: [] }) });
     const face = full && fz && c.inserts.some(x => SPL.SPLIT.includes(x.place)) ? { fps: fz.fps, zones: fz.zones.slice(Math.round(g.t0 * fz.fps), Math.ceil((g.t0 + g.dur) * fz.fps) + 1) } : null;
     // HEAD IN FRONT on a split screen (kit/head-front.cjs): with the light cutout of those moments your head stands over the panel here too, as in the render. Without it the head was cut off at the seam
     const spans = full && PL.ready() ? c.inserts.filter(x => !x.skip && SPL.SPLIT.includes(x.place) && +x.dur > 0).map(x => [Math.max(0, +x.at - 0.1), +x.at + +x.dur + 0.1]) : []; let mk = null;
     if (spans.length) try { const you = piece(g, i, false); mk = once('mk-' + key(basename(you), spans), '.mkv', t => execFileSync(FXPY, [join(KIT, 'outline.py'), 'mask', you, t, ...spans.map(w => w.map(x => x.toFixed(2)).join('-'))], { env: { ...process.env, PYTHONUTF8: '1' }, stdio: ['ignore', 'pipe', 'pipe'] })); } catch { log('note: the light cutout did not run, so on the split screen your head stays under the panel'); }
     const en = splitEnv(env, spans.length > 0, !!mk); if (mk) c.mask = mk;
-    return once('pc-' + key(PL.PIECE.map(k => c[k] ?? null), c.inserts.map(x => made(x.file)), face, en, exits, mk && basename(mk)), '.mp4', t => { const d = join(tmp, (full ? 'b' : 'h') + i); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify(c)); if (face) writeFileSync(join(d, 'facezone.json'), JSON.stringify(face)); node(d, 'assemble.cjs', ['o.mp4'], en); renameSync(join(d, 'o.mp4'), t); }); };
+    return once('pc-' + key(PL.PIECE.map(k => c[k] ?? null), c.inserts.map(x => made(x.file)), face, en, exits, mk && basename(mk)), '.mp4', t => { const d = join(tmp, (full ? 'b' : 'h') + i); mkdirSync(d); writeFileSync(join(d, 'cut.json'), JSON.stringify(c)); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(titlesOf(g)) + ';\n'); if (face) writeFileSync(join(d, 'facezone.json'), JSON.stringify(face)); node(d, 'assemble.cjs', ['o.mp4'], en); renameSync(join(d, 'o.mp4'), t); }); };
   const join2 = (list, name) => once(name + '-' + key(list.map(f => basename(f)), N), '.mp4', t => ff(...list.flatMap(f => ['-i', f]), '-filter_complex', list.map((_, i) => `[${i}:v]fps=24,tpad=stop=12:stop_mode=clone,trim=end_frame=${N[i]},setpts=PTS-STARTPTS[v${i}]`).join(';') + ';' + list.map((_, i) => `[v${i}]`).join('') + `concat=n=${list.length}:v=1:a=0[v]`, '-map', '[v]', '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', t));
   // you alone, for your face and your outline: kept for the render, which then puts the words in the same places
   let head = null; const alone = () => { head = head || join2(G.map((g, i) => piece(g, i, false)), 'head'); if (!existsSync(join(dir, 'head.mp4'))) copyFileSync(head, join(dir, 'head.mp4')); };
