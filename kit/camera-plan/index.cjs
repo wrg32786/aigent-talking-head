@@ -5,7 +5,8 @@
 // What comes in a later run: a framing for every sentence, the cut inside the pause before it, the ways into a shot, the drift and the focus zoom.
 // In:  cut (cut.json: segs with zoom, punchY and head [top, bottom] as shares of the take, as kit/reframe.cjs sets them), lines (kit/plan-fidelity linesFor:
 //      { n, a, b, said, titled, where }); a build folder for into()
-// Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build, cut) does it on a draft's cut (in place, and on disk) and returns the lines
+// Out: room(cut, lines) { cut, log } with the push-ins held back, and plain lines; into(build, cut) does it on a draft's cut (in place, and on disk) and returns the lines;
+//      offSplits(effects, inserts) and effectsFor(build, effects) { effects, log }: no camera effect while a page is on the split
 'use strict';
 const fs = require('fs'), path = require('path');
 const SAFE_TOP = 0.13, ROOM = 0.22, r3 = x => +(+x).toFixed(3);
@@ -45,4 +46,6 @@ function offSplits(effects, inserts) {
   }
   return { effects: out, log };
 }
-module.exports = { room, into, move, offSplits, SAFE_TOP, ROOM };
+// the same on the effects of a build, against its own cut (kit/fx.cjs, the render's effects pass)
+const effectsFor = (build, effects) => { let ins = []; try { ins = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).inserts || []; } catch { /* no cut: no page */ } return offSplits(effects, ins); };
+module.exports = { room, into, move, offSplits, effectsFor, SAFE_TOP, ROOM };

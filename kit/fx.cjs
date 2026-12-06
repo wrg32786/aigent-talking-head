@@ -116,6 +116,7 @@ for (const d of plan) {
   if (len < e.duration[0] * 0.7 || len > e.duration[1] * 1.5) warnings.push(`${n}: ${len.toFixed(1)} s is outside its usual ${e.duration[0]}-${e.duration[1]} s`);
   if (e.captions === 'check' && d.captions === undefined) warnings.push(`${n} (${d.start}-${d.end}): read a check frame, it can crowd the caption band. ${e.captionNote}`);
 }
+if (opt('name')) { const o = require('./camera-plan/index.cjs').effectsFor(path.join(path.resolve(opt('jobs') || path.join(ROOT, 'jobs'), opt('name')), 'build'), plan); o.log.forEach(l => console.log(l)); plan.splice(0, plan.length, ...o.effects); } // no camera move under a page on the split (lap5c)
 const highs = plan.filter(d => byName[d.fx]?.energy === 'high').sort((a, b) => a.start - b.start);
 for (let i = 1; i < highs.length; i++) if (highs[i].start - highs[i - 1].start < cat.pacing.maxHighEnergyEvery) warnings.push(`pacing: ${highs[i - 1].fx} and ${highs[i].fx} are both high energy and start < ${cat.pacing.maxHighEnergyEvery} s apart`);
 const known = plan.filter(d => byName[d.fx]);
