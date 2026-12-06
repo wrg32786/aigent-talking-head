@@ -74,4 +74,4 @@ function fix(build, held = null) {
   return log;
 }
 const stillTimes = (flips, inserts, times) => ST.times(ST.elementsOf(flips, inserts), times);
-module.exports = { linesFor, place, flags, fix, stillTimes, stillsMissing: (flips, inserts, times) => ST.missing(ST.elementsOf(flips, inserts), times), silent: DF.silent, judge: DR.judge, observe: DR.observe, LIMITS: DR.LIMITS, camera: CAM, pages: PG };
+module.exports = { planOf, linesFor, place, flags, fix, stillTimes, stillsMissing: (flips, inserts, times) => ST.missing(ST.elementsOf(flips, inserts), times), silent: DF.silent, judge: DR.judge, observe: DR.observe, LIMITS: DR.LIMITS, camera: CAM, pages: PG };

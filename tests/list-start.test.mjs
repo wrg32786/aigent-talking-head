@@ -1,0 +1,44 @@
+// Exercise the archived two-title shape with unrelated words and an intervening segment.
+import assert from 'node:assert/strict';
+import lists from '../kit/list-start.cjs';
+import BL from '../kit/built-list.cjs';
+import WE from '../kit/word-edits.cjs';
+import onset from '../kit/word-onset/index.cjs';
+import WC from '../kit/word-cover.cjs';
+const words = ['Welcome','inside','seeds','then','leaves'].map((word,i) => ({word,start:2.2+i,end:2.5+i}));
+const edits = {...WE.EMPTY(),titles:[
+  {say:'Welcome inside', text:'Seeds', hero:'Seeds', anchor:'take', seconds:2,effect:'titleBuild:line'},
+  {say:'seeds then leaves',text:'Seeds|Leaves',effect:'titleBuild:built-list'}]};
+const caps = {flips:[]};
+WE.applyCaptions(caps, edits, words);
+assert.equal(lists.judge(caps.flips).ok,false);
+const beats = edits.titles.map((e,i) => ({said:e.say,start:2+2*i,end:4+2*i,fires:[{id:e.effect,say:e.say,fields:{text:e.text}}]}));
+assert.equal(lists.checkPlan(beats).length,1);
+assert.equal(lists.anchorOf({why:'Start this on the first garden frame.'}),'take');
+lists.repair(caps,[{at:0,take:true},{at:2,take:true},{at:4,take:false}],[]);
+const [f] = caps.flips;
+assert.equal(caps.flips.length,1);
+assert.equal(f.start,2);
+assert.equal(f.text,'Seeds|Leaves');
+const rows=f.words.map(w=>[{txt:w[2],a:w[0]}]);
+BL.time(rows,false,f.firstRowAt);
+assert.deepEqual(rows.map(r=>r[0].a),[2,6.2]);
+WC.fill(caps,words);
+assert.ok(caps.flips.some(q=>q.mode===0 && q.text==='Welcome'));
+assert.ok(caps.flips.some(q=>q.mode===0 && q.text==='inside'));
+assert.equal(lists.judge(caps.flips).ok,true);
+const fixed = {flips:[{...f, anchor:0}]};
+lists.repair(fixed,[],[]);
+assert.equal(fixed.flips[0].firstRowAt,0);
+assert.equal(lists.checkPlan(beats.map((b,i)=>({...b,start:i*20,end:i*20+2,fires:b.fires.map(f=>({...f,at:0}))}))).length,0);
+const normalized = structuredClone(beats);
+normalized[0].fires[0].fields.anchor = 'cut';
+assert.equal(lists.checkPlan(normalized,{repair:true}).length,1);
+assert.equal(normalized[0].fires.length,0);
+const later = normalized[1].fires[0];
+const planned = {flips:[]};
+WE.applyCaptions(planned, {...WE.EMPTY(),titles:[{effect:later.id,say:later.say,...later.fields}]}, words);
+lists.repair(planned,[{at:2,take:true},{at:4,take:false}],[],words,WE.find);
+assert.equal(planned.flips[0].start,2);
+assert.deepEqual(onset.onTime([{...f,start:5,firstRowAt:5}]),[]);
+console.log('PASS cut-anchored list and repeated-row checks');

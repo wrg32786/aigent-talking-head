@@ -57,6 +57,8 @@
     "kit/page_panel_check.py": "Measures empty bands and heading cap height on rendered split pages",
     "kit/page_panel.py": "Covers a split panel with the selected page region while preserving its heading and rating",
     "kit/page_card.py": "Reads the picture of a page, and draws its page card",
+    "kit/list-start.cjs": "Keep a built list together from its first frame and flag repeated first rows",
+    "kit/shot-clock.cjs": "Take and cut boundaries on the assembled frame clock",
     "kit/planned-titles.cjs": "The titles of a video are the ones in the plan somebody said yes to",
     "kit/safe-areas/index.cjs": "Where each app puts its own bars and buttons over a video, and the rule that words and logos stay out of them",
     "kit/safe-fit.cjs": "The one frame of an export and its app, and how a placed thing ends left of the app's button column",

@@ -87,12 +87,7 @@ export function sections(cut, build) {
   return { words, tt, len, b, known: words.length > 0 || had };
 }
 // the recording each piece comes from (clips.json "take" beside the clip), for "when the topic changes", as reel.cjs
-export function takeOfFor(build) {
-  const cache = {};
-  return sg => { const f = resolve(build, sg.file || ''), cj = join(dirname(f), 'clips.json');
-    if (!(cj in cache)) { try { cache[cj] = JSON.parse(readFileSync(cj, 'utf8')).clips || []; } catch { cache[cj] = []; } }
-    const c = cache[cj].find(x => String(x.file || '').split(/[\\/]/).pop() === f.split(/[\\/]/).pop()); return c && c.take ? c.take : null; };
-}
+export const { takeOfFor } = require('./shot-clock.cjs');
 const shakeWindow = cut => { try { const B = require('./beats.cjs'); return Math.max(0.15, B.windowOf ? +B.windowOf(cut) || 0 : 0); } catch { return 0.15; } };
 // a seam you set yourself (choices --apply), a recreated one or a jump cut: never ours to change
 const mineSeam = (cut, i) => { const s = cut.segs[i]; return !!(s.jump || s.recut || ((cut.edited && cut.edited.transitions) || []).includes(i)); };

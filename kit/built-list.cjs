@@ -7,10 +7,10 @@
     const parts = s.includes('|') ? s.split('|') : s.includes(',') ? s.split(',') : s.split(/\s+/);
     return parts.map(p => p.trim().split(/\s+/).filter(Boolean)).filter(r => r.length);
   }
-  function time(rows, opening = false) {
+  function time(rows, opening = false, firstRowAt) {
     for (const row of rows) {
       const item = row.find(w => !/^(and|or)$/i.test(w.txt)) || row[0];
-      const start = opening && row === rows[0] ? 0 : item.a;
+      const start = row === rows[0] ? (firstRowAt ?? (opening ? 0 : item.a)) : item.a;
       for (const word of row) word.a = start;
     }
   }

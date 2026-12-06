@@ -7,7 +7,7 @@
 const FRAME = 1 / 24, MIN = 0.2; // MIN: the least a title before keeps after its last word comes up
 const said = f => (Array.isArray(f.words) && f.words.length && f.words.every(w => Array.isArray(w)) ? f.words.map(w => +w[0]).filter(Number.isFinite) : []);
 function onTime(flips) {
-  const T = (flips || []).filter(f => f && f.mode === 7 && said(f).length).sort((a, b) => a.start - b.start), log = [];
+  const T = (flips || []).filter(f => f && f.mode === 7 && f.firstRowAt == null && said(f).length).sort((a, b) => a.start - b.start), log = [];
   for (const f of T) {
     const first = Math.min(...said(f)); if (!(f.start > first + FRAME + 1e-6)) continue;
     const before = (flips || []).filter(q => q !== f && q.mode === 7 && q.start < f.start && q.end > first), to = Math.max(first, ...before.map(q => Math.max(q.start, ...said(q)) + MIN));
