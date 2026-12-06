@@ -28,10 +28,10 @@ When they copy a reference, it alone sets the look: a line gets what the referen
 
 1. **Remember.** `studio_memory_index`, then `studio_memory_get` for what fits. Lessons always apply.
 2. **Read their take and their references.** The transcript is signed off first. Every reference is read frame by frame.
-3. **Ask, plan, then draft.** `find_reference_recipes` pulls 2 or 3 real reels. `studio_effect_pick` shows them what their references do and asks which to use. Then `studio_plan_video`, their yes, `studio_run` draft.
-4. **Judge it, then show it.** Studio checks each draft against the plan and fixes what it can; `get_storyboard` `signoff.fixFirst` is what is still off ([topics/judge.md](topics/judge.md)). Then `studio_judge`. Show each draft with what is off; fix it on their go.
+3. **Ask, plan, then draft.** `find_reference_recipes` pulls 2 or 3 real reels. `studio_effect_pick` asks which of their references' effects to use. Then `studio_plan_video`, their yes, `studio_run` draft.
+4. **Judge it, then show it.** Studio checks each draft against the plan and fixes what it can; `get_storyboard` `signoff.fixFirst` is what is still off ([topics/judge.md](topics/judge.md)). Then `studio_judge` and `studio_eye_check`. Show each draft with what is off; fix it on their go.
 5. **Storyboard.** They look, point and say what is off. You change just that.
-6. **Render, judge the render, then tell them.** Say plainly what still falls short.
+6. **Render, judge the render, then tell them.** Say what still falls short.
 7. **Keep it.** A lesson after every render and pushback. What you built goes in the library. A style they like becomes a skill: `studio_save_style`.
 
 ## Changes

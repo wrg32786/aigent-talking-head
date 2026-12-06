@@ -46,7 +46,11 @@
   "caprasimo": {"family": "Caprasimo", "file": "Caprasimo-Regular.ttf", "weight": 400, "kind": "rounded", "roles": ["hero"], "moods": ["retro","playful"], "traits": {"weight":0.26,"width":1.05,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["damion","mr-dafoe","kaushan-script"]},
   "pirata-one": {"family": "Pirata One", "file": "PirataOne-Regular.ttf", "weight": 400, "kind": "blackletter", "roles": ["hero"], "moods": ["urban","raw"], "traits": {"weight":0.14,"width":0.52,"slant":0,"rough":0.19}, "license": "OFL-1.1", "pairs": ["kristi","protest-revolution","rock-salt"]},
   "sedgwick-ave": {"family": "Sedgwick Ave Display", "file": "SedgwickAveDisplay-Regular.ttf", "weight": 400, "kind": "brush", "lean": true, "roles": ["accent"], "moods": ["urban","energetic"], "traits": {"weight":0.14,"width":0.58,"slant":0.31,"rough":0.13}, "license": "OFL-1.1", "pairs": ["league-gothic","anybody-wide","alumni-sans"]},
-  "caveat-brush-italic": {"family": "Caveat Brush", "file": "CaveatBrush-Regular.ttf", "weight": 400, "kind": "brush", "lean": true, "roles": ["accent"], "moods": ["personal","creative"], "traits": {"weight":0.15,"width":0.69,"slant":0.3,"rough":0}, "license": "OFL-1.1", "pairs": ["archivo-black","league-spartan","anton"]}
+  "caveat-brush-italic": {"family": "Caveat Brush", "file": "CaveatBrush-Regular.ttf", "weight": 400, "kind": "brush", "lean": true, "roles": ["accent"], "moods": ["personal","creative"], "traits": {"weight":0.15,"width":0.69,"slant":0.3,"rough":0}, "license": "OFL-1.1", "pairs": ["archivo-black","league-spartan","anton"]},
+  "instrument-serif": {"family": "Instrument Serif", "file": "InstrumentSerif-Regular.ttf", "weight": 400, "kind": "serif", "roles": ["hero","sub"], "moods": ["elegant","factual"], "traits": {"weight":0.09,"width":0.66,"slant":0,"rough":0.08}, "license": "OFL-1.1", "pairs": ["inter-tight","plus-jakarta","tiktok-sans"]},
+  "plus-jakarta": {"family": "Plus Jakarta Sans", "file": "PlusJakartaSans-VF.ttf", "weight": 500, "kind": "sans", "roles": ["hero","sub","small"], "moods": ["minimal","factual"], "traits": {"weight":0.13,"width":0.87,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["plus-jakarta-italic","instrument-serif","dm-serif-italic"]},
+  "plus-jakarta-italic": {"family": "Plus Jakarta Sans", "file": "PlusJakartaSans-VF.ttf", "weight": 800, "lean": true, "kind": "italic sans", "roles": ["hero","accent"], "moods": ["confident","minimal"], "traits": {"weight":0.19,"width":0.91,"slant":0.25,"rough":0}, "license": "OFL-1.1", "pairs": ["plus-jakarta","hanken-grotesk","inter-tight"]},
+  "hanken-grotesk": {"family": "Hanken Grotesk", "file": "HankenGrotesk-VF.ttf", "weight": 500, "kind": "sans", "roles": ["hero","sub","small"], "moods": ["minimal","confident"], "traits": {"weight":0.14,"width":0.85,"slant":0,"rough":0}, "license": "OFL-1.1", "pairs": ["plus-jakarta-italic","instrument-serif-italic","protest-revolution"]}
  },
  "pairs": {
   "torn-brush": {
@@ -160,6 +164,22 @@
    "when": "News, numbers, explainers.",
    "where": "Headline on top, facts in the captions.",
    "avoid": "Jokes, and more than one serif word a title."
+  },
+  "editorial-page": {
+   "name": "Editorial page", "hero": "instrument-serif", "accent": "instrument-serif-italic", "sub": "inter-tight-medium", "small": "inter-tight-medium", "caps": [], "moods": ["elegant","factual"], "types": ["tutorial","story"],
+   "words": ["video","effects?","tutorial","built","seconds","dive","edit(or|ing|s)?","newspaper","essay","wrote","article"],
+   "why": "An upright serif carries the headline the way a newspaper page does, the italic of the same face marks one word, and Inter Tight keeps the supporting line easy to read over video.",
+   "when": "Tutorials, essays, building in public, anything that should feel printed rather than posted.",
+   "where": "The big word in the upper third, the italic on one word only, the clean sans for the line under it or the captions.",
+   "avoid": "A second serif family in the same title, and tiny thin strokes on shaky footage."
+  },
+  "jakarta-italic": {
+   "name": "Jakarta italic hook", "hero": "plus-jakarta-italic", "accent": "plus-jakarta-italic", "sub": "plus-jakarta", "small": "plus-jakarta", "caps": [], "moods": ["confident","minimal"], "types": ["tutorial","promo"],
+   "words": ["automates?","tools?","free","meet","product","app","software","launch"],
+   "why": "One heavy slanted grotesk carries the stressed verb, and the same family upright and lighter carries the rest of the sentence, so the hook moves and the other words stay still.",
+   "when": "Product walkthroughs, tool lists, a hook that is a verb.",
+   "where": "The italic word is the hook, large, usually across the middle or just above the head. The upright face is for the line under it and the captions.",
+   "avoid": "A script or a brush on top of the italic hook, and more than one slanted word in a title."
   }
  }
 }

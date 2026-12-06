@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { join } from 'path';
 import { createRequire } from 'module';
+import { planEyes } from './eye-plan.mjs';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as FMT from './font-match.mjs';
@@ -226,6 +227,11 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
 export function plan(s, beats, o = {}) {
+  const result = makePlan(s, beats, o);
+  let eyes = {}; try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); } catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; } // kit/studio/eye-plan.mjs
+  return { ...result, ...eyes };
+}
+function makePlan(s, beats, o) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
   const saved = NOTES.read(s.job).plan;
   // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved
@@ -257,7 +263,7 @@ export function plan(s, beats, o = {}) {
   const warnings = warnsOf(P.beats);
   return { plan: { beats: P.beats }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
-    next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising rules (video-ai-skills/cashvertising) found in the hook, the ask and the words on screen: fix what Studio draws, and give the person the rest as advice (a retake, a line to pick); never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
+    next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising and Made to Stick rules (video-ai-skills/cashvertising, video-ai-skills/made-to-stick) found in the hook, the ask and the words on screen: fix what Studio draws, and give the person the rest as advice (a retake, a line to pick); never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
 }
 // the warnings on the beats (kit/script-sense: the hook, the ask, claims on screen), never a reason to refuse the plan
 const warnsOf = beats => beats.flatMap(b => ((b.sense || {}).rules || []).filter(r => r.result === 'warning').map(r => ({ beat: b.n, rule: r.rule, why: r.why, fix: r.fix })));

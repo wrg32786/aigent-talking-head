@@ -14,6 +14,7 @@
     "list": "comma-separated values, no spaces"
   },
   "env": [
+    { "name": "LIBRARY_EYE_DIR", "description": "Override the directory of measured creator studies and principles.json used for planning and storyboard checks." },
     { "name": "PYTHON", "description": "Python that has requirements.txt installed (default python3, or py on Windows)" },
     { "name": "CHROME_PATH", "description": "Chrome or Chromium binary when it is not found automatically" },
     { "name": "TX_MODEL", "description": "Whisper model clip.py uses when reel gets no --model (default small.en; large-v3 is the slow, most accurate opt-in)" },
@@ -236,7 +237,7 @@
     {
       "name": "mcp",
       "script": "kit/mcp.mjs",
-      "summary": "MCP server on stdio: menu, draft, plan, validate, render and verify as tools, with input schemas generated from this contract (docs/mcp.md).",
+      "summary": "MCP server on stdio: menu, draft, plan, validate, render and verify as tools, with input schemas generated from this contract. find_reference_recipes retrieves frame studies and studio_eye_check measures the storyboard against them (docs/mcp.md).",
       "positional": [],
       "flags": [],
       "outputs": ["the MCP protocol on stdout; logs on stderr"],

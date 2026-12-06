@@ -1,0 +1,408 @@
+{
+  "schema": 1,
+  "id": "sebintel/DPjCiM0D687",
+  "source": {
+    "url": "https://www.instagram.com/reel/DPjCiM0D687/",
+    "account": "sebintel"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.64,
+      5.1,
+      5.29,
+      7.9,
+      7.93,
+      8.5,
+      9.5,
+      10.58,
+      11.5,
+      12.34,
+      13.22,
+      15.38,
+      20.8,
+      21.55,
+      22.3,
+      23.05
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 23.8,
+    "head": {
+      "present_share": 0.48,
+      "x_center": 0.508,
+      "crown_y": 0.637,
+      "chin_y": 0.893,
+      "width_share": 0.362
+    },
+    "words_per_s": 3.35,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 4.62,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 7,
+      "in-pause": 4
+    },
+    "cuts": [
+      {
+        "t": 4.8,
+        "at": "in-pause",
+        "word": "It's"
+      },
+      {
+        "t": 7.6,
+        "at": "in-pause",
+        "word": "buttons,"
+      },
+      {
+        "t": 8.2,
+        "at": "in-pause",
+        "word": "landing"
+      },
+      {
+        "t": 9.2,
+        "at": "on-boundary",
+        "word": "all"
+      },
+      {
+        "t": 11.2,
+        "at": "on-boundary",
+        "word": "Instead"
+      },
+      {
+        "t": 12.04,
+        "at": "on-boundary",
+        "word": "from"
+      },
+      {
+        "t": 15.08,
+        "at": "on-boundary",
+        "word": "And"
+      },
+      {
+        "t": 16.08,
+        "at": "on-boundary",
+        "word": "AI"
+      },
+      {
+        "t": 16.6,
+        "at": "on-boundary",
+        "word": "like"
+      },
+      {
+        "t": 18.0,
+        "at": "on-boundary",
+        "word": "it"
+      },
+      {
+        "t": 21.76,
+        "at": "in-pause",
+        "word": "Comment"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "Building",
+      "role": "caption",
+      "box": [
+        0.39,
+        0.593,
+        0.22,
+        0.035
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#ffffff",
+      "font_look": "medium sans, softened by motion blur",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "PLAY BEYOND ORDINARY",
+      "role": "hero",
+      "box": [
+        0.35,
+        0.253,
+        0.28,
+        0.09
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#ffffff",
+      "font_look": "heavy playful caps with uneven angles, stacked on three lines",
+      "best_face": "fredoka",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.75,
+      "text": "websites",
+      "role": "caption",
+      "box": [
+        0.406,
+        0.572,
+        0.161,
+        0.025
+      ],
+      "cap_height_share": 0.018,
+      "fill": "#ffffff",
+      "font_look": "medium sans, lowercase on a dark pill",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 2.64,
+      "text": "DEADPOOL",
+      "role": "hero",
+      "box": [
+        0.048,
+        0.246,
+        0.908,
+        0.125
+      ],
+      "cap_height_share": 0.123,
+      "fill": "#fffaf5",
+      "font_look": "tall condensed block caps, partly covered by the character",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 12.34,
+      "text": "Design is Everything",
+      "role": "hero",
+      "box": [
+        0.152,
+        0.3,
+        0.71,
+        0.147
+      ],
+      "cap_height_share": 0.059,
+      "fill": "#ffffff",
+      "font_look": "heavy tight sans on two centered lines",
+      "best_face": "archivo-black",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 21.55,
+      "text": "Your complete platform for Design.",
+      "role": "hero",
+      "box": [
+        0.061,
+        0.247,
+        0.878,
+        0.079
+      ],
+      "cap_height_share": 0.037,
+      "fill": "#111111",
+      "font_look": "clean mixed-case sans with Design on its own line",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 22.3,
+      "text": "Comment",
+      "role": "caption",
+      "box": [
+        0.396,
+        0.599,
+        0.207,
+        0.026
+      ],
+      "cap_height_share": 0.019,
+      "fill": "#ffffff",
+      "font_look": "medium sans on a gray pill",
+      "best_face": "inter-tight-medium",
+      "vs_head": "below"
+    },
+    {
+      "t": 23.05,
+      "text": "Design",
+      "role": "cta",
+      "box": [
+        0.297,
+        0.637,
+        0.411,
+        0.069
+      ],
+      "cap_height_share": 0.05,
+      "fill": "#303f40",
+      "font_look": "heavy mixed-case serif with chunky curved strokes",
+      "best_face": "caprasimo",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight-medium",
+      "caprasimo"
+    ],
+    "pairing": "At @23.05s the plain sans carries “send it” while the heavier serif picks out “Design” as the word to type (designing-with-type/type-by-role).",
+    "case": "The captions follow sentence case across pills, from “Building” @0.25s to “websites” @0.75s, and the closing keyword has a capital D @23.05s.",
+    "weights": "The caption has medium, even strokes and the keyword has heavier strokes with visible serifs @23.05s.",
+    "matched": {
+      "hero": {
+        "face": "league-gothic",
+        "family": "League Gothic",
+        "score": 0.45,
+        "match": "guess",
+        "next": [
+          "instrument-serif",
+          "caveat-brush",
+          "fjalla-one"
+        ],
+        "real": "a custom compact gothic close to Druk or Bebas Neue (DEADPOOL is the film title treatment)"
+      },
+      "small": {
+        "face": "oswald-medium",
+        "family": "Oswald",
+        "score": 0.61,
+        "match": "close",
+        "next": [
+          "sofia-condensed",
+          "oswald",
+          "caveat-brush"
+        ],
+        "real": "Oswald or a similar condensed sans"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.24,
+      0.45
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.48,
+      0.64
+    ],
+    "note": "The pill sits in the gap between the preview and the host @0.75s, moves to mid-frame over the gallery @7.93s, then sits below the chin with the keyword underneath @23.05s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#f00086",
+      "role": "background"
+    },
+    {
+      "hex": "#790b89",
+      "role": "background"
+    },
+    {
+      "hex": "#e2b5e6",
+      "role": "background"
+    },
+    {
+      "hex": "#494549",
+      "role": "caption"
+    },
+    {
+      "hex": "#303f40",
+      "role": "title fill"
+    }
+  ],
+  "edit": {
+    "cut_rule": "All 11 measured hard cuts land in a pause or on a word boundary, with a cut on “Instead” @11.2s and one in the pause before “Comment” @21.76s giving each new thought a visual start (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“hard” starts in speech @1.48s and is on screen @1.50s, though the exact frame when its pill replaces “to be” is not visible.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Blurred zoom out",
+        "count": 1,
+        "when": "Across the opening word, the oversized blurred layout @0.0s shrinks into the sharp two-card view @0.75s."
+      },
+      {
+        "name": "Letters arriving one by one",
+        "count": 1,
+        "when": "On the comment request, the first tilted letters of “Design” are visible @22.30s and the whole word is level @23.05s."
+      }
+    ],
+    "sparing": "The opening and closing treatments stand out against the plain white caption lettering that repeats across the host layout @1.25s and the gallery @9.50s.",
+    "easing": "The opening zoom takes a large step from @0.0s to @0.25s and a much smaller one from @0.50s to @0.75s, giving it an ease-out feel."
+  },
+  "hook": {
+    "first_1_5s": "“Building” starts @0.0s over a blurred close crop, then the view pulls back to a fantasy website above the host @0.50s as he says “websites doesn't have to be hard,” reaching “hard” @1.48s with the matching pill visible @1.50s.",
+    "structure": "promise",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "By @0.75s the viewer can see a finished game homepage while hearing that building websites can be easier, so the payoff arrives before the tool explanation (edit-better/outcome-first)."
+  },
+  "close": {
+    "ask": "Comment design and I'll send it over.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "“Building” starts @0.0s and “websites” follows @0.30s.",
+      "principle": "edit-better/enter-late",
+      "note": "The first two words name the task, so a viewer can tell immediately whether the reel is for them."
+    },
+    {
+      "choice": "The ship homepage is readable @0.75s and a second finished page with a large DEADPOOL title appears @2.64s.",
+      "principle": "edit-better/outcome-first",
+      "note": "Two different finished looks give the viewer a reason to watch the component walkthrough."
+    },
+    {
+      "choice": "At @0.75s the site headline, the “websites” pill and the host's face share a centerline.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The eye can move straight down from the example to the words to the speaker."
+    },
+    {
+      "choice": "The centered pill reads “to be” @1.25s, “hard” @1.50s and “anymore” @1.75s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "Keeping “to be” together leaves “hard” a beat of its own and gives the promise a clear emphasis."
+    },
+    {
+      "choice": "The gray backing stays behind the white caption over both the purple gap @0.75s and pale interface cards @7.93s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The backing supplies the dark edge the white letters need when the screen underneath turns light."
+    },
+    {
+      "choice": "“navbars,” sits over a Navigation Menus grid with several menu previews @7.93s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "Viewers can inspect examples of the very component the speaker names."
+    },
+    {
+      "choice": "A hard cut falls in the pause @21.76s, “Comment” starts @21.86s and the host fills the frame @22.30s.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "Moving from the split demo to a larger face marks the shift from showing the product to addressing the viewer."
+    },
+    {
+      "choice": "The spoken keyword starts @22.02s and “Design” is fully spelled out across the shirt @23.05s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer can copy the exact reply even after the speaker has moved on to “send it.”"
+    }
+  ],
+  "avoid": [
+    "No paragraph-length speech captions in the sampled frames @0.75s, @9.50s and @23.05s.",
+    "No caption covering the host's eyes or mouth @1.25s, @20.80s or @23.05s.",
+    "No second closing request alongside “Design” @23.05s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.04,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.24,
+      0.45
+    ],
+    "max_title_colors": 1,
+    "effects_per_10s": 0.84,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.019
+  }
+}

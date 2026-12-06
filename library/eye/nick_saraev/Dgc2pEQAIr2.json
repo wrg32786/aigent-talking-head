@@ -1,0 +1,447 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/Dgc2pEQAIr2",
+  "source": {
+    "url": "https://www.instagram.com/reel/Dgc2pEQAIr2/",
+    "account": "nick_saraev"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.9,
+      3.97,
+      4.74,
+      5.97,
+      8.43,
+      9.49,
+      13.17,
+      14.23,
+      14.63,
+      17.47,
+      18.98,
+      19.67,
+      39.7,
+      40.45,
+      41.2,
+      41.95
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 42.7,
+    "head": {
+      "present_share": 0.62,
+      "x_center": 0.476,
+      "crown_y": 0.625,
+      "chin_y": 0.858,
+      "width_share": 0.345
+    },
+    "words_per_s": 3.98,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 4.22,
+    "cut_alignment": {
+      "mid-word": 5,
+      "on-boundary": 11,
+      "in-pause": 2
+    },
+    "cuts": [
+      {
+        "t": 2.6,
+        "at": "mid-word",
+        "word": "five"
+      },
+      {
+        "t": 3.67,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 5.67,
+        "at": "mid-word",
+        "word": "that"
+      },
+      {
+        "t": 8.13,
+        "at": "in-pause",
+        "word": "apps,"
+      },
+      {
+        "t": 12.87,
+        "at": "on-boundary",
+        "word": "over"
+      },
+      {
+        "t": 14.33,
+        "at": "on-boundary",
+        "word": "which"
+      },
+      {
+        "t": 17.17,
+        "at": "on-boundary",
+        "word": "so"
+      },
+      {
+        "t": 19.37,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 21.33,
+        "at": "in-pause",
+        "word": "which"
+      },
+      {
+        "t": 23.33,
+        "at": "on-boundary",
+        "word": ",000"
+      },
+      {
+        "t": 26.13,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 27.83,
+        "at": "on-boundary",
+        "word": "the"
+      },
+      {
+        "t": 29.17,
+        "at": "on-boundary",
+        "word": "those"
+      },
+      {
+        "t": 33.33,
+        "at": "mid-word",
+        "word": "through"
+      },
+      {
+        "t": 34.33,
+        "at": "mid-word",
+        "word": "catches"
+      },
+      {
+        "t": 36.3,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 38.2,
+        "at": "mid-word",
+        "word": "just"
+      },
+      {
+        "t": 39.3,
+        "at": "on-boundary",
+        "word": "So"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "Claude",
+      "role": "caption",
+      "box": [
+        0.19,
+        0.54,
+        0.27,
+        0.036
+      ],
+      "cap_height_share": 0.033,
+      "fill": "#111111",
+      "font_look": "heavy, tightly set sans",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.5,
+      "text": "Claude can now design",
+      "role": "hero",
+      "box": [
+        0.169,
+        0.14,
+        0.662,
+        0.033
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#111111",
+      "font_look": "bold, compact sans in sentence case",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.5,
+      "text": "websites like a pro",
+      "role": "accent",
+      "box": [
+        0.247,
+        0.184,
+        0.508,
+        0.029
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "bold, compact sans reversed out of blue",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 3.97,
+      "text": "Plugin No 1",
+      "role": "label",
+      "box": [
+        0.35,
+        0.14,
+        0.295,
+        0.029
+      ],
+      "cap_height_share": 0.022,
+      "fill": "#111111",
+      "font_look": "bold sans with a blue final numeral",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 4.74,
+      "text": "Astryx",
+      "role": "caption",
+      "box": [
+        0.35,
+        0.698,
+        0.3,
+        0.046
+      ],
+      "cap_height_share": 0.035,
+      "fill": "#111111",
+      "font_look": "heavy sans with a compact lowercase",
+      "best_face": "inter-tight",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 18.98,
+      "text": "vibe-coded",
+      "role": "caption",
+      "box": [
+        0.287,
+        0.535,
+        0.43,
+        0.034
+      ],
+      "cap_height_share": 0.032,
+      "fill": "#ffffff",
+      "font_look": "heavy sans reversed out of a rounded blue box",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 41.2,
+      "text": "comment",
+      "role": "cta",
+      "box": [
+        0.323,
+        0.627,
+        0.373,
+        0.038
+      ],
+      "cap_height_share": 0.031,
+      "fill": "#ffffff",
+      "font_look": "slanted, connected brush script",
+      "best_face": "damion",
+      "vs_head": "in-front"
+    },
+    {
+      "t": 41.2,
+      "text": "Claude",
+      "role": "cta",
+      "box": [
+        0.343,
+        0.685,
+        0.318,
+        0.041
+      ],
+      "cap_height_share": 0.039,
+      "fill": "#ffffff",
+      "font_look": "heavy sans reversed out of blue",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "damion"
+    ],
+    "pairing": "At @41.20s the brush script gives “comment” a spoken feel, while the heavy sans makes “Claude” easy to copy (designing-with-type/type-by-role).",
+    "case": "Sentence case in the hook @0.50s, lowercase for “comment” and an initial capital for “Claude” @41.20s.",
+    "weights": "Bold sans for the headline @0.50s and captions @18.98s, with a lighter-looking brush stroke for the closing verb @41.20s.",
+    "matched": {
+      "hero": {
+        "face": "inter-tight",
+        "family": "Inter Tight",
+        "score": 0.73,
+        "match": "close",
+        "next": [
+          "inter-tight-medium",
+          "tiktok-sans",
+          "archivo-black"
+        ],
+        "real": "Inter Tight or a similar tight grotesque"
+      },
+      "accent": {
+        "face": "alfa-slab-one",
+        "family": "Alfa Slab One",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "barlow-condensed-italic",
+          "alumni-sans",
+          "bebas-neue"
+        ],
+        "real": "Inter, SF Pro or Helvetica (bold compact grotesque in a pill)"
+      },
+      "small": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.61,
+        "match": "close",
+        "next": [
+          "inter-tight-medium",
+          "inter-tight",
+          "hanken-grotesk"
+        ],
+        "real": "TikTok Sans or Inter Tight"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.14,
+      0.22
+    ],
+    "vs_head": "above",
+    "captions_zone": [
+      0.53,
+      0.75
+    ],
+    "note": "The split layout puts the caption between the website and the face @0.50s, the website-only layout puts it below the card @4.74s, and the close-up puts it across the host @41.20s."
+  },
+  "palette": [
+    {
+      "hex": "#111111",
+      "role": "title fill"
+    },
+    {
+      "hex": "#008bf5",
+      "role": "accent"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#eae8e5",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of 18 hard cuts, 11 land on word boundaries, including the turn into “So” @39.30s, two land in pauses and five land mid-word, so the picture can mark a new thought even as speech keeps moving (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Design” is spoken @0.46s and visible as the caption @0.50s, while “like a pro” is already in the headline @0.50s before “like” is spoken @1.06s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Website scroll",
+        "count": 1,
+        "when": "During the opening claim, the farm page moves up inside a fixed blue frame, bringing “The book” into view by @1.50s."
+      },
+      {
+        "name": "Window expansion",
+        "count": 1,
+        "when": "Behind the speaker, the grey window grows upward and rightward from @0.00s to @0.50s and is nearly the same size @0.75s."
+      },
+      {
+        "name": "Caption fade-in",
+        "count": 1,
+        "when": "On the closing instruction, “comment” is faint @40.45s and solid white @41.20s."
+      }
+    ],
+    "sparing": "These are three visible effects in the supplied samples, and the unboxed black caption stays plain while the website moves @0.50s to @0.75s (typography-principle/selective-motion).",
+    "easing": "The window covers more distance from @0.00s to @0.25s than from @0.25s to @0.50s and settles by @0.75s, which reads as an ease out."
+  },
+  "hook": {
+    "first_1_5s": "“Claude” is spoken and captioned @0.00s with a farm website already above the host. By @0.50s the two-line headline reads “Claude can now design websites like a pro.” The page scrolls as the host says “websites” @0.72s and reaches “pro” @1.40s.",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "The farm homepage gives the viewer a design to judge @0.00s, before the speaker finishes promising a professional-looking website @1.40s (edit-better/outcome-first)."
+  },
+  "close": {
+    "ask": "just comment Claude down below and I'll send them to you directly.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Show the farm homepage @0.00s and wait until @2.50s to say “five.”",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "The viewer sees what the tools can help them make before hearing how many tools are involved."
+    },
+    {
+      "choice": "Break the headline after “design” and keep “websites like a pro” together @0.50s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "The second line reads as a complete payoff in one glance."
+    },
+    {
+      "choice": "Hold the website frame from about 26% to 51% of frame height while its contents scroll @0.50s to @1.50s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The viewer can follow the page down without having to find the demo again."
+    },
+    {
+      "choice": "Use five chips with 1 blue @3.97s, then show 1 and 2 black, 3 blue, and 4 and 5 pale @19.67s.",
+      "principle": "typography-principle/selective-color",
+      "note": "One blue chip tells the viewer where they are in the roundup before they read the plugin name."
+    },
+    {
+      "choice": "Pair “40,000” @13.17s with a repository card and highlight its visible 61.1k star count @14.23s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The viewer can check the spoken “over 40,000” claim against the larger number on the card."
+    },
+    {
+      "choice": "Cut @39.30s just before “So” @39.32s and show the host in close-up @39.70s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The change in framing marks the turn from describing the tools to asking the viewer to act."
+    },
+    {
+      "choice": "Hold “comment” over the single blue-boxed word “Claude” @41.20s and @41.95s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The viewer has the exact reply in sight even after the speaker has moved on to the delivery promise."
+    }
+  ],
+  "avoid": [
+    "No outline around the black headline letters @0.50s.",
+    "No second blue chip competing with the current plugin @3.97s or @19.67s.",
+    "No follow or save prompt beside the comment request @41.20s or @41.95s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.026,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.14,
+      0.22
+    ],
+    "max_title_colors": 3,
+    "effects_per_10s": 0.7,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.033
+  }
+}

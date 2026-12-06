@@ -1,0 +1,401 @@
+{
+  "schema": 1,
+  "id": "sebintel/DRwUGpLD58L",
+  "source": {
+    "url": "https://www.instagram.com/reel/DRwUGpLD58L/",
+    "account": "sebintel"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.03,
+      4.72,
+      9.44,
+      14.16,
+      16.73,
+      18.87,
+      20.23,
+      23.59,
+      28.31,
+      29.3,
+      33.03,
+      33.8,
+      39.47,
+      40.22,
+      40.97,
+      41.72
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 42.47,
+    "head": {
+      "present_share": 0.19,
+      "x_center": 0.515,
+      "crown_y": 0.219,
+      "chin_y": 0.591,
+      "width_share": 0.517
+    },
+    "words_per_s": 2.84,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 1.65,
+    "cut_alignment": {
+      "mid-word": 3,
+      "on-boundary": 3,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 1.73,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 16.43,
+        "at": "on-boundary",
+        "word": "grabs"
+      },
+      {
+        "t": 19.93,
+        "at": "in-pause",
+        "word": "Next,"
+      },
+      {
+        "t": 29.0,
+        "at": "on-boundary",
+        "word": "It"
+      },
+      {
+        "t": 33.5,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 35.53,
+        "at": "mid-word",
+        "word": "to"
+      },
+      {
+        "t": 37.27,
+        "at": "on-boundary",
+        "word": "If"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "MANGO\nJUICE.",
+      "role": "hero",
+      "box": [
+        0.228,
+        0.288,
+        0.204,
+        0.089
+      ],
+      "cap_height_share": 0.038,
+      "fill": "#110e0f",
+      "font_look": "heavy narrow sans with straight sides and tight caps",
+      "best_face": "bebas-neue",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.0,
+      "text": "If you're",
+      "role": "caption",
+      "box": [
+        0.416,
+        0.565,
+        0.168,
+        0.025
+      ],
+      "cap_height_share": 0.019,
+      "fill": "#ffffff",
+      "font_look": "medium weight sentence-case sans",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 9.44,
+      "text": "Frist Up",
+      "role": "hero",
+      "box": [
+        0.119,
+        0.168,
+        0.758,
+        0.105
+      ],
+      "cap_height_share": 0.083,
+      "fill": "#ffffff",
+      "font_look": "bold italic sans with a broad sweep on the capital F",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 9.44,
+      "text": "Browser MCP",
+      "role": "sub",
+      "box": [
+        0.128,
+        0.284,
+        0.738,
+        0.05
+      ],
+      "cap_height_share": 0.047,
+      "fill": "#edfa00",
+      "font_look": "bold italic sans, mixed case with an all-cap acronym",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 20.23,
+      "text": "Next",
+      "role": "hero",
+      "box": [
+        0.275,
+        0.125,
+        0.454,
+        0.084
+      ],
+      "cap_height_share": 0.082,
+      "fill": "#c8cdca",
+      "font_look": "large bold italic sans",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 28.31,
+      "text": "Finally",
+      "role": "hero",
+      "box": [
+        0.211,
+        0.152,
+        0.625,
+        0.105
+      ],
+      "cap_height_share": 0.082,
+      "fill": "#ffffff",
+      "font_look": "bold italic sans with a long descending y",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 28.31,
+      "text": "Git MCP",
+      "role": "sub",
+      "box": [
+        0.226,
+        0.268,
+        0.541,
+        0.061
+      ],
+      "cap_height_share": 0.058,
+      "fill": "#edfa00",
+      "font_look": "bold italic sans with open counters",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 40.97,
+      "text": "Coding",
+      "role": "cta",
+      "box": [
+        0.286,
+        0.647,
+        0.428,
+        0.071
+      ],
+      "cap_height_share": 0.05,
+      "fill": "#303c3b",
+      "font_look": "heavy upright serif with rounded bowls",
+      "best_face": "dm-serif",
+      "vs_head": "below"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "poppins-italic",
+      "inter-tight-medium"
+    ],
+    "pairing": "The bold slanted chapter title and small upright speech pill give the tool name and the spoken words distinct jobs @9.44s (designing-with-type/type-by-role).",
+    "case": "Chapter cues use initial caps and MCP stays uppercase @9.44s and @28.31s. The closing keyword reads “Coding” @40.97s.",
+    "weights": "The cue and tool name are both bold, with size separating the two @9.44s. The speech pill uses a lighter weight @0.0s.",
+    "matched": {
+      "hero": {
+        "face": "plus-jakarta-italic",
+        "family": "Plus Jakarta Sans",
+        "score": 0.6,
+        "match": "close",
+        "next": [
+          "tiktok-sans",
+          "inter-tight-medium",
+          "inter-tight"
+        ],
+        "real": "TikTok Sans or Inter Tight"
+      },
+      "sub": {
+        "face": "plus-jakarta-italic",
+        "family": "Plus Jakarta Sans",
+        "score": 0.63,
+        "match": "close",
+        "next": [
+          "tiktok-sans",
+          "playfair-italic",
+          "inter-tight-medium"
+        ],
+        "real": "TikTok Sans or Inter Tight"
+      },
+      "small": {
+        "face": "archivo-black",
+        "family": "Archivo Black",
+        "score": 0.79,
+        "match": "close",
+        "next": [
+          "caprasimo",
+          "unbounded",
+          "fredoka"
+        ],
+        "real": "Archivo Black or a similar heavy sans"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.125,
+      0.335
+    ],
+    "vs_head": "no-head",
+    "captions_zone": [
+      0.565,
+      0.745
+    ],
+    "note": "Chapter titles sit high over a centered icon @9.44s and @28.31s, while speech pills move from the opening seam @0.0s to below the icon @9.44s and just under the chin @39.47s."
+  },
+  "palette": [
+    {
+      "hex": "#032d20",
+      "role": "background"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#edfa00",
+      "role": "accent"
+    },
+    {
+      "hex": "#66625f",
+      "role": "caption"
+    },
+    {
+      "hex": "#303c3b",
+      "role": "title fill"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of seven hard cuts, three land mid-word @1.73s, @33.50s and @35.53s, three land on word boundaries @16.43s, @29.00s and @37.27s, and the pause before “Next” @19.93s gives the second tool a distinct start (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "The pill already reads “If you're” @0.0s as “If” begins, with “you're” spoken @0.18s, so the viewer gets the opening phrase in one glance (designing-with-type/phrase-breaks).",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Rotating can",
+        "count": 1,
+        "when": "During “apps with AI,” the can turns from its front label @0.75s to its nutrition panel @1.25s and tilts beside “NEW FLAVOUR” @1.50s."
+      },
+      {
+        "name": "Horizontal blur",
+        "count": 1,
+        "when": "At the switch out of the opening stack, purple forms streak sideways @1.75s and read as separate objects @2.03s."
+      },
+      {
+        "name": "Letters assemble",
+        "count": 1,
+        "when": "On the response word, the C and o sit at different heights @40.22s and “Coding” shares one line @40.97s."
+      }
+    ],
+    "sparing": "Three distinct motion moments are visible in these samples, while the chapter words and speech pill read as plain type @9.44s and @28.31s.",
+    "easing": "The blur resolves between @1.75s and @2.03s, and the scattered letters settle by @40.97s and hold through @41.72s. The exact easing curve is not visible."
+  },
+  "hook": {
+    "first_1_5s": "@0.0s a cream Mango Juice site sits above a rounded host window, with “If you're” in a grey pill between them. The host says “If you're making apps with AI” from @0.0s to the word “AI” @1.18s. By @1.50s the can has turned and the site reads “NEW FLAVOUR.”",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "The viewer sees a finished site @0.0s and watches its can turn @1.25s before the speaker even names MCPs @2.46s (edit-better/outcome-first)."
+  },
+  "close": {
+    "ask": "just comment coding and I'll send you the full list.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "The first spoken word, first caption and finished Mango Juice page all arrive @0.0s.",
+      "principle": "edit-better/enter-late",
+      "note": "The frame already gives the viewer something to inspect while the speaker identifies who the reel is for."
+    },
+    {
+      "choice": "The caption stays centered in the narrow gap between the moving site and the host @0.0s, @0.75s and @1.50s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The eye can travel straight down from the can through the words to the face without searching either picture for the caption."
+    },
+    {
+      "choice": "“Frist Up” has roughly 8% cap height and “Browser MCP” roughly 5% @9.44s, with lime reserved for the tool name.",
+      "principle": "typography-principle/selective-color",
+      "note": "The smaller line still draws attention to the name the viewer needs to remember."
+    },
+    {
+      "choice": "The Browser MCP title and robot icon @9.44s precede the checkout form and suggested typing action @14.16s.",
+      "principle": "edit-better/landing-before-action",
+      "note": "Naming the tool first gives the viewer a subject to attach to the small interface action that follows."
+    },
+    {
+      "choice": "The Git section goes from a repository @29.30s to a readable repo address @33.03s and a documentation MCP page with a server URL @33.80s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "Showing both the source repo and the resulting server address makes the claimed conversion concrete."
+    },
+    {
+      "choice": "The cut before “Next” lands in a pause @19.93s, and the single word sits above the new icon @20.23s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The pause and the new card mark the same change of subject, giving the second item a clean start."
+    },
+    {
+      "choice": "The host returns on “If” @37.27s and faces the camera full-frame @39.47s after appearing in only 19% of measured frames overall.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "The jump from interface cards to a face makes the shift from tool demonstration to direct address easy to read."
+    },
+    {
+      "choice": "“coding” is spoken @40.24s, and the assembled word “Coding” is visible on the shirt @40.97s and @41.72s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "Holding the exact reply on screen lets the viewer copy it even as the speaker finishes the offer."
+    }
+  ],
+  "avoid": [
+    "No title outlines on the chapter cards @9.44s and @28.31s.",
+    "No host inset competing with the checkout form @14.16s or the repository @33.03s.",
+    "No second response word beside “Coding” @40.97s and @41.72s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.083,
+    "title_vs_head": "no-head",
+    "title_zone": [
+      0.125,
+      0.335
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.71,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.019
+  }
+}

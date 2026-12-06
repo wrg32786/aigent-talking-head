@@ -67,3 +67,4 @@ Third-party files keep their own terms:
   https://github.com/redotvideo/revideo) and shepherd (MIT or Apache-2.0, https://github.com/martindisch/shepherd):
   picture-only chunks joined with ffmpeg's concat demuxer and the sound made once. Remotion Lambda (Remotion License)
   was read for ideas only. No code was copied from any of them; see THIRD_PARTY.md.
+The trained eye method credits subh05sus/video-understanding-skill (MIT), pouyashahrdami/mimic-mcp (MIT) and dan-ai-lab/studio-cloner for measuring first, reading selected frames, timing each claim and finding style across reels. No code copied. Font and head measurements use kit/title_fonts.py and kit/facezone.py.

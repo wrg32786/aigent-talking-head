@@ -1,0 +1,456 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/Dfcr8TJMKCV",
+  "source": {
+    "url": "https://www.instagram.com/reel/Dfcr8TJMKCV/",
+    "account": "justyn.ai"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.89,
+      5.78,
+      8.0,
+      8.67,
+      11.56,
+      14.4,
+      14.44,
+      15.37,
+      17.33,
+      18.67,
+      19.17,
+      19.73,
+      23.0,
+      23.75,
+      24.5,
+      25.25
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 26.0,
+    "head": {
+      "present_share": 1.0,
+      "x_center": 0.412,
+      "crown_y": 0.272,
+      "chin_y": 0.54,
+      "width_share": 0.386
+    },
+    "words_per_s": 2.16,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 3.85,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 7,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 7.7,
+        "at": "in-pause",
+        "word": "letter"
+      },
+      {
+        "t": 14.1,
+        "at": "mid-word",
+        "word": "sketch"
+      },
+      {
+        "t": 15.07,
+        "at": "on-boundary",
+        "word": "blade"
+      },
+      {
+        "t": 18.37,
+        "at": "on-boundary",
+        "word": "bank"
+      },
+      {
+        "t": 18.87,
+        "at": "on-boundary",
+        "word": "note,"
+      },
+      {
+        "t": 19.43,
+        "at": "on-boundary",
+        "word": "voice"
+      },
+      {
+        "t": 20.3,
+        "at": "on-boundary",
+        "word": "impact"
+      },
+      {
+        "t": 20.77,
+        "at": "mid-word",
+        "word": "frame,"
+      },
+      {
+        "t": 21.1,
+        "at": "on-boundary",
+        "word": "frame,"
+      },
+      {
+        "t": 22.6,
+        "at": "on-boundary",
+        "word": "press"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "20 video effects in 20 seconds\nbuilt by Claude",
+      "role": "hero",
+      "box": [
+        0.056,
+        0.106,
+        0.614,
+        0.06
+      ],
+      "cap_height_share": 0.018,
+      "fill": "#101210",
+      "font_look": "heavy, tightly set sans with round bowls",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 0.5,
+      "text": "544 × 812",
+      "role": "label",
+      "box": [
+        0.355,
+        0.208,
+        0.137,
+        0.016
+      ],
+      "cap_height_share": 0.013,
+      "fill": "#282317",
+      "font_look": "small, even-width measurement figures",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 8.0,
+      "text": "dive.",
+      "role": "hero",
+      "box": [
+        0.035,
+        0.35,
+        0.957,
+        0.258
+      ],
+      "cap_height_share": null,
+      "fill": "#151512",
+      "font_look": "large upright serif with thin strokes and footage showing through the letters",
+      "best_face": "playfair",
+      "vs_head": "in-front"
+    },
+    {
+      "t": 11.56,
+      "text": "Comment EDIT\nto get access to these\n+ 40 more effects",
+      "role": "cta",
+      "box": [
+        0.242,
+        0.626,
+        0.516,
+        0.118
+      ],
+      "cap_height_share": 0.022,
+      "fill": "#111411",
+      "font_look": "heavy, compact sans on three white strips, with EDIT in dark green",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 14.44,
+      "text": "sketch",
+      "role": "accent",
+      "box": [
+        0.069,
+        0.102,
+        0.148,
+        0.053
+      ],
+      "cap_height_share": null,
+      "fill": "#39352d",
+      "font_look": "thin, slanted handwritten lowercase",
+      "best_face": "kristi",
+      "vs_head": "above"
+    },
+    {
+      "t": 23.0,
+      "text": "The Daily Reel",
+      "role": "hero",
+      "box": [
+        0.221,
+        0.069,
+        0.553,
+        0.053
+      ],
+      "cap_height_share": 0.048,
+      "fill": "#231f18",
+      "font_look": "narrow upright serif with strong thick and thin strokes",
+      "best_face": "playfair",
+      "vs_head": "above"
+    },
+    {
+      "t": 23.0,
+      "text": "20 VIDEO EFFECTS",
+      "role": "hero",
+      "box": [
+        0.048,
+        0.173,
+        0.903,
+        0.062
+      ],
+      "cap_height_share": 0.059,
+      "fill": "#231f18",
+      "font_look": "tall, narrow newspaper headline in serif caps",
+      "best_face": "playfair",
+      "vs_head": "above"
+    },
+    {
+      "t": 23.0,
+      "text": "in 20 seconds, built by Claude.",
+      "role": "sub",
+      "box": [
+        0.102,
+        0.244,
+        0.804,
+        0.04
+      ],
+      "cap_height_share": 0.032,
+      "fill": "#231f18",
+      "font_look": "narrow italic serif with a pronounced slant",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "playfair"
+    ],
+    "pairing": "The heavy sans makes the opening promise quick to scan @0.00s, while the serif makes those same words read like a newspaper headline @23.00s (designing-with-type/type-by-role).",
+    "case": "Sentence case on the opening plates @0.00s, caps on EDIT @11.56s, title case on the masthead and caps on the headline @23.00s.",
+    "weights": "Heavy sans for the promise @0.00s and ask @11.56s, lighter small type for the checklist @1.75s, then upright serif over a lighter italic line @23.00s.",
+    "matched": {
+      "hero": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.8,
+        "match": "close",
+        "next": [
+          "instrument-serif-italic",
+          "cardo-italic",
+          "caveat-brush"
+        ],
+        "real": "Instrument Serif or a similar modest-contrast display serif"
+      },
+      "accent": {
+        "face": "kristi",
+        "family": "Kristi",
+        "score": 0.44,
+        "match": "guess",
+        "next": [
+          "allura",
+          "cardo-italic",
+          "pinyon-script"
+        ],
+        "real": "a thin casual handwriting close to Caveat (the word sketch)"
+      },
+      "sub": {
+        "face": "kristi",
+        "family": "Kristi",
+        "score": 0.53,
+        "match": "guess",
+        "next": [
+          "cardo-italic",
+          "instrument-serif-italic",
+          "allura"
+        ],
+        "real": "a high-contrast italic didone (Bodoni or Didot italic) for the deck line"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.1,
+      0.18
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.62,
+      0.75
+    ],
+    "note": "The opening title sits above the cap and left of the checklist @0.00s, the comment ask sits over the torso @11.56s, and the newspaper headline spans the width above the portrait @23.00s."
+  },
+  "palette": [
+    {
+      "hex": "#101210",
+      "role": "title fill"
+    },
+    {
+      "hex": "#fbfaf7",
+      "role": "background"
+    },
+    {
+      "hex": "#173327",
+      "role": "background"
+    },
+    {
+      "hex": "#c6a45c",
+      "role": "accent"
+    },
+    {
+      "hex": "#f1eadc",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Seven of ten measured hard cuts land on word boundaries, including “bank” @18.37s and “voice” @19.43s, so the picture changes as the speaker names the next idea (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "“Clone row” is already highlighted @1.50s before “clone” @1.58s and “row” @1.66s, with the copies visible by @1.50s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Cursor drag",
+        "count": 1,
+        "when": "On “live cursor” @0.00s and @0.38s, a pointer and selection box appear over the speaker by @0.25s, then the selection shifts left @0.75s."
+      },
+      {
+        "name": "Row of copies",
+        "count": 1,
+        "when": "On “clone row,” smaller copies flank the speaker @1.50s and @1.75s."
+      },
+      {
+        "name": "Day dial",
+        "count": 1,
+        "when": "After “day dial” @2.68s and @2.74s, a numbered dial sits behind the speaker @2.89s."
+      },
+      {
+        "name": "Code over the body",
+        "count": 1,
+        "when": "With “Code body” selected, bright rows of type pick out the speaker against a dark field @5.78s."
+      },
+      {
+        "name": "Picture inside letters",
+        "count": 1,
+        "when": "On the letter effect, parts of the face and hoodie show through the oversized word “dive.” @8.00s."
+      },
+      {
+        "name": "Comment cards",
+        "count": 1,
+        "when": "A comment field appears @8.67s, followed by a visible EDIT reply and the larger ask @11.56s."
+      },
+      {
+        "name": "Sketched lettering",
+        "count": 1,
+        "when": "With “Sketch words” selected, the large outlined word is partly drawn @14.40s and reads “words” @14.44s."
+      },
+      {
+        "name": "Banknote portrait",
+        "count": 1,
+        "when": "Across “bank” and “note,” the speaker becomes an engraved portrait and the large number changes between @18.67s and @19.17s."
+      },
+      {
+        "name": "Voice note player",
+        "count": 1,
+        "when": "After the cut on “voice” @19.43s, a waveform and play button appear above the speaker @19.73s."
+      },
+      {
+        "name": "Newspaper front page",
+        "count": 1,
+        "when": "After “press” @22.64s, the opening promise returns as a headline over a halftone portrait @23.00s."
+      },
+      {
+        "name": "Blow away",
+        "count": 1,
+        "when": "The speaker is still seated @24.50s during “blow away,” then the chair is exposed with particles to its right @25.25s."
+      }
+    ],
+    "sparing": "The opening uses one named effect at a time while the white title plates hold their position through the cursor drag and the row of copies @0.00s to @1.75s (typography-principle/selective-motion).",
+    "easing": "The selection shifts left across @0.50s, @0.75s and @1.00s and is gone by @1.25s, but the exact easing between samples is not visible."
+  },
+  "hook": {
+    "first_1_5s": "The first frame already shows the two-line promise, the speaker and “Live cursor” selected on the right @0.00s. He says “live” @0.00s and “cursor” @0.38s as the pointer boxes him. By @1.50s the highlight has moved to “Clone row” and copies flank him.",
+    "structure": "number",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“20 video effects in 20 seconds” gives the viewer a count and a time budget @0.00s, and the cursor box supplies a visible first example by @0.25s (cashvertising/specific-over-vague, cashvertising/honest-proof)."
+  },
+  "close": {
+    "ask": "Comment EDIT to get access to these + 40 more effects",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Put “20 video effects in 20 seconds” on the first plate and “built by Claude” on the second @0.00s.",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "The viewer reads what they will see and how long it will take before reading who built it."
+    },
+    {
+      "choice": "Start speech on “live” @0.00s, with the pointer and selection box visible by @0.25s.",
+      "principle": "edit-better/enter-late",
+      "note": "The first quarter-second is already part of the demonstration."
+    },
+    {
+      "choice": "Keep the checklist near the rightmost 30% of the frame as its white highlight advances from “Live cursor” @0.50s to “Clone row” @1.50s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The eye can return to the same column for the name even as the speaker moves or multiplies."
+    },
+    {
+      "choice": "Fit each white plate to its own line above the cap @0.00s and each of the three CTA lines over the hoodie @11.56s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The plates give the dark letters a steady background while leaving the face clear."
+    },
+    {
+      "choice": "Enlarge “dive.” until the letters span nearly the full width and reveal pieces of the speaker @8.00s.",
+      "principle": "graphic-design-bible/title-as-picture",
+      "note": "The word names the effect and its letter shapes perform it in the same glance."
+    },
+    {
+      "choice": "Show a reply containing just “EDIT” above the three-line comment ask @11.56s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "The sample reply shows exactly what to type."
+    },
+    {
+      "choice": "Cut on “bank” @18.37s, “note” @18.87s and “voice” @19.43s, with the engraved note visible @19.17s and the player visible @19.73s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The shared word “note” links two ideas while the picture makes each meaning distinct."
+    },
+    {
+      "choice": "Repeat the opening promise as a headline and italic deck above a halftone portrait @23.00s, with the comment ask printed below.",
+      "principle": "graphic-design-bible/editorial-cover",
+      "note": "The masthead, headline, portrait and pull quote turn the recap into one more example of the effect being named."
+    }
+  ],
+  "avoid": [
+    "No greeting before the first effect name @0.00s.",
+    "No title plate across the eyes in the opening @0.00s to @1.75s.",
+    "No competing follow or share prompt beside the EDIT ask @11.56s or in the newspaper pull quote @23.00s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.018,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.1,
+      0.18
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 7.69,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.022
+  }
+}
