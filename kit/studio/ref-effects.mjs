@@ -12,6 +12,7 @@ import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
 import { listOf, MORE } from './effect-list.mjs';
+import { saidOf } from './pick-said.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), RC = require('../read-cache.cjs'), run = promisify(execFile);
 
 // what a transition can be, and the Studio transition that makes it
@@ -303,6 +304,8 @@ export function answer(s, { use, message }) {
   const m = personSaid(s, message, q.at, 'the list of effects'), all = use === 'all', nums = all || use === 'none' ? [] : [].concat(use).map(Number), miss = nums.filter(k => !q.items.some(x => x.n === k));
   if (!all && use !== 'none' && (!nums.length || nums.some(k => !(k > 0)))) throw bad('use: "all", "none", or the numbers they said'); if (miss.length) throw bad(`no number ${miss.join(', ')} on the list (1 to ${q.items.length})`);
   const mine = q.items.filter(x => (all ? x.status !== 'missing' : nums.includes(x.n))), r = choose(s, { use: mine.map(({ ref, id }) => ({ ref, id })) }, { from: 'agent', message: m.id }); if (r.errs.length) throw bad(r.errs.join('; '));
+  // what they said after a number goes with that pick: "1 but only 2 or 3 words at a time" (kit/studio/pick-said.mjs; lap5e)
+  const said = saidOf(m.text, nums); for (const e of s.reference.effects.use || []) { const x = mine.find(y => y.id === e.id && (!e.ref || y.ref === e.ref)); if (x && said[x.n]) Object.assign(e, said[x.n]); }
   s.reference.effectPick = { for: q.for, at: Date.now(), message: m.id, all, use: mine.map(({ ref, id }) => ({ ref, id })) }; return { ...r, picked: s.reference.effectPick };
 }
 

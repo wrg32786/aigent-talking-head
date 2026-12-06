@@ -37,8 +37,8 @@ try {
     assert.ok(!has(beats[0]) && !has(beats[9]) && !has(beats[7]) && beats[4].fires.length === 3 && beats[1].fires[0].id === 'titleBuild:line', 'the opening, the ask, the line that shows a page, the list of three and the lines with a title of their own are as they were');
     const none = PLAN().map((b, i) => (i >= 5 && i <= 7 ? { ...b, broll: 'a picture' } : b)); assert.deepStrictEqual(RC.carry(none, k), []); assert.match(RC.short(none, k), /This plan has one line like it/, 'with no free line the agent is told, and chooses');
     assert.deepStrictEqual(RC.carry(beats, k), [], 'a second pass adds nothing'); assert.strictEqual(RC.need(R2.moves >= 0.5 ? R2 : null, PLAN()), null);
-    // a short video: two lines at least, and never more than half of the lines that can carry one
-    const few = [beat(1, 0, 3, 'this is the opening line', [], ['hook']), beat(2, 3, 6, 'we have many agents now'), beat(3, 6, 9, 'they write all our content'), beat(4, 9, 11, 'comment FREEDOM now please', [], ['cta'])]; assert.strictEqual(RC.need(k, few).n, 2); assert.strictEqual(RC.need(k, few.slice(0, 2)), null, 'no room for two: nothing is asked');
+    // a short video: one line at least (lap5e: a floor of two made Studio refuse the plan until a second line had a pile), and never more than half of the lines that can carry one
+    const few = [beat(1, 0, 3, 'this is the opening line', [], ['hook']), beat(2, 3, 6, 'we have many agents now'), beat(3, 6, 9, 'they write all our content'), beat(4, 9, 11, 'comment FREEDOM now please', [], ['cta'])]; assert.strictEqual(RC.need(k, few).n, 1); assert.strictEqual(RC.need(k, few.slice(0, 2)), null, 'no room for two: nothing is asked');
     assert.strictEqual(RC.need(k, Array.from({ length: 40 }, (_, i) => beat(i + 1, i * 3, i * 3 + 3, 'a line with enough words in it'))).n, 12, 'a long one: as many as a third of the reel\'s rate');
   });
   await t('the draft is counted too: one cluster where three are called for is a flag before anybody sees the storyboard', () => {
