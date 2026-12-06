@@ -38,3 +38,10 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 - **When:** as soon as footage lands, and again when a read, a draft or a reference read ends. Not for footage marked already trimmed, and not for a video opened again with its draft.
 - **Where:** nothing on screen but the Transcript panel and the chat line that the words are being read.
 - **Avoid:** switching the take to cut (`set_output source`) or asking for clips only to start a read: a take that says `queued` is already in line. In Loop 4d two of three takes were read only after the agent did that, twenty minutes in.
+
+## Blends at a cut are real frames, or a hard cut
+
+- **What happens:** a blend at a cut (crossfade, dissolve and the other named transitions) is made of real frames: the shot before goes on past its out point, read from its own file, for as long as the blend plays after the cut (kit/handles.cjs). It never holds its last frame still while the voice runs on (fleet 12: for 0.3 s after each cut the mouth was a frozen frame over new words). A shot whose file ends at the cut has no such frames: that cut is hard, and the build log says so ("cut at 2.40 s: no picture past the shot before for a crossfade, so a hard cut").
+- **When:** every draft, preview and render. By itself Studio blends a single take only where the hook and the call to action meet the rest, and two or more takes where the topic or the take changes (between two pieces of one take a blend would show what was cut out). A pace or a timing the person picks (`transitionsWhen`: every-cut, topic, hook-cta; null hands it back) wins, and a reel copied from a reference keeps its own seams. A timing taken back brings every seam back, and the log names the seams it made plain.
+- **Where:** cuts between pieces of the take. A title's exit keeps its own way, and B-roll has its own entrances.
+- **Avoid:** adding seconds (`tail`) or slowing a clip to make room for a blend, or turning on every cut to get blends back on a single take: a hard cut with the punch is what the reels we copy do between pieces of one take.

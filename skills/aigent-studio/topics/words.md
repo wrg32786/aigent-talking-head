@@ -185,3 +185,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft and render, for kinetic caption lines and titles drawn as lockups.
 - **Where:** the bold word (or the small words) of the lockup; its shadow and glow fade with it.
 - **Avoid:** below 0.8 on a busy picture: the words stop reading. Never on a word the person must read to act (the ask, a price).
+
+## The face track keeps no misread, and one cleaned by hand stays
+
+- **What happens:** the face keep-out is read off the picture eight times a second (kit/facezone.py). A box far bigger than the faces around it (more than 1.8 times as wide or as tall as the median of the recent good ones), or whose top is in the lowest third of the frame, is a misread when it lasts under a second: the face before it stands in, and the build log says how many were held (fleet 18: three chest-sized boxes pushed the captions up). One that lasts is a closer shot and stays. A track somebody cleaned by hand is theirs: put `"hand": true` at the top of build/facezone.json and no draft or render writes over it while the cut's picture is the same (fleet 21). When the picture changes it is read again, and the hand track is kept beside it as facezone.hand.json.
+- **When:** every draft, quick preview and render that reads the face. A face read before this rule is kept until the picture changes.
+- **Where:** the zone the layout pass keeps captions, titles and stickers off, and the face check.
+- **Avoid:** cleaning the zones in captions.js (`faceTrack`): it is written from facezone.json on every build. Do not set `hand` and then change the cut expecting the old track to follow the new picture: it does not.

@@ -39,8 +39,19 @@ const keep = (build, k) => fs.writeFileSync(keptFile(build), JSON.stringify(k));
 
 // the face in every moment of the picture, as dir/facezone.json. picture: makes dir/<file> when it is needed. null when no face can be read. With the
 // cut-out set up, each crown is raised to the real top of the head, hair or a tall hat (kit/head_top.py), as the face is read. A face kept from before
-// is used as it is (a hand-set one too), so two drafts of one picture have the same face; a new picture is read and measured again
+// is used as it is, so two drafts of one picture have the same face; a new picture is read and measured again (misreads held, kit/facezone.py
+// hold_misreads). A track cleaned by hand ("hand": true in build/facezone.json, fleet 21) is never written over: it is used as it is while the picture is
+// the one it was first used with (facezone.hand-sig), and kept as facezone.hand.json when the picture changes
+function handFace(build, sig, dir) {
+  const own = json(path.join(build, 'facezone.json')), hs = path.join(build, 'facezone.hand-sig'); if (!own || !own.hand) return null;
+  const was = fs.existsSync(hs) ? fs.readFileSync(hs, 'utf8') : '';
+  if (!was || was === sig) { if (!was) fs.writeFileSync(hs, sig); if (path.resolve(dir) !== path.resolve(build)) fs.writeFileSync(path.join(dir, 'facezone.json'), JSON.stringify(own)); return own; }
+  let to = path.join(build, 'facezone.hand.json'); for (let i = 2; fs.existsSync(to); i++) to = path.join(build, `facezone.hand-${i}.json`);
+  fs.renameSync(path.join(build, 'facezone.json'), to); fs.writeFileSync(hs, '');
+  console.warn(`note: the picture changed since the face track was cleaned by hand, so the face is read again (yours is kept as ${path.basename(to)})`); return null;
+}
 function face(build, sig, dir, file, picture, python = 'python3') {
+  const mine = handFace(build, sig, dir); if (mine) return mine;
   const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
   const env = { ...process.env, PYTHONUTF8: '1' }; picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });
   if (ready()) try { execFileSync(FXPY, [path.join(KIT, 'head_top.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env }); } catch (e) { console.warn('note: the top of the head was not measured (' + String(e.message).split('\n')[0] + '); the crown is the face track\'s'); }

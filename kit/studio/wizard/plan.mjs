@@ -10,7 +10,8 @@ export const FORMAT = 'aigent-video-plan', VERSION = 1;
 
 // Pacing, the first step. look: the Look decides (today's default). The rest go from slow to high energy.
 export const PACES = {
-  look: { label: 'Let the Look decide', says: 'The Look you pick sets the pace.', tighten: null, punch: true, energy: 'auto', beatSync: null, transitionsWhen: 'every-cut' },
+  // transitionsWhen null: we decide (kit/studio/core.mjs whenOf: one take blends only at its hook and call to action, fleet 12)
+  look: { label: 'Let the Look decide', says: 'The Look you pick sets the pace.', tighten: null, punch: true, energy: 'auto', beatSync: null, transitionsWhen: null },
   calm: { label: 'Calm', says: 'Your pauses stay. Slow, soft cuts and a quiet bed.', tighten: 'off', punch: false, energy: 'low', beatSync: false, transitionsWhen: 'topic' },
   steady: { label: 'Steady', says: 'Long pauses come out. A breath stays between lines.', tighten: 0.45, punch: false, energy: 'mid', beatSync: false, transitionsWhen: 'topic' },
   lively: { label: 'Lively', says: 'Tight lines, a zoom on some cuts, music on the beat.', tighten: 0.45, punch: true, energy: 'mid', beatSync: true, transitionsWhen: 'every-cut' },
@@ -46,7 +47,7 @@ export function blank() {
     words: { type: null, look: null, entrance: null, titles: { on: null, entrances: [], effect: null, exit: null },
       place: { captions: null, titles: [] }, colors: { theme: null, text: null, accent: null, outline: null }, fonts: null,
       keyWords: { level: 'off', color: 'accent', maxPerLine: 1 } },
-    transitions: { ids: null, when: 'every-cut' },
+    transitions: { ids: null, when: null },
     presenter: [{ id: 'punch', when: 'whole' }],
     graphics: { agent: true, nameTag: true, numbers: true, stickers: true, cta: true, cards: null },
     filters: { ids: null, when: 'whole' },
@@ -244,7 +245,7 @@ export function validate(plan, cat = null) {
   const t = p.transitions;
   need(t.ids === null || Array.isArray(t.ids), 'Transitions: a list, an empty list for none, or leave it to us.');
   for (const id of t.ids || []) named('transition', id, 'Transitions');
-  need(TRANSITION_WHEN.includes(t.when), `Transitions how often: ${TRANSITION_WHEN.join(', ')}.`);
+  need(t.when === null || TRANSITION_WHEN.includes(t.when), `Transitions how often: ${TRANSITION_WHEN.join(', ')}, or leave it to us.`);
   need(Array.isArray(p.presenter), 'Presenter effects must be a list.');
   for (const x of p.presenter || []) {
     if (!isObj(x)) { errs.push('Presenter effects: each one is { id, when }.'); continue; }
@@ -371,7 +372,7 @@ export function fromState(s, prev = null, cat = null) {
   const tr = allow('transition');
   if (tr.length) { p.transitions.ids = tr.length === 1 && tr[0] === 'cut' ? [] : tr; for (const id of tr) take('transition', id); } else p.transitions.ids = null;
   // straight cuts send no timing, so the timing you chose before stays in the plan
-  p.transitions.when = Array.isArray(p.transitions.ids) && !p.transitions.ids.length ? base.transitions.when : s.transitionsWhen || 'every-cut';
+  p.transitions.when = Array.isArray(p.transitions.ids) && !p.transitions.ids.length ? base.transitions.when : s.transitionsWhen || null;
   const wasWhen = id => (base.presenter.find(x => x.id === id) || {}).when;
   const pres = [];
   if (!(s.pace && s.pace.punch === 'off')) pres.push({ id: 'punch', when: 'whole' });
@@ -434,7 +435,7 @@ export function summary(plan, cat = null) {
   if (w.fonts) words.push(`${w.fonts} fonts`);
   if (w.keyWords.level !== 'off') words.push(`${w.keyWords.level} key words`);
   row('Words on screen', 'captionType', words.join(', '));
-  row('Between shots', 'transitions', p.transitions.ids === null ? 'We pick' : p.transitions.ids.length ? `${list(p.transitions.ids)}, ${p.transitions.when.replace(/-/g, ' ')}` : 'Straight cuts only');
+  row('Between shots', 'transitions', p.transitions.ids === null ? 'We pick' : p.transitions.ids.length ? `${list(p.transitions.ids)}, ${p.transitions.when ? p.transitions.when.replace(/-/g, ' ') : 'where we pick'}` : 'Straight cuts only');
   const PN = { punch: 'zoom punch', 'behind-head': 'words behind your head', 'frame-breakout': 'frame breakout' };
   row('You on screen', 'presenter', list(p.presenter.map(x => `${PN[x.id] || String(x.id).replace(/^effect:/, '').replace(/-/g, ' ')}${x.when !== 'whole' ? ` (${x.when.replace(/-/g, ' ')})` : ''}`)));
   row('Graphics', 'graphics', p.graphics.agent ? 'The agent chooses' : list(Object.keys(GRAPHIC_GROUPS).filter(k => p.graphics[k]).map(k => ({ nameTag: 'name tag', numbers: 'numbers and lists', stickers: 'stickers', cta: 'call to action' })[k])));

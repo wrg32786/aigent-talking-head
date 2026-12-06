@@ -93,6 +93,9 @@ const trans = segs.map((s, i) => {
   if (x.exit) console.log(`cut at ${TL.segs[i].start.toFixed(2)} s: the title "${x.text}" leaves by ${x.exit}, which is the transition there${was ? ` (in place of ${was})` : ''}`);
   else if (x.m === undefined) { console.error(`unknown transition "${was}" on seg ${i} (see kit/transitions.json)`); process.exit(1); }
   return x.m ? x : null; });
+// a blend reads the shot before past its out point (kit/handles.cjs); with no picture there the cut is hard. A title's exit keeps its own way
+const HD = require('./handles.cjs'), HDL = process.env.BASE ? [] : segs.map((s, i) => { const tr = trans[i + 1], h = tr ? HD.frames(s, HD.lengthOf(path.resolve(s.file)), tr) : 0; if (h !== null || tr.exit) return h || 0;
+  console.log(`cut at ${TL.segs[i + 1].start.toFixed(2)} s: no picture past the shot before for a ${segs[i + 1].look.transition || 'blend'}, so a hard cut`); trans[i + 1] = null; return 0; });
 const segLen = s => (s.out - s.in) + (s.pad || 0);
 const LEN = +(segs.reduce((a, s) => a + segLen(s), 0) + tail).toFixed(3);
 const clipDims = f => { try { const [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f]).toString().trim().split('\n')[0].split('x').map(Number); return w > 0 && h > 0 ? { w, h } : null; } catch { return null; } };
@@ -129,7 +132,7 @@ const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', s
 
 segs.forEach((s, i) => {
   // the end runs on the take's own picture (kit/take-end.cjs "more"); only what it does not have is the last frame held
-  const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, clip = part(s.file, s.in, s.out + runOn), n = SF ? inp(...clip.open) : 0;
+  const last = i === segs.length - 1, runOn = last ? Math.min(+s.more || 0, tail) : 0, H = HDL[i] || 0, clip = part(s.file, s.in, s.out + runOn + H / 24), n = SF ? inp(...clip.open) : 0;
   const cx = s.cropX ?? 0.5, cy = s.cropY ?? 0.5;
   const fit = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*${cx}:(ih-1920)*${cy},setsar=1`;
   const tp = [];
@@ -162,7 +165,7 @@ segs.forEach((s, i) => {
     zf = s.reframed || z > 1.4 ? `,crop=${cw}:${ch}:(iw-ow)*${px}:(ih-oh)*${py},scale=1080:1920:flags=lanczos,setsar=1` : `,scale=${w}:${h},crop=1080:1920:(iw-ow)*${px}:(ih-oh)*${py},setsar=1`;
   }
   // hold the last frame so every segment's picture has all its frames (phone clips often end short of their audio)
-  const exact = `,tpad=stop=${N}:stop_mode=clone,trim=end_frame=${N}`;
+  const exact = `,tpad=stop=${N + H}:stop_mode=clone,trim=end_frame=${N + H}`; // and the handle the next blend reads past the cut (H frames)
   const segFinish = s.look.finish ? `,${B.finishChain(s.look.finish)}` : '', cube = s.look.lut;
   // the matched base grade (kit/grade-match.cjs): a 3D LUT on this segment, under any finish
   const lut = cube && fs.existsSync(cube) ? `,lut3d=file='${String(cube).replace(/\\/g, '/').replace(/'/g, '')}':interp=tetrahedral` : '';
@@ -174,8 +177,8 @@ segs.forEach((s, i) => {
     const g = [`[${n}:v]trim=${clip.cut},${V}${exact},${fit}${lut}${zf}${segFinish}${fadeIn ? `,fade=t=in:st=0:d=${fadeIn}` : ''}${tp.length ? `,tpad=${tp.join(':')}` : ''}${SF ? '' : recolour(s.file)}[v${i}]`];
     let v = `v${i}`;
     if (tr) { g.push(`[${SF ? `e${i}` : '1:v'}]${V},tpad=stop=${Math.ceil(tr.d * 24)}:stop_mode=clone,settb=AVTB[p${i}]`, `[${v}]fps=24,tpad=start=${early(tr)}:start_mode=clone,settb=AVTB[q${i}]`, `[p${i}][q${i}]xfade=${XFX.xfadeOpts(tr.m)}:duration=${tr.d}:offset=0[x${i}]`); v = `x${i}`; }
-    // the end the next shot blends from: its last frame, or the frames that blend takes over before the cut
-    if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - Math.max(1, early(next))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
+    // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
+    if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
     else execFileSync('ffmpeg', ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])], { stdio: ['ignore', all, 'inherit'] });
   }

@@ -182,7 +182,7 @@ function sectionsPass(build, cut, { always = false } = {}) {
     if (!(cj in cache)) { try { cache[cj] = JSON.parse(fs.readFileSync(cj, 'utf8')).clips || []; } catch { cache[cj] = []; } }
     const c = cache[cj].find(c => path.basename(c.file || '') === path.basename(f)); return c && c.take ? c.take : null; };
   const n = SEC.applyTransitionsWhen(cut, { takeOf, window: Math.max(0.15, B.windowOf ? +B.windowOf(cut) || 0 : 0) });
-  if (n) console.log(`transitions ${cut.transitionsWhen.replace('-', ' and ')} only: ${n} seam${n === 1 ? '' : 's'} made a plain cut`);
+  if (n) console.log(`transitions ${cut.transitionsWhen.replace('-', ' and ')} only: ${n} seam${n === 1 ? '' : 's'} made a plain cut (at ${SEC.plainSeams(cut).join(', ')} s)`);
   const nf = SEC.applyFinishWhen(cut);
   if (nf) console.log(`filters ${cut.finishWhen === 'whole' ? 'on the whole video' : 'on the ' + cut.finishWhen.replace('-', ' and ') + ' only'}: ${cut.finishIds.join(', ')} on ${nf} piece${nf === 1 ? '' : 's'}`);
   else if (cut.finishWhen && (cut.finishIds || []).length) console.log(`filters on the ${cut.finishWhen.replace('-', ' and ')} only: we found no ${cut.finishWhen === 'cta' ? 'call to action' : 'hook or call to action'} in what you say, so no piece has a filter`);
