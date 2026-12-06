@@ -23,7 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSy
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.url), RL = require('./rea-launch.cjs');
 const V = require('./videomd2reel.cjs');
 const { loadExtras } = require('./teardown/extras.cjs');
 const RM = require('./reelmd.cjs');
@@ -90,7 +90,9 @@ async function runRea(cmd, args, pkg) {
   };
   const timer = setInterval(look, 700);
   try {
-    await new Promise((ok, no) => { const p = spawn(cmd, args, { stdio: 'inherit' }); p.on('error', no); p.on('close', c => (c === 0 ? ok() : no(new Error(`${basename(cmd)} exited with ${c}`)))); });
+    const run = ([c, a]) => new Promise((ok, no) => { const p = spawn(c, a, { stdio: 'inherit' }); p.on('error', no); p.on('close', x => (x === 0 ? ok() : no(new Error(`${basename(cmd)} exited with ${x}`)))); });
+    // on Windows the kit's Python starts the module (the unsigned launcher is blocked), and a refused launcher anywhere falls back to it (kit/rea-launch.cjs)
+    try { await run(RL.launcher(process.platform, cmd, PY, args)); } catch (e) { const f = RL.fallback(e, PY, args); if (!f) throw e; console.warn(`note: ${basename(cmd)} could not start (${e.code}); running it through Python`); await run(f); }
   } finally { clearInterval(timer); }
 }
 
