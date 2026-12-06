@@ -30,7 +30,8 @@
   const lab = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92)), f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), X = f((0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047), Y = f(0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]), Z = f((0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
   const apart = (a, b) => (/^#[0-9a-f]{6}$/i.test(a || '') && /^#[0-9a-f]{6}$/i.test(b || '') ? Math.hypot(...lab(a).map((v, i) => v - lab(b)[i])) : Infinity);
   // accent: the family of the brush face (the look's fonts), so a brush word as tall as the word under it is still the brush word
-  function start({ fps = 24, sizes = {}, inFace = () => 0, stroke = strokeOf, accent = null } = {}) {
+  function start({ fps = 24, sizes = {}, inFace = () => 0, stroke = strokeOf, accent = null, flips = [] } = {}) {
+    const own = new Map((flips || []).filter(f => f && +f.overShare > 0).map(f => [+f.start, +f.overShare])), shareOf = q => [...own].find(([a]) => Math.abs(a - q.start) < 0.002)?.[1]; // a share the person asked for on that title
     const reach = +(sizes || {}).reach || 0.4, seen = new Map(), known = new Map(), hit = (k, t, o) => { const s = seen.get(k) || seen.set(k, { at: t, n: 0, ...o }).get(k); s.n++; s.to = t; };
     // how much of the height of the word under it the brush word's ink covers. Words that stand still are looked at once
     const covers = (q, kb) => { const k = [q.el, q.w, ...[q.box.x, q.box.y, q.box.w, kb.x0, kb.y0, kb.y1].map(Math.round)].join(); if (!known.has(k)) { const h = (kb.y1 - kb.y0) / LIMIT.bands, x0 = Math.max(kb.x0, q.box.x), x1 = Math.min(kb.x1, q.box.x + q.box.w); let n = 0; for (let i = 0; i < LIMIT.bands; i++) if (inFace(q, { x0, x1, y0: kb.y0 + i * h, y1: kb.y0 + (i + 1) * h }) > (x1 - x0) * h * LIMIT.ink) n++; known.set(k, n / LIMIT.bands); } return known.get(k); };
@@ -41,7 +42,7 @@
         const fam = q => String(q.font || '').replace(/["']/g, '').trim(), bold = accent ? l.filter(q => fam(q) !== accent) : l, top = (bold.length ? bold : l).reduce((a, b) => (b.box.px > a.box.px ? b : a)), K = l.filter(q => q.font === top.font && q.box.px >= top.box.px * 0.8), kb = { x0: Math.min(...K.map(q => q.box.x)), y0: Math.min(...K.map(q => q.box.y)), x1: Math.max(...K.map(q => q.box.x + q.box.w)), y1: Math.max(...K.map(q => q.box.y + q.box.h)) };
         const on = l.filter(q => q.font !== top.font && q.box.x < kb.x1 && q.box.x + q.box.w > kb.x0 && q.box.y < kb.y1 && q.box.y + q.box.h > kb.y0); if (kb.y1 - kb.y0 < 20) continue;
         for (const q of on) {
-          const o = { start: q.start, a: q.w, b: K.map(x => x.w).join(' ') }, share = covers(q, kb); if (share > reach + LIMIT.more) hit(el + 'over' + q.w, t, { ...o, why: 'over', share });
+          const o = { start: q.start, a: q.w, b: K.map(x => x.w).join(' ') }, share = covers(q, kb), R = shareOf(q) || reach; if (share > R + LIMIT.more) hit(el + 'over' + q.w, t, { ...o, why: 'over', share, reach: R });
           const px = stroke(q); if (px != null && px < LIMIT.stroke) hit(el + 'thin' + q.w, t, { ...o, why: 'thin', px });
           if (apart(q.color, top.color) < LIMIT.color) hit(el + 'color' + q.w, t, { ...o, why: 'color' });
         }
@@ -51,7 +52,7 @@
           const tall = Math.max(...on.map(q => q.box.px)) / Math.max(1, top.box.px); if (line < LIMIT.narrow && tall < LIMIT.small) hit(el + 'narrow', t, { ...o, why: 'narrow' }); else if (line > LIMIT.wide) hit(el + 'wide', t, { ...o, why: 'wide' }); }
       }
     }
-    const what = s => ({ over: `the brush word "${s.a}" covers ${Math.round(s.share * 100)} percent of the height of "${s.b}", in the reels this style is from it is ${Math.round(reach * 100)}: neither reads well`,
+    const what = s => ({ over: `the brush word "${s.a}" covers ${Math.round(s.share * 100)} percent of the height of "${s.b}", in the reels this style is from it is ${Math.round((s.reach || reach) * 100)}: neither reads well`,
       narrow: `the brush line "${s.a}" is ${Math.round(s.line * 100)} percent as wide as "${s.b}", in the reels this style is from it is as wide as the word under it: it reads small and thin`,
       wide: `the brush line "${s.a}" is ${Math.round(s.line * 100)} percent as wide as "${s.b}": it runs out past the word under it`,
       thin: `the strokes of the brush word "${s.a}" are ${Math.round(s.px)} px, in the reels this style is from 19 to 23 and ${LIMIT.stroke} at the least: it is hard to read`,

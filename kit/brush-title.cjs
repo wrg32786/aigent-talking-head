@@ -2,7 +2,8 @@
 // words in and out, so it runs in the overlay's page (kit/overlay-files.mjs brings it) and in a test. The sizes, S, are "sizes" in kit/fonts/faces.json, the colors and
 // capitals are the look's titleRoles (kit/studio/font-match.mjs). Both come through kit/look.cjs, and kit/title_fonts.py draws its pictures by the same ones.
 // In: the words of a title, which of them is the key word, and the look's titleRoles and sizes
-// Out: its rows, which row lies over the key word, and the size, place and color of each; thick() makes a thin brush face as heavy as the reels it is from
+// Out: its rows, which row lies over the key word, and the size, place and color of each; thick() makes a thin brush face as heavy as the reels it is from;
+//      sizes(S, title) the sizes with the title's own share when the person asked for one (overShare)
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushTitle = make(); })(this, () => {
   // the colors of a title that names none: the key word's, and the word's over it. T: the titleRoles
   const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: P.over }); };
@@ -98,5 +99,8 @@
       this.shadowColor = 'rgba(0,0,0,0)'; draw.apply(this, at); [this.strokeStyle, this.lineWidth, this.lineJoin, this.shadowColor] = was; // the shadow once, from the heavier letters
     };
   }
-  return { colors, rows, dress, fits, measured, fit, room, clear, runs, thick, weight, BOLD, MOST };
+  // the person asked for the brush word bigger or smaller (lap3f: ref2's dry brush is 60 to 80 percent as tall as the gold word it crosses, the look's own about 40):
+  // their share wins, for its size across the middle and on the foot, and for how far it lies on the word under it
+  const sizes = (S, o) => { const v = +((o || {}).overShare || 0); return v > 0 ? { ...S, reach: v, accent: [Math.max(0.2, v - 0.04), v + 0.04] } : S; };
+  return { colors, rows, dress, fits, measured, fit, room, clear, runs, thick, weight, sizes, BOLD, MOST };
 });

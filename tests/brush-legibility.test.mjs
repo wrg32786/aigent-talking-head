@@ -69,5 +69,9 @@ try {
     const a = draw({ text: 'can run while you\'re away', key: 'away' }), K = a.of('AWAY'), B = a.of('YOU\'RE') || a.of('you\'re');
     assert.ok(K && B, a.on.join(' ')); assert.ok(B.y + B.h <= K.y + K.h * 0.05, `it ends above AWAY: at ${Math.round(B.y + B.h)}, AWAY starts at ${Math.round(K.y)}`); assert.ok(B.h < K.h * 0.6, 'small'); assert.deepStrictEqual(a.flags, []);
   });
+  if (chrome) await t('lap3f: a brush word is as big as they asked (ref2: 60 to 80 percent of the gold word), bigger or smaller than the look\'s own, and the check holds it to their share, not the look\'s', () => {
+    const r = x => (x.of('AWAY') || x.of('away')).h / x.of('WEEKS').h;
+    for (const want of [0.75, 0.45]) { const b = draw({ text: 'want two weeks away too', key: 'two weeks', overShare: want }); assert.ok(Math.abs(r(b) - want) <= 0.07, `asked ${Math.round(want * 100)} percent: AWAY is ${Math.round(r(b) * 100)} percent as tall as WEEKS`); if (want > 0.6) assert.deepStrictEqual(b.flags, [], 'their share is no flag'); } // smaller than the look's own it may read thin, and the gate says so
+  });
   console.log(`\nbrush legibility: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
