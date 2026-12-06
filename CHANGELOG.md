@@ -16,6 +16,13 @@ Each version below is one GitHub release. `npm run release:notes -- --version X.
 - **Big words land, they do not bounce.** A big word is there from its first frame and settles in a quarter of a second, never wider than the screen, and every other entrance bounces only a little.
 - **The cut-out of you is checked.** Every cut-out is read back: you are never see-through, it is on the right frame, and it gives where your head is on every frame.
 - **Room for the big word.** Where a big word stands above your head, the camera pushes in less, so the word keeps its size.
+- **Your name in capitals, now on the storyboard too.** When your titles are in capitals, a name that is the big word (aigent-os) is drawn AIGENT-OS, also when your word list keeps its small letters everywhere else, and no small copy of it comes up over the title. Ask for small letters in a title and they stay.
+- **A big title shows with your page.** A title that comes while your page is up on the top half is drawn on your half, in front of you and off the page, instead of waiting until the page has gone; one that was up before the page hands over to it. Your page on two spots in a row is one shot, so it no longer blinks off between them.
+- **The page never covers your head.** On the split your head stands in front of the page's edge, or under it, on every frame, also when you lean up; the storyboard says so if a page still covers it.
+- **Words land when you say them.** A title never comes up after its first word, and the beat never moves one later. When the check of the finished video finds a word off its time, the note names the word and says whether it came late or early.
+- **The big word without its full stop.** FREEDOM, never FREEDOM., wherever the title comes from.
+- **The end card's button says your verb.** "Check the link in my bio" gets a Check button; the plan or you can set the button and the words.
+- **Fewer false flags on the storyboard.** A brush word laid over the big word, and letters still coming in, no longer count as words as big as the big word.
 
 - **"Hold it a bit longer" is an edit.** Asking for a title or a logo to stay up longer ("hold it a bit longer", "hold on the logo for two seconds") no longer holds your agent; "hold on" or "hold it" said on its own still does.
 - **Your agent's reading of a line counts.** When your agent reads a line better than Studio (what it is doing, its big word), the plan takes it, also after the first plan, and a big word of two words ("ask it") works.
