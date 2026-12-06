@@ -242,6 +242,8 @@ function heroCta(CAP, words) {
 // seconds. What would come up over it waits, or is left out when nothing of it would be left.
 const CTA_HOLD = 2;
 function holdAsk(CAP, cut, f, spoken) {
+  // an end card after the ask takes over: the ask word is on the card, once (lap3d: FREEDOM on the held title and on the card)
+  const card = (CAP.flips || []).find(q => q.mode === 39 && q.scene === 'end-card' && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
   const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
   if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);
   if (f.end < want) f.end = want >= spoken ? 99 : want;
@@ -265,6 +267,8 @@ function holdCta(CAP, cut) {
     if (own < Math.min(want, next)) { f.end = next === Infinity && want >= spoken ? 99 : Math.min(want, next); f.held = [own, f.end]; }
   };
   ts.forEach((f, i) => { const end = f.end, tail = cut.tail; hold(f, i); if (f.end !== end || cut.tail !== tail) out.push(f); });
+  // a closing title that asks the last frame to hold ("hold", kit/word-edits.cjs): the take may end right after it, and the picture stands under it that long
+  const hl = (CAP.flips || []).filter(f => +f.holdLast > 0).pop(); if (hl) { const want = +(Math.max(hl.start, ...(hl.words || []).map(w => +w[0] || 0)) + +hl.holdLast - spoken).toFixed(3); if (want > (cut.tail ?? 0.3)) cut.tail = want; cut.holdLast = true; } else delete cut.holdLast;
   return out;
 }
 

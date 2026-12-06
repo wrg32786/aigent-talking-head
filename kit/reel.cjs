@@ -1120,7 +1120,7 @@ if (B.wantBeatSync(cut) && cut.bed) {
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
-{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut), end = TE.into(build, cut); if (end) console.log(end); // on the take's own picture, never on a frozen frame
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut), end = TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
   if (held.length || end) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,

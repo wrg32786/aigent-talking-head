@@ -1,17 +1,21 @@
 // The end card (brief26 A5, item 38 of Pheme's report): the ask becomes the last card of the reel, inside the render, the storyboard, the quick preview and
-// every size, not a card joined on after it. Higgsfield 6.2: "is the call to action: end card, with the click on the last word"; 11: the card came in in the
-// pause before the last sentence and its button was pressed on the last word. So the card comes in on the ask (at most LEAD before its last word), its
-// button presses on the ask's last word, it holds SECONDS after the voice (2 to 4 s in all), and the reel runs that much longer (cut.json tail), the voice untouched. It fills the frame in the
+// every size, not a card joined on after it. Higgsfield 6.2: "is the call to action: end card, with the click on the last word". Lap3d (2026-12-05): a card that
+// came in up to LEAD before the last word covered the face while the person still talked, and it wrote the spoken words on itself, so the ask word stood twice
+// (FREEDOM on the held title and on the card). So the card lands after the ask's last word (LAND), it says the ask once (split: the verb on the button, the
+// rest big: "Comment FREEDOM" is FREEDOM over a Comment button; the plan or the person can set both), its button presses PRESS_AT after it lands, it holds
+// SECONDS (2 to 4 s in all), and the reel runs that much longer (cut.json tail), the voice untouched. The held ask title hands over when it lands. It fills the frame in the
 // reel's own colors and fonts, with a light sweep in, the ask big and the button under it; in a 4:5 or square export it lays itself out in that frame.
 // What was looked at (2026-12-05): hyperframes (Apache-2.0) cta-close, cta-lockup and logo-brand-close for the beats of a closing card; only their timing is used.
 // In:  the flip (captions.js mode 39 scene end-card: start, end, text, button, at the click), the time, and from the page: bg, text, accent colors, the display
 //      and second fonts, frame (the export's frame: y0, h, safe); for the cut: its spoken length and the card's end; for verify: captions and the reel's length
-// Out: draw(ctx, flip, t, page); tail(spoken, end, was) the cut's tail; verb(text) the button's word; fitButton(measure, max) its width and size; check(caps,
-//      seconds) the plain reason a render misses the card in its plan, or null
+// Out: draw(ctx, flip, t, page); tail(spoken, end, was) the cut's tail; verb(text) the button's word; split(said) { text, button }, the ask once; fitButton(measure,
+//      max) its width and size; check(caps, seconds) the plain reason a render misses the card in its plan, or null
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.EndCard = make(); })(this, () => {
-  const SECONDS = 2.3, LEAD = 1.2, IN = 0.25, SWEEP = 0.5, PRESS = 0.16; // it stays SECONDS after the voice, and comes in at most LEAD before the ask's last word
+  const SECONDS = 2.3, LEAD = 1.2, LAND = 0.04, PRESS_AT = 0.6, IN = 0.25, SWEEP = 0.5, PRESS = 0.16; // it lands LAND after the ask's last word and stays SECONDS; LEAD: how early it once came
   const VERB = /\b(join|comment|follow|start|subscribe|tap|click|grab|get|book|sign up|download|try|dm)\b/i;
   const verb = text => { const m = VERB.exec(String(text || '')); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Go'; };
+  // the ask once: its verb on the button, the rest big ("Comment FREEDOM" is FREEDOM; "join our growing bread club" is OUR GROWING BREAD CLUB over Join)
+  const split = said => { const s = String(said || '').replace(/^(and|so|then|just|now)\s+/i, '').replace(/[.,;:!]+$/, '').trim(), m = VERB.exec(s), rest = m ? (s.slice(0, m.index) + s.slice(m.index + m[0].length)).replace(/^\s*(for|to|on|in|the|and)?\s+/i, '').trim() : ''; return { text: rest || s, button: verb(s) }; };
   const tail = (spoken, end, was) => +Math.max(was == null ? 0.3 : +was, end - spoken).toFixed(3);
   // the button is as wide as its word ("Comment" in a wide face ran past a fixed pill), and the word shrinks only when the widest button is too narrow.
   // measure(px): the word's width at that size
@@ -42,5 +46,5 @@
     if (o.at != null && t >= o.at && t < o.at + 0.6) { const k = (t - o.at) / 0.6; ctx.strokeStyle = P.accent; ctx.globalAlpha = a * (1 - k); ctx.lineWidth = 6; P.rr(ctx, 540 - bw / 2 - k * 40, by - k * 40, bw + k * 80, bh + k * 80, bh / 2 + k * 40); ctx.stroke(); }
     ctx.restore();
   }
-  return { draw, tail, verb, check, fitButton, SECONDS, LEAD };
+  return { draw, tail, verb, split, check, fitButton, SECONDS, LEAD, LAND, PRESS_AT };
 });

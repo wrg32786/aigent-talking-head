@@ -62,7 +62,7 @@ function page(sc, text) {
 const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
   'drifting-light': { id: 'drifting-light', name: 'Drifting light', kind: 'effect', draw: 'drifting-light', soft: true, seconds: 6, box: FULL, what: 'a soft warm light that drifts slowly over the picture, blurred and faint' },
   // the ask as the last card of the reel (kit/end-card.cjs): in on the ask, the button pressed on its last word, held after the voice
-  'end-card': { id: 'end-card', name: 'End card', kind: 'graphic', draw: 'end-card', endCard: true, seconds: 2.3, box: FULL, what: 'the ask as the last card: it comes in on the ask, its button is pressed on the last word, and it stays after the voice' },
+  'end-card': { id: 'end-card', name: 'End card', kind: 'graphic', draw: 'end-card', endCard: true, seconds: 2.3, box: FULL, what: 'the ask as the last card: it lands after the ask\'s last word, says the ask once (its word big, the verb on its button), its button presses as it settles, and it stays after the voice' },
   // a chat box where the line someone types comes in as it is said (kit/line-graphics/typed-chat.cjs): on the chest, under the face and over the captions
   'typed-chat': { id: 'typed-chat', name: 'Typed chat line', kind: 'graphic', draw: 'typed-chat', typed: true, lead: 0.5, seconds: 3, box: { x: 0.08, y: 0.575, w: 0.7, h: 0.07 }, what: 'a chat box where the line types in as it is said, and the send button is pressed as it ends' },
   iris: { id: 'iris', name: 'Iris', kind: 'effect', draw: 'iris', lead: 0.35, seconds: 0.6, box: FULL, what: 'the frame closes to a circle on your face and opens again on the word' },

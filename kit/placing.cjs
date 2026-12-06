@@ -103,7 +103,7 @@ function behind(caps, cut) {
 // the times of a draft as the render has them: cuts and titles on the beat, the closing words held. Returns { cut, caps }
 function timed(cut, caps, build, python = 'python3') {
   if (B.wantBeatSync(cut) && cut.bed) try { const grid = B.analyseBed(cut, build, { python }); if (grid) { const x = B.applySync(cut, caps, grid); cut = x.cut; caps = x.captions || caps; } } catch { /* no beat grid: as it is */ }
-  if (caps) R.holdCta(caps, cut); TE.into(build, cut); if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
+  if (caps) R.holdCta(caps, cut); TE.into(build, cut, caps); if (cut.glitch === false) delete cut.dropHits; return { cut, caps };
 }
 
 // the effects of the last pass decide where captions go while they are up (kit/fx.cjs): hidden, moved up, or left alone

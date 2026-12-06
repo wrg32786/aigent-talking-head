@@ -19,15 +19,34 @@ const beats = LINES.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8
 
 try {
   let edits, card, cut;
-  await t('an ad that ends on its ask gets the end card on the ask, 2 to 4 s long, its button pressed on the last word; an organic video gets none', () => {
+  await t('an ad that ends on its ask gets the end card after the ask, 2 to 4 s long, the ask once with its verb on the button; an organic video gets none', () => {
     const ad = BP.suggest({ ...C.defaultState(), job: JOB, output: { ...(C.defaultState().output || {}), goal: 'ad' } }, beats).beats, f = ad[3].fires.find(x => x.id === 'graphic:end-card');
     assert.ok(f, JSON.stringify(ad[3].fires)); assert.match(f.why, /the end card, with the click on the last word/); assert.strictEqual(ad[3].sense.class, 'cta');
     assert.deepStrictEqual(ad[3].fires.filter(x => /^graphic:/.test(x.id)).map(x => x.id), ['graphic:end-card'], 'the card is the one graphic on the ask: no CTA card under it');
     const org = BP.suggest({ ...C.defaultState(), job: JOB, output: { ...(C.defaultState().output || {}), goal: 'organic' } }, beats).beats; assert.ok(!org[3].fires.some(x => x.id === 'graphic:end-card'));
     edits = BP.editsOf({ beats: ad }); const caps = { flips: [] }; WE.applyCaptions(caps, edits, WORDS); card = caps.flips.find(x => x.scene === 'end-card');
     const ask = WORDS.filter(w => w.start >= 9), last = ask[ask.length - 1];
-    assert.ok(card.end - card.start >= 2 && card.end - card.start <= 4.5, `${card.end - card.start} s`); assert.deepStrictEqual([card.start, card.at, card.button, card.draw], [+Math.max(ask[0].start, last.start - EC.LEAD).toFixed(3), last.start, 'Join', 'end-card']);
+    assert.ok(card.end - card.start >= 2 && card.end - card.start <= 4.5, `${card.end - card.start} s`); assert.deepStrictEqual([card.start, card.at, card.button, card.text, card.draw], [+(last.end + EC.LAND).toFixed(3), +(last.end + EC.LAND + EC.PRESS_AT).toFixed(3), 'Join', 'our growing bread club', 'end-card']);
     assert.ok(card.end - last.end >= 2, 'it stays after the voice');
+  });
+  await t('lap3d: the card lands after the last word, never while they talk; it says the ask once, its text and button set from the plan; the ask title hands over as it lands', () => {
+    const W = 'Comment FREEDOM.'.split(' ').map((word, i) => ({ start: +(10 + i * 0.4).toFixed(3), end: +(10.3 + i * 0.4).toFixed(3), word })), R = require('../kit/rules.cjs');
+    const caps = { flips: [{ mode: 7, start: 9.9, end: 11, text: 'Comment|FREEDOM', key: 'FREEDOM', ask: 10.4, cta: true, words: W.map(w => [w.start, w.end, w.word]) }] };
+    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card' }] }, W); const c = caps.flips.find(x => x.scene === 'end-card');
+    assert.deepStrictEqual([c.start, c.text, c.button], [+(W[1].end + EC.LAND).toFixed(3), 'FREEDOM', 'Comment'], 'after FREEDOM, the word once over its verb');
+    const cut = { segs: [{ file: 'take.mp4', in: 0, out: 11 }], tail: 0.3 }; R.holdCta(caps, cut); assert.strictEqual(caps.flips[0].end, c.start, 'the held title stops where the card comes in: FREEDOM is never on screen twice');
+    const own = { flips: [] }; WE.applyCaptions(own, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card', fields: { text: 'Comment FREEDOM below', button: 'Comment now' } }] }, W);
+    assert.deepStrictEqual([own.flips[0].text, own.flips[0].button], ['Comment FREEDOM below', 'Comment now'], 'the plan or the person sets the card\'s words and its button');
+    assert.deepStrictEqual(EC.split('and join our growing bread club.'), { text: 'our growing bread club', button: 'Join' });
+  });
+  await t('lap3c: a take that ends right after the ask holds its last frame under the end card, or under the ask title when it asks to ("hold"); without either the reel ends with the picture', () => {
+    const b = join(work, 'hold'); mkdirSync(b, { recursive: true }); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=540x960:d=3:r=24', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', join(b, 'take.mp4')]);
+    const TE = require('../kit/take-end.cjs'), R = require('../kit/rules.cjs'), mk = () => ({ segs: [{ file: 'take.mp4', in: 0, out: 2.95 }], tail: 2.3 });
+    const plain = mk(); assert.match(TE.into(b, plain, { flips: [] }), /^WARNING: the take has only/); assert.ok(plain.tail < 0.2 && plain.ended, 'nothing asked: no frozen frame');
+    const card = mk(); assert.match(TE.into(b, card, { flips: [{ mode: 39, scene: 'end-card', start: 3, end: 5.3 }] }), /its last frame holds 2\.\d s under the end card/); assert.deepStrictEqual([card.tail, card.ended], [2.3, undefined]);
+    const caps = { flips: [{ mode: 7, start: 2, end: 2.9, text: 'Comment|BREAD', key: 'BREAD', holdLast: 2, words: [[2.1, 2.4, 'Comment'], [2.5, 2.9, 'BREAD']] }] }, asked = { segs: [{ file: 'take.mp4', in: 0, out: 2.95 }], tail: 0.3 };
+    R.holdCta(caps, asked); assert.ok(asked.holdLast && asked.tail >= 1.5, JSON.stringify(asked)); assert.match(TE.into(b, asked, caps), /under the closing title, as asked/); assert.ok(asked.tail >= 1.5 && !asked.ended);
+    assert.deepStrictEqual(WE.validate({ titles: [{ say: 'Comment BREAD', hold: 2 }] }).errs, []); assert.match(WE.validate({ titles: [{ say: 'Comment BREAD', hold: 20 }] }).errs.join(' '), /hold is a number from 0\.5 to 6/);
   });
   await t('the reel runs on by the card: its length is the spoken length and the card after the voice, the pieces and the voice untouched', () => {
     cut = { segs: [{ file: 'take.mp4', in: 0, out: 12 }], tail: 0.3 }; const segs = JSON.stringify(cut.segs), log = [];

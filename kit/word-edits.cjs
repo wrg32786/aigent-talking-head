@@ -1,6 +1,7 @@
 // Effects, graphics and cuts pinned to a word you say: jobs/<job>/word-edits.json, applied on every draft and render
 // (kit/reel.cjs). Kept by word, not by time, so a new cut never moves them off their words.
-//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds }],   a title on those words
+//   { titles: [{ say, nth, effect, text, hero, words, follow, rings, spin, layer, shadow, contrast, color, seconds, hold }],   a title on those words (hold: the
+//                                                                                    seconds the last frame holds under it when the take ends right after it)
 //       asked: the id of their chat message that asks for this title, when the plan they said yes to has none there (kit/planned-titles.cjs)
 //       hero: the big word (key is the older name). words: each word's own look and place, [{ word, place, size, angle, curve, font,
 //       color, layer, delay, stay, at }]; a word with a place makes the title a pile round the person (kit/overlay.html pile)
@@ -25,7 +26,7 @@ const EC = require('./end-card.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold'], graphics: ['graphic', 'fields', 'layer', 'seconds'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -77,7 +78,7 @@ function validate(x) {
       const no = m => errs.push(`${kind}[${i}]: ${m}`), num = (k, a, b) => { if (e[k] !== undefined && !(typeof e[k] === 'number' && e[k] >= a && e[k] <= b)) no(`${k} is a number from ${a} to ${b}`); };
       if (!e || typeof e !== 'object' || !norm(e.say).length) return no('say: the word or phrase as it is said');
       for (const k of Object.keys(e)) if (!['say', 'nth', 'learned', 'plan', ...KEYS[kind]].includes(k)) no(`unknown key "${k}"`);
-      num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
+      num('nth', 1, 99); num('contrast', 0, 1); num('asked', 1, 1e9); num('hold', 0.5, 6); num('seconds', kind === 'cuts' ? 0.04 : 0.3, kind === 'cuts' ? 1 : 30);
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
@@ -160,7 +161,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1], key = e.hero || !e.key ? toks.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key;
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && !text.includes('|') ? R.heroLine(toks, ...hero) : text, key, phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : {}),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
@@ -168,7 +169,7 @@ function applyCaptions(caps, edits, words, log = []) {
     if (!g) { // a scene you built: its own look, with the words said there
       if (!sc) { log.push(`WARNING: the scene ${e.graphic} on "${e.say}" left out: it is not in the library any more`); continue; }
       const said = words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' ');
-      if (sc.endCard) { const lastW = words[w.i + w.n - 1]; flips.push({ start: r3(Math.max(w.start, lastW.start - EC.LEAD)), end: r3(w.end + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, said), text: said, button: EC.verb(said), at: r3(lastW.start), ...((e.fields || {}).brand ? { brand: e.fields.brand } : {}), wordEdit: true }); log.push(`word edit: the end card on "${said}", its button at ${r3(lastW.start)}s`); continue; } // the ask as the last card (kit/end-card.cjs)
+      if (sc.endCard) { const F = e.fields || {}, A = EC.split(said), on = r3(words[w.i + w.n - 1].end + EC.LAND), text = String(F.text || A.text); flips.push({ start: on, end: r3(on + (e.seconds || sc.seconds)), ...SCN.asFlip(sc, text), text, button: String(F.button || A.button), at: r3(on + EC.PRESS_AT), ...(F.brand ? { brand: F.brand } : {}), wordEdit: true }); log.push(`word edit: the end card after "${said}": "${text}" over the ${F.button || A.button} button`); continue; } // the ask once, as the last card, after its last word (kit/end-card.cjs)
       const typed = sc.typed ? words.slice(w.i, w.i + w.n).map(x => r3(x.start)) : null; // a typed line types word by word as they are said, and ends on the last (kit/line-graphics/typed-chat.cjs)
       flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color }), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
@@ -223,7 +224,7 @@ function applyCut(cut, edits, words, log = []) {
   if (cut.wordHits) { cut.hits = (cut.hits || []).filter(h => !cut.wordHits.added.some(a => a[0] === h[0])).concat(cut.wordHits.held); delete cut.wordHits; }
   // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
   if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
-  for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
+  for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
   const WH = { added: [], held: [] };
   for (const e of edits.cuts) {
     const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition} cut on "${e.say}" left out: those words are not said in this cut`); continue; }

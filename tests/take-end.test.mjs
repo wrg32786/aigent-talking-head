@@ -48,6 +48,6 @@ try {
     const a = build('short', take('short.mp4', 3.3, 3), 3.1), said = TE.into(a.b, a.cut); assert.match(said, /^WARNING: the take has only 0\.\d s of picture/); assert.ok(a.cut.ended && a.cut.tail < 0.35 && a.cut.tail === a.cut.segs[0].more, JSON.stringify(a.cut));
     const talks = build('talks', take('talks.mp4', 6, 6), 3.1); TE.into(talks.b, talks.cut); assert.ok(talks.cut.tail <= 0.35, 'lips that move without a sound: ' + talks.cut.tail); const c = { segs: [{ file: 'x.mp4', in: 0, out: 1 }], tail: 0.3 }; assert.strictEqual(TE.into(work, c), null); assert.strictEqual(c.tail, 0.3);
   });
-  await t('every way to a video uses it: the render, the quick preview and the storyboard', () => { for (const [f, call] of [['reel.cjs', 'TE.into(build, cut)'], ['placing.cjs', 'TE.into(build, cut)'], ['studio/media.mjs', 'TE.good(abs)']]) assert.ok(readFileSync(join(KIT, f), 'utf8').includes(call), f); });
+  await t('every way to a video uses it: the render, the quick preview and the storyboard', () => { for (const [f, call] of [['reel.cjs', 'TE.into(build, cut, caps)'], ['placing.cjs', 'TE.into(build, cut, caps)'], ['studio/media.mjs', 'TE.good(abs)']]) assert.ok(readFileSync(join(KIT, f), 'utf8').includes(call), f); });
   console.log(`\ntake end: ${n} tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); }
