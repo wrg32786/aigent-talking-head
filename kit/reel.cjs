@@ -144,7 +144,7 @@ const PT = require('./phrase-titles.cjs');
 const RF = require('./reframe.cjs');
 const FID = require('./fidelity.cjs');
 const RL = require('./ref-look.cjs');
-const LOOKS = require('./look.cjs');
+const LOOKS = require('./look.cjs'), BW = require('./boost-windows.cjs');
 const WC = require('./word-cover.cjs'), WO = require('./word-onset/index.cjs'), PFI = require('./plan-fidelity/index.cjs'), CAMP = require('./camera-plan/index.cjs'), NAMES = require('./names.cjs'), TE = require('./take-end.cjs'), TM = require('./title-moves.cjs'), CF = require('./caption-flashes.cjs'), CC = require('./caption-contrast.cjs'), WCL = require('./word-clusters.cjs');
 
 const KIT = __dirname, ROOT = path.dirname(KIT);
@@ -1202,10 +1202,9 @@ behindMask(build, cut);
 { const capF = path.join(build, 'captions.js');
   if (fs.existsSync(capF)) { const caps = R.readCaptions(capF), noMask = flag('no-mask') || !cut.mask || !fxReady();
     if ((caps.personMask === false) !== noMask) { if (noMask) caps.personMask = false; else delete caps.personMask; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
-// --no-boost is a choice about the look (report 4 item 19): the moments an earlier build marked for the legibility
-// shadow (captions.js "boost") go too, so a rebuild draws every word in the style as picked
-if (flag('no-boost')) { const capF = path.join(build, 'captions.js');
-  if (fs.existsSync(capF)) { const caps = R.readCaptions(capF); if (Array.isArray(caps.boost) && caps.boost.length) { console.log(`legibility: off for this reel, ${caps.boost.length} marked moment${caps.boost.length > 1 ? 's' : ''} cleared`); delete caps.boost; fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); } } }
+// the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
+// (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
+{ const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
 [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
@@ -1302,11 +1301,8 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
     let spans = legib();
     const capF = path.join(build, 'captions.js');
     if (spans.length && !flag('no-boost') && process.env.REEL_EFFORT !== 'quick' && fs.existsSync(capF)) { // a quick render is drawn once
-      const caps = R.readCaptions(capF), have = caps.boost || [];
-      const add = spans.map(([a, b]) => [+Math.max(0, a - 0.3).toFixed(2), +Math.min(LEN, b + 0.3).toFixed(2)]).filter(([a, b]) => !have.some(h => h[0] <= a && h[1] >= b));
+      const add = BW.into(build, spans, cut, LEN), caps = R.readCaptions(capF); // padded, never across a cut (kit/boost-windows.cjs)
       if (add.length) {
-        caps.boost = have.concat(add).sort((x, y) => x[0] - y[0]);
-        fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
         console.log(`legibility: the picture is darkened a little behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);

@@ -532,6 +532,7 @@ function renderSteps(s) {
     if (s.finishWhen !== 'none') args.push('--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none'); }
   { const ex = SIZES.exportArg(s); if (ex) args.push('--export', ex); }
   args.push(...C.safeArgs(s), ...C.serifArgs(s)); // and the app it is posted on, when that was picked after the draft (kit/safe-areas), and the serifs on an I
+  args.push(...C.boostArgs(s)); // boost off reaches the render, not only the draft (fleet 16)
   // the b-roll lane goes into cut.json first (kit/studio/broll-run.mjs), with credits.txt for the clips it uses
   const bp = BRL.plan(s), steps = [];
   if (bp) { const f = join('jobs', s.job, 'broll.json'); writeFileSync(join(ROOT, f), JSON.stringify(bp, null, 1)); steps.push(['kit/studio/broll-run.mjs', ['apply', '--name', s.job, '--plan', f]]); }

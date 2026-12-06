@@ -432,6 +432,8 @@ export function dropRefEntrances(s) {
 // "Make hard-to-read words easier to read" (Text and graphics): the soft patch the build puts behind words that read under 3:1
 // against the picture (kit/text-ink.cjs shade). On, until you turn it off (state.boost), which sends --no-boost.
 export const boostOf = s => ({ on: s.boost !== 'off', by: s.boost ? 'you' : 'default' });
+// what a draft and a render are both told (fleet 16: only the draft got --no-boost, so each render put the halos back)
+export const boostArgs = s => (boostOf(s).on ? [] : ['--no-boost']);
 
 // sets the Look from the reference for its mode, after taking out what an earlier mode or reference set.
 // Returns { mode, n, pack, bed, at } (reference.auto, what the page's notice reads) or null when nothing was set.

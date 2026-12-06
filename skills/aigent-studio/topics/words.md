@@ -150,3 +150,10 @@ Each part below works by itself on every draft and render. You only need it to k
 - **When:** every draft, preview and render. Two things still win over it: a moment the legibility pass found under 3:1 (`boost` in captions.js) keeps a soft shadow so the words can be read, and a title's own `shadow` (or a shade pinned to a word with `set_word_edits`) is drawn as it says. Words on a colour card never have one.
 - **Where:** every word of the reel. A graphic's own drop shadow (a card, a panel, a sticker plate) is part of the graphic and stays.
 - **Avoid:** a glow or an outline to make up for it (they asked for clean letters). When a moment cannot be read without one, say so and offer the boost, or a calmer spot.
+
+## Hard-to-read words: worked out again on every render
+
+- **What happens:** after a render is drawn, kit/legibility.py reads every caption word against the picture round it. A moment under 3:1 gets a soft patch behind its words for that render only (captions.js `boost`, kit/boost-windows.cjs): padded 0.3 s so it does not blink, but it starts and ends on a cut of the picture (a seam or the edge of a B-roll insert), so the halo changes with the scene, not after it. Every render clears the moments of the build before and measures again, so none piles up (fleet 3: nine windows of old builds were still there).
+- **When:** every render that is not a quick one, by itself. When the person turns it off (Text and graphics, "Make hard-to-read words easier to read", or `studio_set_selections` with `boost: "off"`), the draft and the render both get `--no-boost` and the moments are cleared (fleet 16: only the draft got it).
+- **Where:** caption words over the picture. Words on a colour card are never measured.
+- **Avoid:** writing `boost` into captions.js by hand or carrying it from another build: it is measured on this render's picture. When a moment still reads under 3:1 after the patch, move the word, change its colour or pick another shot.
