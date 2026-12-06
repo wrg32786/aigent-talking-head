@@ -463,7 +463,7 @@ const flipped=(A,B,any)=>{const ha=A.y1-A.y0,hb=B.y1-B.y0,x=Math.min(A.x1,B.x1)-
 // what else is written on screen while a title is up, so its words find their spots round it: captions, small scenes, stickers, graphics
 const othersUp=(c,end)=>{if(CAP.layout===false)return[];return c.oth||(c.oth=flips.filter(o=>o!==c&&o[3]!==7&&o[3]!==8&&!DECO(o)&&o[0]<Math.min(end,endOf(c))&&endOf(o)>c[0]).flatMap(o=>{const z=endOf(o),big=BACKSC(o)||FULLG(o),raw=big?null:rawBox(o),k=raw&&EXPF&&fitInto(raw,safeRect()); // where the safe area puts it
   if(gxa(o).words)return recAt(o,sampleTimes(o).pop()).map(q=>({box:xfBox({x0:q.box.x,y0:q.box.y,x1:q.box.x+q.box.w,y1:q.box.y+q.box.h},k),a:o[0],z})); // a scene: only its words, the picture itself is under them
-  return raw?[{box:xfBox(raw,k),a:o[0],z}]:[]}).filter(o=>o.box&&area(o.box)<1080*1920*.4))};
+  return raw?[{box:xfBox(raw,k),a:o[0],z}]:[]}).filter(o=>o.box&&area(o.box)<1080*1920*.4).concat(PANELS.filter(p=>!SplitCards.holds(p.split,c[0])).map(p=>({box:p.box,a:p.s,z:p.e}))))}; // and the panel of a page on the split that comes with it
 // build "cluster" (a reference whose words come in one by one round the speaker): every word takes its own free spot
 // beside the head, above it or across the shoulders, off the face for as long as the phrase is up. The key word is the big
 // one above the head (its foot tucks behind it when the title is behind); with no room there it goes on the chest, never under the safe area's foot.
@@ -739,7 +739,7 @@ const OW={small:.62,body:1.25,hero:2.3,under:.62},INS=(window.LOCKOVER||{}).inse
 // (LOCKOVER.cards: a made card in a picture-in-picture box, which moves nothing else on screen)
 const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),cardOn=t=>CARDSP.some(s=>t>=s.at&&t<s.at+s.dur),OFFCARD=new Set([1,2,7,9]);
 // the parts of a to z with no text card up: what a title or sticker really has on screen
-const offCard=(a,z)=>CARDSP.reduce((sp,s)=>sp.flatMap(([p,q])=>s.at>=q||s.at+s.dur<=p?[[p,q]]:[[p,s.at],[s.at+s.dur,q]].filter(([u,v])=>v>u+1e-6)),[[a,z]]);
+const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
 const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
@@ -859,9 +859,9 @@ const titleShows=c=>{let ws=String(c[2]).replace(/\|/g,' ').split(/\s+/).filter(
 const TCLEAR=LOOK.titleClear!==false;
 const OWSEQ=(()=>{const ws=[];for(const c of flips)if(c[3]===0&&(c[4].style||CSTYLE)==='one-word')for(const w of wordsOf(c))if(String(w[2]).replace(/[^\p{L}\p{N}]/gu,''))ws.push({a:+w[0],z:+w[1],w:w[2],c});
  if(!ws.length)return null;ws.sort((p,q)=>p.a-q.a);const MIN=CAP.wordMin||.12,FR=1/24;let prev=-1e9;for(const x of ws){x.s=Math.max(x.a,prev+MIN);prev=x.s}
- const TS=TCLEAR?TITLES.flatMap(c=>offCard(+c[0],c[1]>90?1e9:+c[1]).map(([a,z])=>({a,z,ws:titleShows(c)}))):[]; // a title hidden by a text card holds no words back
+ const TS=TCLEAR?TITLES.flatMap(c=>offCard(+c[0],+c[0],c[1]>90?1e9:+c[1]).map(([a,z])=>({a,z,c,ws:titleShows(c)}))):[]; // a title hidden by a text card holds no words back
  // a title's own word, said from 0.35 s before the title to 0.25 s after it: the title says it, the bar does not
- for(const x of ws)x.key=!cardOn(x.a)&&TS.some(T=>x.a>=T.a-.35&&x.a<T.z+.25&&T.ws.includes(wnorm(x.w)));
+ for(const x of ws)x.key=TS.some(T=>!heldAt(T.c,x.a)&&x.a>=T.a-.35&&x.a<T.z+.25&&T.ws.includes(wnorm(x.w)));
  const live=ws.filter(x=>!x.key);
  if(TS.length){prev=-1e9;for(const x of live){x.s=Math.max(x.a,prev+MIN);prev=x.s}
   // the minimum, taken back from the words before a title: the last word said before it starts at least the minimum
@@ -888,7 +888,7 @@ window.__wordsHeld=OWSEQ?OWSEQ.filter(x=>x.e<=x.s+1e-6).map(x=>({at:+x.a.toFixed
 // the word on screen now. While a title or an ordinal word is up, the spoken word that it shows is skipped (it is
 // already on screen); any other word still shows, moved clear of it when both would sit at the top.
 function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e);if(!x||(only&&!only.includes(x.c)))return;use(x.c.ps);
- const over=cardOn(t)?[]:[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])];
+ const over=[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])].filter(c=>!heldAt(c,t));
  if(TCLEAR&&over.some(c=>c[3]===7))return; // while a title is up the bar shows nothing
  if(over.some(c=>titleShows(c).includes(wnorm(x.w))))return;
  const yo=zoneAt(t)==='move'?ALTY:0,y=yo||x.c[4].y||KY;
@@ -897,7 +897,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  if(!RAW){let a=1;for(const [h0,h1] of x.hid||[]){const f=.08;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}if(a<=.001){ctx.restore();return}if(a<1)ctx.globalAlpha*=a;if(x.adj)xfApply(x.adj)}
  {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);ctx.restore()}
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
-const titleUp=t=>!cardOn(t)&&((zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]))); // a top caption also waits for an ordinal word
+const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]&&!heldAt(c,t)))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]&&!heldAt(c,t))); // a top caption also waits for an ordinal word
 function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='pill')return pill(c,t,yo);if(st==='hormozi')return boldCap(c,t,false,yo);if(st==='karaoke')return boldCap(c,t,true,yo);if(st==='one-word')return oneWord(c,t,yo);ctx.globalAlpha*=cl((t-c[0]+.05)/.12);/* whole at once, never letter by letter */glyphs(c[2],fit([c[2]],S,CSZ*({small:.66,medium:.85}[LOOK.captionSize]||1),980),540,yo||CYB,9,CCOL||IV,true)}
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
@@ -1701,7 +1701,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  // 2. titles clear of graphics, then captions clear of graphics and titles
  const G=els.filter(x=>x.kind==='graphic'&&x.c[3]!==8&&!DECO(x.c)&&!BACKSC(x.c)); // a colour card carries the words on it, so it is not something to move clear of, and a scene behind the person is under them
  // a title or sticker is not drawn while a text card is up (cardOn), so nothing moves or hides for it there
- const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return OFFCARD.has(o.c[3])?offCard(a,z):[[a,z]]};
+ const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return o.split?(SplitCards.holds(o.split,x.c[0])?[]:[[a,z]]):OFFCARD.has(o.c[3])?offCard(o.c[0],a,z):[[a,z]]};
  // Words that are said stay on screen. The words of a graphic, and whether it shows every word of a text element:
  const wordsIn=c=>String([c[2],c[4].sub,c[4].title,...[].concat(c[4].items||[]),String(c[4].html||'').replace(/<[^>]*>/g,' ')].filter(Boolean).join(' ')).split(/[\s|;\/]+/).map(wnorm).filter(Boolean),says=(o,x)=>{const g=wordsIn(o.c),w=wordsIn(x.c);return w.length>0&&w.every(q=>g.includes(q))};
  // with no room by its own place, the nearest free one in the frame, smaller when it has to be. ok(move, box): may it go there
@@ -1723,7 +1723,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   if(ASK(x.c))return; // the word people are asked to write keeps its place and size: it is drawn over everything
   if(spot(x,(k,B)=>!near.some(o=>inter(o.box,B,M-2))&&interA(B,FACEZ)<=fz0+area(B)*.04)){x.action='shift';return}
   x.over=true;x.action='over'};
- const T=els.filter(x=>x.kind==='title');for(const x of T)if(!OWNP(x.c)&&!LOCKED(x.c))place(x,G);
+ const T=els.filter(x=>x.kind==='title');for(const x of T)if(!OWNP(x.c)&&!LOCKED(x.c))place(x,G.concat(PANELS)); // a title that comes with a page on the split stands off its panel
  const C=els.filter(x=>x.kind==='caption');for(const x of C)place(x,G.concat(T.filter(t=>t.action!=='hide'&&!OWNP(t.c)))) /* a cluster's words: step 4 */;
  // 3. face keep-out: every caption, title and kinetic word clear of the face zone at every moment it is on screen,
  // entrance and exit included (a slam title starts big): measured 8 times a second against the zone at that moment
@@ -1737,7 +1737,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    const bad=k=>S.filter(q=>interA(xfBox(q.b,k),q.z)>tol(q.b));
    const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1};
    if(!bad(k0).length)return put();
-   const obs=G.concat(placed).filter(o=>o!==x&&live(o,x)&&o.action!=='hide');
+   const obs=G.concat(placed,x.kind==='title'?PANELS.filter(p=>!SplitCards.holds(p.split,x.c[0])):[]).filter(o=>o!==x&&live(o,x)&&o.action!=='hide');
    const H=x.raw.y1-x.raw.y0,Wd=x.raw.x1-x.raw.x0,cand=[];
    // every moment's zone, as one box for placing (the union over the element's time on screen)
    for(let sc=1;sc>=.6-1e-6;sc-=.05){const h=H*sc*(k0.s||1),w=Wd*sc*(k0.s||1);
@@ -1888,7 +1888,7 @@ window.__titleFrames=(fps=24,dur=1e9)=>{if(!OWSEQ)return null;let band=null;for(
 window.__textCheck=(dur,fps=24)=>{const clashes=[];let n=0,busy=0;for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>textUp(c,t)).length<2)continue;busy++;
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].id===bs[j].id?0:interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&cardOn(t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0)?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
