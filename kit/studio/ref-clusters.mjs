@@ -5,7 +5,8 @@
 // Out: how many lines need a cluster (need), the plan with one on that many lines (carry), why a plan with fewer is not saved (short; none once the person signed
 //      off a storyboard that had fewer, kit/studio/sb-ready.mjs SOFT), and
 //      jobs/<job>/clusters.json for the check of the draft (save, kit/word-clusters.cjs)
-import { mkdirSync, rmSync, writeFileSync } from 'fs';
+import live from '../live-groups.cjs';
+import { readFileSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
@@ -68,7 +69,10 @@ export function coverage(s) {
   if (!C.copiesStyle(s.reference) || s.reference.mode === 'recreate') return null;
   const picks = (RFX.chosen(s)?.use || []).filter(e => CLUSTER.test(e.studio_effect) && e.status !== 'missing');
   const limits = picks.map(e=>+e.words).filter(n=>n>0);
-  return picks.length ? {continuous:true, ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
+  const source=picks.length && RFX.references(s).find(t=>t.key===picks[0].ref);
+  let average=null;
+  if(source)try{average=live.reference(JSON.parse(readFileSync(join(source.dir,'frames.json'),'utf8')))}catch{}
+  return picks.length ? {continuous:true,...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
 }
 // beside the draft, for the check of what it really has
 export function save(s, beats) {

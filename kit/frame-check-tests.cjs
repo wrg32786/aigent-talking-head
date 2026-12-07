@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ['live-groups.test.mjs', 'Check group lifetimes, face clearance and concurrency'],
   ['reference-luma.test.mjs', 'Compare full-frame luma and shadow tint with the selected look'],
   ['caption-subject.test.mjs', 'Keep captions in the lowest clear band'],
   ['phrase-height.test.mjs', 'Verify headline phrase height and entrance frames'],

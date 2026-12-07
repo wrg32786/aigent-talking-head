@@ -49,6 +49,11 @@ const noteOf = dir => f => json(path.resolve(dir, String(f || '')).replace(/\.(j
 function flags(dir, o = {}) {
   const lines = o.lines || linesFor(dir); if (!lines.length) return [];
   const cut = o.cut || json(path.join(dir, 'cut.json')) || {}, out = [], f = (x, drift, what, fix) => out.push({ check: 'plan', drift, at: x.at, end: x.end, words: [], what, fix, start: x.at });
+  const pick=require('../word-clusters.cjs').setting(dir);
+  if(pick?.average && !pick.maxWords){
+    const concurrency=require('../live-groups.cjs').plan(capsOf(dir)?.flips||[],pick.average);
+    if(!concurrency.ok)f({at:0,end:lines.at(-1).b},'simultaneous live word groups',`The plan averages ${concurrency.ours.toFixed(1)} live groups against ${pick.average.toFixed(1)} in the reference.`,concurrency.fix);
+  }
   for(const d of require('../insert-framing.cjs').subjectRow(cut).at) f({...d,end:d.at+cut.inserts.find(s=>s.at===d.at).dur},'insert-subject',d.what,'Choose a closer candidate for this shot.');
   for (const d of CAM.drift(lines, cut)) f(d, 'camera', `the camera pushes in on the face at ${d.at.toFixed(1)} s${d.said ? ` ("${toks(d.said).slice(0, 6).join(' ')}")` : ''}: ${d.why}`, 'Keep the framing the plan has there; a push-in only where the plan asks for one.');
   for (const d of PG.drift(cut.inserts || [], o.note || noteOf(dir))) f(d, 'page', `the page "${d.name}" at ${d.at.toFixed(1)} s: ${d.why}`, 'Show the head of the page on the split (its bar, its whole name and its picture), the same crop for the whole span.');

@@ -227,7 +227,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
-    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
+    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown),require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
     require('../list-start.cjs').judge(caps.flips),
     ...(cut.gradePick?.target ? [require('../reference-luma.cjs').row(m.luma,cut.gradePick.target.luma??on2.find(r=>r.lead)?.m?.luma)] : []),

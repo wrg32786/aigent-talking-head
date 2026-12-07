@@ -13,7 +13,7 @@
     }
     for (let i=1;i<titles.length;i++) {
       const a=titles[i-1], b=titles[i];
-      if (!a.phrase || !b.phrase || !a.words?.length || !b.words?.length ||
+      if (a.liveGroups || b.liveGroups || !a.phrase || !b.phrase || !a.words?.length || !b.words?.length ||
           a.carryOver || b.carryOver || a.build==='built-list' || b.build==='built-list') continue;
       const last=a.words.at(-1), first=b.words[0];
       if (b.start<=a.start || last[0]>=first[0] ||

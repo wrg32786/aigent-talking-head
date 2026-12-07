@@ -86,3 +86,5 @@ Classic, pill, bold and karaoke captions wrap at whole words and move clear of t
 The title safe-area row checks the drawn words on every sampled frame, including entrances and titles moved by the planner. The final layout fits the measured title as one block within the export margins, opening grid crop and button rail. Older renders are checked using their saved word boxes.
 
 For a picked teal grade the look carries the source mean luma and shadow tint. Studio tests grade strengths on cropped take frames and adjusts darkness toward the reference. The judge compares the rendered frame log against the chosen grade and flags a picture more than 15% brighter.
+
+For continuous word piles, Studio counts simultaneous groups on frames with title ink and compares their average with the selected kinetic reference. Each group arrives on speech and stays through the sentence or cut, with at most four visible. The placement pass tests the face, preceding groups, captions and the posting rail.

@@ -34,7 +34,8 @@ function cover(build,caps,words,off = []) {
   const pick = setting(build);
   const cut = json(path.join(build,'cut.json'));
   if (!cut) return [];
-  const base = caps.flips.filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
+  const live=require('./live-groups.cjs');
+  const base = live.clean(caps.flips).filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
   const enabled = !!pick && cut.locks?.maxTitles == null;
   const settingChanged = !!caps.pileCoverage !== enabled;
   if (!enabled && !previous.length && !settingChanged) return [];
@@ -46,6 +47,7 @@ function cover(build,caps,words,off = []) {
   const merged = {flips:base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode)};
   shots.arrange(merged,cut,build);
   require('./title-handoff.cjs').apply(merged.flips,cuts,words);
+  if(enabled)live.arrange(merged.flips,live.cutsOf(cut,build,cuts),words,pick);
   if (!settingChanged && JSON.stringify(merged.flips) === before) return [];
   caps.pileCoverage = enabled;
   caps.flips = merged.flips;

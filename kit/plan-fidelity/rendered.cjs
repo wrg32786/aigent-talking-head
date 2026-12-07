@@ -135,6 +135,9 @@ function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => nu
 // every render, and the storyboard's picture of the draft, kit/studio/as-rendered.mjs). caps: captions.js (changed in place); cut: with its inserts. -> plain lines
 function endAtCut(caps, cut, build = '.') {
   const log = [], sourceCuts = clock.starts(cut || {}, build);
+  const live=require('../live-groups.cjs'),pick=require('../word-clusters.cjs').setting(build);
+  const before=JSON.stringify(caps?.flips);
+  if(caps?.flips)caps.flips=live.clean(caps.flips);
   for (const f of (caps?.flips || []).filter(f => f.mode === 7)) {
     const end = clock.endOfTitle(f, sourceCuts);
     if (end != null && f.end > end) {
@@ -149,10 +152,13 @@ function endAtCut(caps, cut, build = '.') {
   log.push(...phrases.arrange(caps, cut, build));
   if (caps?.flips?.some(f => f?.phrase && f.words?.length)) {
     const spoken = require('../spoken.cjs').timeline(cut?.segs || [], build);
-    log.push(...require('../title-handoff.cjs').apply(caps.flips, phrases.picture(cut, build).cuts, spoken));
+    const cuts=phrases.picture(cut,build).cuts;
+    log.push(...require('../title-handoff.cjs').apply(caps.flips,cuts,spoken));
+    if(pick && cut?.locks?.maxTitles==null)live.arrange(caps.flips,live.cutsOf(cut,build,cuts),spoken,pick);
   }
   log.push(...require('../opening-headline.cjs').plan(caps?.flips || []));
-  return log;
+  if(before===JSON.stringify(caps?.flips))return [];
+  return log.length?log:['Updated speech groups through their sentence and picture cuts.'];
 }
 // the judge's row (kit/studio/judge.mjs)
 const rows = fl => [{ id: 'plan on the render', ok: !fl.length, ours: fl.length ? `${fl.length} place${fl.length === 1 ? '' : 's'} where the render left the plan` : 'the render follows the plan on its own frames', at: fl.map(f => ({ at: f.at, end: f.end, what: f.what, fix: f.fix })), fix: 'Studio puts right what it can and renders again; what is left, fix in the next draft as each "fix" says.', flags: fl }];
