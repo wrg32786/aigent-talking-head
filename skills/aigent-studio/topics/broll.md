@@ -91,3 +91,5 @@ The render judge compares the page’s flat background with the same area on the
 - **When:** whenever they say a clip is fixed or send a new version of one that is placed.
 - **Where:** the Vault item; the page does the same with `POST /api/broll/replace`.
 - **Avoid:** `add_broll` with the fixed file (a second clip), and replacing a video with a picture or a picture with a video (refused: add it as its own clip).
+
+Studio measures the source before fitting a full-screen video. Crops follow a detected face or moving foreground. Above 1.6× cover enlargement the sharp foreground sits centred on a dimmed blur of the same clip. Native resolution breaks ties between comparable stock candidates.

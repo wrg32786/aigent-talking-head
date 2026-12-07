@@ -10,7 +10,22 @@ import numpy as np
 from facezone import YUNET, pick, zone_of
 
 
-def room(file, start, duration):
+def salience(frame, gray):
+    """Foreground detail and local colour contrast used for both framing and text placement."""
+    edges = cv2.Canny(gray, 35, 90)
+    # Thin foreground details matter as much as solid edges.
+    cost = cv2.dilate(edges, np.ones((5,5), np.uint8)).astype(float)
+    # A smooth subject can have fewer edges than its background. Penalize
+    # colors that stand out from both the scene and their local surround.
+    lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB).astype(float)
+    smooth = cv2.GaussianBlur(lab, (0, 0), 4)
+    chroma = np.linalg.norm(smooth[:, :, 1:] - np.median(lab[:, :, 1:], axis=(0, 1)), axis=2)
+    surround = np.linalg.norm(smooth - cv2.GaussianBlur(smooth, (0, 0), 32), axis=2)
+    cost += 20 * (chroma + .22 * surround)
+    return cost
+
+
+def room(file, start, duration, native=None):
     width, height = 216, 384
     cap = cv2.VideoCapture(file)
     try:
@@ -28,19 +43,18 @@ def room(file, start, duration):
             continue
         h, w = image.shape[:2]
         k = min(w / width, h / height)
-        x, y = int((w-width*k)/2), int((h-height*k)/2)
+        cx, cy = (native or {}).get("subject", [.5,.5])
+        x = round(np.clip(w*cx-width*k/2,0,max(0,w-width*k)))
+        y = round(np.clip(h*cy-height*k/2,0,max(0,h-height*k)))
         frame = cv2.resize(image[y:y+round(height*k), x:x+round(width*k)], (width,height))
+        if native and max(1080/w,1920/h)>1.6:
+            frame = cv2.GaussianBlur(frame,(0,0),8)
+            scale = min(width/w,height/h,1.6*width/1080)
+            fw,fh=max(1,round(w*scale)),max(1,round(h*scale))
+            dx,dy=(width-fw)//2,(height-fh)//2
+            frame[dy:dy+fh,dx:dx+fw] = cv2.resize(image,(fw,fh))
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        edges = cv2.Canny(gray, 35, 90)
-        # Thin foreground details matter as much as solid edges.
-        cost = cv2.dilate(edges, np.ones((5,5), np.uint8)).astype(float)
-        # A smooth subject can have fewer edges than its background. Penalize
-        # colors that stand out from both the scene and their local surround.
-        lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB).astype(float)
-        smooth = cv2.GaussianBlur(lab, (0, 0), 4)
-        chroma = np.linalg.norm(smooth[:, :, 1:] - np.median(lab[:, :, 1:], axis=(0, 1)), axis=2)
-        surround = np.linalg.norm(smooth - cv2.GaussianBlur(smooth, (0, 0), 32), axis=2)
-        cost += 20 * (chroma + .22 * surround)
+        cost = salience(frame, gray)
         if previous is not None:
             flow = cv2.calcOpticalFlowFarneback(previous, gray, None, .5, 3, 19, 3, 5, 1.2, 0)
             background = np.median(flow.reshape(-1, 2), axis=0)
@@ -75,4 +89,4 @@ def room(file, start, duration):
 
 
 if __name__ == "__main__":
-    print(json.dumps(room(sys.argv[1], float(sys.argv[2]), float(sys.argv[3]))))
+    print(json.dumps(room(sys.argv[1], float(sys.argv[2]), float(sys.argv[3]),json.loads(sys.argv[4]) if len(sys.argv)>4 else None)))

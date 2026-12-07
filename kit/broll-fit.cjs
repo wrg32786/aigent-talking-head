@@ -61,6 +61,9 @@ function fit(r, { subject = '', setting = '' } = {}) {
     else if (place) { const off = Object.keys(SCENES).filter(k => k !== place).map(hit).find(Boolean); if (off) { score -= 6; clash = clash || `shows "${off}", the scene is ${setting || place}`; } }
   }
   for (const w of roots(setting)) if (title.has(w) || tags.has(w)) score += 0.5;
+  // Less than a quarter point: resolution breaks close matches after subject and action.
+  const w=r.w || r.width, h=r.h || r.height;
+  if(w>0 && h>0) score+=.24*Math.min(1,Math.min(w/1080,h/1920)/2);
   return { score, clash };
 }
 // the words that say what it is: "elk" of "bull elk bugling"

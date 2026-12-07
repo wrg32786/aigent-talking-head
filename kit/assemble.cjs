@@ -312,8 +312,9 @@ const chromeFile = g => {
   // full b-roll fills the frame it is shown in: the whole reel, or the 4:5 or 1:1 window
   const [W, H] = g ? [g.panel.w, g.panel.h] : place === 'pip' ? [pw, ph] : [1080, FR ? FR.h : 1920];
   const clip = part(s.file, i0, i0 + d), n = still ? inp('-loop', '1', '-framerate', '24', '-t', (d + 0.5).toFixed(3), '-i', s.file) : inp(...clip.open);
+  const framing=require('./insert-framing.cjs'), native=framing.video(s) && framing.inspect(s,'.'), framed=native && framing.geometry(native,W,H,native.subject,s.fit==='whole');
   const fit = still ? `scale=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2}:force_original_aspect_ratio=increase,crop=${Math.round(W * 1.1 / 2) * 2}:${Math.round(H * 1.1 / 2) * 2},zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24`
-    : `crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})',scale=${W}:${H}`;
+    : `crop='min(iw,ih*${W}/${H})':'min(ih,iw*${H}/${W})':(iw-ow)*${framed?.cx??.5}:(ih-oh)*${framed?.cy??.5},scale=${W}:${H}`;
   const exact = IG.padFilter(d);
   const head = still ? `[${n}:v]${V}` : `[${n}:v]trim=${clip.cut},${V},${exact}`;
   // The page asset already has its final crop. Keep its heading still across the shot.
@@ -331,10 +332,10 @@ const chromeFile = g => {
   // "fit": "whole" (kit/fastrun.cjs): the clip is shown whole, sharp over its own blurred copy, instead of cropped to
   // fill. It is the default in the framed panel when filling would crop more than a fifth of the picture away;
   // "fit": "fill" keeps the crop. A fast run is whole. The split panel (place top) is drawn above, by kit/split.cjs fitOf.
-  } else if (place !== 'top' && FRUN.fitFor({ ...s, place }, s.fit || place !== 'frame' ? null : FRUN.sizeOf(s.file), W, H) === 'whole') {
+  } else if (framed?.contain || place !== 'top' && FRUN.fitFor({ ...s, place }, s.fit || place !== 'frame' ? null : FRUN.sizeOf(s.file), W, H) === 'whole') {
     // a still keeps its slow push in: it is made a little small and grows to fill its room, never cropped
     const [w2, h2] = still ? [Math.round(W * 1.1 / 2) * 2, Math.round(H * 1.1 / 2) * 2] : [W, H];
-    f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : 1 }));
+    f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : framed?.inset ?? 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
   const on = place === 'flicker' ? BP.flickerOn(a0, IG.enableWindow(a0, d)) : IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;

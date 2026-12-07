@@ -20,12 +20,12 @@ function room(s, build) {
   if (!s?.file) return null;
   const file = path.resolve(build,s.file);
   if (!fs.existsSync(file)) return null;
-  const key = JSON.stringify([file, fs.statSync(file).mtimeMs,s.in,s.dur]);
+  const key = JSON.stringify([file, fs.statSync(file).mtimeMs,s.in,s.dur,s.nativeFrame]);
   if (!cache.has(key)) {
     const local = path.resolve(__dirname,'../.venv/bin/python');
     const python = process.env.PYTHON || (fs.existsSync(local) ? local : 'python3');
     try {
-      const out = execFileSync(python,[path.join(__dirname,'insert_text_room.py'), file, String(s.in || 0), String(s.dur)], {encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:10000});
+      const out = execFileSync(python,[path.join(__dirname,'insert_text_room.py'), file, String(s.in || 0), String(s.dur),JSON.stringify(s.nativeFrame||null)], {encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:10000});
       const box = JSON.parse(out);
       if (box) cache.set(key,box);
     } catch { /* A missing image leaves placement to the regular shot layout. */ }

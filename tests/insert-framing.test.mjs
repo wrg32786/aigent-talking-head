@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import framing from '../kit/insert-framing.cjs';
+import select from '../kit/broll-fit.cjs';
+const landscape={w:1280,h:720,subject:[.8,.5]};
+const contained=framing.geometry(landscape,1080,1920);
+assert.equal(contained.contain,true);
+assert.equal(contained.scale,1080/1280);
+assert.equal(framing.geometry({w:320,h:180},1080,1920).scale,1.6);
+const sharp=framing.geometry({w:3840,h:2160},1080,1920,[.85,.5]);
+assert.equal(sharp.contain,false);
+assert.ok(sharp.cx>.85);
+assert.equal(framing.row({inserts:[{file:'source.mp4',nativeFrame:landscape}]},'.').ok,true);
+assert.ok(select.fit({w:1920,h:1080},{}).score>select.fit({w:1280,h:720},{}).score);
