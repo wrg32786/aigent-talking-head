@@ -106,6 +106,11 @@ cv2.imwrite(${JSON.stringify(still)}, np.clip(img, 0, 255).astype(np.uint8))`]);
       assert.ok(cut.segs.every(s => s.finish.teal && s.finish.teal.strength === g.strength && (s.finish.teal.dark || 0) === (g.dark || 0)), JSON.stringify(cut.segs[0]));
       auto = g;
     });
+    t('a saved teal look matches its measured luma without a separate finish lock', () => {
+      const {cut,m}=draft(), target={...REF2,luma:auto.predicted.luma,shadowB:auto.predicted.shadow_tint};
+      GP.grade({python:PY,build,cut,target,match:m});
+      assert.ok(Math.abs(cut.gradePick.predicted.luma-target.luma)<=.10*target.luma);
+    });
     t('darker when they ask is darker again, stronger is the next teal, and the same ask on a render measures nothing again', () => {
       const d = draft(); GP.grade({ python: PY, build, cut: d.cut, picked: ['teal'], target: REF2, match: d.m, push: { dark: 1, strength: 0 } });
       assert.ok(d.cut.gradePick.predicted.mean_l <= auto.predicted.mean_l - 2.5, `darker: ${d.cut.gradePick.predicted.mean_l} after ${auto.predicted.mean_l}`);
