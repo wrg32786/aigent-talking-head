@@ -27,9 +27,9 @@ When someone asks to keep a title exactly as typed, set `asWritten: true`. This 
 
 ## Every caption line is drawn, in one color, and reads
 
-- **What happens:** every line that no title shows is in a caption that is drawn, also where the copied reel has no running captions of its own (its phrase titles carry the words there, and the plan took most of them out). Captions keep the one color of the reel: the words of a title stay off the caption line. Where the picture under a caption is close to its color (gold on a beige shirt) the draft gives that caption a soft dark shadow and patch, the treatment of the reel's own small captions, 3 to 1 or more.
+- Studio captions the spoken words that titles leave out. It checks the caption ink against the picture and tries a clearer band first. A tight edge shadow helps when the contrast still falls below 3:1.
 - **When:** every draft, storyboard and quick preview, by itself (kit/caption-breaks.cjs keeps the mark of a caption that must be drawn, kit/caption-contrast.cjs measures the picture under each caption, kit/text-ink.cjs draws the shadow). A render is measured again after it (kit/legibility.py).
-- **Where:** the caption line; the patch is behind the caption only.
+- The edge shadow follows the caption letters.
 - **Avoid:** setting captions in by hand as small titles to get them on screen (Loop 4d: 12 of 18 lines were never drawn, the agent placed them as titles with no shadow); a `shadow` or `contrast` of your own on a caption unless they ask, as it switches the measured one off and keeps that caption as it is when the others are grouped again. The measured one is marked `contrastRead` and is no hand edit: a later pass groups that caption with the rest and measures it again.
 
 ## A name in a caption takes the captions' case
@@ -176,16 +176,16 @@ The judge flags emphasis below 80% cap height, strokes under 9 px at 1080 wide o
 
 ## Hard-to-read words: worked out again on every render
 
-- **What happens:** after a render is drawn, kit/legibility.py reads every caption word against the picture round it. A moment under 3:1 gets a soft patch behind its words for that render only (captions.js `boost`, kit/boost-windows.cjs): padded 0.3 s so it does not blink, but it starts and ends on a cut of the picture (a seam or the edge of a B-roll insert), so the halo changes with the scene, not after it. Every render clears the moments of the build before and measures again, so none piles up (fleet 3: nine windows of old builds were still there).
+- After a render, Studio measures each caption word against the surrounding picture. It applies a tight edge shadow to low-contrast spans, padding their timing by up to 0.3 seconds within the shot. Each render measures its own spans.
 - **When:** every render that is not a quick one, by itself. When the person turns it off (Text and graphics, "Make hard-to-read words easier to read", or `studio_set_selections` with `boost: "off"`), the draft and the render both get `--no-boost` and the moments are cleared (fleet 16: only the draft got it).
 - **Where:** caption words over the picture. Words on a colour card are never measured.
-- **Avoid:** writing `boost` into captions.js by hand or carrying it from another build: it is measured on this render's picture. When a moment still reads under 3:1 after the patch, move the word, change its colour or pick another shot.
+- **Avoid:** writing `boost` into captions.js by hand or carrying it from another build: it is measured on this render's picture. When a moment still reads under 3:1 after the edge shadow, move the word, change its colour or pick another shot.
 
 ## A caption in the ink that reads, scene by scene
 
-- **What happens:** every caption line is cut at each cut of the picture under it (a seam of the take, the edge of a B-roll insert) and each part is read pixel by pixel: the ink has to stand at 3:1 or more against four fifths of the picture behind the words (the 20th percentile, kit/band_ink.py), not against their average colour (fleet 19: an orange word passed on a red and orange painting and could not be read). Where the look's ink fails, our own look turns to the dark ink the overlay has for a light backdrop (captions.js `inkDark`); where no ink reads, the line gets the soft dark shadow and patch. A line whose parts want different inks is split at that cut, each piece with its own bold word, when each keeps two words and 0.75 s; else its ink turns at the cut (fleet 4). On a split, the captions are read on the B-roll in the panel (fleet 20: a bright panel under the caption band).
+- **What happens:** every caption line is cut at each cut of the picture under it (a seam of the take, the edge of a B-roll insert) and each part is read pixel by pixel: the ink has to stand at 3:1 or more against four fifths of the picture behind the words (the 20th percentile, kit/band_ink.py), not against their average colour (fleet 19: an orange word passed on a red and orange painting and could not be read). Where the look's ink fails, our own look turns to the dark ink the overlay has for a light backdrop (captions.js `inkDark`); where no ink reads, Studio tries a clearer band, then a tight edge shadow. A line whose parts want different inks is split at that cut, each piece with its own bold word, when each keeps two words and 0.75 s; else its ink turns at the cut (fleet 4). On a split, the captions are read on the B-roll in the panel (fleet 20: a bright panel under the caption band).
 - **When:** every draft, storyboard, quick preview and render, by itself (kit/caption-scene-color.cjs through kit/caption-contrast.cjs). The render check (kit/legibility.py) reads the finished frames the same way.
-- **Where:** caption lines over the take, full B-roll and the split panel. A pill has its own plate. A reel that copies a reference keeps its own colours: there only the shadow and patch is offered.
+- **Where:** caption lines over the take, full B-roll and the split panel. A pill has its own plate. A reel that copies a reference keeps its own colours: a clearer band and a tight edge shadow preserve the palette.
 - **Avoid:** setting a caption colour by hand to get it read on one shot: it holds for the whole reel. Do not join a split piece back to its neighbour across the cut.
 
 ## The 4:5 Feed version lays its words out again
@@ -274,3 +274,5 @@ A camera effect can move the face after the base take has been framed. The previ
 Spoken titles restart on the frame of a picture cut, including both ends of a full-screen insert. Each shot keeps its own words through their spoken ends. Studio samples the cropped insert for faces and foreground detail to place its title. A planned list or an explicitly requested carry can span a cut.
 
 Consecutive titles in one spoken sentence share a placement family. The outgoing title holds until the first incoming word lands. Small lead-ins can overlap briefly, and the next headline replaces the previous one on its cue. Sentence punctuation, a pause or a picture cut starts a new placement.
+
+If a small caption fails contrast, Studio tries nearby reading bands across the line. A tight edge shadow is the fallback. The judge flags broad caption backing.

@@ -16,11 +16,16 @@ export const CHECKS = { CaptionFloor: 'caption-floor.cjs', TextCheck: 'text-chec
 export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
   return page.evaluate(([seconds, fps, said, plan, all]) => {
-    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), outside = new Map(), paint = new Map();
+    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), outside = new Map(), paint = new Map(), backings = new Map();
     const explicit = new Set((window.CAPTIONS.flips || []).filter(f => f.mode === 7 && (f.shadow || f.glow || f.each?.some(e => e.shadow || e.glow))).map(f => f.start));
     const shown = window.__shown(seconds, fps, (...a) => {
       on.forEach(c => c.frame(...a));
       const [,time,words] = a;
+      for (const q of words.filter(w => w.kind === 'caption')) {
+        const c = flips.find(f => f[3] === 0 && f[0] === q.start);
+        const shade = shadeOf(c,time);
+        if (shade.k > 0) backings.set(q.start,{at:time,word:q.w,extraPx:TextInk.patchPad});
+      }
       if (LOOK.titleRoles) for (const w of words) {
         if (w.kind !== 'title') continue;
         const problem = ReferenceInk.fault(w, boosted(time), explicit.has(w.start) || LOOK.captionShadow || +LOOK.titleGlow);
@@ -35,6 +40,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
       }
     });
     if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
+    shown.captionBackings = [...backings.values()];
     if (EXPF) shown.titleSafe = [...outside.values()];
     return { shown, flags: on.flatMap(c => c.end()) };
   }, [seconds, fps, said, plan, Object.keys(CHECKS)]);

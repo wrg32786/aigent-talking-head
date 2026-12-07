@@ -38,7 +38,7 @@ try {
     assert.deepStrictEqual([of(56, '#f3c45d'), of(56, '#ffffff'), of(140, '#f3c45d'), of(56, '#1a1a1a'), of(56, '#f3c45d', 'none'), of(56, '#f3c45d', 'strong')], ['transparent', 'transparent', 'transparent', 'transparent', 'transparent', 'rgba(0,0,0,0.6)']);
   });
 
-  await t('the draft measures the picture under each caption: on the beige of the shirt a gold caption gets a soft dark shadow and patch, on a dark picture nothing', () => {
+  await t('the draft measures the picture under each caption: on the beige of the shirt a gold caption gets a tight edge shadow, on a dark picture nothing', () => {
     const caps = { flips: [{ mode: 0, start: 7.41, end: 8.85, text: 'for internet back at base' }, { mode: 0, start: 9.1, end: 10, text: 'every night' }, { mode: 0, start: 7.5, end: 8, text: 'mine', shadow: 'none' }] }, cut = { segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 20 }] };
     // read pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs, fleet 19): a stand-in gives each band's ratio for the gold ink and its dark ink
     const CSC = require('../kit/caption-scene-color.cjs'), on = (reads, at) => reads.map(r => (r.t < 9 ? [1.01, 5] : [8, 1.2]));
@@ -51,7 +51,7 @@ try {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0xd6c8b0:s=540x960:r=12:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', join(clips, 'clip-001.mp4')]);
     writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 4 }] })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', captionColor: '#f3c45d', flips: [{ mode: 0, start: 1, end: 2.5, text: 'for internet back at base' }] }) + ';\n');
     writeFileSync(join(build, 'theme.js'), "window.THEME={name:'reference',colors:{accent:'#f3c45d',text:'#ffffff'}};\n"); // Loop 4d copied a reel: its gold stays, with that reel's shadow
-    const log = CC.into(build); assert.match(log[0], /^"for internet back at base" gets a soft dark shadow and patch: no ink reads there \(1\.\d+:1 at the 20th percentile\)/, log.join()); assert.deepStrictEqual(['shadow', 'contrast'].map(k => R.readCaptions(join(build, 'captions.js')).flips[0][k]), ['strong', 1]);
+    const log = CC.into(build); assert.match(log[0], /^"for internet back at base" gets a tight edge shadow: no ink reads there \(1\.\d+:1 at the 20th percentile\)/, log.join()); assert.deepStrictEqual(['shadow', 'contrast'].map(k => R.readCaptions(join(build, 'captions.js')).flips[0][k]), ['minimal', 0]);
     }
     assert.ok(/CC\.into\(build\)/.test(readFileSync(join(KIT, 'reel.cjs'), 'utf8')) && (readFileSync(join(KIT, 'reel.cjs'), 'utf8').match(/\.\.\.CC\.into\(build\)/g) || []).length === 2, 'every draft and every render');
   });

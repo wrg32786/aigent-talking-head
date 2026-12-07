@@ -1298,7 +1298,7 @@ const out = path.join(job, `reel-v${v}.mp4`);
 const PIC = () => ({ ...(flag('no-sfx') || opt('sfx') === 'off' ? { NOSFX: '1' } : {}), ...(process.env.REEL_EFFORT !== 'best' && baseFresh() ? { BASE: 'base.mp4' } : {}) });
 sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
 // is every caption word readable against what's behind it (kit/legibility.py)? Under 3:1 the moment gets one
-// soft patch behind its words (captions.js "boost", kit/text-ink.cjs) and the reel is drawn and assembled once more, then measured
+// tight edge shadow (captions.js "boost", kit/text-ink.cjs) and the reel is drawn and assembled once more, then measured
 // again. Printed, not blocking
 { const py = path.join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
   const legib = () => { const jf = path.join(build, 'legibility.json'); try { execFileSync(py, [path.join(KIT, 'legibility.py'), build, out, '--json', jf], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } }); return []; } catch { try { return JSON.parse(fs.readFileSync(jf, 'utf8')).spans || []; } catch { return []; } } };
@@ -1310,7 +1310,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
       if (add.length) {
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
         const lowWords = add.map(([x, y]) => { const ws = (caps.flips || []).filter(f => f.mode === 0).flatMap(f => (f.words || []).filter(w => +w[0] < y - 0.25 && +w[1] > x + 0.25).map(w => String(w[2]).replace(/[^\p{L}\p{N}'$%]/gu, ''))).filter(Boolean); return `${x}-${y} s${ws.length ? ' "' + ws.slice(0, 4).join(' ') + '"' : ''}`; });
-        console.log(`legibility: the picture is darkened a little behind ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);
+        console.log(`legibility: a tight shadow follows the letters during ${add.length} low-contrast caption moment${add.length > 1 ? 's' : ''} (${lowWords.join(', ')}); drawing again`);
         sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
         sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
         spans = legib();

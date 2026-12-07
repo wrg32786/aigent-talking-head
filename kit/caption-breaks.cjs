@@ -58,9 +58,9 @@ function along(words, i, n, free = () => true) {
 // drawn. said: everything that is said. together: phrases the person wants in one caption. running: false where the look has no running captions. What was
 // edited by hand stays as it is. Returns { flips, n }: n of them changed
 const PLAIN = new Set(['start', 'end', 'text', 'mode', 'words', 'hero', 'fill', 'keep', 'was']), r2 = x => +(+x).toFixed(2);
-// the shadow and patch a draft gives a caption that reads poorly (kit/caption-contrast.cjs, which marks it contrastRead and runs again after this) are no hand edit:
+// the contrast adjustment a draft gives a caption that reads poorly (kit/caption-contrast.cjs, which marks it contrastRead and runs again after this) are no hand edit:
 // kept as one, the caption stood still while the rest was grouped round it, and the caption before it ran 0.2 s into it
-const READ = ['shadow', 'contrast', 'contrastRead'], plain = f => Object.keys(f).every(k => PLAIN.has(k) || (f.contrastRead != null && READ.includes(k)));
+const READ = ['shadow', 'contrast', 'contrastRead', 'contrastY'], plain = f => Object.keys(f).every(k => PLAIN.has(k) || (f.contrastRead != null && READ.includes(k)));
 // a said word a title shows at its time: lifted out of the captions into the title. titles: the mode 7 flips; w: { start, word }
 function liftedBy(titles) {
   const T = titles.map(t => (Array.isArray(t.words) ? t.words.map(x => [x[0], bare(x[2])]) : String(t.text || '').split(/[\s|]+/).map(x => [null, bare(x)])));

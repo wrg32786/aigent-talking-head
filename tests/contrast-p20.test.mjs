@@ -34,19 +34,19 @@ try {
     const [white, black] = read('stripes.mp4', ['#ffffff', '#000000']); assert.ok(white < 1.5 && black < 1.5, `neither reads on the stripes pixel by pixel (${white}, ${black})`);
     const [w2] = read('dark.mp4', ['#ffffff']); assert.ok(w2 > 10, `a flat dark ground reads as before (${w2})`);
   });
-  await t('a caption no ink can carry gets the soft dark shadow and patch, and the log says which words and why', () => {
+  await t('a caption no ink can carry gets a tight edge shadow, and the log says which words and why', () => {
     const b = job('stripes', { segs: [{ file: STRIPES, in: 0, out: 4 }] }, [line(0.5, 2.4, 'busy ground behind us')]);
-    const said = CC.into(b); assert.deepStrictEqual(['shadow', 'contrast'].map(k => caps(b).flips[0][k]), ['strong', 1]);
-    assert.match(said.join('\n'), /"busy ground behind us" gets a soft dark shadow and patch: no ink reads there \(\d+(\.\d+)?:1 at the 20th percentile\)/);
+    const said = CC.into(b); assert.deepStrictEqual(['shadow', 'contrast'].map(k => caps(b).flips[0][k]), ['minimal', 0]);
+    assert.match(said.join('\n'), /"busy ground behind us" gets a tight edge shadow: no ink reads there \(\d+(\.\d+)?:1 at the 20th percentile\)/);
   });
   await t('on a light picture our own look turns the caption to the dark ink that reads, and on a dark one nothing changes', () => {
     const b = job('light', { segs: [{ file: LIGHT, in: 0, out: 4 }] }, [line(0.5, 2.4, 'light wall behind me')]);
     const said = CC.into(b), c = caps(b); assert.deepStrictEqual(c.inkDark, [[0.5, 2.4]]); assert.strictEqual(c.flips[0].shadow, undefined);
     assert.match(said[0], /"light wall behind me" is in dark ink from 0\.50 to 2\.40 s: \d+(\.\d+)?:1 there, the look's ink 1\.\d+:1/);
     const k = job('dark', { segs: [{ file: DARK, in: 0, out: 4 }] }, [line(0.5, 2.4, 'dark room behind me')]); assert.deepStrictEqual(CC.into(k), []); assert.ok(!('inkDark' in caps(k)));
-    // a reel that copies a reference keeps its colours: there the treatment is the shadow and patch, as in Loop 4d
+    // a reel that copies a reference keeps its colours: there the fallback is a tight edge shadow
     const r = job('ref', { segs: [{ file: LIGHT, in: 0, out: 4 }] }, [line(0.5, 2.4, 'for internet back at base')], "window.THEME={name:'reference',colors:{accent:'#f3c45d',text:'#ffffff'}};\n");
-    CC.into(r); assert.strictEqual(caps(r).flips[0].shadow, 'strong'); assert.ok(!('inkDark' in caps(r)));
+    CC.into(r); assert.strictEqual(caps(r).flips[0].shadow, 'minimal'); assert.ok(!('inkDark' in caps(r)));
   });
   await t('a line over a cut from a light clip to a dark one is split at the cut, each piece in the ink that reads there', () => {
     const b = job('cut', { segs: [{ file: LIGHT, in: 0, out: 2 }, { file: DARK, in: 0, out: 2 }] }, [{ mode: 0, start: 1, end: 3, text: 'every single night here', words: [[1, 1.4, 'every'], [1.4, 1.9, 'single'], [2.1, 2.5, 'night'], [2.5, 2.9, 'here']], hero: 'single' }]);

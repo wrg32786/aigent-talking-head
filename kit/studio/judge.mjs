@@ -219,6 +219,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checks = [
     ...check(ours, on2),
     ...safeTitleRows(v.dir, shown),
+    require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
     ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),

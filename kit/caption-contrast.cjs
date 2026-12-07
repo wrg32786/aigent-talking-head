@@ -1,9 +1,5 @@
-// A caption reads against the picture under it. In Loop 4d the small gold captions of the copied reel stood on a beige shirt with the faint shadow every text
-// has: 1.3 to 1 against the picture round the letters, and the person could not read "for internet back at base". Each caption is now read in the inks
-// it is drawn in, scene by scene and pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs, kit/band_ink.py: fleet 4, 19, 20). Under 3 to 1,
-// the WCAG floor for large text that kit/legibility.py holds a render to, our own look turns to the dark ink where that reads, and a reel copied from a
-// reference keeps its colours and gets the treatment of that reel: a soft dark shadow and a soft dark patch behind it (shadow "strong", contrast 1, drawn
-// by kit/text-ink.cjs: 3.4 to 1 on that shirt). Over a dark picture nothing changes. This is the draft, the storyboard, the quick preview and the render.
+// Measure the contrast of the caption inks against the picture, then try a clearer band.
+// A reference keeps its palette. A caption that still reads below 3:1 gets a tight edge shadow.
 // In: the folder of a draft (cut.json, captions.js, its clips) and the look's caption inks and line (kit/look.cjs)
 // Out: those captions with their ink per scene, or shadow and contrast (and contrastRead, the ratio read); lines for the log
 'use strict';
@@ -22,6 +18,6 @@ function into(build, read) {
   const inks = [...new Set([hx(w.captionColor) || (/one-?word/.test(style) ? col('accent') : col('text')), ...(style === 'kinetic' ? [col(lk.heroColor || 'accent'), col(lk.partnerColor || 'text')] : [])])];
   // where the caption line is drawn: its height in the look, and never under the app's caption area (the layout pass keeps it above that)
   const y0 = +w.captionAt ? +w.captionAt * 1920 : +w.captionY || 1300, sb = +(((w.safeFrame || {}).safe || {}).bottom) || 0, y = sb ? Math.min(y0, 1920 - sb - LIMIT.band / 2) : y0;
-  return CSC.into(build, { inks, y, own: (w.theme || {}).name !== 'reference' }, read);
+  return CSC.into(build, { inks, y, bottom: Math.min(1660, 1920 - sb - LIMIT.band / 2), own: (w.theme || {}).name !== 'reference' }, read);
 }
 module.exports = { LIMIT, lum, ratio, into };

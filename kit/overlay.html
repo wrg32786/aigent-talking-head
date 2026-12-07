@@ -127,12 +127,12 @@ const coverAt=t=>(CAP.cover||[]).some(([a,b])=>t>=a-.001&&t<b-.001);
 let BOOST=false;const boosted=t=>(CAP.boost||[]).some(b=>t>=b[0]&&t<=b[1]);
 // "shadow" (none, soft, strong) and "contrast" (0 to 1, a soft patch behind the words) on a title, or for a stretch of the
 // reel (captions.js "shade": [{start,end,shadow,contrast}]). A title's own setting wins. The patch and the shadows are kit/text-ink.cjs.
-let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);const page=(!c||c[3]===0)&&(k||BOOST)&&PAGEPANELS.find(p=>t>=p.s&&t<p.e);return{s:o.shadow??z.shadow,k,clip:page&&{edge:page.box.y1,matrix:ctx.getTransform()}}};
+let SH=null;const shadeOf=(c,t)=>{const z=(CAP.shade||[]).find(q=>t>=q.start&&t<q.end)||{},o=c&&c[4]||{},k=cl(+(o.contrast??z.contrast)||0);const page=(!c||c[3]===0)&&(k||BOOST)&&PAGEPANELS.find(p=>t>=p.s&&t<p.e);const auto=c?.[3]===0&&o.contrastRead!=null;return{caption:!c||c[3]===0,s:auto?(o.shadow?'minimal':'none'):o.shadow??z.shadow,k:auto?0:k,clip:page&&{edge:page.box.y1,matrix:ctx.getTransform()}}};
 // what goes round the letters is kit/text-ink.cjs: a soft shadow, and an outline or a glow only when the look has one
-const shadow=(c,fs)=>TextInk.shadow(c,fs,TextInk.how({flat:FLAT,boost:BOOST,own:SH&&SH.s,look:LOOK.captionShadow}),c.fillStyle); // which one is TextInk.how (captionShadow none reaches every word)
+const shadow=(c,fs)=>TextInk.shadow(c,fs,TextInk.how({flat:FLAT,boost:BOOST&&SH?.caption,own:SH&&SH.s,look:LOOK.captionShadow}),c.fillStyle); // which one is TextInk.how (captionShadow none reaches every word)
 const COUT=LOOK.captionOutline,TOUT=LOOK.titleOutline,letters=(how,fs,s,x,y,col)=>TextInk.text(ctx,FLAT?null:how,fs,s,x,y,col),aura=(o,col,fs)=>{if(glowing(o))TextInk.glow(ctx,fs,LOOK.glowColor||(col&&col!==IV?col:CY),GV);else shadow(ctx,fs)};
 // words on a moment that read under 3:1 (a bright cutaway, fog): one soft patch behind all of them, dark behind light letters and light behind dark ones
-const scrim=([x0,y0,x1,y1],ink,a)=>{const k=BOOST?1:SH?SH.k:0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink,SH?.clip)};
+const scrim=([x0,y0,x1,y1],ink,a)=>{const k=SH?.k||0;if(k&&!FLAT&&ctx!==MSX)TextInk.shade(ctx,[x0,y0,x1,y1],k*a,ink,SH?.clip)};
 function glyphs(txt,fs,cx,cy,p,fill,sh,fam=S){ctx.font=fnt(fam,fs);ctx.letterSpacing=fam===S?'0px':(TRK*fs)+'px';ctx.textAlign='left';ctx.textBaseline='middle';const tot=ctx.measureText(txt).width;let x=cx-tot/2;for(let i=0;i<txt.length;i++){const w=ctx.measureText(txt.slice(0,i+1)).width-ctx.measureText(txt.slice(0,i)).width,e=expo(cl((p-i*.035)/.3));ctx.save();ctx.globalAlpha*=e;ctx.translate(x,cy+(1-e)*fs*.42);if(sh)shadow(ctx,fs);ctx.fillStyle=fill;ctx.fillText(txt[i],0,0);ctx.restore();x+=w}}
 // measured with no letter spacing (a title drawn earlier in the frame can leave tracking set, and fixed px tracking never
 // shrinks, which looped forever on a long hormozi or karaoke line under a kinetic title), with a floor
@@ -218,7 +218,7 @@ function kineticLayout(c,y){const key=c[0]+'@'+y;if(kCache[key])return kCache[ke
  const sp=B*sc*.32,lh=lines.map(l=>Math.max(...l.map(k=>k.size))*1.02),tot=lh.reduce((a,b)=>a+b,0);let yy=y-tot/2;
  lines.forEach((l,li)=>{const w=l.reduce((a,k)=>a+k.w,0)+sp*(l.length-1);let x=540-w/2;const cy=yy+lh[li]/2;l.forEach(k=>{k.x=x;k.y=cy;x+=k.w+sp});yy+=lh[li]});
  return kCache[key]=toks}
-function kineticSolo(c,t){const y=splitY(t)||(zoneAt(t)==='move'?ALTY:(c[4].y||KY)),toks=kineticLayout(c,y);ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
+function kineticSolo(c,t){const y=splitY(t)||(zoneAt(t)==='move'?ALTY:(c[4].contrastY||c[4].y||KY)),toks=kineticLayout(c,y);ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
  for(const k of toks){const dt=t-k.a+.04;if(dt<0)continue;ctx.save();ctx.font=k.font;ctx.letterSpacing=k.kind==='emph'?(TRK*k.size)+'px':'0px';shadow(ctx,k.size);
   if(k.kind==='emph'){const q=cl(dt/.22),s=q<1?1.5-.5*overshoot(q,.2):1;ctx.globalAlpha*=cl(dt/.05);ctx.translate(k.x+k.w/2,k.y);ctx.scale(s,s);ctx.fillStyle=CY;ctx.fillText(k.txt,-k.w/2,0)}
   else if(k.kind==='script'){const q=expo(cl(dt/.35));ctx.beginPath();ctx.rect(k.x-20,k.y-k.size,(k.w+40)*q,k.size*2);ctx.clip();ctx.fillStyle=IV;ctx.fillText(k.txt,k.x,k.y)}
@@ -702,7 +702,7 @@ function capEnter(m,h,dt,seed){const txt=h.txt,n=txt.length,s=h.size,W=ctx.measu
   if(m==='compute'&&dt<.08+k*.03)ctx.restore()}}
 function kinetic(c,t){const o=c[4];if(o.lockup===false)return kineticSolo(c,t);const cd=cardAt(t),pl=cd?null:sidePlace(c,wordsOf(c),o,LKP.K,'K'),ps=pl?placeSpec(pl,LKP.K,'K',c):null;
  // on a colour card the words sit mid-card (under the numeral on a chapter card) in the card's ink, flat
- const y=cd?(cd[4].chapter!=null?1290:960):splitY(t)||(zoneAt(t)==='move'?ALTY:(o.y||(ps&&ps.y)||KY));
+ const y=cd?(cd[4].chapter!=null?1290:960):splitY(t)||(zoneAt(t)==='move'?ALTY:(o.contrastY||o.y||(ps&&ps.y)||KY));
  const R0=lockup(wordsOf(c),o,y,ps?ps.P:LKP.K),R=cd?{...R0,hc:cd.ink,pc:cd.ink}:R0;ctx.save();ctx.textBaseline='alphabetic';if(pl)placeXf(pl,R.box,c);FLAT=!!cd;
  const ce=CENTR.includes(o.entrance)?o.entrance:CENTR.includes(LOOK.captionEntrance)?LOOK.captionEntrance:'pop';
  const ga0=ctx.globalAlpha;ctx.globalAlpha=ga0*(R.ha||1); // heroAlpha: only the bold word is see-through (kit/lockup-rules.cjs alpha)
@@ -771,7 +771,7 @@ if(CYC.length>1){const ow=flips.filter(c=>c[3]===0&&(c[4].style||CSTYLE)==='onew
    g.forEach(c=>{c.ps=ps})}}}
 window.__pairMix=()=>{const m=[];for(const c of flips)for(const d of flips)if(c!==d&&c[0]<d[1]&&d[0]<c[1]&&c.ps!==d.ps)m.push([c[0],d[0]]);return m};
 function owAt0(c,t){const ws=wordsOf(c),n=ws.length;let i=-1;for(let k=0;k<n;k++)if(t>=ws[k][0]-.02)i=k;if(i<0)return null;
- const h=heroOf(ws,c[4])[0],cd=cardAt(t),bi=!cd&&insertAt(t),y=cd?960:bi?(bi.y||640):zoneAt(t)==='move'?ALTY:(c[4].y||KY),base=bi&&bi.tint||IV;
+ const h=heroOf(ws,c[4])[0],cd=cardAt(t),bi=!cd&&insertAt(t),y=cd?960:bi?(bi.y||640):zoneAt(t)==='move'?ALTY:(c[4].contrastY||c[4].y||KY),base=bi&&bi.tint||IV;
  // a behind-head title already says the key word: the chest track never says it again at the same time
  const tt=flips.find(x=>x[3]===7&&t>=x[0]&&t<x[1]);
  if(tt&&i>=h&&normW(String(tt[2]).replace(/[\s|]+/g,''))===normW(ws[h][2])){if(i===h)return null;const sm=STOP.has(normW(ws[i][2]));
@@ -846,7 +846,7 @@ function oneWordDraw(c,raw,a,t,y){let txt=String(raw).replace(/^[\s.,;:!?"“”
  ctx.fillStyle=c[4].highlight||CCOL||CY;shadow(ctx,fs); // BOOST: this moment read under 3:1, so the word gets the shadow whatever the style says (TextInk.how)
  {const w=ctx.measureText(txt).width/2;scrim([-w,-fs*.45,w,fs*.45],ctx.fillStyle,1)}letters(COUT,fs,txt,0,0,c[4].outline);ctx.restore()}
 function oneWord(c,t,yo){const ws=wordsOf(c);let cur=null;for(const w of ws){if(t+0.02>=w[0]&&t<w[1]+0.08)cur=w}if(!cur){for(let i=ws.length-1;i>=0;i--)if(t>=ws[i][0]){cur=ws[i];break}}if(!cur)return;
- oneWordDraw(c,cur[2],cur[0],t,yo||c[4].y||KY)}
+ oneWordDraw(c,cur[2],cur[0],t,yo||c[4].contrastY||c[4].y||KY)}
 // Every spoken word, back to back (one-word style). All one-word caption words in time order; each shows from its
 // start (pushed back so the one before stays up at least wordMin, 0.12 s, so no word is lost when Whisper gives two
 // words the same start) until the next word starts. A pause longer than 1.5 s clears the screen.
@@ -896,7 +896,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  const over=[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])].filter(c=>!heldAt(c,t));
  if(TCLEAR&&over.some(c=>c[3]===7))return; // while a title is up the bar shows nothing
  if(over.some(c=>titleShows(c).includes(wnorm(x.w))))return;
- const yo=zoneAt(t)==='move'?ALTY:0,y=yo||x.c[4].y||KY;
+ const yo=zoneAt(t)==='move'?ALTY:0,y=yo||x.c[4].contrastY||x.c[4].y||KY;SH=shadeOf(x.c,t);
  ctx.save();
  // the layout pass can move or hide one word on its own (step 4, text clear of text): x.adj and x.hid
  if(!RAW){let a=1;for(const [h0,h1] of x.hid||[]){const f=.08;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}if(a<=.001){ctx.restore();return}if(a<1)ctx.globalAlpha*=a;if(x.adj)xfApply(x.adj)}
@@ -905,7 +905,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
 const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]&&!heldAt(c,t)))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]&&!heldAt(c,t))); // a top caption also waits for an ordinal word
 function capLayout(c,st){if(c.capLayout)return c.capLayout;use(c.ps);const light=LOOK.captionPlate==='light',fam=st==='pill'&&light?GXSANS:st==='hormozi'||st==='karaoke'?G:S;
  return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width:safeRect().x1-safeRect().x0,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
-function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(st==='classic'?CYB:c[4].y||PY);
+function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(c[4].contrastY||(st==='classic'?CYB:c[4].y||PY));
  if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
  if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
 function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */

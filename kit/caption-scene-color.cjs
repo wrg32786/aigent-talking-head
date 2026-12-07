@@ -1,14 +1,8 @@
-// A caption reads on the picture behind it, scene by scene (fleet 4, 19, 20; brief26 D1, D2, D4). A line that runs over a cut from a light
-// clip to a dark one kept one colour on both, and a busy ground passed on its average colour and failed in practice. So each caption line is
-// cut at every cut of the picture under it (a seam of the take, the edge of a B-roll insert) and every part is read pixel by pixel at the
-// 20th percentile (kit/band_ink.py) in the inks it would be drawn in: as the look draws it, then the dark ink the overlay already has for a
-// light backdrop (kit/overlay.html inked(): lightness turned over, hue kept), then the soft dark shadow and patch of kit/text-ink.cjs. A
-// reel that copies a reference keeps its own colours, so there only the shadow and patch is offered. A line whose parts want different
-// inks is split at that cut when each piece keeps two words and 0.75 s (kit/caption-flashes.cjs), else its ink turns at the cut. A split
-// panel is read where its captions stand, on the B-roll in the panel (fleet 20: a bright panel under the caption band).
+// Measure each caption against its shot at the 20th percentile. Prefer a readable band for
+// the full line. A tight edge shadow helps when the reference ink still falls below 3:1.
 // In:  the folder of a draft or render (cut.json, captions.js, the clips), the inks of its captions and the line they stand on; a reader
 //      (band_ink.py by default) that gives the 20th percentile contrast of each colour for each band
-// Out: captions.js: the caption flips (split where it helps), "inkDark" [[start, end]] for the dark ink, shadow "strong" and contrast 1 with
+// Out: captions.js: the caption flips (split where it helps), "inkDark" [[start, end]] for the dark ink, a measured band or a minimal edge shadow with
 //      contrastRead on a line no ink can carry; lines for the log that say which words and why
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), R = require('./rules.cjs'), SPL = require('./split.cjs'), BW = require('./boost-windows.cjs');
@@ -51,7 +45,7 @@ function bandInk(reads, colours, build) {
 }
 // what each part needs: 'as' (it reads as the look draws it), 'dark' (the dark ink reads), 'shade' (neither does), or null (not read).
 // inks: the colours of the line as drawn; own: the look is ours, so the ink may turn dark. read(reads, colours) -> [[p20 of each colour] or null]
-function plan(caps, cut, { inks, y, own = true }, read) {
+function plan(caps, cut, { inks, y, own = true, bottom = 1600 }, read) {
   const cuts = BW.cutsOf(cut), lines = (caps.flips || []).filter(f => f && f.mode === 0 && (f.contrastRead != null || (f.shadow == null && f.contrast == null)) && f.style !== 'pill');
   const jobs = lines.map(f => ({ f, parts: parts(f, cuts).map(p => ({ ...p, reads: p.ts.map(t => pictureAt(cut, t, (f.y || y))) })) }));
   const reads = jobs.flatMap(j => j.parts.flatMap(p => p.reads.filter(Boolean))), colours = [...inks, ...inks.map(dark)], got = read(reads, colours);
@@ -61,6 +55,26 @@ function plan(caps, cut, { inks, y, own = true }, read) {
     const worst = from => Math.min(...rs.map(r => Math.min(...r.slice(from, from + inks.length))));
     p.as = +worst(0).toFixed(2); p.dark = +worst(inks.length).toFixed(2); p.split = p.reads.some(r => r && r.split);
     p.need = p.as >= LIMIT.floor ? 'as' : own && p.dark >= LIMIT.floor ? 'dark' : 'shade';
+  }
+  // Keep one stable band for the entire line. An authored position or a panel
+  // already has a layout. Only move when every sampled frame reads there.
+  const probes = [];
+  for (const job of jobs) {
+    if (job.f.lock || job.f.y || job.parts.some(p => !p.need || p.split) || !job.parts.some(p => p.need === 'shade')) continue;
+    for (const dy of [-96, 96, -192, 192]) {
+      const band = y + dy;
+      if (band < 1920 * .55 || band > bottom) continue;
+      const reads = job.parts.flatMap(p => p.ts.map(t => pictureAt(cut,t,band)));
+      if (reads.every(Boolean)) probes.push({job, band, reads});
+    }
+  }
+  const values = probes.length ? read(probes.flatMap(p => p.reads), colours) : [];
+  let offset = 0;
+  for (const p of probes) {
+    const scores = values.slice(offset, offset += p.reads.length);
+    if (p.job.band || scores.length !== p.reads.length || !scores.every(v => v && Math.min(...v.slice(0, inks.length)) >= LIMIT.floor)) continue;
+    p.job.band = p.band;
+    for (const part of p.job.parts) part.need = 'as';
   }
   return jobs;
 }
@@ -78,10 +92,11 @@ const fits = g => (g.words || []).length >= LIMIT.words && g.end - g.start >= LI
 // the plan into the captions: returns the lines for the log
 function apply(caps, jobs) {
   const said = [], dark = [], out = [];
-  for (const f of caps.flips || []) { if (f && f.contrastRead != null) { delete f.shadow; delete f.contrast; delete f.contrastRead; } } // the draft's own treatment is read again
+  for (const f of caps.flips || []) { if (f && f.contrastRead != null) { delete f.contrastY; delete f.shadow; delete f.contrast; delete f.contrastRead; } } // the draft's own treatment is read again
   const job = new Map(jobs.map(j => [j.f, j]));
   for (const f of caps.flips || []) {
     const j = job.get(f); if (!j) { out.push(f); continue; }
+    if (j.band) { f.contrastY = j.band; f.contrastRead = Math.min(...j.parts.map(p => p.as)); said.push(`"${f.text}" moves to a clearer band at ${j.band} px`); }
     const ps = j.parts.filter(p => p.need); if (!ps.length) { out.push(f); continue; }
     // pieces: consecutive parts that want the same, split off where they change and each piece is long enough
     let pieces = [{ g: f, ps: [] }];
@@ -90,7 +105,7 @@ function apply(caps, jobs) {
       cur.ps.push(p); }
     for (const { g, ps: qs } of pieces) {
       out.push(g); const words = `"${g.text}"`;
-      if (qs.some(p => p.need === 'shade')) { const w = Math.min(...qs.map(p => p.as)); Object.assign(g, { shadow: 'strong', contrast: 1, contrastRead: w }); said.push(`${words} gets a soft dark shadow and patch: no ink reads there (${w}:1 at the 20th percentile${qs.some(p => p.split) ? ', on the split panel' : ''})`); }
+      if (qs.some(p => p.need === 'shade')) { const w = Math.min(...qs.map(p => p.as)); Object.assign(g, { shadow: 'minimal', contrast: 0, contrastRead: w }); said.push(`${words} gets a tight edge shadow: no ink reads there (${w}:1 at the 20th percentile${qs.some(p => p.split) ? ', on the split panel' : ''})`); }
       else for (const p of qs) if (p.need === 'dark') { dark.push([p.a, p.b]); said.push(`${words} is in dark ink from ${p.a.toFixed(2)} to ${p.b.toFixed(2)} s: ${p.dark}:1 there, the look's ink ${p.as}:1${p.split ? ' (on the split panel)' : ''}`); }
     }
   }
@@ -100,10 +115,14 @@ function apply(caps, jobs) {
   return said;
 }
 // a draft is done, or a render starts. inks and y: the look's (kit/caption-contrast.cjs works them out)
-function into(build, { inks, y, own }, read = (reads, colours) => bandInk(reads, colours, build)) {
+function into(build, options, read = (reads, colours) => bandInk(reads, colours, build)) {
   const capF = path.join(build, 'captions.js'), cutF = path.join(build, 'cut.json'); if (!fs.existsSync(capF) || !fs.existsSync(cutF)) return [];
-  const caps = R.readCaptions(capF), had = JSON.stringify(caps), said = apply(caps, plan(caps, JSON.parse(fs.readFileSync(cutF, 'utf8')), { inks, y, own }, read));
+  const caps = R.readCaptions(capF), had = JSON.stringify(caps), said = apply(caps, plan(caps, JSON.parse(fs.readFileSync(cutF, 'utf8')), options, read));
   if (JSON.stringify(caps) !== had) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return said;
 }
-module.exports = { LIMIT, dark, pictureAt, parts, plan, cutLine, apply, into, bandInk };
+function backingRow(shown, caps) {
+  const at = shown.captionBackings ?? (caps.flips || []).filter(f => f.mode === 0 && f.contrast > 0).map(f => ({at:f.start,word:f.text,extraPx:require('./text-ink.cjs').patchPad}));
+  return {id:'caption backing within ink',ok:!at.some(f => f.extraPx > 4),at,fix:'Use a clear band or a tight shadow on the letters.'};
+}
+module.exports = { backingRow, LIMIT, dark, pictureAt, parts, plan, cutLine, apply, into, bandInk };

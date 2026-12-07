@@ -19,12 +19,13 @@
     none(c);
     if (!how || how === 'none') return;
     const strong = how === 'strong', minimal = how === 'minimal';
-    c.shadowColor = `rgba(0,0,0,${strong ? .6 : .35})`;
+    c.shadowColor = `rgba(0,0,0,${minimal ? .82 : strong ? .6 : .35})`;
     c.shadowBlur = minimal ? 2 : Math.min(strong ? 72 : 22, size * .16);
     c.shadowOffsetY = minimal ? 1 : Math.min(4, size * .025);
   }
   // one even patch behind words that read too weakly against the picture (kit/legibility.py finds them): dark behind light letters, light behind dark ones. k: 0 to 1.
   // It reaches 80 px past the words, so its blurred edge is not under their own edges (read at the 20th percentile since fleet 19)
+  const patchPad = 80;
   function shade(c, [x0, y0, x1, y1], k, ink, clip) {
     c.save();
     if (clip) { // The caption moves in word coordinates. The page edge stays in frame coordinates.
@@ -35,7 +36,7 @@
       c.clip(path);
       c.setTransform(word);
     }
-    none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - 80, y0 - 80, x1 - x0 + 160, y1 - y0 + 160); c.restore(); }
+    none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - patchPad, y0 - patchPad, x1 - x0 + 2*patchPad, y1 - y0 + 2*patchPad); c.restore(); }
   // a glow in a color, how strong it is from 0 to 1
   function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffffff; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
   // how often a glow is drawn: once for heavy letters, whose holes it would fill, more for thin ones, which hardly glow. By how much of their room is ink
@@ -47,5 +48,5 @@
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';
-  return { hands, outline, how, shadow, shade, glow, text, css };
+  return { hands, patchPad, outline, how, shadow, shade, glow, text, css };
 });
