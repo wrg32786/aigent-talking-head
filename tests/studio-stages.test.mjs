@@ -113,15 +113,15 @@ ok('no clock handed in (an older caller): the stages still move, with no times',
 });
 
 ok('a breakdown started on Windows paths moves the stage line', () => {
-  for (const l of ['> C:\\Users\\Will\\AppData\\Roaming\\Python\\Scripts\\rea-video.exe decompose D:\\AIgent Studio\\teardown-in\\studio\\video-2026-11-21\\ref5.mp4 -o C:\\dev\\aigent-talking-head-studio\\teardown\\studio-video-2026-11-21-r5\\videomd --lang en',
+  for (const l of ['> C:\\Users\\me\\AppData\\Roaming\\Python\\Scripts\\rea-video.exe decompose D:\\AIgent Studio\\teardown-in\\studio\\video-1\\ref5.mp4 -o C:\\work\\talking-head\\teardown\\studio-video-1-r5\\videomd --lang en',
     '> "C:\\Program Files\\rea\\rea-video.exe" decompose "D:\\AIgent Studio\\ref.mp4" -o out',
     '> rea-video.exe decompose D:/AIgent Studio/ref.mp4 -o out\r']) assert.strictEqual(S.stageOf(l), 'cuts', l);
-  for (const l of ['> C:\\dev\\aigent-talking-head-studio\\.venv\\Scripts\\python.exe C:\\dev\\aigent-talking-head-studio\\kit\\teardown.py analyze D:\\AIgent Studio\\ref.mp4 --out f.json',
+  for (const l of ['> C:\\work\\talking-head\\.venv\\Scripts\\python.exe C:\\work\\talking-head\\kit\\teardown.py analyze D:\\AIgent Studio\\ref.mp4 --out f.json',
     '> "C:\\Program Files\\Python312\\python.exe" "D:\\AIgent Studio\\kit\\teardown.py" analyze "D:\\AIgent Studio\\ref.mp4" --out f.json',
     '> py D:\\AIgent Studio\\kit\\teardown.py analyze ref.mp4']) assert.strictEqual(S.stageOf(l), 'cuts', l);
   assert.strictEqual(S.stageOf('$ node kit\\studio\\fetch.mjs https://x.test/a.mp4 --out D:\\AIgent Studio\\f.mp4'), 'download');
   assert.strictEqual(S.stageOf('stage graphics: reading graphics\r'), 'graphics', 'a line that ends \\r\\n');
-  assert.strictEqual(S.stageOf('Teardown: C:\\dev\\aigent-talking-head-studio\\teardown\\studio-video-2026-11-21-r5\\Reel.md'), 'done');
+  assert.strictEqual(S.stageOf('Teardown: C:\\work\\talking-head\\teardown\\studio-video-1-r5\\Reel.md'), 'done');
   // a path that only mentions the tools is not a stage
   for (const l of ['wrote D:\\AIgent Studio\\rea-video decompose notes.txt', 'note: teardown.py analyze is the built-in reader']) assert.strictEqual(S.stageOf(l), null, l);
   // a whole run on Windows lines, with a clock

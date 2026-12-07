@@ -49,7 +49,7 @@ Studio writes this to `vault/inbox/in/<jobId>-slot-<slotId>-<briefId>.json`. The
   "jobId": "five-plugins",
   "slotId": "2",
   "written": "2026-11-22T14:10:00-08:00",
-  "inboxOut": "C:\\Users\\Will\\...\\vault\\inbox\\out",
+  "inboxOut": "C:\\Users\\me\\...\\vault\\inbox\\out",
   "subject": "a quiet desk from above, a closed laptop, morning light",
   "prompt": "A quiet desk from above, a closed laptop, a notebook and a coffee cup, soft morning light through a window, shallow depth of field, photoreal, no people, no text, no logos.",
   "why": "you are talking about a calm start to the day",
@@ -101,8 +101,8 @@ Make one B-roll clip for AIgent Talking Head Studio and drop it in the inbox.
 
 Job: five-plugins
 Slot: 2
-Brief file: C:\Users\Will\...\vault\inbox\in\five-plugins-slot-2-b7c1e4.json
-Drop the clip and the sidecar in: C:\Users\Will\...\vault\inbox\out
+Brief file: C:\Users\me\...\vault\inbox\in\five-plugins-slot-2-b7c1e4.json
+Drop the clip and the sidecar in: C:\Users\me\...\vault\inbox\out
 Name them: five-plugins-slot-2-b7c1e4.mp4 (or .png if you only make a still)
            five-plugins-slot-2-b7c1e4.json
 Use this briefId in the file names: b7c1e4

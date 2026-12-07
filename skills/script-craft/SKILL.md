@@ -61,7 +61,7 @@ If you do not have the number, the date, the tool, or the result, ask them. Neve
 
 ## Say it for a stranger
 
-The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one does a job" lands; "Titus runs the team, Pheme does the newsletter, Davinci builds and Metis hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels). If they ask for the names on purpose, use them: their pick wins.
+The person watching does not know the user's team, tools or inside jokes. Use plain roles, not insider names. "We have four agents, and each one does a job" lands; "Ava runs the team, Ben does the newsletter, Cal builds and Dee hands out tasks" is a list of names nobody knows, and it reads like a list. Name one thing only when a stranger can picture it (the newsletter, the reels). If they ask for the names on purpose, use them: their pick wins.
 
 ## Prove the claim
 
