@@ -1,6 +1,7 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/reference-ink.cjs": "Resolve sampled title ink and judge the paint used by the render",
     "kit/arc-title.cjs": "A title on a curve, balanced over the head, or none",
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",

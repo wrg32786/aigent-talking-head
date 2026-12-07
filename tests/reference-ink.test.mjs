@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import ink from '../kit/reference-ink.cjs';
+import text from '../kit/text-ink.cjs';
+const fills = { '#eed092': ['#eed092', '#c4a05e', '#936a46'] };
+const old = { pair: { key: '#eed092' }, fills };
+const fixed = ink.resolve(old, { heroColor: '#eed092' });
+assert.equal(fixed.lockup.heroColor, fills['#eed092'][1]);
+assert.equal(fixed.titleRoles.fills, undefined);
+assert.equal(ink.row({ fills }).ok, false);
+assert.equal(ink.row({ ...fixed.titleRoles, defaultShadow: text.how() }).ok, true);
+const ctx = {};
+text.shadow(ctx, 240, text.how());
+assert.equal(ctx.shadowBlur, 0);
+text.shadow(ctx, 240, text.how({ boost: true }));
+assert.equal(ctx.shadowBlur, 2);

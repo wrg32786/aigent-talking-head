@@ -16,9 +16,9 @@ let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n+
 try {
   await t('the rule: flat card, then a boost, then the title\'s own, then the reel\'s captionShadow', () => {
     assert.strictEqual(TI.how({ look: 'none' }), 'none');
-    assert.strictEqual(TI.how({ look: 'soft' }), undefined, 'soft is the default, with the darker one for a small light word');
-    assert.strictEqual(TI.how({}), undefined);
-    assert.strictEqual(TI.how({ look: 'none', boost: true }), 'soft', 'a moment under 3:1 keeps a shadow');
+    assert.strictEqual(TI.how({ look: 'soft' }), 'soft', 'soft is the default, with the darker one for a small light word');
+    assert.strictEqual(TI.how({}), 'none');
+    assert.strictEqual(TI.how({ look: 'none', boost: true }), 'minimal', 'a moment under 3:1 keeps a shadow');
     assert.strictEqual(TI.how({ look: 'none', own: 'strong' }), 'strong', 'a title\'s own shadow wins');
     assert.strictEqual(TI.how({ look: 'soft', own: 'none' }), 'none');
     assert.strictEqual(TI.how({ flat: true, boost: true, own: 'strong' }), 'none', 'flat ink on a colour card');
@@ -36,8 +36,8 @@ try {
       writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', fonts: 'theme', titleEntrance: 'none', titleFlicker: false, boost: [[7.5, 9.5]], lockup: { heroColor: '#ffffff', partnerColor: '#ffffff' }, flips, ...extra }) + ';\n');
       execFileSync(process.execPath, [join(KIT, 'render.mjs'), '10', AT.join(',')], { cwd: b, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', FONTS: 'theme', TEXTCHECK: '0', FACECHECK: '0' } });
       return AT.map(a => dark(join(b, 'stills', `t${a.toFixed(2)}.png`))); };
-    const soft = draw('soft', {}), none = draw('none', { captionShadow: 'none' });
-    assert.ok(soft[0] > 400 && soft[1] > 400, `the default draws a shadow (dark pixels ${soft})`);
+    const soft = draw('soft', { captionShadow: 'soft' }), none = draw('none', { captionShadow: 'none' });
+    assert.ok(soft[0] > 400 && soft[1] > 400, `an explicit soft shadow draws dark pixels (dark pixels ${soft})`);
     assert.ok(none[0] < 40, `a kinetic caption with captionShadow none has no shadow (${none[0]} dark pixels)`);
     assert.ok(none[1] < 40, `a title with captionShadow none has no shadow (${none[1]} dark pixels)`);
     assert.ok(none[2] > 400, `a title's own shadow still wins (${none[2]} dark pixels)`);

@@ -109,3 +109,5 @@ The trained eye also keeps a few look-alikes in the kit, so you do not have to f
 - **When:** as soon as the file is there; nothing to restart but the page's menu.
 - **Where:** Text and graphics, Fonts, and `studio_set_selections` picks `font:<name>`.
 - **Avoid:** copying it into kit/fonts/pairings.json (that file is the kit's own and is replaced on an update).
+
+A reference title uses one median color from inside the letter strokes. Older three-band font matches use their middle sample. The judge checks the rendered paint policy. A failed contrast check adds a small shadow only for the affected moment.

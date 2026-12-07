@@ -99,7 +99,7 @@ print(json.dumps(out))`, (writeFileSync(join(work, 'reels.json'), JSON.stringify
     writeFileSync(join(work, 'items.json'), JSON.stringify(WORDS(box).map(w => ({ image: join(work, 'frame.jpg'), box: w.box, text: w.text, fill: w.color, role: w.role }))));
     const r = py('print(json.dumps(T.styles(json.load(open(sys.argv[1])), sys.argv[2])))', join(work, 'items.json'), join(work, 'pics')), [hero, accent, sub] = ['hero', 'accent', 'sub'].map(k => r.find(x => x.role === k));
     assert.deepStrictEqual([hero.best.font, hero.match, hero.over, hero.caps], ['alumni-sans', 'matched', true, true]); assert.ok(accent.best.font.startsWith('protest-revolution') && !accent.over, accent.best.font); assert.strictEqual(sub.best.kind, 'condensed');
-    assert.ok(hero.fill.length === 3 && light(hero.fill[0]) > light(hero.fill[1]) + 30 && off(hero.fill[0], '#fbc03e') < 34, `light gold at the top, darker by the brush: ${hero.fill}`); assert.ok(hero.fill.every(c => { const [a, b, d] = rgb(c); return a > b && b > d * 1.8; }), 'gold all the way');
+    assert.ok(hero.fill.length === 1 && off(hero.fill[0], '#fbc03e') < 85, `light gold at the top, darker by the brush: ${hero.fill}`); assert.ok(hero.fill.every(c => { const [a, b, d] = rgb(c); return a > b && b > d * 1.8; }), 'gold all the way');
     assert.ok(accent.fill.length === 1 && off(accent.fill[0], '#e8462a') < 28, `the red of the brush: ${accent.fill}`); assert.ok(readFileSync(join(work, 'pics', 'rank.jpg')).length > 5000);
     const close = x => ['stroke', 'slant', 'xheight', 'rough'].every(k => Math.abs(x.shape.reel[k] - x.shape.ours[k]) < 0.5); assert.ok(close(hero) && close(accent) && hero.shape.reel.stroke > accent.shape.reel.stroke && accent.shape.reel.slant > 0.15, JSON.stringify([hero.shape, accent.shape]));
     // two fonts under one role come out as neither, and the answer says which word is the odd one
@@ -137,7 +137,7 @@ p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red
     const p = await FM.match(FX.target(s, 2), [], { accent: 'permanent-marker' }); assert.match(fonts(), /accent=permanent-marker/); assert.notStrictEqual(p.picture, r.picture, 'an answer in the chat keeps its picture'); await FM.match(FX.target(s, 2), WORDS(box).slice(1, 2)); assert.match(fonts(), /accent=protest/, 'new words: measured again');
     // the colors they pick are in every title: the reel's own run down the letters, any other palette goes over them
     assert.deepStrictEqual(C.applyPatch(s, { reference: { colors: 'keep' }, from: 'ui' }).errs, []); let a = arg(); assert.deepStrictEqual([a.pair, a.fills], [{ key: '#d1fc00', sub: '#ffffff' }, undefined]); assert.ok(a.caps.includes('accent'));
-    s.reference.colors = { ...s.reference.colors, key: '#f7bb40', accent: '#e8462a' }; a = arg(); assert.ok(off(a.pair.over, '#e8462a') < 28 && a.fills[a.pair.key].length === 3 && a.fills['#f7bb40'].length === 3, JSON.stringify(a));
+    s.reference.colors = { ...s.reference.colors, key: '#f7bb40', accent: '#e8462a' }; a = arg(); assert.ok(off(a.pair.over, '#e8462a') < 28 && !a.fills, JSON.stringify(a));
     s.reference.mode = 'off'; assert.deepStrictEqual([arg(), FM.rolesArg(s, true)], [null, null]); s.reference.mode = 'look'; s.reference.queue = []; s.reference.out = q[0].out; delete s.reference.colors; assert.strictEqual(FM.rolesArg(s, true), 'none', 'a render takes off what is no longer there');
   });
 

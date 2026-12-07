@@ -123,11 +123,10 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, 
 // For --title-roles: which roles are in capitals, the colors that run down their letters, and the colors of a brush over bold title. With the reel's palette
 // they are the ones read off its letters; with any other, the ones the person picked. null: nothing to say
 export function titleRoles(s) {
-  const p = pairOf(s), c = confirmedColors(s.reference), f = (reels(s)[0] || {}).f, own = !!(c && f && far(c.key, f.hero.fill[0]) > 60), fills = {}, o = {};
-  if (f && !own) for (const r of [f.hero, f.accent, f.sub]) if (r && r.fill.length > 1) fills[r.fill[0]] = r.fill;
-  if (f && !own && c && f.hero.fill.length > 1) fills[c.key] = f.hero.fill; // the key word keeps the color they said yes to, with the reel's run
-  Object.assign(fills, (c || {}).fills); if (p) o.caps = p.caps; if (Object.keys(fills).length) o.fills = fills;
-  if (f) o.pair = own ? { key: c.key, ...(c.accent ? { over: c.accent } : {}), sub: c.sub || c.small } : { key: f.hero.fill[0], ...(f.accent ? { over: f.accent.fill[0] } : {}), ...(f.sub ? { sub: f.sub.fill[0] } : {}) };
+  const p = pairOf(s), c = confirmedColors(s.reference), f = (reels(s)[0] || {}).f, own = !!(c && f && far(c.key, f.hero.fill[0]) > 60), o = {};
+  const flat = role => require('../reference-ink.cjs').middle(role.fill);
+  if (p) o.caps = p.caps;
+  if (f) o.pair = own ? { key: c.key, ...(c.accent ? { over: c.accent } : {}), sub: c.sub || c.small } : { key: flat(f.hero), ...(f.accent ? { over: flat(f.accent) } : {}), ...(f.sub ? { sub: flat(f.sub) } : {}) };
   return Object.keys(o).length ? o : null;
 }
 // for a render: what it should have now, none to take it off. null for a draft with nothing to say

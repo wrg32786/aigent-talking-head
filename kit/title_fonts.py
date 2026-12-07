@@ -122,16 +122,12 @@ def far(face, w):
 
 
 def ink(img, m):
-    """The colour of the letters from their top to their foot (BGR), off the middle of the strokes: one when it is flat, else three."""
+    """The colour of the letters sampled inside the strokes (BGR), excluding edge pixels."""
     import cv2, numpy as np
     k = max(1, round(len(m) * 0.02))
     core = cv2.erode(m, np.ones((2 * k + 1, 2 * k + 1), np.uint8))
     core = core if core.sum() > 60 else m
-    mid = lambda a, z: np.median(img[a:z][core[a:z] > 0].astype(np.float32), axis=0) if core[a:z].sum() > 20 or z - a == len(m) else None
-    band = [mid(int(a * len(m)), int(z * len(m))) for a, z in ((0, 0.22), (0.39, 0.61), (0.78, 1))]
-    if any(b is None for b in band) or max(np.linalg.norm(x - y) for x in band for y in band) < 26:
-        band = [mid(0, len(m))]
-    return band
+    return [np.median(img[core > 0], axis=0)]
 
 
 def turn(a, deg):
@@ -339,10 +335,7 @@ def styles(items, folder=None, pick=None):
         src = [w for w in ws if w["hid"] is not None] or ws
         lead = max(src, key=lambda w: w["m"].size)
         src = [w for w in src if np.linalg.norm(w["ink"][0] - lead["ink"][0]) < 60]
-        n = max(len(w["ink"]) for w in src)
-        fill = [np.mean([w["ink"][j if len(w["ink"]) > 1 else 0] for w in src], axis=0) for j in range(n)]
-        if n == 3:  # the bands it was read in sit inside the letter: carry the run on to its top and its foot
-            fill = [fill[0] + (fill[0] - fill[1]) * 0.28, fill[1], fill[2] + (fill[2] - fill[1]) * 0.28]
+        fill = [np.median([w["ink"][0] for w in src], axis=0)]
         fill = ["#%02x%02x%02x" % tuple(int(round(min(255, max(0, v)))) for v in c[::-1]) for c in fill]
         say = lambda s: {k: round(float(s[k]), 2) for k in ("stroke", "width", "xheight", "slant", "rough")}
         odd = [w["text"] for w in ws if min(w["far"].values()) + 0.8 < w["far"][best]] if len(ws) > 1 else []  # words of two faces under one role come out as neither
