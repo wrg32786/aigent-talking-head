@@ -11,6 +11,7 @@
     "kit/phrase-height.cjs": "Keep headline phrase cap height and entrance consistent",
     "kit/hand_zones.py": "Estimate presenter hand regions on the face analysis frames",
     "kit/caption-subject.cjs": "Map presenter hand zones through the face crop",
+    "kit/reference-luma.cjs": "Measure and compare the picked reference grade in luma and shadow tint",
     "kit/opening-headline.cjs": "Reserve opening headline cap height before fitting its lines",
     "kit/title-safe.cjs": "Fit final title ink and judge it against the posting area",
     "kit/title-handoff.cjs": "Hand consecutive title lines from one phrase to the next within a shot",

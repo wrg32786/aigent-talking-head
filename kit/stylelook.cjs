@@ -118,6 +118,8 @@ function fromTeardown(dir, opts = {}) {
   const wordsPerCue = captionStyle === 'one-word' ? 1 : subs.length ? r2(subs.reduce((a, c) => a + String(c.text).trim().split(/\s+/).length, 0) / subs.length) : null;
   const colors = RM.toPreset(recipe).colors || [];
   const labs = shots.map(s => (!s.cutaway && s.lab) || null); // a cutaway's colour is not the speaker's grade
+  const lab=GM.pool(labs, shots.map(s=>s.dur));
+  const measured=require('./reference-luma.cjs').target(b.shots,readJson(path.join(td,'frames.json')));
   const levels = (b.stems && b.stems.level_db) || {};
   const bpm = mu.bpm != null && mu.bpm !== '' ? +mu.bpm : null, hasMusic = !none(mu.bed);
   const cut = shots.filter(s => s.cutaway), cards = (recipe.graphics || []).filter(g => (g.type || g['type~']) === 'screen-card');
@@ -130,7 +132,7 @@ function fromTeardown(dir, opts = {}) {
     from: { reference: (recipe.card.source && recipe.card.source.file) || null, teardown: recipe.card.name || path.basename(td), duration: dur },
     created: opts.created || new Date().toISOString(),
     framing: framingOf(shots),
-    grade: { target: GM.pool(labs, shots.map(s => s.dur)), shots: labs.filter(Boolean), finish: none(st.finish) ? null : st.finish, skin: GM.SKIN },
+    grade: { target: lab && {...lab,...measured}, shots: labs.filter(Boolean), finish: none(st.finish) ? null : st.finish, skin: GM.SKIN },
     captions: { style: captionStyle, look: none(st.look) ? null : st.look, font, size: subs.length ? r3(median(subs.map(c => c.line_h))) : null, position: st['caption-position'] || null, color: st['caption-color'] || null,
       outline: st['caption-outline'] || null, shadow: st['caption-shadow'] || null, case: st['caption-case'] || null, layer: st['caption-layer'] || null, entrance: st['caption-entrance'] || null, wordsPerCue, ...(/^(off|no|false)$/i.test(String(st['running-captions'] || '')) ? { running: false } : {}), everyWord: RL.everyWord(td, recipe), accent: require('./recreate.cjs').accentFor({ colors }) },
     titles: { on: !/^(off|no|false)$/i.test(String(st.titles || 'on')), font, size: null, entrances: [...new Set(tl.map(t => t.entrance).filter(Boolean))], layer: st['title-layer'] || 'front', colors, count: tl.length, perMin: dur ? r2(tl.length / dur * 60) : 0, seconds: tl.length ? r2(median(tl.map(t => t.end - t.start))) : null,

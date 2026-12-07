@@ -72,7 +72,7 @@ export function wordsOnScreen(spoken, shown, seen = null, hidden = [], flips = [
 export function measures(F) {
   const T = F.texts, N = F.frames, up = new Array(N).fill(0); for (const x of T) for (let f = x.f0; f <= Math.min(N - 1, x.f1); f++) up[f]++;
   let empty = 0, run = 0; for (const n of up) { run = n ? 0 : run + 1; empty = Math.max(empty, run); } const big = T.filter(x => x.size === 'big');
-  return { seconds: F.seconds, onScreen: r2(mean(up)), newPerSecond: r2(T.length / F.seconds), withText: r2(up.filter(Boolean).length / N), longestEmpty: r2(empty / F.fps), bigHeight: big.length ? mid(big.map(x => x.box[3])) : null, bigHold: big.length ? r2(mid(big.map(x => (x.f1 - x.f0 + 1) / F.fps))) : null,
+  return { seconds: F.seconds, luma:F.per?.light?.length?mean(F.per.light):null, onScreen: r2(mean(up)), newPerSecond: r2(T.length / F.seconds), withText: r2(up.filter(Boolean).length / N), longestEmpty: r2(empty / F.fps), bigHeight: big.length ? mid(big.map(x => x.box[3])) : null, bigHold: big.length ? r2(mid(big.map(x => (x.f1 - x.f0 + 1) / F.fps))) : null,
     cuts: F.events.filter(e => e.type === 'cut' || e.type === 'transition').map(e => e.t), captions: CL.band(F) };
 }
 // which cut of ours answers which of theirs: in order, as close as can be. Returns { pairs: [[ours, theirs]], missed, extra }
@@ -230,6 +230,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
     require('../list-start.cjs').judge(caps.flips),
+    ...(cut.gradePick?.target ? [require('../reference-luma.cjs').row(m.luma,cut.gradePick.target.luma??on2.find(r=>r.lead)?.m?.luma)] : []),
     ...GP.rows({ python: PY, video: v.file, cut }),
     ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })),
     ...PFR.rows(PFR.flags({ cut, shown, build, faces: P.faces || {}, panels: P.panels, inks: P.words,

@@ -41,7 +41,9 @@ def stats(img):
     skin = (skin_weight(img[..., ::-1].reshape(-1, 3).astype(np.float64) / 255).reshape(L.shape) > 0.5) & top
     warm = skin if skin.mean() >= 0.01 else L >= np.percentile(L, 90)
     r = lambda v: round(float(v), 2)
-    out = {"mean_l": r(L.mean()), "std_l": r(L.std()), "dark": round(float((L < 20).mean()), 3),
+    shadow=L<30
+    out = {"luma":r(cv2.cvtColor(img,cv2.COLOR_BGR2GRAY).mean()),"shadow_tint":r(b[shadow].mean()) if shadow.any() else 0,
+           "mean_l": r(L.mean()), "std_l": r(L.std()), "dark": round(float((L < 20).mean()), 3),
            "shadow_a": r(a[lo].mean()), "shadow_b": r(b[lo].mean()), "warm_a": r(a[warm].mean()), "warm_b": r(b[warm].mean()),
            "skin": round(float(skin.mean()), 3)}
     out["split"] = r(out["warm_b"] - out["shadow_b"])

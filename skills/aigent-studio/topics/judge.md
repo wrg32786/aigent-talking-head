@@ -84,3 +84,5 @@ At 1080 × 1920, Studio keeps a caption’s lowercase **x** at least **28 px** h
 Classic, pill, bold and karaoke captions wrap at whole words and move clear of the face at reading size. For single-word, kinetic and custom text captions, Studio measures the fonts used by the spoken words and reserves enough space for the smallest one. The storyboard’s text check measures the drawn font after layout scales it. A sustained undersized caption is flagged with its words, time and measured x-height.
 
 The title safe-area row checks the drawn words on every sampled frame, including entrances and titles moved by the planner. The final layout fits the measured title as one block within the export margins, opening grid crop and button rail. Older renders are checked using their saved word boxes.
+
+For a picked teal grade the look carries the source mean luma and shadow tint. Studio tests grade strengths on cropped take frames and adjusts darkness toward the reference. The judge compares the rendered frame log against the chosen grade and flags a picture more than 15% brighter.
