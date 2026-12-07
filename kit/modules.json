@@ -6,6 +6,7 @@
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
     "kit/caption-scene-color.cjs": "Each caption in the ink that reads on the picture behind it, scene by scene, split at a cut when that helps",
     "kit/caption-case.cjs": "A name in a caption takes the captions' case: in capitals where the caption style sets them so, as written where they are as said",
+    "kit/reference-luma.cjs": "Measure and compare the picked reference grade in luma and shadow tint",
     "kit/grade-pick.cjs": "A grade the person picked goes on every shot, as strong as it needs to be to reach its look, and the judge measures it on the video made",
     "kit/caption-floor.cjs": "The smallest a caption's letters may be to read on a phone: the size a caption is drawn at, how far the layout may shrink it, and the check of every frame",
     "kit/sound-rule.cjs": "The person's sound ask for every sound of a reel: what may go into a mix, the record of what did, and the render check that reads it",
