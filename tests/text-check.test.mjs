@@ -59,7 +59,7 @@ t('text on the face, text cut off by the frame, and what is fine', () => {
   // locked on the face. Where the person cannot be cut out it stays in front of the face, and that is said. Where they can, the head goes in front of it
   // (kit/head-front.cjs), and what is said is that the head hides too much of it
   const on = look([T('SUCCESS', { at: [0.5, 0.43], width: 0.6 })], { face, caps: { personMask: false } }); assert.ok(has(on, 'on the face', 'SUCCESS') && /locked there/.test(on.flags[0].what), say(on));
-  const under = look([T('SUCCESS', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(under.flags.length === 1 && has(under, 'head', 'success') && /the head hides \d+ percent of the title/.test(under.flags[0].what) && /locked/.test(under.flags[0].fix), say(under));
+  const under = look([T('SUCCESS', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(under.flags.length === 1 && has(under, 'head', 'success') && /the head hides \d+ percent of the title|behind the face from the eyes down/.test(under.flags[0].what) && /locked/.test(under.flags[0].fix), say(under));
   const off = look([T('SUCCESS', { at: [0.95, 0.2], width: 0.5 })], { face }); assert.ok(has(off, 'cut off', 'SUCCESS'), say(off));
   const fine = look([T('SUCCESS', { at: [0.5, 0.2], width: 0.8 })], { face }); assert.deepStrictEqual(fine.flags, [], say(fine));
 });

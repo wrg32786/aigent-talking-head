@@ -149,6 +149,13 @@ Ideas and starting numbers only, read from three skill packs. No file of theirs 
 - **[modal-labs/modal-examples](https://github.com/modal-labs/modal-examples)** (MIT) `06_gpu_and_ml/blender/blender_video.py`: fanning one render out over containers with `.map`.
 - Looked at and not used: [Av1an](https://github.com/rust-av/Av1an) and [dve](https://github.com/patademahesh/dve) (GPL-3.0); [editly](https://github.com/mifi/editly) (MIT), [timecut](https://github.com/tungs/timecut) (BSD-3-Clause), [puppeteer-capture](https://github.com/alexey-pelykh/puppeteer-capture) (MIT) and [Motion Canvas](https://github.com/motion-canvas/motion-canvas) (MIT), which capture in one process with nothing chunked to learn from.
 
+## Ideas from (reel craft, Dec 6, 2026; no code copied)
+
+`kit/craft-sense/`, `kit/broll-ledger.cjs`, `kit/torn-paper.cjs`, the face guard and 55% share in `kit/head-front.cjs` and `kit/cover.py`, and `video-ai-skills/reel-craft/` were written here. Licences were read from each repo's own licence file on Dec 6, 2026. Only ideas and published numbers were taken, put in our own words; no code, CSS, HTML or passage is included.
+
+- **[HyperFrames](https://github.com/heygen-com/hyperframes)** by HeyGen (Apache-2.0, read at commit `8ffac1e`): the craft checks in `packages/cli/src/utils/craftAudit.ts` (how long a line holds to be read, a stretch where nothing changes) and the numbers in `skills/hyperframes/references/motion.md`, `captions.md` and `review.md` (0.5 s and 0.3 s a word, a 2 s last line, 3 s still, 30 to 55% of a word behind a subject, exits 40 to 50% shorter, a 40% dip over 3 frames, the P0 to P2 review line). The tear of `kit/torn-paper.cjs` follows the method of its torn-paper-rip component (an edge made once from seeded waves and fibres, a paper core, a lifted sheet on a shadow, a slow start then a fast pull); the maths is our own, written as an ffmpeg xfade expression. HyperFrames' renderer was not taken.
+- **[Herk Edit Kit](https://github.com/nateherkai/herk-edit-kit)** by Nate Herk (MIT, Copyright (c) 2026 Nate Herk, read at commit `10511e5`): the footage ledger of `.claude/skills/short-form-edit/scripts/validate-footage.mjs` (each scene once, a file known by its fingerprint, footage not blown up, a still is one scene) and the B-roll rules of `docs/EDITING-PLAYBOOK.md`. Its AI Automation Society brand assets, which its licence note says are not licensed for reuse, were not looked at for this or used.
+
 ## Installed at setup, not vendored
 
 These are fetched by `npm run effects:setup` (and the BiRefNet weights on first `kit/mask.py --model birefnet`, or `npm run effects:setup -- --birefnet`). They are not in git. Licences were checked from the primary sources on Nov 10, 2026.

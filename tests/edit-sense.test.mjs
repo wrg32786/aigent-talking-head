@@ -89,7 +89,7 @@ try {
     assert.ok(rows.length === 1 && rows[0].id === 'edit sense' && rows[0].ok === null && rows[0].ours === `11 warnings: ${DRIFTS.join(', ')}` && /video-ai-skills\/edit-better\/SKILL\.md/.test(rows[0].note) && rows[0].at.length === 11, JSON.stringify(rows));
     const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
     assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].id === 'edit sense' && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
-    assert.ok(/\.\.\.ES\.row\(v\.dir, \{ words: spoken \}\)\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
+    assert.ok(/\.\.\.ES\.row\(v\.dir, \{ words: spoken \}\)(, \.\.\.\w+\.row\([^)]*\))*\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
     assert.deepStrictEqual(ES.row(join(work, 'none')), []); assert.deepStrictEqual(ES.row(null), [], 'a folder it cannot read: no row, and the judge goes on');
     // the storyboard is held only by textflags.json, which the render writes (kit/render.mjs, kit/studio/sb-ready.mjs): edit sense is never in it
     for (const x of ['kit/render.mjs', 'kit/word-checks.mjs', 'kit/studio/sb-ready.mjs']) assert.ok(!/edit-sense/.test(read(x)), x);

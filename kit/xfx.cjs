@@ -46,11 +46,9 @@ const CUSTOM = {
   'zoom-punch': () => { const z = '(1+0.38*pow(P,3))'; return at('b', `W/2+(X-W/2)/${z}`, `H/2+(Y-H/2)/${z}`); },
   // a hard cut that hits: the new shot shakes and settles
   shake: () => { const z = '(1+0.12*P)'; return at('b', `W/2+(X-W/2)/${z}+0.05*W*P*sin((1-P)*38)`, `H/2+(Y-H/2)/${z}+0.028*H*P*cos((1-P)*51)`); },
-  // the old shot tears away from top to bottom, a rough strip of white paper along the edge
-  'torn-paper': () => {
-    const u = '(X/W)', l = `(1.32*(1-P)-0.12+0.018*sin(${u}*31)+0.011*sin(${u}*77+1)+0.005*sin(${u}*190))`, in_ = `(${l}-0.05-0.012*sin(${u}*53+2)-0.005*sin(${u}*143))`;
-    return `if(lt(Y/H,${in_}),B,if(lt(Y/H,${l}),${plane(yuv('#f4f1ea'))},A))`;
-  },
+  // the old shot tears away from the top down: a fibrous edge made once, a paper core along it, the sheet lifting on a growing shadow (kit/torn-paper.cjs)
+  'torn-paper': (o = {}) => require('./torn-paper.cjs').expr(o),
+
   // a film burn: the frame flares purple and pink with grain, then tears open in a rough round hole with the new shot behind it. Four frames at
   // 24 a second, as a reference has it. The one transition with a color of its own: the burn is what it is
   'film-burn': () => {
