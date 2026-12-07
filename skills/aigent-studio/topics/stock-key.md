@@ -1,5 +1,7 @@
 # Stock footage key (Pexels)
 
+Read this when you set Studio up after install, or when a stock search has no Pexels or Pixabay key.
+
 After Studio is installed and open, walk a new user through a free Pexels key before you search for stock footage. This is the same step as docs/install.md step 10. Call `setup_status` or `broll_providers` first. If Pexels or Pixabay already shows as set, skip this. Never read `jobs/.studio/keys.json`. Never print a key, and never ask them to paste one in chat.
 
 **Say to the person:** Studio can find sharp stock clips if you add a free Pexels key. Without it, it can only use lower-quality public-domain videos, often 720p.
