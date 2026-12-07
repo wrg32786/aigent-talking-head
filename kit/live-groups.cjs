@@ -2,7 +2,7 @@
 // In: titled words, speech punctuation, picture cuts and the selected pile treatment.
 // Out: group lifetimes, the reference's concurrency and comparable plan and judge rows.
 'use strict';
-const eligible=f=>f.mode===7 && ['pile','cluster'].includes(f.build) && !f.minCap && !f.asWritten &&
+const eligible=f=>!(f.coveragePile && f.groupCap) && f.mode===7 && ['pile','cluster'].includes(f.build) && !f.minCap && !f.asWritten &&
   !f.cta && !f.stack && !f.shotRoom && !f.lock && !f.follow && !f.each?.some(e=>e.at||e.place||e.curve||e.angle||e.stay) && f.words?.length;
 const ends=w=>/[.!?][”"')]*$/.test(w);
 function cutsOf(cut,build,edges){

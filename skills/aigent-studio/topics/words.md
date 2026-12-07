@@ -276,3 +276,5 @@ Spoken titles restart on the frame of a picture cut, including both ends of a fu
 Consecutive titles in one spoken sentence share a placement family. The outgoing title holds until the first incoming word lands. Small lead-ins can overlap briefly, and the next headline replaces the previous one on its cue. Sentence punctuation, a pause or a picture cut starts a new placement.
 
 If a small caption fails contrast, Studio tries nearby reading bands across the line. A tight edge shadow is the fallback. The judge flags broad caption backing.
+
+For a picked steady headline or word pile, the plan compares large changes per minute with the selected reference. The draft uses phrase accents on the recorded voice and keeps the reserved lists, page and authored hero titles. Review the cadence row against the 30% tolerance and the group hero size row against 8% of picture height.

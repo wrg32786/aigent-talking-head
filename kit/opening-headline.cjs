@@ -75,6 +75,10 @@
     return Math.max(c[4].minCap*height,...flips.filter(x=>x!==c && x[0]>=c[0] && headline({...x[4],mode:x[3]}) && (x[4].tier||'headline')===tier).map(capOf));
   }
   // Find a clear band before subsequent layout passes place captions around it.
+  function aimScale(c,planned,asc) {
+    const size=c.capAim/Math.max(1,...asc);
+    return c[4].groupCap && !c[4].coveragePile ? Math.max(planned,size) : size;
+  }
   function clearFace(box,safe,face) {
     const dy=Math.max(safe.y0-box.y0,Math.min(0,safe.y1-box.y1));
     if(!face || box.x1<=face.x0 || box.x0>=face.x1 || box.y1+dy<=face.y0 || box.y0+dy>=face.y1) return dy;
@@ -97,5 +101,5 @@
     }
     return log;
   }
-  return {reserve,plan,wrap,row,deadline,sample,firstFrames,target,clearFace,headroom};
+  return {reserve,plan,wrap,row,deadline,sample,firstFrames,target,aimScale,clearFace,headroom};
 });

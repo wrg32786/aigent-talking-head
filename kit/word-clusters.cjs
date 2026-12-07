@@ -37,21 +37,31 @@ function cover(build,caps,words,off = []) {
   const live=require('./live-groups.cjs');
   const base = live.clean(caps.flips).filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
   const enabled = !!pick && cut.locks?.maxTitles == null;
-  const settingChanged = !!caps.pileCoverage !== enabled;
+  const settingChanged = !!caps.pileCoverage !== enabled || (caps.wordCadence || null) !== (enabled && pick.rate || null);
   if (!enabled && !previous.length && !settingChanged) return [];
-  const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off);
+  const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off.map(r=>({...r,blocked:true})));
+  const pages = (cut.inserts||[]).filter(s=>s.page && !s.skip);
+  for (const s of pages) taken.push({start:s.at,end:s.at+s.dur,blocked:true});
   const shots = require('./shot-phrases.cjs'), {cuts} = shots.picture(cut,build);
-  const added = enabled ? require('./pile-coverage.cjs').phrases(words,taken,cuts,pick.maxWords)
+  const coverage = require('./pile-coverage.cjs');
+  const timed = pick?.steady || pick?.rate;
+  const added = enabled ? (timed ? coverage.stressed(words,taken,cuts,pick,R.timeline(cut).total) : coverage.phrases(words,taken,cuts,pick.maxWords))
     .map(f=>({...f,coveragePile:true})) : [];
   const before = JSON.stringify(caps.flips);
   const merged = {flips:base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode)};
   shots.arrange(merged,cut,build);
   require('./title-handoff.cjs').apply(merged.flips,cuts,words);
-  if(enabled)live.arrange(merged.flips,live.cutsOf(cut,build,cuts),words,pick);
+  for (const f of merged.flips) {
+    if (!f.coveragePile) delete f.groupCap;
+    const floor = enabled && timed && coverage.heroFloor(f);
+    if (floor) f.groupCap=floor;
+  }
+  if(enabled && !pick.steady)live.arrange(merged.flips,live.cutsOf(cut,build,cuts),words,pick);
   if (!settingChanged && JSON.stringify(merged.flips) === before) return [];
   caps.pileCoverage = enabled;
+  caps.wordCadence = enabled ? pick.rate : null;
   caps.flips = merged.flips;
-  return [enabled ? `titles: large-word coverage checked, ${added.length} piles fill uncovered speech`
+  return [enabled ? `titles: large-word coverage checked, ${added.length} cues fill uncovered speech`
     : 'titles: cleared automatic piles after the selection changed'];
 }
 module.exports = { is, count, flags, into, setting, cover };

@@ -223,6 +223,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
   const build = v.words || v.dir;
   const checkPiles = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(build));
+  const cadence = cut.locks?.maxTitles == null && (caps.wordCadence ?? pickedGroups(s)?.rate);
   const checks = [
     ...check(ours, on2),
     ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
@@ -235,6 +236,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
+    ...(cadence ? [require('../pile-coverage.cjs').drawn(shown,total,cadence),require('../pile-coverage.cjs').heroRow(caps.flips,shown,ours.text||[])] : []),
     ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown),require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average ?? pickedGroups(s)?.average)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
     require('../list-start.cjs').judge(caps.flips),

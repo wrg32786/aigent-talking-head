@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ["steady-word-cadence.test.mjs", "Fit stressed title changes to the selected reference rate"],
   ["plain-cut-export.test.mjs", "Carry plain reference cuts through the export and check seam ink"],
   ['live-groups.test.mjs', 'Check group lifetimes, face clearance and concurrency'],
   ['reference-luma.test.mjs', 'Compare full-frame luma and shadow tint with the selected look'],

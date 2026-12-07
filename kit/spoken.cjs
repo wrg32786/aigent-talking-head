@@ -72,13 +72,21 @@ const ORD_WORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 's
 // each word starts when it is heard, less the lead text has over the voice (kit/word-onset: its island or the rise after a dip, Higgsfield section 4):
 // one clock for captions, titles, graphics, cues, B-roll anchors and subtitles. timeline() puts it on the reel's frame grid
 const HEARD = new Map();
-function wordsReader(build, { snap = true } = {}) {
+function wordsReader(build, { snap = true, energy = false } = {}) {
   const read = rawReader(build), CP = require('./cutpoints.cjs'), WO = require('./word-onset/index.cjs');
   return file => {
     const ws = read(file); if (!snap || !ws.length) return ws;
     let key; try { const st = fs.statSync(file); key = [file, st.size, st.mtimeMs, JSON.stringify(ws)].join('|'); } catch { return ws; }
-    if (!HEARD.has(key)) HEARD.set(key, WO.heard(ws, CP.envelopeSync(file)));
-    return HEARD.get(key);
+    if (!HEARD.has(key)) {
+      const env = CP.envelopeSync(file), times = WO.heard(ws, env);
+      const levels = times.map(([a,b]) => {
+        const bins = env?.e.subarray(Math.max(0,Math.floor((a+WO.LEAD)/env.hop)), Math.ceil(b/env.hop));
+        return bins?.length ? bins.reduce((sum,v) => sum+v,0)/bins.length : null;
+      });
+      HEARD.set(key,{times,levels});
+    }
+    const {times,levels} = HEARD.get(key);
+    return energy ? times.map(([a,b,w],i)=>[a,b,w,levels[i]]) : times;
   };
 }
 function rawReader(build) {
@@ -92,14 +100,14 @@ function rawReader(build) {
     return (c && Array.isArray(c.words)) ? c.words : [];
   };
 }
-function timeline(segs, build) {
-  const wordsFor = wordsReader(build), WO = require('./word-onset/index.cjs');
+function timeline(segs, build, options = {}) {
+  const wordsFor = wordsReader(build, options), WO = require('./word-onset/index.cjs');
   const out = []; let off = 0;
   // a cut put on a word is in the middle of a piece: read as one, so no word is heard twice
   for (const s of require('./card-edits.cjs').joined(segs)) {
     const f = path.resolve(build, s.file), a = +s.in || 0, b = +s.out;
     // a word belongs to the piece its middle is in, so none is heard twice or lost at a cut
-    for (const [ws, we, w] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: Math.max(off, WO.show(Math.max(ws, a) - a + off)), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w), heard: +(Math.max(ws + WO.LEAD, a) - a + off).toFixed(3) }); // heard: when the sound starts, for pauses
+    for (const [ws, we, w, level] of wordsFor(f)) if ((ws + we) / 2 >= a && (ws + we) / 2 < b) out.push({ start: Math.max(off, WO.show(Math.max(ws, a) - a + off)), end: +(Math.min(we, b) - a + off).toFixed(3), word: String(w), ...(options.energy && Number.isFinite(level) ? {energy:level} : {}), heard: +(Math.max(ws + WO.LEAD, a) - a + off).toFixed(3) }); // heard: when the sound starts, for pauses
     off += (b - a) + (s.pad || 0);
   }
   return out;

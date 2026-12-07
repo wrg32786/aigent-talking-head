@@ -5,6 +5,8 @@
 // Out: how many lines need a cluster (need), the plan with one on that many lines (carry), why a plan with fewer is not saved (short; none once the person signed
 //      off a storyboard that had fewer, kit/studio/sb-ready.mjs SOFT), and
 //      jobs/<job>/clusters.json for the check of the draft (save, kit/word-clusters.cjs)
+import * as MEM from './memory.mjs';
+import * as NOTES from './notes.mjs';
 import live from '../live-groups.cjs';
 import { readFileSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -67,15 +69,26 @@ export function short(beats, s) {
 // An explicit pick applies across the reel even when it has too few beats for a density estimate.
 export function coverage(s) {
   if (!C.copiesStyle(s.reference) || s.reference.mode === 'recreate') return null;
-  const picks = (RFX.chosen(s)?.use || []).filter(e => CLUSTER.test(e.studio_effect) && e.status !== 'missing');
+  const selected = (RFX.chosen(s)?.use || []).filter(e => e.status !== 'missing');
+  const steady = selected.find(e => PLAIN.test(e.studio_effect) && /steady|changes? on speech|replac/i.test(e.description || ''));
+  const picks = selected.filter(e => CLUSTER.test(e.studio_effect));
+  if (steady) picks.unshift(steady);
   const limits = picks.map(e=>+e.words).filter(n=>n>0);
   const source=picks.length && RFX.references(s).find(t=>t.key===picks[0].ref);
-  let average=null;
-  if(source)try{average=live.reference(JSON.parse(readFileSync(join(source.dir,'frames.json'),'utf8')))}catch{}
-  return picks.length ? {continuous:true,...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
+  let average=null, cap=null;
+  let rate = picks.length && MEM.get('references',MEM.slug(picks[0].ref))?.text?.bigPerMinute;
+  if(source)try{
+    const record=JSON.parse(readFileSync(join(source.dir,'frames.json'),'utf8'));
+    if(!steady) average=live.reference(record);
+    const big=(record.texts || []).filter(t=>t.size==='big');
+    const heights=big.map(t=>t.box?.[3]).filter(h=>h>0).sort((a,b)=>a-b);
+    if(heights.length) cap=heights[Math.floor(heights.length/2)]/100;
+    if(!rate && record.seconds>0 && record.texts?.length) rate=Math.round(big.length*60/record.seconds);
+  }catch{}
+  return picks.length ? {continuous:true,...(steady ? {steady:true} : {}),...(cap ? {cap} : {}),...(rate>0 ? {rate} : {}),...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
 }
 // beside the draft, for the check of what it really has
-export function save(s, beats) {
+export function save(s, beats = NOTES.read(s.job).plan?.beats || []) {
   if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats), pick = coverage(s); if (!w && !pick) { rmSync(f, { force: true }); return null; }
   mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w?.n || 0, from: w?.title, times: w?.times, seconds: w?.seconds, ...pick }) + '\n'); return w;
 }

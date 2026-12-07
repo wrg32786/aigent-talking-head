@@ -15,6 +15,7 @@ import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as CLUSTERS from './ref-clusters.mjs';
+export {save as saveCoverage} from './ref-clusters.mjs';
 import * as NAMES from './names.mjs';
 import { categoryOf, contentWords } from './pieces.mjs';
 import { logosToFetch } from './td-bank.mjs';
@@ -189,6 +190,7 @@ export function editsOf(plan) {
   for (const b of plan.beats) {
     const title = {}; // title things on the same words are one title
     for (const f of b.fires) {
+      if (f.coverage) continue; // The draft places these on the measured voice, after authored titles.
       const k = kindOf(f.id), base = { say: f.say, ...(f.nth ? { nth: f.nth } : {}), plan: true }, sec = f.seconds ? { seconds: f.seconds } : {};
       if (k === 'learned') { const L = MEM.learnedBy(f.id); if (L) { const e = MEM.editsOf(L, { ...f, ...(f.fields || {}) }); for (const x of WE.KINDS) out[x].push(...e[x].map(y => ({ ...y, plan: true }))); } continue; }
       if (isTitle(f.id)) { const t = title[f.say] || (title[f.say] = { ...base, effect: [], ...sec, ...(f.fields || {}) }); if (!t.effect.includes(f.id)) t.effect.push(f.id); }
@@ -209,6 +211,7 @@ export function editsOf(plan) {
 export function sayPlan(plan, s) {
   const { items } = shelf(s), L = [];
   if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
+  if (plan.wordCadence) L.push(`The plan has ${plan.wordCadence.ours} large text changes per minute. Your reference has ${plan.wordCadence.theirs}.`);
   if (plan.referenceShotSeconds?.length) L.push(`Long continuous views change framing at phrase starts, following the measured shot lengths (${plan.referenceShotSeconds.map(n=>n.toFixed(2)).join(', ')} seconds).`);
   plan.beats.forEach((b, i) => {
     if (b.plain && !b.broll) return;
@@ -257,7 +260,11 @@ function makePlan(s, beats, o) {
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   require('../word-onset/index.cjs').phrase.plan(P.beats);
   const listWarnings = require('../list-start.cjs').checkPlan(P.beats, {repair: true});
-  const pile = CLUSTERS.coverage(s); if (pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
+  const pile = CLUSTERS.coverage(s); if (pile) {
+    const coverage = require('../pile-coverage.cjs');
+    coverage.plan(P.beats,pile.maxWords,pile);
+    if (pile.rate) P.wordCadence=coverage.cadenceRow(P.beats.reduce((n,b)=>n+b.fires.filter(f=>f.coverage).length+new Set(b.fires.filter(f=>!f.coverage && isTitle(f.id)).map(f=>f.say)).size,0),P.beats.at(-1).end,pile.rate);
+  }
   if(pile?.average && !pile.maxWords)P.groupCheck=require('../live-groups.cjs').beatPlan(P.beats,pile);
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
@@ -269,8 +276,9 @@ function makePlan(s, beats, o) {
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
   const warnings = [...warnsOf(P.beats), ...listWarnings];
+  if (P.wordCadence?.ok===false) warnings.push(`The available spoken phrases and requested titles allow ${P.wordCadence.ours} large changes per minute against ${P.wordCadence.theirs} in the reference.`);
   if(P.groupCheck?.ok===false)warnings.push(`The planned lines average ${P.groupCheck.ours.toFixed(1)} live word groups against ${P.groupCheck.theirs.toFixed(1)} in the selected reel. ${P.groupCheck.fix}`);
-  return { plan: { beats: P.beats }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
+  return { plan: { beats: P.beats, ...(P.wordCadence ? {wordCadence:P.wordCadence} : {}) }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
     next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising and Made to Stick rules (video-ai-skills/cashvertising, video-ai-skills/made-to-stick) found in the hook, the ask and the words on screen: fix what Studio draws, and give the person the rest as advice (a retake, a line to pick); never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
 }

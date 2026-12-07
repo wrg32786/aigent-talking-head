@@ -54,7 +54,7 @@ function stay(caps) {
 }
 const read = build => {
   const job = path.dirname(build), ed = CE.read(job);
-  return { caps: R.readCaptions(path.join(build, 'captions.js')), words: S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
+  return { caps: R.readCaptions(path.join(build, 'captions.js')), words: S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build, {energy:!!require('./word-clusters.cjs').setting(build)}), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
 };
 // every word that belongs on screen with the flips that say it, for the check on the drawn page (kit/render.mjs)
 const plan = build => { const { caps, words, off } = read(build); return wanted(caps, words, off).map(w => ({ ...w, in: (caps.flips || []).flatMap((f, i) => (shows(caps, f, w) ? [i] : [])) })); };
