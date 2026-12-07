@@ -131,21 +131,27 @@
   // BOLD: the second reel of Loop 4e (DgX1p06g24W) has brush strokes of 19 to 23 px on capitals of about 110 to 130 px in its 1080 frame
   const BOLD = 0.17, MOST = 0.1;
   // measure(L): the stroke of the face drawn with an edge of L px. The least L that reaches the aim, found in halves
-  function weight(measure, cap) {
-    const want = BOLD * cap; let lo = 0, hi = MOST * cap; if (!(measure(0) < want)) return 0; if (measure(hi) < want) return hi;
+  function weight(measure, cap, target = BOLD, limit = MOST) {
+    const want = target * cap; let lo = 0, hi = limit * cap; if (!(measure(0) < want)) return 0; if (measure(hi) < want) return hi;
     for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (measure(m) < want) lo = m; else hi = m; } return hi;
   }
-  function thick(proto, brush) {
+  function thick(proto, brush, reference = null) {
     const fams = new Set((brush || []).filter(Boolean)); if (!fams.size || typeof document === 'undefined') return;
     const draw = proto.fillText, known = new Map(), famOf = f => (String(f).match(/px\s+"?([^",]+)/) || [])[1];
-    const width = font => { if (known.has(font)) return known.get(font); let L = 0;
-      try { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.measureBrush = true; x.font = font; const m = x.measureText('HAMBURG'), cap = x.measureText('H').actualBoundingBoxAscent, pad = Math.ceil(MOST * cap) + 20, w = Math.ceil(m.width) + 2 * pad, h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
-        c.width = w; c.height = h; const measure = e2 => { x.clearRect(0, 0, w, h); x.font = font; x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = e2; x.lineJoin = 'round'; if (e2 > 0) x.strokeText('HAMBURG', pad, pad + m.actualBoundingBoxAscent); draw.call(x, 'HAMBURG', pad, pad + m.actualBoundingBoxAscent);
-          const a = x.getImageData(0, 0, w, h).data, ink = i => a[i * 4 + 3] > 128; let n = 0, e = 0; for (let y = 1; y < h - 1; y++) for (let i = y * w + 1; i < y * w + w - 1; i++) if (ink(i)) { n++; if (!ink(i - 1) || !ink(i + 1) || !ink(i - w) || !ink(i + w)) e++; } return e ? (2 * n) / e : Infinity; };
-        L = weight(measure, cap); } catch { /* no canvas: as it is */ }
-      if (!document.fonts || document.fonts.check(font)) known.set(font, L); return L; }; // a face still loading is measured again
+    const width = (font, word) => { const sample = reference ? word : 'HAMBURG', key = font+'|'+sample; if (known.has(key)) return known.get(key); let L = 0;
+      try { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.measureBrush = true; x.font = font; const m = x.measureText(sample), cap = x.measureText('H').actualBoundingBoxAscent, pad = Math.ceil(MOST * cap) + 20, w = Math.ceil(m.width) + 2 * pad, h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
+        c.width = w; c.height = h; const measure = e2 => { x.clearRect(0, 0, w, h); x.font = font; x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = e2; x.lineJoin = 'round'; if (e2 > 0) x.strokeText(sample, pad, pad + m.actualBoundingBoxAscent); draw.call(x, sample, pad, pad + m.actualBoundingBoxAscent);
+          const a = x.getImageData(0, 0, w, h).data; if (reference) return StemWeight.pixels(a,w,h); const ink = i => a[i * 4 + 3] > 128; let n = 0, e = 0; for (let y = 1; y < h - 1; y++) for (let i = y * w + 1; i < y * w + w - 1; i++) if (ink(i)) { n++; if (!ink(i - 1) || !ink(i + 1) || !ink(i - w) || !ink(i + w)) e++; } return e ? (2 * n) / e : Infinity; };
+        if(reference) {
+          x.font=reference.font.replace('SZ',String(parseFloat(font.match(/[\d.]+(?=px)/)?.[0]) || 100));
+          const glyph='H', height=x.measureText(glyph).actualBoundingBoxAscent;
+          x.clearRect(0,0,w,h); draw.call(x,glyph,pad,pad+height);
+          const stem=StemWeight.pixels(x.getImageData(0,0,w,h).data,w,h);
+          L=weight(measure,cap,reference.ratio*stem/Math.max(1,height),.23);
+        } else L = weight(measure, cap); } catch { /* no canvas: as it is */ }
+      if (!document.fonts || document.fonts.check(font)) known.set(key, L); return L; }; // a face still loading is measured again
     proto.fillText = function (text, x, y, max) {
-      const L = fams.has(famOf(this.font)) ? width(this.font) : 0, at = max === undefined ? [text, x, y] : [text, x, y, max];
+      const L = fams.has(famOf(this.font)) ? width(this.font,text) : 0, at = max === undefined ? [text, x, y] : [text, x, y, max];
       if (!(L > 0.5)) return draw.apply(this, at);
       const was = [this.strokeStyle, this.lineWidth, this.lineJoin, this.shadowColor]; this.strokeStyle = this.fillStyle; this.lineWidth = L; this.lineJoin = 'round'; this.strokeText(...at);
       this.shadowColor = 'rgba(0,0,0,0)'; draw.apply(this, at); [this.strokeStyle, this.lineWidth, this.lineJoin, this.shadowColor] = was; // the shadow once, from the heavier letters

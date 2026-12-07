@@ -217,3 +217,5 @@ Plus Jakarta Sans with Plus Jakarta Sans over it, and Plus Jakarta Sans for the 
 <!-- /pairs -->
 
 A reel with its own fonts needs none of these. Studio says why that pair works too, from what its letters measure.
+
+The font match keeps the measured stem width divided by cap height for each role. Studio weights the brush in its own ink against its bold neighbour. A brush below three quarters of the reference proportion fails the frame check.

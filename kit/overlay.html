@@ -57,7 +57,7 @@ let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
  window.__word=c=>LAST.delete(c); // a new word, drawn letter by letter with no space before it
  window.__serifI=(txt,font)=>{const c=document.createElement('canvas').getContext('2d');c.font=font||'76px sans-serif';let n=0;for(const ch of txt)n+=(spots(c,ch,0,100,'f')||[]).length/2;const c2=document.createElement('canvas').getContext('2d');c2.font=c.font;return[n,(spots(c2,txt,0,100,'f')||[]).length/2]}})();
 // a thin brush face is drawn as heavy as the reels it is from, using the flat interior color (kit/brush-title.cjs)
-BrushTitle.thick(CanvasRenderingContext2D.prototype,[FP&&FP.accent,FP&&FP.script,...Object.values(window.WORDFONTS||{})].filter(f=>f&&f.brush).map(f=>f.family));
+BrushTitle.thick(CanvasRenderingContext2D.prototype,[FP&&FP.accent,FP&&FP.script,...Object.values(window.WORDFONTS||{})].filter(f=>f&&f.brush).map(f=>f.family),LOOK.titleRoles?.pair?.over?{font:G,ratio:LOOK.titleRoles.stemRatio||1}:null);
 let ctx=document.getElementById('c').getContext('2d'); // let: graphics motion blur draws sub-frames on a scratch canvas
 const mk=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;return document.head.appendChild(c)}; // on the page, so no bold is made up on it either (the style above)
 const TC=mk(),MC=mk(),T=TC.getContext('2d'),M=MC.getContext('2d');

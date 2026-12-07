@@ -45,7 +45,7 @@ export async function match(t, words = [], pick = {}) {
   const f = join(dir, 'words.json'); writeFileSync(f, JSON.stringify(items));
   const out = await py(['--json', f, '--pictures', dir, '--pick', JSON.stringify(picks)], 'Fonts could not be compared: ');
   if (!out.length) throw bad('No letters could be read in those boxes. Put each box tightly round one word, on a frame where it stands still, and give its color.');
-  const roles = Object.fromEntries(out.map(x => [x.role, { font: x.best.font, match: x.match, fill: x.fill, slant: x.shape.reel.slant, caps: x.caps, ...(x.over ? { over: true } : {}) }])), far = Object.fromEntries(out.map(x => [x.role, x.far])), M = { roles, words: all, pick: picks, near: FP.near(far) };
+  const roles = Object.fromEntries(out.map(x => [x.role, { font: x.best.font, match: x.match, fill: x.fill, slant: x.shape.reel.slant, stem: x.shape.reel.stroke, caps: x.caps, ...(x.over ? { over: true } : {}) }])), far = Object.fromEntries(out.map(x => [x.role, x.far])), M = { roles, words: all, pick: picks, near: FP.near(far) };
   const own = reelPair(t, M), save = () => { writeFileSync(join(t.dir, 'fonts.json.tmp'), JSON.stringify(M, null, 1)); renameSync(join(t.dir, 'fonts.json.tmp'), join(t.dir, 'fonts.json')); RC.keep(t.dir, 'fonts.json', 'fonts'); };
   M.picture = own ? await draw(dir, titleOf(t, M), { reel: own }, 'reel').then(r => r.picture, () => null) : null; save(); // the match holds with no picture too
   const odd = out.filter(x => x.odd).map(x => `${x.role}: ${x.odd.join(', ')} ${x.odd.length === 1 ? 'is' : 'are'} in another font than the rest. Give ${x.odd.length === 1 ? 'it' : 'them'} a role of ${x.odd.length === 1 ? 'its' : 'their'} own.`);
@@ -128,6 +128,7 @@ export function titleRoles(s) {
   if (p) o.caps = p.caps;
   if (f?.small && !own) o.sampledSmall = flat(f.small);
   if (f?.sub && !own) o.sampledSub = flat(f.sub);
+  if (f?.accent?.stem && f.hero?.stem) o.stemRatio = f.accent.stem / f.hero.stem;
   if (f?.accent?.slant != null) o.accentSlant = f.accent.slant;
   if (f) o.pair = own ? { key: c.key, ...(c.accent ? { over: c.accent } : {}), sub: c.sub || c.small } : { key: flat(f.hero), ...(f.accent ? { over: flat(f.accent) } : {}), ...(f.sub ? { sub: flat(f.sub) } : {}) };
   return Object.keys(o).length ? o : null;
