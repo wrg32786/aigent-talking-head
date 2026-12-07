@@ -21,3 +21,4 @@ for(const [i,t] of tokens.entries()){
 const crossing=cue(0,8,'plans');
 live.arrange([crossing],[.8],words,{continuous:true});
 assert.ok(crossing.liveGroups.every(g=>g.end>g.at && (g.at>=.8 || g.end<=.8)));
+assert.equal(live.drawn([],{groupCounts:[0,1,2,4,0,1]},2).ours,2);

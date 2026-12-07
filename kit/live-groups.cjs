@@ -81,6 +81,10 @@ function beatPlan(beats,pick){
   return plan(cues,pick.average);
 }
 function drawn(flips,shown,target){
+  if(shown.groupCounts){
+    const up=shown.groupCounts.filter(n=>n>0);
+    return row({mean:up.length?up.reduce((a,b)=>a+b,0)/up.length:0,max:Math.max(0,...new Set(up))},target);
+  }
   const ranges=[];
   for(const f of flips.filter(f=>f.liveGroups)){
     for(const group of f.liveGroups){

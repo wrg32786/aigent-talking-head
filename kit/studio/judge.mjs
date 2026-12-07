@@ -13,6 +13,7 @@ import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
+import {coverage as pickedGroups} from './ref-clusters.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as BP from './board-preview.mjs';
 import { newest } from './render-review.mjs';
@@ -227,7 +228,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
-    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown),require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average)] : []),
+    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown),require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average ?? pickedGroups(s)?.average)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
     require('../list-start.cjs').judge(caps.flips),
     ...(cut.gradePick?.target ? [require('../reference-luma.cjs').row(m.luma,cut.gradePick.target.luma??on2.find(r=>r.lead)?.m?.luma)] : []),
