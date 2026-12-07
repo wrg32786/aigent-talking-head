@@ -75,6 +75,13 @@ def run_matte(job, job_dir):
     out_dir = os.path.join(job_dir, "out"); os.makedirs(out_dir, exist_ok=True)
     f, done, gpu_s, per = fn("matte"), {}, 0.0, []
     t = time.time()
+    # the weights are put in the Volume first, once, on a plain CPU container: the 928 MB portrait file is fetched one time ever,
+    # not once per GPU container, and nothing is billed on a GPU for the download
+    try:
+        name, mb, had = fn("ensure_weights").remote(job["model"])
+        note(f"{name} weights: {mb} MB, " + ("already in the Volume" if had else "fetched into the Volume now"))
+    except Exception as e:
+        note(f"could not check the weights ahead of the GPU ({e}); the GPU containers fetch them if needed")
     for res in f.map([job["model"]] * len(batches), batches):
         for fid, png, secs in res:
             p = os.path.join(out_dir, f"{fid}.png")

@@ -59,10 +59,30 @@ def weights_file(name):
     import urllib.request
     p = f"{W}/birefnet/{name}.onnx"
     if not os.path.exists(p):
+        try:
+            weights.reload()   # a file another container committed after this one started
+        except Exception:
+            pass
+    if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         urllib.request.urlretrieve(URLS[name], p + ".part"); os.replace(p + ".part", p)
         weights.commit()
     return p
+
+
+@app.function(image=matte_image, volumes={W: weights}, timeout=900, scaledown_window=SCALEDOWN)
+def ensure_weights(model):
+    """Put a matte model's weights in the Volume once (no GPU, so no GPU is billed for the 928 MB download), before the GPU
+    containers start. The bridge calls this ahead of every matte batch: with the default now birefnet-portrait on the cloud,
+    four containers must not each fetch the same file at the same moment. A file already in the Volume costs nothing.
+    Returns [file name, size in MB, whether it was already there]."""
+    import sys
+    sys.path.insert(0, "/kit")
+    import mask_refine as R
+    name = R.MATTE_MODELS[model]
+    had = os.path.exists(f"{W}/birefnet/{name}.onnx")
+    p = weights_file(name)
+    return [name, round(os.path.getsize(p) / 1048576), had]
 
 
 @app.function(image=matte_image, gpu=GPU, volumes={W: weights}, timeout=600, scaledown_window=SCALEDOWN, max_containers=4)

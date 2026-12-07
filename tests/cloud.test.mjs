@@ -92,4 +92,26 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
   assert.ok(!/min_containers/.test(app), 'nothing kept warm (it would bill while idle)');
   assert.ok(!/RobustVideoMatting|PeterL1n/.test(app), 'no GPL matting in the cloud app');
 }
+// the default quality of the person mask: best on the cloud GPU, fast on a CPU; and the weights go in the Volume once, before the GPUs start
+{
+  const r = spawnSync(PY, ['-c', `
+import sys, json
+src = open(${JSON.stringify(join(CLOUD, 'cloud_matte.py'))}, encoding="utf-8").read()
+fn = src[src.index("def default_quality("):src.index("class KeyPicker")]
+class P: name = "modal"
+ns = {"active": lambda: None}; exec(fn, ns); off = ns["default_quality"]()
+ns["active"] = lambda: P()
+print(json.dumps([off, ns["default_quality"](), ns["default_quality"](True), ns["default_quality"](False)]))
+`], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['fast', 'best', 'best', 'fast']);
+  const app = readFileSync(join(CLOUD, 'modal_app.py'), 'utf8'), bridge = readFileSync(join(CLOUD, 'modal_bridge.py'), 'utf8');
+  assert.ok(/def ensure_weights\(model\)/.test(app) && /@app\.function\(image=matte_image, volumes=\{W: weights\}, timeout=900, scaledown_window=SCALEDOWN\)\s+def ensure_weights/.test(app), 'the weights are fetched by a CPU function (no gpu=), into the Volume');
+  assert.ok(/aigent-studio-weights/.test(app) && /weights\.commit\(\)/.test(app), 'in a persistent Volume, committed');
+  const run = bridge.slice(bridge.indexOf('def run_matte'), bridge.indexOf('def run_whisper'));
+  assert.ok(run.indexOf('ensure_weights') > -1 && run.indexOf('ensure_weights') < run.indexOf('f.map('), 'run_matte puts the weights in the Volume before the GPU containers start');
+  assert.ok(/portrait/.test(app) && /birefnet-portrait/.test(app), 'the portrait weights have a URL');
+  const matteFn = app.slice(app.indexOf('def matte('), app.indexOf('@app.function', app.indexOf('def matte(')));
+  assert.ok(/R\.matte_weights = lambda m: weights_file/.test(matteFn), 'the GPU function reads the weights from the Volume, not from the net, each time');
+}
 console.log('cloud tests passed');

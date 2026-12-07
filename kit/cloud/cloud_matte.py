@@ -25,6 +25,14 @@ def active():
     return cloud_env.provider()
 
 
+def default_quality(on=None):
+    """The person mask's default quality setting when nobody picked one: best (birefnet-portrait on every frame) when the
+    cloud GPU is on and set up, else fast (birefnet-lite on every 7th frame, the one that is quick on a plain CPU). On the
+    rented L4 portrait is about 0.66 s a frame, a few cents a reel, and it has no chair ghost or soft keyframe flow."""
+    on = active() is not None if on is None else on
+    return "best" if on else "fast"
+
+
 class KeyPicker:
     """mask.py's keyframe rule, one frame at a time: in each title window its first frame, every frame whose number in
     its shot (frame_id(k)[1], else k) is a multiple of the step, and its last frame. feed(k) returns the frames that
@@ -110,6 +118,7 @@ def prefetch(src, windows, fps, key, frame_id, cache_dir, cache_name, model, siz
         return out
     except Exception as e:
         print(f"note: the cloud cut-out did not run ({e}); this mask is made on this machine", flush=True)
+        prefetch.failed = True   # mask.py: a default of best was only for a working cloud, so it goes back to fast
         return None
     finally:
         shutil.rmtree(job, ignore_errors=True)

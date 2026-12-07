@@ -6,14 +6,16 @@
 #       [--key-every 3] [--cache maskcache] [--download] [--no-download]
 #
 # Quality settings (what --model, MASK_MODEL and cut.json "maskModel" usually say):
-#   fast      DEFAULT. birefnet-lite on a keyframe every 7th frame (MASK_KEY_EVERY or --key-every changes it), with the
+#   fast      DEFAULT on a plain CPU (on the cloud GPU the default is best, see below). birefnet-lite on a keyframe every 7th frame (MASK_KEY_EVERY or --key-every changes it), with the
 #             frames between filled by the optical-flow warp below, then the usual temporal smoothing. At most one
 #             extra BiRefNet pass per gap, on its worst frame, when a big move (a hand) throws the flow off. On an 8-core CPU
 #             it measured about 6x quicker per second of video than "best" on a gesture-heavy clip (MASK_FAST_EXTRA=0,
 #             keyframes only, about 7x). If the lite weights are missing and downloads
 #             are off, it uses the cached portrait weights on the same keyframes instead.
-#   best      birefnet-portrait on every frame (key-every 1): the finest hair edge, and the slowest. For a final render
-#             when you can wait.
+#   best      DEFAULT when the job runs on the cloud GPU (STUDIO_CLOUD=modal and set up, kit/cloud/README.md). birefnet-portrait on
+#             every frame (key-every 1): the finest hair edge, and the slowest on a CPU. On a rented L4 it is about 0.66 s a frame,
+#             cents a reel, and it has no chair ghost or soft flow between keyframes. If the cloud call fails and best was only the
+#             default, mask.py starts over as fast on this machine. Naming a quality (--model, MASK_MODEL, "maskModel") always wins.
 # Backends (all BiRefNet weights are MIT, ZhengPeng7/BiRefNet; rembg hosts the ONNX exports and is MIT):
 #   birefnet-portrait  Best edge ("birefnet" means this here; keyframed every 3rd frame by default). Swin-L at 1024x1024, trained on
 #             people: the best hair edge in a side-by-side on real footage. ~928 MB of weights, downloaded once into
@@ -70,7 +72,10 @@ import mask_cache as MC  # noqa: E402
 from cloud import cloud_matte as CLOUD  # noqa: E402  (STUDIO_CLOUD=modal: BiRefNet on a cloud GPU, kit/cloud/README.md)
 CLOUD_ON = CLOUD.active() is not None
 
-DEFAULT_MODEL = "fast"
+# What nobody asked for: best (birefnet-portrait on every frame) when the job runs on the cloud GPU (STUDIO_CLOUD=modal and set
+# up: about 0.66 s a frame on an L4, cents a reel), fast (birefnet-lite on every 7th frame, flow between) on a plain CPU, where
+# portrait on every frame would take about 12 s a frame. An explicit --model, MASK_MODEL, cut.json "maskModel" or "mask": {"model"} always wins.
+DEFAULT_MODEL = CLOUD.default_quality(CLOUD_ON)
 # quality settings: (model, keyframe step). An explicit --key-every or MASK_KEY_EVERY still wins.
 PROFILES = {"fast": ("birefnet-lite", 7), "best": ("birefnet-portrait", 1)}
 # fast caps the extra BiRefNet passes: at most this many per gap between keyframes, only on a frame whose flow warp is
@@ -89,7 +94,7 @@ ap.add_argument("out", nargs="?")
 ap.add_argument("--windows", default=None)
 ap.add_argument("--clear", action="append", default=[])
 ap.add_argument("--fps", type=float, default=24)
-ap.add_argument("--model", default=None, help="fast (default: lite keyframes + flow), best (portrait, every frame), birefnet-portrait, birefnet-general, birefnet-lite or mediapipe (preview)")
+ap.add_argument("--model", default=None, help="fast (default on a CPU: lite keyframes + flow), best (default on the cloud GPU: portrait, every frame), birefnet-portrait, birefnet-general, birefnet-lite or mediapipe (preview)")
 ap.add_argument("--person", default=None, help="write a BGRA person layer (edge-decontaminated) to this path")
 ap.add_argument("--key-every", type=int, default=int(os.environ["MASK_KEY_EVERY"]) if os.environ.get("MASK_KEY_EVERY") else None,
                 help="BiRefNet on every Nth frame, flow between (1 = every frame; default 7 for fast, 1 for best, 3 for a named model)")
@@ -148,6 +153,8 @@ def resolve_model(requested, allow_download):
         want = resolve_profile(requested, allow_download)[0]
     if want == "mediapipe":
         return "mediapipe", None
+    if CLOUD_ON and not requested:  # the default on the cloud GPU: the model runs there, so no rembg or weights are needed here
+        return want, None
     if not have_rembg():
         if requested:
             raise SystemExit("rembg is not installed. Run: npm run effects:setup")
@@ -309,6 +316,12 @@ def warp_from(key, g, area=None):
 
 if CLOUD_ON and model != "mediapipe":  # the keyframes on the cloud GPU in one batch, into the cache the loop reads
     perf["cloud"] = CLOUD.prefetch(a.src, W, a.fps, KEY, id_of, cache_dir, cache_name, model, (OW, OH), DECODE)
+    if getattr(CLOUD.prefetch, "failed", False) and not requested and profile == "best" and not os.environ.get("MASK_CLOUD_RETRIED"):
+        # best was only the default because the cloud was up. It is not (the call failed), and best on every frame here is about
+        # 12 s a frame, so start again with the cloud off (nothing is written yet): the plain default, fast, with its usual
+        # fallbacks (the MediaPipe preview without rembg). An explicit best stays best and goes on here.
+        print("note: the cloud cut-out failed, and best was only the default for it: going back to the fast mask on this machine", flush=True)
+        os.execve(sys.executable, [sys.executable] + sys.argv, {**os.environ, "STUDIO_CLOUD": "off", "MASK_CLOUD_RETRIED": "1"})
 dec = subprocess.Popen(DECODE, stdout=subprocess.PIPE)
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{OW}x{OH}", "-r", str(a.fps), "-i", "-",
                         "-c:v", "ffv1", "-pix_fmt", "gray", a.out], stdin=subprocess.PIPE)

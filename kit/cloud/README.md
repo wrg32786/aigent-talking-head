@@ -24,7 +24,12 @@ Studio's setup page shows the state (`kit/setup.mjs`, check `cloud`); `node -e "
 
 - The person mask: titles or captions behind the head, split screens with the head in front, HEAD IN FRONT spans.
   On this 8-core box a BiRefNet keyframe takes 6.6 to 8.8 s and needs about 7 GB free; on an L4 it is under a second,
-  four GPUs at once, and this machine needs under 1 GB for the whole mask step.
+  four GPUs at once, and this machine needs under 1 GB for the whole mask step. With the cloud on, **the default quality is
+  best** (birefnet-portrait on every frame, about 0.66 s a frame on an L4, so a 12 s title window is about 300 frames, 3 minutes of
+  GPU split over up to 4 containers, a few cents); on a plain CPU it stays fast (lite, every 7th frame). `--mask`, `MASK_MODEL` and
+  `"maskModel"` still win. The 928 MB portrait file is put in the `aigent-studio-weights` Volume once, by `modal_app.ensure_weights`
+  on a CPU container before the GPUs start, so no job downloads it again and four containers never fetch it at once. If the
+  cloud call fails and best was only the default, `kit/mask.py` starts over as fast on this machine.
 - Transcripts of takes longer than about 30 s, or while the machine is busy (a 68 s take: 2 min 20 s here under load,
   12 s on Modal with a cold start).
 - The final picture of a reel of 20 s or more (every `npm run reel` render and Studio render that starts from the
