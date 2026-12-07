@@ -856,9 +856,9 @@
         { "name": "video", "type": "path", "required": true, "description": "the long talk or podcast (or a job file under the repo)" }
       ],
       "flags": [
-        { "name": "n", "type": "number", "default": 10, "description": "how many moments to keep, 1 to 20" },
-        { "name": "min", "type": "number", "default": 20, "description": "shortest moment, in seconds" },
-        { "name": "max", "type": "number", "default": 60, "description": "longest moment, in seconds" },
+        { "name": "n", "type": "number", "default": null, "description": "how many moments to keep, 1 to 20; leave n, min and max all out and the length of the talk decides. If you pass any of them, the ones you leave out are 10 clips and 20 to 60 seconds" },
+        { "name": "min", "type": "number", "default": null, "description": "shortest moment, in seconds; leave n, min and max all out and the length of the talk decides. If you pass any of them, a left-out min is 20 seconds" },
+        { "name": "max", "type": "number", "default": null, "description": "longest moment, in seconds; leave n, min and max all out and the length of the talk decides. If you pass any of them, a left-out max is 60 seconds" },
         { "name": "words", "type": "path", "default": null, "description": "a words.json or transcript with word times, to skip Whisper" },
         { "name": "goal", "type": "enum", "values": ["organic", "ad"], "default": "organic", "description": "organic story pacing, or an ad hook and CTA" },
         { "name": "point", "type": "string", "default": null, "description": "one line on what the video is for, used in scoring" },

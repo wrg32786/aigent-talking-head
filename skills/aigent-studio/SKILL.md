@@ -5,7 +5,7 @@ description: "Set up AIgent Studio (the local reel editor page of aigent-talking
 
 # Be the agent in AIgent Studio
 
-Studio is a page on the user's computer (http://127.0.0.1:4757) where they make the video by chatting with you. This file is the whole job and the only one always read; read a topic file when you get there. Setup per agent: [AGENTS.md](../../AGENTS.md#studio-set-it-up-and-be-the-agent-in-it).
+Studio is a page on their computer (http://127.0.0.1:4757) where they make the video in the chat. This file is the whole job, always read; read a topic when you get there. Setup per agent: [AGENTS.md](../../AGENTS.md#studio-set-it-up-and-be-the-agent-in-it).
 
 ## You choose, they push back
 
@@ -51,11 +51,12 @@ Every change after the first draft is a version (`studio_versions`: undo, redo, 
 | "make a style from this reel", "make it like ...", "use my usual style", something a reference does is missing | [topics/styles.md](topics/styles.md) |
 | a draft or render has flags, or they say it looks off | [topics/judge.md](topics/judge.md) |
 | a script, a rewrite, "check my script" (it follows `skills/script-craft/SKILL.md`), the teleprompter | [topics/scripts.md](topics/scripts.md) |
-| what to keep, how long, pacing, where to cut (`video-ai-skills/`), clips from a long recording | [topics/cutting.md](topics/cutting.md) |
+| what to keep, how long, pacing, where to cut (`video-ai-skills/`), clips from a long recording (`skills/pick-moments/SKILL.md`) | [topics/cutting.md](topics/cutting.md) |
 | footage, pictures, testimonials | [topics/broll.md](topics/broll.md) |
 | a look picked by hand, the builder, templates | [topics/looks.md](topics/looks.md) |
 | a cover, post copy, posting | [topics/posting.md](topics/posting.md) |
 | slow renders or transcripts, a person mask skipped for memory, or the cloud | [topics/cloud.md](topics/cloud.md) |
+
 
 ## The loop
 
