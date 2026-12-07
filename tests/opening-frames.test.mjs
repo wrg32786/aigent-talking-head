@@ -12,3 +12,7 @@ ink[1].full=[3,40];
 assert.equal(row().ok,true);
 ink.forEach(w=>w.box[0]-=.12);
 assert.equal(row().ok,false);
+const deadline=opening.deadline([flip],24);
+assert.equal(deadline.frame,7);
+assert.deepEqual(opening.sample([{kind:'caption'},{kind:'title',start:0,alpha:.5}],0),[]);
+assert.equal(opening.firstFrames([flip],{fps:24,openingFrame:[],words:ink},1920,{x0:0,x1:1080})[0].ok,false);
