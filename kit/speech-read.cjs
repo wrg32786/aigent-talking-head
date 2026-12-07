@@ -24,19 +24,46 @@
     }
     function end(){
       for(const f of payoff)if(!seen.has(f.start))faults.set(f.start,{at:f.start,what:'missing emphasis'});
-      return {payoffs:payoff.length,at:[...faults.values()],lists:titles.filter(f=>f.speechBlock.items).map(f=>({at:f.start,items:f.speechBlock.items.flat()}))};
+      return {payoffs:payoff.length,at:[...faults.values()],lists:titles.filter(f=>f.speechBlock.items).map(f=>({at:f.start,items:f.speechBlock.items.flat(),nouns:f.speechBlock.items.map(r=>r.at(-1)),times:f.speechBlock.times,
+        spatial:f.listLayout!=='column' && f.speechBlock.twoSides!==false && f.speechBlock.items.length<=4,end:f.end}))};
     }
     return {frame,end};
   }
-  function rows(shown,pixels){
+  function probe(shown,w){
+    const list=shown.speechRead?.lists.find(l=>l.at===w.at && l.nouns);
+    if(!list || w.kind!=='title')return {};
+    const i=list.nouns.findIndex(noun=>noun.toLowerCase()===w.w.toLowerCase());
+    if(i<0 || !Number.isFinite(list.times[i]))return {};
+    const ref=w.full || [w.a,w.b];
+    return {onset:[Math.max(0,Math.floor(list.at*shown.fps)-1),
+      Math.min(shown.frames-1,Math.max(w.a,Math.ceil(list.times[i]*shown.fps))+3),Math.floor((ref[0]+ref[1]-1)/2)]};
+  }
+  function rows(shown,pixels,onsets){
     const s=shown.speechRead,lists=s?.lists||[],at=[];
     for(const l of lists)for(const item of l.items){
       const i=shown.words.findIndex(w=>w.at===l.at && w.kind==='title' && w.w.toLowerCase()===item.toLowerCase());
       const read=pixels?.[i];
       if(!read || read.contrast<3 || read.texture>.055)at.push({at:l.at,word:item,...read});
     }
+    const timing=[],spacing=[];
+    for(const l of lists.filter(l=>l.nouns)){
+      const centers=[],used=new Set();
+      for(const [i,noun] of l.nouns.entries()){
+        const q=shown.words.find(w=>w.at===l.at && w.kind==='title' && !used.has(w) && w.w.toLowerCase()===noun.toLowerCase());
+        used.add(q);
+        const actual=onsets ? onsets[shown.words.indexOf(q)] : q?.a;
+        if(!Number.isFinite(actual) || !q || !Number.isFinite(l.times[i]) || Math.abs(actual-Math.round(l.times[i]*shown.fps))>2 ||
+            Math.abs(q.b-Math.min(shown.frames,Math.ceil(l.end*shown.fps-1e-6)))>1)
+          timing.push({at:l.at,word:noun,onset:l.times[i],frame:actual,end:q?.b});
+        if(q?.box)centers.push(q.box[0]+q.box[2]/2);
+      }
+      if(l.spatial && centers.length>1 && Math.max(...centers)-Math.min(...centers)<.18)spacing.push({at:l.at});
+    }
+    const checked=lists.some(l=>l.nouns);
     return [{id:'payoff emphasis size and clearance',ok:s?.payoffs ? !s.at.length : null,at:s?.at||[]},
-      {id:'list background texture and contrast',ok:lists.length ? !at.length : null,at,fix:'Hold the list on one edge of a quieter area with at least 3:1 contrast.'}];
+      {id:'list background texture and contrast',ok:lists.length ? !at.length : null,at,fix:'Use quieter shoulder zones with at least 3:1 contrast.'},
+      {id:'list noun onsets and shared exit',ok:checked ? !timing.length : null,at:timing},
+      {id:'list shoulder zones',ok:lists.some(l=>l.spatial) ? !spacing.length : null,at:spacing}];
   }
-  return {tracker,rows};
+  return {tracker,rows,probe};
 });

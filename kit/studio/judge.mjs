@@ -215,7 +215,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const pageNote = PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build'));
   const plain = R.plainCuts(cut) || (cut.locks?.transitions == null && RFX.pickedCuts(s)?.every(t => t === 'hard cut'));
   const detail=require('../insert-detail.cjs'), insertDetail=detail.asks(cut,shown);
-  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ trackFraming:!!(cut.turnFraming || caps.faceTrack?.zones?.length), insertDetail, plain, plainFrames:cuts.filter(c=>c.plain).map(c=>Math.round(c.at*shown.fps)), words: shown.words.map((w, i) => ({ f: looks[i], list:w.kind==='title' && shown.speechRead?.lists.some(l=>l.at===w.at), color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, pageNote) }));
+  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ trackFraming:!!(cut.turnFraming || caps.faceTrack?.zones?.length), insertDetail, plain, plainFrames:cuts.filter(c=>c.plain).map(c=>Math.round(c.at*shown.fps)), words: shown.words.map((w, i) => ({ f: looks[i], ...require('../speech-read.cjs').probe(shown,w), list:w.kind==='title' && shown.speechRead?.lists.some(l=>l.at===w.at), color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, pageNote) }));
   let P = null; try { P = JSON.parse((await run(PY, [join(C.KIT, 'judge_frames.py'), v.file, ask], { maxBuffer: 1 << 26, timeout: 10 * 60e3 })).stdout.trim().split('\n').pop()); } catch { throw bad('The frames could not be read: this needs Python with OpenCV (Setup check installs it).'); } finally { rmSync(ask, { force: true }); }
   const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir), caps.flips); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
   say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
@@ -233,7 +233,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/holds.cjs').row(cut,caps.flips,P.framingChanges,total),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),
-    ...require('../speech-read.cjs').rows(shown,P.listReads),
+    ...require('../speech-read.cjs').rows(shown,P.listReads,P.listOnsets),
     detail.row(insertDetail,P.insertDetail,shown.fps),
     detail.extensionRow(insertDetail,P.insertDetail,shown.fps),
     require('../insert-framing.cjs').row(cut,v.dir), require('../insert-framing.cjs').subjectRow(cut,join(C.ROOT,'jobs',s.job,'build'),v.file,PY),

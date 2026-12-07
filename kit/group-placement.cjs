@@ -2,7 +2,7 @@
 // In: timed groups, measured tokens, safe area, head and previous overlapping ink.
 // Out: settled glyph positions and their exclusive exit times.
 (function(root,make){if(typeof module==='object' && module.exports)module.exports=make();else root.GroupPlacement=make();})(this,()=>{
-  function place(tokens,groups,{safe,head,avoid,measure,listSize}){
+  function place(tokens,groups,{safe,head,avoid,measure,listSize,hands,ground,quality}){
     const blocked=avoid.slice(), margin=14;
     const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
     const fits=(box,z)=>box.x0<z.x1+margin && box.x1>z.x0-margin && box.y0<z.y1+margin && box.y1>z.y0-margin;
@@ -14,7 +14,10 @@
       const mid=listSize ? clamp(faceMid,safe.x0+width*.32,safe.x1-width*.32) : faceMid;
       const anchors=[[safe.x0,z.y0],[safe.x1,z.y0],[mid,z.y0-80],[mid,z.y1+100]];
       const side = listSize && g.slot < 2;
-      const [ax,ay]=side ? [g.slot ? safe.x1 : safe.x0,z.y1+margin] : anchors[g.slot];
+      let [ax,ay]=side ? [g.slot ? safe.x1 : safe.x0,z.y1+margin] : anchors[g.slot];
+      const gesture=listSize && (hands?.(g.at)||[]).find(b=>!side || ((b.x0+b.x1)/2>mid)===(g.slot===1));
+      if(gesture){ax=(gesture.x0+gesture.x1)/2;ay=gesture.y0-margin;}
+      if(listSize)obstacles.push(...(hands?.(g.at)||[]));
       let chosen=null;
       for(let size=listSize || (words.some(k=>k.key)?225:100);size>=(listSize || 36);size*=.9){
         const m=words.map(k=>measure(k,size)),w=m.reduce((v,k)=>v+k.w,0)+(m.length-1)*size*.21;
@@ -23,16 +26,23 @@
         if(side && w>(safe.x1-safe.x0)*.58)continue;
         const xs=[clamp(ax-w/2,safe.x0,safe.x1-w),safe.x0,safe.x1-w,...obstacles.flatMap(b=>[b.x0-margin-w,b.x1+margin])];
         const ys=[clamp(ay-h/2,safe.y0,safe.y1-h),safe.y0,safe.y1-h,...obstacles.flatMap(b=>[b.y0-margin-h,b.y1+margin])];
+        if(listSize){
+          for(let x=safe.x0;x+w<=safe.x1;x+=64)xs.push(x);
+          for(let y=safe.y0;y+h<=safe.y1;y+=64)ys.push(y);
+        }
         for(const x of xs)for(const y of ys){
           const box={x0:x,x1:x+w,y0:y,y1:y+h};
           if(x<safe.x0||y<safe.y0||box.x1>safe.x1||box.y1>safe.y1||obstacles.some(b=>fits(box,b)))continue;
-          if(side && (g.slot ? x+w/2<mid : x+w/2>mid))continue;
-          const cost=Math.hypot(x+w/2-ax,y+h/2-ay);
+          if(side && (g.slot ? x+w/2<safe.x0+width*.57 : x+w/2>safe.x0+width*.43))continue;
+          const read=ground?.(box);
+          const penalty=read ? Math.max(0,3-read.contrast)*220+read.texture*1800 : 0;
+          const cost=Math.hypot(x+w/2-ax,y+h/2-ay)+penalty;
           if(!chosen||cost<chosen.cost)chosen={x,y,box,cost,m,size,asc};
         }
         if(chosen)break;
       }
       if(!chosen)return false;
+      if(quality)quality.cost+=chosen.cost;
       const {box,m,size,asc,y}=chosen;let x=chosen.x;
       words.forEach((k,i)=>{
         const glyph=m[i];
@@ -62,17 +72,36 @@
   // so a long item cannot reduce just the last word to caption size.
   function list(rows,end,options) {
     const groups=rows.map((row,slot)=>({i:row[0].i,n:row.length,at:row[0].a,end,slot}));
+    const hand=options.hands?.(groups[0].at)?.[0], face=options.head(groups[0].at,end);
+    if(hand && face && hand.x0+hand.x1>face.x0+face.x1){
+      groups[0].slot=1;groups[1].slot=0;
+    }
     const tokens=rows.flat();
+    let best;
     for(let size=180;size>=24;size*=.90){
       const placed=tokens.map(k=>({...k}));
-      if(!place(placed,groups,{...options,listSize:size}))continue;
-      tokens.forEach((k,i)=>Object.assign(k,placed[i]));
-      return true;
+      const quality={cost:0};
+      if(!place(placed,groups,{...options,listSize:size,quality}))continue;
+      const score=quality.cost/groups.length+Math.max(0,100-size)*5-size*.8;
+      if(!best || score<best.score)best={score,placed};
+      if(!options.hands && !options.ground)break;
     }
-    return false;
+    if(!best)return false;
+    tokens.forEach((k,i)=>Object.assign(k,best.placed[i]));
+    return true;
   }
   function speech(c,rows,end,options,block){
     const spec=c[4].speechBlock;
+    if(spec?.items){
+      rows.forEach((row,i)=>row.forEach(k=>{k.a=spec.times[i]??k.a;k.z=end;}));
+      if(c[4].listLayout!=='column' && rows.length>=2 && rows.length<=4){
+        const zones={...options,ground:b=>block.groundAt(spec.ground,b)};
+        if(list(rows,end,zones)){spec.twoSides=true;return true;}
+        // A corner stack is a fault only if two readable rows could use opposing zones.
+        const pair=rows.slice(0,2).map(row=>row.map(k=>({...k})));
+        spec.twoSides=rows.length>2 && list(pair,end,zones);
+      }
+    }
     if(spec && (spec.items || spec.emph!=null) && block.place(rows.flat(),end,spec,options))return true;
     return c.spatial && list(rows,end,options);
   }

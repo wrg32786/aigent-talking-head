@@ -17,7 +17,7 @@
         delete f.stack;
       }
       if(!p.items)continue;
-      f.build='built-list';f.text=p.items.map(w=>w.join(' ')).join('|');
+      f.end=p.end??f.end;f.build='built-list';f.text=p.items.map(w=>w.join(' ')).join('|');
       f.color=p.color||f.color;
       delete f.each;
     }

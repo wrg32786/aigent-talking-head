@@ -28,6 +28,7 @@
     "kit/word-clearance.cjs": "Reserve outgoing title ink and head space on every frame",
     "kit/speech-block.cjs": "Reserve one measured block for a payoff or spoken list",
     "kit/speech-stress.cjs": "Time brush emphasis to the stressed syllable in the recorded word",
+    "kit/encoded_onsets.py": "Measure noun onsets against the settled letter pixels in the export",
     "kit/speech-layout.cjs": "Resolve title roles and item timings from speech",
     "kit/speech-read.cjs": "Judge payoff hierarchy and encoded list readability",
     "kit/list_read.py": "Measure the ground around list ink on encoded frames",

@@ -15,7 +15,7 @@ const flips=[
 ];
 const spec=planner.plan(flips,[{a:0,b:2,cls:'name',hero:['Orchid']},{a:2,b:5,items:['glass','paper','metal']}],words,{},['Orchid']);
 assert.equal(spec[0].labelFor,.8);
-assert.deepEqual(spec[2].times,[2.2,2.8,3.6]);
+assert.deepEqual(spec[2].times,[2.6,3.2,4]);
 block.prepare(flips,spec);
 const tokens=f=>f.text.split(/[ |]/).map((txt,i)=>({i,txt,li:i,a:f.start+i*.18,key:txt===f.key,e:{}}));
 const options={safe:{x0:80,y0:160,x1:960,y1:1480},head:()=>({x0:350,x1:770,y0:620,y1:1160}),avoid:[],
@@ -40,6 +40,7 @@ block.prepare([over],turn,{pair:{key:'#eeeeee',over:'#bbbbbb'}});
 assert.equal(over.key,'BACK');assert.equal(over.keyFont,'accent');assert.equal(over.speechBlock.emph,1);
 const grid=Array.from({length:27*48},(_,i)=>i%27<13 && i/27<17);
 spec[2].ground=[grid.map(x=>x?7:1.5),grid.map(x=>x?.007:.15)];
+flips[2].listLayout='column';
 const list=tokens(flips[2]);
 assert.ok(groups.speech([2,5,'',7,flips[2]],list.map(k=>[k]),5,options,block));
 for(const [i,k] of list.entries()){

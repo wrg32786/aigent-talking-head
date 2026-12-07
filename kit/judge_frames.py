@@ -85,6 +85,8 @@ def main(video, ask):
     detail_asks = {int(f): entry for f, entry in q.get("insertDetail", {}).items()}
     insert_detail = {}
     from list_read import measure as list_ground
+    from encoded_onsets import ListOnsets
+    onsets = ListOnsets(q["words"])
     list_reads = {}
     measured = {}
     faces, det = {int(f): None for f in q.get("faces") or []}, None
@@ -106,8 +108,9 @@ def main(video, ask):
             insert_detail[n] = detail(im, **detail_asks[n])
         if n in panels:
             measured[n] = measure(im, **panels[n])
-        if n in at or n in near or n in faces:
+        if n in at or n in near or n in faces or n in onsets.frames:
             s = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
+            onsets.observe(n, s)
             if n in faces:
                 faces[n] = face(s, det)
             for i in at.get(n, []):
@@ -136,7 +139,7 @@ def main(video, ask):
         # the whole picture moving round the cut: frame after frame changes as much as a move of the frame does, the cut itself left out
         moving = sum(1 for f in range(c - BEFORE, c + AFTER) if f != c - 1 and diff(near.get(f), near.get(f + 1)) > MOVES)
         cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray, "moving": moving, "ink": seam_ink(near,c) if q.get("plain") or c in q.get("plainFrames", []) else []})
-    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "insertDetail": insert_detail, "listReads": list_reads, "framingChanges": changes if framing else None, "faces": {str(k): v for k, v in faces.items()}}))
+    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "insertDetail": insert_detail, "listReads": list_reads, "listOnsets": onsets.finish(), "framingChanges": changes if framing else None, "faces": {str(k): v for k, v in faces.items()}}))
 
 
 if __name__ == "__main__":

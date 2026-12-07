@@ -24,15 +24,14 @@ function plan(flips,lines,words,roles,names=[],sections=[]) {
         return group;
       }) || rows(f.text);
       let from=(line?.a ?? f.start)-.05;
-      const times=items.map((item,i)=>{
+      const times=items.map(item=>{
         const noun=words.find(w=>w.start>=from && w.start<f.end && norm(w.word)===norm(item.at(-1)));
         if(!noun)return null;
-        const lead=words.find(w=>w.start>=from && w.start<noun.start &&
-          !/^(?:they|he|she|i|we|you|and|or|the|a|an|our|your|my|their|his|her)$/i.test(norm(w.word)));
         from=noun.start+.005;
-        return !i && f.firstRowAt!=null ? f.firstRowAt : Math.max(f.start,(lead||noun).start);
+        return noun.heard ?? noun.start;
       });
-      out[f.start]={items,times};
+      const next=titles.find(t=>t.start>f.start);
+      out[f.start]={items,times,end:Math.min(f.end,next?.start??f.end)};
       continue;
     }
     const brush=(f.each||[]).filter(e=>(e.n||1)===1 && isBrush(e.font));
