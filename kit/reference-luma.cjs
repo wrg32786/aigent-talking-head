@@ -10,6 +10,21 @@ function target(shots=[],record){
   const luma=light.length?average(light.map(n=>[n,1])):lumas.length?average(lumas):null;
   return luma>0?{luma,shadowB:shadows.length?average(shadows):null}:null;
 }
+function fromFolder(dir){
+  const fs=require('node:fs'),path=require('node:path');
+  const read=name=>{try{return JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'))}catch{return null}};
+  const report=read('videomd/breakdown.json') || read('fallback.json');
+  return target(report?.shots,read('frames.json'));
+}
+function saved(look,file,root){
+  const path=require('node:path'), name=look.from?.teardown;
+  if(!look.grade?.target || look.grade.target.luma || !name || name!==path.basename(name))return look;
+  for(const base of [path.resolve(path.dirname(file),'../../..'),root]){
+    const levels=fromFolder(path.join(base,'teardown',name));
+    if(levels)return {...look,grade:{...look.grade,target:{...look.grade.target,...levels}}};
+  }
+  return look;
+}
 function strength(trials,from,reference,misses){
   let best=from,score=Infinity;
   for(let i=from;i<trials.length;i++){
@@ -24,4 +39,4 @@ function row(ours,theirs){
   return {id:'picture luma vs picked reference',ok:known?ours<=theirs*1.15:null,ours,theirs,
     at:[],fix:'Adjust the picture grade until its mean luma is within 10% of the picked reference.'};
 }
-module.exports={target,strength,row};
+module.exports={target,saved,strength,row};

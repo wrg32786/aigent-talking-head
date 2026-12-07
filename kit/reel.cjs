@@ -1045,7 +1045,8 @@ if (flag('no-vignette')) { try {
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 if (flag('rebuild')) { safeInto(build); LOOKS.serifInto(build, opt('serif-i')); } // a job from before the rule gets it, and a new --platform (or --serif-i) reaches the render
 // a grade asked darker or stronger after the draft (Studio's set_grade) reaches the render: the shots are tuned again to it, before the cut is read
-if (flag('rebuild') && opt('grade')) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
+const savedGradePlan = flag('rebuild') && fs.existsSync(path.join(build, 'plan.json'));
+if (flag('rebuild') && opt('grade') || savedGradePlan) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
