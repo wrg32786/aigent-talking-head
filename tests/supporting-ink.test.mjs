@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import look from '../kit/look.cjs';
+const caps = {captionColor:'#dbb655',lockup:{partnerColor:'#ffffff'},titleRoles:{pair:{key:'#dbb655',sub:'#ffffff'}}};
+const words = () => look.wordsOf(caps,{}, {name:'reference'});
+assert.equal(words().lockup.partnerColor, words().captionColor);
+assert.equal(words().titleRoles.pair.sub, words().captionColor);
+caps.titleRoles.sampledSmall = '#cecfcc';
+assert.equal(words().lockup.partnerColor,'#cecfcc');
+assert.equal(words().titleRoles.pair.sub,'#cecfcc');
+assert.equal(words().captionColor,'#dbb655');
+assert.equal(look.wordsOf(caps).lockup.partnerColor,'#ffffff');

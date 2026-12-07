@@ -126,6 +126,8 @@ export function titleRoles(s) {
   const p = pairOf(s), c = confirmedColors(s.reference), f = (reels(s)[0] || {}).f, own = !!(c && f && far(c.key, f.hero.fill[0]) > 60), o = {};
   const flat = role => require('../reference-ink.cjs').middle(role.fill);
   if (p) o.caps = p.caps;
+  if (f?.small && !own) o.sampledSmall = flat(f.small);
+  if (f?.sub && !own) o.sampledSub = flat(f.sub);
   if (f?.accent?.slant != null) o.accentSlant = f.accent.slant;
   if (f) o.pair = own ? { key: c.key, ...(c.accent ? { over: c.accent } : {}), sub: c.sub || c.small } : { key: flat(f.hero), ...(f.accent ? { over: flat(f.accent) } : {}), ...(f.sub ? { sub: flat(f.sub) } : {}) };
   return Object.keys(o).length ? o : null;

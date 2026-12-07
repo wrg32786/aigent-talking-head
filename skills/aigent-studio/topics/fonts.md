@@ -113,3 +113,5 @@ The trained eye also keeps a few look-alikes in the kit, so you do not have to f
 A reference title uses one median color from inside the letter strokes. Older three-band font matches use their middle sample. The judge checks the rendered paint policy. A failed contrast check adds a small shadow only for the affected moment.
 
 A brush accent is measured against the capitals of its headline. The default target is 90%, with an 80% floor even on a compact stack. A long accent can occupy its own row. It keeps the face’s spacing and gains weight in its own ink. A matched brush uses synthetic italic only when its measured slant supports it.
+
+Small words attached to a headline use the reference caption ink throughout the reel. A different supporting ink requires a separate small-word or subtitle sample from the reference. The editor’s per-word color choices still apply.

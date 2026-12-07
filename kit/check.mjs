@@ -400,6 +400,7 @@ if (target) {
       ['caption-borrow.test.mjs', 'borrowed captions are the reference\'s captions, not its titles (tests/caption-borrow.test.mjs: lap5e, on a coffee reel of our own the caption-sized text on its frames gives classic, small and the case of its lines; a caption effect saved as karaoke and the breakdown\'s guess take the style its frames show, a reel with no such band keeps its own; the draft is sent classic and draws small mixed-case captions where karaoke drew big capitals; the second reel of lap5e where its breakdown is here)'],
       ['headline-leading.test.mjs', 'measured cap-height leading between bold rows and a separate band for the accent'],
       ['brush-cap-floor.test.mjs', 'brush cap height holds at native tracking for compact and legacy sizes'],
+      ['supporting-ink.test.mjs', 'reference captions and supporting title words resolve together'],
       ['reference-ink.test.mjs', 'flat interior paint and minimal contrast repair for reference titles'],
       ['pile-coverage.test.mjs', 'the selected pile treatment covers long runs of speech between and across picture cuts'],
       ['pile-lead.test.mjs', 'the small words of a pile or cluster enter with company and share an exit with the hero, even with different word holds'],
