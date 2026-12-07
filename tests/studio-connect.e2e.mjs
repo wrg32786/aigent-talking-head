@@ -95,7 +95,8 @@ try {
     await listening;
     // Settings has Connect agent and the Setup check
     await pg.click('#open-settings'); await pg.click('#settings-setup'); await pg.waitForSelector('#setup-list li[data-id="ffmpeg"]');
-    assert.strictEqual(await pg.$$eval('#setup-list li[data-id]', l => l.length), 14); // the cloud boost (optional) is the 14th
+    assert.strictEqual(await pg.$$eval('#setup-list li[data-id]', l => l.length), 15); // cloud boost, then the Pexels stock key
+    assert.ok(await pg.$('#setup-list li[data-id="stock"]'), 'Setup check lists the Pexels stock key');
     assert.deepStrictEqual(errs, []);
     await ctx.close();
     // phone: the remembered agent, no sideways scroll
