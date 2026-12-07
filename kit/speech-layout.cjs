@@ -58,7 +58,7 @@ function plan(flips,lines,words,roles,names=[],sections=[]) {
 }
 function forBuild(build,cut,picture){
   const {caps,look:{words:style}}=open(build);
-  if(!caps.flips?.some(f=>f.mode===7 && (f.build==='built-list'||f.stack==='italic-over'||f.each||f.keyFont||['pile','cluster'].includes(f.build))))return {};
+  if(!caps.flips?.length)return {};
   const speech=spoken.timeline((cut.segs||[]).filter(s=>s.file),build), lines=linesFor(build,{words:speech});
   const sections=[];
   for(const {s,start,end} of timeline(cut).segs){
@@ -67,6 +67,9 @@ function forBuild(build,cut,picture){
   }
   const spec=plan(caps.flips,lines,speech,style.fontRoles,caps.names,sections);
   const segments=timeline(cut).segs;
+  const reading=require('./reading-plan.cjs');
+  const cues=reading.roles(caps.flips,lines,speech,style.fontRoles,caps.names,spec);
+  spec.reading=reading.ground(build,cut,picture,caps,style,cues);
   require('./speech-stress.cjs').align(caps.flips,spec,speech,segments,build);
   const lists=caps.flips.filter(f=>spec[f.start]?.items && f.mode===7);
   if(!lists.length)return spec;

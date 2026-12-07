@@ -5,6 +5,7 @@ module.exports = [
   ['caption-band.test.mjs', 'Keep automatic caption shadows within the glyph edge'],
   ['opening-headline.test.mjs', 'Reserve opening headline cap height before fitting its lines'],
   ['turn-framing.test.mjs', 'speech turns survive final worker encoding and lists stay wide'],
+  ['reading-hierarchy.test.mjs', 'Stable quiet captions, joined payoffs and CTA hierarchy'],
   ['list-noun.test.mjs', 'List nouns land beside the counting gesture and clear together'],
   ['speech-layout.test.mjs', 'payoff ink hierarchy and spoken lists on a shared low-texture edge'],
   ['spatial-list.test.mjs', 'Place spoken list items around the head and clear outgoing lettering'],

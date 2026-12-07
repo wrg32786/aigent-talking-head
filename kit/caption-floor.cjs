@@ -43,7 +43,7 @@
     const pill = style === 'pill', plate = pill && light;
     const caps = style === 'hormozi' || style === 'karaoke';
     const factor = caps ? 1.25 : plate ? .95 : pill ? .86 : ({small: .66, medium: .85}[captionSize] || 1);
-    const room = Math.min(caps ? 960 : plate ? 940 : pill ? 900 : 980, (page ? page.right - page.left : width) - (pill ? 90 : 12));
+    const room = Math.min(caps ? 960 : plate ? 940 : pill ? 900 : 980, (page ? Math.min(width,page.right - page.left) : width) - (pill ? 90 : 12));
     const tokens = style === 'classic' ? c[2].split(/\s+/).filter(Boolean).map(w => [0, 0, w]) : words(c);
     const measured = layout({words: tokens, font, ctx, width: room, preferred: themeSize * factor, caps});
     const half = measured.rows.length * measured.size * (pill ? 1.65 : 1.25) / 2;

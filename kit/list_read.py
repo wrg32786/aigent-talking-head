@@ -7,11 +7,11 @@ import numpy as np
 from band_ink import hexlum, lum, p20
 
 
-def measure(frame, word):
+def measure(frame, word, pad=2):
     h, w = frame.shape[:2]
     x, y, bw, bh = word['box']
-    crop = frame[max(0, round(y*h)-2):min(h, round((y+bh)*h)+2),
-                 max(0, round(x*w)-2):min(w, round((x+bw)*w)+2), ::-1]
+    crop = frame[max(0, round(y*h)-pad):min(h, round((y+bh)*h)+pad),
+                 max(0, round(x*w)-pad):min(w, round((x+bw)*w)+pad), ::-1]
     if not crop.size:
         return None
     color = word['color']
@@ -19,6 +19,9 @@ def measure(frame, word):
     painted = np.linalg.norm(crop.astype(float)-ink, axis=2) < 65
     # Include the antialiased edges in the exclusion.
     background = cv2.dilate(painted.astype(np.uint8), np.ones((5, 5), np.uint8)) == 0
+    if background.sum() < 6 and pad == 2:
+        # The antialiased edge of a narrow glyph may fill its entire two-pixel margin.
+        return measure(frame, word, pad=7)
     if not background.any():
         return None
     g = lum(crop)

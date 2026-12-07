@@ -77,7 +77,7 @@ const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
  // mode 0 caption is drawn, measured or counted, in any style, but one that says words nothing else shows ("fill",
  // kit/word-cover.cjs). The flips stay in captions.js for verify and the planner.
- return all.filter(c=>{if(c[3]===0&&LOOK.runningCaptions===false&&!c[4].fill)return false;if(c[3]!==10||c[4].keep===true||c[4].icon||c[4].src)return true;const ws=String(c[2]||'').split(/[\s|]+/).map(nw).filter(Boolean),e=c[1]>90?c[0]+4:c[1];
+ return all.filter(c=>{if(c[4].joinedTitle!=null)return false;if(c[3]===0&&LOOK.runningCaptions===false&&!c[4].fill)return false;if(c[3]!==10||c[4].keep===true||c[4].icon||c[4].src)return true;const ws=String(c[2]||'').split(/[\s|]+/).map(nw).filter(Boolean),e=c[1]>90?c[0]+4:c[1];
   if(!ws.length||!ws.every(w=>said.some(q=>q[2]===w&&q[0]<e+.2&&q[1]>c[0]-.2)))return true;
   window.__dropped.push({start:c[0],end:c[1],mode:c[3],text:String(c[2]),why:'the caption says the same word at that moment'});return false})})();
 // a scene with no words on it (drifting lines, a glow) is a decoration: text is drawn over it and never makes room for it
@@ -906,8 +906,8 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);ctx.restore()}
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
 const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]&&!heldAt(c,t)))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]&&!heldAt(c,t))); // a top caption also waits for an ordinal word
-function capLayout(c,st){if(c.capLayout)return c.capLayout;use(c.ps);const light=LOOK.captionPlate==='light',fam=st==='pill'&&light?GXSANS:st==='hormozi'||st==='karaoke'?G:S;
- return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width:safeRect().x1-safeRect().x0,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
+function capLayout(c,st,width=safeRect().x1-safeRect().x0){if(c.capLayout)return c.capLayout;use(c.ps);const light=LOOK.captionPlate==='light',fam=st==='pill'&&light?GXSANS:st==='hormozi'||st==='karaoke'?G:S;
+ return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
 function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(c[4].contrastY||(st==='classic'?CYB:c[4].y||PY));
  if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
  if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
@@ -1663,9 +1663,9 @@ function rawBox(c){let b=null;for(const t of sampleTimes(c))b=uni(b,boxNow([c],t
 // transform {cx,cy,dx,dy,s,a}: scale about the box centre, then move
 function xfApply(k){if(k.a!=null&&k.a<1)ctx.globalAlpha*=k.a;if(!k.dx&&!k.dy&&(!k.s||k.s===1))return;ctx.translate(k.cx+(k.dx||0),k.cy+(k.dy||0));if(k.s&&k.s!==1)ctx.scale(k.s,k.s);ctx.translate(-k.cx,-k.cy)}
 const xfBox=(b,k)=>{if(!b||!k)return b;const s=k.s||1,cx=k.cx,cy=k.cy;return{x0:cx+(b.x0-cx)*s+(k.dx||0),x1:cx+(b.x1-cx)*s+(k.dx||0),y0:cy+(b.y0-cy)*s+(k.dy||0),y1:cy+(b.y1-cy)*s+(k.dy||0)}};
-function LXF(c,t){if(RAW)return null;const L=LAYOUT.get(c),crop=c.framingOffsets?.find(w=>w.at<=t&&t<w.end),move=c.insertOffsets?.find(w=>w.at<=t&&t<w.end);if(!L&&!move&&!crop)return null;let a=1;
+function LXF(c,t){if(RAW)return null;const L=LAYOUT.get(c),reading=c.readingOffsets?.find(w=>w.at<=t&&t<w.end),crop=c.framingOffsets?.find(w=>w.at<=t&&t<w.end),move=c.insertOffsets?.find(w=>w.at<=t&&t<w.end);if(!L&&!reading&&!move&&!crop)return null;let a=1;
  for(const [h0,h1] of L?.hide||[]){const f=.12;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}
- if(a<=.001)return 0;if(!L?.xf&&!move&&!crop&&a>=1)return null;const k=L?.xf||{cx:540,cy:960};return{...k,a,dx:(k.dx||0)+(move?.dx||0)+(crop?.dx||0),dy:(k.dy||0)+(move?.dy||0)+(crop?.dy||0)}}
+ if(a<=.001)return 0;if(!L?.xf&&!reading&&!move&&!crop&&a>=1)return null;const k=L?.xf||{cx:540,cy:960};return ReadingLayout.transform({...k,a,dx:(k.dx||0)+(move?.dx||0)+(crop?.dx||0),dy:(k.dy||0)+(move?.dy||0)+(crop?.dy||0)},reading)}
 // the safe rect: the export's (crop window less the platform's UI zones), else the frame less the 5% title-safe margin
 function safeRect(){if(!EXPF)return{x0:24,x1:1056,y0:24,y1:1896};const sf=EXPF.safe||{},y0=+EXPF.y0||0,h=+EXPF.h||1920;
  return{x0:+sf.left||0,x1:1080-(+sf.right||0),y0:y0+(+sf.top||0),y1:y0+h-(+sf.bottom||0)}}
@@ -1695,7 +1695,7 @@ function boxesNow(c,t){const b=boxNow([c],t,false,true);if(!b||!OWNP(c)||cardAt(
  if(R.ring){const[sx,sy]=headShift(c,t);return c.layer==='behind'?[]:ringLetters(c,t,R.ring).map(g=>({x0:g.x+sx-g.s*.3,x1:g.x+sx+g.s*.3,y0:g.y+sy-g.s*.75,y1:g.y+sy+g.s*.2}))} /* under the person it takes nobody's place */
  try{for(ONLYW=0;ONLYW<n;ONLYW++){const w=boxNow([c],t,false,true);if(w)out.push(w)}}finally{ONLYW=null}return out}
 function finalTitleFit(x){TitleSafe.correct(x,{rect:safeRect(),column:COLB,grid:EXPF.gridCrop,face:faceSpan,measure:recAt,end:x.c[1]>90?Math.max(x.s+4,(FTRK?.zones.length||0)/(FTRK?.fps||1),...(x.c[4].words||[]).map(w=>w[1])):x.e,layout:LAYOUT,xfBox});}
-function layoutPass(){for(const c of flips){delete c.insertOffsets;delete c.framingOffsets}LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
+function layoutPass(){for(const c of flips){delete c.readingOffsets;delete c.insertOffsets;delete c.framingOffsets}LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  for(const c of TITLES.filter(c=>c[4].groupCap))c.capAim=c[4].groupCap*(EXPF?.h||1920);
  for(const c of TITLES.filter(c=>c[4].minCap)){c.capAim=OpeningHeadline.target(c,TITLES,x=>{use(x.ps);const b=rawBox(x);if(!b)return 0;const s=LOCKED(x)?lockXf(titleLock(x[4]),b).s:1;return s*Math.max(0,...sampleTimes(x).flatMap(t=>recAt(x,t).map(k=>k.box.px)))},EXPF?.h);c.PL=null}
  const els=flips.map(c=>({c,kind:kindOf(c),s:c[0],e:endOf(c),raw:rawBox(c)})).filter(x=>x.raw);
@@ -1832,6 +1832,7 @@ function layoutPass(){for(const c of flips){delete c.insertOffsets;delete c.fram
  WordClearance.place(els,{framings:LOV.framings,safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>FACESAFE&&!coverAt(t)&&!cardAt(t)&&!cardUp(t)&&!fullPic(t)&&HeadFront.head(faceAt(t)),offset:PageCaption.offset,xfBox,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1]))});
  InsertCaption.place(els,INS,{safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,offset:PageCaption.offset});
  if(FACESAFE && !OWSEQ && !CAPBEH)CaptionPromotion.place(els,{safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>HeadFront.head(FTRK.zones[Math.round(t*FTRK.fps)]),xfBox,height:EXPF?.h});
+ ReadingLayout.place(els,LOV.speech?.reading,{safe:R,column:COLB,panels:INS,full:INS,wrap:(c,w)=>{delete c.capLayout;capLayout(c,c[4].style||CSTYLE,w)},subject:t=>cardAt(t)||coverAt(t)?[]:CaptionSubject.zones(FTRK,t).map((z,i)=>i?z:HeadFront.head(faceAt(t))),measure:recAt,inkBox:TitleSafe.inkBox,layout:LAYOUT,ground:SpeechBlock.groundAt,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1])),xfBox});
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
   if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
@@ -1860,7 +1861,7 @@ window.__frameCheck=t=>{const runs=()=>{const d=MSX.getImageData(0,0,270,480).da
 window.__titleFaces=()=>TITLES.map(c=>{DRAWN=[];boxNow([c],(c[0]+Math.min(c[1],c[0]+2))/2,true,true);const d=DRAWN,has=(f,r)=>r.family===(/px "?([^",]+)/.exec(f)||[])[1]&&(r.style==='italic')===f.startsWith('italic');DRAWN=null;
  return{start:c[0],end:c[1],text:String(c[2]).replace(/\|/g,' '),faces:SHIPPED.map(r=>({...r,text:d.filter(x=>has(x[0],r)||r.spare&&has(x[0],r.spare)).map(x=>x[1]).join('')})).filter(r=>r.text&&!r.has)}});
 // is one of these captions.js flips (by index) drawn within two frames of t? (kit/word-cover.cjs, kit/render.mjs wordcheck.json)
-window.__seen=(ix,t0)=>ix.some(i=>{const c=flips.find(c=>c[4]===CAP.flips[i]);return!!c&&[.04,.085].some(d=>{const t=Math.min(Math.max(t0,c[0])+d,endOf(c)-.03);return!!boxNow([c],t,false,true)&&INK>150})});
+window.__seen=(ix,t0)=>ix.some(i=>{const f=CAP.flips[i],c=flips.find(c=>f?.joinedTitle!=null?c[3]===7&&c[0]===f.joinedTitle:c[4]===f);return!!c&&[.04,.085].some(d=>{const t=Math.min(Math.max(t0,c[0])+d,endOf(c)-.03);return!!boxNow([c],t,false,true)&&INK>150})});
 // Every word on screen, frame by frame, as it is really drawn (shown.json: kit/studio/judge.mjs, and what a click on the picture hits).
 // Each text element is drawn alone and the strings it draws are read off the canvas, so a build, an effect, a layout move and a
 // hidden title count as they are. words: { w, a, b: first frame and the one it is gone on, full: [from, to] the frames it stands

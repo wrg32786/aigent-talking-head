@@ -98,3 +98,9 @@ A phrase with one brush emphasis reserves its setup, brush word and completion t
 ### Talking-head framing
 
 On a Studio speech edit, the camera planner looks inside sentences for a turn and cuts to a face-centered closer view. It measures the source face, limits the crop to available resolution, and opens back out for a list or stack. The graded base contains these crops before Studio tracks the face and places the text. The cloud worker uses this same base. The framing judge measures scale and scene changes in decoded frames and reports the longest uninterrupted talking-head view in seconds, excluding inserts and the end card. The target is 3.5 seconds.
+
+### Caption bands and the final ask
+
+Studio samples the graded picture beneath small captions and fits consecutive phrases from the same take and section to a common baseline. It checks contrast and texture alongside the tracked face, hands, page panels and other lettering. The encoded-picture judge reports the words on busy patches. The baseline row reports changes in height.
+
+When a timed brush payoff continues into a short article-and-noun caption, the title takes ownership of those exact transcript words. The completion shares the headline’s case and sits directly below the accent. The grouping row checks its size and distance. Studio gives the CTA key first choice of clear space and fits the opening claim and named labels beneath its measured height. The judge compares the settled word heights and checks the ground behind the headlines.

@@ -9,11 +9,21 @@
       const p=spec?.[f.start];
       if(f.mode!==7 || !p)continue;
       f.speechBlock=p;
+      if(p.completion!=null){
+        const cap=flips.find(q=>q.mode===0 && q.start===p.completion);
+        if(cap && cap.joinedTitle==null){
+          const upper=f.text===f.text.toUpperCase();
+          const lower=f.text===f.text.toLowerCase();
+          const tail=cap.words.map(([a,b,w])=>[a,b,upper?w.toUpperCase():lower?w.toLowerCase():w]);
+          f.text+=' '+tail.map(w=>w[2]).join(' ');f.words=f.words.concat(tail);
+          f.end=Math.max(f.end,...tail.map(w=>w[1]));cap.joinedTitle=f.start;
+        }
+      }
       if(p.brushOver){
         const parts=f.text.split(/[\s|]+/),setup=f.color || roles?.pair?.key;
         f.key=parts[p.emph];f.build='pile';f.keyFont='accent';
         f.color=f.stackColor || roles?.pair?.over;
-        f.each=parts.map((_,i)=>({i,color:i===p.emph?f.color:setup}));
+        f.each=parts.map((_,i)=>({i,color:i===p.emph?f.color:setup,...(p.support && i!==p.emph?{font:p.support}:{})}));
         delete f.stack;
       }
       if(!p.items)continue;
@@ -22,17 +32,19 @@
       delete f.each;
     }
   }
-  function groundAt(grid,b) {
+  function groundAt(grid,b,quiet=false) {
     if(!grid)return null;
     const xs=Math.max(0,Math.floor(b.x0/40)),xe=Math.min(27,Math.ceil(b.x1/40));
     const ys=Math.max(0,Math.floor(b.y0/40)),ye=Math.min(48,Math.ceil(b.y1/40));
-    let ratios=[],texture=0;
+    const ratios=[],edges=[];let texture=0;
     for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++){
-      ratios.push(grid[0][y*27+x]);texture+=grid[1][y*27+x];
+      ratios.push(grid[0][y*27+x]);texture+=grid[1][y*27+x];if(quiet)edges.push(grid[1][y*27+x]);
     }
     if(!ratios.length)return null;
     ratios.sort((a,b)=>a-b);
-    return {contrast:ratios[Math.floor((ratios.length-1)*.2)],texture:texture/ratios.length};
+    if(quiet)edges.sort((a,b)=>a-b);
+    return {contrast:ratios[Math.floor((ratios.length-1)*(quiet ? .10 : .20))],
+      texture:quiet?edges[Math.ceil((edges.length-1)*.85)]:texture/ratios.length};
   }
   function place(tokens,end,spec,{safe,head,avoid,measure}) {
     const list=!!spec.items, emph=spec.emph;
