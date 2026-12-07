@@ -16,6 +16,7 @@ import { delimiter, dirname, join, resolve } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import * as STOCK from './studio/stock-key.mjs';
 
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
@@ -125,6 +126,8 @@ export function checks() {
   // cloud boost (optional, kit/cloud/README.md): the person mask and Whisper on the user's own Modal account, billed per second
   const cl = createRequire(import.meta.url)('./cloud/index.cjs').status(py);
   add('cloud', 'Cloud boost (Modal, optional)', 'feature', 'a faster person mask and transcripts on a rented GPU', cl.configured, cl.configured ? (cl.on ? 'on' : 'set up, off (STUDIO_CLOUD=modal turns it on)') : cl.why, 'Optional: pip install modal, then modal token new, then STUDIO_CLOUD=modal (kit/cloud/README.md)', true);
+  const stock = STOCK.check();
+  add('stock', stock.label, stock.need, stock.feature, stock.status === 'ready', stock.detail, stock.fix, stock.user);
   add('humanizer', 'Humanizer skill', 'feature', 'scripts your agent writes', existsSync(join(ROOT, 'skills', 'humanizer', 'SKILL.md')), 'skills/humanizer/SKILL.md', 'git checkout skills/humanizer (it ships with the kit)');
   let built = false, why = 'missing';
   try { const stamp = JSON.parse(readFileSync(join(KIT, 'studio', 'public', 'build.json'), 'utf8')); built = existsSync(join(KIT, 'studio', 'public', 'index.html')); why = built ? 'built ' + (stamp.built || '') : why; } catch {}
@@ -143,6 +146,7 @@ export function tellUser(x) {
   if (x.id === 'ffmpeg' && /^(re)?install /.test(x.fix)) return `${x.label}: ${x.fix}${needsPassword(x.fix) ? ' (it needs your password)' : ''}`;
   if (x.id === 'ffmpeg' || x.id === 'chrome') return needsPassword(x.fix) ? `Installing ${x.label} needs your password: run ${x.fix}` : `Install ${x.label}: run ${x.fix}`;
   if (x.id === 'node') return x.fix;
+  if (x.id === 'stock') return x.fix; // a sentence the person follows, not a command
   return `${x.label}: run ${x.fix}`;
 }
 

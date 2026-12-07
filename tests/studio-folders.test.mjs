@@ -98,7 +98,7 @@ try {
     const line = (await call(a.url, '/api/connect')).j.install; assert.ok(/docs\/install\.md and follow it to install, set up and connect Talking Head Studio in this agent, then open Studio\.$/.test(line), line);
     assert.ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes(line), 'the README Quick start has the same line');
     const doc = readFileSync(join(ROOT, 'docs', 'install.md'), 'utf8');
-    for (const w of ['setup:all', 'studio:connect -- claude', 'studio:connect -- codex', 'studio:connect -- cursor', 'gemini mcp add', 'opencode mcp add', 'studio:connect -- print', 'studio_start', 'setup_status', 'forUser']) assert.ok(doc.includes(w), 'docs/install.md covers ' + w);
+    for (const w of ['setup:all', 'studio:connect -- claude', 'studio:connect -- codex', 'studio:connect -- cursor', 'gemini mcp add', 'opencode mcp add', 'studio:connect -- print', 'studio_start', 'setup_status', 'forUser', 'pexels.com/api', 'Test key', 'broll_providers']) assert.ok(doc.includes(w), 'docs/install.md covers ' + w);
     assert.ok(!/\u2014/.test(doc), 'no em dashes');
   });
   const b = await start({ STUDIO_FOLDER_DIALOG: fake }); servers.push(b.srv);

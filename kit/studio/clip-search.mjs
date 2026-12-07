@@ -9,6 +9,7 @@ import { tmpdir } from 'os';
 import { basename, dirname, extname, join } from 'path';
 import { fileURLToPath } from 'url';
 import * as FL from './freelib.mjs';
+import * as STOCK from './stock-key.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const KIT = dirname(dirname(fileURLToPath(import.meta.url))), BF = createRequire(import.meta.url)('../broll-fit.cjs'), SHORT = 1.5, words = s => String(s || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2), name = p => FL.SRC.providers[p].name;
@@ -34,8 +35,8 @@ export async function find(subject, { kind = 'video', setting = '', alone = fals
 }
 // every find, for somebody who looks: clips first, photos when there is none
 export async function every(subject, { kind, setting } = {}, deps = {}) {
-  const asked = []; for (const k of kind ? [kind] : ['video', 'photo']) { const f = await find(subject, { kind: k, setting }, deps); asked.push(...f.asked); if (f.list.length) return { results: f.list.slice(0, 10), asked: says(asked, deps) }; }
-  return { results: [], asked: says(asked, deps) };
+  const asked = []; for (const k of kind ? [kind] : ['video', 'photo']) { const f = await find(subject, { kind: k, setting }, deps); asked.push(...f.asked); if (f.list.length) return { results: f.list.slice(0, 10), asked: says(asked, deps), warning: STOCK.warning(deps) }; }
+  return { results: [], asked: says(asked, deps), warning: STOCK.warning(deps) };
 }
 // the best find that may be used, in the Vault. kind: video or photo, or nothing for a clip first. used: Vault ids that are in this video already. take: the id of one find
 export async function get(subject, { kind, setting, alone, used, take, by = 'studio' } = {}, deps = {}, { search, verify = FL.verify, fetchAsset = FL.fetchAsset } = {}) {
@@ -45,16 +46,16 @@ export async function get(subject, { kind, setting, alone, used, take, by = 'stu
     for (const [i, r] of f.list.filter((x, i) => (take ? String(x.extId) === String(take) : i < 8)).entries()) {
       const have = deps.findByExt ? deps.findByExt(r.provider, String(r.extId)) : null; if (have && used && used.has(have.id)) continue;
       const v = await verify(r, deps); if (!v.ok) { no.push({ title: r.title, why: v.why }); continue; }
-      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); return { item, result: v.result, kind: k, others: f.list.filter((x, j) => x !== r && (take || j > i)).slice(0, 5), asked, no }; }
+      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); return { item, result: v.result, kind: k, others: f.list.filter((x, j) => x !== r && (take || j > i)).slice(0, 5), asked, no, warning: STOCK.warning(deps) }; }
       catch (e) { no.push({ title: r.title, why: e.message }); }
     }
   }
-  return { item: null, asked, no };
+  return { item: null, asked, no, warning: STOCK.warning(deps) };
 }
-// what was asked, for the person: libraries, words, and the ones that need a key of their own
+// what was asked, for the person: libraries, words, and a warning when no stock key is set (never the key value)
 export function says(asked, deps = {}) {
-  const all = l => [...new Set(l)], and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), bad = asked.filter(a => a.why), key = ['pixabay', 'pexels'].filter(p => !(deps.keyOf && deps.keyOf(p))).map(name);
-  return [`Asked ${and(all(asked.map(a => a.library)))} for ${and(all(asked.map(a => `"${a.words}"`)))}.`, bad.length && `No answer from ${and(all(bad.map(a => a.library)))}.`, key.length && `${and(key)} ${key.length > 1 ? 'have' : 'has'} more free video, with a free key in Settings.`].filter(Boolean).join(' ');
+  const all = l => [...new Set(l)], and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), bad = asked.filter(a => a.why);
+  return [`Asked ${and(all(asked.map(a => a.library)))} for ${and(all(asked.map(a => `"${a.words}"`)))}.`, bad.length && `No answer from ${and(all(bad.map(a => a.library)))}.`, STOCK.warning(deps)].filter(Boolean).join(' ');
 }
 // twelve frames of a clip as it fills an upright video, with their times: the moment is chosen from them, never on the storyboard
 export function look(file, seconds) {

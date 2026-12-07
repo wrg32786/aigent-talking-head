@@ -153,7 +153,7 @@ try {
   await t('setup: the status lists each dependency with its fix; the user list is plain words; setup_status over MCP; Studio serves it', async () => {
     const r = spawnSync(process.execPath, [join(ROOT, 'kit', 'setup.mjs'), '--check', '--json'], { cwd: ROOT, encoding: 'utf8', env });
     const s = JSON.parse(r.stdout);
-    assert.deepStrictEqual(s.items.map(x => x.id), ['node', 'npm', 'python', 'ffmpeg', 'chrome', 'model', 'ytdlp', 'instaloader', 'effects', 'mask', 'rea', 'cloud', 'humanizer', 'studio']);
+    assert.deepStrictEqual(s.items.map(x => x.id), ['node', 'npm', 'python', 'ffmpeg', 'chrome', 'model', 'ytdlp', 'instaloader', 'effects', 'mask', 'rea', 'cloud', 'stock', 'humanizer', 'studio']);
     for (const x of s.items) { assert.ok(['ready', 'missing'].includes(x.status)); if (x.status === 'missing') assert.ok(x.fix, x.id + ' has a fix'); }
     assert.strictEqual(r.status, s.ready ? 0 : 1);
     const api = await until(async () => (await req('/api/setup')).j.items && (await req('/api/setup')).j);
@@ -161,6 +161,8 @@ try {
     // a missing ffmpeg: the user line says it needs their password when the fix is sudo
     const { tellUser } = await import('../kit/setup.mjs');
     assert.strictEqual(tellUser({ id: 'ffmpeg', label: 'ffmpeg and ffprobe', fix: 'sudo apt-get install -y ffmpeg' }), 'Installing ffmpeg and ffprobe needs your password: run sudo apt-get install -y ffmpeg');
+    assert.match(tellUser({ id: 'stock', label: 'Pexels key (stock footage)', fix: 'A free Pexels key lets Studio find sharp stock clips.' }), /^A free Pexels key/);
+    assert.ok(!/^Pexels key.*: run /.test(tellUser({ id: 'stock', label: 'Pexels key (stock footage)', fix: 'A free Pexels key lets Studio find sharp stock clips.' })));
     // an ffmpeg with no drawtext filter (Homebrew's plain formula) is not ready, and the fix names ffmpeg-full on a Mac
     const { ffmpegFixFor } = await import('../kit/setup.mjs');
     assert.match(ffmpegFixFor('nodrawtext', 'brew'), /^brew install ffmpeg-full, then put "\$\(brew --prefix ffmpeg-full\)\/bin" first on PATH/);

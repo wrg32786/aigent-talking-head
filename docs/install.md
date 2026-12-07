@@ -1,6 +1,6 @@
 # Install Talking Head Studio (for agents)
 
-The person gave you a GitHub link or a downloaded zip and asked you to install this and open it when it is ready. You are a terminal agent that can run commands (Claude Code first, then Codex, Cursor, Gemini CLI, OpenCode or another MCP client). Do every step you can yourself, in order. At each step, say the short "Say to the person" line in plain words. Tell them only what you cannot do, one line each, with the exact command if they need to type a password. Do not render, post or upload anything. Do not ask for API keys. None are required to install, connect or open Studio.
+The person gave you a GitHub link or a downloaded zip and asked you to install this and open it when it is ready. You are a terminal agent that can run commands (Claude Code first, then Codex, Cursor, Gemini CLI, OpenCode or another MCP client). Do every step you can yourself, in order. At each step, say the short "Say to the person" line in plain words. Tell them only what you cannot do, one line each, with the exact command if they need to type a password. Do not render, post or upload anything. Do not ask them to paste a key in chat. None are required to install, connect or open Studio. After the page is open, walk them through a free Pexels key (step 10).
 
 Studio is a local web page at http://127.0.0.1:4757. It turns talking-head footage into finished reels. The page is a chat: they talk, record or drop files there, and you, connected over MCP, answer it and do the editing.
 
@@ -150,14 +150,14 @@ Claude Desktop does not run this install for you the way Claude Code does. Get t
 
 Those file paths and the Settings, Developer, Edit Config route come from the MCP docs for connecting a local server (https://modelcontextprotocol.io/docs/develop/connect-local-servers), which is the same source Studio already cites for "Other / generic MCP". Studio's Connect agent sheet does not yet have a Claude Desktop row, and this repo has not been used to click through Claude Desktop on a real machine. If the tools do not appear after a full restart, say so honestly and fall back to the printed JSON plus that official Settings path.
 
-### API keys (do not ask)
+### API keys (never in chat)
 
-You do not need any API key to install, connect or open Studio. The connected terminal agent answers the Studio chat. Do not ask the person for a key in chat.
+You do not need any API key to install, connect or open Studio. The connected terminal agent answers the Studio chat. Never ask the person to paste a key in chat.
 
-Optional keys, only if they later want them, go in Studio Settings under **API keys and providers**, or in the environment. They are saved on this computer in `jobs/.studio/keys.json` (gitignored, owner-only). An environment variable wins if both are set. Keys are never logged, never sent to the page and never given to you.
+After the page is open, walk them through a free Pexels key in step 10, unless `setup_status` or `broll_providers` already shows one is set. Other optional keys, only if they later want them, go in Studio Settings under **API keys and providers**, or in the environment. They are saved on this computer in `jobs/.studio/keys.json` (gitignored, owner-only). An environment variable wins if both are set. Keys are never logged, never sent to the page and never given to you.
 
-- No key: chat through you, local rendering, free-library B-roll, Record now.
-- Optional, for stock B-roll: `PEXELS_API_KEY`, `PIXABAY_API_KEY`.
+- After install: a free Pexels key for sharp stock B-roll (step 10). Without it, Studio can only use lower-quality public-domain clips, often 720p.
+- Optional, also for stock B-roll: a Pixabay key, on the same Settings page.
 - Optional, for the Studio chat without you, or for generated B-roll: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` or `GOOGLE_API_KEY`, and the other generate providers listed in Settings.
 - Optional, for sending drafts to Buffer: `BUFFER_API_KEY` plus a host key (Cloudflare R2 or Cloudinary).
 - Optional, later, and not a Studio Settings row: a HeyGen account if they generate talking-head takes elsewhere, and `FREESOUND_API_KEY` if they search for new sounds.
@@ -199,14 +199,30 @@ You can also confirm the page itself: `curl -sI http://127.0.0.1:4757/` should b
 Two or three short lines:
 
 - Studio is installed, connected to you and open at the URL from step 7.
-- Anything only they can do, one line each, from `forUser` and the steps above. For example: "Installing ffmpeg needs your password: run sudo apt-get install -y ffmpeg", "Restart me once so I can see Studio", "Allow camera access when the browser asks" (only when they record in Studio).
+- Anything only they can do, one line each, from `forUser` and the steps above. For example: "Installing ffmpeg needs your password: run sudo apt-get install -y ffmpeg", "Restart me once so I can see Studio", "Allow camera access when the browser asks" (only when they record in Studio). If `forUser` includes the Pexels walkthrough, do step 10 next.
 - How to start: drop a take into the chat, press **Record** in the chat to film with the teleprompter, or paste a reel they like.
 
-Then run the Studio chat loop from `skills/aigent-studio/SKILL.md`: `studio_wait_for_message`, act, `studio_reply`, repeat. The page shows that you are connected and listening.
+Then do step 10 if no stock key is set. After that, run the Studio chat loop from `skills/aigent-studio/SKILL.md`: `studio_wait_for_message`, act, `studio_reply`, repeat. The page shows that you are connected and listening.
 
 Never say it is installed while a core step is failing. Never ask them to do something you can do yourself.
 
-## 10. How to update later
+## 10. Add a free Pexels key for stock footage
+
+**Say to the person:** Studio can find sharp stock clips if you add a free Pexels key. Without it, it can only use lower-quality public-domain videos, often 720p.
+
+Call `setup_status` or `broll_providers`. If Pexels or Pixabay already shows as set, skip this step. Never read `jobs/.studio/keys.json`, and never print or ask for the key value.
+
+If no stock key is set:
+
+1. Tell them why, in the line above.
+2. Ask them to open https://www.pexels.com/api/ in their browser, sign in or create a free account, and get a key.
+3. Ask them to paste it in Studio: Settings, **API keys and providers**, the Pexels row, then press **Save** and **Test key**. Never ask them to paste the key in chat or in the terminal.
+4. When they say they are done, call `broll_providers` again. If Pexels is set (and Test key passed if the tool shows that), say the key is saved and Studio can search Pexels now. If it is still not set, walk them through Settings again.
+5. Mention Pixabay only as an optional extra, on the same Settings page.
+
+If a B-roll search later runs with no stock key, `get_broll_research` and `search_free_library` include a `warning`. Tell them that warning in plain words and offer this same step. Do not quietly settle for public-domain 720p clips.
+
+## 11. How to update later
 
 **Say to the person:** I'll update the Studio install you already have.
 
