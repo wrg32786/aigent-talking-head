@@ -3,7 +3,10 @@
 // Out: the opening height reservation, line breaks and the judge comparison.
 (function(root,make){if(typeof module==='object' && module.exports) module.exports=make(); else root.OpeningHeadline=make();})(this,()=>{
   const floor = .10;
-  const headline = f => f.mode===7 && !f.cta && !f.keyFont && !f.shotRoom && !['pile','cluster','ring','built-list','arc','card'].includes(f.build);
+  // Word placement can turn a single headline into a pile in a saved draft.
+  const placedClaim = f => f.build==='pile' && f.phrase && f.key && f.key.toLowerCase()===String(f.text).replaceAll('|',' ').toLowerCase() &&
+    f.each?.length && f.each.every(e=>!e.angle && !e.curve && e.place===f.each[0].place && JSON.stringify(e.at)===JSON.stringify(f.each[0].at));
+  const headline = f => f.mode===7 && !f.cta && !f.keyFont && !f.shotRoom && (placedClaim(f) || !['pile','cluster','ring','built-list','arc','card'].includes(f.build));
   const peers = (flips=[]) => flips.filter(headline).sort((a,b)=>a.start-b.start);
   function reserve(beats) {
     const beat=beats.find(b=>!b.plain && !['cta','list'].includes(b.sense?.class) &&
@@ -14,6 +17,14 @@
   function plan(flips) {
     const first=peers(flips)[0];
     let stale=false;
+    if(first && placedClaim(first)){
+      const position=first.each[0];
+      first.build='word';
+      if(position.at) first.lock={...first.lock,at:position.at};
+      else if(position.place) first.place=position.place;
+      first.openingWords=String(first.text).split(/[|\s]+/).length;
+      stale=true;
+    }
     for(const f of flips)if(f!==first && f.minCap===floor){delete f.minCap;stale=true;}
     if(!first || first.minCap===floor) return stale?['Updated the opening cap reservation after the edit.']:[];
     first.minCap=floor;
@@ -35,6 +46,18 @@
     const caps=selected.map(f=>Math.max(0,...shown.words.filter(w=>w.kind==='title' && Math.abs(w.at-f.start)<.002).map(w=>w.px)));
     const target=Math.max(floor*height,...caps.slice(1));
     return {id:'opening headline cap height',ok:first?(caps[0]+2>=target):null,ours:caps[0],target:Math.round(target),at:first?[{at:first.start}]:[],fix:'Stack the claim at the largest headline size in its tier.'};
+  }
+  function firstFrames(flips,shown,height,rect){
+    const first=peers(flips)[0];
+    if(!first || first.start>.3 || !(first.phrase || first.openingWords))return [];
+    const count=first.openingWords || String(first.text).split('|')[0].trim().split(/\s+/).length;
+    const at=Math.floor((first.start+.3)*shown.fps);
+    const ink=shown.words.filter(w=>w.kind==='title' && Math.abs(w.at-first.start)<.002 && w.full && w.full[0]<=at && w.full[1]>at);
+    const main=ink.filter(w=>w.px >= (first.minCap||floor)*height-2);
+    const mid=ink.length?(Math.min(...ink.map(w=>w.box[0]))+Math.max(...ink.map(w=>w.box[0]+w.box[2])))/2:null;
+    const x=first.lock?.at?.[0] ?? first.each?.find(e=>e.at)?.at[0] ?? (rect.x0+rect.x1)/2160;
+    return [{id:'opening headline by 0.3 s',ok:ink.length>=count && main.length>0 && Math.abs(mid-x)<.045,
+      ours:{settled:ink.length,cap:Math.max(0,...ink.map(w=>w.px)),center:mid},target:{words:count,center:x},at:[{at:at/shown.fps}],fix:'Fit and center the complete opening claim inside its safe area.'}];
   }
   // Use the resolved placements of the later headlines, including authored width locks.
   function target(c,flips,capOf,height=1920){
@@ -64,5 +87,5 @@
     }
     return log;
   }
-  return {reserve,plan,wrap,row,target,clearFace,headroom};
+  return {reserve,plan,wrap,row,firstFrames,target,clearFace,headroom};
 });

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import opening from '../kit/opening-headline.cjs';
+const flip={mode:7,phrase:true,start:0,text:'HIGH TIDE',key:'HIGH TIDE',build:'pile',each:[{place:'above',delay:-.8},{place:'above'}]};
+const ink=[0,1].map(i=>({at:0,kind:'title',px:200,full:[i?16:0,40],box:[.2+i*.3,.18,.3,.105]}));
+const row=()=>opening.firstFrames([flip],{fps:24,words:ink},1920,{x0:0,x1:1080})[0];
+assert.equal(row().ok,false);
+opening.plan([flip]);
+assert.equal(flip.build,'word');
+assert.equal(flip.openingWords,2);
+assert.equal(flip.minCap,.1);
+ink[1].full=[3,40];
+assert.equal(row().ok,true);
+ink.forEach(w=>w.box[0]-=.12);
+assert.equal(row().ok,false);

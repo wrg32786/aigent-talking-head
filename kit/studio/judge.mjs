@@ -200,7 +200,7 @@ function safeTitleRows(dir, shown) {
   const safe = require('../safe-fit.cjs'), frame = safe.frame(caps.exportFrame,look.words.safeFrame);
   if (!frame) return [];
   const rect = require('../safe-areas/index.cjs').rect(frame);
-  return [require('../title-safe.cjs').judge(shown,rect,safe.column(frame),frame.gridCrop)];
+  return [...require('../opening-headline.cjs').firstFrames(caps.flips,shown,frame.h,rect),require('../title-safe.cjs').judge(shown,rect,safe.column(frame),frame.gridCrop)];
 }
 const fileOf = (s, name) => join(C.ROOT, 'jobs', s.job, 'review', `judge-${name}.json`);
 export async function judge(s, { on, say = () => {} } = {}) {

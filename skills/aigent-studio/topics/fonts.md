@@ -119,3 +119,5 @@ Small words attached to a headline use the reference caption ink throughout the 
 Studio reserves ten percent of picture height for the opening headline. It measures later headlines in the same tier and stacks the claim when its words cannot share a line at that size.
 
 Supporting headline words use the hero face. A separately measured supporting face or a word-specific font choice takes precedence. A heavy upright caps slide translates without shearing the letters. Studio checks their axes on the drawn frames.
+
+An opening phrase placed together above the head stays one headline. The frame check measures settled words, cap height and horizontal center by 0.3 seconds, including titles saved as placed piles.

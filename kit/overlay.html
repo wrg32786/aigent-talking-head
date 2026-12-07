@@ -71,6 +71,7 @@ const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure
 // app icon shows while the caption says Figma. A plain text label with no icon that repeats the caption word on screen
 // is left out however cleanly it was read. "check" (1.28.0) marks the ones the teardown was not sure of in the recipe.
 window.__dropped=[];
+OpeningHeadline.plan(CAP.flips);
 const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
  const said=[];for(const c of all)if(c[3]===0){const o=c[4],ws=o.words&&o.words.length?o.words:String(c[2]||'').split(/\s+/).filter(Boolean).map(w=>[c[0],c[1],w]);for(const w of ws)said.push([+w[0],+w[1],nw(w[2])])}
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
@@ -398,7 +399,7 @@ const keyF=o=>o.keyFont==='accent'&&String(o.key||'').trim().split(/\s+/).length
 function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{})[ck])return c.PL[ck];
  const roles=o.asWritten&&LOOK.titleRoles?{...LOOK.titleRoles,caps:[]}:LOOK.titleRoles,L={...LK,...(o.lockup&&typeof o.lockup==='object'?o.lockup:{})},script=L.partner==='script'&&!!SCF,pf=OWNP(c)?(script?SCF:S):HeadlineFace.support(G,wfont(LOOK.fontRoles?.sub),roles),P0=o.size?{...LKP.T,max:o.size}:LKP.T,sp=pl?placeSpec(pl,P0,'T'):null,P=sp?sp.P:P0;
  const list=o.build==='built-list';let rows=list?BuiltList.rows(c[2]):String(c[2]).split('|').map(l=>l.split(/\s+/).filter(Boolean)).filter(l=>l.length),oi=-1;const flat=rows.flat(),H=heroOf(flat.map(w=>[0,0,w]),{...o,hero:o.key!==undefined?o.key:o.hero}),U=list||c.st||o.each||!o.wordEdit/* lines a reference has stay as they are */?{a:H[0],z:H[1]}:TitleStack.unit(rows,...H),h0=U.a,h1=U.z;rows=U.rows||rows;
- if(o.minCap && (flat.length===2 || h0===0 && h1===flat.length-1)){const px=(c.capAim||o.minCap*1920)*100/meas(G,100,0,'H').asc;rows=OpeningHeadline.wrap(rows,w=>meas(G,px,TRK*px,w).w,px*.24,Math.min(P.maxW,(o.lock?.width||1)*1080))}
+ if(o.minCap && (flat.length===2 || h0===0 && h1===flat.length-1)){const px=(c.capAim||o.minCap*1920)*100/meas(G,100,0,'H').asc;rows=OpeningHeadline.wrap(rows,w=>meas(G,px,TRK*px,w).w,px*.24,Math.min(P.maxW,safeRect().x1-safeRect().x0-8,(o.lock?.width||1)*1080))}
  let SK=null;if(c.st&&h1-h0+1<flat.length)({rows,over:oi,skip:SK}=BrushTitle.layoutRows(rows,h0,h1,BrushTitle.sizes(LOOK.titleSizes,o),meas,{keyFont:G,overFont:OVF,track:TRK,up:r=>((roles||{}).caps||[]).includes(r)})); // one brush word, or two that fit (kit/brush-title.cjs)
  const W=Array.isArray(o.words)&&o.words.length===flat.length?o.words:null,end=c[1]>90?c[0]+4:c[1],dur=Math.max(.2,end-c[0]-(TEX[c.exit]||0)),fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null);
  c.left=SK&&SK.size?[...SK].map(i=>({w:flat[i],t:W?+W[i][0]:c[0]})):null; // the small words the brush line leaves out, for the judge
@@ -1705,12 +1706,12 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  const live=(a,b)=>a.s<b.e-.04&&b.s<a.e-.04;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
- for(const x of els)if(LOCKED(x.c)||x.c.capAim){x.xf=lockXf(titleLock(x.c[4])||{},x.raw);if(x.c.capAim&&x.c.ph){use(x.c.ps);const ks=phLay(x.c,placeOf(x.c[4])).toks.filter(k=>k.key);x.xf.s=x.c.capAim/Math.max(1,...ks.map(k=>k.asc));const face=faceSpan(x.s,x.e);x.xf.dy+=OpeningHeadline.clearFace(xfBox(x.raw,x.xf),R,face&&{...face,...HeadFront.head(face)});}x.box=xfBox(x.raw,x.xf);x.action='locked'}
+ for(const x of els)if(LOCKED(x.c)||x.c.capAim){x.xf=lockXf(titleLock(x.c[4])||{},x.raw);if(x.c.capAim&&x.c.ph){use(x.c.ps);const ks=phLay(x.c,placeOf(x.c[4])).toks.filter(k=>k.key);if(!x.c[4].lock?.at)x.xf.dx=(R.x0+R.x1)/2-x.xf.cx;x.xf.s=x.c.capAim/Math.max(1,...ks.map(k=>k.asc));const face=faceSpan(x.s,x.e);x.xf.dy+=OpeningHeadline.clearFace(xfBox(x.raw,x.xf),R,face&&{...face,...HeadFront.head(face)});}x.box=xfBox(x.raw,x.xf);x.action='locked'}
  // a title set by hand stands wholly on a page on the split or wholly off it, never across one of its edges (lap5c, kit/split-cards.cjs edge)
  for(const x of els)if(LOCKED(x.c)&&x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf={...x.xf,dy:x.xf.dy+dy};x.box=xfBox(x.raw,x.xf)}}
  // 1. export frame and safe areas, every element but a full-frame takeover
  // a graphic is never slid onto the eyes: it shrinks, goes to the other side or under the chin, else it is left out and the report says so (kit/safe-fit.cjs offFace)
- for(const x of els){if((!EXPF&&x.smin<=1)||x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
+ for(const x of els){if((!EXPF&&x.smin<=1)||x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c)||x.c.capAim)continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
  // 1b. a card or graphic never covers the eyes: one that meets the face above its lower 30% (the chin, which a card may
  // cover) moves down so it starts there, shrinking to fit the frame (no less than 60%). A reference's card placed for
  // its speaker lands on yours this way when you sit lower or wider in the frame.
