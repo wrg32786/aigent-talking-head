@@ -46,7 +46,7 @@ function validate(x) {
     return v.map((e, i) => {
       const at = `${name}[${i}]`;
       if (!e || typeof e !== 'object' || Array.isArray(e)) { errs.push(`${at} must be { start, end${withText ? ', text' : ''} }`); return null; }
-      for (const k of Object.keys(e)) if (!['start', 'end', ...(withText ? ['text','size','lock'] : [])].includes(k)) errs.push(`${at}: unknown key "${k}"`);
+      for (const k of Object.keys(e)) if (!['start', 'end', ...(withText ? ['text','size','lock','geometry'] : [])].includes(k)) errs.push(`${at}: unknown key "${k}"`);
       const ok = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
       if (!ok(e.start) || !ok(e.end)) { errs.push(`${at}: start and end must be seconds (numbers, 0 or more)`); return null; }
       const row = { start: r2(e.start), end: r2(e.end) };
@@ -57,6 +57,8 @@ function validate(x) {
         if (!text) { errs.push(`${at}: text must be the title's words`); return null; }
         if (text.length > 80) { errs.push(`${at}: text is ${text.length} characters, a title holds up to 80`); return null; }
         row.text = text;
+        if(e.geometry!=null && !['position','exact'].includes(e.geometry))errs.push(at + ': geometry is position or exact');
+        else if(e.geometry || e.lock || e.size)row.geometry=require('./hero-edit.cjs').intent(e) || 'exact';
         if (e.size != null) {
           if (!Number.isFinite(e.size) || e.size < 30 || e.size > 520) errs.push(at + ': size is 30 to 520 pixels');
           else row.size = e.size;

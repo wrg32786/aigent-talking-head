@@ -3,6 +3,7 @@
   "modules": {
     "kit/shot-captions.cjs": "Restore caption phrases and keep spoken occurrences on one shot",
     "kit/shot-reading-judge.cjs": "Read list order, cut ownership and decoded caption contrast",
+    "kit/hero-edit.cjs": "Resolve position intent, grouped title roles and emphasis holds",
     "kit/hero-judge.cjs": "Judge hero height and payoff handoffs on confirmed export frames",
     "kit/scene-title-look.cjs": "Supply the resolved title faces and ink to attached HTML lettering",
     "kit/authored-layout.cjs": "Keep authored geometry and recover the look of a replaced title",

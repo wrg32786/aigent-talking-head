@@ -7,7 +7,7 @@
   function prepare(flips,spec,roles) {
     for(const f of flips){
       const p=spec?.[f.start];
-      if(f.mode!==7 || !p)continue;
+      if(f.mode!==7 || !p || f.speechBlock?.anchor || f.speechBlock?.supportKey!=null || f.speechBlock?.width)continue;
       if(p.emph!=null && !p.brushOver)f.speechBlock=p;
       if(f.lock || f.place && !f.moved || f.size || f.y!=null ||
           p.items && (f.wordEdit || f.pinned || f.cardEdit) && p.items.flat().join(' ').toLowerCase()!==f.text.replaceAll('|',' ').toLowerCase() ||
@@ -52,14 +52,14 @@
       texture:quiet?edges[Math.ceil((edges.length-1)*.85)]:texture/ratios.length};
   }
   function place(tokens,end,spec,{safe,head,avoid,measure}) {
-    const list=!!spec.items, emph=spec.emph;
+    const list=!!spec.items, emph=spec.supportKey??spec.emph;
     let rows;
     if(list){
       let i=0;
       rows=spec.items.map(item=>item.map(()=>tokens[i++]));
     }else{
       const setup=tokens.slice(0,emph),hero=[tokens[emph]],completion=tokens.slice(emph+1);
-      while(setup.length && small.test(setup.at(-1).txt))hero.unshift(setup.pop());
+      while(spec.supportKey==null && setup.length && small.test(setup.at(-1).txt))hero.unshift(setup.pop());
       rows=[setup,hero,completion].filter(r=>r.length);
     }
     if(rows.some(r=>r.some(k=>!k)))return false;
@@ -89,6 +89,7 @@
       });
       const w=Math.max(...lines.map(l=>l.w)), gap=list?Math.max(12,cap*.17):Math.max(5,cap*.09);
       const h=lines.reduce((v,l)=>v+l.asc+l.desc+gap,-gap);
+      if(spec.width && w>1080*spec.width)continue;
       const roomX=safe.x1-safe.x0-w,roomY=safe.y1-safe.y0-h;
       if(roomX<0 || roomY<0)continue;
       for(let iy=0;iy<=Math.ceil(roomY/40);iy++)for(let ix=0;ix<=Math.ceil(roomX/40);ix++){
@@ -109,7 +110,7 @@
           if(ground){contrast=Math.min(contrast,ground.contrast);texture=Math.max(texture,ground.texture);}
         }
         const score=cap - Math.max(0,3-contrast)*180 - texture*1100 +
-          Math.min(8,contrast)*1.5 - (y-safe.y0)*.025 - (list?0:Math.abs(x+w/2-540)*.04);
+          Math.min(8,contrast)*1.5 - (y-safe.y0)*.025 - (list?0:Math.abs(x+w/2-(spec.anchor?.[0]??.5)*1080)*.04 + (spec.anchor ? Math.abs(y+h/2-spec.anchor[1]*1920)*.04 : 0));
         if(!best || score>best.score)best={score,spots};
       }
       if(!spec.ground && best)break;

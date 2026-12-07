@@ -104,7 +104,7 @@
         spec.twoSides=rows.length>2 && list(pair,end,zones);
       }
     }
-    if(spec && (spec.items || spec.emph!=null) && block.place(rows.flat(),end,spec,options))return true;
+    if(spec && (spec.items || spec.emph!=null || spec.supportKey!=null) && block.place(rows.flat(),end,spec,options))return true;
     return c.spatial && list(rows,end,options);
   }
   return {place,layout,list,speech};

@@ -67,7 +67,7 @@ function wordErrs(w, toks) {
   num('angle', -180, 180); num('curve', -300, 300); num('delay', 0, 10); num('stay', 0.3, 30); return errs;
 }
 
-KEYS.titles.push('hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'); // a title they asked to keep exactly as written (kit/names.cjs)
+KEYS.titles.push('geometry', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'); // a title they asked to keep exactly as written (kit/names.cjs)
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
@@ -85,6 +85,7 @@ function validate(x) {
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
       if (kind === 'titles') {
+        if (e.geometry != null && !['position','exact'].includes(e.geometry)) no('geometry is position or exact');
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
         if (effectsOf(e).includes('titleStyle:italic-over') && norm(e.text || e.say).length < 2) no('italic-over needs two words or more: one bold, one to lay over it');
@@ -189,7 +190,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, declaredHero:!!(e.hero || e.key), authoredBuild:!e.plan && effectsOf(e).some(id => /^title(Build|Style):/.test(id)), headlinePhrase:effectsOf(e).includes('titleStyle:hero-word'), phrase: true, snap: false, build: 'word', ...inherited, ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), geometry:require('./hero-edit.cjs').intent(e), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {

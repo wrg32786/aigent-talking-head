@@ -2,6 +2,8 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ['hero-edit.test.mjs', 'Replay planned hero moves, holds and safe title ink'],
+
   ['shot-reading.test.mjs', 'List glance order and caption ownership, placement and contrast at cuts'],
   ['hero-dominance.test.mjs', 'Opening hero reflow, brush payoff and final CTA hierarchy'],
   ['caption-handoff.test.mjs', 'Caption and headline handoffs, readable words and encoded coverage'],

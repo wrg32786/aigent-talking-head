@@ -71,6 +71,7 @@ function forBuild(build,cut,picture){
   const changes=require('./shot-captions.cjs').changes(caps.flips,source?.titles||[],cuts,speech);
   require('./caption-handoff.cjs').restore(caps.flips,changes);
   const spec=plan(caps.flips,lines,speech,style.fontRoles,caps.names,sections);
+  spec.heroEdits=require('./hero-edit.cjs').roles(caps.flips,source?.titles||[],id=>isBrush(id||style.fontRoles?.accent));
   spec.captionChanges=changes;spec.cuts=cuts;
   const segments=timeline(cut).segs;
   const reading=require('./reading-plan.cjs');

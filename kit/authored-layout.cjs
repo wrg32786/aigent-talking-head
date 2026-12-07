@@ -10,7 +10,7 @@
   function fixed(f) {
     if (f.mode === 39) return !!(f.authoredBox || f.wordEdit && f.html);
     if (![0, 7].includes(f.mode)) return !!f.authoredBox;
-    return !!(f.lock || f.size || f.y != null || f.place && !f.moved ||
+    return !!(f.lock && !f.positionFit || f.size || f.y != null || f.place && !f.moved ||
       f.each?.some(w => w.at || w.place || w.size || w.angle || w.curve));
   }
   function replacement(card, sources) {
@@ -19,7 +19,7 @@
     const donor = same || sources.find(f => words(f.text).some(w => list.some(t => norm(t) === norm(w))));
     const result = {};
     if (!donor) return result;
-    for (const key of ['size','color','stackColor','keyFont','keyCaps','asWritten','layer','lock','place','y','shadow','glow','outline','entrance','overShare','lockup'])
+    for (const key of ['size','color','stackColor','keyFont','keyCaps','asWritten','layer','geometry','lock','place','y','shadow','glow','outline','entrance','overShare','lockup'])
       if (donor[key] != null) result[key] = donor[key];
     if (same) {
       for (const key of ['phrase','build','stack','key','hero','lines','each','listLayout'])

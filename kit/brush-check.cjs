@@ -140,7 +140,7 @@
           const o = { start: on[0].start, a: on.map(q => q.w).join(' '), b: K.map(x => x.w).join(' ') };
           const tall = Math.max(...on.map(q => q.box.px)) / Math.max(1, top.box.px);
           if (narrow < LIMIT.narrow && tall < LIMIT.small) hit(el + 'narrow', t, { ...o, line: narrow, why: 'narrow' });
-          else if (!on[0].brushSeparate && wide > LIMIT.wide) hit(el + 'wide', t, { ...o, line: wide, why: 'wide' });
+          else if (!on[0].brushSeparate && !(on.length===1 && (on[0].brushEmphasis || flips.find(f=>f.start===on[0].start)?.speechBlock?.emph!=null)) && wide > LIMIT.wide) hit(el + 'wide', t, { ...o, line: wide, why: 'wide' });
         }
       }
     }

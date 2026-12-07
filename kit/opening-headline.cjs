@@ -66,7 +66,7 @@
     const cap=c.capAim||c[4].minCap*height;
     const px=cap*100/metrics(100,'H').asc;
     const center=c[4].lock?.at?.[1]*1920 || c[4].y || preferredY;
-    const lines=skyRows(rows,w=>metrics(px,w).w,px*.24,Math.min(width,rect.x1-rect.x0-8),cap,
+    const lines=skyRows(rows,w=>metrics(px,w).w,px*.24,Math.min(width,(c[4].rowWidth||1)*1080,rect.x1-rect.x0-8),cap,
       (head?.y0||0)-rect.y0-12,head && center+cap/2>=head.y0 && center-cap/2<=head.y1);
     c.skyStack=lines.length>1;
     return lines;
@@ -119,7 +119,7 @@
     const width=raw.x1-raw.x0,height=raw.y1-raw.y0;
     const sky=head && head.y0-safe.y0-12;
     const target=aimScale(c,xf.s,asc), room=safe.y1-safe.y0;
-    xf.s=Math.min(target,(safe.x1-safe.x0)/width,room/height);
+    xf.s=Math.min(target,Math.min(safe.x1-safe.x0,(c[4].rowWidth||1)*1080)/width,room/height);
     // Once reflowed, keep both rows in the sky if its height is the limiting dimension.
     if(c.skyStack && sky>0)xf.s=Math.min(xf.s,sky/height);
     const radius=width*xf.s/2,half=height*xf.s/2;
