@@ -102,6 +102,7 @@
     "kit/title-stack.cjs": "Lines of a title that stand over each other, as one thing, set as the reels of the look stack them",
     "kit/title_fonts.py": "Puts our faces in order by how alike they are to the titles of a reel",
     "kit/word-checks.mjs": "Runs every check that looks at the words on every frame",
+    "kit/opening-headline.cjs": "Samples opening title ink and alignment on the deadline frame",
     "kit/pile-coverage.cjs": "Plan short mixed-size phrases across uncovered speech and judge the large ink on screen",
     "kit/pile-lead.cjs": "Group the small lead words of a pile or cluster on screen before its hero arrives",
     "kit/word-clusters.cjs": "Counts the word clusters of a draft against what its kinetic reel calls for",
