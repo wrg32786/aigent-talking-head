@@ -204,7 +204,7 @@ export function sampleOf({ ROOT, C }, s, step, at) {
 function overlayFile({ ROOT, C }, s, name) {
   if (name === 'captions.js') { const f = s.job && join(ROOT, 'jobs', s.job, 'build', 'captions.js'); return f && existsSync(f) ? { type: 'text/javascript; charset=utf-8', body: readFileSync(f, 'utf8') } : null; }
   // where the B-roll sits in the sample's own picture (no mask, no 4:5 frame), so captions keep off your face and off cards
-  if (name === 'lockover.js') { const src = sourceOf(ROOT, C, s); if (src && src.capF) return { type: 'text/javascript; charset=utf-8', body: 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc({ ...src.cut, mask: null, frame: null })) + ';\n' }; }
+  if (name === 'lockover.js') { const src = sourceOf(ROOT, C, s); if (src && src.capF) return { type: 'text/javascript; charset=utf-8', body: 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc({ ...src.cut, mask: null, frame: null },src.dir)) + ';\n' }; }
   const look = lookOf(s); let fonts = look.fonts;
   // the look of the draft's words; a theme picked since the draft shows at once. A captions.js with a typo has no words to dress
   if (name === 'look.js') try { const src = sourceOf(ROOT, C, s), th = src && src.capF && join(src.dir, 'theme.js'); if (th) return { type: 'text/javascript; charset=utf-8', body: LIVE.lookJs(R.readCaptions(src.capF), { colors: { theme: look.theme } }, src.cut, !look.theme && existsSync(th) ? LK.themeOf(readFileSync(th, 'utf8')) : undefined) }; } catch {}

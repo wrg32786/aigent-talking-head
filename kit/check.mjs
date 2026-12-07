@@ -14,7 +14,6 @@ const R = require('./rules.cjs'), SFXPLAN = require('./sfx-plan.cjs'), B = requi
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const argv = process.argv.slice(2), warnOnly = argv.includes('--warn-only');
 const target = argv.find(a => !a.startsWith('--'));
-
 function checkJob(captionsFile, cutFile, label) {
   const errs = [], warns = [];
   const CAP = captionsFile && existsSync(captionsFile) ? R.readCaptions(captionsFile) : { flips: [] };
@@ -115,7 +114,6 @@ function checkJob(captionsFile, cutFile, label) {
   }
   return { label, errs, warns };
 }
-
 const results = [];
 // one test file as one line of the report (the older runners below are written out by hand)
 function runTest(file, label, env) {
@@ -304,6 +302,7 @@ if (target) {
       ['headline-face.test.mjs', 'Keep supporting headline faces and upright entrance axes consistent'],
       ['insert-framing.test.mjs', 'Contain soft inserts and centre sharp crops on the subject'],
       ['reference-cadence.test.mjs', 'Straight phrase cuts on continuous views at the measured reference pace'],
+      ['page-caption.test.mjs', 'Keep caption ink clear of measured page rows and animated card lettering'],
       ['contrast-p20.test.mjs', 'a caption in the ink that reads, scene by scene (tests/contrast-p20.test.mjs: fleet 4, 19, 20, kit/band_ink.py reads the 20th percentile pixel by pixel, stripes pass on their average and fail; our own look turns to the dark ink on a light picture, a reference copy keeps its gold with a tight edge shadow; a line over a cut from a light clip to a dark one is split at the cut; a bright split panel gets the dark ink; drawn in dark ink in its window)'],
       ['boost-windows.test.mjs', 'hard-to-read words, worked out again on every render (tests/boost-windows.test.mjs: fleet 3 and 16, kit/boost-windows.cjs clears the windows of an earlier build, pads a low moment 0.3 s but never across a seam or a B-roll edge, two renders of one picture give the same windows; boost off reaches the render as well as the draft through one boostArgs)'],
       ['caption-shadow-none.test.mjs', 'no shadow when they say no shadow (tests/caption-shadow-none.test.mjs: fleet 2, captionShadow none takes the shadow off kinetic captions and titles, not only the one-word style; a boosted moment and a title\'s own shadow keep theirs; one rule, kit/text-ink.cjs how())'],

@@ -43,7 +43,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
     if (fp) console.log('fonts', fp.name, [fp.display, fp.secondary, fp.script].filter(Boolean).map(r => r.family).join(' + '));
   }
   // where the B-roll sits, and the hero words set in cut.json -> lockover.js
-  writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C)) + ';\n');
+  writeFileSync(join(ROOT, 'lockover.js'), 'window.LOCKOVER=' + JSON.stringify(OF.lockoverDoc(C,ROOT)) + ';\n');
   if (!existsSync(join(ROOT, 'fxzones.js'))) writeFileSync(join(ROOT, 'fxzones.js'), 'window.FXZONES=[];\n');
   // graphics (modes 10, 11, 19 and 26): icon and screen images as file URLs; a screen recording becomes a short frame list
   // (build/gfx/, 12 fps) so the card can play it frame-accurately. Fonts for the ordinal word, the label, the code

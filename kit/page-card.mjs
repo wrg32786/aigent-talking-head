@@ -85,6 +85,35 @@ function focusOf(R, crop, name, region) {
 function reading(file, dir) { const f = join(dir, `rd-${key(VERSION, file, stamp(file))}.json`); let r = json(f); if (!r) { r = draw('read', file, '--words'); mkdirSync(dir, { recursive: true }); writeFileSync(f, JSON.stringify(r)); } return r; }
 
 // x: one insert of the lane, with the capture as its file. Returns it as it is shown. Anything that is no captured page comes back as it is
+// Measure the final JPEG. This also works for archived cards drawn before rows were recorded.
+const rowCache=new Map();
+export function pageRows(s,build,frame) {
+  if(!s.page || !s.card || s.skip || !s.file) return [];
+  const file=resolve(build||'.',s.file);
+  const note=json(file.replace(/\.\w+$/,'.json')) || {};
+  let measured=s.pageRows || note.pageRows;
+  if(!measured && existsSync(file)){
+    const key=file+'|'+stamp(file).join('/');
+    if(!rowCache.has(key))try{rowCache.set(key,measureRows(file));}catch{rowCache.set(key,null);}
+    measured=rowCache.get(key);
+  }
+  const g=SPL.layout(s,null,{frame}), pip=s.place==='pip', w=+s.pipW||460, h=Math.round(w*9/32)*2;
+  const p=g?.panel || (pip?{x:(s.pipX??(1080-w-52))+4,y:(frame?frame.y0+(s.pipY!=null?s.pipY*frame.h/1920:frame.top+30):s.pipY??170)+4,w,h}:{x:0,y:frame?.y0||0,w:1080,h:frame?.h||1920});
+  const [sw,sh]=measured?.size || note.size || [p.w,p.h], scale=Math.max(p.w/sw,p.h/sh);
+  const boxes=measured?.rows?.length?measured.rows:note.titleBox?[note.titleBox]:[[0,0,sw,sh]];
+  const rows=boxes.map(([a,b,c,d])=>{
+    const x=v=>p.x+p.w/2+(v-sw/2)*scale, y=v=>p.y+p.h/2+(v-sh/2)*scale;
+    // Split cards hold still. Elsewhere the baked still grows around its centre through the shot.
+    const outer=(v,mid,low)=>g?v:(low?Math.min:Math.max)(v,mid+(v-mid)*1.08);
+    return {x0:Math.max(p.x,outer(x(a),p.x+p.w/2,true)),y0:Math.max(p.y,outer(y(b),p.y+p.h/2,true)),x1:Math.min(p.x+p.w,outer(x(c),p.x+p.w/2,false)),y1:Math.min(p.y+p.h,outer(y(d),p.y+p.h/2,false))};
+  }).filter(r=>r.x1>r.x0 && r.y1>r.y0);
+  return [{at:+s.at,dur:+s.dur,rows}];
+}
+function measureRows(file){
+  const r=draw('read',file,'--words');
+  const rows=[...(r.textRows||[]),...(r.words||[]).map(w=>w.box)].map(([x,y,w,h])=>[x,y,x+w,y+h]);
+  return {size:[r.w,r.h],rows};
+}
 const failed = new Set(); // a capture that could not be read or drawn is not tried again by this process: Studio asks on every look at the storyboard
 export function onLane(x, build) {
   if (!x || !x.page || !PICTURE.test(x.file || '') || failed.has(x.file)) return x;
@@ -100,11 +129,11 @@ export function onLane(x, build) {
     const out = join(dir, `page-${slugOf(x.page.name) || 'card'}-${key(VERSION, stamp(file), spec)}.jpg`), note = out.replace(/\.jpg$/, '.json'); // the storyboard shows this name
     if (!existsSync(out)) { // the picture is there last, so whoever finds it finds what is on it beside it
       const part = out + '.new.jpg', ask = note + '.ask'; mkdirSync(dir, { recursive: true }); writeFileSync(ask, JSON.stringify({ ...spec, out: part })); const { content, picture, titleBox } = draw('make', ask);
-      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, ...(titleBox ? { titleBox } : {}), ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
+      writeFileSync(ask, JSON.stringify({ card: crop ? 'page' : 'name', from: file, place, size, content, pageRows: measureRows(part), ...(titleBox ? { titleBox } : {}), ...(picture ? { picture } : {}), words: [...read, name, address].filter(Boolean) })); renameSync(ask, note); renameSync(part, out);
     }
     const fx = x.fx && COVERS.includes(place) ? { fx: { ...x.fx, ...Object.fromEntries(['in', 'out'].filter(k => SOFT.includes(x.fx[k])).map(k => [k, 'cut'])) } } : {};
     const nt = json(note) || {}, pic = nt.picture || (nt.card === 'page' && place === 'top' && Array.isArray(nt.content) ? [0, nt.content[1], size[0], size[1]] : null); // where the page's picture lies in its panel: a title stands on it or off it
-    return { ...x, file: out, card: true, ...(fill && crop ? { fit: 'fill' } : {}), ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
+    return { ...x, file: out, card: true, ...(nt.pageRows ? {pageRows:nt.pageRows} : {}), ...(fill && crop ? { fit: 'fill' } : {}), ...(line ? { y: line } : {}), ...(pic ? { pic } : {}), ...fx }; // card: it has words of its own, so titles wait for it (kit/overlay-files.mjs)
   } catch { failed.add(x.file); return x; } // no picture tools here: the capture stays as it is
 }
 

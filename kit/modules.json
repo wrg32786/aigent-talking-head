@@ -1,6 +1,7 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/page-caption.cjs": "Keep caption ink clear of measured page rows and animated card lettering",
     "kit/camera-plan/cadence.cjs": "Straight phrase cuts on continuous views at the measured reference pace",
     "kit/insert_subject.py": "Locate the foreground on an insert before cropping",
     "kit/insert-framing.cjs": "Contain soft inserts and centre sharp crops on the subject",

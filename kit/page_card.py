@@ -103,6 +103,7 @@ def read(path, words=False):
     box = lambda x0, y0, x1, y1: [px(x0), px(y0), px(x1 - x0), px(y1 - y0)]
     out = {
         "w": w0, "h": h0,
+        "textRows": [box(l["x0"], l["y0"], l["x1"], l["y1"]) for l in L if l["kind"] == "text"],
         "page": bool(ground >= 0.25 and sum(l["kind"] == "text" for l in L) >= 3),
         "hero": box(hero["x0"], hero["y0"], hero["x1"], hero["y1"]) if hero else None,
         "header": min(h0, px(hero["y1"] + 6)) if hero else None,
