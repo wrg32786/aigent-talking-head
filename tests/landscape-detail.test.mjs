@@ -51,13 +51,16 @@ cv2.imwrite('source.png',cv2.resize(im,(1280,720)))`]);
       '-filter_complex',filters.concat('[out]'+tail+'[layer]','color=c=black:s=1080x1920:r=24[base]','[base][layer]overlay[picture]').join(';'),'-map','[picture]','-frames:v','24',
       '-preset','ultrafast','-pix_fmt','yuv420p',file]);
   }
-  function judge(file,q=requests){
+  function judge(file,q=requests,row=detail.row){
     writeFileSync(join(dir,'ask.json'),JSON.stringify({insertDetail:q,words:[],cuts:[]}));
     const measured=JSON.parse(run(py,[resolve('kit/judge_frames.py'),file,'ask.json']));
-    return detail.row(q,measured.insertDetail,24);
+    return row(q,measured.insertDetail,24);
   }
   encode('sharp.mp4','null');
   assert.equal(judge('sharp.mp4').ok,true);
+  assert.equal(judge('sharp.mp4',requests,detail.extensionRow).ok,true);
+  encode('streak.mp4','drawbox=x=iw/2:y=0:w=10:h=ih/4:color=white:t=fill');
+  assert.equal(judge('streak.mp4',requests,detail.extensionRow).at.length,12);
   run(py,['-c',`import cv2
 cap=cv2.VideoCapture('sharp.mp4')
 ok,picture=cap.read()

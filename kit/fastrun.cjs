@@ -30,14 +30,15 @@ const r3 = x => +(+x).toFixed(3);
 // inLabel / outLabel are filter labels without brackets; tag keeps the inner labels unique. inset: the share of the
 // frame the sharp picture may fill (0.94 leaves room for a push in that never crops it).
 function wholeFit(inLabel, outLabel, W, H, tag, { inset = 1, dim = 0.07, panel = null } = {}) {
-  if(panel?.landscape)return require('./landscape-panel.cjs').filters(inLabel,outLabel,W,H,tag,panel);
+  const feather = panel?.landscape && require('./landscape-panel.cjs').feather;
   const iw = even(W * inset), ih = even(H * inset);
   return [
     `[${inLabel}]split[wfa${tag}][wfb${tag}]`,
     // the blurred copy is made small first: a soft blur costs little there and scales up clean
     `[wfa${tag}]scale=${even(W / 4)}:${even(H / 4)}:force_original_aspect_ratio=increase,crop=${even(W / 4)}:${even(H / 4)},boxblur=10:2,scale=${W}:${H},eq=brightness=-${dim}:saturation=0.9[wfg${tag}]`,
     panel ? `[wfb${tag}]scale=${panel.sw}:${panel.sh},crop=${panel.fw}:${panel.fh}:${panel.x}:${panel.y}[wff${tag}]` : `[wfb${tag}]scale=${iw}:${ih}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[wff${tag}]`,
-    `[wfg${tag}][wff${tag}]overlay=(W-w)/2:${panel ? panel.dy : '(H-h)/2'},setsar=1[${outLabel}]`,
+    ...(feather ? feather(`wff${tag}`,`panel${tag}`,W,H,tag,panel) : []),
+    `[wfg${tag}][${feather ? 'panel' : 'wff'}${tag}]overlay=(W-w)/2:${panel ? panel.dy : '(H-h)/2'},setsar=1[${outLabel}]`,
   ];
 }
 // how much of a w x h source a W x H frame would crop away if it were made to fill it (0: the same shape)

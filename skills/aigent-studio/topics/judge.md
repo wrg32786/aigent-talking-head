@@ -89,7 +89,7 @@ For a teal grade selected directly or supplied by a saved reference look, the lo
 
 For continuous word piles, Studio counts simultaneous groups on frames with title ink and compares their average with the selected kinetic reference. Each group arrives on speech and stays through the sentence or cut, with at most four visible. The placement pass tests the face, preceding groups, captions and the posting rail.
 
-For a contained landscape insert, Studio keeps the sharp source low in the picture and samples the clip edges to allocate the extension. Small captions use the lower third of the sharp image. The contrast reader samples that same part of the source. The render judge measures detail in the bottom 30% on each encoded insert frame, excluding caption ink, and checks the caption against the sharp panel and its surrounding pixels.
+For a contained landscape insert, Studio keeps the sharp source low over a darkened, blurred cover of the whole clip. A narrow feather joins the sharp panel to the extension. The landscape extension streaks row measures sustained directional edges in the top, foot and side bands on decoded frames. Small captions use the lower third of the sharp image. The contrast reader samples that same part of the source. The render judge measures detail in the bottom 30% on each encoded insert frame, excluding caption ink, and checks the caption against the sharp panel and its surrounding pixels.
 
 ### Brush payoff
 

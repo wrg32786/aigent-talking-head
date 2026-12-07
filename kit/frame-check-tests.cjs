@@ -2,9 +2,9 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ['caption-band.test.mjs', 'Keep automatic caption shadows within the glyph edge'],
   ['turn-framing.test.mjs', 'speech turns survive final worker encoding and lists stay wide'],
   ['speech-layout.test.mjs', 'payoff ink hierarchy and spoken lists on a shared low-texture edge'],
-  ["landscape-detail.test.mjs", "Check encoded insert texture and caption placement"],
   ['spatial-list.test.mjs', 'Place spoken list items around the head and clear outgoing lettering'],
   ["insert-cloud-framing.test.mjs", "Check ranked insert choices and subject height in the encoded worker frames"],
   ["steady-word-cadence.test.mjs", "Fit stressed title changes to the selected reference rate"],

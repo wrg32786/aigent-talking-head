@@ -8,7 +8,7 @@ function asks(cut,shown){
   for(const s of (cut.inserts||[]).filter(framing.video)){
     if(!s.nativeFrame)continue;
     const {panel:p}=framing.geometry(s.nativeFrame,1080,H,s.nativeFrame.subject,s.fit==='whole');
-    if(!p?.landscape || p.fh>=H)continue;
+    if(!p?.landscape || (p.fh>=H && p.fw>=1080))continue;
     const rect=[(1080-p.fw)/2160,p.dy/H,(1080+p.fw)/2160,(p.dy+p.fh)/H];
     const first=Math.max(0,Math.round(s.at*fps)),end=Math.round((s.at+s.dur)*fps);
     for(let f=first;f<end;f++){
@@ -27,4 +27,16 @@ function row(request,read,fps){
   return {id:'landscape insert detail and caption',ok:at.length ? false : measured.length && measured.every(Boolean) ? true : null,
     at,frames:measured.filter(Boolean).length,fix:'Keep the sharp source low in frame and place caption ink inside it.'};
 }
-module.exports={asks,row};
+function extensionRow(request,read,fps){
+  const frames=Object.keys(request), at=[];
+  let measured=0, peak=0;
+  for(const frame of frames){
+    const score=read?.[frame]?.extensionStreak;
+    if(!Number.isFinite(score))continue;
+    measured++; peak=Math.max(peak,score);
+    if(score>2)at.push({at:Number(frame)/fps,score});
+  }
+  return {id:'landscape extension streaks',ok:at.length ? false : measured && measured===frames.length ? true : null,
+    frames:measured,peak,at,fix:'Use a blurred, aspect-preserving cover of the source behind the sharp panel.'};
+}
+module.exports={asks,row,extensionRow};

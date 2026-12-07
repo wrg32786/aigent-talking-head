@@ -296,7 +296,7 @@ if (target) {
       ['place-side.test.mjs', 'a line beside the head is sized from the face then (tests/place-side.test.mjs: fleet 24, 40, a squeezed side line goes to the chest band and layout.json says so, a wide room is not capped at the old 1.7 times, the same line has less room beside the face before it moves)'],
       ['export-45-relayout.test.mjs', 'the 4:5 Feed version lays its words out again (tests/export-45-relayout.test.mjs: fleet 10, titles of every kind and place, a kinetic caption and a sticker drawn in the Feed frame: none is ever cut off by the frame, as it lands or after, each stands inside the safe rect once in place and off the face; a box past the frame edge is measured whole, a slam lands inside the frame)'],
       ['one-font-pair.test.mjs', 'one font pair per video (tests/one-font-pair.test.mjs: fleet 6, brief26 E3, a second font pick replaces the first and the draft carries one pair, a video saved with several drafts in the newest; the cycle of pairs only when a look asks for it)'],
-      ['caption-band.test.mjs', 'Keep automatic caption shadows within the glyph edge'],
+      ["landscape-detail.test.mjs", "Check encoded insert texture, extension streaks and caption placement"],
       ...require('./frame-check-tests.cjs'),
       ['opening-headline.test.mjs', 'Reserve opening headline cap height before fitting its lines'],
       ['stem-weight.test.mjs', 'Compare brush and bold stem widths at equal cap height'],

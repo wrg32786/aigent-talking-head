@@ -6,6 +6,23 @@ import cv2
 import numpy as np
 
 
+def streak_score(band):
+    """Look for a strong edge that stays in one column over 32 viewing pixels."""
+    if min(band.shape) < 4 or len(band) < 32:
+        return 0.
+    smooth = cv2.GaussianBlur(band, (0, 0), 1.4).astype(np.float32)
+    gx = np.diff(smooth, axis=1)
+    gy = np.diff(smooth, axis=0)
+    peak = 0.
+    for top in range(0, len(band)-31, 16):
+        horizontal = gx[top:top+32].mean(axis=0)
+        vertical = np.abs(gy[top:top+31, :-1]).mean(axis=0)
+        # Require both contrast and directional persistence. Ordinary isotropic
+        # blur can have a horizontal gradient without producing a visible stripe.
+        peak = max(peak, np.minimum(abs(horizontal)/3, abs(horizontal)/(1+vertical)).max())
+    return round(float(peak), 2)
+
+
 def measure(image, rect, boxes):
     # Compare at a fixed viewing width across preview and export resolutions.
     height = round(image.shape[0]*360/image.shape[1])
@@ -32,5 +49,7 @@ def measure(image, rect, boxes):
                 cells.append(values.var())
     variance=float(np.median(cells)) if cells else 0.
     nearby=lap[mask & surroundings]
-    return {"texture": variance >= 8., "variance": round(variance,2),
+    l, t, r, b = (round(rect[i]*n) for i, n in enumerate((360, height, 360, height)))
+    bands = (gray[:max(0,t-2)], gray[b+2:], gray[t:b,:max(0,l-2)].T, gray[t:b,r+2:].T)
+    return {"extensionStreak": max(streak_score(band) for band in bands), "texture": variance >= 8., "variance": round(variance,2),
             "caption": bool(inside and (not boxes or (nearby.size and nearby.var() >= 4.)))}
