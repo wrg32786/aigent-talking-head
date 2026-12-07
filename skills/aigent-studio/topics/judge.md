@@ -85,4 +85,4 @@ At 1080 × 1920, Studio keeps a caption’s lowercase **x** at least **28 px** h
 
 Classic, pill, bold and karaoke captions wrap at whole words and move clear of the face at reading size. For single-word, kinetic and custom text captions, Studio measures the fonts used by the spoken words and reserves enough space for the smallest one. The storyboard’s text check measures the drawn font after layout scales it. A sustained undersized caption is flagged with its words, time and measured x-height.
 
-For a picked teal grade the look carries the source mean luma and shadow tint. Studio tests grade strengths on cropped take frames and adjusts darkness toward the reference. The judge compares the rendered frame log against the chosen grade and flags a picture more than 15% brighter.
+For a teal grade selected directly or supplied by a saved reference look, the look carries the source mean luma and shadow tint. Studio tests grade strengths on cropped take frames and adjusts darkness toward the reference. The judge compares the rendered frame log against the chosen grade and flags a picture more than 15% brighter.

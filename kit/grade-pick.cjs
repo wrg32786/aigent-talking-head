@@ -112,7 +112,7 @@ function ladder(python, build, on, { L = null, luma = null, dark = 0, teal = fal
 // to say what held it; push: the steps they asked for ({ dark, strength }); fixed: no new colour match (a render). Returns log lines
 function tune({ python, build, cut, picked = [], target = null, match = null, push = null, fixed = false }) {
   const P = { dark: 0, strength: 0, ...(push || {}) }, segs = (cut && cut.segs) || [], on = segs.filter(s => isTeal(s.finish));
-  if (!on.length || !python || !(picked || []).some(f => same(f, 'teal'))) return [];
+  if (!on.length || !python || (!target?.luma && !(picked || []).some(f => same(f, 'teal')))) return [];
   const goal = aim(target, P), of = P.dark ? 'what they asked for' : 'the reference'; let T, M = match, i, g, d = 0;
   try {
     const strengths = () => tries(python, build, on, ALL.map(k => f => setOn(f, { strength: k, dark: undefined })));
