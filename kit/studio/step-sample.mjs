@@ -101,7 +101,7 @@ export function sampleCut(cut, parts, dir = '') {
 
 // One name per picture: the clipped cut (cuts, zooms, finish, inserts, sounds, music) and anything else that changes
 // the pixels (the size, each file's date). Captions are not in it, so a words-only change never encodes.
-export const sigOf = (sample, extra = null) => createHash('sha1').update(JSON.stringify({ v: 1, sample, extra })).digest('hex').slice(0, 20);
+export const sigOf = (sample, extra = null) => createHash('sha1').update(JSON.stringify({ v: 2, sample, extra })).digest('hex').slice(0, 20);
 
 // the Look's part of the picture that a pick changes before the next draft: the finish and the music bed
 export function lookOf(s) {

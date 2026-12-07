@@ -28,6 +28,7 @@ def component(weight):
 def center(file, start, duration):
     capture = cv2.VideoCapture(file)
     faces, motion, subjects = [], [], []
+    edges = []
     previous = detector = None
     try:
         for share in (.1, .35, .6, .85):
@@ -49,6 +50,9 @@ def center(file, start, duration):
                 left, _, right, bottom, crown = zone_of(face, s=1)
                 faces.append([left/size[0], crown/size[1], right/size[0], bottom/size[1]])
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            strip = max(2, round(gray.shape[0]*.075))
+            edges.append([cv2.Laplacian(edge, cv2.CV_32F).var()
+                          for edge in (gray[:strip], gray[-strip:])])
             detail = salience(frame, gray)
             weight = np.maximum(0, detail-np.percentile(detail, 85))
             box = component(weight)
@@ -65,9 +69,10 @@ def center(file, start, duration):
             previous=gray
     finally:
         capture.release()
+    measured = {"edges": dict(zip(("top","bottom"), map(float, np.median(edges,axis=0))))} if edges else {}
     subjects = faces or motion or subjects
     if not subjects:
-        return None
+        return measured
     box = np.clip(np.median(subjects,axis=0), 0, 1)
     if motion and not faces:
         # Moving extremities at different heights belong to the same vertical subject
@@ -96,9 +101,9 @@ def center(file, start, duration):
                 box = [x,y,r,b]
     crop = last[int(y*h):int(np.ceil(b*h)),int(x*w):int(np.ceil(r*w))]
     if not crop.size:
-        return None
+        return measured
     sample = cv2.resize(cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY),None,fx=1.9,fy=1.9)
-    return {"box":list(box),"subject":[(x+r)/2,(y+b)/2],
+    return {**measured,"box":list(box),"subject":[(x+r)/2,(y+b)/2],
             "sharpness":round(cv2.Laplacian(sample,cv2.CV_64F).var(),2)}
 
 

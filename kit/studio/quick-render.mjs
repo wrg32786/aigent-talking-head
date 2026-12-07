@@ -47,6 +47,7 @@ export function stage(build, log = () => {}) {
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true }); mkdirSync(home, { recursive: true });
   const abs = f => (typeof f === 'string' && f && !isAbsolute(f) && !/^[a-z]+:/i.test(f) && existsSync(resolve(build, f)) ? resolve(build, f) : f);
   let { cut, caps } = asRendered(build); ({ cut, caps } = PL.timed(cut, caps, build, PY)); caps = caps || { flips: [] };
+  require('../insert-framing.cjs').prepare(cut,build);
   // a file made once for what it is made of
   const once = (k, ext, fn) => { const f = join(home, k + ext); used.add(basename(f)); if (!existsSync(f)) { const t = join(home, 't-' + k + ext); fn(t); renameSync(t, f); } return f; };
   const len = R.timeline(cut).total, S = cut.segs, small = new Map(), sig = PL.pictureSig(cut, build, caps), G = groupsOf(cut, { seconds: 4, shots: 3, caps }), total = Math.round(len * 24);

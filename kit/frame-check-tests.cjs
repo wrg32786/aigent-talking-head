@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ["landscape-detail.test.mjs", "Check encoded insert texture and caption placement"],
   ['spatial-list.test.mjs', 'Place spoken list items around the head and clear outgoing lettering'],
   ["insert-cloud-framing.test.mjs", "Check ranked insert choices and subject height in the encoded worker frames"],
   ["steady-word-cadence.test.mjs", "Fit stressed title changes to the selected reference rate"],

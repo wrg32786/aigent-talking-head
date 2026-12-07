@@ -30,6 +30,7 @@ const r3 = x => +(+x).toFixed(3);
 // inLabel / outLabel are filter labels without brackets; tag keeps the inner labels unique. inset: the share of the
 // frame the sharp picture may fill (0.94 leaves room for a push in that never crops it).
 function wholeFit(inLabel, outLabel, W, H, tag, { inset = 1, dim = 0.07, panel = null } = {}) {
+  if(panel?.landscape)return require('./landscape-panel.cjs').filters(inLabel,outLabel,W,H,tag,panel);
   const iw = even(W * inset), ih = even(H * inset);
   return [
     `[${inLabel}]split[wfa${tag}][wfb${tag}]`,

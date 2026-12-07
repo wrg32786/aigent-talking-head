@@ -3,7 +3,7 @@ import framing from '../kit/insert-framing.cjs';
 const native={w:1280,h:720,box:[.38,.23,.61,.97],subject:[.495,.6],sharpness:16};
 const frame=framing.geometry(native,1080,1920,native.subject);
 assert.ok(frame.subjectHeight>=.30 && frame.scale<=1.6);
-assert.ok(frame.panel.fw<=1080 && frame.panel.dy+frame.panel.fh <= frame.room[1]*1920);
+assert.ok(frame.panel.fw<=1080 && frame.panel.dy <= frame.room[1]*1920);
 assert.equal(framing.subjectRow({inserts:[{file:'clip.mp4',nativeFrame:native}]}).ok,true);
 native.box=[.5,.5,.55,.55];
 assert.equal(framing.subjectRow({inserts:[{file:'clip.mp4',nativeFrame:native}]}).ok,false);
@@ -11,7 +11,7 @@ assert.equal(framing.subjectRow({inserts:[{file:'old.mp4'}]}).ok,null);
 assert.equal(framing.candidateFits(null),true);
 assert.equal(framing.subjectRow({inserts:[{file:'absent.mp4',nativeFrame:native}]},'.','absent.mp4','absent-python').ok,null);
 const band=framing.captionBand({file:'wide.mp4',nativeFrame:{...native,box:[.38,.23,.61,.97]}});
-assert.ok(band.foregroundBand && band.y>frame.panel.dy+frame.panel.fh);
+assert.ok(band.foregroundBand && band.y>=frame.panel.dy+frame.panel.fh*2/3 && band.y<frame.panel.dy+frame.panel.fh);
 
 // The render judge must catch a different fit from the one in the plan.
 import {existsSync} from 'node:fs';

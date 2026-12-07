@@ -18,6 +18,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   return page.evaluate(([seconds, fps, said, plan, all]) => {
     const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, stemRatio: window.LOOK?.titleRoles?.pair?.over ? window.LOOK.titleRoles.stemRatio || 1 : null, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), outside = new Map(), paint = new Map(), backings = new Map(), shear = new Map(), pageCollisions = new Map();
     const explicit = new Set((window.CAPTIONS.flips || []).filter(f => f.mode === 7 && (f.shadow || f.glow || f.each?.some(e => e.shadow || e.glow))).map(f => f.start));
+    const insertCaptionBoxes={};
     const deadline=OpeningHeadline.deadline(window.CAPTIONS.flips,fps);
     let openingFrame;
     const groupCounts=[], collisions=new Map();
@@ -30,6 +31,10 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
         const key=JSON.stringify(flag);
         if(!collisions.has(key))collisions.set(key,{at:time,...flag});
       }
+      if(insertAt(time)?.foregroundBand)insertCaptionBoxes[frame]=words.filter(q=>q.kind==='caption').map(q=>{
+        const b=TitleSafe.inkBox(q);
+        return [b.x0/1080,b.y0/1920,(b.x1-b.x0)/1080,(b.y1-b.y0)/1920];
+      });
       heights.frame(time,words);
       groupCounts.push(new Set(words.filter(w=>w.kind==='title' && w.group!=null).map(w=>w.el+'|'+w.group)).size);
       for(const flag of PageCaption.flags(LOV.pages||[],time,words,TitleSafe.inkBox)){
@@ -60,6 +65,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     if(openingFrame)shown.openingFrame=openingFrame;
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
     shown.phraseHeights=heights.end();
+    shown.insertCaptionBoxes=insertCaptionBoxes;
     shown.wordCollisions=[...collisions.values()];
     shown.pageCollisions=[...pageCollisions.values()];
     shown.headlineShear = [...shear.values()];

@@ -18,6 +18,15 @@ function pictureAt(cut, t, y) {
   const B = LIMIT.band, w = Math.round(1080 * LIMIT.width), ins = (cut.inserts || []).filter(x => x && !x.skip && +x.dur > 0 && t >= +x.at && t < +x.at + +x.dur && x.place !== 'pip').pop();
   if (ins && !ins.file) return null; // a card made later, or a frame: not read here (a framed backdrop has its own ink, kit/split.cjs lightBg)
   // a flicker holds full frame after its strobe (kit/broll-places.cjs); bands round you are not read
+  if(ins?.nativeFrame && (!ins.place || ins.place==='full')){
+    const framing=require('./insert-framing.cjs'), H=cut.frame?.h||1920;
+    const {panel,room}=framing.geometry(ins.nativeFrame,1080,H,ins.nativeFrame.subject,ins.fit==='whole');
+    if(framing.video(ins) && panel?.landscape){
+      const width=Math.min(w,panel.fw), h=Math.min(B,panel.fh), cy=H*(room[1]+room[3]/2);
+      return {file:ins.file,t:(+ins.in||0)+t-ins.at,size:[panel.sw,panel.sh],split:true,
+        rect:[panel.x+(panel.fw-width)/2,panel.y+cy-panel.dy-h/2,width,h]};
+    }
+  }
   if (ins && (!ins.place || ins.place === 'full' || ins.place === 'flicker')) return { file: ins.file, t: (+ins.in || 0) + t - +ins.at, size: [1080, 1920], rect: [540 - w / 2, y - B / 2, w, B] };
   if (ins && ins.place !== 'top') return null;
   if (ins) { // the captions stand on the line the split leaves for them, on the B-roll in the panel (shortcut: the panel's clip read as cover, a run shown whole reads a little off)
@@ -117,7 +126,9 @@ function apply(caps, jobs) {
 // a draft is done, or a render starts. inks and y: the look's (kit/caption-contrast.cjs works them out)
 function into(build, options, read = (reads, colours) => bandInk(reads, colours, build)) {
   const capF = path.join(build, 'captions.js'), cutF = path.join(build, 'cut.json'); if (!fs.existsSync(capF) || !fs.existsSync(cutF)) return [];
-  const caps = R.readCaptions(capF), had = JSON.stringify(caps), said = apply(caps, plan(caps, JSON.parse(fs.readFileSync(cutF, 'utf8')), options, read));
+  const cut = JSON.parse(fs.readFileSync(cutF, 'utf8'));
+  require('./insert-framing.cjs').prepare(cut,build);
+  const caps = R.readCaptions(capF), had = JSON.stringify(caps), said = apply(caps, plan(caps,cut,options,read));
   if (JSON.stringify(caps) !== had) fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return said;
 }

@@ -5,7 +5,8 @@
 const fs=require('node:fs'), path=require('node:path'), {execFileSync}=require('node:child_process');
 const {sizeOf}=require('./fastrun.cjs');
 const preferred=.50, readable=.35, limit=1.6, clamp=x=>Math.max(0,Math.min(1,x));
-function geometry({w,h,box,sharpness},W,H,subject=[.5,.5],whole=false){
+const landscape=require('./landscape-panel.cjs');
+function geometry({w,h,box,sharpness,edges},W,H,subject=[.5,.5],whole=false){
   const cover=Math.max(W/w,H/h), contain=whole || cover>limit;
   if(box && !whole){
     const [left,top,right,bottom]=box, bw=(right-left)*w, bh=(bottom-top)*h;
@@ -13,34 +14,42 @@ function geometry({w,h,box,sharpness},W,H,subject=[.5,.5],whole=false){
     if(bh>0 && bw>0 && (contain || (w>h && H>W) || bh*cover/H<preferred)){
       const scale=Math.min(maxScale, W/bw, H*.62/bh, Math.max(Math.min(cover,maxScale),H*preferred/bh));
       const even=n=>Math.max(2,Math.floor(n/2)*2);
-      const sw=even(scale*w),sh=even(scale*h),fw=Math.min(W,sw),fh=Math.min(even(H*.67),sh);
+      const sw=even(scale*w),sh=even(scale*h),fw=Math.min(W,sw),fh=Math.min(w>h && H>W ? H : even(H*.67),sh);
       const crop=(size,frame,c)=>Math.round(Math.max(0,Math.min(size-frame,size*c-frame/2)));
       const x=crop(sw,fw,subject[0]),y=crop(sh,fh,subject[1]);
       const dy=Math.round(Math.max(0,Math.min(H*.67-fh,H/3-(subject[1]*sh-y))));
       return {contain:true,scale,cover,maxScale,subjectHeight:Math.min(fh,bh*scale)/H,
-        panel:{sw,sh,fw,fh,x,y,dy},room:[.075,Math.min(.70,(dy+fh)/H+.025),.80,.10]};
+        ...(w>h && H>W ? landscape.layout({sw,sh,fw,fh,x,y},W,H,edges) : {panel:{sw,sh,fw,fh,x,y,dy},room:[.075,Math.min(.70,(dy+fh)/H+.025),.80,.10]})};
     }
   }
   const scale=contain?Math.min(limit,W/w,H/h):cover;
+  if(contain && w>h && H>W){
+    const sw=Math.max(2,2*Math.floor(w*scale/2)),sh=Math.max(2,2*Math.floor(h*scale/2));
+    return {contain,scale,cover,subjectHeight:box?(box[3]-box[1])*sh/H:null,
+      ...landscape.layout({sw,sh,fw:sw,fh:sh,x:0,y:0},W,H,edges)};
+  }
   const offset=(centre,room)=>room>=1 ? .5 : clamp((centre-room/2)/(1-room));
   return {contain,scale,cover,subjectHeight:box?Math.min(1,(box[3]-box[1])*h*scale/H):null,inset:scale/Math.min(W/w,H/h),cx:offset(subject[0],W/(cover*w)),cy:offset(subject[1],H/(cover*h))};
 }
 const video=s=>s.file && !s.skip && !s.image && !s.card && !s.repo && !s.run && !/\.(png|jpe?g|webp)$/i.test(s.file) && (!s.place || s.place==='full');
 function captionBand(s,frame){
-  if(!video(s) || !s.nativeFrame?.box)return {};
+  if(!video(s) || !s.nativeFrame)return {};
   const height=frame?.h||1920;
-  const room=geometry(s.nativeFrame,1080,height,s.nativeFrame.subject,s.fit==='whole').room;
+  const {room,panel}=geometry(s.nativeFrame,1080,height,s.nativeFrame.subject,s.fit==='whole');
   if(!room)return {};
-  return {foregroundBand:true,y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
+  const y0=frame?.y0||0;
+  const sharp=panel?.landscape ? [(1080-panel.fw)/2,y0+panel.dy,(1080+panel.fw)/2,y0+panel.dy+panel.fh] : null;
+  const {at,dur}=require('./insert-gaps.cjs').quantize(s);
+  return {foregroundBand:true,...(sharp?{sharp,at,dur}:{}),y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
 }
-const stampOf = (s,stat) => ['subject-v2',stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
+const stampOf = (s,stat) => ['subject-v3',stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
 // stage() validates against the original source before uploading. Rebind that
 // measurement to the identical bytes at the worker path; a copy has a new mtime.
 function unpack(s,file) {
   const staged={...s,file}, n=s.nativeFrame;
-  if(n?.box){
+  if(n?.stamp){
     const stat=fs.statSync(file), parts=String(n.stamp).split('/');
-    if(parts[0]==='subject-v2' && +parts[1]===stat.size && +parts[3]===(s.in||0) && +parts[4]===s.dur)
+    if(['subject-v2','subject-v3'].includes(parts[0]) && +parts[1]===stat.size && +parts[3]===(s.in||0) && +parts[4]===s.dur)
       staged.nativeFrame={...n,stamp:stampOf(s,stat)};
   }
   return staged;
@@ -53,12 +62,14 @@ function inspect(s,build){
   const dims=sizeOf(file);
   if(!dims) return null;
   const local=path.join(__dirname,'..','.venv','bin','python');
-  let analysis={subject:[.5,.5]};
+  const old=s.nativeFrame?.stamp===stamp.replace('subject-v3','subject-v2') ? s.nativeFrame : {};
+  let analysis={...old,subject:old.subject||[.5,.5]};
   try {
     const data=execFileSync(process.env.PYTHON || (fs.existsSync(local)?local:'python3'),[path.join(__dirname,'insert_subject.py'),file,String(s.in||0),String(s.dur)],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:15000});
-    analysis=JSON.parse(data) || analysis;
+    const result=JSON.parse(data);
+    analysis=old.box ? {...old,edges:result?.edges} : {...analysis,...result};
   } catch { /* Use a centred crop when subject analysis is unavailable. */ }
-  return {...dims,stamp,...analysis};
+  return {...analysis,...dims,stamp};
 }
 function prepare(cut,build){
   let changed=false;
