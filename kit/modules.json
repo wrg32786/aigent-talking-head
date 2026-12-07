@@ -1,6 +1,8 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/shot-captions.cjs": "Restore caption phrases and keep spoken occurrences on one shot",
+    "kit/shot-reading-judge.cjs": "Read list order, cut ownership and decoded caption contrast",
     "kit/hero-judge.cjs": "Judge hero height and payoff handoffs on confirmed export frames",
     "kit/scene-title-look.cjs": "Supply the resolved title faces and ink to attached HTML lettering",
     "kit/authored-layout.cjs": "Keep authored geometry and recover the look of a replaced title",

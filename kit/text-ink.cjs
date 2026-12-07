@@ -37,6 +37,19 @@
       c.setTransform(word);
     }
     none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - patchPad, y0 - patchPad, x1 - x0 + 2*patchPad, y1 - y0 + 2*patchPad); c.restore(); }
+  // Use the caption's fitted backing when an inserted picture replaces the sampled take.
+  function captionShade(ctx,text,font,x,y,ink) {
+    ctx.save();none(ctx);ctx.font=font;ctx.letterSpacing='0px';ctx.textBaseline='middle';
+    const m=ctx.measureText(text),pad=4;
+    ctx.fillStyle=ink;
+    const rgb=String(ctx.fillStyle).match(/^#([0-9a-f]{6})$/i);
+    const channel=i=>{const c=parseInt(rgb[1].slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
+    const luminance=rgb ? .2126*channel(0)+.7152*channel(2)+.0722*channel(4) : 1;
+    ctx.fillStyle=luminance>.179?'black':'white';
+    ctx.fillRect(x-m.width/2-pad,y-m.actualBoundingBoxAscent-pad,m.width+2*pad,
+      m.actualBoundingBoxAscent+m.actualBoundingBoxDescent+2*pad);
+    ctx.restore();
+  }
   // a glow in a color, how strong it is from 0 to 1
   function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffffff; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
   // how often a glow is drawn: once for heavy letters, whose holes it would fill, more for thin ones, which hardly glow. By how much of their room is ink
@@ -48,5 +61,5 @@
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';
-  return { hands, patchPad, outline, how, shadow, shade, glow, text, css };
+  return { hands, patchPad, outline, how, shadow, shade, captionShade, glow, text, css };
 });

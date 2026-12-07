@@ -21,7 +21,16 @@
   const caption=f=>f.mode===0 || template(f);
   const fragment=f=>f.mode===7 && f.wordEdit && f.phrase && f.key==null && f.hero==null &&
     !f.each?.length && !f.authoredBuild && !f.pinned && !f.lock && !f.place && !f.size && f.words?.length;
-  function prepare(flips,{runningCaptions=true,captionStyle,fps=24}={}){
+  function restore(flips,changes){
+    for(const {i,cues} of changes||[]){
+      const f=flips[i];
+      for(const k of Object.keys(f))delete f[k];
+      // Keep the original index of every attached scene and its resolved look.
+      Object.assign(f,cues[0]||{mode:0,start:0,end:0,text:''});
+      flips.push(...cues.slice(1));
+    }
+  }
+  function prepare(flips,{runningCaptions=true,captionStyle,fps=24,cuts=[]}={}){
     const cues=flips.filter(f=>f.joinedTitle==null && (f.mode!==0 || runningCaptions || f.fill));
     // An edit can leave a clipped prefix of the old title. Read the prefix as
     // a single caption while the title the editor actually attached stays put.
@@ -57,13 +66,14 @@
     for(const f of cues.filter(caption).sort((a,b)=>b.start-a.start)){
       const start=frame(f.start,fps);
       const boundary=heads.find(h=>frame(h.start,fps)>start);
-      const limit=Math.min(nextCaption,boundary?frame(boundary.start,fps):Infinity);
+      const shotEnd=cuts.find(t=>frame(t,fps)>start);
+      const limit=Math.min(shotEnd==null?Infinity:frame(shotEnd,fps),nextCaption,boundary?frame(boundary.start,fps):Infinity);
       let stop=Math.min(frame(f.end,fps),limit);
       if(stop-start<minFrames){
         // Extend into free time first. At a cut, borrow frames from the quiet
         // end of the outgoing cue, which the reverse walk will then trim.
         if(Number.isFinite(limit) || start<minFrames)stop=Math.min(start+minFrames,limit);
-        f.start=Math.max(0,Math.min(start,stop-minFrames))/fps;
+        f.start=Math.max(frame(cuts.findLast(t=>frame(t,fps)<=start)||0,fps),frame(f.shotStart||0,fps),Math.min(start,stop-minFrames))/fps;
         f.readTogether=true;
         if(template(f))f.hold=true;
       }
@@ -94,5 +104,5 @@
       k.readTogether=true;
     }
   }
-  return {prepare,template,lettering,headline,tokens,minFrames};
+  return {prepare,restore,template,lettering,headline,tokens,minFrames};
 });

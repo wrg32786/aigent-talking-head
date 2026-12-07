@@ -64,7 +64,14 @@ function forBuild(build,cut,picture){
     if(sections.length && s.section===sections.at(-1).name)sections.at(-1).end=end;
     else sections.push({start,end,name:s.section});
   }
+  const cuts=require('./shot-phrases.cjs').picture(cut,build).captionCuts.filter(t=>t>0);
+  const edit=require('./word-edits.cjs');
+  const job=path.dirname(path.basename(build)==='quick'?path.dirname(build):build);
+  const source=edit.read(job);
+  const changes=require('./shot-captions.cjs').changes(caps.flips,source?.titles||[],cuts,speech);
+  require('./caption-handoff.cjs').restore(caps.flips,changes);
   const spec=plan(caps.flips,lines,speech,style.fontRoles,caps.names,sections);
+  spec.captionChanges=changes;spec.cuts=cuts;
   const segments=timeline(cut).segs;
   const reading=require('./reading-plan.cjs');
   const cues=reading.roles(caps.flips,lines,speech,style.fontRoles,caps.names,spec);

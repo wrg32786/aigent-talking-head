@@ -6,6 +6,7 @@
     const blocked=avoid.slice(), margin=14;
     const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
     const fits=(box,z)=>box.x0<z.x1+margin && box.x1>z.x0-margin && box.y0<z.y1+margin && box.y1>z.y0-margin;
+    let previous;
     for(const g of groups){
       const words=tokens.filter(k=>k.i>=g.i && k.i<g.i+g.n);
       if(!words.length)continue;
@@ -15,8 +16,9 @@
       const anchors=[[safe.x0,z.y0],[safe.x1,z.y0],[mid,z.y0-80],[mid,z.y1+100]];
       const side = listSize && g.slot < 2;
       let [ax,ay]=side ? [g.slot ? safe.x1 : safe.x0,z.y1+margin] : anchors[g.slot];
+      if(listSize)ay=previous ? previous.y0 : Math.min(z.y0,safe.y0+(safe.y1-safe.y0)*.25);
       const gesture=listSize && (hands?.(g.at)||[]).find(b=>!side || ((b.x0+b.x1)/2>mid)===(g.slot===1));
-      if(gesture){ax=(gesture.x0+gesture.x1)/2;ay=gesture.y0-margin;}
+      if(gesture)ax=(gesture.x0+gesture.x1)/2;
       if(listSize)obstacles.push(...(hands?.(g.at)||[]));
       let chosen=null;
       for(let size=listSize || (words.some(k=>k.key)?225:100);size>=(listSize || 36);size*=.9){
@@ -27,6 +29,7 @@
         const xs=[clamp(ax-w/2,safe.x0,safe.x1-w),safe.x0,safe.x1-w,...obstacles.flatMap(b=>[b.x0-margin-w,b.x1+margin])];
         const ys=[clamp(ay-h/2,safe.y0,safe.y1-h),safe.y0,safe.y1-h,...obstacles.flatMap(b=>[b.y0-margin-h,b.y1+margin])];
         if(listSize){
+          if(previous)ys.unshift(previous.y0,previous.y1+margin);
           for(let x=safe.x0;x+w<=safe.x1;x+=64)xs.push(x);
           for(let y=safe.y0;y+h<=safe.y1;y+=64)ys.push(y);
         }
@@ -34,9 +37,11 @@
           const box={x0:x,x1:x+w,y0:y,y1:y+h};
           if(x<safe.x0||y<safe.y0||box.x1>safe.x1||box.y1>safe.y1||obstacles.some(b=>fits(box,b)))continue;
           if(side && (g.slot ? x+w/2<safe.x0+width*.57 : x+w/2>safe.x0+width*.43))continue;
+          if(listSize && previous && !(y>=previous.y1+margin ||
+            Math.abs(y-previous.y0)<=1 && x>=previous.x1+margin))continue;
           const read=ground?.(box);
           const penalty=read ? Math.max(0,3-read.contrast)*220+read.texture*1800 : 0;
-          const cost=Math.hypot(x+w/2-ax,y+h/2-ay)+penalty;
+          const cost=Math.hypot(x+w/2-ax,y+h/2-ay)+penalty+(listSize && previous ? Math.abs(y-previous.y0)*.8 : 0);
           if(!chosen||cost<chosen.cost)chosen={x,y,box,cost,m,size,asc};
         }
         if(chosen)break;
@@ -50,6 +55,7 @@
           box:[x,y+asc-glyph.asc,x+glyph.w,y+asc+glyph.desc]});
         x+=glyph.w+size*.21;
       });
+      previous=box;
       blocked.push({box,a:g.at,z:g.end});
     }
     return true;
@@ -72,10 +78,6 @@
   // so a long item cannot reduce just the last word to caption size.
   function list(rows,end,options) {
     const groups=rows.map((row,slot)=>({i:row[0].i,n:row.length,at:row[0].a,end,slot}));
-    const hand=options.hands?.(groups[0].at)?.[0], face=options.head(groups[0].at,end);
-    if(hand && face && hand.x0+hand.x1>face.x0+face.x1){
-      groups[0].slot=1;groups[1].slot=0;
-    }
     const tokens=rows.flat();
     let best;
     for(let size=180;size>=24;size*=.90){

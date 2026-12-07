@@ -26,8 +26,8 @@
             const box={x0:x-w/2,x1:x+w/2,y0:y-h,y1:y};
             if(c.walls.some(z=>hit(box,z)))continue;
             const g=ground(c.grid,box,true);
-            const score=(g?Math.max(0,3-g.contrast)*250+g.texture*4200-Math.min(7,g.contrast)*2:0)+
-              Math.abs(x-c.cx)*.012+Math.abs(y-c.preferredY)*.012+(1-scale)*300;
+            const score=(g?Math.max(0,(c.contrast||3)-g.contrast)*250+g.texture*4200-Math.min(7,g.contrast)*2:0)+
+              Math.abs(x-c.cx)*(c.nearList ? .7 : .012)+Math.abs(y-c.preferredY)*(c.nearList?1.5:.012)+(1-scale)*300;
             if(!pick || score<pick.score)pick={x,y,scale,score,c};
           }
           if(pick)break;
@@ -132,6 +132,20 @@
       const cue={x,frames,minScale:Math.max(.90,x.smin/(x.xf?.s||1)),section:r?.section??x.s,grid:r?.grid,cx:mid(b),preferredY:foot(b),
         w:Math.max(...frames.map(f=>f.b.x1-f.b.x0)),h:Math.max(...frames.map(f=>f.b.y1-f.b.y0)),
         walls:frames.flatMap(f=>f.walls)};
+      cue.contrast=x.c.cardContrast ? 4.5 : 3;
+      const list=titles.find(o=>o.c[4].speechBlock?.items && o.s<x.e+.04 && o.e>x.s);
+      if(list){
+        const spec=list.c[4].speechBlock;
+        const index=spec.times.findIndex(t=>t!=null && t>=x.s-.05);
+        const item=spec.items[index<0 ? spec.items.length-1 : index];
+        const lastFrame=Math.max(list.s,Math.min(list.e-1/24,Math.max(...spec.times.filter(Number.isFinite))+.1));
+        const nouns=measure(list.c,lastFrame).filter(w=>item.some(n=>n.toLowerCase()===w.w.toLowerCase()));
+        if(nouns.length){
+          const b=nouns.map(inkBox).reduce(union);
+          cue.cx=mid(b);cue.preferredY=b.y0-12;cue.nearList=true;
+          cue.section='list@'+list.s+'@'+cue.preferredY;x.c.readingSection=cue.section;
+        }
+      }
       if(!sections.has(cue.section))sections.set(cue.section,[]);
       sections.get(cue.section).push(cue);
     }

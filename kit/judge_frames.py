@@ -89,7 +89,7 @@ def main(video, ask):
     from list_read import measure as list_ground
     from encoded_onsets import ListOnsets
     from encoded_captions import CaptionFrames
-    captions = CaptionFrames(q.get('captionTracks') or [], q.get('seen', .1))
+    captions = CaptionFrames(q.get('captionTracks') or [], q.get('seen', .1), q.get('captionCards', []))
     onsets = ListOnsets(q["words"])
     list_reads = {}
     measured = {}

@@ -8,12 +8,15 @@ const {execFileSync} = require('node:child_process');
 const clock = require('./shot-clock.cjs');
 const {show} = require('./word-onset/index.cjs');
 const {liftedBy} = require('./caption-breaks.cjs');
+const {owner}=require('./shot-captions.cjs');
 const cache = new Map();
 
 function picture(cut, build) {
   const inserts = (cut?.inserts || []).filter(s => s && !s.skip && s.dur > 0 && (!s.place || ['full','flicker'].includes(s.place)));
   const edges = inserts.flatMap(s => [show(s.at), show(+s.at + +s.dur)]);
-  return {inserts, cuts:[...new Set([...clock.starts(cut || {},build).filter(s=>s.shot && !s.cadence).map(s=>s.at), ...edges])].sort((a,b)=>a-b)};
+  const shots=clock.starts(cut || {},build).filter(s=>s.shot);
+  const boundaries=entries=>[...new Set([...entries.map(s=>s.at),...edges])].sort((a,b)=>a-b);
+  return {inserts,cuts:boundaries(shots.filter(s=>!s.cadence)),captionCuts:boundaries(shots)};
 }
 
 function room(s, build) {
@@ -69,10 +72,14 @@ function arrange(caps, cut, build, measure = room) {
     const bounds = [f.start,...edges,end], out = [];
     for(let j=0;j+1<bounds.length;j++){
       const a=bounds[j], b=bounds[j+1];
-      const group = words.filter(({w})=>w[0]<b && w[1]>a);
+      const group = words.filter(({w})=>{
+        const at=Math.max(f.start,owner(w,edges));
+        return at>=a && at<b;
+      });
       if (!group.length && (j || words.length)) continue;
       const from = j && group.length ? Math.max(a,group[0].w[0]) : a;
       const g = edges.length && group.length ? piece(f,group,from,b) : {...f,start:a,end:b};
+      if(edges.length && f.build==='line' && group.length<words.length)g.shotFragment=true;
       const insert = inserts.find(s=>show(s.at)<=a && a<show(+s.at + +s.dur));
       const box = insert && measure({...insert,frameHeight:cut.frame?.h},build);
       if (box && !require('./authored-layout.cjs').fixed(g)) {

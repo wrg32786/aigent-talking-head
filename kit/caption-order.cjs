@@ -67,4 +67,4 @@ function row(words,caps,shown,seen,everyWord=true){
     ours:`${covered}/${words.length} spoken words visible`,limit:'100% in spoken order, once each',at,
     fix:'Return the affected words to their own caption in transcript order.'};
 }
-module.exports={row};
+module.exports={row,visualOrder};

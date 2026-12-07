@@ -6,8 +6,10 @@ import re
 
 
 class CaptionFrames:
-    def __init__(self, tracks, threshold):
+    def __init__(self, tracks, threshold, cards=()):
         self.frames = {}
+        self.cards = cards
+        self.contrast = {}
         self.threshold = threshold
         self.longest = [0] * len(tracks)
         self.visible = [[] for _ in tracks]
@@ -26,6 +28,11 @@ class CaptionFrames:
             share = probe(image, run)[0]
             if share is None or share < self.threshold:
                 continue
+            if track['role'] == 'caption' and any(a <= n < b for a, b in self.cards):
+                from list_read import measure
+                read = measure(image, run)
+                if read:
+                    self.contrast[i] = min(self.contrast.get(i, 21), read['contrast'])
             spans = self.visible[i]
             if spans and spans[-1][1] == n:
                 spans[-1][1] += 1
@@ -44,4 +51,4 @@ class CaptionFrames:
                     return
 
     def finish(self):
-        return dict(longest=self.longest, overlap=self.overlap, visible=self.visible)
+        return dict(longest=self.longest, overlap=self.overlap, visible=self.visible, contrast=self.contrast)

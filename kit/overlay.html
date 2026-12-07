@@ -73,7 +73,7 @@ const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure
 window.__dropped=[];
 const authored=c=>AuthoredLayout.fixed(c[4]);
 const titleLooks=new Map(CAP.flips.filter(f=>f.mode===7).sort((a,b)=>a.start-b.start).map((f,i)=>[f,LOOK.titles?.[i]]));
-SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);CaptionHandoff.prepare(CAP.flips,LOOK);OpeningHeadline.plan(CAP.flips);CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
+CaptionHandoff.restore(CAP.flips,window.LOCKOVER?.speech?.captionChanges);SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);CaptionHandoff.prepare(CAP.flips,{...LOOK,cuts:window.LOCKOVER?.speech?.cuts});OpeningHeadline.plan(CAP.flips);CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
 const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
  const said=[];for(const c of all)if(c[3]===0){const o=c[4],ws=o.words&&o.words.length?o.words:String(c[2]||'').split(/\s+/).filter(Boolean).map(w=>[c[0],c[1],w]);for(const w of ws)said.push([+w[0],+w[1],nw(w[2])])}
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
@@ -197,12 +197,12 @@ function pill(c,t,y,fs){if(LOOK.captionPlate==='light')return plateCap(c,t,y,fs)
  ctx.textAlign='left';ctx.textBaseline='middle';let x=-w/2;const ws=wordsOf(c);ws.forEach(([a,,wd],k)=>{const sp=k<ws.length-1?wd+' ':wd;ctx.fillStyle=t>=a?(CCOL||IV):'rgba(255,255,255,.55)';ctx.fillText(sp,x,fs*.04);x+=ctx.measureText(sp).width});ctx.restore()}
 // the spoken word's pop, as extra scale: about a quarter of a space each side at most (a third at the top of its overshoot), so the words beside it stay apart
 const capPop=(sp,ww)=>Math.min(.12,.5*sp/Math.max(1,ww));
-function boldCap(c,t,karaoke,y,fs){const dt=t-c[0],o=c[4],ws=wordsOf(c).map(([a,b,w])=>[a,b,String(w).toUpperCase()]),txt=ws.map(w=>w[2]).join(' ');const HL=o.highlight||CCOL||CY,y0_=0;
+function boldCap(c,t,karaoke,y,fs,cardContrast){const dt=t-c[0],o=c[4],ws=wordsOf(c).map(([a,b,w])=>[a,b,String(w).toUpperCase()]),txt=ws.map(w=>w[2]).join(' ');const HL=o.highlight||CCOL||CY,y0_=0;
  ctx.save();ctx.font=fnt(G,fs);ctx.letterSpacing='0px';ctx.textAlign='left';ctx.textBaseline='middle';const sp=ctx.measureText(' ').width,tot=ctx.measureText(txt).width;let x=540-tot/2;
  ctx.globalAlpha*=dt<0?0:1;const pop=.9+.1*backOut(cl(dt/.14));ctx.translate(540,y);ctx.scale(pop,pop);ctx.translate(-540,-y);
  ws.forEach(([a,b,w])=>{const ww=ctx.measureText(w).width,on=t>=a&&t<b+.02;ctx.save();
   if(!karaoke&&on){const q=backOut(cl((t-a)/.12)),sc=1+capPop(sp,ww)*q;ctx.translate(x+ww/2,y);ctx.scale(sc,sc);ctx.translate(-(x+ww/2),-y)}
-  ctx.fillStyle=!karaoke&&on?HL:IV;shadow(ctx,fs);letters(COUT,fs,w,x,y,o.outline);
+  ctx.fillStyle=!karaoke&&on?HL:IV;if(cardContrast)TextInk.captionShade(ctx,w,ctx.font,x+ww/2,y,ctx.fillStyle);shadow(ctx,fs);letters(COUT,fs,w,x,y,o.outline);
   if(karaoke){ctx.shadowColor='transparent';const f=cl((t-a)/Math.max(.05,b-a));if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-4,y-fs,(ww+8)*f,fs*2);ctx.clip();ctx.fillStyle=HL;ctx.fillText(w,x,y);ctx.restore()}}
   ctx.restore();x+=ww+sp});ctx.restore()}
 // Kinetic type track (the default caption style): every spoken word animates in on its own word time. Body words in
@@ -454,7 +454,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;const zones=(o.speechBlock?.items||c.spatial||o.speechBlock?.emph!=null)&&{safe:safeRect(),hands:t=>CaptionSubject.zones(FTRK,t).slice(1),head:(a,b)=>HeadFront.head(headOver(c,a,b)),avoid:othersUp(c,end).concat(COLB?[{a:c[0],z:end,box:COLB}]:[]),measure:(k,s,txt=k.txt)=>({...meas(k.f,s,TRK*s,txt),track:TRK*s})};const placed=zones && !authored(c) && GroupPlacement.speech(c,LT,end,zones,SpeechBlock);if(!placed && (pl==='pile'||o.each?.some(e=>e.at||e.place)))placePile(c,toks,end,pile);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(!placed && pl==='cluster')placePile(c,toks,end,cluster);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!placed&&(!pl||!OWNP(c)))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- if(W)CaptionHandoff.tokens(toks,c[0],end);AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
+ if(W && !o.speechBlock?.items)CaptionHandoff.tokens(toks,c[0],end);AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
  const quiet=!W&&['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
  return c.PL[ck]={quiet,listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
@@ -754,6 +754,7 @@ const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),car
 const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP),PAGEPANELS=PANELS.filter(p=>p.split.page); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
+for(const c of flips)if(c[3]===0 && !['one-word','oneword','kinetic','pill'].includes(c[4].style||CSTYLE))c.cardContrast=(window.LOCKOVER?.captionCards||[]).some(p=>p.at<c[1] && p.at+p.dur>c[0]);
 const splitY=t=>{const s=INS.find(s=>(s.split||s.foregroundBand)&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
 // on the framed layout's light backdrop the captions flip to dark ink (lightness inverted, hue kept), drawn on a scratch
 // canvas so their own filters and halos stay as they are; so do they where only the dark ink reads (captions.js inkDark, kit/caption-scene-color.cjs)
@@ -914,8 +915,9 @@ function capLayout(c,st,width=safeRect().x1-safeRect().x0){if(c.capLayout)return
  return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:c[4].size||CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
 function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=c[4].y??(at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(c[4].contrastY||(st==='classic'?CYB:PY)));
  if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
- if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=c[4].readTogether?1:cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
-function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(c[4].readGroups){const g=c[4].readGroups.findLast(g=>g.frame<=Math.round(t*24));if(g&&st==='oneword')return oneword(c,t,g);if(g)return oneWordDraw(c,g.text,g.frame/24-.12,t,splitY(t)||c[4].y||c[4].contrastY||KY);return}if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
+ if(c.cardContrast && st==='classic')TextInk.captionShade(ctx,row[2],fnt(S,size),540,cy,CCOL||IV);
+ if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size,c.cardContrast);else{ctx.save();ctx.globalAlpha*=c[4].readTogether||c.cardContrast?1:cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
+function caption(c,t){if(splitLight(t)&&!c.cardContrast&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(c[4].readGroups){const g=c[4].readGroups.findLast(g=>g.frame<=Math.round(t*24));if(g&&st==='oneword')return oneword(c,t,g);if(g)return oneWordDraw(c,g.text,g.frame/24-.12,t,splitY(t)||c[4].y||c[4].contrastY||KY);return}if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
 // without one the kit draws a neutral glyph or placeholder window.

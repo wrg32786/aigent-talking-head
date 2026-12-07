@@ -25,7 +25,7 @@ function give(caps, want, { inserts = [], all = null } = {}) {
     const w = f.words || [], said = w.length ? w[w.length - 1][1] : f.end, up = other.filter(o => hits(f, o)), c = up.length === 1 && up[0].mode === 0 && (up[0].words || []).length < 6 && w.length && String(up[0].text).length <= 28 && up[0].start >= said - 0.1 ? up[0] : null;
     const long = c ? { ...f, end: Math.max(f.end, c.end) } : f, on = c ? other.filter(o => o !== c && hits(long, o)) : up, gone = Math.min(long.end, ...on.map(o => o.start - 0.04));
     if (fixed(f) || c && fixed(c) || !left || i < 1 || i > T.length - 2 || i - last < 2 || !plain(f) || f.stack || f.place || f.lock || f.y || f.layer === 'behind' || (f.each || []).some(e => e.place || e.at) || gone < (c ? c.words[c.words.length - 1][1] : said) + 0.1 || gone - f.start < 1.2) return;
-    if (c) { const add = c.words.map(([a, b, x]) => [a, b, String(x).replace(/[.,;:]+$/, '')]); f.text += '|' + add.map(x => x[2]).join(' '); f.words = [...w, ...add]; if (c.keep) f.keep = [...new Set([...(f.keep || []), ...c.keep])]; caps.flips.splice(caps.flips.indexOf(c), 1); }
+    if (c) { f.captionTail={...c}; const add = c.words.map(([a, b, x]) => [a, b, String(x).replace(/[.,;:]+$/, '')]); f.text += '|' + add.map(x => x[2]).join(' '); f.words = [...w, ...add]; if (c.keep) f.keep = [...new Set([...(f.keep || []), ...c.keep])]; caps.flips.splice(caps.flips.indexOf(c), 1); }
     f.place = 'chest'; f.end = r3(gone); f.moved = true; left--; last = i; if (!log.includes(f)) log.push(f);
   });
   return log;

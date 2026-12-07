@@ -67,12 +67,14 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     if(openingFrame)shown.openingFrame=openingFrame;
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
     shown.captionEvidence=captions.end();
+    shown.captionCards=LOV.captionCards||[];
+    shown.shotCuts=LOV.speech?.cuts||[];
     shown.speechRead=speech.end();
     shown.payoffs=window.CAPTIONS.flips.filter(f=>f.mode===7 && f.speechBlock?.emph!=null)
       .map(f=>({at:f.start,end:f.end,hero:f.text.split(/[\s|]+/)[f.speechBlock.emph]}));
     shown.reading=(LOV.speech?.reading||[]).map(({at,kind,section,grid})=>{
       const c=flips.find(c=>c[0]===at && c[3]===(kind==='caption'?0:7));
-      return {at,kind,section,ground:!!grid,band:!!c?.readingBand,key:c?.[4].key};
+      return {at,kind,section:c?.readingSection??section,ground:!!grid,band:!!c?.readingBand,key:c?.[4].key};
     });
     for(const f of window.CAPTIONS.flips.filter(f=>f.speechBlock?.completion!=null)){
       const cap=window.CAPTIONS.flips.find(c=>c.joinedTitle===f.start);

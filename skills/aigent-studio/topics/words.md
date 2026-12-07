@@ -284,3 +284,9 @@ The judge’s **caption word order and coverage** row matches drawn words to tim
 For a move off the speaker’s head, give the opening hero a position alone. Leave its width and word sizes automatic. Studio tries the opening cap height on two sky lines and checks the crown across the hold. A saved width or explicit word size remains an authored choice.
 
 For a brush payoff, choose the brush role or face and give the words their spoken times. Studio fits the setup and accent together and clears the preceding setup at the payoff onset. Place the CTA key on its own line. Studio measures it against earlier headlines in the posting frame. The render judge reports the opening height, brush dominance, setup handoff and CTA rank, including disagreements with authored sizes.
+
+### Spoken lists and captions at a cut
+
+Place list items on their spoken nouns. Studio reserves the finished layout from the first noun, reading across a row or down to the next. The short lead-in sits near its noun with room between the two lines. Explicit item positions are kept and their reading order is checked on export.
+
+A word crossing a shot change belongs to one shot. A short outgoing fragment can start on the incoming picture so the viewer reads it once. Captions absorbed by automatic headline placement return to their own mixed-case line. Over page and image inserts, the small caption gets a fitted contrast backing. The render judge checks the full list together, repeated words at cuts and a minimum 4.5:1 caption contrast on the encoded card.

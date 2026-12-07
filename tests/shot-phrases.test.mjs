@@ -7,7 +7,10 @@ const caps = {flips:[{mode:7,start:.5,end:2,text:'Walk|across slowly today',key:
 const box = [.1,.6,.35,.15], run = () => titles.arrange(caps,cut,'.',()=>box);
 assert.ok(run().length);
 assert.deepEqual(caps.flips.map(f=>[f.start,f.end,f.text]),[[.5,1,'Walk'],[1,2,'across slowly'],[2.2,2.5,'today']]);
-assert.deepEqual(caps.flips[1].shotRoom,box);
+assert.equal(caps.flips[1].shotRoom,undefined); // The saved per-word size wins over insert geometry.
+const automatic={flips:[{mode:7,start:.5,end:2,text:'Walk across slowly today',words}]};
+titles.arrange(automatic,cut,'.',()=>box);
+assert.deepEqual(automatic.flips[1].shotRoom,box);
 assert.deepEqual(caps.flips[1].each,[{i:0,n:2,size:80}]);
 assert.deepEqual(caps.flips.flatMap(f=>f.words),words);
 assert.deepEqual(run(),[]);
