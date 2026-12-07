@@ -111,7 +111,7 @@
 //          --keep-pauses "clip-003@2.72,clip-005@1.1"  with --tighten, leave these pauses (clip id @ clip seconds, as
 //            listed in choices.json "pauses") uncut
 //          --no-boost  skip the legibility pass and take out the moments an earlier build marked (on by default: a caption moment under 3:1 gets a soft shadow behind that word, also when the style has none, and is drawn again)
-// A title behind the head moves in front when the person mask covers more than 22% of its letters (cut.json "behindMax";
+// A title behind the head moves in front when the person mask covers more than 55% of its letters (cut.json "behindMax"; kit/head-front.cjs MOST;
 // kit/cover.py); a face title moves to the slot above the head. Left and right titles keep a 6.5% side margin and shrink to fit.
 // Writes jobs/<name>/: clips/ (clip.py output), build/ (cut.json, captions.js, theme.js, overlay frames), reel-vN.mp4.
 // Steps: clip.py (Whisper, best take per sentence, retakes flagged) -> cut.json from every "keep" clip (zoom punch on
@@ -1264,23 +1264,24 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       if (splits.length + heads.length === behind.length) { try { sh(fxPy, maskArgs, build); } catch (e) { if (splits.length) process.env.SPLIT_NO_MASK = '1'; console.warn('note: the person mask did not run, so this render your head stays under the split panel and under a title that lies on it'); } }
       else sh(fxPy, maskArgs, build);
       // a title behind the head stays readable: measure from the mask how much of its letters the head covers
-      // (kit/cover.py); over cut.json "behindMax" (default 0.22) it moves in front, a face title to the slot above
+      // (kit/cover.py); over cut.json "behindMax" (default 0.55, kit/head-front.cjs MOST) or behind the face from the eyes down it moves in front, a face title to the slot above
       // the head, and the overlay is drawn again
       { const tb = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind');
         if (tb.length) {
           let cov = []; try { cov = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'cover.py'), build, JSON.stringify(tb.map(t => [t.start, Math.min(t.end, LEN)]))], { cwd: build }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: behind-the-head cover check skipped: ' + String(e.message).split('\n')[0]); }
-          const max = typeof cut.behindMax === 'number' ? cut.behindMax : 0.22, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
+          const max = typeof cut.behindMax === 'number' ? cut.behindMax : require('./head-front.cjs').MOST, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
           let moved = 0;
           tb.forEach((t, k) => {
             // a ring is half behind you on purpose, and over an overlay behind you the letters cannot be told apart
-            const r = cov[k]; if (r == null || t.build === 'ring' || R.scenesBehind(capsNow).some(s => s.start < t.end && s.end > t.start)) return;
+            // a pair is [covered, behind the face from the eyes down] (kit/cover.py with a face track): a title behind the face moves too, above the head
+            const r = Array.isArray(cov[k]) ? cov[k][0] : cov[k], eyes = Array.isArray(cov[k]) && cov[k][1] > 0.02; if (r == null || t.build === 'ring' || R.scenesBehind(capsNow).some(s => s.start < t.end && s.end > t.start)) return;
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
-            if (r <= max) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }
+            if (r <= max && !eyes) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }
             if (f.lock) { console.warn(`WARNING: "${t.text}" is locked behind the head, which covers ${Math.round(r * 100)}% of it: unlock it, or lock it somewhere free`); return; }
-            const wasFace = f.place === 'face';
+            const wasFace = f.place === 'face' || eyes;
             f.layer = 'front'; if (wasFace) f.place = 'above'; moved++;
-            console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered (over ${Math.round(max * 100)}%), moved in front${wasFace ? ', above the head' : ''}`);
+            console.log(`behind the head: "${t.text}" ${eyes ? 'behind the face from the eyes down' : `${Math.round(r * 100)}% covered (over ${Math.round(max * 100)}%)`}, moved in front${wasFace ? ', above the head' : ''}`);
           });
           if (moved) { fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
         } }
