@@ -86,3 +86,9 @@ At 1080 × 1920, Studio keeps a caption’s lowercase **x** at least **28 px** h
 Classic, pill, bold and karaoke captions wrap at whole words and move clear of the face at reading size. For single-word, kinetic and custom text captions, Studio measures the fonts used by the spoken words and reserves enough space for the smallest one. The storyboard’s text check measures the drawn font after layout scales it. A sustained undersized caption is flagged with its words, time and measured x-height.
 
 For a teal grade selected directly or supplied by a saved reference look, the look carries the source mean luma and shadow tint. Studio tests grade strengths on cropped take frames and adjusts darkness toward the reference. The judge compares the rendered frame log against the chosen grade and flags a picture more than 15% brighter.
+
+### Placement edits
+
+Use a native title for a replacement on a card. A replacement inherits matching word treatments, including the accent face and hero size. A card title can supply `size` in pixels and `lock: {at: [x, y], width}` in frame fractions. Per-word placements and sizes in a word edit follow the same precedence. An HTML title can use `data-role="hero"` or `data-role="brush"` to inherit the current look. Explicit CSS takes precedence.
+
+The layout reserves authored lettering before placing other words. The **authored placement disagreements** row reports conflicts with the face, another title or a posting margin. Change the saved placement when the editor requests a move.

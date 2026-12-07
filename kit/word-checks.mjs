@@ -25,6 +25,8 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
       if (frame === deadline?.frame) openingFrame = window.OpeningHeadline.sample(words, deadline.start);
     });
     if (openingFrame) shown.openingFrame = openingFrame;
-    return { shown, flags: on.flatMap(c => c.end()) };
+    const flags = on.flatMap(c => c.end());
+    shown.authoredWarnings = window.AuthoredLayout.warnings(window.CAPTIONS.flips, plan, flags, shown, window.__layout().safe);
+    return { shown, flags };
   }, [seconds, fps, said, plan, Object.keys(CHECKS)]);
 }

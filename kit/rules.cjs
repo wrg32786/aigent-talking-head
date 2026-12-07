@@ -196,7 +196,7 @@ function placeBehind(CAP, cut) {
   for (const t of resolveTitles(CAP, cut)) {
     if (t.layer !== 'behind' || t.place !== 'chest') continue;
     const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
-    if (f && !f.lock) { f.place = 'above'; out.push(f); }
+    if (f && !require('./authored-layout.cjs').fixed(f)) { f.place = 'above'; out.push(f); }
   }
   return out;
 }
@@ -234,7 +234,9 @@ function heroCta(CAP, words) {
     CAP.flips = CAP.flips.filter(q => !(q.mode === 0 && q.start >= f.start - 0.1 && q.start < f.end && flat(q.text).every(w => says.includes(bare(w)))) && !(q.mode === TITLE_MODE && q.start < f.end && q.end > f.start && q.start >= f.start - 0.05)).map(q => (q.mode === TITLE_MODE && q.start < f.start && q.end > f.start ? { ...q, end: f.start } : q)).concat(f).sort((a, b) => a.start - b.start);
   }
   const k = at(f); f.text = heroBare(f.text, k); const tk = flat(f.text), set = f.phrase || f.build;
-  Object.assign(f, { cta: true, ask: x.start, layer: 'front' }); if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
+  Object.assign(f, { cta: true, ask: x.start });
+  if (f.wordEdit || f.cardEdit || f.pinned || require('./authored-layout.cjs').fixed(f)) { f.layer ??= 'front'; return f; }
+  f.layer = 'front'; if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
   if (set && !FREE_BUILDS.includes(f.build) && !f.stack) f.text = heroLine(tk, k);
   return f;
 }

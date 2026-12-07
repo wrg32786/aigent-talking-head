@@ -1,6 +1,8 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/authored-layout.cjs": "Keep authored geometry and recover the look of a replaced title",
+    "kit/scene-title-look.cjs": "Supply the resolved title faces and ink to attached HTML lettering",
     "kit/arc-title.cjs": "A title on a curve, balanced over the head, or none",
     "kit/blob-check.cjs": "Finds letters that ran together on screen",
     "kit/band_ink.py": "How well an ink reads on the picture behind a caption, pixel by pixel at the 20th percentile",
