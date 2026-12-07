@@ -4,11 +4,7 @@
 'use strict';
 const {fontFaces} = require('./rules.cjs');
 
-function lettering(f) {
-  return f.mode === 39 && !!f.html && !/{{\s*text\s*}}/.test(f.html) &&
-    (/<(?:h[1-6])\b|data-role=["'](?:hero|accent|brush)["']/i.test(f.html) ||
-     /^\s*(?:<span\b[^>]*>[^<>]+<\/span>\s*)+$/i.test(f.html));
-}
+const {lettering} = require('./caption-handoff.cjs');
 function css(f,look) {
   if (!lettering(f)) return '';
   const roles = look.titleRoles || {}, faces = fontFaces();

@@ -16,7 +16,7 @@
       f.speechBlock=p;
       if(p.completion!=null){
         const cap=flips.find(q=>q.mode===0 && q.start===p.completion);
-        if(cap && cap.joinedTitle==null){
+        if(cap && cap.joinedTitle==null && !cap.cardEdit && !cap.pinned && !cap.lock && cap.y==null && !cap.place && !cap.size){
           const upper=f.text===f.text.toUpperCase();
           const lower=f.text===f.text.toLowerCase();
           const tail=cap.words.map(([a,b,w])=>[a,b,upper?w.toUpperCase():lower?w.toLowerCase():w]);
@@ -87,7 +87,7 @@
         });
         return {glyphs,w:left-glyphs.at(-1).size*.21,asc,desc};
       });
-      const w=Math.max(...lines.map(l=>l.w)), gap=Math.max(12,cap*.17);
+      const w=Math.max(...lines.map(l=>l.w)), gap=list?Math.max(12,cap*.17):Math.max(5,cap*.09);
       const h=lines.reduce((v,l)=>v+l.asc+l.desc+gap,-gap);
       const roomX=safe.x1-safe.x0-w,roomY=safe.y1-safe.y0-h;
       if(roomX<0 || roomY<0)continue;

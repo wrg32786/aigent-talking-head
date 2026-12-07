@@ -72,7 +72,8 @@ const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure
 // is left out however cleanly it was read. "check" (1.28.0) marks the ones the teardown was not sure of in the recipe.
 window.__dropped=[];
 const authored=c=>AuthoredLayout.fixed(c[4]);
-SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);OpeningHeadline.plan(CAP.flips);CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
+const titleLooks=new Map(CAP.flips.filter(f=>f.mode===7).sort((a,b)=>a.start-b.start).map((f,i)=>[f,LOOK.titles?.[i]]));
+SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);CaptionHandoff.prepare(CAP.flips,LOOK);OpeningHeadline.plan(CAP.flips);CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
 const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
  const said=[];for(const c of all)if(c[3]===0){const o=c[4],ws=o.words&&o.words.length?o.words:String(c[2]||'').split(/\s+/).filter(Boolean).map(w=>[c[0],c[1],w]);for(const w of ws)said.push([+w[0],+w[1],nw(w[2])])}
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
@@ -91,7 +92,7 @@ const TITLES=flips.filter(c=>c[3]===7).sort((a,b)=>a[0]-b[0]);
 // "phrase", "build", an effect or an exit is drawn by phrase() below; every other title keeps title() as it was.
 const OWNP=c=>c[3]===7&&(c.spatial||['cluster','arc','pile','ring','card'].includes(c[4].build)); // its words found their own free spots
 const TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
-TITLES.forEach((c,i)=>{const o=c[4],d=(LOOK.titles||[])[i]||{}/* a Studio still running an older kit sends none */;c.spatial=!authored(c)&&(!!o.speechBlock?.items&&o.listLayout!=='column'||BuiltList.spatial(o,window.LOCKOVER?.spatialLists));c.entr=d.entrance;c.fx=d.effect;c.exit=o.handoffEnd!=null?false:d.exit;c.flick=d.flicker;c.layer=d.layer;
+TITLES.forEach((c,i)=>{const o=c[4],d=titleLooks.get(o)||{}/* a Studio still running an older kit sends none */;c.spatial=!authored(c)&&(!!o.speechBlock?.items&&o.listLayout!=='column'||BuiltList.spatial(o,window.LOCKOVER?.spatialLists));c.entr=d.entrance;c.fx=d.effect;c.exit=o.handoffEnd!=null?false:d.exit;c.flick=d.flicker;c.layer=d.layer;
  c.st=o.build!=='built-list'&&o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.cardEdit||o.pinned||o.phrase||o.build||c.fx||c.exit||c.st||c.sl||o.minCap)});
 for(const c of TITLES)if(c.st)BrushTitle.colors(c[4],LOOK.titleRoles); // a brush over bold title (kit/brush-title.cjs)
 // Partner words of a title behind the person still draw in front of them.
@@ -184,7 +185,7 @@ function titleSolo(c,t){const dt=t-c[0],txt=!titleFull(c)?String(c[2]).split(/[\
 // highlighted (hormozi) or a left-to-right colour wipe (karaoke). one-word shows only the
 // current spoken word, large and punchy. Word timing comes from the flip's "words" [[start,end,word],...].
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function wordsOf(c){const o=c[4];if(o.words&&o.words.length)return o.words;const ws=c[2].split(/\s+/).filter(Boolean),d=(Math.min(c[1],c[0]+3)-c[0])/Math.max(1,ws.length);return ws.map((w,i)=>[c[0]+i*d,c[0]+(i+1)*d,w])}
+function wordsOf(c){const o=c[4];if(o.readWords)return o.readWords;if(o.words&&o.words.length)return o.words;const ws=c[2].split(/\s+/).filter(Boolean),d=(Math.min(c[1],c[0]+3)-c[0])/Math.max(1,ws.length);return ws.map((w,i)=>[c[0]+i*d,c[0]+(i+1)*d,w])}
 // captionPlate light (a reference's captions, kit/scene_look.py): heavy white words on a small
 // see-through grey plate; in a split shot they sit at captionSplitAt, on the seam
 const GXSANS='800 SZpx "ATH Gfx Sans", "Helvetica Neue", Arial, sans-serif';
@@ -404,10 +405,10 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  if(!authored(c) && o.minCap && (flat.length===2 || h0===0 && h1===flat.length-1)){const px=(c.capAim||o.minCap*1920)*100/meas(G,100,0,'H').asc;rows=OpeningHeadline.wrap(rows,w=>meas(G,px,TRK*px,w).w,px*.24,Math.min(P.maxW,safeRect().x1-safeRect().x0-8,(o.lock?.width||1)*1080))}
  let SK=null;if(c.st&&h1-h0+1<flat.length)({rows,over:oi,skip:SK}=BrushTitle.layoutRows(rows,h0,h1,BrushTitle.sizes(LOOK.titleSizes,o),meas,{keyFont:G,overFont:OVF,track:TRK,up:r=>((roles||{}).caps||[]).includes(r)})); // one brush word, or two that fit (kit/brush-title.cjs)
  const W=Array.isArray(o.words)&&o.words.length===flat.length?o.words:null,end=c[1]>90?c[0]+4:c[1],dur=Math.max(.2,end-c[0]-(TEX[c.exit]||0)),fx=o.build==='arc'?null:c.fx||(o.build==='letter'?'type':null);
- c.left=SK&&SK.size?[...SK].map(i=>({w:flat[i],t:W?+W[i][0]:c[0]})):null; // the small words the brush line leaves out, for the judge
+ c.left=LOOK.everyWord===false&&SK&&SK.size?[...SK].map(i=>({w:flat[i],t:W?+W[i][0]:c[0]})):null; // the small words the brush line leaves out, for the judge
  // a phrase is set as written; any other title follows the pairing's rule for capitals
  const tx=(w,k)=>{if(o.asWritten)return w;if(k && (o.cardEdit||o.wordEdit||o.pinned) && roles?.caps?.includes(o.keyFont==='accent'?'accent':'hero'))return w.toUpperCase();if(!o.phrase)w=cleanW(w);return(k?(o.keyFont==='accent'?o.keyCaps:DF.upper||(!o.phrase&&L.heroUpper)):!o.phrase&&L.partnerUpper)?w.toUpperCase():w};
- let n=0;const toks=[];rows.forEach((r,li)=>r.forEach(w=>{const i=n++,key=list||i>=h0&&i<=h1,last=toks[toks.length-1];if(SK&&SK.has(i))return;
+ let n=0;const toks=[];rows.forEach((r,li)=>r.forEach(w=>{const i=n++,key=list||i>=h0&&i<=h1,last=toks[toks.length-1];if(LOOK.everyWord===false&&SK&&SK.has(i))return;
   if(fx==='count-up'&&key&&last&&last.key&&last.li===li){last.txt+=' '+tx(w,true);return} // the count takes the whole key ("365 Days")
   toks.push({i,li,key,ov:li===oi,e:(o.each||[]).find(e=>i>=e.i&&i<e.i+(e.n||1))||{},txt:tx(w,key),a:W?+W[i][0]:null})}));
  const kc=titleColor(o.color)||((o.wordEdit||o.cardEdit||o.pinned)&&roles?.pair?.[o.keyFont==='accent'?'over':'key'])||(o.keyFont==='accent'&&L.accentColor)||colOf(o.cta?'accent':o.accent===false?'text':L.heroColor),pc=colOf(L.partnerColor),far=x=>Math.hypot(...rgbOf(x).map((v,i)=>v-rgbOf(kc)[i]))>100;
@@ -453,7 +454,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;const zones=(o.speechBlock?.items||c.spatial||o.speechBlock?.emph!=null)&&{safe:safeRect(),hands:t=>CaptionSubject.zones(FTRK,t).slice(1),head:(a,b)=>HeadFront.head(headOver(c,a,b)),avoid:othersUp(c,end).concat(COLB?[{a:c[0],z:end,box:COLB}]:[]),measure:(k,s,txt=k.txt)=>({...meas(k.f,s,TRK*s,txt),track:TRK*s})};const placed=zones && !authored(c) && GroupPlacement.speech(c,LT,end,zones,SpeechBlock);if(!placed && (pl==='pile'||o.each?.some(e=>e.at||e.place)))placePile(c,toks,end,pile);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(!placed && pl==='cluster')placePile(c,toks,end,cluster);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!placed&&(!pl||!OWNP(c)))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
+ if(W)CaptionHandoff.tokens(toks,c[0],end);AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
  const quiet=!W&&['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
  return c.PL[ck]={quiet,listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
@@ -643,12 +644,12 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    for(const g of ringLetters(c,t,R.ring)){const k=g.l.k,X=g.x+sx+g.s*.36*Math.sin(g.th),Y=g.y+sy-g.s*.36*Math.cos(g.th),b={x0:X-g.s*.5,x1:X+g.s*.5,y0:Y-g.s*.5,y1:Y+g.s*.5};if((ONLYW!=null&&k!==R.toks[ONLYW])||(hz&&inter(b,hz))||near.some(q=>inter(q.box,b)))continue;
     ctx.save();ctx.globalAlpha*=cl((t-k.a)/.12);ctx.translate(g.x,g.y);ctx.rotate(g.th);ctx.font=fnt(k.f,g.s);ctx.letterSpacing='0px';ink({key:false,size:g.s},g.l.ch,0,0,!cd&&k.e.color||(g.j%2?pc:kc));ctx.restore()}return}
   let caret=null;
-  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&(t>=k.z||k.key&&t>=o.heroUntil)))continue;const landed=o.coveragePile&&o.groupCap||o.handoffFrom!=null&&(k.i===0||k.key),dt=landed?Math.max(1,tt-k.a):tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&(k.key?titleColor(k.e.color):k.e.color)||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
+  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&(t>=k.z||k.key&&t>=o.heroUntil)))continue;const landed=k.readTogether||o.coveragePile&&o.groupCap||o.handoffFrom!=null&&(k.i===0||k.key),dt=landed?Math.max(1,tt-k.a):tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&(k.key?titleColor(k.e.color):k.e.color)||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
    ctx.save();if(!set)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};
    if(k.gl){__word(ctx);const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ctx.letterSpacing='0px';ctx.textAlign='center';for(const g of k.gl){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.an);ink(k,g.ch,0,(1-q)*k.size*.5,col);ctx.restore()}}
-   else if(o.speechBlock?.emph!=null||o.build==='built-list'||PhraseHeight.headline(o)&&!fx){ink(k,k.txt,k.x,k.y,col)}
+   else if(k.readTogether||o.speechBlock?.emph!=null||o.build==='built-list'||PhraseHeight.headline(o)&&!fx){ink(k,k.txt,k.x,k.y,col)}
    else if(c.sl&&k.key&&!set){const q=expo(cl((dt-.12)/.22)),h=k.size,d=h*.075*q,x0=k.x-h,x1=k.x+k.w+h,ym=k.y-k.asc*.5; // cut on the slant: the halves slide apart
     for(const up of[1,-1]){ctx.save();ctx.globalAlpha*=cl(dt/.06);ctx.translate(d*up,-d*.1*up);ctx.beginPath();ctx.moveTo(x0,ym+k.asc*.3);ctx.lineTo(x1,ym-k.asc*.3);ctx.lineTo(x1,ym-up*h*2);ctx.lineTo(x0,ym-up*h*2);ctx.closePath();ctx.clip();ink(k,k.txt,k.x,k.y,col);ctx.restore()}}
    else if(pl==='pile'&&k.size>110&&dt<.4&&!set){const z=Math.max(.3,overshoot(cl(dt/.24),.05)),mx=k.x+k.w/2,my=k.y-k.asc/2;ctx.globalAlpha*=cl(dt/.06);ctx.translate(mx,my);ctx.scale(z,z);ctx.translate(-mx,-my);ink(k,k.txt,k.x,k.y,col)}
@@ -826,7 +827,7 @@ function drawStack(s,dt){const bf=`800 SZpx ${TH.fonts.caption.family}`,bs=s.siz
  const q=cl((dt+.02)/.16);ctx.save();ctx.globalAlpha*=q;if(!s.cd)shadow(ctx,bs);ctx.drawImage(STK,0,0);ctx.restore();
  ctx.save();ctx.globalAlpha*=q;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font=fnt(G,ts);ctx.letterSpacing=(TRK*ts)+'px';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.top,x,ty);else{shadow(ctx,ts);letters(COUT,ts,s.top,x,ty)}ctx.restore();
  if(s.tail){ctx.save();const z=fit([s.tail],S,Math.round(CSZ*OW.under),900);ctx.font=fnt(S,z);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=s.ink;if(s.cd)ctx.fillText(s.tail,x,by+z*1.1);else{shadow(ctx,z);letters(COUT,z,s.tail,x,by+z*1.1)}ctx.restore()}}
-function oneword(c,t){const s=owAt(c,t);if(s&&s.face==='stack'&&s.txt)return drawStack(s,t-s.a);if(!s||!s.txt)return;if(s.arc)return pathText(s,t-s.a);const dt=t-s.a;ctx.save();ctx.textAlign='center';ctx.textBaseline=s.base?'alphabetic':'middle';ctx.fillStyle=s.ink;
+function oneword(c,t,group){let s=owAt(c,t);if(group){s=owAt(c,Math.max(t,c[4].words[0][0]));if(s)s={...s,txt:group.text,top:'',sub:'',tail:'',arc:null,face:s.face==='stack'?'hero':s.face,a:group.frame/24-.2,size:fit([group.text],s.font||S,s.size,940)}}if(s&&s.face==='stack'&&s.txt)return drawStack(s,t-s.a);if(!s||!s.txt)return;if(s.arc)return pathText(s,t-s.a);const dt=t-s.a;ctx.save();ctx.textAlign='center';ctx.textBaseline=s.base?'alphabetic':'middle';ctx.fillStyle=s.ink;
  if(!s.cd)shadow(ctx,s.size);
  // every word has an entrance: the key word blurs in, the rest rise in quickly (Will, 2026-11-11: no word just appears)
  let rise=0;if(s.face==='hero'||s.face==='big'){const q=cl((dt+.02)/.16);ctx.globalAlpha*=q;if(q<1)ctx.filter=`blur(${((1-q)*14).toFixed(1)}px)`}else{const q=expo(cl((dt+.02)/.12));ctx.globalAlpha*=cl(q*1.6);rise=(1-q)*s.size*.3}
@@ -868,7 +869,7 @@ const wnorm=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
 const titleFull=c=>c.ph||!ONEW||c[4].partner===true||(c[4].partner!==false&&LOOK.titleLockup==='full');
 const titleShows=c=>{let ws=String(c[2]).replace(/\|/g,' ').split(/\s+/).filter(Boolean);if(c[3]===7&&!titleFull(c)&&ws.length&&c[4].lockup!==false)ws=[ws[heroOf(ws.map(w=>[0,0,w]),c[4])[0]]];else if(c[3]===7&&!titleFull(c)&&ws.length)ws=[ws[0]];return ws.map(wnorm)};
 const TCLEAR=LOOK.titleClear!==false;
-const OWSEQ=(()=>{const ws=[];for(const c of flips)if(c[3]===0&&(c[4].style||CSTYLE)==='one-word')for(const w of wordsOf(c))if(String(w[2]).replace(/[^\p{L}\p{N}]/gu,''))ws.push({a:+w[0],z:+w[1],w:w[2],c});
+const OWSEQ=(()=>{const ws=[];for(const c of flips)if(c[3]===0&&!c[4].readGroups&&(c[4].style||CSTYLE)==='one-word')for(const w of wordsOf(c))if(String(w[2]).replace(/[^\p{L}\p{N}]/gu,''))ws.push({a:+w[0],z:+w[1],w:w[2],c});
  if(!ws.length)return null;ws.sort((p,q)=>p.a-q.a);const MIN=CAP.wordMin||.12,FR=1/24;let prev=-1e9;for(const x of ws){x.s=Math.max(x.a,prev+MIN);prev=x.s}
  const TS=TCLEAR?TITLES.flatMap(c=>offCard(+c[0],+c[0],c[1]>90?1e9:+c[1]).map(([a,z])=>({a,z,c,ws:titleShows(c)}))):[]; // a title hidden by a text card holds no words back
  // a title's own word, said from 0.35 s before the title to 0.25 s after it: the title says it, the bar does not
@@ -913,8 +914,8 @@ function capLayout(c,st,width=safeRect().x1-safeRect().x0){if(c.capLayout)return
  return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:c[4].size||CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
 function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=c[4].y??(at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(c[4].contrastY||(st==='classic'?CYB:PY)));
  if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
- if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
-function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
+ if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size);else{ctx.save();ctx.globalAlpha*=c[4].readTogether?1:cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
+function caption(c,t){if(splitLight(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(c[4].readGroups){const g=c[4].readGroups.findLast(g=>g.frame<=Math.round(t*24));if(g&&st==='oneword')return oneword(c,t,g);if(g)return oneWordDraw(c,g.text,g.frame/24-.12,t,splitY(t)||c[4].y||c[4].contrastY||KY);return}if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
 // without one the kit draws a neutral glyph or placeholder window.
@@ -1583,7 +1584,7 @@ const DRAWS={
  iris:(c,t)=>{const at=c[4].at??c[0],Z=faceAt(t),m=headMid(t),x=m?m[0]:540,y=m?m[1]:760,far=Math.hypot(Math.max(x,1080-x),Math.max(y,1920-y))+20,r0=Z?(Z.x1-Z.x0)*.62:280,q=t<at?1-EMPH(cl((t-c[0])/Math.max(.05,at-c[0]))):EMPH(cl((t-at)/.5)),r=at-c[0]<.05&&t<at+.5?far*q:r0+(far-r0)*q;
   ctx.fillStyle=c[4].color||(lum(DK)<.3?DK:'#0b0b0c');ctx.beginPath();ctx.rect(0,0,1080,1920);ctx.moveTo(x+Math.max(1,r),y);ctx.arc(x,y,Math.max(1,r),0,Math.PI*2);ctx.fill('evenodd');if(r<far-30){ctx.lineWidth=12;ctx.strokeStyle=CY;ctx.beginPath();ctx.arc(x,y,Math.max(1,r),0,7);ctx.stroke()}}};
 // the words on frame i of a scene, handed to whoever asks what is written on screen (recAt): a scene is a picture, so nothing else knows them
-function sceneWords(c,t,i){const W=gxa(c).words;if(!W)return;ctx.save();ctx.globalAlpha*=1-gOut(c,t,.2);if(XFULL(c))ctx.translate(0,+EXPF.y0||0);else ctx.translate(gd(c,'x',0)*1080,gd(c,'y',0)*1920);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+function sceneWords(c,t,i){const W=gxa(c).words;if(!W)return;ctx.save();ctx.globalAlpha*=c[4].hold?1:1-gOut(c,t,.2);if(XFULL(c))ctx.translate(0,+EXPF.y0||0);else ctx.translate(gd(c,'x',0)*1080,gd(c,'y',0)*1920);ctx.textAlign='left';ctx.textBaseline='alphabetic';
  for(const q of W.sets[W.at[Math.min(i,W.at.length-1)]]||[]){for(const[s,...m]of q.d){ctx.save();ctx.font=q.font;ctx.letterSpacing=q.ls;ctx.fillStyle=q.color;ctx.globalAlpha*=q.a;ctx.transform(...m);window.__rec(ctx,s,0,0,q.ink||[]);ctx.restore()}if(q.d.length>1)window.__rec(ctx,' ',0,0)}ctx.restore()}
 function sceneG(c,t){if(NOROOM(c))return;const o=c[4];if(DRAWS[o.draw])return DRAWS[o.draw](c,t);const a=gxa(c),fr=a.frames||[];if(!fr.length)return;const dt=t-c[0];let i=Math.floor(o.soft?dt/Math.max(.1,gdur(c))*fr.length:dt*(a.fps||24)+1e-6);i=o.loop&&!o.soft?((i%fr.length)+fr.length)%fr.length:Math.min(fr.length-1,Math.max(0,i));
  if(window.__rec)return sceneWords(c,t,i);const im=gimg(fr[i]);if(!im||!im.naturalWidth)return;ctx.save();ctx.globalAlpha*=o.hold?1:1-gOut(c,t,.2);if(o.soft){ctx.globalAlpha*=.4*cl(dt/.6);ctx.filter='blur(34px)'}if(XFULL(c))ctx.drawImage(im,0,+EXPF.y0||0,1080,+EXPF.h);else ctx.drawImage(im,gd(c,'x',0)*1080,gd(c,'y',0)*1920,gd(c,'w',1)*1080,gd(c,'h',1)*1920);ctx.restore()}
@@ -1627,7 +1628,7 @@ const EXPF=SafeFit.frame(CAP.exportFrame,LOOK.safeFrame),COLB=SafeFit.column(EXP
 // the face zone a moved caption or title never moves further into: from the hairline to below the chin on a typical
 // 9:16 talking head (reel.cjs measures yours into faceTop and faceBottom when the person mask is set up)
 const FACEZ={x0:200,x1:880,y0:CAP.faceTop||400,y1:CAP.faceBottom||1180};
-const SAYS=c=>c[3]===39&&!FULLG(c)&&!BACKSC(c)&&!!String(c[2]||'').trim()&&/\{\{\s*text\s*\}\}/.test(String(c[4].html||''));
+const SAYS=c=>c[3]===39&&!FULLG(c)&&!BACKSC(c)&&CaptionHandoff.template(c[4]);
 const kindOf=c=>c[3]===0||SAYS(c)?'caption':c[3]===7?'title':'graphic';
 // Face keep-out (Will, 2026-11-19: captions covered his face; a stacked title sat over his forehead and eyes). captions.js
 // "faceTrack" ({fps, zones: [[x0,y0,x1,y1,crownY]|null,...]}, kit/facezone.py, from YuNet landmarks, smoothed) is the zone
@@ -1896,7 +1897,7 @@ const textSeen=(t,all)=>{const at=fullPic(t),from=at?ORDER.indexOf(at):-1;
  return all.filter(([c])=>ORDER.indexOf(c)>=from).flatMap(([c,L])=>{const o=c[4],k=c[3]===39?'scene':kindOf(c),B=k==='scene'&&!FULLG(c)?{x0:gd(c,'x',0)*1080,y0:gd(c,'y',0)*1920}:null;
   const own=new Set([c[2],...(o.words||[]).map(w=>w[2])].join(' ').split(/[\s|]+/).map(wnorm));
   const T=String(c[2]).split(/[\s|]+/).map(w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')).filter(Boolean);
-  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T,facePlace:o.place==='face',spatial:c.spatial&&o.speechBlock?.twoSides!==false,titleEffect:c.fx,exiting:!!c.exit&&t>=c[1]-TEX[c.exit]}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,...(k==='scene'&&!FULLG(c)?{small:true,caption:SAYS(c),room:xfBox({...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920},LXF(c,t))}:{}),...(o.stack?{stack:true,brushEmphasis:c.brushEmphasis,brushSeparate:c.brushSeparate}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
+  return L.map(q=>({...q,...(k!=='scene'&&!own.has(wnorm(q.w))?{part:true}:{}),...(k==='title'?{say:T,facePlace:o.place==='face',spatial:c.spatial&&o.speechBlock?.twoSides!==false,titleEffect:c.fx,exiting:!!c.exit&&t>=c[1]-TEX[c.exit]}:{}),el:c[3]+'@'+c[0]+'#'+flips.indexOf(c),start:c[0],from:c[0],to:endOf(c),kind:k,headline:CaptionHandoff.lettering(o),...(k==='scene'&&!FULLG(c)?{small:true,caption:SAYS(c),room:xfBox({...B,x1:B.x0+gd(c,'w',1)*1080,y1:B.y0+gd(c,'h',1)*1920},LXF(c,t))}:{}),...(o.stack?{stack:true,brushEmphasis:c.brushEmphasis,brushSeparate:c.brushSeparate}:{}),...(LOCKED(c)||(o.each||[]).some(e=>e.at)?{lock:true}:{}),...(o.build==='ring'?{ring:true,text:String(c[2]).replace(/\|/g,' ')}:{}),...(c.fx||k==='graphic'?{fx:true}:{}),...(c.layer==='behind'||(c[3]!==7&&o.layer==='behind')?{back:true}:{})}))})};
 // how the text check asks about ink: the letters are drawn again, alone, from how they were drawn (recAt "d")
 const INK2=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=360;return c.getContext('2d',{willReadFrequently:true})});
 function inkIn(k,q,R,z,grow){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,360,360);k.fillStyle=k.strokeStyle='#fff';k.lineJoin='round';for(const d of q.d||[]){const[a,b,c,e,f,g]=d.m;k.setTransform(a*z,b*z,c*z,e*z,(f-R.x0)*z,(g-R.y0)*z);k.font=d.font;k.letterSpacing=d.ls;k.textAlign=d.al;k.textBaseline=d.bl;k.fillText(d.s,d.x,d.y);if(grow){k.lineWidth=2*grow/Math.max(.05,Math.hypot(a,b));k.strokeText(d.s,d.x,d.y)}}

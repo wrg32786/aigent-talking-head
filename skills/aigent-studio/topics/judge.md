@@ -110,3 +110,18 @@ When a timed brush payoff continues into a short article-and-noun caption, the t
 Use a native title for a replacement on a card. A replacement inherits matching word treatments, including the accent face and hero size. A card title can supply `size` in pixels and `lock: {at: [x, y], width}` in frame fractions. Per-word placements and sizes in a word edit follow the same precedence. An HTML title can use `data-role="hero"` or `data-role="brush"` to inherit the current look. Explicit CSS takes precedence.
 
 The layout reserves authored lettering before placing other words. The **authored placement disagreements** row reports conflicts with the face, another title or a posting margin. Change the saved placement when the editor requests a move.
+
+### Caption handoffs and readable words
+
+At a new headline, the outgoing caption clears on the change frame. A short
+prefix left by a title edit reads together before that cut. Words spoken during
+the new headline can use a separate band above or below its ink, clear of the
+presenter. A quiet baseline is a preference within that available space.
+An automatic brush payoff keeps its setup, emphasis and completion close.
+
+The judge checks the exported picture against each frame's lettering. It
+reports the count of frames where small captions share a headline band, the
+shortest consecutive run of readable frames, and the fraction of transcript
+occurrences with visible ink. The targets are zero, eight frames at 24 fps,
+and 100% respectively. A disagreement with an authored position stays in the
+report for the editor to resolve.

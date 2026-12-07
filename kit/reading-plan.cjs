@@ -15,7 +15,7 @@ function completion(title,flips,words){
   const next=words[i+1];
   if(!next || next.start>title.end+.05 || !/^(a|an|the|my|our|your|their|his|her|its)$/i.test(norm(next.word)))return;
   const cap=flips.find(f=>f.mode===0 && f.fill && Math.abs(f.start-next.start)<.1 && f.words?.length>=2 && f.words.length<=4);
-  if(!cap || !cap.words.every(([start,,text],k)=>{
+  if(!cap || require('./authored-layout.cjs').fixed(cap) || cap.cardEdit || cap.pinned || !cap.words.every(([start,,text],k)=>{
     const w=words[i+1+k];return w && Math.abs(start-w.start)<.12 && norm(w.word)===norm(text);
   }))return;
   if(flips.some(f=>f.mode===7 && f!==title && f.start>title.start && f.start<cap.end))return;

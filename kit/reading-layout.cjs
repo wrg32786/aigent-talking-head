@@ -1,7 +1,7 @@
 // Fit the CTA and choose section-wide caption baselines against sampled picture and live obstacles.
 // In: measured word boxes, scene grids, safe frame, face/hands, page panels and other lettering.
 // Out: stable placements at reading size, preserving existing clearances and all word timings.
-(function(root,make){if(typeof module==='object' && module.exports)module.exports=make();else root.ReadingLayout=make();})(this,()=>{
+(function(root,make){if(typeof module==='object' && module.exports)module.exports=make(require("./caption-handoff.cjs"));else root.ReadingLayout=make(root.CaptionHandoff);})(this,handoff=>{
   const union=(a,b)=>a?{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)}:b;
   const mid=b=>(b.x0+b.x1)/2,foot=b=>b.y1;
   const hit=(a,b)=>a.x0<b.x1+4 && a.x1>b.x0-4 && a.y0<b.y1+4 && a.y1>b.y0-4;
@@ -40,11 +40,11 @@
     return best?.places||[];
   }
   function place(els,reading,{safe,column,panels,subject,measure,inkBox,layout,ground,last,xfBox,full,wrap}){
-    if(!reading?.length)return;
+    reading=reading||[];
     for(const x of els)layout.set(x.c,x);
     const role=x=>reading.find(r=>r.at===x.s && (r.kind==='caption')===(x.kind==='caption'));
     function sample(x){
-      const frames=[],obs=els.filter(o=>o!==x && o.s<x.e && o.e>x.s && !o.takeover);
+      const frames=[],obs=els.filter(o=>o!==x && o.s<x.e && o.e>x.s && (!o.takeover || handoff.headline(o.c[4])));
       for(let n=Math.ceil(x.s*24-1e-6);n/24<Math.min(x.e,last);n++){
         const t=n/24,words=measure(x.c,t);
         if(!words.length)continue;
@@ -52,12 +52,18 @@
         const walls=[...subject(t),...panels.filter(p=>p.at<=t && p.at+p.dur>t && p.panel)
           .map(({panel:[x0,y0,x1,y1]})=>({x0,x1,y0,y1}))];
         if(column)walls.push({x0:column.x0,x1:safe.x1,y0:column.y0,y1:safe.y1});
-        for(const o of obs)if(o.s<=t && o.e>t)walls.push(...measure(o.c,t).map(inkBox));
+        for(const o of obs)if(o.s<=t && o.e>t){
+          const bands=x.kind==='caption' && (handoff.headline(o.c[4]) || o.action==='headline');
+          for(const word of measure(o.c,t,.05)){
+            const b=inkBox(word);
+            walls.push(bands?{...b,x0:safe.x0,x1:safe.x1}:b);
+          }
+        }
         frames.push({n,b:boxes.reduce(union),walls,words});
       }
       return frames;
     }
-    const titles=els.filter(x=>x.kind==='title'),ctas=titles.filter(x=>x.c[4].cta);
+    const titles=els.filter(x=>x.kind==='title'),ctas=titles.filter(x=>reading.length && x.c[4].cta);
     let ceiling=Infinity,areaCeiling=Infinity;
     function fit(x,frames,factor,minimum=factor,quiet=false){
       if(x.fixed || !frames.length)return;
@@ -110,21 +116,24 @@
     const sections=new Map();
     for(const x of els.filter(x=>!x.fixed && x.kind==='caption')){
       const r=role(x);
-      if(!r?.grid || x.action==='headline' || full.some(p=>!p.split && p.at<x.e && p.at+p.dur>x.s))continue;
+      const alongside=els.some(o=>o!==x && (handoff.headline(o.c[4]) || o.action==='headline') && o.s<x.e && o.e>x.s);
+      if(x.action==='headline' || !alongside && (!r?.grid || full.some(p=>!p.split && p.at<x.e && p.at+p.dur>x.s)))continue;
+      // An earlier clearance pass can have hidden a word. Re-measure the
+      // whole cue here so a free band can restore those frames.
+      if(alongside && x.action!=='hide')x.hide=[];
       x.c.readingBand=true;
       const frames=sample(x);
       if(!frames.length)continue;
       const b=frames.map(f=>f.b).reduce(union);
       // A split can move the original caption partway through a cue. Plan the absolute baseline,
       // then shift each of its existing layouts to that baseline over its own frames.
-      const cue={x,frames,minScale:Math.max(.90,x.smin/(x.xf?.s||1)),section:r.section,grid:r.grid,cx:mid(b),preferredY:foot(b),
+      const cue={x,frames,minScale:Math.max(.90,x.smin/(x.xf?.s||1)),section:r?.section??x.s,grid:r?.grid,cx:mid(b),preferredY:foot(b),
         w:Math.max(...frames.map(f=>f.b.x1-f.b.x0)),h:Math.max(...frames.map(f=>f.b.y1-f.b.y0)),
         walls:frames.flatMap(f=>f.walls)};
-      if(!sections.has(r.section))sections.set(r.section,[]);
-      sections.get(r.section).push(cue);
+      if(!sections.has(cue.section))sections.set(cue.section,[]);
+      sections.get(cue.section).push(cue);
     }
-    function apply(p){
-      const offsets=[];
+    function apply(p,offsets=[]){
       for(const {n,b} of p.c.frames){
         const dx=Math.round(p.x-mid(b)),dy=Math.round(p.y-foot(b));
         const scale=p.scale;
@@ -137,7 +146,7 @@
     }
     for(const cues of sections.values()){
       const places=choose(cues,safe,ground);
-      places.forEach(apply);
+      places.forEach(p=>apply(p));
       for(const c of cues.filter(c=>!places.some(p=>p.c===c))){
         const y=places[0]?.y, line=c.x.c, old=line.capLayout;
         if(wrap && old?.rows.length===1 && y!=null){
@@ -151,7 +160,14 @@
           }
           line.capLayout=old;
         }
-        choose([c],safe,ground).forEach(apply);
+        const [single]=choose([c],safe,ground);
+        if(single){apply(single);continue;}
+        const offsets=[];
+        for(const f of c.frames){
+          const current={...c,frames:[f],walls:f.walls,w:f.b.x1-f.b.x0,h:f.b.y1-f.b.y0};
+          const [p]=choose([current],safe,ground);
+          if(p)apply(p,offsets);
+        }
       }
     }
   }

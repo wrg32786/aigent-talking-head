@@ -23,6 +23,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     let openingFrame;
     const groupCounts=[], collisions=new Map();
     const speech=SpeechRead.tracker(window.CAPTIONS.flips,TitleSafe.inkBox);
+    const captions=CaptionEvidence.tracker(TitleSafe.inkBox);
     const heights=PhraseHeight.tracker(window.CAPTIONS.flips);
     const shown = window.__shown(seconds, fps, (...a) => {
       on.forEach(c => c.frame(...a));
@@ -36,7 +37,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
         const b=TitleSafe.inkBox(q);
         return [b.x0/1080,b.y0/1920,(b.x1-b.x0)/1080,(b.y1-b.y0)/1920];
       });
-      heights.frame(time,words);speech.frame(time,words);
+      captions.frame(frame,words);heights.frame(time,words);speech.frame(time,words);
       groupCounts.push(new Set(words.filter(w=>w.kind==='title' && w.group!=null).map(w=>w.el+'|'+w.group)).size);
       for(const flag of PageCaption.flags(LOV.pages||[],time,words,TitleSafe.inkBox)){
         const key=time+'|'+flag.word;
@@ -65,6 +66,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
     if(openingFrame)shown.openingFrame=openingFrame;
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
+    shown.captionEvidence=captions.end();
     shown.speechRead=speech.end();
     shown.reading=(LOV.speech?.reading||[]).map(({at,kind,section,grid})=>{
       const c=flips.find(c=>c[0]===at && c[3]===(kind==='caption'?0:7));
@@ -78,6 +80,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     shown.authoredWarnings = [...outside.values(), ...collisions.values()].filter(flag =>
       flips.some(c=>authoredStarts.has(c[0]) && c[0]<=flag.at && flag.at<c[1] &&
         String(c[2]).toLowerCase().includes(String(flag.word).toLowerCase())));
+    shown.authoredWarnings.push(...CaptionEvidence.brushWarnings(window.CAPTIONS.flips,shown.captionEvidence));
     shown.authoredWarnings.push(...AuthoredLayout.disagreements(window.CAPTIONS.flips,LOV.speech));
     shown.phraseHeights=heights.end();
     shown.insertCaptionBoxes=insertCaptionBoxes;
