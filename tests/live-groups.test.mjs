@@ -18,3 +18,6 @@ for(const [i,t] of tokens.entries()){
  assert.ok(!overlap(t.box,[370,650,640,1040]));
  assert.ok(tokens.slice(0,i).every(p=>!overlap(p.box,t.box)));
 }
+const crossing=cue(0,8,'plans');
+live.arrange([crossing],[.8],words,{continuous:true});
+assert.ok(crossing.liveGroups.every(g=>g.end>g.at && (g.at>=.8 || g.end<=.8)));

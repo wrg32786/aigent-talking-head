@@ -21,17 +21,17 @@ function arrange(flips,cuts,speech,pick){
   const groups=[];
   for(const f of titles.filter(eligible)){
     const next=titles.find(o=>o.start>f.start && !eligible(o));
-    const end=Math.min(next?.start??Infinity,...cuts.filter(t=>t>f.start+.001),speech.at(-1)?.end??f.end);
+    const end=Math.min(next?.start??Infinity,speech.at(-1)?.end??f.end);
     f.groupEnd=f.beforeHandoff??f.end;
     delete f.heroUntil;delete f.handoffFrom;delete f.handoffEnd;delete f.beforeHandoff;
     f.liveGroups=[];
     for(let i=0;i<f.words.length;){
       const [at,,word]=f.words[i], boundary=speech.find(w=>w.start>=at-.05 && ends(w.word));
-      const z=Math.min(end,boundary?.end??end);
+      const z=Math.min(end,boundary?.end??end,...cuts.filter(t=>t>at+.001));
       const key=String(f.key||'').toLowerCase().split(/\s+/);
       let n=1;
       // A named hero stands as its own group. Supporting words form short phrases.
-      if(key[0]===word.toLowerCase() && key.every((s,k)=>f.words[i+k]?.[2].toLowerCase()===s))n=key.length;
+      if(key[0]===word.toLowerCase() && key.every((s,k)=>f.words[i+k]?.[2].toLowerCase()===s))n=Math.min(key.length,f.words.slice(i,i+key.length).filter(w=>w[0]<z).length)||1;
       else if(f.words[i+1] && f.words[i+1][0]<z && !key.includes(f.words[i+1][2].toLowerCase()) && !key.includes(word.toLowerCase()))n=2;
       const group={i,n,at,end:Math.max(at,Math.min(z,end)),slot:groups.length%4};
       f.liveGroups.push(group); groups.push(group); i+=n;
