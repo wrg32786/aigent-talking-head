@@ -45,7 +45,7 @@ try {
   });
   t('a clip starts and ends on the 24 fps grid of its take, never closer to the words than cutpoints put it', () => {
     assert.deepStrictEqual(py('[C.grid(3.0107, 5.0107, 7), C.grid(3.0, 5.0, 7), C.grid(0, 6.99, 6.99), C.grid(1/24, 2/24, 7)]').map(r => r.map(x => Math.round(x * 24 * 1e6) / 1e6)),
-      [[72, 121], [72, 120], [0, 167], [1, 2]], 'start down, end up, inside the take, and a time on the grid stays');
+      [[72, 121], [72, 120], [0, 168], [1, 2]], 'start down, end up, a whole take to the frame it ends in, and a time on the grid stays');
   });
   t('one gain for the whole take: its loudness to -16 LUFS under -1.5 dBTP, and a quiet line stays quieter than a loud one', () => {
     const src = join(d, 'levels.mp4'); // 3 s quiet, then 3 s six times louder

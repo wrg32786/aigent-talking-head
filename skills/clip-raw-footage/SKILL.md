@@ -45,7 +45,7 @@ Outputs in `clips/`:
 
 ## Lip sync in the clips
 
-- **What happens:** every clip starts and ends on a frame of its take's 24 fps grid, and its picture and sound are cut at that same time, so both start at 0 and the mouth moves with the voice from the first frame (kit/clip_cut.py). The level is one gain for the whole take, measured once (ebur128): -16 LUFS, the true peak kept under -1.5 dBTP. A clip's ends move at most 1/24 s, always away from the words (the start earlier, the end later).
+- **What happens:** every clip starts and ends on a frame of its take's 24 fps grid, and its picture and sound are cut at that same time, so both start at 0 and the mouth moves with the voice from the first frame (kit/clip_cut.py). The level is one gain for the whole take, measured once (ebur128): -16 LUFS, the true peak kept under -1.5 dBTP. A clip's ends move at most 1/24 s, always away from the words (the start earlier, the end later), and the sound in that added part of a frame is silent, so a word next to the cut is not heard. A whole take keeps its last frame and its last sound.
 - **When:** by itself, on every clip `kit/clip.py` writes, from one take or several.
 - **Where:** `clips/clip-NNN.mp4` and the times in `clips.json`, which match the file to the frame. Fleet 47: a seek plus a frame-rate change put a clip's first frame 1/24 s late, and assemble played the picture up to 62 ms before its sound; a loudness filter run on each clip on its own levelled every clip differently.
 - **Avoid:** cutting a clip again with `-ss` before the input and an `fps` filter, or a loudness filter per clip (`loudnorm` on one clip levels it on its own). Cut on the take's own clock with `trim` and `atrim` at one time, or use `kit/clip_cut.py`.
