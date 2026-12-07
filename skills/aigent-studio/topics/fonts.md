@@ -111,3 +111,5 @@ The trained eye also keeps a few look-alikes in the kit, so you do not have to f
 - **Avoid:** copying it into kit/fonts/pairings.json (that file is the kit's own and is replaced on an update).
 
 A reference title uses one median color from inside the letter strokes. Older three-band font matches use their middle sample. The judge checks the rendered paint policy. A failed contrast check adds a small shadow only for the affected moment.
+
+A brush accent is measured against the capitals of its headline. The default target is 90%, with an 80% floor even on a compact stack. A long accent can occupy its own row. It keeps the face’s spacing and gains weight in its own ink. A matched brush uses synthetic italic only when its measured slant supports it.

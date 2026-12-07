@@ -391,7 +391,7 @@ function title(c,t,part='all'){const o=c[4];if(o.lockup===false&&!c.ph)return pa
 const hsh=(a,b=0)=>{const r=rng(1+Math.abs(Math.round(a*7919+b*104729))%2147483646);r();r();return r()}; // the first draws of a small seed sit near 0
 const mixc=(a,b,q)=>{const p=x=>/^#[0-9a-f]{6}$/i.test(x)?parseInt(x.slice(1),16):null,A=p(a),B=p(b);if(A==null||B==null)return q>.5?b:a;return'#'+[16,8,0].map(s=>Math.round(((A>>s)&255)*(1-q)+((B>>s)&255)*q).toString(16).padStart(2,'0')).join('')};
 // the face of the italic word: the accent font chosen for this reel (captions.js "fontRoles"), else a heavy serif italic
-const OVF=FP&&FP.accent?`${ital(FP.accent)}${FP.accent.weight||400} SZpx ${fam(FP.accent)}, cursive`:'italic 900 SZpx "ATH Gfx Over", Georgia, serif';
+const OVF=FP&&FP.accent?`${FP.accent.brush && FP.accent.as?.style === 'normal' && !(LOOK.titleRoles?.accentSlant >= .24) ? '' : ital(FP.accent)}${FP.accent.weight||400} SZpx ${fam(FP.accent)}, cursive`:'italic 900 SZpx "ATH Gfx Over", Georgia, serif';
 // "keyFont": "accent" sets the key word in the reel's accent face ("fontRoles".accent), where the reference has it in script or italic
 // (three words at most: a sentence in script takes too long to read)
 const keyF=o=>o.keyFont==='accent'&&String(o.key||'').trim().split(/\s+/).length<4?OVF:G;
@@ -426,10 +426,10 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  // the word laid over the key word and the line under it: how big they are and how they sit on it is kit/brush-title.cjs
  const kw=oi<0?0:LT[kl.indexOf(true)].reduce((a,k)=>a+tw(k,G,ks,TRK*ks),0),word=(f,li)=>{const t=LT[li].map(k=>k.txt).join(' ');return{...meas(f,100,0,t),cap:meas(f,100,0,'H').asc,caps:/\p{Lu}/u.test(t)}},
   LU=oi<0?{}:BrushTitle.fit(BrushTitle.sizes(LOOK.titleSizes,o),{tall:meas(G,ks,0,'H').asc,wide:kw,over:word(OVF,oi),under:oi>0&&kl[oi-1]&&LT[oi+1]&&word(SF,oi+1)});
- const emphatic=c.brushEmphasis=!!FP?.accent?.brush&&BrushTitle.emphasis(kl,oi,LU.mid,o),build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;
+ const emphatic=c.brushEmphasis=!!FP?.accent?.brush,build=f=>{const pz=Math.round(p0*f),tr=script?0:L.partnerTracking*pz,gap=meas(pf,pz,tr,' ').w+tr;
   const ls=LT.map((r,li)=>{let x=0,asc=0,desc=0;r.forEach((k,j)=>{const s=Math.round(k.sub?LU.under*f:k.ov?LU.over*f:k.e.size&&!c.st?wpx(k.e.size)*f:k.key?(kl[li]?ks:p0*1.5)*f:pz),own=wfont(k.e.font),fn=whole(own||(k.sub?SF:k.ov?OVF:k.key?G:pf),alts(k).join('')),t=own||k.ov?0:k.key?TRK*s:tr,m=meas(fn,s,t,alts(k).join(''));
     Object.assign(k,{f:fn,size:s,track:t,w:tw(k,fn,s,t),dx:x,asc:m.asc,cells:null});asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc);x+=k.w+(j<r.length-1?(k.ov||(k.key&&r[j+1].key)?s*.24:gap):0)});
-   return{w:x,asc,desc,cap:Math.max(0,...r.map(k=>meas(k.f,k.size,0,'H').asc))}});BrushTitle.fitLines(LT,ls,kl,oi,meas,o.overShare>0,LOOK.titleSizes,emphatic,pz*.4);return{ls,wmax:Math.max(...ls.map(l=>l.w)),pz}};
+   return{w:x,asc,desc,cap:Math.max(0,...r.map(k=>meas(k.f,k.size,0,'H').asc))}});BrushTitle.fitLines(LT,ls,kl,oi,meas,o.overShare,LOOK.titleSizes,emphatic);return{ls,wmax:Math.max(...ls.map(l=>l.w)),pz}};
  let f=1,B;for(let i=0;i<6;i++){B=build(f);if(B.wmax<=P.maxW)break;f*=P.maxW/B.wmax*.985}
  // behind the head: the key word's foot tucks behind the hair or cap (faceTrack has the bare crown, a little lower), the rest of it clears; small lines over it
  // make the phrase smaller rather than push the key word down where the head hides it

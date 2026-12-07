@@ -68,39 +68,21 @@
     plan.over += bold.length - 1;
     return plan;
   }
-  // Fit the drawn brush to the shortest bold row. Preserve the font's shape.
-  // An explicitly sized brush keeps its height and takes extra letter spacing.
-  function emphasis(key, over, compact, title) {
-    if (over < 1) return false;
-    if (title.overShare > 0) return title.overShare >= .8;
-    return !compact || key.filter(Boolean).length > 1;
-  }
-  function fitLines(lines, metrics, key, over, meas, fixedHeight, sizes, emphatic, gap) {
+  // Keep the brush's native spacing. Size by the capitals of the row it crosses.
+  function fitLines(lines, metrics, key, over, meas, requested, sizes, brush) {
     if (over < 1) return;
-    const base = metrics[over - 1], letters = lines[over - 1].flatMap(k => [...k.txt].filter(c => /[\p{L}\p{N}]/u.test(c)).map(c => meas(k.f, k.size, 0, c)));
+    const base = metrics[over - 1], words = lines[over], row = metrics[over];
+    const letters = lines[over - 1].flatMap(k => [...k.txt].filter(c => /[\p{L}\p{N}]/u.test(c)).map(c => meas(k.f, k.size, 0, c)));
     if (letters.length) base.depth = Math.min(...letters.map(m => sizes.overlap * (m.asc + m.desc) - m.desc));
-    const shortest = Math.min(...metrics.filter((_, i) => key[i]).map(l => l.w));
-    const row = metrics[over], words = lines[over], target = shortest * 1.035;
     if (!row.w) return;
-    // A brush can span a short upper row and still read small against the row
-    // it actually crosses. Measure H in the two faces: swashes and descenders
-    // add height to a bounding box without making the capitals any larger.
-    const cap = k => meas(k.f, k.size, 0, 'H').cap;
-    const capScale = emphatic && !fixedHeight
-      ? sizes.emphasisCap * Math.max(...lines[over - 1].map(cap)) / Math.max(1, ...words.map(cap)) : 1;
     const widest = Math.max(...metrics.filter((_, i) => key[i]).map(l => l.w));
-    const spanScale = Math.max(1, target / row.w);
+    const cap = k => meas(k.f, k.size, 0, 'H').cap;
+    const ratio = Math.max(1, ...words.map(cap)) / Math.max(1, ...lines[over - 1].map(cap));
+    const aim = Math.max(sizes.minEmphasisCap, requested || sizes.emphasisCap);
     const inside = widest * 1.04 / row.w;
-    // If even the minimum readable capitals would overhang the bold line, put
-    // the brush on its own line. Overall width is still fitted to the frame.
-    row.separate = emphatic && !fixedHeight && inside < capScale * sizes.minEmphasisCap / sizes.emphasisCap;
-    const grow = Math.max(spanScale, row.separate ? capScale : Math.min(capScale, inside));
-    // A multi-row headline reserves a complete band for the accent, including its ink below the baseline.
-    if (key.filter(Boolean).length > 1) row.separate = true;
-    if (grow === 1) return;
-    const gaps = words.reduce((n, k) => n + [...k.txt].length, 0) - 1;
-    const scale = fixedHeight && gaps > 0 ? 1 : grow;
-    const tracking = scale === 1 ? (target - row.w) / gaps : 0;
+    row.separate = key.filter(Boolean).length > 1 || (brush && inside * ratio < sizes.minEmphasisCap);
+    const scale = brush ? Math.min(aim / ratio, row.separate ? Infinity : inside) : 1;
+    const tracking = 0;
     let x = 0;
     row.asc = row.desc = 0;
     for (const k of words) {
@@ -179,5 +161,5 @@
   }
   // A requested height changes the brush size. It leaves the overlap limit intact.
   const sizes = (S, o) => { const v = +((o || {}).overShare || 0); return v > 0 ? { ...S, reach: v, accent: [Math.max(0.2, v - 0.04), v + 0.04] } : S; };
-  return { colors, rows, layoutRows, emphasis, fitLines, dress, fits, measured, fit, room, leading, clear, runs, thick, weight, sizes, BOLD, MOST };
+  return { colors, rows, layoutRows, fitLines, dress, fits, measured, fit, room, leading, clear, runs, thick, weight, sizes, BOLD, MOST };
 });

@@ -107,7 +107,7 @@
       for (const [el, l] of els) {
         // the word under: the tallest letters. The brush word: one in another font that lies on it
         const fam = q => String(q.font || '').replace(/["']/g, '').trim(), bold = accent ? l.filter(q => fam(q) !== accent) : l, top = (bold.length ? bold : l).reduce((a, b) => (b.box.px > a.box.px ? b : a)), K = l.filter(q => q.font === top.font && q.box.px >= top.box.px * 0.8), kb = { x0: Math.min(...K.map(q => q.box.x)), y0: Math.min(...K.map(q => q.box.y)), x1: Math.max(...K.map(q => q.box.x + q.box.w)), y1: Math.max(...K.map(q => q.box.y + q.box.h)) };
-        const on = l.filter(q => q.font !== top.font && ((q.brushSeparate && fam(q) === accent) || q.box.x < kb.x1 && q.box.x + q.box.w > kb.x0 && q.box.y < kb.y1 && q.box.y + q.box.h > kb.y0)); if (kb.y1 - kb.y0 < 20) continue;
+        const on = l.filter(q => q.font !== top.font && ((accent && fam(q) === accent) || q.box.x < kb.x1 && q.box.x + q.box.w > kb.x0 && q.box.y < kb.y1 && q.box.y + q.box.h > kb.y0)); if (kb.y1 - kb.y0 < 20) continue;
         for (const q of on) {
           const o = { start: q.start, a: q.w, b: K.map(x => x.w).join(' ') };
           const target = +(shares.find(f => Math.abs(f.start - q.start) < .002)?.overShare ?? reach);
@@ -116,9 +116,9 @@
           const share = Math.max(...K.map(base => covers(q, base)));
           if (share > LIMIT.overlap + 1e-6) hit(el + 'over' + q.w, t, { ...o, why: 'over', share });
           const crossed = K.filter(b => b.box.y <= q.box.y + q.box.h && b.box.y + b.box.h >= q.box.y);
-          const base = crossed.length ? crossed : q.brushSeparate ? boldLines(K).at(-1) : [];
+          const base = crossed.length ? crossed : boldLines(K).at(-1);
           const cap = capHeight(q), baseCap = Math.max(0, ...base.map(capHeight));
-          const emphasis = q.brushEmphasis !== false;
+          const emphasis = fam(q) === accent || q.brushEmphasis !== false;
           if (emphasis && cap + 1 < minCap * baseCap)
             hit(el + 'height' + q.w, t, { ...o, why: 'height', ratio: cap / baseCap });
           const least = Math.max(LIMIT.stroke, emphasis ? LIMIT.strokeShare * cap : 0);
