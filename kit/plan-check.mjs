@@ -112,6 +112,12 @@ export function checkpoints(cut, caps, build) {
 export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   const rows = [], row = (id, selection, ok, note, extra = {}) => rows.push({ id, selection, ok, measured: true, time: null, note, fix: null, ...extra });
   if (!cut) return rows;
+  if(build && caps?.flips?.some(f=>f.mode===7)){
+    const file=join(build,'shown.json');
+    const shown=existsSync(file) && statSync(file).mtimeMs>=since ? readJson(file) : null;
+    const clearance=require('./word-clearance.cjs').row(shown);
+    row(clearance.id,'Head and title clearance',clearance.ok,clearance.ok==null?'Waiting for drawn layout.':clearance.at[0]?.what || 'Words clear the head and outgoing titles.',{time:clearance.at[0]?.at??null});
+  }
   const framing=require('./insert-framing.cjs');
   if(cut.inserts?.some(framing.video)){
     const check=framing.subjectRow(cut);

@@ -20,12 +20,16 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     const explicit = new Set((window.CAPTIONS.flips || []).filter(f => f.mode === 7 && (f.shadow || f.glow || f.each?.some(e => e.shadow || e.glow))).map(f => f.start));
     const deadline=OpeningHeadline.deadline(window.CAPTIONS.flips,fps);
     let openingFrame;
-    const groupCounts=[];
+    const groupCounts=[], collisions=new Map();
     const heights=PhraseHeight.tracker(window.CAPTIONS.flips);
     const shown = window.__shown(seconds, fps, (...a) => {
       on.forEach(c => c.frame(...a));
       const [frame,time,words] = a;
       if(deadline?.frame===frame) openingFrame=OpeningHeadline.sample(words,deadline.start);
+      for(const flag of WordClearance.flags(words,HeadFront.head(a[3]),TitleSafe.inkBox)){
+        const key=JSON.stringify(flag);
+        if(!collisions.has(key))collisions.set(key,{at:time,...flag});
+      }
       heights.frame(time,words);
       groupCounts.push(new Set(words.filter(w=>w.kind==='title' && w.group!=null).map(w=>w.el+'|'+w.group)).size);
       for(const flag of PageCaption.flags(LOV.pages||[],time,words,TitleSafe.inkBox)){
@@ -56,6 +60,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     if(openingFrame)shown.openingFrame=openingFrame;
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
     shown.phraseHeights=heights.end();
+    shown.wordCollisions=[...collisions.values()];
     shown.pageCollisions=[...pageCollisions.values()];
     shown.headlineShear = [...shear.values()];
     shown.captionBackings = [...backings.values()];

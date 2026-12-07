@@ -32,6 +32,7 @@
     }
     for(const y of nearest(dy))if(ok(0,y))return {dx:0,dy:y};
     for(const x of nearest(dx))if(ok(x,0))return {dx:x,dy:0};
+    for(const y of nearest(dy))for(const x of nearest(dx))if(x && y && ok(x,y))return {dx:x,dy:y};
     return null;
   }
   function place(els,pages,{layout,safe,column,measure,inkBox,face,xfBox,subject}){

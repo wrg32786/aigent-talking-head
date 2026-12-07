@@ -72,6 +72,7 @@ export function coverage(s) {
   const selected = (RFX.chosen(s)?.use || []).filter(e => e.status !== 'missing');
   const steady = selected.find(e => PLAIN.test(e.studio_effect) && /steady|changes? on speech|replac/i.test(e.description || ''));
   const picks = selected.filter(e => CLUSTER.test(e.studio_effect));
+  const pileSelected = picks.length > 0;
   if (steady) picks.unshift(steady);
   const limits = picks.map(e=>+e.words).filter(n=>n>0);
   const source=picks.length && RFX.references(s).find(t=>t.key===picks[0].ref);
@@ -85,7 +86,7 @@ export function coverage(s) {
     if(heights.length) cap=heights[Math.floor(heights.length/2)]/100;
     if(!rate && record.seconds>0 && record.texts?.length) rate=Math.round(big.length*60/record.seconds);
   }catch{}
-  return picks.length ? {continuous:true,...(steady ? {steady:true} : {}),...(cap ? {cap} : {}),...(rate>0 ? {rate} : {}),...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
+  return picks.length ? {continuous:true,...(steady && pileSelected ? {pileSelected:true} : {}),...(steady ? {steady:true} : {}),...(cap ? {cap} : {}),...(rate>0 ? {rate} : {}),...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
 }
 // beside the draft, for the check of what it really has
 export function save(s, beats = NOTES.read(s.job).plan?.beats || []) {

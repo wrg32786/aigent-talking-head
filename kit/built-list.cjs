@@ -25,5 +25,11 @@
         (!i || (Math.abs(anchor[0] - each[0].at[0]) < .001 && anchor[1] > each[i - 1].at[1]));
     });
   }
-  return { rows, time, pinned };
+  const pile = id => /^titleBuild:(pile|cluster)$/.test(id);
+  function spatial(title, picked) {
+    const count = rows(title.text).length;
+    return title.build === 'built-list' && title.listLayout !== 'column' &&
+      (picked || title.listLayout === 'zones') && count >= 2 && count <= 4;
+  }
+  return { rows, time, pinned, pile, spatial };
 });

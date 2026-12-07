@@ -8,8 +8,10 @@
 'use strict';
 const { SMALL, norm } = require('../script-sense/index.cjs').words, meaning = b => b.filter(w => !SMALL.has(norm(w)));
 const HOLD = 0.6; // all of it stays up at least this long after the last beat lands (brief26 B2 holds a lockup 0.45 s)
-function stickyOf(said) {
-  const parts = String(said || '').split(/,\s*/).map(p => p.trim()).filter(Boolean); if (parts.length < 3 || parts.length > 4) return null;
+function stickyOf(said, planned = false) {
+  const textSaid = String(said || '');
+  const split = planned && !textSaid.includes(',') ? /\s+(?=and\s+|or\s+)/i : /,\s*/;
+  const parts = textSaid.split(split).map(p => p.trim()).filter(Boolean); if (parts.length < (planned ? 2 : 3) || parts.length > 4) return null;
   const beats = parts.map(p => p.replace(/[.!?;:]+$/, '').split(/\s+/).filter(Boolean)), items = beats.map(b => b.filter(w => !/^(and|or)$/i.test(w)));
   if (items.some(b => b.length < 1 || b.length > 4 || !meaning(b).length || meaning(b).length > 2)) return null; // a beat says one or two things ("write our content", lap1), in four words at most
   const bare = w => w.replace(/[^\p{L}\p{N}'$%]/gu, '');

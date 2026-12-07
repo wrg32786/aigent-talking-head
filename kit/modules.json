@@ -15,6 +15,7 @@
     "kit/caption-subject.cjs": "Map presenter hand zones through the face crop",
     "kit/reference-luma.cjs": "Measure and compare the picked reference grade in luma and shadow tint",
     "kit/live-groups.cjs": "Schedule and measure simultaneous spoken phrase groups",
+    "kit/word-clearance.cjs": "Reserve outgoing title ink and head space on every frame",
     "kit/group-placement.cjs": "Place live groups in clear zones around the presenter",
     "kit/opening-headline.cjs": "Reserve opening headline cap height before fitting its lines",
     "kit/title-safe.cjs": "Fit final title ink and judge it against the posting area",

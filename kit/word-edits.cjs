@@ -67,7 +67,7 @@ function wordErrs(w, toks) {
   num('angle', -180, 180); num('curve', -300, 300); num('delay', 0, 10); num('stay', 0.3, 30); return errs;
 }
 
-KEYS.titles.push('hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten'); // a title they asked to keep exactly as written (kit/names.cjs)
+KEYS.titles.push('hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'); // a title they asked to keep exactly as written (kit/names.cjs)
 function validate(x) {
   const errs = [], out = EMPTY();
   if (!x || typeof x !== 'object' || Array.isArray(x)) return { errs: [`word edits must be an object: { ${KINDS.join(', ')} }`], edits: out };
@@ -94,6 +94,7 @@ function validate(x) {
         if (e.carryOver !== undefined && typeof e.carryOver !== 'boolean') no('carryOver is true or false');
         if (e.anchorSay !== undefined && (typeof e.anchorSay !== 'string' || !norm(e.anchorSay).length)) no('anchorSay is a spoken cue');
         if (e.anchor !== undefined && !['take', 'cut'].includes(e.anchor) && !(Number.isInteger(e.anchor) && e.anchor >= 0)) no('anchor is take, cut, or a zero-based frame number');
+        if (e.listLayout !== undefined && !['column','zones'].includes(e.listLayout)) no('listLayout is column or zones');
         if (e.asWritten !== undefined && typeof e.asWritten !== 'boolean') no('asWritten is true or false');
         if (e.words !== undefined) { if (Array.isArray(e.words) && e.words.length) e.words.forEach((w, k) => wordErrs(w, toks).forEach(m => no(`words[${k}]: ${m}`))); else no('words: a list, one entry for each word you set'); }
         if (e.lock !== undefined && !(e.lock && typeof e.lock === 'object' && Object.keys(e.lock).length && Object.keys(e.lock).every(k => ['at', 'width'].includes(k)) && (e.lock.at === undefined || spot(e.lock.at)) && (e.lock.width === undefined || (e.lock.width >= 0.05 && e.lock.width <= 1)))) no('lock is { at: [x, y], width }, shares of the frame: the middle of the title and how wide it is (0.05 to 1)');
@@ -160,7 +161,7 @@ function applyCaptions(caps, edits, words, log = []) {
   };
   rows.map(grow).forEach(({ e, w }, i, rows) => {
     const said = words.slice(w.i, w.i + w.n), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
-    const list = ['built-list', 'line'].includes(look.build) && stickyOf(said.map(x => x.word).join(' '));
+    const list = ['built-list', 'line'].includes(look.build) && stickyOf(said.map(x => x.word).join(' '),look.build === 'built-list');
     if (list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
     const text = e.text?.trim() || (look.build === 'built-list' && list?.text) || said.map(x => clean(x.word)).join(' '), toks = flat(text);
     // each word's own look: one with a place makes the title a pile round the person
@@ -181,7 +182,7 @@ function applyCaptions(caps, edits, words, log = []) {
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
     flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, declaredHero:!!(e.hero || e.key), headlinePhrase:effectsOf(e).includes('titleStyle:hero-word'), phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
@@ -197,6 +198,8 @@ function applyCaptions(caps, edits, words, log = []) {
     flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
     log.push(`word edit: ${e.graphic} at ${r3(w.start)}s`);
   }
+  const pickedPile = edits.titles.some(t => effectsOf(t).some(require('./built-list.cjs').pile));
+  for (const f of flips) if (require('./built-list.cjs').spatial(f,pickedPile)) f.listLayout = 'zones';
   caps.flips = flips.sort((a, b) => a.start - b.start || a.mode - b.mode);
   const shade = edits.shade.map(e => ({ e, w: at(e, 'the shadow') })).filter(x => x.w).map(({ e, w }) => ({ start: r3(w.start), end: r3(Math.max(w.end, w.start + (e.seconds || 3))), ...(e.shadow !== undefined ? { shadow: e.shadow } : {}), ...(e.contrast !== undefined ? { contrast: e.contrast } : {}) }));
   if (shade.length) caps.shade = shade; else delete caps.shade;

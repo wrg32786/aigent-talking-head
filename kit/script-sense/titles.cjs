@@ -11,7 +11,7 @@
 //      sense: kind is how the hero was found; only a name, a number, the ask, a "not" or the agent's own reading wins over a title's big word)
 // Out: guard(titles, lines) { titles (new objects, same order), notes: [what changed and why, in plain words, for the agent] }
 'use strict';
-const W = require('./words.cjs');
+const W = require('./words.cjs'), lists = require('../built-list.cjs');
 const MOST = 7, COMPANY = 2, STRONG = ['name', 'number', 'ask', 'negation', 'agent']; // heroes sure enough to win over a title's own
 const toks = s => String(s || '').split(/\s+/).filter(Boolean), bare = w => String(w).replace(/^[^\p{L}\p{N}$£€]+|[^\p{L}\p{N}%'’-]+$/gu, '');
 const at = (ws, sub, from = 0) => { for (let i = from; i + sub.length <= ws.length; i++) if (sub.every((w, j) => ws[i + j] === w)) return i; return -1; };
@@ -22,14 +22,20 @@ function guard(titles, lines) {
   const notes = [], LG = require('../line-graphics/index.cjs'); // here, not on top: line-graphics reads this module's word tables
   const out = (titles || []).map(t0 => {
     const t = { ...t0 }, fx = [].concat(t.effect || []), sw = toks(t.say).map(W.norm);
-    if (t.text || t.learned || t.asked != null || !sw.length) return t; // its own text, an effect learned from a reel, or one the person asked for (asked: their message): theirs as it is
+    const pickedPile = fx.some(lists.pile);
+    const itemText = pickedPile && t.text?.includes('|') && lists.rows(t.text).length <= 4 && !t.words?.some(w=>w.place || w.at);
+    if ((t.text && !itemText) || t.learned || t.asked != null || !sw.length) return t; // its own text, an effect learned from a reel, or one the person asked for (asked: their message): theirs as it is
     const L = (lines || []).find(l => at(toks(l.said).map(W.norm), sw) >= 0); if (!L) return t;
+    if(itemText){
+      if(L.class !== 'list')return t;
+      return {...t,effect:['titleBuild:built-list'],listLayout:t.listLayout || 'zones'};
+    }
     const raw = toks(L.said), ws = raw.map(W.norm), p = at(ws, sw), H = (L.hero || []).map(W.norm).filter(Boolean);
     if (L.class === 'list') {
-      const st = LG.stickyOf(L.said); if (!st) return t;
-      if (fx.includes('titleBuild:built-list')) return { ...t, say: st.say, text: st.text };
-      notes.push(`${q(raw)} is a list: ${st.big.map(w => w.toUpperCase()).join(', ')} each come up big as they are said, one under the other, instead of ${fx.length ? 'one title on ' + q(toks(t.say)) : 'one word'}.`);
-      const { hero, key, words, ...keep } = t; return { ...keep, say: st.say, effect: ['titleBuild:built-list'], text: st.text }; // a stack: every line as wide as the others, so each item is big (kit/title-stack.cjs)
+      const st = LG.stickyOf(L.said,true); if (!st) return t;
+      if (fx.includes('titleBuild:built-list')) return { ...t, say: st.say, text: st.text, ...(pickedPile && !t.listLayout ? {listLayout:'zones'} : {}) };
+      notes.push(`${q(raw)} is a list: ${st.big.map(w => w.toUpperCase()).join(', ')} each come up big as they are said, and stay visible together, instead of ${fx.length ? 'one title on ' + q(toks(t.say)) : 'one word'}.`);
+      const { hero, key, words, ...keep } = t; return { ...keep, say: st.say, effect: ['titleBuild:built-list'], ...(pickedPile && !t.listLayout ? {listLayout:'zones'} : {}), text: st.text }; // a stack: every line as wide as the others, so each item is big (kit/title-stack.cjs)
     }
     const h = H.length ? at(ws, H) : -1, inside = h >= p && h + H.length <= p + sw.length;
     if (h >= 0 && STRONG.includes(L.kind)) { // a name, a number, the ask, a "not": the hero wins. A guessed one (the longest word) leaves their choice alone

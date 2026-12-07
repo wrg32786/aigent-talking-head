@@ -41,7 +41,7 @@
           const got = (words || []).filter(q => q && q.box && q.alpha >= 0.5 && q.kind !== 'caption' && items.has(norm(q.w)));
           const n = new Set(got.map(q => norm(q.w))).size;
           const els = new Set(got.map(q => q.el)); // the list's own lines are no words over it
-          if (!o.list || n >= o.list.n) o.list = { n, t, items: got.map(q => ({ w: String(q.w), box: q.box })), others: (words || []).filter(q => q && q.box && q.alpha >= 0.5 && !items.has(norm(q.w)) && !els.has(q.el)).map(q => ({ w: String(q.w), box: q.box, kind: q.kind })) };
+          if (!o.list || n >= o.list.n) o.list = { n, t, spatial:got.some(q=>q.spatial), items: got.map(q => ({ w: String(q.w), box: q.box })), others: (words || []).filter(q => q && q.box && q.alpha >= 0.5 && !items.has(norm(q.w)) && !els.has(q.el)).map(q => ({ w: String(q.w), box: q.box, kind: q.kind })) };
         }
       });
     }
@@ -72,11 +72,13 @@
       if ((L.items || []).length) {
         const l = o.list, want = L.items.length;
         const rows = l ? l.items.map(q => q.box.y + q.box.h / 2).sort((a, b) => a - b).filter((y, k, a) => !k || y - a[k - 1] > 0.5 * Math.min(...l.items.map(q => q.box.h))).length : 0; // items one under the other
-        if (!l || l.n < want || rows < Math.min(want, l.n)) flag(L, 'list-not-list', L.items, `${said(L)} is a list in the plan: ${L.items.map(up).join(', ')} come up one under the other, but ${!l || !l.n ? 'none of them is on screen as a list' : l.n < want ? `only ${l.n} of ${want} are on screen together` : 'they stand on one line of a sentence'}`, 'Draw the items, not the whole sentence: each item big as it is said, held together under the others.');
+        const centers = l?.items.map(q=>q.box.x+q.box.w/2) || [];
+        const separate = l?.spatial ? Math.max(...centers)-Math.min(...centers)>W*.18 : rows >= want;
+        if (!l || l.n < want || !separate) flag(L, 'list-not-list', L.items, `${said(L)} is a list in the plan: ${L.items.map(up).join(', ')} join on their spoken beats, but ${!l || !l.n ? 'none of them is on screen as a list' : l.n < want ? `only ${l.n} of ${want} are on screen together` : 'they stand on one line of a sentence'}`, 'Draw the items, not the whole sentence: each item big as it is said, held in its own space.');
         else {
           const u = union(l.items.map(q => q.box)), small = u.w < LIST_W * W && l.items.every(q => q.box.h < LIST_H * H * 2), cx = u.x + u.w / 2;
           if (small) flag(L, cx < W * 0.3 || cx > W * 0.7 ? 'list-corner' : 'list-small', L.items, `the list of ${said(L)} fills ${pct(u.w / W)} of the frame width${cx < W * 0.3 || cx > W * 0.7 ? ', small in a corner' : ''}: the plan draws it big, filling its area (at least ${pct(LIST_W)} wide)`, 'Set the items big and stacked in the free area: each item as wide as the others.');
-          const over = l.others.filter(q => inter(q.box, u) > 0.2 * q.box.w * q.box.h);
+          const over = l.others.filter(q => l.items.some(item => inter(q.box, item.box) > 0.2 * q.box.w * q.box.h));
           if (over.length) flag(L, 'list-overlap', over.map(q => q.w), `"${over.map(q => q.w).slice(0, 4).join(' ')}" lies over the list of ${said(L)}: nothing may cover its items`, 'Leave the lead-in out while the list is up, or move it clear of the list.');
         }
       }

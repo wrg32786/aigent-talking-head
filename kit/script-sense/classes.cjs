@@ -24,7 +24,7 @@ const TABLE = [
     does: 'a one-second tight punch-in on two big words', why: 'a short turn needs a short hard hit, and the story changes gear there',
     when: 'two or three words that turn the story: "Try this.", "Here\'s how."', where: 'close on the face, the words above the head', avoid: 'a long line, a turn every few seconds' },
   { id: 'list', label: 'A list', size: 'set-piece', piece: 'panels', fires: ['line:count-frames', 'titleBuild:built-list', 'graphic:checklist'], later: 'the panels that light up on their items (run 2); until then each item comes up big as it is said',
-    does: 'a built list, each item joining under the last on its spoken word and staying up', why: 'they can follow along and count with you',
+    does: 'a built list, each item joining the group on its spoken word and staying up', why: 'they can follow along and count with you',
     when: 'two to four parallel items, or a count followed by its items', where: 'spaced rows above the head, in one ink', avoid: 'more than four items, a list with no words to light' },
   { id: 'broll-line', label: 'Shows what it says', size: 'set-piece', piece: 'broll', fires: ['broll'],
     does: 'the B-roll that shows it: full frame when it is a vertical layout, on a screen behind the speaker when it is landscape', why: 'the picture says it better than the words',

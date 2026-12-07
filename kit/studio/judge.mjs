@@ -227,6 +227,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checks = [
     ...check(ours, on2),
     ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
+    require('../word-clearance.cjs').row(shown),
     ...safeTitleRows(v.dir, shown),
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),

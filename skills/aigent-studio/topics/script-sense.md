@@ -62,7 +62,7 @@ A one-second tight punch-in on two big words.
 
 ### A list: `list`
 
-A built list, each item joining under the last on its spoken word and staying up.
+Each item joins on its spoken beat and stays visible. A selected pile or cluster places the items in separate spaces around the speaker. For an explicit single-column request, pass `listLayout: "column"` on that title.
 
 - **When:** two to four parallel items, or a count followed by its items
 - **Where:** spaced rows above the head, in one ink
