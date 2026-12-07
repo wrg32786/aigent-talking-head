@@ -112,7 +112,11 @@ export function checkpoints(cut, caps, build) {
 export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   const rows = [], row = (id, selection, ok, note, extra = {}) => rows.push({ id, selection, ok, measured: true, time: null, note, fix: null, ...extra });
   if (!cut) return rows;
-  if(cut.inserts?.some(require('./insert-framing.cjs').video))rows.push(require('./insert-framing.cjs').subjectRow(cut));
+  const framing=require('./insert-framing.cjs');
+  if(cut.inserts?.some(framing.video)){
+    const check=framing.subjectRow(cut);
+    row(check.id,'Insert subject size',check.ok,check.at.length?check.fix:check.unknown.length?'Subject size could not be measured.':'Subjects meet the 30% minimum.',{time:check.at[0]?.at??null});
+  }
   const sec = sections(cut, build), brain = [...brainRows(build, cut, caps, sec.words), ...safeRows(build, since)];
   if (!plan) return rows.concat(brain); // no builder plan: the brain's rows stand alone, with the safe area
   const { tt, b, known } = sec, segs = cut.segs || [], takeOf = takeOfFor(build);

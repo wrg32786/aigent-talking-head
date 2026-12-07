@@ -750,7 +750,7 @@ const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),car
 const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP),PAGEPANELS=PANELS.filter(p=>p.split.page); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
-const splitY=t=>{const s=INS.find(s=>s.split&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
+const splitY=t=>{const s=INS.find(s=>(s.split||s.foregroundBand)&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
 // on the framed layout's light backdrop the captions flip to dark ink (lightness inverted, hue kept), drawn on a scratch
 // canvas so their own filters and halos stay as they are; so do they where only the dark ink reads (captions.js inkDark, kit/caption-scene-color.cjs)
 const splitLight=t=>INS.some(s=>s.split&&s.light&&t>=s.at&&t<s.at+s.dur)||(CAP.inkDark||[]).some(w=>t>=w[0]&&t<w[1]);let INKC=null;
@@ -899,7 +899,7 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  const over=[...TITLES.filter(c=>zoneAt(t)!=='hide'&&t>=c[0]&&t<c[1]),...flips.filter(c=>c[3]===9&&t>=c[0]+.1&&t<c[1])].filter(c=>!heldAt(c,t));
  if(TCLEAR&&over.some(c=>c[3]===7))return; // while a title is up the bar shows nothing
  if(over.some(c=>titleShows(c).includes(wnorm(x.w))))return;
- const yo=zoneAt(t)==='move'?ALTY:0,y=yo||x.c[4].contrastY||x.c[4].y||KY;SH=shadeOf(x.c,t);
+ const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0),y=yo||x.c[4].contrastY||x.c[4].y||KY;SH=shadeOf(x.c,t);
  ctx.save();
  // the layout pass can move or hide one word on its own (step 4, text clear of text): x.adj and x.hid
  if(!RAW){let a=1;for(const [h0,h1] of x.hid||[]){const f=.08;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}if(a<=.001){ctx.restore();return}if(a<1)ctx.globalAlpha*=a;if(x.adj)xfApply(x.adj)}
@@ -1826,7 +1826,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  LAYOUT.clear();
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
  if(EXPF)T.forEach(finalTitleFit);
- PageCaption.place(els,LOV.pages||[],{subject:FTRK?t=>CaptionSubject.zones(FTRK,t):null,layout:LAYOUT,safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,face:t=>FACESAFE&&!cardAt(t)?faceAt(t):null,xfBox});
+ PageCaption.place(els,LOV.pages||[],{subject:FTRK?t=>insertAt(t)?.foregroundBand?[]:CaptionSubject.zones(FTRK,t):null,layout:LAYOUT,safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,face:t=>FACESAFE&&!cardAt(t)?faceAt(t):null,xfBox});
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
   if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);

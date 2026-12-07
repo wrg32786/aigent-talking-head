@@ -10,3 +10,5 @@ assert.equal(framing.subjectRow({inserts:[{file:'clip.mp4',nativeFrame:native}]}
 assert.equal(framing.subjectRow({inserts:[{file:'old.mp4'}]}).ok,null);
 assert.equal(framing.candidateFits(null),true);
 assert.equal(framing.subjectRow({inserts:[{file:'absent.mp4',nativeFrame:native}]},'.','absent.mp4','absent-python').ok,null);
+const band=framing.captionBand({file:'wide.mp4',nativeFrame:{...native,box:[.38,.23,.61,.97]}});
+assert.ok(band.foregroundBand && band.y>frame.panel.dy+frame.panel.fh);

@@ -10,7 +10,7 @@ function geometry({w,h,box,sharpness},W,H,subject=[.5,.5],whole=false){
   if(box && !whole){
     const [left,top,right,bottom]=box, bw=(right-left)*w, bh=(bottom-top)*h;
     const maxScale=sharpness>=26?1.9:limit;
-    if(bh>0 && bw>0 && (contain || bh*cover/H<.3)){
+    if(bh>0 && bw>0 && (contain || (w>h && H>W) || bh*cover/H<.3)){
       const scale=Math.min(maxScale, W/bw, H*.62/bh, Math.max(Math.min(cover,maxScale),H*.35/bh));
       const even=n=>Math.max(2,Math.floor(n/2)*2);
       const sw=even(scale*w),sh=even(scale*h),fw=Math.min(W,sw),fh=Math.min(even(H*.67),sh);
@@ -26,6 +26,13 @@ function geometry({w,h,box,sharpness},W,H,subject=[.5,.5],whole=false){
   return {contain,scale,cover,subjectHeight:box?Math.min(1,(box[3]-box[1])*h*scale/H):null,inset:scale/Math.min(W/w,H/h),cx:offset(subject[0],W/(cover*w)),cy:offset(subject[1],H/(cover*h))};
 }
 const video=s=>s.file && !s.skip && !s.image && !s.card && !s.repo && !s.run && !/\.(png|jpe?g|webp)$/i.test(s.file) && (!s.place || s.place==='full');
+function captionBand(s,frame){
+  if(!video(s) || !s.nativeFrame?.box)return {};
+  const height=frame?.h||1920;
+  const room=geometry(s.nativeFrame,1080,height,s.nativeFrame.subject,s.fit==='whole').room;
+  if(!room)return {};
+  return {foregroundBand:true,y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
+}
 function inspect(s,build){
   const file=path.resolve(build,s.file), stat=fs.statSync(file,{throwIfNoEntry:false});
   if(!stat) return null;
@@ -86,4 +93,4 @@ function subjectRow(cut,build,encoded,python){
   }
   return {id:'insert subject too small to read',ok:at.length?false:unknown.length?null:true,at,unknown,measured,fix:'Choose a closer shot of the same subject.'};
 }
-module.exports={candidateFits,subjectRow,geometry,inspect,prepare,row,video,limit};
+module.exports={captionBand,candidateFits,subjectRow,geometry,inspect,prepare,row,video,limit};

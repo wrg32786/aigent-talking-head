@@ -1,6 +1,7 @@
 // The small script files kit/overlay.html loads next to captions.js, built the same way for a render (kit/render.mjs
 // writes them into build/) and for the Studio live preview (kit/studio/preview.mjs serves them). One place, so the
 // preview draws what the render draws.
+import framing from './insert-framing.cjs';
 import { pageRows } from './page-card.mjs';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -52,7 +53,7 @@ export const lookDoc = words => DRAWS.map(f => readFileSync(join(KIT, f), 'utf8'
 // your face (kit/render.mjs writes it; Studio's step samples serve it live)
 export const lockoverDoc = (C,build) => ({ pages:(C.inserts||[]).flatMap(s=>pageRows(s,build,C.frame)), hero: C.hero || null,
       // a made card in a picture-in-picture box: titles and stickers wait for it too (the box sits where titles do)
-      cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...(s.card || s.repo ? { card: true } : {}) })),
+      cards: (C.inserts || []).filter(s => !s.skip && s.place === 'pip' && (s.card || s.repo)).map(s => ({ at: +s.at, dur: +s.dur, card: true })), inserts: [...(C.inserts || []).filter(s => !s.skip && (!s.place || s.place === 'full')).map(s => ({ at: +s.at, dur: +s.dur, y: s.y, tint: s.tint, line: s.line, arc: s.arc, ...framing.captionBand(s,C.frame), ...(s.card || s.repo ? { card: true } : {}) })),
       // split and framed b-roll (kit/split.cjs): the captions sit on the line the layout leaves for them, off your face
       // a page on the split: its panel, which a title that comes with it keeps off (kit/split-cards.cjs)
       ...(C.inserts || []).filter(s => !s.skip && SPL.SPLIT.includes(s.place)).map(s => { const g = SPL.layout(s, null, { mask: !!C.mask, frame: C.frame || null }), p = g.panel;
