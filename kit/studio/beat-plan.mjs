@@ -214,6 +214,7 @@ export function sayPlan(plan, s) {
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
     L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${b.sense ? ` ${b.sense.why}` : why ? ` Why: ${why.why}.` : ''}`);
   });
+  if (plan.openingHeadline) L.push(`The first headline on beat ${plan.openingHeadline.beat} takes at least ${Math.round(plan.openingHeadline.minCap*100)}% of the picture height and matches the largest later headline in its tier. Its words can stack.`);
   for (const x of [...new Set(plan.beats.flatMap(b => b.notes || []))]) L.push(x);
   const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(C.copiesLook(s) ? 'Every other line has captions only, in the style you are copying: no title that is not in this plan comes up.' : `${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
   if (plan.missing.length) L.push('', `Your references also do this, and I can't yet: ${plan.missing.map(m => m.description).join('; ')}.`);
@@ -247,6 +248,7 @@ function makePlan(s, beats, o) {
     for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too
   const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
+  P.openingHeadline = require('../opening-headline.cjs').reserve(P.beats);
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
   const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };

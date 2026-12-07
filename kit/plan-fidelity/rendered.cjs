@@ -151,6 +151,7 @@ function endAtCut(caps, cut, build = '.') {
     const spoken = require('../spoken.cjs').timeline(cut?.segs || [], build);
     log.push(...require('../title-handoff.cjs').apply(caps.flips, phrases.picture(cut, build).cuts, spoken));
   }
+  log.push(...require('../opening-headline.cjs').plan(caps?.flips || []));
   return log;
 }
 // the judge's row (kit/studio/judge.mjs)

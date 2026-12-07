@@ -36,7 +36,11 @@ function room(cut, lines) {
 function into(build, held = null) {
   const f = path.join(build, 'cut.json'); let cut = held; if (!cut) try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
   const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
-  const { log } = room(cut, lines); if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
+  const { log } = room(cut, lines);
+  const lk=require('../look.cjs').open(build), safe=lk.look.words.safeFrame?.safe?.top ?? SAFE_TOP*1920;
+  let shown;try{shown=JSON.parse(fs.readFileSync(path.join(build,'shown.json'),'utf8'));}catch{}
+  log.push(...require('../opening-headline.cjs').headroom(cut,lk.caps.flips,safe/1920,shown));
+  if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }
 // No camera move while a page is on the split, nor on a line whose planned big word stands above the head. An effect moves the picture after the words and the
 // page were placed for the head as it was: lap5c, the effects pass pushed the take in under a page that stayed where it was placed (the panel came down over

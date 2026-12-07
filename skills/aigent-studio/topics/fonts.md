@@ -115,3 +115,5 @@ A reference title uses one median color from inside the letter strokes. Older th
 A brush accent is measured against the capitals of its headline. The default target is 90%, with an 80% floor even on a compact stack. A long accent can occupy its own row. It keeps the face’s spacing and gains weight in its own ink. A matched brush uses synthetic italic only when its measured slant supports it.
 
 Small words attached to a headline use the reference caption ink throughout the reel. A different supporting ink requires a separate small-word or subtitle sample from the reference. The editor’s per-word color choices still apply.
+
+Studio reserves ten percent of picture height for the opening headline. It measures later headlines in the same tier and stacks the claim when its words cannot share a line at that size.
