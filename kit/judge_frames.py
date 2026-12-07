@@ -92,11 +92,16 @@ def main(video, ask):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import facezone as FZ
         det = cv2.FaceDetectorYN.create(FZ.YUNET, "", (W, H), 0.6, 0.3, 20)
+    from framing_changes import Observer
+    framing = Observer() if q.get("trackFraming") else None
+    changes = []
     cap, n, out = cv2.VideoCapture(video), 0, [None] * len(q["words"])
     while True:
         ok, im = cap.read()
         if not ok:
             break
+        if framing and framing.frame(im):
+            changes.append(n / (cap.get(cv2.CAP_PROP_FPS) or 24))
         if n in detail_asks:
             insert_detail[n] = detail(im, **detail_asks[n])
         if n in panels:
@@ -131,7 +136,7 @@ def main(video, ask):
         # the whole picture moving round the cut: frame after frame changes as much as a move of the frame does, the cut itself left out
         moving = sum(1 for f in range(c - BEFORE, c + AFTER) if f != c - 1 and diff(near.get(f), near.get(f + 1)) > MOVES)
         cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray, "moving": moving, "ink": seam_ink(near,c) if q.get("plain") or c in q.get("plainFrames", []) else []})
-    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "insertDetail": insert_detail, "listReads": list_reads, "faces": {str(k): v for k, v in faces.items()}}))
+    print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "insertDetail": insert_detail, "listReads": list_reads, "framingChanges": changes if framing else None, "faces": {str(k): v for k, v in faces.items()}}))
 
 
 if __name__ == "__main__":

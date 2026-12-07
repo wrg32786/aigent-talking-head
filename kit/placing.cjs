@@ -52,7 +52,8 @@ function handFace(build, sig, dir) {
 }
 function face(build, sig, dir, file, picture, python = 'python3') {
   const mine = handFace(build, sig, dir); if (mine) return mine;
-  const animates = fs.existsSync(path.join(build,'cut.json')) && require('./look.cjs').open(build).look.shots.some(shot=>shot.push || shot.bigPunch || shot.punchDelay);
+  const picturePlan = fs.existsSync(path.join(build,'cut.json')) && require('./look.cjs').open(build);
+  const animates = picturePlan && (picturePlan.cut.turnFraming || picturePlan.look.shots.some(shot=>shot.push || shot.bigPunch || shot.punchDelay));
   const fps = animates ? 24 : 8;
   const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face?.hands && (k.face.fps || 8) >= fps) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
   const env = { ...process.env, PYTHONUTF8: '1' }; picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json', '--fps', String(fps)], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });

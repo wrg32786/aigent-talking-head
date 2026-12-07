@@ -104,7 +104,7 @@ export function unfit(cut, build, env, min = MIN_S) {
 }
 
 const ff = (args, cwd) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { cwd, stdio: ['ignore', 'ignore', 'pipe'] });
-export const frameCount = f => +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f]).toString().trim();
+export const frameCount = f => +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f], {stdio:['ignore','pipe','pipe']}).toString().trim();
 const link = (src, dst) => { mkdirSync(dirname(dst), { recursive: true }); try { symlinkSync(src, dst); } catch { copyFileSync(src, dst); } };
 
 // one chunk (spec from stage(), plus root: the folder of the job's files, dir: where to make it). Its frames come in
@@ -113,7 +113,7 @@ const link = (src, dst) => { mkdirSync(dirname(dst), { recursive: true }); try {
 export function makeChunk(S) {
   const dir = S.dir, at = n => join(S.root, n), t0 = String(S.a / FPS), n = String(S.b - S.a), t = Date.now(); // t0: a whole 1/4 s, written exactly
   mkdirSync(dir, { recursive: true });
-  execFileSync('tar', ['-xf', at(S.tar)], { cwd: dir });
+  execFileSync('tar', ['-xf', at(S.tar)], { cwd: dir, stdio:['ignore','ignore','pipe'] });
   ff(['-ss', t0, '-i', at(S.base), '-frames:v', n, '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', 'base.mkv'], dir);
   for (const [k, f] of Object.entries(S.masks)) ff(['-ss', t0, '-i', at(f), '-frames:v', n, '-c:v', 'ffv1', `${k}.mkv`], dir);
   const cutS = (Date.now() - t) / 1000;
@@ -157,7 +157,7 @@ export function stage(build, cut, env, chunks, job) {
     for (const key of Object.keys(masks)) c[key] = key + '.mkv';
     c.inserts = c.inserts.map(s => { const src = resolve(B, s.file); if (!names.has(src)) names.set(src, put(src, `ins/${names.size}${extname(src)}`)); return { ...s, file: names.get(src) }; });
     mkdirSync(stg, { recursive: true });
-    execFileSync('tar', ['-chf', join(job, `c${k}.tar`), '-C', stg, '.']); upload.push(`c${k}.tar`);
+    execFileSync('tar', ['-chf', join(job, `c${k}.tar`), '-C', stg, '.'], {stdio:['ignore','ignore','pipe']}); upload.push(`c${k}.tar`);
     const t0 = a / FPS, rows = faces && faces.fps ? Math.round(t0 * faces.fps) : 0;
     return { k, a, b, tar: `c${k}.tar`, base, masks, cut: c, faces: faces && { ...faces, zones: (faces.zones || []).slice(rows) },
       env: { ...Object.fromEntries(ENV.pass.filter(e => env[e]).map(e => [e, env[e]])), ...(env.OVL_OFF ? { OVL_OFF: movedWindows(env.OVL_OFF, t0, b / FPS) } : {}) } };

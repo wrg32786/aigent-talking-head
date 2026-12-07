@@ -36,11 +36,13 @@ function room(cut, lines) {
 function into(build, held = null) {
   const f = path.join(build, 'cut.json'); let cut = held; if (!cut) try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
   const lines = require('../plan-fidelity/index.cjs').linesFor(build);
-  const cadence = require('./cadence.cjs').apply(build,cut,lines);
+  const closer = require('./turns.cjs').apply(build,cut,lines);
+  const cadence = !cut.turnFraming && require('./cadence.cjs').apply(build,cut,lines);
   const { log } = room(cut, lines);
   const lk=require('../look.cjs').open(build), safe=lk.look.words.safeFrame?.safe?.top ?? SAFE_TOP*1920;
   let shown;try{shown=JSON.parse(fs.readFileSync(path.join(build,'shown.json'),'utf8'));}catch{}
   log.push(...require('../opening-headline.cjs').headroom(cut,lk.caps.flips,safe/1920,shown));
+  if(closer!=null)log.push(`camera: ${closer} closer views on speech turns`);
   if(cadence) log.push(`camera: ${cadence.added.length} phrase cuts for a ${cadence.average.toFixed(2)} s reference average; ${cadence.holds.length} long holds remain`);
   if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }

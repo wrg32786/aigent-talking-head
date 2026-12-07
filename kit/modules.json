@@ -3,6 +3,9 @@
   "modules": {
     "kit/studio/insert-choice.mjs": "Measure ranked footage at its selected source window and report framing shortfalls",
     "kit/page-caption.cjs": "Keep caption ink clear of measured page rows and animated card lettering",
+    "kit/framing_changes.py": "Detect scale and scene cuts in decoded export frames",
+    "kit/camera-plan/holds.cjs": "Measure uninterrupted talking-head spans on the encoded picture",
+    "kit/camera-plan/turns.cjs": "Choose static face-safe closer crops on spoken turns",
     "kit/camera-plan/cadence.cjs": "Straight phrase cuts on continuous views at the measured reference pace",
     "kit/landscape-panel.cjs": "Extend the edges of a bottom-anchored sharp landscape panel",
     "kit/insert-caption.cjs": "Fit caption ink inside the sharp image on either side of a cut",

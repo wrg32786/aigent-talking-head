@@ -94,3 +94,7 @@ For a contained landscape insert, Studio keeps the sharp source low in the pictu
 ### Brush payoff
 
 A phrase with one brush emphasis reserves its setup, brush word and completion together. The brush lands on the rise into the strongest sustained syllable at least 1.6 times the supporting ink height. An article lands with its noun. A preceding name in the same section stays smaller. The judge checks the hierarchy and ink clearance on drawn frames, and reads list contrast and texture from the encoded picture.
+
+### Talking-head framing
+
+On a Studio speech edit, the camera planner looks inside sentences for a turn and cuts to a face-centered closer view. It measures the source face, limits the crop to available resolution, and opens back out for a list or stack. The graded base contains these crops before Studio tracks the face and places the text. The cloud worker uses this same base. The framing judge measures scale and scene changes in decoded frames and reports the longest uninterrupted talking-head view in seconds, excluding inserts and the end card. The target is 3.5 seconds.
