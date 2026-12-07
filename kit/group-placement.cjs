@@ -71,5 +71,10 @@
     }
     return false;
   }
-  return {place,layout,list};
+  function speech(c,rows,end,options,block){
+    const spec=c[4].speechBlock;
+    if(spec && (spec.items || spec.emph!=null) && block.place(rows.flat(),end,spec,options))return true;
+    return c.spatial && list(rows,end,options);
+  }
+  return {place,layout,list,speech};
 });

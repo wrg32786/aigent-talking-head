@@ -19,7 +19,7 @@ const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '7').digest('hex').slice(0, 16);
+export const sigOf = build => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + '8').digest('hex').slice(0, 16);
 export function saved(build) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build) ? p : null; } catch { return null; } }
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
@@ -60,7 +60,7 @@ async function make(build, cards) {
   for (const s of shots) s.picture = join(tmp, `p${String(want.indexOf(frame(s.t)) + 1).padStart(3, '0')}.png`);
   // and the words on it
   const od = P.dir, py = existsSync(FXPY) ? FXPY : PY, env = { ...process.env, PYTHONUTF8: '1' }; for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
-  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
+  execFileSync(process.execPath, [join(KIT, 'render.mjs'), P.len.toFixed(2), [...new Set(shots.map(s => s.t))].join(',')], { cwd: od, stdio: 'pipe', env: { ...process.env, LIST_PICTURE: P.picture, STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '1' } });
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
   for (const f of ['shown.json', 'layout.json', 'textflags.json', 'facezone.json']) if (existsSync(join(od, f))) copyFileSync(join(od, f), join(dir, f)); // what is where, for a click on a picture (kit/studio/point-at.mjs), and the text check
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });

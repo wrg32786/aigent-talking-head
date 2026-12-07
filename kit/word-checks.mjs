@@ -22,6 +22,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     const deadline=OpeningHeadline.deadline(window.CAPTIONS.flips,fps);
     let openingFrame;
     const groupCounts=[], collisions=new Map();
+    const speech=SpeechRead.tracker(window.CAPTIONS.flips,TitleSafe.inkBox);
     const heights=PhraseHeight.tracker(window.CAPTIONS.flips);
     const shown = window.__shown(seconds, fps, (...a) => {
       on.forEach(c => c.frame(...a));
@@ -35,7 +36,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
         const b=TitleSafe.inkBox(q);
         return [b.x0/1080,b.y0/1920,(b.x1-b.x0)/1080,(b.y1-b.y0)/1920];
       });
-      heights.frame(time,words);
+      heights.frame(time,words);speech.frame(time,words);
       groupCounts.push(new Set(words.filter(w=>w.kind==='title' && w.group!=null).map(w=>w.el+'|'+w.group)).size);
       for(const flag of PageCaption.flags(LOV.pages||[],time,words,TitleSafe.inkBox)){
         const key=time+'|'+flag.word;
@@ -64,6 +65,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
     if(openingFrame)shown.openingFrame=openingFrame;
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
+    shown.speechRead=speech.end();
     shown.phraseHeights=heights.end();
     shown.insertCaptionBoxes=insertCaptionBoxes;
     shown.wordCollisions=[...collisions.values()];

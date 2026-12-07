@@ -3,7 +3,7 @@
 // Out: a uniform headline when no emphasis was requested and frame evidence for the judge.
 (function(root,make){if(typeof module==='object' && module.exports) module.exports=make(); else root.PhraseHeight=make();})(this,()=>{
   function headline(f){
-    return f.mode===7 && f.phrase && !f.stack && !f.cta && !f.effect && !f.keyFont &&
+    return f.speechBlock?.emph==null && f.mode===7 && f.phrase && !f.stack && !f.cta && !f.effect && !f.keyFont &&
       !['built-list','arc','ring','card','letter','line'].includes(f.build) &&
       (!['cluster','pile'].includes(f.build) || f.headlinePhrase || f.asWritten);
   }
