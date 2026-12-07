@@ -65,10 +65,23 @@ cv2.imwrite('landscape.png',picture)`]);
     const row = framing.subjectRow(cut,dir,encoded,python);
     assert.equal(row.ok,true,JSON.stringify(row));
     assert.ok(Math.abs(row.measured[0].height - framing.assess(close).height)<.025);
+    // Reuse the textured source to measure a tracked portrait window on the worker.
+    const portrait = {...selected, nativeFrame:{...close,focusDetail:55,box:[.42,.31,.57,.79],
+      guard:[.36,.2,.63,.9],stamp:['subject-v4',stat.size,stat.mtimeMs,selected.in,selected.dur].join('/')}};
+    const portraitCut = {...cut,inserts:[portrait]}, nextRoot=join(dir,'portrait-upload');
+    mkdirSync(nextRoot);
+    const [portraitSpec]=stage(dir,portraitCut,{BASE:'base.mp4'},[[0,84]],nextRoot).chunks;
+    const cropped=makeChunk({...portraitSpec,root:nextRoot,dir:join(nextRoot,'worker')});
+    const rows=framing.subjectRows(portraitCut,dir,cropped,python);
+    for(const r of rows)assert.equal(r.ok,true,JSON.stringify(r));
+    assert.ok(rows[2].measured[0].area<=.25);
     // At native scale the subject occupies 33%, between the old and new thresholds.
     ff(['-i','landscape.mp4','-vf','crop=1080:720,pad=1080:1920:0:(oh-ih)/2','-preset','ultrafast','small.mp4']);
     const small = framing.subjectRow(cut,dir,join(dir,'small.mp4'),python);
     assert.equal(small.ok,false,JSON.stringify(small));
+    const wideRows=framing.subjectRows(portraitCut,dir,join(dir,'small.mp4'),python);
+    assert.equal(wideRows[2].ok,false);
+    assert.ok(wideRows[2].measured[0].area>.6);
     assert.ok(small.measured[0].height>.31 && small.measured[0].height<.35);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }

@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from facezone import YUNET, pick, zone_of
 from insert_text_room import salience
+from insert_focus import select
 
 
 def component(weight):
@@ -103,9 +104,18 @@ def center(file, start, duration):
     if not crop.size:
         return measured
     sample = cv2.resize(cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY),None,fx=1.9,fy=1.9)
-    return {**measured,"box":list(box),"subject":[(x+r)/2,(y+b)/2],
+    return {**measured,**({"face":True} if faces else {}),"box":list(box),"subject":[(x+r)/2,(y+b)/2],
             "sharpness":round(cv2.Laplacian(sample,cv2.CV_64F).var(),2)}
 
 
 if __name__ == '__main__':
-    print(json.dumps(center(sys.argv[1], float(sys.argv[2]), float(sys.argv[3]))))
+    cv2.setNumThreads(1)
+    file,start,duration=sys.argv[1],float(sys.argv[2]),float(sys.argv[3])
+    result=center(file,start,duration)
+    if "--portrait" in sys.argv and not result.get("face"):
+        cap=cv2.VideoCapture(file)
+        try:
+            result.update(select(cap,start,duration,file))
+        finally:
+            cap.release()
+    print(json.dumps(result))

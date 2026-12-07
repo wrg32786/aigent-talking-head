@@ -241,7 +241,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...require('../reading-judge.cjs').rows(shown,P.listReads,P.words.map(p=>p[0]>=LIMITS.seen)),
     detail.row(insertDetail,P.insertDetail,shown.fps),
     detail.extensionRow(insertDetail,P.insertDetail,shown.fps),
-    require('../insert-framing.cjs').row(cut,v.dir), require('../insert-framing.cjs').subjectRow(cut,join(C.ROOT,'jobs',s.job,'build'),v.file,PY),
+    require('../insert-framing.cjs').row(cut,v.dir), ...require('../insert-framing.cjs').subjectRows(cut,join(C.ROOT,'jobs',s.job,'build'),v.file,PY),
     require('../headline-face.cjs').row(shown),
     {id:'headline phrase cap height and entrance',ok:shown.phraseHeights ? !shown.phraseHeights.length : null,at:shown.phraseHeights||[]},
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),

@@ -24,7 +24,7 @@ function pictureAt(cut, t, y) {
     if(framing.video(ins) && panel?.landscape){
       const width=Math.min(w,panel.fw), h=Math.min(B,panel.fh), cy=H*(room[1]+room[3]/2);
       return {file:ins.file,t:(+ins.in||0)+t-ins.at,size:[panel.sw,panel.sh],split:true,
-        rect:[panel.x+(panel.fw-width)/2,panel.y+cy-panel.dy-h/2,width,h]};
+        rect:[panel.x+Math.max(0,Math.min(panel.fw-width,1080*(room[0]+room[2]/2)-(1080-panel.fw+width)/2)),panel.y+cy-panel.dy-h/2,width,h]};
     }
   }
   if (ins && (!ins.place || ins.place === 'full' || ins.place === 'flicker')) return { file: ins.file, t: (+ins.in || 0) + t - +ins.at, size: [1080, 1920], rect: [540 - w / 2, y - B / 2, w, B] };

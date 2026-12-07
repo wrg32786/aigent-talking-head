@@ -18,10 +18,12 @@
         const all=samples.flatMap(s=>s.ink), low=Math.min(...all.map(b=>b.y0)), high=Math.max(...all.map(b=>b.y1));
         const band={x0:Math.max(left,safe.x0),x1:Math.min(right,safe.x1),y0:Math.max(top,safe.y0),y1:floor};
         const lower=top+(bottom-top)*2/3;
-        if(lower+high-low<=floor)band.y0=Math.max(band.y0,lower);
+        if(!s.quietBand && lower+high-low<=floor)band.y0=Math.max(band.y0,lower);
         const dy=Math.round(Math.min(floor-high,Math.max(band.y0-low,s.y-(low+high)/2)));
         const rightEdge=column && high+dy>column.y0 ? Math.min(band.x1,column.x0) : band.x1;
-        const dx=Math.round(Math.min(rightEdge-Math.max(...all.map(b=>b.x1)),Math.max(0,band.x0-Math.min(...all.map(b=>b.x0)))));
+        const minX=Math.min(...all.map(b=>b.x0)),maxX=Math.max(...all.map(b=>b.x1));
+        const preferred=s.quietBand ? s.cx-(minX+maxX)/2 : 0;
+        const dx=Math.round(Math.min(rightEdge-maxX,Math.max(preferred,band.x0-minX)));
         const placed=samples.map(q=>({...q,ink:q.ink.map(b=>shift(b,dx,dy))}));
         const hits=placed.filter(q=>q.ink.some(b=>q.avoid.some(z=>b.x0<z.x1+8 && b.x1>z.x0-8 && b.y0<z.y1+8 && b.y1>z.y0-8)));
         const move=hits.length && offset(placed,band,column);
