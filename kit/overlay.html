@@ -1681,7 +1681,7 @@ function fitInto(b,R,lo=0){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=b.x1-b.x0,h
  return(Math.abs(dx)<.5&&Math.abs(dy)<.5&&s===1)?null:{cx,cy,dx:Math.round(dx),dy:Math.round(dy),s:+s.toFixed(3)}}
 const REPORT=[];
 // "lock" on a title ({ at: [x, y], width }, shares of the frame): it stays there, at that size. Every step of the layout works round it
-const LOCKED=c=>c[3]===7&&!!c[4].lock,lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
+const titleLock=o=>o.shotRoom?SafeFit.roomLock(o.shotRoom):o.lock,LOCKED=c=>c[3]===7&&!!titleLock(c[4]),lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+Math.min(l.width?l.width*1080/(b.x1-b.x0):1,l.height?l.height*1920/(b.y1-b.y0):Infinity).toFixed(3)}};
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
 // the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
@@ -1702,7 +1702,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  const live=(a,b)=>a.s<b.e-.04&&b.s<a.e-.04;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
- for(const x of els)if(LOCKED(x.c)){x.xf=lockXf(x.c[4].lock,x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
+ for(const x of els)if(LOCKED(x.c)){x.xf=lockXf(titleLock(x.c[4]),x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
  // a title set by hand stands wholly on a page on the split or wholly off it, never across one of its edges (lap5c, kit/split-cards.cjs edge)
  for(const x of els)if(LOCKED(x.c)&&x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf={...x.xf,dy:x.xf.dy+dy};x.box=xfBox(x.raw,x.xf)}}
  // 1. export frame and safe areas, every element but a full-frame takeover

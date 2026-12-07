@@ -270,3 +270,5 @@ Picking phrase piles makes Studio check the whole reel for stretches of speech l
 When bold headline words wrap onto multiple rows, Studio leaves at least 14% of the adjacent cap height between the ink boxes. A brush accent gets a separate band with at least 18% clearance from the adjacent row. Both gaps scale with the fitted type.
 
 A camera effect can move the face after the base take has been framed. The preview and effects render use the crop actually applied on each frame, including the peak of a push during a title. The title layout uses the face and crown over its full hold when it chooses a band.
+
+Spoken titles restart on the frame of a picture cut, including both ends of a full-screen insert. Each shot keeps its own words through their spoken ends. Studio samples the cropped insert for faces and foreground detail to place its title. A planned list or an explicitly requested carry can span a cut.

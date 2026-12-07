@@ -1,0 +1,22 @@
+[
+  [
+    "brush-cap-floor.test.mjs",
+    "brush cap height holds at native tracking for compact and legacy sizes"
+  ],
+  [
+    "supporting-ink.test.mjs",
+    "reference captions and supporting title words resolve together"
+  ],
+  [
+    "reference-ink.test.mjs",
+    "flat interior paint and minimal contrast repair for reference titles"
+  ],
+  [
+    "shot-phrases.test.mjs",
+    "spoken titles restart on each shot with their remaining words"
+  ],
+  [
+    "pile-coverage.test.mjs",
+    "the selected pile treatment covers long runs of speech between and across picture cuts"
+  ]
+]

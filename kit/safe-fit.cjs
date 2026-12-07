@@ -54,5 +54,6 @@
   // how far below its place a slam title may land before it rises there (kit/overlay.html riseOff): never past the frame's safe bottom (fleet 10:
   // in a 4:5 Feed frame a low title landed under the crop and rose into it). box: where it rests, R: the safe rect, d: the look's drop
   const land = (box, R, d) => Math.max(0, Math.min(d, Math.floor(R.y1 - box.y1)));
-  return { frame, extra, column, top, land, offFace, GAP };
+  const roomLock = ([x,y,width,height]) => ({at:[x+width/2,y+height/2],width,height});
+  return { frame, extra, column, top, land, offFace, roomLock, GAP };
 });

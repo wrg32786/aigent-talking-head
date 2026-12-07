@@ -39,7 +39,7 @@ function cover(build,caps,words,off = []) {
   const settingChanged = !!caps.pileCoverage !== enabled;
   if (!enabled && !previous.length && !settingChanged) return [];
   const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off);
-  const cuts = require('./shot-clock.cjs').starts(cut,build).filter(s=>s.shot).map(s=>s.at);
+  const cuts = require('./shot-phrases.cjs').picture(cut,build).cuts;
   const added = enabled ? require('./pile-coverage.cjs').phrases(words,taken,cuts,pick.maxWords)
     .map(f=>({...f,coveragePile:true})) : [];
   if (!settingChanged && JSON.stringify(added) === JSON.stringify(previous)) return [];

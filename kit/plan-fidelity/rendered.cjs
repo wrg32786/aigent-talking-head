@@ -145,7 +145,7 @@ function endAtCut(caps, cut, build = '.') {
   for (const s of shots(cut)) for (const f of ((caps && caps.flips) || []).filter(f => f.mode === 7 && !f.carryOver && +f.start >= s.at - LEAD && +f.start < s.end - TIE && +f.end > s.end + AFTER && !(f.words || []).some(w => +w[0] >= s.end - 0.1))) {
     f.end = r2(s.end); log.push(`titles: "${String(f.text || '').replace(/\|/g, ' ')}" ends at the cut of its ${s.x.page ? 'page' : 'B-roll shot'} at ${f.end} s, not on into the next shot`);
   }
-  return log;
+  return log.concat(require("../shot-phrases.cjs").arrange(caps, cut, build));
 }
 // the judge's row (kit/studio/judge.mjs)
 const rows = fl => [{ id: 'plan on the render', ok: !fl.length, ours: fl.length ? `${fl.length} place${fl.length === 1 ? '' : 's'} where the render left the plan` : 'the render follows the plan on its own frames', at: fl.map(f => ({ at: f.at, end: f.end, what: f.what, fix: f.fix })), fix: 'Studio puts right what it can and renders again; what is left, fix in the next draft as each "fix" says.', flags: fl }];
