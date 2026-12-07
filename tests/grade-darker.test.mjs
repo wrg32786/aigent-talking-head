@@ -66,7 +66,7 @@ try {
     assert.ok(/args\.push\(\.\.\.GA\.args\(s\)\)/.test(read('kit/studio/server.mjs').split('function renderSteps')[1].split('\nfunction ')[0]), 'the render passes it too (kit/studio/server.mjs renderSteps)');
     const reel = read('kit/reel.cjs');
     assert.ok(/const VALUED = new Set\([^\]]*'grade'/.test(reel) && /GP\.grade\(\{[^}]*push: GP\.parsePush\(opt\('grade'\)\)/.test(reel), 'the draft tunes the shots to it (kit/reel.cjs)');
-    assert.ok(/flag\('rebuild'\) && opt\('grade'\)[^\n]*GP\.retune\(/.test(reel.split("let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json')")[0]), 'a render tunes them again before it reads the cut');
+    assert.ok(/flag\('rebuild'\)\) \{[^\n]*GP\.retune\([^\n]*GP\.parsePush\(opt\('grade'\)\)/.test(reel.split("let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json')")[0]), 'a render tunes them again before it reads the cut');
   });
 
   t('the tool says darker, stronger and moodier are the grade, never an effect; a mood effect over most of the reel is refused', () => {
