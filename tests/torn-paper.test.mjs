@@ -12,7 +12,9 @@ const us = Array.from({ length: 97 }, (_, i) => i / 96);
 
 t('the edge is made once: the same expression every time, from a fixed seed, and xfx.cjs hands out this one', () => {
   assert.strictEqual(TP.expr(), TP.expr()); assert.strictEqual(TP.SEED, 0x7a9e11cf);
-  assert.ok(XF.CUSTOM ? XF.CUSTOM['torn-paper']() === TP.expr() : true);
+  assert.strictEqual(XF.CUSTOM['torn-paper'](), TP.expr());
+  assert.strictEqual(XF.CUSTOM['torn-paper']({ paper: '#112233' }), TP.expr({ paper: '#112233' }));
+  assert.notStrictEqual(XF.CUSTOM['torn-paper']({ paper: '#112233' }), TP.expr(), 'the look\'s paper reaches the tear');
   assert.ok(!/\b(st|ld)\(/.test(TP.expr()), 'no st()/ld(): xfade evaluates the expression afresh for every pixel');
   assert.deepStrictEqual(us.map(u => TP.edge(u, 0.5)), us.map(u => TP.edge(u, 0.5)));
 });

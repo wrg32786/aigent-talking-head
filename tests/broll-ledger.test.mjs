@@ -33,6 +33,15 @@ try {
     assert.deepStrictEqual(drifts(r), ['repeat']); assert.ok(/the same footage as "elk.mp4"/.test(r[0].what));
     assert.strictEqual(BL.print(join(work, 'broll', 'elk.mp4')), BL.print(join(work, 'broll', 'elk-copy.mp4')));
     assert.notStrictEqual(BL.print(join(work, 'broll', 'elk.mp4')), BL.print(join(work, 'broll', 'river.mp4')));
+    mkdirSync(join(work, 'cam-a')); mkdirSync(join(work, 'cam-b'));
+    writeFileSync(join(work, 'cam-a', 'clip.mp4'), Buffer.alloc(4096, 1)); writeFileSync(join(work, 'cam-b', 'clip.mp4'), Buffer.alloc(4096, 2));
+    writeFileSync(join(work, 'cut.json'), JSON.stringify({ segs: [{ in: 0, out: 20 }], inserts: [{ file: 'cam-a/clip.mp4', at: 1, dur: 1.5, in: 0, place: 'full' }, { file: 'cam-b/clip.mp4', at: 6, dur: 1.5, in: 0, place: 'full' }] }));
+    assert.deepStrictEqual(drifts(BL.flags(work)), [], 'the same file name in two folders is not the same footage');
+  });
+
+  t('every earlier interval is checked: a far first scene does not hide a later exact replay', () => {
+    assert.deepStrictEqual(drifts(build([ins('elk.mp4', 1, 1, { in: 0 }), ins('elk.mp4', 6, 2, { in: 10 }), ins('elk.mp4', 12, 2, { in: 10 })])), ['repeat']);
+    assert.deepStrictEqual(drifts(build([ins('elk.mp4', 1, 1, { in: 0 }), ins('elk.mp4', 6, 1.5, { in: 2.5 })])), ['reuse']);
   });
 
   t('footage blown up past 2 times to fill the frame reads soft; in a panel it is fine', () => {
@@ -41,6 +50,13 @@ try {
     assert.deepStrictEqual(drifts(build([ins('elk.mp4', 5, 2, { nativeFrame: { w: 1920, h: 1080 } })])), [], '1.8 times');
     assert.deepStrictEqual(drifts(build([ins('elk.mp4', 5, 2, { nativeFrame: { w: 1280, h: 720 }, place: 'top' })])), []);
     assert.deepStrictEqual(drifts(build([ins('elk.mp4', 5, 2, { nativeFrame: { w: 480, h: 854 } })])), ['soft'], 'a tall clip fills the width: 2.25 times');
+    // when cut.json has no nativeFrame, the ledger reads the file (ffprobe)
+    const { spawnSync, execFileSync } = require('child_process');
+    if (spawnSync('ffprobe', ['-version']).status === 0 && spawnSync('ffmpeg', ['-version']).status === 0) {
+      execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=1280x720:d=0.2', '-pix_fmt', 'yuv420p', join(work, 'broll', 'soft.mp4')]);
+      const p = build([ins('soft.mp4', 5, 2, { nativeFrame: null })]); // no size in cut.json: the ledger reads the file
+      assert.deepStrictEqual(drifts(p), ['soft']); assert.ok(/1280 x 720/.test(p[0].what));
+    }
   });
 
   t('a still over the whole frame is named, cropped to its phrase or in a panel it is not; a still shown twice is a repeat', () => {

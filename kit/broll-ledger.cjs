@@ -12,14 +12,14 @@
 //      soft(rows) [{ i, at, end, scale }]; stills(rows) [{ i, at, end }]; flags(dir) [{ check: 'b-roll ledger', drift, at, end, words, what, fix, start }];
 //      row(dir) the judge's note (ok null), none when there is nothing; NOTE, LIMITS
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 // near: two moments of one file this close (seconds) are one scene. scale: a shot blown up more than this many times its own pixels reads soft.
 // head: the bytes of a file its fingerprint reads (with its size), so a copy under another name is the same footage and a long video is not read whole
 const LIMITS = { near: 2, scale: 2, head: 1 << 20, frame: [1080, 1920] };
 const r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1), base = f => path.basename(String(f || ''));
 const NOTE = 'Warnings from the B-roll ledger (video-ai-skills/reel-craft/broll.md, after the footage ledger of herk-edit-kit). Never a flag: nothing waits on them. Fix the ones that make the reel better in your next draft, and tell the person only what you change, in plain words.';
 
-const prints = new Map();
+const prints = new Map(), sizes = new Map();
 function print(file) {
   try {
     const st = fs.statSync(file), k = `${file}@${st.size}@${st.mtimeMs}`; if (prints.has(k)) return prints.get(k);
@@ -27,21 +27,35 @@ function print(file) {
     const p = `${st.size}:${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16)}`; prints.set(k, p); return p;
   } catch { return null; }
 }
-// one row a shot that plays: what it is (a stock clip's own id, else its file), its fingerprint and the interval of its source it plays
+// width and height of a moving shot when cut.json has no nativeFrame (kit/studio/lane.mjs often leaves it off). Cached like the fingerprint. Images are skipped (soft() does not use their size)
+function size(file) {
+  try {
+    const st = fs.statSync(file), k = `${file}@${st.size}@${st.mtimeMs}`; if (sizes.has(k)) return sizes.get(k);
+    const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 }).toString().trim();
+    const [w, h] = out.split(/[,x]/).map(Number), r = (w > 0 && h > 0) ? { w, h } : null; sizes.set(k, r); return r;
+  } catch { return null; }
+}
+const same = (a, b) => a.key === b.key || !!(a.print && a.print === b.print);
+// one row a shot that plays: what it is (a stock clip's own id, else the resolved file so two folders with the same name stay apart), its fingerprint and the interval of its source it plays
 function ledger(inserts, dir = '.') {
   return (inserts || []).map((x, i) => ({ x, i })).filter(({ x }) => x && !x.skip && x.file && +x.dur > 0).map(({ x, i }) => {
-    const file = path.resolve(dir, String(x.file)), src = x.src || {}, nf = x.nativeFrame || {};
-    return { i, at: r2(x.at), end: r2(+x.at + +x.dur), key: src.extId ? `${src.source || 'stock'}:${src.extId}` : base(x.file), print: print(file), from: r2(+x.in || 0), to: r2((+x.in || 0) + +x.dur), file: base(x.file), place: x.place || 'full', image: !!x.image || /\.(png|jpe?g|webp|gif)$/i.test(String(x.file)), region: Array.isArray(x.region), w: +nf.w || null, h: +nf.h || null };
+    const file = path.resolve(dir, String(x.file)), src = x.src || {}, image = !!x.image || /\.(png|jpe?g|webp|gif)$/i.test(String(x.file));
+    const nf = (x.nativeFrame && +x.nativeFrame.w && +x.nativeFrame.h) ? x.nativeFrame : (image ? {} : (size(file) || {}));
+    return { i, at: r2(x.at), end: r2(+x.at + +x.dur), key: src.extId ? `${src.source || 'stock'}:${src.extId}` : file, print: print(file), from: r2(+x.in || 0), to: r2((+x.in || 0) + +x.dur), file: base(x.file), place: x.place || 'full', image, region: Array.isArray(x.region), w: +nf.w || null, h: +nf.h || null };
   }).sort((a, b) => a.at - b.at);
 }
-// the same footage twice: by its id or its file name, or by its fingerprint under another name. Overlapping intervals are a repeat; another moment of
-// the same file within LIMITS.near s is the same scene again (reuse); a moment further off is another scene, and fine. A still has one scene
+// the same footage twice: by its id, its resolved path, or its fingerprint under another name. Overlapping intervals are a repeat; another moment of
+// the same file within LIMITS.near s is the same scene again (reuse); a moment further off is another scene, and fine. A still has one scene.
+// Every earlier matching shot is checked: a far first scene must not hide a later exact replay (find would stop at the first match)
 function repeats(rows) {
   const out = [];
   rows.forEach((b, j) => {
-    const a = rows.slice(0, j).find(a => a.key === b.key || (a.print && a.print === b.print)); if (!a) return;
-    const gap = Math.max(a.from, b.from) - Math.min(a.to, b.to);
-    if (a.image || b.image || gap < 0.001) out.push({ kind: 'repeat', a, b }); else if (gap < LIMITS.near) out.push({ kind: 'reuse', a, b, gap: r2(gap) });
+    const hits = rows.slice(0, j).filter(a => same(a, b)).map(a => {
+      const gap = Math.max(a.from, b.from) - Math.min(a.to, b.to);
+      if (a.image || b.image || gap < 0.001) return { kind: 'repeat', a, b };
+      if (gap < LIMITS.near) return { kind: 'reuse', a, b, gap: r2(gap) };
+    }).filter(Boolean);
+    const hit = hits.find(h => h.kind === 'repeat') || hits[0]; if (hit) out.push(hit);
   });
   return out;
 }
@@ -66,4 +80,4 @@ function row(dir) {
   return l.length ? [{ id: 'b-roll ledger', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
 }
 
-module.exports = { ledger, repeats, soft, stills, flags, row, print, NOTE, LIMITS };
+module.exports = { ledger, repeats, soft, stills, flags, row, print, size, same, NOTE, LIMITS };
