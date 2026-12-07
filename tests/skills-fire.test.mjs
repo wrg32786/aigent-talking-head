@@ -8,7 +8,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), SK = join(ROOT, 'skills', 'aigent-studio'), work = mkdtempSync(join(tmpdir(), 'skills-')); process.env.STUDIO_DIR = join(work, 'studio');
 const C = await import('../kit/studio/core.mjs'), BEATS = await import('../kit/studio/beat-plan.mjs'), FX = await import('../kit/effect-skills.mjs'), USE = createRequire(import.meta.url)('../kit/effect-use.cjs');
-let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); }, read = f => readFileSync(join(SK, f), 'utf8');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); }, read = f => readFileSync(join(SK, f), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
 const code = ['kit', 'kit/studio', 'kit/motion'].flatMap(d => readdirSync(join(ROOT, d)).filter(f => /\.mjs$/.test(f)).map(f => readFileSync(join(ROOT, d, f), 'utf8'))).join('\n');
 
 try {

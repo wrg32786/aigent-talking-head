@@ -44,7 +44,7 @@ t('every creator has a style skill that ships, and the skills are free of em das
   const names = readdirSync(join(ROOT, 'skills')).filter(d => /^(style|technique)-/.test(d));
   assert.strictEqual(names.length, 19);
   for (const n of names) {
-    const text = readFileSync(join(ROOT, 'skills', n, 'SKILL.md'), 'utf8');
+    const text = readFileSync(join(ROOT, 'skills', n, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
     assert.ok(text.startsWith('---\nname: ' + n + '\n'), n + ' frontmatter name matches the folder');
     assert.ok(/\ndescription: /.test(text) && /## When/.test(text) && /## Avoid/.test(text), n + ' has description, When and Avoid');
     assert.ok(!text.includes('\u2014'), n + ' has an em dash');

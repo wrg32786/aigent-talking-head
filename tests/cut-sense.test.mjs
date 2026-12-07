@@ -10,7 +10,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'cut-sense-')); process.env.STUDIO_DIR = join(work, 'studio');
 const require = createRequire(import.meta.url), CS = require('../kit/cut-sense/index.cjs'), SS = require('../kit/script-sense/index.cjs');
-const read = f => readFileSync(join(ROOT, f), 'utf8');
+const read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 // one word every 0.34 s, each 0.3 s long
 const say = (text, from = 0) => text.split(' ').map((word, i) => ({ start: +(from + i * 0.34).toFixed(2), end: +(from + i * 0.34 + 0.3).toFixed(2), word }));
