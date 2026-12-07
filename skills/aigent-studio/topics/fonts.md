@@ -117,3 +117,5 @@ A brush accent is measured against the capitals of its headline. The default tar
 Small words attached to a headline use the reference caption ink throughout the reel. A different supporting ink requires a separate small-word or subtitle sample from the reference. The editor’s per-word color choices still apply.
 
 Studio reserves ten percent of picture height for the opening headline. It measures later headlines in the same tier and stacks the claim when its words cannot share a line at that size.
+
+Supporting headline words use the hero face. A separately measured supporting face or a word-specific font choice takes precedence. A heavy upright caps slide translates without shearing the letters. Studio checks their axes on the drawn frames.

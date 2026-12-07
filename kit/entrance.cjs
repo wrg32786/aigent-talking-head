@@ -16,7 +16,7 @@
   const over = (x, script = false) => (script ? ease(x) : overshoot(x));
   const slam = (dt, fps = 24) => ({ scale: SLAM_FROM - (SLAM_FROM - 1) * ease(Math.max(0, Math.min(1, dt * fps / SLAM_FRAMES))), alpha: dt >= 0 ? 1 : 0 });
   // Apply the entrance about the middle of the complete word or line. The typesetter owns its position and ink.
-  function move(ctx, mode, dt, line, size, { expo, elastic, spring }) {
+  function move(ctx, mode, dt, line, size, { expo, elastic, spring, shear = true }) {
     const progress = (duration, delay = 0) => Math.max(0, Math.min(1, (dt - delay) / duration));
     if (mode === 'none') return;
     if (mode === 'stagger-rise' || mode === 'blur-rise') {
@@ -29,7 +29,7 @@
       const q = expo(progress(.4, line * .06));
       ctx.globalAlpha *= Math.min(1, q * 3);
       ctx.translate((1 - q) * 900, 0);
-      ctx.transform(1, 0, -(1 - q) * .35, 1, 0, 0);
+      if (shear) ctx.transform(1, 0, -(1 - q) * .35, 1, 0, 0);
     } else if (mode === 'drop') {
       const q = Math.min(1.06, spring(dt - line * .08, 2.4, .42));
       ctx.globalAlpha *= progress(.08, line * .08);

@@ -127,6 +127,7 @@ export function titleRoles(s) {
   const flat = role => require('../reference-ink.cjs').middle(role.fill);
   if (p) o.caps = p.caps;
   if (f?.small && !own) o.sampledSmall = flat(f.small);
+  if (f?.sub?.font && f.sub.font !== f.hero.font) o.supportFace = f.sub.font;
   if (f?.sub && !own) o.sampledSub = flat(f.sub);
   if (f?.accent?.stem && f.hero?.stem) o.stemRatio = f.accent.stem / f.hero.stem;
   if (f?.accent?.slant != null) o.accentSlant = f.accent.slant;

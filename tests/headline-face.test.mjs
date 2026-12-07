@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import face from '../kit/headline-face.cjs';
+import enter from '../kit/entrance.cjs';
+assert.equal(face.support('A','B',{}),'A');
+assert.equal(face.support('A','B',{supportFace:'B'}),'B');
+const ctx={globalAlpha:1,translate(){},transform(){throw Error('visible shear')}};
+enter.move(ctx,'slide-left',.05,0,200,{expo:q=>q,shear:false});
+const glyph={kind:'title',w:'CLAIM',d:[{m:[1,0,-.2,1,0,0]}]};
+assert.ok(face.fault(glyph,{caps:['hero']}));
+assert.equal(face.fault(glyph,{caps:['hero'],entranceShear:true}),false);
+assert.ok(face.shear([0,2,-2,0,0,0])<.001);

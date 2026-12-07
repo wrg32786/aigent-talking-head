@@ -219,6 +219,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checks = [
     ...check(ours, on2),
     ...safeTitleRows(v.dir, shown),
+    require('../headline-face.cjs').row(shown),
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
