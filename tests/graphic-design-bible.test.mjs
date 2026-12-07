@@ -11,7 +11,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'gdb-'));
 process.env.STUDIO_DIR = join(work, 'studio');
-const read = f => readFileSync(join(ROOT, f), 'utf8'), C = await import('../kit/studio/core.mjs'), PAL = await import('../kit/studio/palettes.mjs');
+const read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'), C = await import('../kit/studio/core.mjs'), PAL = await import('../kit/studio/palettes.mjs'); // a Windows checkout (core.autocrlf) reads as CRLF
 const R = require('../kit/rules.cjs'), TS = require('../kit/type-sense/index.cjs'), USE = require('../kit/effect-use.cjs'), { plain } = require('../kit/caption-look.cjs'), { lum, ratio } = require('../kit/caption-contrast.cjs');
 const PAIRS = require('../kit/fonts/faces.json').pairs, F = R.fontFaces(), CAT = C.catalog(), L = TS.LIMITS.palette;
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };

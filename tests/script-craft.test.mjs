@@ -13,7 +13,7 @@ const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 
 t('the script-craft skill is in the kit', () => {
   assert.ok(existsSync(skill), 'skills/script-craft/SKILL.md is missing');
-  const text = readFileSync(skill, 'utf8');
+  const text = readFileSync(skill, 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
   assert.ok(/^---\nname: script-craft\n/m.test(text), 'frontmatter name');
   assert.ok(!text.includes('\u2014'), 'skill has an em dash');
   assert.ok(/word-for-word recreate/i.test(text), 'must skip a word-for-word recreate');

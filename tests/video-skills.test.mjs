@@ -9,7 +9,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'video-skills-')); process.env.STUDIO_DIR = join(work, 'studio');
-const VS = createRequire(import.meta.url)('../kit/video-skills.cjs'), read = f => readFileSync(join(ROOT, f), 'utf8');
+const VS = createRequire(import.meta.url)('../kit/video-skills.cjs'), read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const BOOKS = [['in-the-blink-of-an-eye', 'In the Blink of an Eye', 'Walter Murch'], ['edit-better', 'Edit Better', 'Jeff Bartsch'], ['designing-with-type', 'Designing with Type', 'James Craig and Irene Korol Scala'], ['typography-principle', 'Typography Principle', 'Majid Nawaz'],
   ['visual-design', 'Visual Design', 'Jim Krause'], ['graphic-design-bible', 'The Graphic Design Bible', 'Theo Inglis'], ['cashvertising', 'Cashvertising', 'Drew Eric Whitman'], ['the-visual-story', 'The Visual Story', 'Bruce Block'], ['grammar-of-the-edit', 'Grammar of the Edit', 'Christopher J. Bowen'], ['made-to-stick', 'Made to Stick', 'Chip Heath and Dan Heath'], ['motion-design-toolkit', 'Motion Design Toolkit', 'Austin Shaw and John Colette']];
@@ -39,7 +39,7 @@ try {
     const MEM = await import('../kit/studio/memory.mjs'), MT = await import('../kit/studio/memory-tools.mjs'), text = MEM.index().text;
     for (const s of VS.list()) assert.ok(text.includes(`- ${s.name} (video AI skill, Read ${s.file}`) && text.includes(s.description), `${s.name} is in the memory index`);
     const get = MT.tools({ seen: () => {} }).find(x => x.name === 'studio_memory_get').direct, s = VS.list()[0], r = get({ name: s.name });
-    assert.ok(r.skill === read(s.file) && r.file === s.file && Array.isArray(r.files), JSON.stringify(Object.keys(r)));
+    assert.ok(r.skill.replace(/\r\n/g, '\n') === read(s.file) && r.file === s.file && Array.isArray(r.files), JSON.stringify(Object.keys(r)));
     assert.ok(/editing skills from books \(video-ai-skills\//.test(read('skills/aigent-studio/chat-agent-prompt.md')), 'the chat prompt sends the agent to them');
   });
 

@@ -11,7 +11,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), work = mkdtempSync(join(tmpdir(), 'design-books-')); process.env.STUDIO_DIR = join(work, 'studio');
 const require = createRequire(import.meta.url), TS = require('../kit/type-sense/index.cjs'), R = require('../kit/rules.cjs'), EM = String.fromCharCode(0x2014);
-const read = f => readFileSync(join(ROOT, f), 'utf8');
+const read = f => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout (core.autocrlf) reads as CRLF
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 // a word as shown.json has it: px tall, its box given in px of the 1080 x 1920 frame, still and whole from at to at + 1.5 s (or o.long)
 const word = (w, x, y, wd, px, o = {}) => { const at = o.at ?? 1, b = at + (o.long ?? 1.5); return { w, a: Math.round(at * 24), b: Math.round(b * 24), full: [Math.round(at * 24), Math.round(b * 24)], px, color: '#ffffff', box: [x / 1080, y / 1920, wd / 1080, px / 1920], at, kind: 'title', ...o }; };
