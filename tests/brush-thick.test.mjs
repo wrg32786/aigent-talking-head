@@ -55,8 +55,8 @@ if (chrome) {
     await t('a brush that is heavy already and a script stay as they are', () => {
       assert.ok(Math.abs(heavy[3].stroke - thin[3].stroke) < 0.5, `Knewave ${thin[3].stroke.toFixed(1)} and ${heavy[3].stroke.toFixed(1)} px`); assert.strictEqual(heavy[4].stroke, thin[4].stroke, 'Mr Dafoe is no brush to thicken');
     });
-    await t('it is wired in: the page makes the reel\'s brush faces heavier before the colors run down them', () => {
-      const src = require('fs').readFileSync(join(KIT, 'overlay.html'), 'utf8'); assert.ok(src.indexOf('BrushTitle.thick(') > 0 && src.indexOf('BrushTitle.thick(') < src.indexOf('BrushTitle.runs('));
+    await t('it is wired in: the page makes the reel\'s brush faces heavier using the flat letter color', () => {
+      const src = require('fs').readFileSync(join(KIT, 'overlay.html'), 'utf8'); assert.ok(src.indexOf('BrushTitle.thick(') > 0 && !src.includes('BrushTitle.runs('));
     });
   } finally { await br.close(); }
 }

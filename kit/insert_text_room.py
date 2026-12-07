@@ -13,7 +13,10 @@ from facezone import YUNET, pick, zone_of
 def room(file, start, duration):
     width, height = 216, 384
     cap = cv2.VideoCapture(file)
-    det = cv2.FaceDetectorYN.create(YUNET, "", (width, height), .6, .3, 20)
+    try:
+        det = cv2.FaceDetectorYN.create(YUNET, "", (width, height), .6, .3, 20)
+    except (cv2.error, AttributeError):
+        det = None
     costs = []
     previous = None
     for offset in (.1, .5, .9):
@@ -44,8 +47,7 @@ def room(file, start, duration):
             motion = np.linalg.norm(flow - background, axis=2)
             cost += 150 * np.minimum(motion, 10)
         previous = gray
-        _, faces = det.detect(frame)
-        face = pick(faces, None)
+        face = pick(det.detect(frame)[1], None) if det is not None else None
         if face is not None:
             left, _, right, bottom, crown = zone_of(face, s=1)
             cost[int(crown):int(bottom)+1, int(left):int(right)+1] += 10000

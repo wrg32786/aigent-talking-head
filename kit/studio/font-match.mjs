@@ -50,7 +50,7 @@ export async function match(t, words = [], pick = {}) {
   M.picture = own ? await draw(dir, titleOf(t, M), { reel: own }, 'reel').then(r => r.picture, () => null) : null; save(); // the match holds with no picture too
   const odd = out.filter(x => x.odd).map(x => `${x.role}: ${x.odd.join(', ')} ${x.odd.length === 1 ? 'is' : 'are'} in another font than the rest. Give ${x.odd.length === 1 ? 'it' : 'them'} a role of ${x.odd.length === 1 ? 'its' : 'their'} own.`);
   const hand = out.filter(x => x.role !== 'accent' && R.SCRIPT.test(x.best.kind)).map(x => `${x.role}: "${all.find(w => w.role === x.role).text}" is in a ${x.best.kind}. Give it the role accent: a script is for one to three words.`);
-  const pair = roles.hero && roles.accent && !roles.hero.over ? ['The big word was read on its own. Where the reel lays its brush word over the big one, give both words from one such frame: the color runs down the letters there.'] : [];
+  const pair = roles.hero && roles.accent && !roles.hero.over ? ['The big word was read on its own. Where the reel lays its brush word over the big one, give both words from one such frame: the matcher can then separate their interior colors.'] : [];
   // a video has two fonts and one accent: what else the reel has is said, so nobody looks for it in the draft
   const rest = out.filter(x => !R.FONT_ROLES.includes(x.role)).map(x => `${x.role} (${x.best.family})`), weak = out.filter(x => x.match === 'guess').map(x => `${x.role}: none of our fonts is near. Name two or three open ones of Google Fonts that look like it, and call again: fetch: ["..."]`);
   return { ref: t.key, roles: out.map(({ far: _, ...x }) => x), look: join(dir, 'rank.jpg'), picture: M.picture, ...(own ? { pair: { id: own.id, fonts: own.fonts, why: own.why } } : {}), ...(rest.length ? { leftOut: rest } : {}), ...(odd.length || hand.length || weak.length || pair.length ? { fix: [...odd, ...hand, ...weak, ...pair] } : {}) };
@@ -120,7 +120,7 @@ export const sayCard = c => `Title fonts: ${c.fonts}. ${c.why}${c.swaps.length ?
 
 // ---------- what a draft gets of it ----------
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-// For --title-roles: which roles are in capitals, the colors that run down their letters, and the colors of a brush over bold title. With the reel's palette
+// For --title-roles: which roles are in capitals, the interior color of each face in a brush over bold title. With the reel's palette
 // they are the ones read off its letters; with any other, the ones the person picked. null: nothing to say
 export function titleRoles(s) {
   const p = pairOf(s), c = confirmedColors(s.reference), f = (reels(s)[0] || {}).f, own = !!(c && f && far(c.key, f.hero.fill[0]) > 60), o = {};

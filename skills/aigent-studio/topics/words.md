@@ -27,7 +27,7 @@ When someone asks to keep a title exactly as typed, set `asWritten: true`. This 
 
 ## Every caption line is drawn, in one color, and reads
 
-- **What happens:** every line that no title shows is in a caption that is drawn, also where the copied reel has no running captions of its own (its phrase titles carry the words there, and the plan took most of them out). Captions keep the one color of the reel: the words of a title stay off the caption line. A small light word gets a darker soft shadow, and where the picture under a caption is close to its color (gold on a beige shirt) the draft gives that caption a soft dark shadow and patch, the treatment of the reel's own small captions, 3 to 1 or more.
+- **What happens:** every line that no title shows is in a caption that is drawn, also where the copied reel has no running captions of its own (its phrase titles carry the words there, and the plan took most of them out). Captions keep the one color of the reel: the words of a title stay off the caption line. Where the picture under a caption is close to its color (gold on a beige shirt) the draft gives that caption a soft dark shadow and patch, the treatment of the reel's own small captions, 3 to 1 or more.
 - **When:** every draft, storyboard and quick preview, by itself (kit/caption-breaks.cjs keeps the mark of a caption that must be drawn, kit/caption-contrast.cjs measures the picture under each caption, kit/text-ink.cjs draws the shadow). A render is measured again after it (kit/legibility.py).
 - **Where:** the caption line; the patch is behind the caption only.
 - **Avoid:** setting captions in by hand as small titles to get them on screen (Loop 4d: 12 of 18 lines were never drawn, the agent placed them as titles with no shadow); a `shadow` or `contrast` of your own on a caption unless they ask, as it switches the measured one off and keeps that caption as it is when the others are grouped again. The measured one is marked `contrastRead` and is no hand edit: a later pass groups that caption with the rest and measures it again.
@@ -170,7 +170,7 @@ The judge flags emphasis below 80% cap height, strokes under 9 px at 1080 wide o
 ## No shadow when they say no shadow
 
 - **What happens:** when the person asks for no shadow (Reel.md Style `caption-shadow: none`, the reel flag `--caption-shadow none`, captions.js `captionShadow: "none"`), no caption and no title has one: kinetic lockups, their small words, phrase titles and the one-word style alike (fleet 2: Will asked twice and the titles kept theirs). The rule is one place, `how()` in kit/text-ink.cjs.
-- **When:** every draft, preview and render. Two things still win over it: a moment the legibility pass found under 3:1 (`boost` in captions.js) keeps a soft shadow so the words can be read, and a title's own `shadow` (or a shade pinned to a word with `set_word_edits`) is drawn as it says. Words on a colour card never have one.
+- **When:** every draft, preview and render. Two things still win over it: a moment the legibility pass found under 3:1 (`boost` in captions.js) gets a minimal shadow so the words can be read, and a title's own `shadow` (or a shade pinned to a word with `set_word_edits`) is drawn as it says. Words on a colour card never have one.
 - **Where:** every word of the reel. A graphic's own drop shadow (a card, a panel, a sticker plate) is part of the graphic and stays.
 - **Avoid:** a glow or an outline to make up for it (they asked for clean letters). When a moment cannot be read without one, say so and offer the boost, or a calmer spot.
 
@@ -245,7 +245,7 @@ The supporting words and the big word clear together at the longest hold in thei
 
 ### Colour and placement in a word pile
 
-A pile with one big word groups the opening and trailing words in short centred lines around it. Studio measures the full group against the face, the app’s safe area and other text before revealing the words on their own beats. The small lettering uses the picked title partner colour, including white when that is the pick. Running captions use their own colour. A colour assigned to an individual word takes precedence.
+A pile with one big word groups the opening and trailing words in short centred lines around it. Studio measures the full group against the face, the app’s safe area and other text before revealing the words on their own beats. For a reference look, small title words and running captions share the selected caption colour unless separate reference samples establish two colours. A colour assigned to an individual word takes precedence.
 
 ### Whole words during title entrances
 

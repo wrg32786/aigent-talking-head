@@ -76,7 +76,7 @@
     if (letters.length) base.depth = Math.min(...letters.map(m => sizes.overlap * (m.asc + m.desc) - m.desc));
     if (!row.w) return;
     const widest = Math.max(...metrics.filter((_, i) => key[i]).map(l => l.w));
-    const cap = k => meas(k.f, k.size, 0, 'H').cap;
+    const cap = k => { const m = meas(k.f, k.size, 0, 'H'); return m.asc + m.desc; };
     const ratio = Math.max(1, ...words.map(cap)) / Math.max(1, ...lines[over - 1].map(cap));
     const aim = Math.max(sizes.minEmphasisCap, requested || sizes.emphasisCap);
     const inside = widest * 1.04 / row.w;
@@ -119,14 +119,6 @@
     const cap = Math.max(ls[i].cap || ls[i].asc, next.cap || next.asc);
     return Math.max(preferred, cap * (over === i || over === i+1 ? .18 : .14));
   }
-  // A title color can run down its letters, from the top of a capital to its foot: fills has the color and its stops, read off the letters of a reel. Every text
-  // drawn in that color has it, in any entrance and on a curve. While words are only read (reading) they keep the one color they are named by
-  function runs(proto, fills, reading) {
-    const draw = proto.fillText; proto.fillText = function (text, x, y, max) {
-      const was = this.fillStyle, run = !reading() && fills[was]; if (run) { const m = this.measureText('H'), g = this.createLinearGradient(0, y - m.actualBoundingBoxAscent, 0, y + m.actualBoundingBoxDescent); run.forEach((c, i) => g.addColorStop(i / (run.length - 1), c)); this.fillStyle = g; }
-      draw.call(this, text, x, y, max); if (run) this.fillStyle = was;
-    };
-  }
   // behind the head a bold word tucks its foot behind the hair or cap. A brush word is thin: all of its title stays clear of the head. lines: how many the title
   // has, key: the line of the key word. Returns the line whose foot counts, and how far over the bare crown it stays, in heights of the key word
   const clear = (stack, lines, key) => (stack ? { li: lines - 1, up: 0.45 } : { li: key, up: 0.12 });
@@ -147,7 +139,7 @@
     const fams = new Set((brush || []).filter(Boolean)); if (!fams.size || typeof document === 'undefined') return;
     const draw = proto.fillText, known = new Map(), famOf = f => (String(f).match(/px\s+"?([^",]+)/) || [])[1];
     const width = font => { if (known.has(font)) return known.get(font); let L = 0;
-      try { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); x.font = font; const m = x.measureText('HAMBURG'), cap = x.measureText('H').actualBoundingBoxAscent, pad = Math.ceil(MOST * cap) + 20, w = Math.ceil(m.width) + 2 * pad, h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
+      try { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.measureBrush = true; x.font = font; const m = x.measureText('HAMBURG'), cap = x.measureText('H').actualBoundingBoxAscent, pad = Math.ceil(MOST * cap) + 20, w = Math.ceil(m.width) + 2 * pad, h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
         c.width = w; c.height = h; const measure = e2 => { x.clearRect(0, 0, w, h); x.font = font; x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = e2; x.lineJoin = 'round'; if (e2 > 0) x.strokeText('HAMBURG', pad, pad + m.actualBoundingBoxAscent); draw.call(x, 'HAMBURG', pad, pad + m.actualBoundingBoxAscent);
           const a = x.getImageData(0, 0, w, h).data, ink = i => a[i * 4 + 3] > 128; let n = 0, e = 0; for (let y = 1; y < h - 1; y++) for (let i = y * w + 1; i < y * w + w - 1; i++) if (ink(i)) { n++; if (!ink(i - 1) || !ink(i + 1) || !ink(i - w) || !ink(i + w)) e++; } return e ? (2 * n) / e : Infinity; };
         L = weight(measure, cap); } catch { /* no canvas: as it is */ }
@@ -161,5 +153,5 @@
   }
   // A requested height changes the brush size. It leaves the overlap limit intact.
   const sizes = (S, o) => { const v = +((o || {}).overShare || 0); return v > 0 ? { ...S, reach: v, accent: [Math.max(0.2, v - 0.04), v + 0.04] } : S; };
-  return { colors, rows, layoutRows, fitLines, dress, fits, measured, fit, room, leading, clear, runs, thick, weight, sizes, BOLD, MOST };
+  return { colors, rows, layoutRows, fitLines, dress, fits, measured, fit, room, leading, clear, thick, weight, sizes, BOLD, MOST };
 });

@@ -13,3 +13,9 @@ text.shadow(ctx, 240, text.how());
 assert.equal(ctx.shadowBlur, 0);
 text.shadow(ctx, 240, text.how({ boost: true }));
 assert.equal(ctx.shadowBlur, 2);
+
+const word = (fill, blur) => ({d:[{ink:[[0,fill,'rgba(0, 0, 0, 0.35)',blur,0,blur ? 1 : 0]]}]});
+assert.ok(ink.fault(word({},0),false,false));
+assert.ok(ink.fault(word('#fedabc',6),false,false));
+assert.equal(ink.fault(word('#fedabc',2),true,false),undefined);
+assert.equal(ink.row({flags:[{at:1,what:'banded title fill'}],defaultShadow:'none'}).ok,false);

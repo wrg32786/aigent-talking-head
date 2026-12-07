@@ -39,12 +39,16 @@ function cover(build,caps,words,off = []) {
   const settingChanged = !!caps.pileCoverage !== enabled;
   if (!enabled && !previous.length && !settingChanged) return [];
   const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off);
-  const cuts = require('./shot-phrases.cjs').picture(cut,build).cuts;
+  const shots = require('./shot-phrases.cjs'), {cuts} = shots.picture(cut,build);
   const added = enabled ? require('./pile-coverage.cjs').phrases(words,taken,cuts,pick.maxWords)
     .map(f=>({...f,coveragePile:true})) : [];
-  if (!settingChanged && JSON.stringify(added) === JSON.stringify(previous)) return [];
+  const before = JSON.stringify(caps.flips);
+  const merged = {flips:base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode)};
+  shots.arrange(merged,cut,build);
+  require('./title-handoff.cjs').apply(merged.flips,cuts,words);
+  if (!settingChanged && JSON.stringify(merged.flips) === before) return [];
   caps.pileCoverage = enabled;
-  caps.flips = base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode);
+  caps.flips = merged.flips;
   return [enabled ? `titles: large-word coverage checked, ${added.length} piles fill uncovered speech`
     : 'titles: cleared automatic piles after the selection changed'];
 }

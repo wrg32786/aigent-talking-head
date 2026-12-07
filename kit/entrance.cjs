@@ -62,12 +62,17 @@
 
   // Fit the transformed ink before painting it. Bounds are in the canvas's device space,
   // including when the judge draws a scaled sample. No clipping or changes to the font's proportions.
-  function inside(ctx, text, x, y, bounds) {
+  function inside(ctx, text, x, y, bounds, fit) {
     const m = ctx.getTransform(), ink = ctx.measureText(text);
     const points = [x - ink.actualBoundingBoxLeft, x + ink.actualBoundingBoxRight].flatMap(u =>
       [y - ink.actualBoundingBoxAscent, y + ink.actualBoundingBoxDescent].map(v => m.transformPoint({x:u, y:v})));
     const xs = points.map(p => p.x), ys = points.map(p => p.y);
     const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+    if (bounds.column && fit) {
+      const k = fit([{x0:l,x1:r,y0:t,y1:b}],bounds,bounds.column);
+      if (k) ctx.setTransform(m.a*k.s,m.b*k.s,m.c*k.s,m.d*k.s,(m.e-k.cx)*k.s+k.cx+k.dx,(m.f-k.cy)*k.s+k.cy+k.dy);
+      return;
+    }
     const scale = Math.min(1, (bounds.x1 - bounds.x0) / (r-l || 1), (bounds.y1 - bounds.y0) / (b-t || 1));
     const dx = Math.max(bounds.x0 - l*scale, Math.min(0, bounds.x1 - r*scale));
     const dy = Math.max(bounds.y0 - t*scale, Math.min(0, bounds.y1 - b*scale));

@@ -43,7 +43,7 @@ def frame(path, seed=1):
     cv2.imwrite(path, im.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88]); return box
 `;
 const WORDS = box => [['GOOD', '#f7bb40', 'hero'], ['AFFORDABLE', '#e8462a', 'accent'], ['MICROPHONE', '#e6efdc', 'sub']].map(([text, color, role]) => ({ t: 0.5, box: box[text].map(v => +v.toFixed(4)), text, color, role }));
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), off = (a, b) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i]))), light = h => rgb(h).reduce((a, v) => a + v, 0);
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), off = (a, b) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i])));
 
 try {
   await t('Studio previews the brush across the lowest third and leaves room for the detail line', () => {
@@ -106,7 +106,7 @@ print(json.dumps(out))`, (writeFileSync(join(work, 'reels.json'), JSON.stringify
     const mixed = py('print(json.dumps(T.styles(json.load(open(sys.argv[1])))))', (writeFileSync(join(work, 'mixed.json'), JSON.stringify([['anton0', 'GOOD'], ['kristi1', 'CREATION']].map(([f, text]) => ({ image: join(work, f + '.jpg'), text, fill: '#ffffff', role: 'accent' })))), join(work, 'mixed.json'))); assert.strictEqual((mixed[0].odd || []).length, 1, JSON.stringify(mixed[0]).slice(0, 300));
   });
 
-  await t('on the video: the color runs down the letters, and a brush title has the capitals, colors and fonts of its reel', () => {
+  await t('on the video: the interior color holds from cap to baseline, and a brush title has the capitals, colors and fonts of its reel', () => {
     if (!CHROME || !CV) return skip('no Chrome or Python with OpenCV for the title');
     const roles = { caps: ['hero', 'accent', 'sub'], fills: { '#ffc141': ['#ffc141', '#d19d34', '#8a5a10'] }, pair: { key: '#ffc141', over: '#ed4729', sub: '#e1ebda' } }, d = join(work, 'ov'), T = (start, o) => ({ start, end: start + 1.5, mode: 7, phrase: true, ...o }), pair = s => ({ text: s, key: s.split('|')[0], stack: 'italic-over' }); mkdirSync(d);
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fontRoles: { hero: 'alumni-sans', accent: 'protest-revolution', sub: 'alumni-sans' }, titleRoles: roles, titleEntrance: 'none', titleFlicker: false, flips: [T(0, { text: 'GOOD', key: 'GOOD', color: '#ffc141' }), T(1.5, { text: 'GOOD', key: 'GOOD', color: '#ffc142' }), T(3, pair('Good|affordable|microphone')), T(4.5, pair('GOOD|AFFORDABLE|MICROPHONE'))] }) + ';\n');
@@ -117,7 +117,7 @@ def near(a, hexa, tol=40): return (a[..., 3] > 250) & (np.abs(a[..., :3].astype(
 def rows(a):
     m = cv2.erode((a[..., 3] > 250).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0; ys = np.where(m.any(1))[0]; y0, y1 = int(ys.min()), int(ys.max()); px = lambda y: ['#%02x%02x%02x' % tuple(int(v) for v in np.median(a[y - 3:y + 3][m[y - 3:y + 3]], axis=0)[:3][::-1])][0]; return [px(y0 + 12), px(y1 - 12)]
 p = im(4.2); print(json.dumps({'run': rows(im(1.2)), 'flat': rows(im(2.7)), 'red': int(near(p, '#ed4729').sum()), 'mint': int(near(p, '#e1ebda', 12).sum()), 'same': float(np.abs(p.astype(int) - im(5.7).astype(int)).mean())}))`, d);
-    assert.ok(off(r.run[0], '#ffc141') < 34 && off(r.run[1], '#8a5a10') < 40 && light(r.run[0]) > light(r.run[1]) + 150, `from the top to the foot: ${r.run}`); assert.ok(off(r.flat[0], r.flat[1]) < 6, `another color stays flat: ${r.flat}`);
+    assert.ok(off(r.run[0], '#d19d34') < 10 && off(r.run[0], r.run[1]) < 6, `from the top to the foot: ${r.run}`); assert.ok(off(r.flat[0], r.flat[1]) < 6, `another color stays flat: ${r.flat}`);
     assert.ok(r.red > 22000 && r.mint > 11000 && r.same < 0.4, `the brush and the line under it are as big, slanted and heavy as faces.json says ("as" in kit/fonts.mjs), in the capitals the reel has: ${JSON.stringify(r)}`); const fonts = readFileSync(join(d, 'fonts.js'), 'utf8'); for (const f of ['Alumni Sans', 'Protest Revolution']) assert.ok(fonts.includes(f), f);
   });
 

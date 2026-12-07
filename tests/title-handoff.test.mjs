@@ -14,3 +14,7 @@ assert.deepEqual(handoff.apply(lines,[],speech),[]);
 speech[0].word+='.';
 handoff.apply(lines,[2.7],speech);
 assert.deepEqual(lines.map(f=>f.end),[1.95,3.6,3.8]);
+
+const paused=[{mode:7,phrase:true,start:1,end:1.5,exit:'fade',words:[[1,1.5,'Wait']]},{mode:7,phrase:true,start:2.6,end:3,words:[[2.6,3,'here']]}];
+handoff.apply(paused,[],[{start:1,end:1.5,word:'Wait'},{start:2.6,end:3,word:'here.'}]);
+assert.equal(paused[0].handoffEnd,2.6);

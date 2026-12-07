@@ -195,6 +195,13 @@ async function references(s, say = () => {}) {
   }
   return out.sort((a, b) => !!b.lead - !!a.lead);
 }
+function safeTitleRows(dir, shown) {
+  const {caps, look} = require('../look.cjs').open(dir);
+  const safe = require('../safe-fit.cjs'), frame = safe.frame(caps.exportFrame,look.words.safeFrame);
+  if (!frame) return [];
+  const rect = require('../safe-areas/index.cjs').rect(frame);
+  return [require('../title-safe.cjs').judge(shown,rect,safe.column(frame),frame.gridCrop)];
+}
 const fileOf = (s, name) => join(C.ROOT, 'jobs', s.job, 'review', `judge-${name}.json`);
 export async function judge(s, { on, say = () => {} } = {}) {
   const v = subject(s, on), cut = read(join(v.dir, 'cut.json')), caps = R.readCaptions(join(v.dir, 'captions.js')), spoken = SP.timeline(cut.segs, v.words || v.dir).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start), total = R.timeline(cut).total, dir = join(C.ROOT, 'jobs', s.job, 'review'); mkdirSync(dir, { recursive: true });
@@ -211,6 +218,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checkPiles = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(build));
   const checks = [
     ...check(ours, on2),
+    ...safeTitleRows(v.dir, shown),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
     ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),

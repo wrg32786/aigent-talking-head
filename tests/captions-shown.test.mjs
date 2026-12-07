@@ -33,9 +33,9 @@ try {
     assert.deepStrictEqual(drawn.flatMap(f => f.words.map(w => w[2])), said.slice(7).map(w => w[2]), JSON.stringify(after.flips.map(f => [f.text, f.fill])));
     assert.deepStrictEqual(WC.missing(after, said.map(([start, end, word]) => ({ start, end, word }))), [], 'and the word cover finds nothing missing');
   });
-  await t('a small light word gets a darker soft shadow by itself; a big one and a dark one keep the plain one', () => {
+  await t('small and large words use flat ink until contrast or an explicit setting requests a shadow', () => {
     const c = () => ({}), of = (size, ink, how) => { const x = c(); TI.shadow(x, size, how, ink); return x.shadowColor; };
-    assert.deepStrictEqual([of(56, '#f3c45d'), of(56, '#ffffff'), of(140, '#f3c45d'), of(56, '#1a1a1a'), of(56, '#f3c45d', 'none'), of(56, '#f3c45d', 'strong')], ['rgba(0,0,0,0.62)', 'rgba(0,0,0,0.62)', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.35)', 'transparent', 'rgba(0,0,0,0.6)']);
+    assert.deepStrictEqual([of(56, '#f3c45d'), of(56, '#ffffff'), of(140, '#f3c45d'), of(56, '#1a1a1a'), of(56, '#f3c45d', 'none'), of(56, '#f3c45d', 'strong')], ['transparent', 'transparent', 'transparent', 'transparent', 'transparent', 'rgba(0,0,0,0.6)']);
   });
 
   await t('the draft measures the picture under each caption: on the beige of the shirt a gold caption gets a soft dark shadow and patch, on a dark picture nothing', () => {

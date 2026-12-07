@@ -22,5 +22,9 @@
   [
     "title-handoff.test.mjs",
     "same-sentence handoff and exclusive hero timing"
+  ],
+  [
+    "title-safe-final.test.mjs",
+    "final title ink stays inside app margins after planner moves"
   ]
 ]

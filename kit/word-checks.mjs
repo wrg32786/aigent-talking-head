@@ -16,7 +16,26 @@ export const CHECKS = { CaptionFloor: 'caption-floor.cjs', TextCheck: 'text-chec
 export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
   return page.evaluate(([seconds, fps, said, plan, all]) => {
-    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
+    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), outside = new Map(), paint = new Map();
+    const explicit = new Set((window.CAPTIONS.flips || []).filter(f => f.mode === 7 && (f.shadow || f.glow || f.each?.some(e => e.shadow || e.glow))).map(f => f.start));
+    const shown = window.__shown(seconds, fps, (...a) => {
+      on.forEach(c => c.frame(...a));
+      const [,time,words] = a;
+      if (LOOK.titleRoles) for (const w of words) {
+        if (w.kind !== 'title') continue;
+        const problem = ReferenceInk.fault(w, boosted(time), explicit.has(w.start) || LOOK.captionShadow || +LOOK.titleGlow);
+        const key = w.el + '|' + w.w;
+        if (problem && !paint.has(key)) paint.set(key,{at:time,word:w.w,what:problem});
+      }
+      if (!EXPF) return;
+      const titles = words.filter(q => q.kind === 'title').map(q => { const b=TitleSafe.inkBox(q); return {kind:q.kind,w:q.w,at:q.start,time,box:[b.x0/1080,b.y0/1920,(b.x1-b.x0)/1080,(b.y1-b.y0)/1920]}; });
+      for (const flag of TitleSafe.flags(titles,safeRect(),COLB,EXPF.gridCrop,1)) {
+        const key = titles.find(q=>q.w===flag.word)?.at + '|' + flag.word;
+        if (!outside.has(key)) outside.set(key,flag);
+      }
+    });
+    if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
+    if (EXPF) shown.titleSafe = [...outside.values()];
     return { shown, flags: on.flatMap(c => c.end()) };
   }, [seconds, fps, said, plan, Object.keys(CHECKS)]);
 }

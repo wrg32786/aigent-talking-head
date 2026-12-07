@@ -1,4 +1,4 @@
-// What goes round the letters of titles and captions: a very soft shadow, and nothing else. Clean type gets its contrast from its color, its size and weight and a
+// What goes round the letters of titles and captions: flat letters by default. Clean type gets its contrast from its color, its size and weight and a
 // calm place in the picture. An outline or a glow is there only when the look has one (kit/look.cjs): the reel that is copied shows it in its frames, or the person
 // asked for it. Then it is the only thing round the letters, and thin enough to leave their holes open (kit/blob-check.cjs measures that). A brush or a script never
 // gets an outline. Runs in the overlay's page (kit/overlay-files.mjs brings it) and in a test.

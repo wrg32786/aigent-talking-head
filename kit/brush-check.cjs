@@ -30,7 +30,7 @@
       const ctx = document.createElement('canvas').getContext('2d');
       ctx.font = d.font;
       const h = ctx.measureText('H');
-      caps.set(d.font, h.actualBoundingBoxAscent);
+      caps.set(d.font, h.actualBoundingBoxAscent + h.actualBoundingBoxDescent);
     }
     return caps.get(d.font) * Math.hypot(d.m[2], d.m[3]);
   }

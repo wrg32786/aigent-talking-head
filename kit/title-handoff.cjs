@@ -14,11 +14,12 @@
     for (let i=1;i<titles.length;i++) {
       const a=titles[i-1], b=titles[i];
       if (!a.phrase || !b.phrase || !a.words?.length || !b.words?.length ||
-          a.carryOver || b.carryOver || a.exit || a.build==='built-list' || b.build==='built-list') continue;
+          a.carryOver || b.carryOver || a.build==='built-list' || b.build==='built-list') continue;
       const last=a.words.at(-1), first=b.words[0];
-      if (b.start<=a.start || first[0]-last[1]>.6 || last[0]>=first[0] ||
+      if (b.start<=a.start || last[0]>=first[0] ||
           cuts.some(t=>t>a.start+.001 && t<=Math.max(first[0],b.start)+.001)) continue;
       const between = speech.filter(w=>w.start>=last[0]-.025 && w.start<first[0]-.025);
+      if (first[0]-last[1]>.6 && !between.some(w=>norm(w.word)===norm(last[2]))) continue;
       if (stop(last[2]) || between.some(w=>stop(w.word) || norm(w.word)!==norm(last[2]))) continue;
       // The first incoming word is set on its frame. Two frames of supporting
       // text can bridge to it, but the outgoing hero clears when the new hero appears.

@@ -64,11 +64,11 @@ try {
     assert.ok(!/safe-area/.test(e.action) && top >= R.y0 + SF.GAP - 8, `set inside, with room under the bar: ${Math.round(top)} (${e.action})`);
     assert.deepStrictEqual([SF.top(SA.frame(), { crown: 638, height: 300 }), SF.top(SA.frame(), { crown: 638, height: 400 }), SF.top(null)], [R.y0 + SF.GAP, R.y0, 70], 'a title that would reach the head with the room starts at the bar itself');
   });
-  if (chrome) await t('a title whose words found their own spots keeps its place in the column step, and a plain title there ends left of the buttons', () => {
-    const each = [{ i: 0, n: 1, size: 150, at: [0.3, 0.62] }, { i: 1, n: 1, size: 150, at: [0.72, 0.64] }], { L } = draw([{ mode: 7, start: 0.2, end: 2, text: 'AWAY TOO', build: 'pile', each }, { mode: 7, start: 3, end: 5, text: 'THE LONGEST BIG TITLE EVER', y: 1180 }]);
+  if (chrome) await t('placed words and plain titles both clear the buttons after layout', () => {
+    const each = [{ i: 0, n: 1, size: 150, at: [0.3, 0.62] }, { i: 1, n: 1, size: 150, at: [0.72, 0.64] }], { L, W } = draw([{ mode: 7, start: 0.2, end: 2, text: 'AWAY TOO', build: 'pile', each }, { mode: 7, start: 3, end: 5, text: 'THE LONGEST BIG TITLE EVER', y: 1180 }]);
     const pile = L.elements.find(e => e.text === 'AWAY TOO'), plain = L.elements.find(e => e.text === 'THE LONGEST BIG TITLE EVER'), col = R.column;
     assert.ok(pile.box.x1 > col.x0 && pile.box.y1 > col.y0, 'the pile does reach into the column: ' + JSON.stringify(pile.box));
-    assert.ok(!/safe-area/.test(pile.action) && ['x0', 'x1', 'y0', 'y1'].every(k => Math.abs(pile.final[k] - pile.box[k]) < 1), `its words were placed one by one, so the pass leaves them: ${pile.action} ${JSON.stringify(pile.final)}`);
+    for (const x of W) if (x.foot > col.y0 + 1) assert.ok(x.right <= col.x0 + 2, JSON.stringify(x));
     assert.ok(/safe-area/.test(plain.action) && plain.final.x1 <= col.x0 + 1, JSON.stringify(plain));
   });
   if (chrome) await t('words that find their own spots keep clear of the buttons by themselves: a cluster round the head and two piles', () => {
