@@ -134,7 +134,7 @@ try {
     assert.match(later.action, /safe-area/); assert.ok(later.final.y0 >= 160 - 1 && later.final.y0 < 240 - 20 && inside(later.final, T), JSON.stringify(later.final));
   });
 
-  t('a sticker that starts partly off the frame is measured whole and moved in all the way (fleet 10); what the pass cannot fix is a failure in plain words', () => {
+  t('a sticker that starts partly off the frame is measured whole and moved in all the way; what the pass cannot fix is a failure in plain words', () => {
     // it was measured by the part that showed, so the move brought the rest into the column. The scratch canvas has a margin round the frame now
     const r = draw({ ...BASE, flips: [{ start: 0.2, end: 3, text: '42%', sub: 'more reach', mode: 13, x: 0.82, y: 0.62 }], safeFrame: SA.frame() }, 4, { at: [2] });
     assert.ok(r.el('42%').box.x1 > 1080 && r.el('42%').final.x1 <= COL.x0 + 1, JSON.stringify(r.el('42%')));

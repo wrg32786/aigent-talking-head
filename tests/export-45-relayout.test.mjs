@@ -1,4 +1,4 @@
-// A 4:5 Feed version lays every title and caption out again inside its own frame (fleet 10, brief26 F5): "4:5 export does not re-lay
+// A 4:5 Feed version lays every title and caption out again inside its own frame: "4:5 export does not re-lay
 // titles". The real overlay (kit/overlay.html through kit/render.mjs) draws titles of every kind and place, a kinetic caption and a sticker
 // with the frame kit/export-frame.cjs writes into captions.js (exportFrame feed45, the face as that frame sees it), and every drawn box at
 // each moment must stand inside the Feed's safe rect and off the face.

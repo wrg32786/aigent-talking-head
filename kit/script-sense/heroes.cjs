@@ -8,7 +8,7 @@
 //                                    thing, the thing ("write our CONTENT, build our COURSES, post our REELS", lap1)
 //   a punchline, a tagline           its last word ("ONCE", "EXISTED")
 //   anything else                    what the line is about: its longest word that is no pronoun, article, connective, preposition or filler ("AVERAGE")
-// A line of only small words has no hero (brief26 B4: it joins its neighbour instead of becoming a big line).
+// A line of only small words has no hero (it joins its neighbour instead of becoming a big line).
 // In:  the words of a line (strings, as said), its class (classes.cjs) and the name it says, if any
 // Out: heroes(words, cls, name) { hero: [indices], kind, roles: ['lead' | 'hero' | 'tail'], why }
 'use strict';
@@ -21,7 +21,7 @@ const partner = (ws, i) => (i + 1 < ws.length && /^(it|them)$/.test(W.norm(ws[i 
 // "one step" is no number to remember: "one" counts only in a line that counts
 function heroes(words, cls, name) {
   const ws = (words || []).map(String), x = ws.map(W.norm), pick = (hero, kind) => ({ hero, kind, roles: ws.map((_, i) => (i < hero[0] ? 'lead' : hero.includes(i) ? 'hero' : i < hero[hero.length - 1] ? 'lead' : 'tail')), why: WHY[kind] });
-  const q = x.findIndex(w => W.QUESTION.has(w)); // a question word is never small (brief26 B3): "Here's HOW"
+  const q = x.findIndex(w => W.QUESTION.has(w)); // a question word is never small: "Here's HOW"
   if (name && ['name', 'brand'].includes(cls)) { const n = String(name).split(/\s+/).map(W.norm).filter((w, k, l) => !(k === 0 && l.length > 1 && w === 'the')), k = x.findIndex((_, i) => n.every((w, j) => x[i + j] === w));
     if (k >= 0) return pick(n.map((_, j) => k + j), 'name'); }
   if (!ws.some((_, i) => content(ws, i) || W.isNumber(ws[i]) || W.kind(ws[i]) === 'negation')) return q >= 0 ? pick([q], 'claim') : { ...pick([], 'none'), roles: ws.map(() => 'lead') };

@@ -1,4 +1,4 @@
-// The end card (brief26 A5; kit/end-card.cjs, kit/scenes.cjs end-card, kit/word-edits.cjs, the planner through kit/script-sense): an ad that ends on its ask
+// The end card (kit/end-card.cjs, kit/scenes.cjs end-card, kit/word-edits.cjs, the planner through kit/script-sense): an ad that ends on its ask
 // ends on a card inside the render, its button pressed on the ask's last word, the reel running past the voice by the card's length.
 // Run: node tests/end-card.test.mjs   (part of npm run check; the frames need Chrome and the kit's Python, and say so without)
 import assert from 'assert';

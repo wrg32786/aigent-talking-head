@@ -34,7 +34,7 @@
     const k = { cx: k0.cx, cy: k0.cy, s, dx: Math.round(at(k0.cx + (k0.dx || 0), r.x0 + w / 2, r.x1 - w / 2) - k0.cx), dy: Math.round(at(k0.cy + (k0.dy || 0), r.y0 + h / 2, r.y1 - h / 2) - k0.cy) }, B = moved(raw, k);
     return ['x0', 'x1', 'y0', 'y1'].every(e => Math.abs(B[e] - box[e]) < 1) ? null : { xf: k, box: B };
   }
-  // A graphic is never slid onto the face (fleet 30, brief26 C2: a scene past the Reels safe edge was slid 191 px left onto the face). k: the move
+  // A graphic is never slid onto the face (a scene past the Reels safe edge was slid 191 px left onto the face). k: the move
   // the safe area asks for; Z: the eyes of the face over its time (a card may cover the chin). When k puts it on the eyes and it was not there,
   // it shrinks where it stands, else it goes to the other side of the face, else under the chin, no smaller than 60%. null when none fits
   const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, over = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -51,7 +51,7 @@
     }
     return best ? best.q : null;
   }
-  // how far below its place a slam title may land before it rises there (kit/overlay.html riseOff): never past the frame's safe bottom (fleet 10:
+  // how far below its place a slam title may land before it rises there (kit/overlay.html riseOff): never past the frame's safe bottom (
   // in a 4:5 Feed frame a low title landed under the crop and rose into it). box: where it rests, R: the safe rect, d: the look's drop
   const land = (box, R, d) => Math.max(0, Math.min(d, Math.floor(R.y1 - box.y1)));
   return { frame, extra, column, top, land, offFace, GAP };

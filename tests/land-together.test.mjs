@@ -1,4 +1,4 @@
-// A short lockup lands as one stamp and holds (brief26 B2; kit/land-together.cjs, used by kit/autocaption.mjs on kinetic lines): every word of "$9 a month" takes
+// A short lockup lands as one stamp and holds (kit/land-together.cjs, used by kit/autocaption.mjs on kinetic lines): every word of "$9 a month" takes
 // the hero's onset and stays at least 0.45 s; the next caption waits for it, or joins when it would flash by; every other line stays as spoken.
 // Run: node tests/land-together.test.mjs   (part of npm run check)
 import assert from 'assert';

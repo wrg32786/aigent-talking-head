@@ -1,4 +1,4 @@
-// The layout pass says what it did (fleet 41, brief26 C1): it hid "people TYPE" for 1.3 s and moved a title 290 px, and the render log said only how
+// The layout pass says what it did: it hid "people TYPE" for 1.3 s and moved a title 290 px, and the render log said only how
 // many. kit/layout-report.cjs makes one plain line per hide (its seconds), per move over 40 px (how far, which way, why) and per line sent to the chest
 // band; kit/render.mjs prints each, and the count it prints is the number of lines.
 // Run: node tests/layout-honest.test.mjs   (the drawn part needs Chrome; it says so and skips without it)

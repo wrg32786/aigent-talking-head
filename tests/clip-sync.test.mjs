@@ -1,4 +1,4 @@
-// Lip sync in the clip cutter (fleet 47). kit/clip.py cut each clip with a seek and fps=24, so a clip's first frame could sit at
+// Lip sync in the clip cutter. kit/clip.py cut each clip with a seek and fps=24, so a clip's first frame could sit at
 // 0.041 s while its sound starts at 0, and kit/assemble.cjs (setpts=PTS-STARTPTS) then played the picture that much early. A
 // take with a white flash and a click at one instant (30 and 29.97 fps, so the 24 fps grid falls between its frames) is cut
 // the way clip.py cuts it (kit/clip_cut.py), from starts off the grid, and read the way assemble.cjs reads a clip (frame n at

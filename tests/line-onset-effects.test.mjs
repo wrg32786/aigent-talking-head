@@ -1,4 +1,4 @@
-// Beat-timed effects (brief26 A7; kit/line-graphics onsetAt, the planner's fires { at, snap: 'onset' }): an effect, a title or a graphic the plan puts on a line
+// Beat-timed effects (kit/line-graphics onsetAt, the planner's fires { at, snap: 'onset' }): an effect, a title or a graphic the plan puts on a line
 // fires on the voice of its word. On a synthetic voice of tone bursts (tests/fixtures/tone-wav.mjs) whose transcript starts each phrase 0.3 s early, every planned
 // effect with a said word starts one or two frames before that word's onset (Higgsfield 4.3: what says a word comes 0.06 s before it, on a frame), never after;
 // the plan's own word index finds the same time; a reel with nothing put on a word is not changed by a byte.

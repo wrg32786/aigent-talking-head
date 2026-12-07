@@ -1,7 +1,7 @@
 // Session report 2, H: in the caption face a capital I is a plain bar, the same as a lowercase l, so "AIgent" read as
 // "Algent". overlay.html gives an I inside a word two short serifs; a word that starts with I, all-caps words of 4+
 // letters and serif faces stay as they are. Renders one still of each spelling and checks they differ, then the rule.
-// Only when the reel asks (captions.js serifI: true, fleet 28): by default every I is drawn as the font has it.
+// Only when the reel asks (captions.js serifI: true): by default every I is drawn as the font has it.
 // Needs Chrome. Run: node tests/caption-glyphs.e2e.mjs   (npm run smoke runs it)
 import { execFileSync } from 'child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'fs';

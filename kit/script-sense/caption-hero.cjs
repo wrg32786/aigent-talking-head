@@ -1,7 +1,7 @@
-// The bold word of a caption line (brief26 B4, after Higgsfield 4.4). In Pheme's two-doors reel the bold word was often "It's", "it.", "Then", "Before" or
+// The bold word of a caption line (after Higgsfield 4.4). In a two-doors test reel the bold word was often "It's", "it.", "Then", "Before" or
 // "while", and a lone filler got a big line of its own. Will: "Most times the action would make sense bold." The order:
 //   a number or a price ("$9" before "one"), the word they should write ("Comment DOORS"), a name (the person's names, or a capital inside the line), the
-//   question word of a question (brief26 B3: "What" is the main word of "what does it cost?"), a negation (ISN'T, NO), the action word (a verb: build, pay,
+//   question word of a question ("What" is the main word of "what does it cost?"), a negation (ISN'T, NO), the action word (a verb: build, pay,
 //   type, spent, changed), else the longest word that is no small word or filler (then, before, after, while, when, because, still, also, really, very,
 //   about, from are small here). A goal word (the point of the video) beats the plain longest. A line of only small words has none: it joins its neighbour.
 // In:  the words of one caption line (strings), and { question (the sentence it is in asks), names [the person's names], goal (word) -> true for a goal word }

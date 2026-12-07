@@ -40,7 +40,7 @@ try {
 
   await t('the draft measures the picture under each caption: on the beige of the shirt a gold caption gets a soft dark shadow and patch, on a dark picture nothing', () => {
     const caps = { flips: [{ mode: 0, start: 7.41, end: 8.85, text: 'for internet back at base' }, { mode: 0, start: 9.1, end: 10, text: 'every night' }, { mode: 0, start: 7.5, end: 8, text: 'mine', shadow: 'none' }] }, cut = { segs: [{ file: '../clips/clip-001.mp4', in: 0, out: 20 }] };
-    // read pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs, fleet 19): a stand-in gives each band's ratio for the gold ink and its dark ink
+    // read pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs): a stand-in gives each band's ratio for the gold ink and its dark ink
     const CSC = require('../kit/caption-scene-color.cjs'), on = (reads, at) => reads.map(r => (r.t < 9 ? [1.01, 5] : [8, 1.2]));
     const need = CSC.plan(caps, cut, { inks: ['#f3c45d'], y: 1300, own: false }, on); assert.deepStrictEqual(need.map(j => [j.f.text, j.parts.map(p => p.need)]), [['for internet back at base', ['shade']], ['every night', ['as']]], 'a shadow set by hand stays');
     assert.ok(CSC.plan(caps, { ...cut, inserts: [{ at: 7, dur: 4 }] }, { inks: ['#f3c45d'], y: 1300 }, on).every(j => j.parts.every(p => p.need === null)), 'over B-roll the picture is another one');

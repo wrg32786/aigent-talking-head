@@ -1,4 +1,4 @@
-// A cut can move the person to another place in the frame (fleet 24, brief26 E2): Will wanted cuts that move him around with the words on the open
+// A cut can move the person to another place in the frame: Will wanted cuts that move him around with the words on the open
 // side; cut.json had zoom, punchX and punchY per shot, and Studio had no control for them. A cut pinned to a word (set_word_edits cuts) now takes
 // a frame too: zoom, punchX, punchY on the shot that starts there, with or without a transition, put back as it was when the edit goes, and
 // pinned to the words so a new cut keeps it where it is said (kit/cut-frames.cjs checks the values). No Chrome.

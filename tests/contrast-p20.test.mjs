@@ -1,4 +1,4 @@
-// Captions read on the picture behind them, pixel by pixel and scene by scene (fleet 4, 19, 20; brief26 D1, D2, D4): kit/band_ink.py reads
+// Captions read on the picture behind them, pixel by pixel and scene by scene: kit/band_ink.py reads
 // the 20th percentile of the contrast over every pixel of the band, and kit/caption-scene-color.cjs (through kit/caption-contrast.cjs, on
 // every draft and render) gives each part of a caption between two cuts the ink that reads there. Synthetic clips, no footage.
 // Run: node tests/contrast-p20.test.mjs   (the drawn part needs Chrome; it says so and skips without it)
@@ -57,7 +57,7 @@ try {
     const again = CSC.plan(c, { segs: [{ file: LIGHT, in: 0, out: 2 }, { file: DARK, in: 0, out: 2 }] }, { inks: ['#ffffff'], y: 1300 }, (reads, colours) => CSC.bandInk(reads, colours, b));
     assert.deepStrictEqual(again.flatMap(j => j.parts.map(p => p.need)), ['dark', 'as']); assert.ok(again.every(j => j.parts.every(p => (p.need === 'dark' ? p.dark : p.as) >= 3)));
   });
-  await t('a split with a bright B-roll panel under the caption line gets the dark ink there (fleet 20)', () => {
+  await t('a split with a bright B-roll panel under the caption line gets the dark ink there', () => {
     const PANEL = flat('panel', 235), cut = { segs: [{ file: DARK, in: 0, out: 4 }], inserts: [{ at: 0.5, dur: 2.5, file: PANEL, place: 'top' }] };
     const b = job('split', cut, [line(0.8, 2.6, 'look at this page')]); const said = CC.into(b);
     assert.deepStrictEqual(caps(b).inkDark, [[0.8, 2.6]]); assert.match(said[0], /\(on the split panel\)/);

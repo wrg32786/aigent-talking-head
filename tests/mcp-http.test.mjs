@@ -1,4 +1,4 @@
-// The Studio MCP over HTTP (kit/studio/mcp-http.mjs, fleet 9: "the Studio MCP dropped mid-session while the server stayed up").
+// The Studio MCP over HTTP (kit/studio/mcp-http.mjs: "the Studio MCP dropped mid-session while the server stayed up").
 // The Studio server answers MCP at /mcp with the very tools of npm run mcp, one server per request, so an agent whose stdio pipe
 // dropped goes on with the Studio that still runs: no handshake to lose. Another host and a cross-site page are refused.
 // Run: node tests/mcp-http.test.mjs   (Studio on a free port, no Chrome)

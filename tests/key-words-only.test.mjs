@@ -1,4 +1,4 @@
-// Key words only (brief26 B3; kit/key-words-only.cjs, used by kit/autocaption.mjs): fast speech in a kinetic reel shows the main words of each caption line.
+// Key words only (kit/key-words-only.cjs, used by kit/autocaption.mjs): fast speech in a kinetic reel shows the main words of each caption line.
 // Run: node tests/key-words-only.test.mjs   (part of npm run check)
 import assert from 'assert';
 import { execFileSync } from 'child_process';

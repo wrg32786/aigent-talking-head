@@ -1,4 +1,4 @@
-// Two looks of a lockup (fleet 45, 29; brief26 D7, C7): see-through on the bold word alone (Will: "I don't notice the slightly opaque text, only
+// Two looks of a lockup: see-through on the bold word alone (Will: "I don't notice the slightly opaque text, only
 // the big bold should have it"; the kit had neither), and a script whose capital I is a loop never sets a word with one ("AI" read "AQ" in
 // Mr Dafoe, "Mike and I" read "and 9"): that partner line goes to the pair's other face. Drawn in Chrome; skips without it.
 // Run: node tests/lockup-looks.test.mjs

@@ -1,4 +1,4 @@
-// Where a cut puts the person in the frame (fleet 24, brief26 E2): Will wanted cuts that move him to different places with the words on the open
+// Where a cut puts the person in the frame: Will wanted cuts that move him to different places with the words on the open
 // side. kit/assemble.cjs already frames each shot by zoom (1 is the take as filmed) and the window's place, punchX and punchY (0 to 1); a cut
 // pinned to a word (kit/word-edits.cjs cuts) can now set them on the shot that starts there. Here the values are held to what the picture allows.
 // In:  a word edit's { zoom, punchX, punchY } (any of them)

@@ -1,4 +1,4 @@
-// A clip's file can be replaced and the clip keeps its id (fleet 43, brief26 F2): uploading a corrected file made a new library clip, so every
+// A clip's file can be replaced and the clip keeps its id: uploading a corrected file made a new library clip, so every
 // spot and the colour map had to be pointed at it again. kit/studio/vault.mjs replace(): the same item with the new file, its tags, thumbnail
 // and frames made again, the old file kept in the item's folder (nothing deleted). POST /api/broll/replace and the agent's replace_broll_file.
 // Run: node tests/broll-replace.test.mjs   (no server, no Chrome; needs ffmpeg)

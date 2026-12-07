@@ -1,4 +1,4 @@
-// A lockup's parts keep their ink apart (fleet 56, 35, 57; brief26 C6): in the two-doors v25 four script lines lay on the caps under them ("and the
+// A lockup's parts keep their ink apart: in the two-doors v25 four script lines lay on the caps under them ("and the
 // answers" on STOP SOUNDING), an inline script ran into its bold word ("with youLIVE"), and Mr Dafoe packed "Start for just" into "Startforjust".
 // kit/lockup-rules.cjs measures each word's ink box (its own font, descenders, the tilt it is drawn at) and moves a partner line off the bold word while
 // the lockup is built; one that cannot get clear is reported to the text check. The drawn part needs Chrome; it says so and skips without it.

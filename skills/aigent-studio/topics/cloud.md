@@ -46,7 +46,7 @@ Asking for a GPU for it: the picture is made with the same CPU encoder as here.
 
 ## Renders run below your own programs
 
-**What happens.** Every draft and render step Studio starts runs below normal priority (nice 10, or Windows' Below normal), and the ffmpeg, Chrome and Python it starts inherit that, so a render on the machine the person watches the preview on does not starve the browser's playback (fleet 15; kit/render-priority.cjs). A step that already runs lower is left as it is.
+**What happens.** Every draft and render step Studio starts runs below normal priority (nice 10, or Windows' Below normal), and the ffmpeg, Chrome and Python it starts inherit that, so a render on the machine the person watches the preview on does not starve the browser's playback (kit/render-priority.cjs). A step that already runs lower is left as it is.
 **When.** Every Studio draft, quick preview and render, by itself. `STUDIO_PRIORITY=normal` in Studio's environment turns it off.
 **Where.** The steps of Studio's own runs; `npm run reel` from a terminal runs as the terminal does.
 **Avoid.** Saying a render is slow because of this before you look: on an idle machine below normal costs nothing.

@@ -58,7 +58,7 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
         const page = SC.page(f, f.text), w = Math.round((+f.w || 1) * 1080), h = XF && fullScene ? Math.round(+XF.h) : Math.round((+f.h || 1) * 1920), secs = +f.seconds || 2;
         const dir = join(ROOT, 'gfx', 'scene-' + createHash('sha1').update(JSON.stringify([page, w, h, secs])).digest('hex').slice(0, 16));
         const done = existsSync(join(dir, 'done')) && existsSync(join(dir, 'words.json')) ? readdirSync(dir).filter(x => x.endsWith('.png')).sort().map(x => join(dir, x)) : null;
-        keys.push([SC.key(i), dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir }); // each scene its own frames, by its place in captions.js (fleet 53)
+        keys.push([SC.key(i), dir, done]); if (!done) jobs.push({ page, w, h, seconds: secs, dir }); // each scene its own frames, by its place in captions.js
       }
       if (jobs.length) {
         const t0 = Date.now(); for (const j of jobs) rmSync(j.dir, { recursive: true, force: true });
@@ -123,7 +123,7 @@ console.log('theme', await p.evaluate(() => window.__theme));
   if (await p.evaluate(() => window.CAPTIONS && window.CAPTIONS.layout === false)) console.log('layout: off ("layout": false in captions.js): captions and titles are not moved off graphics, and verify will flag every overlap');
   if (LAY) {
     writeFileSync(join(ROOT, 'layout.json'), JSON.stringify(LAY, null, 1) + '\n');
-    const sa = LAY.elements.filter(e => e.action === 'safe-area').length, said = createRequire(import.meta.url)('./layout-report.cjs').lines(LAY); // every hide and big move in plain words (fleet 41)
+    const sa = LAY.elements.filter(e => e.action === 'safe-area').length, said = createRequire(import.meta.url)('./layout-report.cjs').lines(LAY); // every hide and big move in plain words
     if (said.length) console.log(`layout: ${said.length} thing${said.length === 1 ? '' : 's'} moved, hidden or sent elsewhere (layout.json):\n${said.map(x => '  ' + x.line).join('\n')}`);
     if (LAY.export) console.log(`export ${LAY.export}: safe area ${JSON.stringify(LAY.safe)}, ${sa} element${sa === 1 ? '' : 's'} placed inside it`);
   }

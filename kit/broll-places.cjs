@@ -1,4 +1,4 @@
-// Two more ways a B-roll clip sits on the reel (fleet 7, 44; brief26 F4), beside full, split, pip and the framed cards of kit/split.cjs:
+// Two more ways a B-roll clip sits on the reel, beside full, split, pip and the framed cards of kit/split.cjs:
 //   "stacked-bands"  the clip in a band above you and a band below, and you in a band across the middle that holds your face for the
 //                    whole span, from the top of the head to under the chin: the clip never covers the face, and you are not moved. On a
 //                    4:5 or 1:1 version the bands are laid out again inside that frame, none cut off. Thin lines in the reel's frame colour

@@ -1,4 +1,4 @@
-// The bold word of a caption line (brief26 B4; kit/script-sense caption-hero, used by kit/autocaption.mjs). In the two-doors reel the bold word was often "It's",
+// The bold word of a caption line (kit/script-sense caption-hero, used by kit/autocaption.mjs). In the two-doors reel the bold word was often "It's",
 // "it.", "Then", "Before" or "while", and a lone filler got a big line. Now: a number or price, the word they should write, a name, the question word of a
 // question, a negation, the action, else the longest word that is no filler; a line of only small words joins its neighbour; the person's own hero wins.
 // Run: node tests/hero-word.test.mjs   (part of npm run check)

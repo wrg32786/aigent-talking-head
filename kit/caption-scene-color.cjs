@@ -1,11 +1,11 @@
-// A caption reads on the picture behind it, scene by scene (fleet 4, 19, 20; brief26 D1, D2, D4). A line that runs over a cut from a light
+// A caption reads on the picture behind it, scene by scene. A line that runs over a cut from a light
 // clip to a dark one kept one colour on both, and a busy ground passed on its average colour and failed in practice. So each caption line is
 // cut at every cut of the picture under it (a seam of the take, the edge of a B-roll insert) and every part is read pixel by pixel at the
 // 20th percentile (kit/band_ink.py) in the inks it would be drawn in: as the look draws it, then the dark ink the overlay already has for a
 // light backdrop (kit/overlay.html inked(): lightness turned over, hue kept), then the soft dark shadow and patch of kit/text-ink.cjs. A
 // reel that copies a reference keeps its own colours, so there only the shadow and patch is offered. A line whose parts want different
 // inks is split at that cut when each piece keeps two words and 0.75 s (kit/caption-flashes.cjs), else its ink turns at the cut. A split
-// panel is read where its captions stand, on the B-roll in the panel (fleet 20: a bright panel under the caption band).
+// panel is read where its captions stand, on the B-roll in the panel (a bright panel under the caption band).
 // In:  the folder of a draft or render (cut.json, captions.js, the clips), the inks of its captions and the line they stand on; a reader
 //      (band_ink.py by default) that gives the 20th percentile contrast of each colour for each band
 // Out: captions.js: the caption flips (split where it helps), "inkDark" [[start, end]] for the dark ink, shadow "strong" and contrast 1 with

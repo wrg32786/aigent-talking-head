@@ -1,4 +1,4 @@
-// A blend at a cut is made of real frames (fleet 12, brief26 E1). kit/assemble.cjs held the last frame of the shot before for the length of the
+// A blend at a cut is made of real frames. kit/assemble.cjs held the last frame of the shot before for the length of the
 // blend (tpad stop_mode=clone), so for 0.3 s after each cut the mouth was a still frame over new words. Now that shot goes on past its out point,
 // read from its own file, for as much of the blend as plays after the cut: its handle, as editors call the frames kept past a cut for a
 // transition (without one an editor's dissolve repeats frames, Premiere's "insufficient media" warning: the freeze). A shot whose file has no

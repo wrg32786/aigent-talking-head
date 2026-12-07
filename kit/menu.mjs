@@ -130,7 +130,7 @@ function themeLabel(name, src) {
 
 export function loadMenu() {
   const cat = JSON.parse(readFileSync(join(ROOT, 'effects', 'catalog.json'), 'utf8'));
-  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json, fleet 13)
+  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json)
   const trans = JSON.parse(readFileSync(join(KIT, 'transitions.json'), 'utf8'));
   const themes = readdirSync(join(KIT, 'themes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, '')).sort();
   const man = SFXPLAN.loadManifest();
@@ -289,7 +289,7 @@ export function catalogIds(menu) {
 // Every id that lives in a source catalog (not the hardcoded look/style/beat flags).
 export function sourceCatalogIds() {
   const cat = JSON.parse(readFileSync(join(ROOT, 'effects', 'catalog.json'), 'utf8'));
-  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json, fleet 13)
+  const fonts = { pairings: listPairings() }; // ours and your own (kit/fonts/local/pairings.json)
   const trans = JSON.parse(readFileSync(join(KIT, 'transitions.json'), 'utf8'));
   const themes = readdirSync(join(KIT, 'themes')).filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, ''));
   const man = SFXPLAN.loadManifest();

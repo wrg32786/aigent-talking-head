@@ -29,7 +29,7 @@ const FINISH = {
   teal: { does: 'subtle teal shadows, warm skin', vf: (p) => { const k = (p.strength ?? 0.5) / 0.5; const n = (x) => (x * k).toFixed(3); return `colorbalance=rs=${n(-0.10)}:gs=${n(0.04)}:bs=${n(0.12)}:rm=0:gm=0:bm=0:rh=${n(0.06)}:gh=${n(0.02)}:bh=${n(-0.04)}`; } },
   crushed: { does: 'crushed blacks', vf: (p) => { const c = p.strength ?? 0.5; return `curves=all='0/0 ${(0.2 - c * 0.08).toFixed(3)}/0 0.5/${(0.5 - c * 0.06).toFixed(3)} 1/1'`; } },
   mono: { does: 'black and white', vf: () => 'hue=s=0' },
-  // the colour drains out of a moment (fleet 54, Will's grey drain): from "from" seconds into its shot, over "over" seconds, as much as "strength" says
+  // the colour drains out of a moment (Will's grey drain): from "from" seconds into its shot, over "over" seconds, as much as "strength" says
   // (0 to 1, 1 is grey). Numbers only: anything else is its default, so no text from cut.json reaches the filter graph
   drain: { does: 'the colour drains out over a moment', vf: (p) => { const num = (v, d, a, z) => { const x = typeof v === 'number' || (typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) ? +v : d; return Math.min(z, Math.max(a, Number.isFinite(x) ? x : d)); };
     const k = num(p.strength, 1, 0, 1), a = num(p.from, 0, 0, 600), o = num(p.over, 0.8, 0.04, 30); return `hue=s='1-${k.toFixed(3)}*clip((t-${a.toFixed(3)})/${o.toFixed(3)}\\,0\\,1)'`; } },
@@ -239,7 +239,7 @@ function snapLines(moved) {
   return (moved || []).map(m => `title '${m.text}' ${m.from.toFixed(2)} to ${m.to.toFixed(2)}, on the beat${m.words ? ` (its caption word${m.words > 1 ? 's' : ''} moved with it)` : ''}`);
 }
 
-// A bed that starts late (bedStart below 0, fleet 52: the track's first drum hit lands on a story cut): the track is read from its own start and
+// A bed that starts late (bedStart below 0: the track's first drum hit lands on a story cut): the track is read from its own start and
 // comes in lead seconds into the reel. from and to: the part of the track the reel of len seconds plays
 function bedTrim(start, len) { const st = +start || 0, lead = st < 0 ? -st : 0, from = Math.max(0, st); return { from, to: +(from + len + 0.2 - lead).toFixed(2), lead }; }
 // the beat grid of such a bed, on the reel's clock: every time moves on by the lead, and the energy curve is quiet before it

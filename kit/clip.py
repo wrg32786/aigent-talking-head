@@ -473,7 +473,7 @@ PAGE = 20
 def frames(c):
     f = c["file"]; got = []
     # last frame: decode the final quarter second and keep overwriting (-update 1), so the file ends on the true last
-    # frame; a seek to dur-0.05 can land past it and write nothing (pheme 11-18)
+    # frame; a seek to dur-0.05 can land past it and write nothing
     for tag, ss, keep in (("a", ["-ss", "0"], ["-frames:v", "1"]), ("b", ["-sseof", "-0.25"], ["-update", "1"])):
         t = os.path.join(a.out, f"_{c['id']}{tag}.png")
         if os.path.exists(t):

@@ -1,4 +1,4 @@
-// Key words only (brief26 B3, item 13 of Pheme's report): fast speech in a kinetic reel shows the main words of each caption line and leaves the small ones out.
+// Key words only: fast speech in a kinetic reel shows the main words of each caption line and leaves the small ones out.
 // Will: question words are never small ("What" is the main word of "what does it cost?"); numbers, names, negations and the line's bold word are never left
 // out; a line keeps one word for every 0.6 s it is up at the least (the longest small words come back first), and a line of only small words keeps its
 // longest. The .srt keeps every word: it is made from the transcript (kit/phrase-group.cjs toSrt). Not "keyWords" (kit/rules.cjs: how big the strongest is).

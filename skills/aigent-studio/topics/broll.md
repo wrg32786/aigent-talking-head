@@ -50,42 +50,42 @@ After a draft, the reel has spots (one per cut segment, a long one split every 6
 
 ## One clip over several spots (span)
 
-- **What happens:** a shot put on a spot with `fill_slot` and `span: true` (the slot API takes the same field) is not cut at the spot's edge: it plays as one clip, with no cut, until the next spot that has a shot, the end of the clip or the end of the reel, whichever comes first (kit/studio/lane.mjs). `dur` set by hand still wins. Studio's own picker leaves the spots it runs over alone, and after a trim it moves with its words like any shot. `span: false` holds it to its spot again (fleet 8, 42: a band clip from 12.98 to 16.18 s was cut at a spot edge at 13.94 s, so it had to be placed as two slots of one clip).
+- **What happens:** a shot put on a spot with `fill_slot` and `span: true` (the slot API takes the same field) is not cut at the spot's edge: it plays as one clip, with no cut, until the next spot that has a shot, the end of the clip or the end of the reel, whichever comes first (kit/studio/lane.mjs). `dur` set by hand still wins. Studio's own picker leaves the spots it runs over alone, and after a trim it moves with its words like any shot. `span: false` holds it to its spot again (a band clip from 12.98 to 16.18 s was cut at a spot edge at 13.94 s, so it had to be placed as two slots of one clip).
 - **When:** a clip that must play whole across a cut of the take: a band of stacked clips, a screen recording that walks through a page, a long establishing shot, a demo with its own sound of steps. Only when the person or the clip asks for it; most shots belong to one line.
 - **Where:** any place (full, top, pip, frame); the clip comes in where its spot says (`offset`) and runs on over the spots after it.
 - **Avoid:** two slots of the same clip to cross a spot edge (the second has to guess its `in`). Do not span a shot over a line that has its own picture planned: put the span on the spot after that line instead, or set `dur`.
 
 ## Bands round you, a flicker in, and framed cards on a flat colour
 
-- **What happens:** two more ways a shot sits on the reel (kit/broll-places.cjs, fleet 7 and 44). `stacked-bands` ("Bands round you"): the clip fills a band above you and a band below, and you stay in a band across the middle that holds your face for the whole shot, from the top of the head to under the chin; you are not moved and the clip never covers the face. With colours of its own the reel parts the bands with thin lines in its frame colour. On the 4:5 feed and the square the bands are laid out again inside that frame, none cut off. `flicker` ("Flicker in"): the clip and the picture under it take turns frame by frame for five frames, then the clip holds full frame. A framed clip on a flat colour is the framed cards (`frame`): its backdrop is flat in the reel's colours (kit/look.cjs frameOf).
+- **What happens:** two more ways a shot sits on the reel (kit/broll-places.cjs). `stacked-bands` ("Bands round you"): the clip fills a band above you and a band below, and you stay in a band across the middle that holds your face for the whole shot, from the top of the head to under the chin; you are not moved and the clip never covers the face. With colours of its own the reel parts the bands with thin lines in its frame colour. On the 4:5 feed and the square the bands are laid out again inside that frame, none cut off. `flicker` ("Flicker in"): the clip and the picture under it take turns frame by frame for five frames, then the clip holds full frame. A framed clip on a flat colour is the framed cards (`frame`): its backdrop is flat in the reel's colours (kit/look.cjs frameOf).
 - **When:** stacked-bands for a clip that should stay on while the face stays too (two or three things shown one by one, a long screen recording, a band of footage over a cut: add `span`); flicker on the turn of the video or a hard cut into proof, one or two a video at most.
 - **Where:** `fill_slot` with `place: "stacked-bands"` or `place: "flicker"` (the slot API takes the same). Both read the face track of the take, the same one the split uses.
 - **Avoid:** stacked-bands when the face fills the frame (there is no room, so the clip is not drawn), or for a clip whose point is in its middle third. Flicker on a hook's first second, on calm or sad lines, or twice in a row: some people react to flashing light.
 
 ## A scene that ends on a cut, and scenes that start together
 
-- **What happens:** a scene (an HTML graphic or effect you or a reference made) fades out over its last 0.2 s unless it is held: with `hold: true` it ends on its last frame and cuts out (fleet 49), for a scene that should end on a cut of the picture. Each scene's frames are its own, kept by its place in the captions, so two scenes that start at the same moment (a behind copy and a front copy, or two graphics on one word) no longer share frames (fleet 53). A scene drawn as frames starts on a frame of the 24 fps grid, so its first frame is shown first.
+- **What happens:** a scene (an HTML graphic or effect you or a reference made) fades out over its last 0.2 s unless it is held: with `hold: true` it ends on its last frame and cuts out, for a scene that should end on a cut of the picture. Each scene's frames are its own, kept by its place in the captions, so two scenes that start at the same moment (a behind copy and a front copy, or two graphics on one word) no longer share frames. A scene drawn as frames starts on a frame of the 24 fps grid, so its first frame is shown first.
 - **When:** `hold` on `studio_make_scene`, on a graphic pinned with `set_word_edits`, or on the flip in captions.js; the keys and the grid start on every draft and render, by themselves.
 - **Where:** mode 39 scenes. An overlay the page draws itself (the iris, the drifting light, the end card) keeps its own timing.
 - **Avoid:** starting a second scene a hair early to keep it apart from another (the old workaround): give both the same start.
 
 ## Music that starts late
 
-- **What happens:** the music bed can come in after the reel starts: a bed start below 0 (`bedStart: -1.5` in cut.json, `bed-start: -1.5` in a Reel.md, `--bed-start -1.5`) plays the track from its first second, 1.5 s into the reel, so its first drum hit lands on a story cut (fleet 52). The beat grid moves by the same lead, so titles and cuts that follow the beat land on the beats that are heard (kit/beats.cjs `bedTrim`, `shiftGrid`).
+- **What happens:** the music bed can come in after the reel starts: a bed start below 0 (`bedStart: -1.5` in cut.json, `bed-start: -1.5` in a Reel.md, `--bed-start -1.5`) plays the track from its first second, 1.5 s into the reel, so its first drum hit lands on a story cut. The beat grid moves by the same lead, so titles and cuts that follow the beat land on the beats that are heard (kit/beats.cjs `bedTrim`, `shiftGrid`).
 - **When:** whenever the bed start is below 0; 0 and later starts are as before.
 - **Where:** the bed only. Sound effects and the voice keep their times.
 - **Avoid:** cutting silence into the front of a music file to make it late: the grid would not know.
 
 ## A clip that cuts in and out plain
 
-- **What happens:** a B-roll spot that copies a reference slot gives the clip on it that slot's moves (its slide, zoom entrance, takeover, layer). With `plain: true` on the spot (`fill_slot`), the clip cuts in and out with none of them; its border and where it came from stay (fleet 50: a slide rode onto the red page and a zoom came in halfway through the grey drain).
+- **What happens:** a B-roll spot that copies a reference slot gives the clip on it that slot's moves (its slide, zoom entrance, takeover, layer). With `plain: true` on the spot (`fill_slot`), the clip cuts in and out with none of them; its border and where it came from stay (a slide rode onto the red page and a zoom came in halfway through the grey drain).
 - **When:** when the clip is a look of its own (a grade over your footage, a page, a band) or the reference's move does not suit it. It stays on that spot's clip until you send `plain: false` or place another clip.
 - **Where:** that one spot. The other spots keep the reference's moves.
 - **Avoid:** taking the moves off every spot to fix one: say which spot.
 
 ## A fixed file for a clip keeps its place
 
-- **What happens:** when the person fixes a clip (a new export, a trimmed version), `replace_broll_file` gives the clip the new file and keeps its id, so every spot, plan and colour pick that uses it shows the new file on the next draft or render (fleet 43: uploading the corrected file made a second clip and every spot had to be pointed at it again). Its length, size, picture tags, thumbnail and frames are read again; its name, source and license stay. The old file stays beside it in the clip's folder.
+- **What happens:** when the person fixes a clip (a new export, a trimmed version), `replace_broll_file` gives the clip the new file and keeps its id, so every spot, plan and colour pick that uses it shows the new file on the next draft or render (uploading the corrected file made a second clip and every spot had to be pointed at it again). Its length, size, picture tags, thumbnail and frames are read again; its name, source and license stay. The old file stays beside it in the clip's folder.
 - **When:** whenever they say a clip is fixed or send a new version of one that is placed.
 - **Where:** the Vault item; the page does the same with `POST /api/broll/replace`.
 - **Avoid:** `add_broll` with the fixed file (a second clip), and replacing a video with a picture or a picture with a video (refused: add it as its own clip).

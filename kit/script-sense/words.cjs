@@ -1,4 +1,4 @@
-// The word tables the script is read by (Higgsfield section 4.4, brief26 B3 and B4): which words carry a line and which only lead into it. Plain lists, so the
+// The word tables the script is read by (Higgsfield section 4.4): which words carry a line and which only lead into it. Plain lists, so the
 // rules that use them stay short and a person can read why a word was or was not the bold one.
 // In:  a word as it is written ("isn't", "$9", "Ask")
 // Out: norm(word), and the kinds: small (lead-in), filler, negation, number, imperative, question, symbol, bad (a bad consequence), cta

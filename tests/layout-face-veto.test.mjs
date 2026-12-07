@@ -1,4 +1,4 @@
-// A graphic is never slid onto the face (fleet 30, brief26 C2): a scene past the Reels safe edge was slid 191 px left by the safe-area fit, onto the
+// A graphic is never slid onto the face: a scene past the Reels safe edge was slid 191 px left by the safe-area fit, onto the
 // face, and nothing was said. kit/safe-fit.cjs offFace(): when the move puts more of a graphic on the eyes than it had, it shrinks where it stands,
 // else goes to the other side of the face, else under the chin (no smaller than 60%), else it is left out, and the render log says which.
 // Run: node tests/layout-face-veto.test.mjs   (the drawn part needs Chrome; it says so and skips without it)

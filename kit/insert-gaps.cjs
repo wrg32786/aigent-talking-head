@@ -47,7 +47,7 @@ function snapInserts(inserts, o = {}) {
     const endA = frameOf(+A.at + +A.dur, fps), startB = frameOf(+B.at, fps);
     const hole = startB - endA;
     // hole > 0 is a gap; hole === 0 already butts; hole < 0 already overlaps. Two full clips overlap by one frame, the later one over the earlier
-    // (fleet 55: one clip on two adjacent beats butted and still flashed a frame); next to a split or a frame they only meet, both would show
+    // (one clip on two adjacent beats butted and still flashed a frame); next to a split or a frame they only meet, both would show
     const both = isFull(A) && isFull(B);
     if (hole < 0 || hole > maxGap || (hole === 0 && !both)) continue;
     const startA = frameOf(+A.at, fps);

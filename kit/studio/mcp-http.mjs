@@ -1,5 +1,5 @@
 // The kit's MCP tools over HTTP at Studio's /mcp (Streamable HTTP, MCP spec 2025-03-26), so an agent whose stdio MCP dropped
-// goes on with the Studio that still runs (fleet 9). The tools are kit/mcp.mjs's own: same names, same handlers, same results.
+// goes on with the Studio that still runs. The tools are kit/mcp.mjs's own: same names, same handlers, same results.
 // No session: each POST gets a server and a transport of its own (the SDK's stateless pattern), so a dropped connection, a
 // restarted agent or a restarted Studio loses no handshake. Only this computer: server.mjs refuses another Host first, and this
 // refuses a cross-site Origin on any method. Built on the official MCP TypeScript SDK (@modelcontextprotocol/sdk, MIT).

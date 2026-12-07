@@ -1,4 +1,4 @@
-"""How well an ink reads on the picture behind a caption, pixel by pixel (fleet 19, brief26 D1).
+"""How well an ink reads on the picture behind a caption, pixel by pixel.
 
 An average hides a busy ground: on stripes of black and orange an orange word reads 3.2:1 against the average colour and
 not at all on the orange half. So the contrast is the WCAG ratio of the ink against every pixel of the band, and the

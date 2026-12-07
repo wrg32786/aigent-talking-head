@@ -445,7 +445,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       const v = q('beat') ? fill(C.load(), +q('beat'), c.id, { place: q('place') }) : C.load();
       return json(res, 200, { clip: clipBrief(c), broll: view(v), ...{ state: v } });
     }
-    // a fixed file for a clip that keeps its id, so every spot that shows it shows the new one (fleet 43): ?id=<clip>&name=<file name>, the bytes as the body
+    // a fixed file for a clip that keeps its id, so every spot that shows it shows the new one: ?id=<clip>&name=<file name>, the bytes as the body
     if (p === '/api/broll/replace' && M === 'POST') { const f = await rawToFile(req, 2e9), c = BR.replace(String(q('id') || ''), f, { move: true, name: String(q('name') || 'clip.mp4') }); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     if (p === '/api/broll/library' && M === 'POST') { const b = await readBody(req); if (b.action === 'remove' && req.headers['x-studio-page'] !== '1') throw bad('Only the page can delete from the Vault. Deleting is the user\'s.', 403); const c = b.action === 'remove' ? BR.remove(b.id) : BR.update(b.id, { name: b.name, tags: b.tags, type: b.type }); if (b.action === 'remove') dropSlots(b.id); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick

@@ -12,7 +12,7 @@
 //      quiet, rules, why, desires (the first line: the core desires it speaks to) }], log: [plain lines], pitch }; TABLE (the classes with their treatment,
 //      when, where, avoid), RULES (the rules in plain words), PITCH (the pitch's rules) and DESIRES (the core desires), heroes; from pitch.cjs claims(beats)
 //      the claims on screen nobody said, desiresOf(text) and numbers(text) (every amount in a text);
-//      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line (brief26 B4); words, the word tables
+//      captionHero(words, o) { i, why } or null and captionHeroes(flips, o), the bold word of each caption line; words, the word tables
 //      guard(titles, lines) { titles, notes }: titles as word edits made to keep what their line does, and why, in plain words
 'use strict';
 const W = require('./words.cjs');

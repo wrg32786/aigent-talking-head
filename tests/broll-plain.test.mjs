@@ -1,4 +1,4 @@
-// A B-roll slot can cut in and out plain (fleet 50): the reference slot's moves rode onto any clip placed on that beat (a slide on the red page,
+// A B-roll slot can cut in and out plain: the reference slot's moves rode onto any clip placed on that beat (a slide on the red page,
 // a zoom entrance halfway through the grey drain), and Will stripped them for the whole job (cut.json brollPlainCuts). Ported per slot:
 // plain: true on a slot (kit/studio/lane.mjs inserts) leaves out the reference slot's effects, takeover, entrance type and layer; its border
 // and where it came from stay. A slot without it keeps them as before. The agent sets it with fill_slot; the slot API takes it.
