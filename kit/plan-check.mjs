@@ -112,8 +112,9 @@ export function checkpoints(cut, caps, build) {
 export function check({ plan, cut, caps, build, state = null, since = 0 }) {
   const rows = [], row = (id, selection, ok, note, extra = {}) => rows.push({ id, selection, ok, measured: true, time: null, note, fix: null, ...extra });
   if (!cut) return rows;
+  if(cut.inserts?.some(require('./insert-framing.cjs').video))rows.push(require('./insert-framing.cjs').subjectRow(cut));
   const sec = sections(cut, build), brain = [...brainRows(build, cut, caps, sec.words), ...safeRows(build, since)];
-  if (!plan) return brain; // no builder plan: the brain's rows stand alone, with the safe area
+  if (!plan) return rows.concat(brain); // no builder plan: the brain's rows stand alone, with the safe area
   const { tt, b, known } = sec, segs = cut.segs || [], takeOf = takeOfFor(build);
   // a fix is only offered when Studio's own setting agrees with the plan: the next render passes that setting, so a fix
   // it disagrees with would be undone (state is the session's finishWhen, transitionsWhen and keyWords, when known)

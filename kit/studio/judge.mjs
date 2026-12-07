@@ -221,7 +221,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...safeTitleRows(v.dir, shown),
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),
-    require('../insert-framing.cjs').row(cut,v.dir),
+    require('../insert-framing.cjs').row(cut,v.dir), require('../insert-framing.cjs').subjectRow(cut),
     require('../headline-face.cjs').row(shown),
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),

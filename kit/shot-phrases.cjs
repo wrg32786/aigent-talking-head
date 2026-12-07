@@ -20,6 +20,10 @@ function room(s, build) {
   if (!s?.file) return null;
   const file = path.resolve(build,s.file);
   if (!fs.existsSync(file)) return null;
+  if(s.nativeFrame?.box){
+    const frame=require('./insert-framing.cjs').geometry(s.nativeFrame,1080,s.frameHeight||1920,s.nativeFrame.subject,s.fit==='whole');
+    if(frame.room) return frame.room;
+  }
   const key = JSON.stringify([file, fs.statSync(file).mtimeMs,s.in,s.dur,s.nativeFrame]);
   if (!cache.has(key)) {
     const local = path.resolve(__dirname,'../.venv/bin/python');
@@ -70,9 +74,13 @@ function arrange(caps, cut, build, measure = room) {
       const from = j && group.length ? Math.max(a,group[0].w[0]) : a;
       const g = edges.length && group.length ? piece(f,group,from,b) : {...f,start:a,end:b};
       const insert = inserts.find(s=>show(s.at)<=a && a<show(+s.at + +s.dur));
-      const box = insert && measure(insert,build);
+      const box = insert && measure({...insert,frameHeight:cut.frame?.h},build);
       if (box) {
         g.shotRoom = box;
+        if(insert.nativeFrame?.box && ['pile','cluster'].includes(g.build)){
+          g.build='word';
+          if(g.each) g.each=g.each.map(({at,place,...style})=>style);
+        }
       } else delete g.shotRoom;
       out.push(g);
     }

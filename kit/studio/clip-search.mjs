@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { basename, dirname, extname, join } from 'path';
 import { fileURLToPath } from 'url';
+import {pathOf} from './vault.mjs';
 import * as FL from './freelib.mjs';
 import { PY } from '../logo-fetch.mjs';
 
@@ -45,7 +46,14 @@ export async function get(subject, { kind, setting, alone, used, take, by = 'stu
     for (const [i, r] of f.list.filter((x, i) => (take ? String(x.extId) === String(take) : i < 8)).entries()) {
       const have = deps.findByExt ? deps.findByExt(r.provider, String(r.extId)) : null; if (have && used && used.has(have.id)) continue;
       const v = await verify(r, deps); if (!v.ok) { no.push({ title: r.title, why: v.why }); continue; }
-      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); return { item, result: v.result, kind: k, others: f.list.filter((x, j) => x !== r && (take || j > i)).slice(0, 5), asked, no }; }
+      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); if(k==='video' && !take && item.file){
+          const framing=createRequire(import.meta.url)('../insert-framing.cjs');
+          const native=framing.inspect({file:pathOf(item),dur:Math.min(item.seconds||2,2)},'.');
+          if(native?.box && framing.geometry(native,1080,1920,native.subject).subjectHeight<.295){
+            no.push({title:r.title,why:'insert subject too small to read'}); continue;
+          }
+        }
+        return { item, result: v.result, kind: k, others: f.list.filter((x, j) => x !== r && (take || j > i)).slice(0, 5), asked, no }; }
       catch (e) { no.push({ title: r.title, why: e.message }); }
     }
   }

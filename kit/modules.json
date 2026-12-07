@@ -7,6 +7,7 @@
     "kit/insert-framing.cjs": "Contain soft inserts and centre sharp crops on the subject",
     "kit/headline-face.cjs": "Keep supporting headline faces and upright entrance axes consistent",
     "kit/stem-weight.cjs": "Compare brush and bold stem widths at equal cap height",
+    "kit/frame-check-tests.cjs": "Register frame fidelity regressions with the kit checks",
     "kit/opening-headline.cjs": "Reserve opening headline cap height before fitting its lines",
     "kit/title-safe.cjs": "Fit final title ink and judge it against the posting area",
     "kit/title-handoff.cjs": "Hand consecutive title lines from one phrase to the next within a shot",

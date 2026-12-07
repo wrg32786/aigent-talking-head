@@ -335,7 +335,7 @@ const chromeFile = g => {
   } else if (framed?.contain || place !== 'top' && FRUN.fitFor({ ...s, place }, s.fit || place !== 'frame' ? null : FRUN.sizeOf(s.file), W, H) === 'whole') {
     // a still keeps its slow push in: it is made a little small and grows to fill its room, never cropped
     const [w2, h2] = still ? [Math.round(W * 1.1 / 2) * 2, Math.round(H * 1.1 / 2) * 2] : [W, H];
-    f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { inset: still ? 1 / 1.08 : framed?.inset ?? 1 }));
+    f.push(`[${n}:v]${still ? '' : `trim=${clip.cut},`}${V}${still ? '' : ',' + exact},setsar=1[wi${k}]`, ...FRUN.wholeFit(`wi${k}`, `wo${k}`, w2, h2, `i${k}`, { panel:framed?.panel, inset: still ? 1 / 1.08 : framed?.inset ?? 1 }));
     src = still ? `[wo${k}]zoompan=z='1+0.08*on/${Math.max(1, Math.round(d * 24))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=24` : `[wo${k}]null`;
   }
   const on = place === 'flicker' ? BP.flickerOn(a0, IG.enableWindow(a0, d)) : IG.enableWindow(a0, d), win = `trim=start=${a0}:end=${(a0 + d + 0.05).toFixed(3)}`;

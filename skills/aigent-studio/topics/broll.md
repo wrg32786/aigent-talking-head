@@ -93,3 +93,5 @@ The render judge compares the page’s flat background with the same area on the
 - **Avoid:** `add_broll` with the fixed file (a second clip), and replacing a video with a picture or a picture with a video (refused: add it as its own clip).
 
 Studio measures the source before fitting a full-screen video. Crops follow a detected face or moving foreground. Above 1.6× cover enlargement the sharp foreground sits centred on a dimmed blur of the same clip. Native resolution breaks ties between comparable stock candidates.
+
+For full video inserts, Studio measures the foreground across the chosen interval. A soft landscape gets a cropped foreground over a dark blurred copy, with the caption underneath. The size check flags subjects below 30% of frame height. Automatic search tries the next ranked clip when the first one measures too small.

@@ -11,6 +11,20 @@ from facezone import YUNET, pick, zone_of
 from insert_text_room import salience
 
 
+def component(weight):
+    h, w = weight.shape
+    mask = np.uint8(weight > max(.01, weight.max()*.08))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    if n < 2:
+        return None
+    label = max(range(1,n), key=lambda i: weight[labels == i].sum())
+    x, y, bw, bh, area = stats[label]
+    if area < 12 or area > .75*w*h:
+        return None
+    return [x/w, y/h, (x+bw)/w, (y+bh)/h]
+
+
 def center(file, start, duration):
     capture = cv2.VideoCapture(file)
     faces, motion, subjects = [], [], []
@@ -21,6 +35,7 @@ def center(file, start, duration):
             ok, source = capture.read()
             if not ok:
                 continue
+            last = source
             h, w = source.shape[:2]
             size = (320, max(32, round(320*h/w)))
             frame = cv2.resize(source, size)
@@ -32,25 +47,59 @@ def center(file, start, duration):
             face = pick(detector.detect(frame)[1], None) if detector else None
             if face is not None:
                 left, _, right, bottom, crown = zone_of(face, s=1)
-                faces.append([(left+right)/2/size[0], (bottom+crown)/2/size[1]])
+                faces.append([left/size[0], crown/size[1], right/size[0], bottom/size[1]])
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             detail = salience(frame, gray)
             weight = np.maximum(0, detail-np.percentile(detail, 85))
-            if weight.sum() > 0:
-                y,x=np.indices(gray.shape)
-                subjects.append([(weight*x).sum()/weight.sum()/size[0], (weight*y).sum()/weight.sum()/size[1]])
+            box = component(weight)
+            if box:
+                subjects.append(box)
             if previous is not None:
                 flow = cv2.calcOpticalFlowFarneback(previous, gray, None, .5, 3, 19, 3, 5, 1.2, 0)
                 residual = np.linalg.norm(flow-np.median(flow,axis=(0,1)),axis=2)
                 weight = np.maximum(0, residual-max(.6, np.percentile(residual,85)))
                 if weight.sum() > 1:
-                    y,x=np.indices(gray.shape)
-                    motion.append([(weight*x).sum()/weight.sum()/size[0], (weight*y).sum()/weight.sum()/size[1]])
+                    box = component(weight)
+                    if box:
+                        motion.append(box)
             previous=gray
     finally:
         capture.release()
     subjects = faces or motion or subjects
-    return np.median(subjects,axis=0).tolist() if subjects else None
+    if not subjects:
+        return None
+    box = np.clip(np.median(subjects,axis=0), 0, 1)
+    if motion and not faces:
+        # Moving extremities at different heights belong to the same vertical subject
+        # when their horizontal intervals overlap across samples.
+        related = [b for b in motion if b[0] < box[2] and b[2] > box[0]]
+        if related:
+            box = np.r_[np.min(related,axis=0)[:2],np.max(related,axis=0)[2:]]
+    x,y,r,b = box
+    # A turning head can be the only moving part. Segment its attached, still foreground.
+    if motion and not faces:
+        mask = np.full(gray.shape, cv2.GC_BGD, np.uint8)
+        cx, cy = (x+r)/2, (y+b)/2
+        dx, dy = max(.20,(r-x)*1.8), max(.52,(b-y)*2)
+        def region(x0,y0,x1,y1):
+            return np.s_[max(0,int(y0*size[1])):min(size[1],int(np.ceil(y1*size[1]))),
+                         max(0,int(x0*size[0])):min(size[0],int(np.ceil(x1*size[0])))]
+        mask[region(cx-dx,cy-dy,cx+dx,cy+dy)] = cv2.GC_PR_FGD
+        mask[region((x+cx)/2,(y+cy)/2,(r+cx)/2,(b+cy)/2)] = cv2.GC_FGD
+        if (mask==cv2.GC_BGD).any() and (mask==cv2.GC_FGD).any():
+            cv2.grabCut(frame,mask,None,np.zeros((1,65)),np.zeros((1,65)),4,cv2.GC_INIT_WITH_MASK)
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(mask%2)
+            label = labels[min(size[1]-1,int(cy*size[1])),min(size[0]-1,int(cx*size[0]))]
+            if label:
+                sx,sy,sw,sh,_ = stats[label]
+                x,y,r,b = min(x,sx/size[0]),min(y,sy/size[1]),max(r,(sx+sw)/size[0]),max(b,(sy+sh)/size[1])
+                box = [x,y,r,b]
+    crop = last[int(y*h):int(np.ceil(b*h)),int(x*w):int(np.ceil(r*w))]
+    if not crop.size:
+        return None
+    sample = cv2.resize(cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY),None,fx=1.9,fy=1.9)
+    return {"box":list(box),"subject":[(x+r)/2,(y+b)/2],
+            "sharpness":round(cv2.Laplacian(sample,cv2.CV_64F).var(),2)}
 
 
 if __name__ == '__main__':
