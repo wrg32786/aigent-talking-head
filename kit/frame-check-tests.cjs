@@ -4,6 +4,7 @@
 module.exports = [
   ['vertical-cover.test.mjs', 'Cover vertical frames around the tracked key region'],
   ['portrait-insert.test.mjs', 'Track portrait insert boundaries, caption room and blurred cover'],
+  ['phrase-reading.test.mjs', 'Check opening ink, pinned payoffs, spoken list bands and short caption handoffs'],
   ['hero-edit.test.mjs', 'Replay planned hero moves, holds and safe title ink'],
 
   ['shot-reading.test.mjs', 'List glance order and caption ownership, placement and contrast at cuts'],

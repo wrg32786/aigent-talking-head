@@ -41,7 +41,7 @@ function into(build, held = null) {
   const { log } = room(cut, lines);
   const lk=require('../look.cjs').open(build), safe=lk.look.words.safeFrame?.safe?.top ?? SAFE_TOP*1920;
   let shown;try{shown=JSON.parse(fs.readFileSync(path.join(build,'shown.json'),'utf8'));}catch{}
-  log.push(...require('../opening-headline.cjs').headroom(cut,lk.caps.flips,safe/1920,shown));
+  log.push(...require('../opening-headline.cjs').headroom(cut,lk.caps.flips,safe/1920,shown,lk.caps.hookWord!==false));
   if(closer!=null)log.push(`camera: ${closer} closer views on speech turns`);
   if(cadence) log.push(`camera: ${cadence.added.length} phrase cuts for a ${cadence.average.toFixed(2)} s reference average; ${cadence.holds.length} long holds remain`);
   if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;

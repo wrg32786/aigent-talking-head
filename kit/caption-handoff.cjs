@@ -74,6 +74,16 @@
         // end of the outgoing cue, which the reverse walk will then trim.
         if(Number.isFinite(limit) || start<minFrames)stop=Math.min(start+minFrames,limit);
         f.start=Math.max(frame(cuts.findLast(t=>frame(t,fps)<=start)||0,fps),frame(f.shotStart||0,fps),Math.min(start,stop-minFrames))/fps;
+        // A cue starting exactly at a shot change cannot borrow from the
+        // outgoing picture. Finish its short hold beside the incoming headline.
+        const first=frame(f.start,fps);
+        if(stop-first<minFrames && boundary && f.mode===0){
+          stop=Math.min(first+minFrames,nextCaption,shotEnd==null?Infinity:frame(shotEnd,fps));
+          const p=boundary.speechBlock;
+          if(p?.emph!=null && stop/fps<=(p.emphasisAt??boundary.words?.[p.emph]?.[0]) &&
+             frame(boundary.end,fps)-stop>=minFrames)
+            boundary.showAfter=Math.max(boundary.showAfter||0,stop/fps);
+        }
         f.readTogether=true;
         if(template(f))f.hold=true;
       }

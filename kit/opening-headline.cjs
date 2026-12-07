@@ -14,9 +14,22 @@
       !(b.fires||[]).some(f=>/^titleBuild:(cluster|pile|arc|ring|built-list|card)$/.test(f.id)));
     return beat ? {beat:beat.n,minCap:floor,matchLargest:true} : null;
   }
-  function plan(flips) {
+  // A move-only hook can acquire an automatic cluster on a later edit. Its
+  // transcript clock still describes speech, while the whole claim starts at zero.
+  function hook(f){
+    if(!f?.hookWord || f.pinned || f.cardEdit || f.authoredBuild || f.start>2 ||
+       !['position','plan'].includes(f.geometry) || !['word','line','pile','cluster'].includes(f.build) ||
+       f.each?.some(e=>e.at || e.place || e.size || e.delay>0 || e.angle || e.curve) ||
+       !f.key || String(f.key).toLowerCase()!==String(f.text).trim().toLowerCase())return false;
+    const count=f.text.trim().split(/\s+/).length;
+    if(f.start===0 && f.openingWords===count && f.build==='word' && f.flicker===false)return false;
+    Object.assign(f,{start:0,openingWords:count,build:'word',flicker:false});
+    return true;
+  }
+  function plan(flips,allowHook=true) {
+    const moved=allowHook && hook(flips.filter(f=>f.mode===7).sort((a,b)=>a.start-b.start)[0]);
     const first=peers(flips)[0];
-    let stale=false;
+    let stale=!!moved;
     if(first && !first.wordEdit && !first.cardEdit && !first.pinned && !first.lock && !first.each?.some(e=>e.size||e.at) && !first.authoredBuild && first.start<=.3 && placedClaim(first)){
       const position=first.each[0];
       first.build='word';
@@ -66,6 +79,9 @@
     const cap=c.capAim||c[4].minCap*height;
     const px=cap*100/metrics(100,'H').asc;
     const center=c[4].lock?.at?.[1]*1920 || c[4].y || preferredY;
+    if(c[4].openingWords===2 && rows.length===1 && rows[0].length===2){
+      c.skyStack=true;return rows[0].map(w=>[w]);
+    }
     const lines=skyRows(rows,w=>metrics(px,w).w,px*.24,Math.min(width,(c[4].rowWidth||1)*1080,rect.x1-rect.x0-8),cap,
       (head?.y0||0)-rect.y0-12,head && center+cap/2>=head.y0 && center-cap/2<=head.y1);
     c.skyStack=lines.length>1;
@@ -121,7 +137,8 @@
     const target=aimScale(c,xf.s,asc), room=safe.y1-safe.y0;
     xf.s=Math.min(target,Math.min(safe.x1-safe.x0,(c[4].rowWidth||1)*1080)/width,room/height);
     // Once reflowed, keep both rows in the sky if its height is the limiting dimension.
-    if(c.skyStack && sky>0)xf.s=Math.min(xf.s,sky/height);
+    const fitsBelow=c[4].openingWords && head && height*xf.s<=safe.y1-head.y1-12;
+    if(c.skyStack && sky>0 && !fitsBelow)xf.s=Math.min(xf.s,sky/height);
     const radius=width*xf.s/2,half=height*xf.s/2;
     const x=Math.max(safe.x0+radius,Math.min(safe.x1-radius,xf.cx+xf.dx));
     const y=xf.cy+xf.dy;
@@ -130,8 +147,9 @@
       xf.dy=Math.max(safe.y0+half,Math.min(head.y0-12-half,y))-xf.cy;
     }else xf.dy+=clearFace({x0:x-radius,x1:x+radius,y0:y-half,y1:y+half},safe,head);
   }
-  function headroom(cut,flips,safeTop,shown) {
-    const first=peers(flips)[0];
+  function headroom(cut,flips,safeTop,shown,allowHook=true) {
+    const candidate={...(flips||[]).filter(f=>f.mode===7).sort((a,b)=>a.start-b.start)[0]};
+    const first=allowHook && hook(candidate) ? candidate : peers(flips)[0];
     if(!first || String(first.text).trim().split(/[|\s]+/).length<2) return [];
     const cap=Math.max(.12,(shown?.words?.length?row(flips,shown).target:0)/1920);
     const room=safeTop+2.25*cap+.012,log=[];
@@ -146,5 +164,5 @@
     }
     return log;
   }
-  return {reserve,plan,wrap,skyRows,automatic,fitSky,compose,row,deadline,sample,firstFrames,target,aimScale,clearFace,headroom};
+  return {hook,reserve,plan,wrap,skyRows,automatic,fitSky,compose,row,deadline,sample,firstFrames,target,aimScale,clearFace,headroom};
 });

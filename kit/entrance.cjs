@@ -78,14 +78,11 @@
     const dy = Math.max(bounds.y0 - t*scale, Math.min(0, bounds.y1 - b*scale));
     ctx.setTransform(m.a*scale, m.b*scale, m.c*scale, m.d*scale, m.e*scale+dx, m.f*scale+dy);
   }
-  // Give the opening words a short stagger. A word already up keeps its earlier
-  // onset. A typed entrance advances on the same schedule, one complete word at a time.
+  // The opening claim is already typeset on frame zero. Keep its speech
+  // times on the flip for caption ownership and for the transcript judge.
   function opening(tokens, count) {
-    for (const k of tokens) {
-      if (k.i >= count) continue;
-      const at = .08 * k.i / Math.max(1, count - 1);
-      k.a = Math.min(k.a, at - .18);
-      k.ta = Math.min(k.ta, at);
+    for (const k of tokens) if(k.i<count){
+      k.a=0;k.ta=0;k.readTogether=true;
     }
   }
   return { opening, move, typed, inside, slam, ease, over, bezier, SLAM_FROM, SLAM_FRAMES, ARRIVE, OVERSHOOT };

@@ -8,7 +8,8 @@
     for(const f of flips){
       const p=spec?.[f.start];
       if(f.mode!==7 || !p || f.speechBlock?.anchor || f.speechBlock?.supportKey!=null || f.speechBlock?.width)continue;
-      if(p.emph!=null && !p.brushOver)f.speechBlock=p;
+      const sameItems=p.items && p.items.flat().join(' ').toLowerCase()===f.text.toLowerCase().split(/[|\s]+/).filter(Boolean).join(' ');
+      if(p.emph!=null && !p.brushOver || f.build==='built-list' && sameItems)f.speechBlock=p;
       if(f.lock || f.place && !f.moved || f.size || f.y!=null ||
           p.items && (f.wordEdit || f.pinned || f.cardEdit) && p.items.flat().join(' ').toLowerCase()!==f.text.replaceAll('|',' ').toLowerCase() ||
           p.brushOver && (f.overShare!=null || f.declaredHero) || f.each?.some(e=>e.at || e.place || e.size || e.delay!=null || e.stay) ||
@@ -36,6 +37,7 @@
       f.color=f.color||p.color;
       // Per-word fonts, colors and layers stay attached to their word.
     }
+    for(const f of flips)if(f.mode===7 && f.speechBlock?.items)f.handoffEnd=f.end;
   }
   function groundAt(grid,b,quiet=false) {
     if(!grid)return null;

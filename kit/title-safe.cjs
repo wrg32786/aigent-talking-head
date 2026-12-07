@@ -8,8 +8,8 @@
   const inside = (b,r,tol=0)=>b.x0>=r.x0-tol && b.x1<=r.x1+tol && b.y0>=r.y0-tol && b.y1<=r.y1+tol;
   const railHit = (b,c,tol)=>c && b.x1>c.x0+tol && b.y1>c.y0+tol;
   const bounds = (box,start,grid)=>start<1.5 && grid ? intersect(box,grid) : box;
-  function fit(boxes, r, column, subject) {
-    if (!boxes.length || boxes.every(b=>inside(b,r) && !railHit(b,column,0))) return null;
+  function fit(boxes, r, column, subject, clearHead=false) {
+    if (!boxes.length || boxes.every(b=>inside(b,r) && !railHit(b,column,0) && !(clearHead && subject && area(intersect(b,subject))))) return null;
     const b=boxes.reduce(union,null), cx=(b.x0+b.x1)/2, cy=(b.y0+b.y1)/2;
     const rooms=column ? [r,{...r,x1:Math.min(r.x1,column.x0)},{...r,y1:Math.min(r.y1,column.y0)}] : [r];
     if(subject) for(const z of rooms.slice()) rooms.push({...z,y1:Math.min(z.y1,subject.y0)}, {...z,y0:Math.max(z.y0,subject.y1)}, {...z,x1:Math.min(z.x1,subject.x0)}, {...z,x0:Math.max(z.x0,subject.x1)});
@@ -20,7 +20,7 @@
       const dx=Math.max(z.x0-(cx+(b.x0-cx)*s),Math.min(0,z.x1-(cx+(b.x1-cx)*s)));
       const dy=Math.max(z.y0-(cy+(b.y0-cy)*s),Math.min(0,z.y1-(cy+(b.y1-cy)*s)));
       const move=q=>({x0:cx+(q.x0-cx)*s+dx,x1:cx+(q.x1-cx)*s+dx,y0:cy+(q.y0-cy)*s+dy,y1:cy+(q.y1-cy)*s+dy});
-      if(boxes.some(q=>railHit(move(q),column,.001))) continue;
+      if(boxes.some(q=>railHit(move(q),column,.001) || clearHead && subject && area(intersect(move(q),subject))>.001)) continue;
       const newOverlap=subject && boxes.some(q=>area(intersect(move(q),subject))>area(intersect(q,subject))+1);
       const cost=(newOverlap?1e6:0)+(1-s)*1000+Math.hypot(dx,dy);
       if(!best || cost<best.cost) best={cx,cy,dx,dy,s,cost};

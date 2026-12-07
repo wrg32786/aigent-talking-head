@@ -50,13 +50,25 @@
     const entries = [...(f.each || [])];
     if (f.size) for (const k of tokens.filter(k => k.key && !entries.some(e => e.size && e.i <= k.i && k.i < e.i+(e.n || 1))))
       entries.unshift({i:k.i,size:f.size});
+    const emph=tokens.find(k=>k.i===f.speechBlock?.emph);
+    const brushSize=entries.find(e=>e.i===emph?.i && (e.n||1)===1)?.size;
+    const height=(k,size)=>{
+      const m=measure(k,size,k.track*size/k.size);
+      return m.asc+m.desc;
+    };
+    const brushHeight=emph && brushSize ? height(emph,pixels(brushSize)) : null;
     for (const entry of entries) {
       if (!entry.at && entry.size == null) continue;
       const run = tokens.filter(k => k.i >= entry.i && k.i < entry.i + (entry.n || 1));
       if (!run.length) continue;
       let left = 0, ascent = 0, descent = 0;
+      // Preserve the anchor and type of each pinned run. Where the two
+      // faces have different cap metrics, give the brush a clear size lead.
+      const sizeOf=k=>entry.size==null ? k.size : pixels(entry.size);
+      const supportScale=brushHeight && !run.includes(emph)
+        ? Math.min(1,brushHeight/(1.67*Math.max(...run.map(k=>height(k,sizeOf(k)))))) : 1;
       const glyphs = run.map(k => {
-        const size = entry.size == null ? k.size : pixels(entry.size);
+        const size = sizeOf(k)*supportScale;
         const track = k.track * size / k.size;
         const m = measure(k,size,track);
         const x = left;

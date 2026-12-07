@@ -25,7 +25,9 @@
     function end(){
       for(const f of payoff)if(!seen.has(f.start))faults.set(f.start,{at:f.start,what:'missing emphasis'});
       return {payoffs:payoff.length,at:[...faults.values()],lists:titles.filter(f=>f.speechBlock.items).map(f=>({at:f.start,items:f.speechBlock.items.flat(),nouns:f.speechBlock.items.map(r=>r.at(-1)),times:f.speechBlock.times,
-        spatial:f.listLayout!=='column' && f.speechBlock.twoSides!==false && f.speechBlock.items.length<=4,end:f.end}))};
+        spatial:f.listLayout!=='column' && f.speechBlock.twoSides!==false && f.speechBlock.items.length<=4,end:f.end,
+        leadIns:flips.filter(c=>c.mode===0 && c.joinedTitle==null && c.start<f.end && c.end>f.start)
+          .map(({start,end,text})=>({start,end,text}))}))};
     }
     return {frame,end};
   }

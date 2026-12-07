@@ -136,14 +136,17 @@
       const list=titles.find(o=>o.c[4].speechBlock?.items && o.s<x.e+.04 && o.e>x.s);
       if(list){
         const spec=list.c[4].speechBlock;
-        const index=spec.times.findIndex(t=>t!=null && t>=x.s-.05);
-        const item=spec.items[index<0 ? spec.items.length-1 : index];
-        const lastFrame=Math.max(list.s,Math.min(list.e-1/24,Math.max(...spec.times.filter(Number.isFinite))+.1));
-        const nouns=measure(list.c,lastFrame).filter(w=>item.some(n=>n.toLowerCase()===w.w.toLowerCase()));
+        // Reserve the complete list, including rows the speaker has yet to
+        // name. All lead-ins read on one line outside that block.
+        const settled=Math.min(list.e-1/24,Math.max(list.s,...(spec.times||[]).filter(Number.isFinite))+.08);
+        const nouns=measure(list.c,settled).map(inkBox);
         if(nouns.length){
-          const b=nouns.map(inkBox).reduce(union);
-          cue.cx=mid(b);cue.preferredY=b.y0-12;cue.nearList=true;
-          cue.section='list@'+list.s+'@'+cue.preferredY;x.c.readingSection=cue.section;
+          const block=nouns.reduce(union),gap=24;
+          const band={...safe,y0:block.y0-gap,y1:block.y1+gap};
+          cue.walls.push(band);
+          for(const frame of frames)frame.walls.push(band);
+          cue.cx=mid(safe);cue.preferredY=block.y1+gap+cue.h+6;cue.nearList=true;
+          cue.section='list@'+list.s;x.c.readingSection=cue.section;
         }
       }
       if(!sections.has(cue.section))sections.set(cue.section,[]);

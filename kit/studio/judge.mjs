@@ -227,6 +227,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
     require('../authored-layout.cjs').row(shown),
     ...require('../shot-reading-judge.cjs').rows(shown,P.captionFrames,shown.shotCuts||[],spoken),
+    ...require('../phrase-reading-judge.cjs').rows(caps.flips,shown,P.captionFrames),
     ...require('../hero-judge.cjs').rows(caps.flips,shown,P.captionFrames),
     ...require('../caption-evidence.cjs').rows(spoken,shown,P.captionFrames,SP.sameWord),
     require('../word-clearance.cjs').row(shown),

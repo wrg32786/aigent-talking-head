@@ -9,7 +9,7 @@ function rows(flips,shown,frames,height=1920){
   const live=(t,n)=>t.spans.some(([a,b])=>a<=n && n<b);
   const heads=ink.filter(t=>t.role==='headline');
   const cap=t=>Math.max(0,...t.runs.filter(r=>t.spans.some(([a,b])=>a<r.b && b>r.a)).map(r=>r.box[3]*height));
-  const opening=flips.find(f=>f.mode===7 && f.minCap);
+  const opening=shown.openingClaim?.target ? {start:0,minCap:shown.openingClaim.target/height} : flips.find(f=>f.mode===7 && f.minCap);
   const asks=flips.filter(f=>f.mode===7 && f.cta),payoffs=shown.payoffs||[];
   const row=(id,count,at)=>({id,ok:visible && count ? !at.length : null,at});
   const short=[],levels=[],late=[],rank=[];
@@ -28,7 +28,7 @@ function rows(flips,shown,frames,height=1920){
         pair=true;
         const s=atFrame(t,n);
         const overlap=h[0]<s[0]+s[2] && s[0]<h[0]+h[2] && h[1]<s[1]+s[3] && s[1]<h[1]+h[3];
-        if(overlap || h[3]<1.5*s[3] && h[2]*h[3]<1.5*s[2]*s[3]){
+        if(overlap || h[3]+1/height<1.6*s[3]){
           levels.push({at:n/shown.fps,word:hero.w,other:t.w,overlap});failed=true;break;
         }
       }

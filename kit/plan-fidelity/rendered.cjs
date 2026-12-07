@@ -156,7 +156,7 @@ function endAtCut(caps, cut, build = '.') {
     log.push(...require('../title-handoff.cjs').apply(caps.flips,cuts,spoken));
     if(pick && cut?.locks?.maxTitles==null)live.arrange(caps.flips,live.cutsOf(cut,build,cuts),spoken,pick);
   }
-  log.push(...require('../opening-headline.cjs').plan(caps?.flips || []));
+  log.push(...require('../opening-headline.cjs').plan(caps?.flips || [],caps?.hookWord!==false));
   if(before===JSON.stringify(caps?.flips))return [];
   return log.length?log:['Updated speech groups through their sentence and picture cuts.'];
 }

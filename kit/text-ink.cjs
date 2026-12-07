@@ -37,18 +37,44 @@
       c.setTransform(word);
     }
     none(c); c.globalAlpha *= 0.5 * k; c.filter = 'blur(64px)'; c.fillStyle = light(ink) ? '#000' : '#fff'; c.fillRect(x0 - patchPad, y0 - patchPad, x1 - x0 + 2*patchPad, y1 - y0 + 2*patchPad); c.restore(); }
-  // Use the caption's fitted backing when an inserted picture replaces the sampled take.
-  function captionShade(ctx,text,font,x,y,ink) {
-    ctx.save();none(ctx);ctx.font=font;ctx.letterSpacing='0px';ctx.textBaseline='middle';
-    const m=ctx.measureText(text),pad=4;
-    ctx.fillStyle=ink;
-    const rgb=String(ctx.fillStyle).match(/^#([0-9a-f]{6})$/i);
+  function contrastGround(ink){
+    const rgb=/^#([0-9a-f]{6})$/i.exec(ink);
     const channel=i=>{const c=parseInt(rgb[1].slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
     const luminance=rgb ? .2126*channel(0)+.7152*channel(2)+.0722*channel(4) : 1;
-    ctx.fillStyle=luminance>.179?'black':'white';
-    ctx.fillRect(x-m.width/2-pad,y-m.actualBoundingBoxAscent-pad,m.width+2*pad,
+    return luminance>.179?'black':'white';
+  }
+  // Use the caption's fitted backing when an inserted picture replaces the sampled take.
+  function captionShade(ctx,text,font,x,y,ink) {
+    ctx.save();none(ctx);ctx.font=font;ctx.letterSpacing='0px';ctx.textBaseline='middle';ctx.textAlign='center';
+    const m=ctx.measureText(text),pad=Math.max(4,Math.ceil((m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)*.12));
+    const left=Math.max(m.width/2,m.actualBoundingBoxLeft||0),right=Math.max(m.width/2,m.actualBoundingBoxRight||0);
+    ctx.fillStyle=ink;
+    ctx.fillStyle=contrastGround(ctx.fillStyle);
+    ctx.fillRect(x-left-pad,y-m.actualBoundingBoxAscent-pad,left+right+2*pad,
       m.actualBoundingBoxAscent+m.actualBoundingBoxDescent+2*pad);
     ctx.restore();
+  }
+  // Animated captions paint runs in different faces, coordinates and colors.
+  // Fit the ground in the same transform and clip as each painted run.
+  function cardRuns(ctx,draw){
+    const own=Object.hasOwn(ctx,'fillText'),paint=ctx.fillText;
+    ctx.fillText=function(text,x,y,...args){
+      if(!String(text).trim() || ctx.globalAlpha<=0)return paint.call(ctx,text,x,y,...args);
+      const m=ctx.measureText(text),height=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+      const pad=Math.max(4,Math.ceil(height*.12)),side=String(text).trim().length===1?0:pad;
+      ctx.save();
+      try{
+        none(ctx);ctx.filter='none';ctx.globalAlpha=1;
+        const color=ctx.fillStyle,rgba=/^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(color);
+        const ink=rgba?'#'+rgba.slice(1).map(v=>(+v).toString(16).padStart(2,'0')).join(''):color;
+        ctx.fillStyle=contrastGround(ink);
+        ctx.fillRect(x-m.actualBoundingBoxLeft-side,y-m.actualBoundingBoxAscent-pad,
+          m.actualBoundingBoxLeft+m.actualBoundingBoxRight+2*side,height+2*pad);
+        ctx.fillStyle=ink;
+        return paint.call(ctx,text,x,y,...args);
+      }finally{ctx.restore();}
+    };
+    try{return draw();}finally{if(own)ctx.fillText=paint;else delete ctx.fillText;}
   }
   // a glow in a color, how strong it is from 0 to 1
   function glow(c, size, color, how) { none(c); const m = /^#([0-9a-f]{6})$/i.exec(String(color)), n = m ? parseInt(m[1], 16) : 0xffffff; c.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.5 + 0.3 * how).toFixed(2)})`; c.shadowBlur = size * (0.28 + 0.17 * how); }
@@ -61,5 +87,5 @@
   // for a page of HTML that is made into pictures (scenes, made cards, motion graphics): a font has the weight of its file, and words that grow are drawn at the
   // size they have, not blown up from the one they started with
   const css = 'html{font-synthesis-weight:none}*{will-change:auto!important}';
-  return { hands, patchPad, outline, how, shadow, shade, captionShade, glow, text, css };
+  return { hands, patchPad, outline, how, shadow, shade, captionShade, cardRuns, glow, text, css };
 });

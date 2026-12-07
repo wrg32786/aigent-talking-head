@@ -65,6 +65,9 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
     });
     if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
     if(openingFrame)shown.openingFrame=openingFrame;
+    const opener=flips.find(c=>c[3]===7 && c[0]===0 && c[4].openingWords);
+    if(opener)shown.openingClaim={text:opener[2],openingWords:opener[4].openingWords,
+      allHero:opener[4].key===opener[2],target:opener.capAim || (opener[4].minCap||0)*(EXPF?.h||1920)};
     if(window.CAPTIONS.flips.some(f=>f.liveGroups))shown.groupCounts=groupCounts;
     shown.captionEvidence=captions.end();
     shown.captionCards=LOV.captionCards||[];

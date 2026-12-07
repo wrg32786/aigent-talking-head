@@ -73,7 +73,7 @@ const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure
 window.__dropped=[];
 const authored=c=>AuthoredLayout.fixed(c[4]);
 const titleLooks=new Map(CAP.flips.filter(f=>f.mode===7).sort((a,b)=>a.start-b.start).map((f,i)=>[f,LOOK.titles?.[i]]));
-CaptionHandoff.restore(CAP.flips,window.LOCKOVER?.speech?.captionChanges);HeroEdit.prepare(CAP.flips,window.LOCKOVER?.speech);SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);CaptionHandoff.prepare(CAP.flips,{...LOOK,cuts:window.LOCKOVER?.speech?.cuts});OpeningHeadline.plan(CAP.flips);CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
+CaptionHandoff.restore(CAP.flips,window.LOCKOVER?.speech?.captionChanges);HeroEdit.prepare(CAP.flips,window.LOCKOVER?.speech);SpeechBlock.prepare(CAP.flips,window.LOCKOVER?.speech,LOOK.titleRoles);OpeningHeadline.plan(CAP.flips,CAP.hookWord!==false);CaptionHandoff.prepare(CAP.flips,{...LOOK,cuts:window.LOCKOVER?.speech?.cuts});CAP.flips.filter(f=>!f.authoredBuild&&!AuthoredLayout.fixed(f)&&!f.each?.length).forEach(PhraseHeight.prepare);
 const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
  const said=[];for(const c of all)if(c[3]===0){const o=c[4],ws=o.words&&o.words.length?o.words:String(c[2]||'').split(/\s+/).filter(Boolean).map(w=>[c[0],c[1],w]);for(const w of ws)said.push([+w[0],+w[1],nw(w[2])])}
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
@@ -92,7 +92,7 @@ const TITLES=flips.filter(c=>c[3]===7).sort((a,b)=>a[0]-b[0]);
 // "phrase", "build", an effect or an exit is drawn by phrase() below; every other title keeps title() as it was.
 const OWNP=c=>c[3]===7&&(c.spatial||['cluster','arc','pile','ring','card'].includes(c[4].build)); // its words found their own free spots
 const TEX={'blow-up':.3,polaroid:.45,'glitch-slice':.3,'dip-black':.2};
-TITLES.forEach((c,i)=>{const o=c[4],d=titleLooks.get(o)||{}/* a Studio still running an older kit sends none */;c.spatial=!authored(c)&&(!!o.speechBlock?.items&&o.listLayout!=='column'||BuiltList.spatial(o,window.LOCKOVER?.spatialLists));c.entr=d.entrance;c.fx=d.effect;c.exit=o.handoffEnd!=null?false:d.exit;c.flick=d.flicker;c.layer=d.layer;
+TITLES.forEach((c,i)=>{const o=c[4],d=titleLooks.get(o)||{}/* a Studio still running an older kit sends none */;c.spatial=!authored(c)&&(!!o.speechBlock?.items&&o.listLayout!=='column'||BuiltList.spatial(o,window.LOCKOVER?.spatialLists));const steady=o.openingWords||o.speechBlock?.items;c.entr=d.entrance;c.fx=steady?null:d.effect;c.exit=o.handoffEnd!=null?false:d.exit;c.flick=!steady&&d.flicker;c.layer=d.layer;
  c.st=o.build!=='built-list'&&o.stack==='italic-over'&&!c.fx&&!OWNP(c)&&o.build!=='letter'&&String(c[2]).split(/[\s|]+/).filter(Boolean).length>1;c.sl=o.stack==='slash'&&!c.fx&&!OWNP(c);c.ph=!!(o.cardEdit||o.pinned||o.phrase||o.build||c.fx||c.exit||c.st||c.sl||o.minCap)});
 for(const c of TITLES)if(c.st)BrushTitle.colors(c[4],LOOK.titleRoles); // a brush over bold title (kit/brush-title.cjs)
 // Partner words of a title behind the person still draw in front of them.
@@ -447,7 +447,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  B.ls.forEach((l,li)=>{l.x=540-l.w/2;l.top=y;l.y=y+l.asc;LT[li].forEach(k=>{k.x=l.x+k.dx;k.y=l.y;k.al=LT[li].length===1});x0=Math.min(x0,l.x);x1=Math.max(x1,l.x+l.w);y+=l.asc+l.desc+gp(li)});
  // times: the words' own, else spread over the first half of the title (a line at a time for the line effects)
  const byLine=fx==='stack-fade'||fx==='split-flap'||o.build==='line'||list;
- toks.forEach((k,j)=>{if(k.a==null)k.a=byLine?c[0]+k.li*Math.min(.5,dur*.6/LT.length):c[0]+j*Math.min(.2,dur*.5/toks.length)});if(list)BuiltList.time(LT,o.openingList,o.firstRowAt);B.ls.forEach((l,li)=>{l.a=Math.min(...LT[li].map(k=>k.a))});
+ toks.forEach((k,j)=>{if(k.a==null)k.a=byLine?c[0]+k.li*Math.min(.5,dur*.6/LT.length):c[0]+j*Math.min(.2,dur*.5/toks.length)});if(list)BuiltList.time(LT,o.openingList,o.firstRowAt,o.speechBlock?.times);B.ls.forEach((l,li)=>{l.a=Math.min(...LT[li].map(k=>k.a))});
  for(const k of toks){k.a+=W?Math.min(0,k.e.delay||0):k.e.delay||0;k.z=k.e.stay?k.a+k.e.stay:1e9}if(['pile','cluster'].includes(o.build))PileLead.shareExit(toks,end,k=>k.e.size?wpx(k.e.size):k.key?(o.size||250):80);
  // typing: 12 letters a second, one word after another; a word said later waits for its start
  const per=W?.083:Math.min(.083,dur*.8/toks.reduce((a,k)=>a+k.txt.length+1,0));let tt=c[0];for(const k of toks){k.ta=W?k.a:Math.max(tt,c[0]);tt=k.ta+(k.txt.length+1)*per}if(o.openingWords)Entrance.opening(toks,o.openingWords);
@@ -645,7 +645,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
     ctx.save();ctx.globalAlpha*=cl((t-k.a)/.12);ctx.translate(g.x,g.y);ctx.rotate(g.th);ctx.font=fnt(k.f,g.s);ctx.letterSpacing='0px';ink({key:false,size:g.s},g.l.ch,0,0,!cd&&k.e.color||(g.j%2?pc:kc));ctx.restore()}return}
   let caret=null;
   for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&(t>=k.z||k.key&&t>=o.heroUntil)))continue;const landed=o.brushHold||k.readTogether||o.coveragePile&&o.groupCap||o.handoffFrom!=null&&(k.i===0||k.key),dt=landed?Math.max(1,tt-k.a):tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&(k.key?titleColor(k.e.color):k.e.color)||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
-   ctx.save();if(!set)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
+   ctx.save();if(!set&&!o.speechBlock?.items)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};
    if(k.gl){__word(ctx);const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ctx.letterSpacing='0px';ctx.textAlign='center';for(const g of k.gl){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.an);ink(k,g.ch,0,(1-q)*k.size*.5,col);ctx.restore()}}
@@ -754,7 +754,8 @@ const CARDSP=[...INS,...((window.LOCKOVER||{}).cards||[])].filter(s=>s.card),car
 const offCard=(c0,a,z)=>SplitCards.off(CARDSP,c0,a,z),heldAt=(c,t)=>SplitCards.held(CARDSP,c[0],t),PANELS=SplitCards.panels(CARDSP),PAGEPANELS=PANELS.filter(p=>p.split.page); // a page on the split holds back only a title that was up before it (kit/split-cards.cjs)
 // split and framed b-roll (kit/split.cjs) move your picture for their span: every caption style sits on the line the layout
 // leaves ("y" in lockover.js), off your face
-for(const c of flips)if(c[3]===0 && !['one-word','oneword','kinetic','pill'].includes(c[4].style||CSTYLE))c.cardContrast=(window.LOCKOVER?.captionCards||[]).some(p=>p.at<c[1] && p.at+p.dur>c[0]);
+const cardWindows=window.LOCKOVER?.captionCards||[], captionCardAt=t=>cardWindows.some(p=>p.at<=t && t<p.at+p.dur);
+for(const c of flips)if(c[3]===0)c.cardContrast=cardWindows.some(p=>p.at<c[1] && p.at+p.dur>c[0]);
 const splitY=t=>{const s=INS.find(s=>(s.split||s.foregroundBand)&&t>=s.at&&t<s.at+s.dur);return s?s.y:0};
 // on the framed layout's light backdrop the captions flip to dark ink (lightness inverted, hue kept), drawn on a scratch
 // canvas so their own filters and halos stay as they are; so do they where only the dark ink reads (captions.js inkDark, kit/caption-scene-color.cjs)
@@ -908,16 +909,17 @@ function oneWordSeq(t,only){if(!OWSEQ)return;const x=OWSEQ.find(x=>t>=x.s&&t<x.e
  ctx.save();
  // the layout pass can move or hide one word on its own (step 4, text clear of text): x.adj and x.hid
  if(!RAW){let a=1;for(const [h0,h1] of x.hid||[]){const f=.08;if(t>=h0-f&&t<=h1+f)a=Math.min(a,t<h0?(h0-t)/f:t>h1?(t-h1)/f:0)}if(a<=.001){ctx.restore();return}if(a<1)ctx.globalAlpha*=a;if(x.adj)xfApply(x.adj)}
- {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);ctx.restore()}
+ {const k=LXF(x.c,t);if(k===0){ctx.restore();return}if(k)xfApply(k)}const draw=()=>oneWordDraw(x.c,x.w,x.s,t,over.length&&y<760?150:y);if(captionCardAt(t))TextInk.cardRuns(ctx,draw);else draw();ctx.restore()}
 // one-word (the simple style): while a title is up it is the one word on screen, so the caption waits
 const titleUp=t=>(zoneAt(t)!=='hide'&&TITLES.some(c=>t>=c[0]&&t<c[1]&&!heldAt(c,t)))||(CPOS==='top'&&flips.some(c=>c[3]===9&&t>=c[0]+.1&&t<c[1]&&!heldAt(c,t))); // a top caption also waits for an ordinal word
 function capLayout(c,st,width=safeRect().x1-safeRect().x0){if(c.capLayout)return c.capLayout;use(c.ps);const light=LOOK.captionPlate==='light',fam=st==='pill'&&light?GXSANS:st==='hormozi'||st==='karaoke'?G:S;
  return CaptionFloor.lines(c,st,{ctx,font:s=>fnt(fam,s),width,room:SplitCards.captionRoom(PAGEPANELS,c[0],c[1],safeRect(),SafeFit.column(EXPF),FACESAFE&&faceSpan(c[0],c[1]),CSZ),themeSize:c[4].size||CSZ,captionSize:LOOK.captionSize,light,words:wordsOf})}
 function sentenceCap(c,t,st,yo){const {rows,size,at}=capLayout(c,st),pillStyle=st==='pill',y=c[4].y??(at?.y||(pillStyle&&LOOK.captionPlate==='light'&&yo&&!CAP.exportFrame&&LOOK.captionSplitAt*1920)||yo||(c[4].contrastY||(st==='classic'?CYB:PY)));
- if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy;
- if(c.cardContrast && st==='classic')TextInk.captionShade(ctx,row[2],fnt(S,size),540,cy,CCOL||IV);
- if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size,c.cardContrast);else{ctx.save();ctx.globalAlpha*=c[4].readTogether||c.cardContrast?1:cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
-function caption(c,t){if(splitLight(t)&&!c.cardContrast&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(c[4].readGroups){const g=c[4].readGroups.findLast(g=>g.frame<=Math.round(t*24));if(g&&st==='oneword')return oneword(c,t,g);if(g)return oneWordDraw(c,g.text,g.frame/24-.12,t,splitY(t)||c[4].y||c[4].contrastY||KY);return}if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
+ if(at)ctx.translate(at.x-540,0);rows.forEach(({flip:row,dy})=>{const cy=y+dy,back=c.cardContrast && captionCardAt(t);
+ if(back && st==='classic')TextInk.captionShade(ctx,row[2],fnt(S,size),540,cy,CCOL||IV);
+ if(pillStyle)pill(row,t,cy,size);else if(st!=='classic')boldCap(row,t,st==='karaoke',cy,size,back&&st!=='karaoke');else{ctx.save();ctx.globalAlpha*=c[4].readTogether||back?1:cl((t-c[0]+.05)/.12);glyphs(row[2],size,540,cy,9,CCOL||IV,true);ctx.restore()}})}
+function drawCaption(c,t){return c.cardContrast&&captionCardAt(t)&&['one-word','oneword','kinetic','pill','karaoke'].includes(c[4].style||CSTYLE)?TextInk.cardRuns(ctx,()=>caption(c,t)):caption(c,t)}
+function caption(c,t){if(splitLight(t)&&!captionCardAt(t)&&ctx.canvas!==INKC)return inked(()=>caption(c,t));const st=c[4].style||CSTYLE;if(c[4].readGroups){const g=c[4].readGroups.findLast(g=>g.frame<=Math.round(t*24));if(g&&st==='oneword')return oneword(c,t,g);if(g)return oneWordDraw(c,g.text,g.frame/24-.12,t,splitY(t)||c[4].y||c[4].contrastY||KY);return}if(st==='one-word'&&OWSEQ)return;if(st==='one-word'&&titleUp(t))return;const b=st!=='pill'&&st!=='one-word'&&!cardAt(t)&&(REPORT.find(r=>r.mode===0&&r.start===c[0])||{}).box;if(b)scrim([b.x0,b.y0,b.x1,b.y1],CCOL||IV,1);const yo=splitY(t)||(zoneAt(t)==='move'?ALTY:0);if(st==='kinetic')return kinetic(c,t);if(st==='oneword')return oneword(c,t);if(st==='one-word')return oneWord(c,t,yo);return sentenceCap(c,t,['pill','hormozi','karaoke'].includes(st)?st:'classic',yo)} /* a style of no name is the plain whole-line caption, as before the caption floor */
 // Graphics (kit/graphics.json): mode 9 ordinal sticker, 10 app label, 11 screen card, 12 to 38 below. Original generic designs. Your
 // icon or screen recording comes in through gfx.js (render.mjs writes it: image URLs, and a video as a frame list);
 // without one the kit draws a neutral glyph or placeholder window.
@@ -1835,7 +1837,7 @@ function layoutPass(){for(const c of flips){delete c.readingOffsets;delete c.ins
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
  if(EXPF)T.forEach(finalTitleFit);
  PageCaption.place(els,LOV.pages||[],{subject:FTRK?t=>insertAt(t)?.foregroundBand?[]:CaptionSubject.zones(FTRK,t):null,layout:LAYOUT,safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,face:t=>FACESAFE&&!cardAt(t)?faceAt(t):null,xfBox});
- WordClearance.place(els,{framings:LOV.framings,safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>FACESAFE&&!coverAt(t)&&!cardAt(t)&&!cardUp(t)&&!fullPic(t)&&HeadFront.head(faceAt(t)),offset:PageCaption.offset,xfBox,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1]))});
+ WordClearance.place(els,{framings:LOV.framings,safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>FACESAFE&&!coverAt(t)&&!cardAt(t)&&!cardUp(t)&&!fullPic(t)&&HeadFront.head(faceAt(t)),offset:PageCaption.offset,fit:TitleSafe.fit,xfBox,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1]))});
  InsertCaption.place(els,INS,{safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,offset:PageCaption.offset});
  if(FACESAFE && !OWSEQ && !CAPBEH)CaptionPromotion.place(els,{safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>HeadFront.head(FTRK.zones[Math.round(t*FTRK.fps)]),xfBox,height:EXPF?.h});
  ReadingLayout.place(els,LOV.speech?.reading,{safe:R,column:COLB,panels:INS,full:INS,wrap:(c,w)=>{delete c.capLayout;capLayout(c,c[4].style||CSTYLE,w)},subject:t=>cardAt(t)||coverAt(t)?[]:CaptionSubject.zones(FTRK,t).map((z,i)=>i?z:HeadFront.head(faceAt(t))),measure:recAt,inkBox:TitleSafe.inkBox,layout:LAYOUT,ground:SpeechBlock.groundAt,finishTitle:EXPF&&finalTitleFit,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1])),xfBox});
@@ -1933,13 +1935,13 @@ if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
 else if(PANM(m)&&PANB(c)){if(LAYER==='panels'||LAYER==='all')drawG(c,t)}
-else if(m===0&&!coverAt(t)&&(CAPBEH||(placeOf(c[4])==='face'&&!cardAt(t)))){if(LAYER!=='front')caption(c,t)}
+else if(m===0&&!coverAt(t)&&(CAPBEH||(placeOf(c[4])==='face'&&!cardAt(t)))){if(LAYER!=='front')drawCaption(c,t)}
 else if(m===39){if(BACKSC(c)?LAYER!=='front'&&!coverAt(t):LAYER!=='titles')sceneG(c,t)}
 else if(LAYER==='titles'){}
 else if(m===8)typeCard(c,t);
 else if(m===10)appLabel(c,t);
 else if(PANM(m))drawG(c,t);
-else if(m===0)caption(c,t);
+else if(m===0)drawCaption(c,t);
 else if(m===1)spray(c[2],fit([c[2]],G,200,960),540,Y,dt,31*(Math.round(c[0]*10)+3));
 else if(m===2)sticker(c[2],fit([c[2]],F,150,860),540,Y,dt,Math.round(c[0]*10)+1,F);
 else if(m===3){const cu=CAP.countUp||{to:20,suffix:''},fs=fit([cu.to+cu.suffix],G,200,960),n=Math.min(cu.to,Math.round(cu.to*cl(dt/.3))),pop=.72+.28*backOut(cl(dt/.2));ctx.translate(540,Y);ctx.scale(pop,pop);ctx.translate(-540,-Y);glyphs(n+cu.suffix,fs,540,Y,dt+.2,CY,true,G)}

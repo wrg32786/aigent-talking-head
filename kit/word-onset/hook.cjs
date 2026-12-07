@@ -12,6 +12,7 @@ function hookFirst(caps) {
   const f = ((caps && caps.flips) || []).filter(x => x && x.mode === 7).sort((a, b) => a.start - b.start)[0];
   if (!f || caps.hookWord === false || f.hookWord === false || f.pinned || f.cardEdit || f.firstRowAt != null || (f.each || []).some(e => e.delay > 0) ||
       !(f.start >= 0 && (f.start <= HOOK || f.hookWord === true))) return [];
+  if(require('../opening-headline.cjs').hook(f))return ['titles: the complete opening claim is on frame zero'];
   // A small supporting row can precede the headline. Pull both into the opening,
   // keeping the transcript times intact for word coverage and karaoke captions.
   const rows = String(f.text || '').split('|').map(line => line.trim().split(/\s+/).filter(Boolean));
@@ -24,7 +25,7 @@ function hookFirst(caps) {
     f.start = 0;
     f.openingWords = count;
     f.flicker = false;
-    return ['titles: the whole opening headline arrives in the first 0.3 s'];
+    return ['titles: the complete opening claim is on frame zero'];
   }
   if (f.lock || !Array.isArray(f.words?.[0])) return [];
   if (f.build === 'built-list') {
