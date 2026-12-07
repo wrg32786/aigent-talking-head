@@ -20,6 +20,7 @@
     "kit/insert_detail.py": "Measure texture below the subject and around caption ink",
     "kit/portrait-insert.cjs": "Compose a portrait window and caption band from measured source detail",
     "kit/insert_moment.py": "Find matching source intervals from the selected action audio",
+    "kit/vertical_subject.py": "Track the key region and caption ground through a vertical insert",
     "kit/insert_focus.py": "Track independent subject motion and select a stable source interval",
     "kit/insert_screen_size.py": "Measure subject size on encoded insert frames",
     "kit/insert_subject.py": "Locate the foreground on an insert before cropping",

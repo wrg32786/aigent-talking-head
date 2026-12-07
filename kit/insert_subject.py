@@ -26,13 +26,16 @@ def component(weight):
     return [x/w, y/h, (x+bw)/w, (y+bh)/h]
 
 
-def center(file, start, duration):
+def center(file, start, duration, vertical=False):
     capture = cv2.VideoCapture(file)
     faces, motion, subjects = [], [], []
     edges = []
     previous = detector = None
     try:
-        for share in (.1, .35, .6, .85):
+        if vertical:
+            from vertical_subject import track
+            return track(capture, start, duration)
+        for share in (.1,.35,.6,.85):
             capture.set(cv2.CAP_PROP_POS_MSEC, 1000 * (start + share * duration))
             ok, source = capture.read()
             if not ok:
@@ -111,7 +114,7 @@ def center(file, start, duration):
 if __name__ == '__main__':
     cv2.setNumThreads(1)
     file,start,duration=sys.argv[1],float(sys.argv[2]),float(sys.argv[3])
-    result=center(file,start,duration)
+    result=center(file,start,duration,"--vertical" in sys.argv)
     if "--portrait" in sys.argv and not result.get("face"):
         cap=cv2.VideoCapture(file)
         try:

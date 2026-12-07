@@ -20,8 +20,9 @@ function pictureAt(cut, t, y) {
   // a flicker holds full frame after its strobe (kit/broll-places.cjs); bands round you are not read
   if(ins?.nativeFrame && (!ins.place || ins.place==='full')){
     const framing=require('./insert-framing.cjs'), H=cut.frame?.h||1920;
-    const {panel,room}=framing.geometry(ins.nativeFrame,1080,H,ins.nativeFrame.subject,ins.fit==='whole');
-    if(framing.video(ins) && panel?.landscape){
+    const {panel:framedPanel,room,surface}=framing.geometry(ins.nativeFrame,1080,H,ins.nativeFrame.subject,ins.fit==='whole');
+    if(framing.video(ins) && (framedPanel?.landscape || surface)){
+      const panel=surface ? {...surface,sw:Math.round(surface.sw),sh:Math.round(surface.sh),dy:0} : framedPanel;
       const width=Math.min(w,panel.fw), h=Math.min(B,panel.fh), cy=H*(room[1]+room[3]/2);
       return {file:ins.file,t:(+ins.in||0)+t-ins.at,size:[panel.sw,panel.sh],split:true,
         rect:[panel.x+Math.max(0,Math.min(panel.fw-width,1080*(room[0]+room[2]/2)-(1080-panel.fw+width)/2)),panel.y+cy-panel.dy-h/2,width,h]};

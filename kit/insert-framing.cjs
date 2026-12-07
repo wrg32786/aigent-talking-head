@@ -8,6 +8,8 @@ const preferred=.50, readable=.35, limit=1.6, clamp=x=>Math.max(0,Math.min(1,x))
 const landscape=require('./landscape-panel.cjs');
 function geometry(native,W,H,subject=native.subject||[.5,.5],whole=false){
   const {w,h,box,sharpness,edges}=native;
+  if(h>w && H>W)
+    return require('./portrait-insert.cjs').vertical(native,W,H,whole);
   if(w>h && H>W && !whole && box && Number.isFinite(native.focusDetail))
     return require('./portrait-insert.cjs').compose(native,W,H);
   const cover=Math.max(W/w,H/h), contain=whole || cover>limit;
@@ -38,14 +40,14 @@ const video=s=>s.file && !s.skip && !s.image && !s.card && !s.repo && !s.run && 
 function captionBand(s,frame){
   if(!video(s) || !s.nativeFrame)return {};
   const height=frame?.h||1920;
-  const {room,panel}=geometry(s.nativeFrame,1080,height,s.nativeFrame.subject,s.fit==='whole');
+  const {room,panel,crop}=geometry(s.nativeFrame,1080,height,s.nativeFrame.subject,s.fit==='whole');
   if(!room)return {};
   const y0=frame?.y0||0;
-  const sharp=panel?.landscape ? [(1080-panel.fw)/2,y0+panel.dy,(1080+panel.fw)/2,y0+panel.dy+panel.fh] : null;
+  const sharp=crop ? [0,y0,1080,y0+height] : panel?.landscape ? [(1080-panel.fw)/2,y0+panel.dy,(1080+panel.fw)/2,y0+panel.dy+panel.fh] : null;
   const {at,dur}=require('./insert-gaps.cjs').quantize(s);
-  return {foregroundBand:true,...(sharp?{sharp,at,dur,...(Number.isFinite(s.nativeFrame.focusDetail)?{quietBand:true,cx:(room[0]+room[2]/2)*1080}:{})}:{}),y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
+  return {foregroundBand:true,...(sharp?{sharp,at,dur,...(crop || Number.isFinite(s.nativeFrame.focusDetail)?{quietBand:true,cx:(room[0]+room[2]/2)*1080}:{})}:{}),y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
 }
-const stampOf = (s,stat) => [s.fit==='whole'?'subject-v4-whole':'subject-v4',stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
+const stampOf = (s,stat,n=s.nativeFrame) => [(n?.h>n?.w ? 'vertical-v1' : 'subject-v4')+(s.fit==='whole'?'-whole':''),stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
 // stage() validates against the original source before uploading. Rebind that
 // measurement to the identical bytes at the worker path; a copy has a new mtime.
 function unpack(s,file) {
@@ -68,11 +70,11 @@ function inspect(s,build){
   const old=[2,3].some(v=>s.nativeFrame?.stamp===stamp.replace('subject-v4','subject-v'+v)) ? s.nativeFrame : {};
   let analysis={...old,subject:old.subject||[.5,.5]};
   try {
-    const data=execFileSync(process.env.PYTHON || (fs.existsSync(local)?local:'python3'),[path.join(__dirname,'insert_subject.py'),file,String(s.in||0),String(s.dur),...(dims.w>dims.h && s.fit!=='whole' ? ['--portrait'] : [])],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:30000});
+    const data=execFileSync(process.env.PYTHON || (fs.existsSync(local)?local:'python3'),[path.join(__dirname,'insert_subject.py'),file,String(s.in||0),String(s.dur),...(dims.h>dims.w ? ['--vertical'] : dims.w>dims.h && s.fit!=='whole' ? ['--portrait'] : [])],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:30000});
     const result=JSON.parse(data);
     analysis=old.box && !result?.focusDetail ? {...old,edges:result?.edges||old.edges} : {...analysis,...result};
   } catch { return old.box ? old : {...analysis,...dims}; }
-  return {...analysis,...dims,stamp:stampOf({...s,in:analysis.sourceIn??s.in},stat)};
+  return {...analysis,...dims,stamp:stampOf({...s,in:analysis.sourceIn??s.in},stat,dims)};
 }
 function prepare(cut,build){
   let changed=false;
@@ -112,14 +114,16 @@ function candidate(file,duration=2,start=0) {
 }
 function candidateFits(file,duration,start) { return candidate(file,duration,start)?.ok ?? true; }
 function encodedFrames(s,build,encoded,python){
-  const native=s.nativeFrame?.box?s.nativeFrame:inspect(s,build);
+  const saved=s.nativeFrame;
+  const native=saved?.box && !(saved.h>saved.w && !saved.keyBoxes) ? saved : inspect(s,build);
   if(!native?.box)return null;
   try {
     return JSON.parse(execFileSync(python,[path.join(__dirname,'insert_screen_size.py'),path.resolve(build,s.file),
-      encoded,String(s.in||0),String(s.at),String(s.dur),JSON.stringify(native.box),'--details',JSON.stringify(native.guard||null)],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:30000}));
+      encoded,String(s.in||0),String(require('./insert-gaps.cjs').quantize(s).at),String(s.dur),JSON.stringify(native.box),'--details',JSON.stringify(native.guard||null),JSON.stringify(native.keyBoxes||null)],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:30000}));
   } catch { return null; }
 }
 function subjectRows(cut,build,encoded,python){
+  const verticalCover=[],outside=[],verticalMissing=[],keyMissing=[];
   const at=[],unknown=[],measured=[],edges=[],blur=[],covers=[],missing=[];
   for(const s of (cut.inserts||[]).filter(video)){
     const n=s.nativeFrame,h=cut.frame?.h||1920;
@@ -130,6 +134,14 @@ function subjectRows(cut,build,encoded,python){
     else {
       measured.push({at:s.at,height});
       if(height<readable)at.push({at:s.at,height,what:'insert subject too small to read'});
+    }
+    if(n?.h>n?.w && h>1080){
+      if(samples?.length!==5)verticalMissing.push(s.at);
+      for(const [i,q] of (samples||[]).entries()){
+        verticalCover.push({at:s.at,sample:i,area:q.cover});
+        if(!q.key)keyMissing.push(s.at);
+        else if(q.key.some((v,j)=>j<2?v<-.001:v>1.001))outside.push({at:s.at,sample:i,box:q.key});
+      }
     }
     if(!(n?.w>n?.h && h>1080) || s.fit==='whole')continue;
     if(!samples?.length){missing.push(s.at);continue;}
@@ -145,7 +157,12 @@ function subjectRows(cut,build,encoded,python){
     ours:lowest==null ? (unknown.length?'Subject size unknown':'No full-frame video inserts') : Math.round(lowest*100)+'% minimum subject height',limit:'35%',fix:'Choose a closer shot of the same subject.'};
   const row=(id,at,fix)=>({id,at,unknown:missing,ok:at.length?false:missing.length||!encoded?null:true,fix});
   return [size,row('landscape subject fully inside portrait',edges,'Choose an interval with the whole subject visible.'),
-    {...row('landscape blurred cover at most 25%',blur,'Use a closer or sharper source for this action.'),measured:covers}];
+    {...row('landscape blurred cover at most 25%',blur,'Use a closer or sharper source for this action.'),measured:covers},
+    ...(verticalMissing.length || verticalCover.length ? [portraitRow('portrait blurred cover is zero',verticalCover.filter(q=>q.area>.001),verticalMissing,verticalCover),
+    portraitRow('portrait key box inside every sampled frame',outside,[...verticalMissing,...keyMissing])] : [])];
+  function portraitRow(id,at,unknown,measured){
+    return {id,at,unknown,measured,ok:at.length?false:unknown.length?null:verticalCover.length?true:null};
+  }
 }
 const subjectRow=(...args)=>subjectRows(...args)[0];
 module.exports={unpack,assess,candidate,captionBand,candidateFits,subjectRows,subjectRow,geometry,inspect,prepare,row,video,limit};

@@ -17,7 +17,13 @@ function compose(n,W,H){
   const x=crop(l,r,sw,fw),y=crop(t,b,sh,fh);
   const placed=landscape.layout({sw,sh,fw,fh,x,y},W,H,n.edges);
   const {panel}=placed, height=(box[3]-box[1])*sh/H;
-  const left=(W-fw)/2,top=panel.dy,grid=n.quiet;
+  const room=quietRoom(n,W,H,{x,y,sw,sh,fw,fh},panel.dy,[l,t,r,b]);
+  if(room)placed.room=room;
+  return {...placed,contain:true,cover,scale,maxScale,subjectHeight:height,
+    complete:guard.every((v,i)=>i<2?v>.003:v<.997),blurArea:1-fw*fh/(W*H)};
+}
+function quietRoom(n,W,H,{x,y,sw,sh,fw,fh},top,[l,t,r,b]){
+  const left=(W-fw)/2,grid=n.quiet;
   if(grid?.length && grid[0]?.length){
     const halfW=Math.min(.22*W,.42*fw),halfH=.035*H;
     let best=null;
@@ -38,9 +44,22 @@ function compose(n,W,H){
         if(!best || score<best.score)best={score,cx,cy};
       }
     }
-    if(best)placed.room=[(best.cx-halfW)/W,(best.cy-halfH)/H,2*halfW/W,2*halfH/H];
+    if(best)return [(best.cx-halfW)/W,(best.cy-halfH)/H,2*halfW/W,2*halfH/H];
   }
-  return {...placed,contain:true,cover,scale,maxScale,subjectHeight:height,
-    complete:guard.every((v,i)=>i<2?v>.003:v<.997),blurArea:1-fw*fh/(W*H)};
 }
-module.exports={compose};
+
+// Keep a single window around the entire tracked action. Only spend spare native
+// pixels on a punch-in, and leave room for the subject at both ends of the turn.
+function vertical(n,W,H,whole){
+  const cover=Math.max(W/n.w,H/n.h), bounds=n.guard || n.box || [0,0,1,1];
+  const [l,t,r,b]=bounds, height=(n.box ? n.box[3]-n.box[1] : 1)*n.h;
+  const scale=whole ? cover : Math.max(cover,Math.min(1,H*.5/height,W*.96/((r-l)*n.w),H*.96/((b-t)*n.h)));
+  const cw=Math.min(n.w,even(W/scale)),ch=Math.min(n.h,even(H/scale));
+  const origin=(lo,hi,size,span)=>2*Math.round(clamp((lo+hi)*size/2-span/2,0,size-span)/2);
+  const x=origin(l,r,n.w,cw),y=origin(t,b,n.h,ch);
+  const surface={sw:n.w*W/cw,sh:n.h*H/ch,fw:W,fh:H,x:x*W/cw,y:y*H/ch};
+  const room=quietRoom(n,W,H,surface,0,bounds) || [.12,.69,.70,.08];
+  return {contain:false,cover,scale,subjectHeight:n.box ? height*scale/H : null,blurArea:0,
+    crop:{x,y,w:cw,h:ch},surface,room};
+}
+module.exports={compose,vertical};

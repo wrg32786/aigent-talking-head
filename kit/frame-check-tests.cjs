@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ['vertical-cover.test.mjs', 'Cover vertical frames around the tracked key region'],
   ['portrait-insert.test.mjs', 'Track portrait insert boundaries, caption room and blurred cover'],
   ['hero-edit.test.mjs', 'Replay planned hero moves, holds and safe title ink'],
 
