@@ -197,6 +197,27 @@ await t('200 seeded random transcripts never break the words, face, takeover or 
   }
 });
 
+// after kit/word-onset (27bafd3) the words come on 0.06 s before they are heard, on the clock the plan and the check read, so a
+// word can start before the one in front of it ends: the B-roll edges still sit between words, never in one (default-path.e2e)
+await t('the same transcripts with words that come on 0.06 s early: no shot edge or punch-in inside a word', () => {
+  const BANK = 'the a my we you coffee phone city office money laptop people think most never always because but instead first second third then when I was years ago one day step open click type install love hate honestly crazy why how follow subscribe for more revenue grew doubled 40 percent $49 3 things 80 hours 2019 Sarah said it works versus vs Chicago in app tool best worst new idea fast really and so which constructor scared funny'.split(' ');
+  const NEED = ['brain-words'];
+  for (let seed = 1; seed <= 200; seed++) {
+    let a = seed * 2654435761 >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+    const words = []; let at = rnd() * 0.5; const count = 12 + Math.floor(rnd() * 110);
+    for (let i = 0; i < count; i++) { const r = rnd(), w = BANK[Math.floor(rnd() * BANK.length)] + (r < 0.1 ? '.' : r < 0.14 ? '!' : r < 0.18 ? '?' : r < 0.26 ? ',' : ''), d = 0.12 + rnd() * 0.4; words.push({ start: +at.toFixed(3), end: +(at + d).toFixed(3), word: w }); at += d + (rnd() < 0.25 ? rnd() * 0.9 : rnd() < 0.5 ? 0 : 0.04); }
+    for (const w of words) w.start = +Math.max(0, w.start - 0.06).toFixed(3); // the lead of kit/word-onset
+    const len = +(at + 0.3).toFixed(3), repo = seed % 9 === 0, type = seed % 4 === 0 ? B.TYPES[seed % 8] : null, energy = seed % 3 === 0 ? B.ENERGIES[seed % 3] : seed % 5 === 0 ? 'punchy' : null;
+    const input = { job: 'seed' + seed, words, len, bounds: SEC.bounds(words, len), repo: { on: repo }, type, energy, can: { chrome: seed % 2 === 0 }, point: seed % 7 === 0 ? 'coffee money idea' : '' };
+    const p = B.plan(input), bad = B.check(p, null, null, { words }).filter(r => !r.ok && NEED.includes(r.id));
+    assert.deepStrictEqual(bad, [], `seed ${seed}: ${JSON.stringify(bad)}`);
+    if (repo) assert.deepStrictEqual([p.type, p.slots.length, p.overs.length], ['repo', 0, 0], `seed ${seed}`);
+    for (const s of p.slots) { const c = s.extra.fill.card; if (c) MAKE.html(c); if (s.extra.type === 'emoji' && s.kind === 'full') assert.ok(s.end - s.start <= 1.5 + 0.001, `seed ${seed}: an emoji burst of ${(s.end - s.start).toFixed(2)} s, 1.5 s at most`); }
+    const pc = B.punchCut([{ file: 'x.mp4', in: 0, out: len }], () => words.map(w => [w.start, w.end, w.word]), p.punches, null);
+    assert.deepStrictEqual(B.check({ ...p, punches: pc.punches }, { segs: pc.segs }, null, { words, audioBefore: len }).filter(r => !r.ok && NEED.includes(r.id)), [], `seed ${seed} after the cut`);
+  }
+});
+
 await t('the seams: slots in the shape Studio reads, flips the overlay draws, and the slot facts on an insert', () => {
   const f = fixtures.educational, p = B.plan(inputOf(f)), slots = BS.forBrain(p, f.words);
   assert.strictEqual(slots.length, p.slots.length); assert.ok(slots.length >= 1);

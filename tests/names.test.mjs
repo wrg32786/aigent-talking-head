@@ -11,26 +11,26 @@ import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'names-')); process.env.STUDIO_DIR = join(work, 'studio');
 const N = require('../kit/names.cjs'), R = require('../kit/rules.cjs'), SN = await import('../kit/studio/names.mjs'), SB = await import('../kit/studio/sb-ready.mjs'), J = await import('../kit/studio/judge.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
-const BRIEF = "it's about me running our business from an elk hunt with my agents. end on Comment FREEDOM. words I use: aigent-os, The AIgent Academy on Skool, Claude, Starlink Mini, Mike. skool page is https://www.skool.com/the-aigent-academy";
-const NAMES = ['aigent-os', 'The AIgent Academy on Skool', 'Claude', 'Starlink Mini', 'Mike', 'FREEDOM'];
+const BRIEF = "it's about me running our business from an eco trek with my agents. end on Comment SUCCESS. words I use: aigent-os, The AIgent Academy on Skool, Claude, Wavelink Mini, Mike. skool page is https://www.skool.com/the-aigent-academy";
+const NAMES = ['aigent-os', 'The AIgent Academy on Skool', 'Claude', 'Wavelink Mini', 'Mike', 'SUCCESS'];
 const at = (text, from, step = 0.3) => text.split(/[\s|]+/).map((w, i) => [+(from + i * step).toFixed(2), +(from + (i + 1) * step).toFixed(2), w]);
 
 try {
   await t('the names come from the brief, "is always lowercase", the fixes of the transcript and the word list', () => {
-    assert.deepStrictEqual(SN.fromText(BRIEF), NAMES, 'FREEDOM too: it is in capitals where the rest is not'); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
+    assert.deepStrictEqual(SN.fromText(BRIEF), NAMES, 'SUCCESS too: it is in capitals where the rest is not'); assert.deepStrictEqual(SN.fromText('two things before I ok it: aigent-os is always lowercase with a normal dash, dont make it AIGENT–OS'), ['aigent-os']);
     assert.deepStrictEqual([SN.fromText('our app is called ChatPRD, write it big'), SN.fromText('my words are: fine, big'), SN.fromText('make the words: bigger and red')], [['ChatPRD'], [], []]);
     // what they say about the video itself names nothing: such a word would stay in small letters on screen for the whole video
     assert.deepStrictEqual(['the title is written too small', 'everything is all caps, I want it normal', 'the last caption is spelled wrong', 'that text is one word too long'].flatMap(SN.fromText), []);
     const fix = (from, to) => ({ from, to, why: 'x' }); // of the nine fixes of Loop 4 only three are names
-    assert.deepStrictEqual(SN.fromFixes([fix('Agent OS', 'aigent-os'), fix('the Agent Academy on School,', 'The AIgent Academy on Skool,'), fix('freedom.', 'FREEDOM.'), fix('one', 'one,'), fix('and', 'and'), fix('there', "They're"), fix('our', 'out'), fix('woods', 'woods,'), { ...fix('a', 'AIgent'), whole: true }], BRIEF), ['aigent-os', 'The AIgent Academy on Skool', 'FREEDOM']);
+    assert.deepStrictEqual(SN.fromFixes([fix('Agent OS', 'aigent-os'), fix('the Agent Academy on School,', 'The AIgent Academy on Skool,'), fix('success.', 'SUCCESS.'), fix('one', 'one,'), fix('and', 'and'), fix('there', "They're"), fix('our', 'out'), fix('dunes', 'dunes,'), { ...fix('a', 'AIgent'), whole: true }], BRIEF), ['aigent-os', 'The AIgent Academy on Skool', 'SUCCESS']);
     const s = { chat: [{ role: 'user', text: 'our brand names: AIGENT-OS' }, { role: 'assistant', text: 'names: Wrong One' }, { role: 'user', text: 'aigent-os is always lowercase' }], glossary: [{ say: 'Skool', heard: ['school'] }, { say: 'camp', heard: ['kemp'] }], footage: [] };
     assert.deepStrictEqual(SN.of(s), ['aigent-os', 'Skool'], 'the last spelling counts, and an ordinary word is no name');
   });
 
   await t('a draft writes them letter for letter, and leaves ordinary words alone', () => {
-    const said = [...at('in The AIgent Academy on Skool,', 1), ...at('the mini fridge, freedom', 5), ...at('aigent-os is their system. Comment FREEDOM.', 8)].map(([start, end, word]) => ({ start, end, word }));
-    const title = { text: 'AIGENT–OS|is their system', words: at('AIGENT–OS is their system', 8) }, flips = [{ text: 'IN THE AIGENT ACADEMY', words: at('IN THE AIGENT ACADEMY', 1) }, { text: 'on skool', words: at('on skool', 2.2) }, { text: 'the mini fridge freedom', words: at('the mini fridge freedom', 5) }, title, { text: 'CLAUDE', name: 'CLAUDE' }];
-    const log = N.write(flips, N.list(NAMES), said); assert.deepStrictEqual(flips.map(f => f.text), ['IN The AIgent Academy', 'on Skool', 'the mini fridge freedom', 'aigent-os|is their system', 'Claude']); assert.strictEqual(title.words[0][2], 'aigent-os');
+    const said = [...at('in The AIgent Academy on Skool,', 1), ...at('the mini fridge, success', 5), ...at('aigent-os is their system. Comment SUCCESS.', 8)].map(([start, end, word]) => ({ start, end, word }));
+    const title = { text: 'AIGENT–OS|is their system', words: at('AIGENT–OS is their system', 8) }, flips = [{ text: 'IN THE AIGENT ACADEMY', words: at('IN THE AIGENT ACADEMY', 1) }, { text: 'on skool', words: at('on skool', 2.2) }, { text: 'the mini fridge success', words: at('the mini fridge success', 5) }, title, { text: 'CLAUDE', name: 'CLAUDE' }];
+    const log = N.write(flips, N.list(NAMES), said); assert.deepStrictEqual(flips.map(f => f.text), ['IN The AIgent Academy', 'on Skool', 'the mini fridge success', 'aigent-os|is their system', 'Claude']); assert.strictEqual(title.words[0][2], 'aigent-os');
     assert.deepStrictEqual(flips.map(f => f.keep), [['The', 'AIgent', 'Academy'], ['on', 'Skool'], undefined, ['aigent-os'], ['Claude']]); assert.ok(log.length === 4 && /aigent-os/.test(log[2]), log.join('\n'));
     const job = join(work, 'job'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES })); writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 0, end: 2, mode: 7, text: 'AIGENT OS|is here' }] }) + ';');
     N.into(build); assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'aigent-os|is here', 'also typed as two words');
@@ -38,21 +38,21 @@ try {
   });
 
   await t('Loop 4d: a word they write in capitals keeps them in the transcript and in the draft, with no fix by hand', () => {
-    // "end on Comment FREEDOM" came back from Whisper as "Comment freedom." and the agent had to fix it and ask for a second sign-off
-    assert.deepStrictEqual([SN.fromText('ok. FREEDOM in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['FREEDOM'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
+    // "end on Comment SUCCESS" came back from Whisper as "Comment success." and the agent had to fix it and ask for a second sign-off
+    assert.deepStrictEqual([SN.fromText('ok. SUCCESS in caps like I wrote it'), SN.fromText('MAKE IT BIG AND RED NOW'), SN.fromText('make the CAPTIONS gold')], [['SUCCESS'], [], []], 'a message in capitals shouts and names nothing, and neither does a word about the video');
     // a word they stress is no name: said in the take it would stand in capitals all through the video. The word they ask people to comment always is, also in a
-    // short message (its own capitals made "end on Comment FREEDOM" a shout), and also when it is a word people stress (Comment YES)
+    // short message (its own capitals made "end on Comment SUCCESS" a shout), and also when it is a word people stress (Comment YES)
     assert.deepStrictEqual(['the music is TOO loud, turn it down', 'make the hook BIG and gold', 'NEVER use that font again please', "please DON'T cut my intro"].flatMap(SN.fromText), []);
-    assert.deepStrictEqual([SN.fromText('end on Comment FREEDOM'), SN.fromText('DM me GUIDE at the end'), SN.fromText('close with Comment YES for the guide')], [['FREEDOM'], ['DM', 'GUIDE'], ['YES']]);
-    const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'freedom.'], [19, 19.3, 'mike'], [19.3, 19.6, 'starlink'], [19.6, 19.9, 'mini']];
-    assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'FREEDOM.', 'mike', 'Starlink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
-    const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment freedom.', words: take.slice(0, 2), status: 'pending' });
-    assert.deepStrictEqual([v.text, v.status], ['Comment FREEDOM.', 'pending'], 'what get_transcript shows');
+    assert.deepStrictEqual([SN.fromText('end on Comment SUCCESS'), SN.fromText('DM me GUIDE at the end'), SN.fromText('close with Comment YES for the guide')], [['SUCCESS'], ['DM', 'GUIDE'], ['YES']]);
+    const take = [[18.2, 18.47, 'Comment'], [18.47, 18.75, 'success.'], [19, 19.3, 'mike'], [19.3, 19.6, 'wavelink'], [19.6, 19.9, 'mini']];
+    assert.deepStrictEqual(N.cased(take, NAMES).map(w => w[2]), ['Comment', 'SUCCESS.', 'mike', 'Wavelink', 'Mini'], 'their capitals, the stop kept; an ordinary name stays where the transcript does not say it');
+    const s = { chat: [{ id: 9, role: 'user', text: BRIEF }], footage: [] }, v = SN.casedView(s, { text: 'Comment success.', words: take.slice(0, 2), status: 'pending' });
+    assert.deepStrictEqual([v.text, v.status], ['Comment SUCCESS.', 'pending'], 'what get_transcript shows');
     const src = readFileSync(join(KIT, 'studio/server.mjs'), 'utf8'); assert.ok(src.includes('NAMES.casedView(s, TXR.view(') && src.includes('NAMES.cased(s, t.words)'), 'the transcript Studio shows and the words a draft is made from');
     const job = join(work, 'job4d'), build = join(job, 'build'); mkdirSync(build, { recursive: true }); writeFileSync(join(job, 'names.json'), JSON.stringify({ names: NAMES }));
-    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 18.2, end: 19, mode: 0, text: 'Comment freedom.', words: take.slice(0, 2) }] }) + ';');
-    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says freedom
-    assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment FREEDOM.', 'the captions of a draft from clips read again');
+    writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ start: 18.2, end: 19, mode: 0, text: 'Comment success.', words: take.slice(0, 2) }] }) + ';');
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'clip-001.mp4', in: 0, out: 30 }] })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'clip-001.mp4': take })); N.into(build); // a take read again by Whisper says success
+    assert.strictEqual(R.readCaptions(join(build, 'captions.js')).flips[0].text, 'Comment SUCCESS.', 'the captions of a draft from clips read again');
   });
 
   await t('a name that was learned wrongly is taken back: it stays out of every draft, and comes back when they write it again or it is added', async () => {
@@ -111,10 +111,10 @@ try {
   if (chrome) await t('on the frames: in a style that is all capitals a name stays as it is, and one that was changed is flagged', () => {
     const draw = caps => { const d = join(work, 'd' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
       execFileSync(process.execPath, [join(KIT, 'render.mjs'), '7'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); return { on: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.map(w => w.w), flags: JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name') }; };
-    const flips = () => [{ start: 0.2, end: 1.8, text: 'in The AIgent Academy', mode: 0, words: at('in The AIgent Academy', 0.2) }, { start: 2, end: 4, text: 'AIGENT–OS|is their system', mode: 7, key: 'AIGENT–OS', phrase: true, snap: false, words: at('AIGENT–OS is their system', 2) }, { start: 4.4, end: 6.5, text: 'STARLINK MINI', mode: 7, words: at('STARLINK MINI', 4.4) }], caps = { captionStyle: 'karaoke', fonts: 'anton', titleEntrance: 'none', titleFlicker: false, names: NAMES };
+    const flips = () => [{ start: 0.2, end: 1.8, text: 'in The AIgent Academy', mode: 0, words: at('in The AIgent Academy', 0.2) }, { start: 2, end: 4, text: 'AIGENT–OS|is their system', mode: 7, key: 'AIGENT–OS', phrase: true, snap: false, words: at('AIGENT–OS is their system', 2) }, { start: 4.4, end: 6.5, text: 'WAVELINK MINI', mode: 7, words: at('WAVELINK MINI', 4.4) }], caps = { captionStyle: 'karaoke', fonts: 'anton', titleEntrance: 'none', titleFlicker: false, names: NAMES };
     const was = draw({ ...caps, flips: flips() }), fixed = flips(); N.write(fixed, N.list(NAMES), at('in The AIgent Academy on Skool', 0.2).map(([start, end, word]) => ({ start, end, word }))); const now = draw({ ...caps, flips: fixed });
     assert.ok(was.flags.some(f => f.words[0] === 'AIGENT–OS' && /aigent-os/.test(f.what)), JSON.stringify(was.flags)); assert.deepStrictEqual(now.flags, []); for (const w of ['IN', 'The', 'AIgent', 'Academy', 'aigent-os']) assert.ok(now.on.includes(w), `${w} in ${now.on}`);
-    assert.ok(now.on.includes('Starlink') && now.on.includes('Mini'), now.on.join(' '));
+    assert.ok(now.on.includes('Wavelink') && now.on.includes('Mini'), now.on.join(' '));
   });
   if (chrome) await t('on the frames, lap4a: the name is the big word of a caps hero style and the shipped word list keeps its small letters everywhere (keepCase), and it is drawn AIGENT-OS, in a lockup and in a pile; elsewhere it keeps them', () => {
     const shown = caps => { const d = join(work, 'k' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');

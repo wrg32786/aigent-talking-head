@@ -27,7 +27,7 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'pipe' });
 const clip = (f, secs, words, color) => ff(['-f', 'lavfi', '-i', `color=c=${color}:s=360x640:r=12:d=${secs}`, '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${words.map(([a, b]) => `between(t,${a},${b})`).join('+')})+0.006*(random(1)-0.5)':s=48000:d=${secs}`,
-  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', f]);
+  '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', f]);
 const SENT = ['Nobody tells you this about agents.', 'My first client paid me before I had a product.', 'Sorry, my dog is barking.', 'Three months later we doubled our leads.', 'Open the dashboard and type your prompt.', 'Follow for part two.'];
 const TW = []; { let at = 0.6; for (const s of SENT) { for (const w of s.split(' ')) { TW.push([+at.toFixed(2), +(at + 0.35).toFixed(2), w]); at += 0.45; } at += 0.9; } }
 const SECS = Math.ceil(TW[TW.length - 1][1] + 1);

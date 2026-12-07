@@ -21,7 +21,7 @@ await t('a card with text nobody can read is never ready, whoever checked it; th
   const says = l => SBR.textMessage({ text: l.map(check => ({ n: 2, at: 4, check, what: 'x' })) }).split('. ')[0]; assert.deepStrictEqual([says(['still']), says(['motion', 'motion']), says(['stack']), says(['still', 'small'])].map(x => x.replace('The storyboard is not ready: ', '')),
     ['one place has a cutaway with something in it that does not belong there', '2 places have titles that stand still', 'one place has lines of a title that do not hold together', '2 places have something to fix first']);
   SBR.textOk(work, job, [cards[0]], { by: 'page' }); assert.strictEqual(SBR.summary(work, job, cards).allReady, true);
-  cards[0].problems = [{ ...flag, words: ['ELK', 'bow'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
+  cards[0].problems = [{ ...flag, words: ['COD', 'fly'] }]; assert.strictEqual(SBR.summary(work, job, cards).allReady, false, 'another word is another thing');
   assert.match(SBR.status(work, job, [{ ...cards[1], unchecked: { why: 'its text is still being checked' } }])[0].why, /still being checked/);
   const no = { unchecked: { why: 'its text could not be checked (no Chrome)', failed: true } }; assert.ok(SBR.status(work, job, [{ ...cards[1], ...no }])[0].ready, 'it cannot run, and the person said it is good'); assert.match(SBR.status(work, job, [{ ...cards[1], n: 9, ...no }])[0].why, /could not be checked/);
 });
@@ -44,7 +44,7 @@ await t('the planner leaves an effect out where two would touch', () => {
 
 await t('Studio: the board says what is wrong and where, refuses the sign-off and the render, and lets go when it is fixed; what the reference asks for and they decline, their sign-off answers (lap3g)', async () => {
   const job = `text-gate-${process.pid}`, jd = join(ROOT, 'jobs', job), b = join(jd, 'build'); mkdirSync(join(b, 'storyboard'), { recursive: true }); mkdirSync(join(work, 'studio'), { recursive: true });
-  writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(b, 'take.mp4'), 'x'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};'); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'my'], [0.7, 2.4, 'phone.'], [3.2, 4, 'Freedom']] }));
+  writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(b, 'take.mp4'), 'x'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};'); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'my'], [0.7, 2.4, 'phone.'], [3.2, 4, 'Success']] }));
   writeFileSync(join(work, 'studio', 'state.json'), JSON.stringify({ ...C.defaultState(), job }));
   const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome') } });
   try {

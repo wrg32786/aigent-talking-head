@@ -14,6 +14,7 @@
     "list": "comma-separated values, no spaces"
   },
   "env": [
+    { "name": "LIBRARY_EYE_DIR", "description": "Override the directory of measured creator studies and principles.json used for planning and storyboard checks." },
     { "name": "PYTHON", "description": "Python that has requirements.txt installed (default python3, or py on Windows)" },
     { "name": "CHROME_PATH", "description": "Chrome or Chromium binary when it is not found automatically" },
     { "name": "TX_MODEL", "description": "Whisper model clip.py uses when reel gets no --model (default small.en; large-v3 is the slow, most accurate opt-in)" },
@@ -134,6 +135,7 @@
         { "name": "no-punch", "type": "boolean", "default": false, "description": "no zoom punch on cuts" },
         { "name": "tighten", "type": "number", "default": "off (0.3 in the magazine preset)", "description": "no dead air: cut every pause inside a line longer than this many seconds to a jump (0.15 to 2)" },
         { "name": "keep-ends", "type": "boolean", "default": false, "description": "leave the two ends of every piece as cut. Without it the last piece ends with the sentence that holds the closing line (up to 4 words said after it, like a trailing \"Like,\", are left out; the cut goes in the quiet after the sentence) and a piece with 0.2 s or more of quiet before its first word starts on the first frame the speaker looks at the lens (head pose with YuNet, kit/piece-edges.cjs). No word is cut and none starts half said. cut.json edges lists what moved" },
+        { "name": "grade", "type": "string", "default": null, "description": "the grade darker or stronger, in words (for example darker, deeper, much darker; kit/grade-pick.cjs). Every output already gets the darker house grade" },
         { "name": "no-vignette", "type": "boolean", "default": false, "description": "no vignette in the grade, so the picture keeps the take's own brightness (cut.json vignette: false). Used for spoken-effects reels" },
         { "name": "no-open-glitch", "type": "boolean", "default": false, "description": "no glitch hit and no fade from black on the first frames, for a reel that opens on its own intro title (spoken-effects reels). Seams later in the reel keep theirs" },
         { "name": "no-tighten", "type": "boolean", "default": false, "description": "keep every pause, even when the preset tightens" },
@@ -157,7 +159,7 @@
         { "name": "bed-start", "type": "number", "default": null, "description": "seconds into the bed to start; below 0 the track starts that late in the reel" },
         { "name": "beat-sync", "type": "boolean", "default": false, "description": "snap punches, sounds, titles and fx hits to the bed (on by default when a bed is set)" },
         { "name": "no-beat-sync", "type": "boolean", "default": false },
-        { "name": "finish", "type": "list", "values": ["grain", "vignette", "chroma", "scan-lines", "warm", "cool", "teal", "crushed", "mono", "bleach"], "values_from": "kit/beats.cjs FINISH", "default": null, "description": "film finishes" },
+        { "name": "finish", "type": "list", "values": ["grain", "vignette", "chroma", "scan-lines", "warm", "cool", "teal", "crushed", "mono", "drain", "bleach"], "values_from": "kit/beats.cjs FINISH", "default": null, "description": "film finishes" },
         { "name": "logo", "type": "path", "default": null, "description": "logo file for the end card" },
         { "name": "sfx", "type": "enum", "values": ["off", "cuts", "on"], "default": null, "description": "off skips the locked-set sounds; cuts keeps the whooshes on cuts and drops the clicks and pops on phrases; on brings those back on a rebuild" },
         { "name": "no-sfx", "type": "boolean", "default": false, "description": "same as --sfx off" },
@@ -235,7 +237,7 @@
     {
       "name": "mcp",
       "script": "kit/mcp.mjs",
-      "summary": "MCP server on stdio: menu, draft, plan, validate, render and verify as tools, with input schemas generated from this contract (docs/mcp.md).",
+      "summary": "MCP server on stdio: menu, draft, plan, validate, render and verify as tools, with input schemas generated from this contract. find_reference_recipes retrieves frame studies and studio_eye_check measures the storyboard against them (docs/mcp.md).",
       "positional": [],
       "flags": [],
       "outputs": ["the MCP protocol on stdout; logs on stderr"],
@@ -630,6 +632,7 @@
         { "name": "no-ocr", "type": "boolean", "default": false, "description": "skip on-screen text recognition" },
         { "name": "vlm", "type": "boolean", "default": false, "description": "rea-video: use its vision model pass (descriptions per shot: the effects and transitions measurements miss); falls back to the measured read when it fails. Studio passes it when a Gemini or OpenAI key is set" },
         { "name": "max-vlm-shots", "type": "number", "default": null, "description": "with --vlm: at most this many model calls (rea-video default 60; Studio uses 24)" },
+        { "name": "fresh", "type": "boolean", "default": false, "description": "read the reel again even when this version of the kit has read the same file before (kit/read-cache.cjs)" },
         { "name": "reuse", "type": "boolean", "default": false, "description": "keep an earlier breakdown in the out folder and only redo the mapping" },
         { "name": "no-scenes", "type": "boolean", "default": false, "description": "do not add the effects and graphics made from the reference (scenes.json next to Reel.md) to the Studio menu library (scenes/local/)" },
         { "name": "url", "type": "string", "default": null, "description": "optional: one Instagram post or reel link instead of a file (needs instaloader; anonymous, no login, no bulk; you must have the rights)" }

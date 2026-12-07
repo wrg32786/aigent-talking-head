@@ -1,4 +1,4 @@
-// A logo on a tile is always seen. In Loop 4d the Starlink logo from its own site was a white word mark on a clear ground: the app label laid
+// A logo on a tile is always seen. In Loop 4d the Wavelink logo from its own site was a white word mark on a clear ground: the app label laid
 // it on a white tile and blew it up to fill the square, so the sticker was an empty white square. Here a logo is measured where it is drawn
 // (in the overlay's page: how much of it is ink, how light each part of the ink is, how wide it is) and then:
 // - a picture that fills its square with its own ground (an app icon) fills the tile, as before;
@@ -6,7 +6,7 @@
 //   WCAG line for graphics): white, or dark for a light mark;
 // - a mark that would be empty there, the color of every tile, or too small to read (a long word mark in a square) is not drawn. The
 //   sticker leaves its tile out and keeps its name. Square marks: kit/logo-fetch.mjs, simple-icons (CC0) or the site's own icon.
-// Looked at first (2026-12-05): simple-icons (CC0, brand marks as square SVGs: Claude is in it, Starlink is not), the site's favicon and
+// Looked at first (2026-12-05): simple-icons (CC0, brand marks as square SVGs: Claude is in it, Wavelink is not), the site's favicon and
 // touch icon (fetch_logo lists them), WCAG 2.2 non-text contrast (3:1). No library decides how a logo sits on a tile, so this is that rule.
 // In: the picture (an Image in the page, or its pixels in a test) and the size of the tile; tiles: the colors the graphic can draw under it
 // Out: measure() and measureData(), what the picture is; fit(), { show, tile, cover, box: [x, y, w, h] in the tile, contrast, why }

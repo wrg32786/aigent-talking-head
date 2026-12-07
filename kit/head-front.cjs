@@ -17,7 +17,7 @@
   // on: the share of a word that has to be on the head before anything happens. round: a head is rounder than its box. first: how much of the first letter
   // may be gone. short: a word of that many letters or fewer is never behind a head. more: how much over the share the check lets pass, as it counts ink
   // and the plan counts boxes. last: the seconds a flag has to last
-  // small: a word less than half as tall as the biggest one of its title may lose this much at most (MINI under STARLINK in Loop 4d); a big one is counted with its title
+  // small: a word less than half as tall as the biggest one of its title may lose this much at most (MINI under WAVELINK in Loop 4d); a big one is counted with its title
   const MOST = 0.22, LIMIT = { on: 0.02, round: 0.85, first: 0.85, short: 3, more: 0.08, last: 0.25, small: 0.12 };
   const FIX = {
     front: 'Draft again: Studio puts a word that lies on the head behind it by itself. If it stays in front, the person cannot be cut out here (npm run effects:setup), or the title is locked: move it off the head.',
@@ -32,7 +32,7 @@
   }
   // one word and the head at one moment: how much of it the head hides (area and share), and why that word cannot stay there, if it cannot: it is short,
   // its first letter is gone, or it is a small word of its title (less than half as tall as its biggest) that loses more than LIMIT.small (part). In Loop 4d
-  // the head hid "ni" of MINI, the small line under STARLINK: the title as a whole lost 3 percent, only that was counted, and nothing fired. A big word may
+  // the head hid "ni" of MINI, the small line under WAVELINK: the title as a whole lost 3 percent, only that was counted, and nothing fired. A big word may
   // lose more (a third of the brush word HERE across the cap, as the reels have it): the share of the whole title is counted for it (plan)
   function hidden(word, H, small = false) {
     const a = area(word.box); if (!a || !H) return { share: 0, gone: 0 };
@@ -74,7 +74,7 @@
         if (why) { e.said = true; hit(q.el + why + q.w, t, { why, w: q.w, start: q.start }); } else if (q.box.px < (tall.get(q.el) || 0) * 0.5 && there / Math.max(1, all) > LIMIT.small + LIMIT.more) (e.parts = e.parts || []).push({ w: q.w, share: there / Math.max(1, all) });
       }
       // the share of a whole title the head hides, as the reels are measured. One thing is said of a title: a word of it that cannot be read comes first
-      // and a small word of a title the head hides too much of, though the title as a whole loses less (MINI under STARLINK in Loop 4d)
+      // and a small word of a title the head hides too much of, though the title as a whole loses less (MINI under WAVELINK in Loop 4d)
       for (const [el, e] of els) { const p = e.q.back && !e.said && (e.parts || [])[0];
         if (p) hit(el + 'part' + p.w, t, { why: 'part', w: p.w, start: e.q.start, share: p.share }); else if (e.q.back && !e.said && e.there / Math.max(1, e.all) > most + LIMIT.more) hit(el + 'most', t, { why: 'most', w: e.q.say ? e.q.say.join(' ') : e.q.w, start: e.q.start, share: e.there / e.all }); }
     }

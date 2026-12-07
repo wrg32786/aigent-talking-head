@@ -13,22 +13,22 @@ const R = require('../kit/rules.cjs'), WE = require('../kit/word-edits.cjs'), CE
 const PC = await import('../kit/plan-check.mjs'), AR = await import('../kit/studio/as-rendered.mjs'), OF = await import('../kit/overlay-files.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = why => { console.log('skip: ' + why); return 'skip'; };
 const at = (text, from, step = 0.3) => text.split(/[\s|]+/).map((w, i) => [+(from + i * step).toFixed(2), +(from + (i + 1) * step - 0.05).toFixed(2), w]);
-const said = [...at('We left the office for two weeks', 0.3), ...at('Comment ELK', 3.2)];
-const FLIPS = [{ start: 0.3, end: 1.5, mode: 0, text: 'We left the office', words: said.slice(0, 4) }, { start: 1.5, end: 2.5, mode: 7, phrase: true, build: 'word', text: 'for|two weeks', key: 'weeks', words: said.slice(4, 7) }, { start: 3.2, end: 4.9, mode: 7, text: 'Comment ELK', words: said.slice(7) }];
+const said = [...at('We left the office for two weeks', 0.3), ...at('Comment COD', 3.2)];
+const FLIPS = [{ start: 0.3, end: 1.5, mode: 0, text: 'We left the office', words: said.slice(0, 4) }, { start: 1.5, end: 2.5, mode: 7, phrase: true, build: 'word', text: 'for|two weeks', key: 'weeks', words: said.slice(4, 7) }, { start: 3.2, end: 4.9, mode: 7, text: 'Comment COD', words: said.slice(7) }];
 // the same file with what a hand edit or a step that went wrong leaves in it: null, an entry with nothing in it, a hole, and something that is no entry at all
 const dirty = caps => 'window.CAPTIONS=' + JSON.stringify({ ...caps, flips: [null, {}, caps.flips[0], 'HOLE', null, ...caps.flips.slice(1), 7] }).replace('"HOLE"', '') + ';\n', clean = caps => 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n';
 // a drafted job: its cut, its words, what sits on them, its names
 const job = (name, text) => {
   const dir = join(work, name), build = join(dir, 'build'); mkdirSync(build, { recursive: true });
   writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(build, 'words.json'), JSON.stringify({ 'take.mp4': said }));
-  writeFileSync(join(dir, 'word-edits.json'), JSON.stringify({ titles: [{ say: 'two weeks', effect: ['titleBuild:line'], shadow: 'soft' }] })); writeFileSync(join(dir, 'names.json'), JSON.stringify({ names: ['ELK'] }));
+  writeFileSync(join(dir, 'word-edits.json'), JSON.stringify({ titles: [{ say: 'two weeks', effect: ['titleBuild:line'], shadow: 'soft' }] })); writeFileSync(join(dir, 'names.json'), JSON.stringify({ names: ['COD'] }));
   writeFileSync(join(build, 'captions.js'), text({ captionStyle: 'classic', flips: FLIPS })); return build;
 };
 
 try {
   await t('the reader leaves an empty entry out, and what is in the file besides stays', () => {
-    const f = join(work, 'c.js'); writeFileSync(f, dirty({ captionStyle: 'classic', keepCase: ['ELK'], flips: FLIPS })); assert.match(readFileSync(f, 'utf8'), /\[null,\{\},\{.*\},,null,/, 'the file has them');
-    for (const read of [R.readCaptions, PC.readCaptions]) assert.deepStrictEqual(read(f), { captionStyle: 'classic', keepCase: ['ELK'], flips: FLIPS });
+    const f = join(work, 'c.js'); writeFileSync(f, dirty({ captionStyle: 'classic', keepCase: ['COD'], flips: FLIPS })); assert.match(readFileSync(f, 'utf8'), /\[null,\{\},\{.*\},,null,/, 'the file has them');
+    for (const read of [R.readCaptions, PC.readCaptions]) assert.deepStrictEqual(read(f), { captionStyle: 'classic', keepCase: ['COD'], flips: FLIPS });
     writeFileSync(f, 'window.CAPTIONS={"captionStyle":"pill"};'); assert.deepStrictEqual(R.readCaptions(f), { captionStyle: 'pill' }, 'a file with no entries is as it is');
     assert.deepStrictEqual([null, undefined, {}, [], 'x', 7, { mode: 0 }].map(R.realFlip), [false, false, false, false, false, false, true]);
   });

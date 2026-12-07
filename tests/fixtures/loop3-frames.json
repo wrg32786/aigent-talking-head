@@ -1,7 +1,7 @@
 {
- "note": "What the owner circled in the Loop 3 reel (kept-running-garbled, phone-caption-overlap, system-operating, woods). Each word is locked where it was on his phone, so the frame is drawn again as he saw it. asked: what the agent had asked for, which Studio now places by itself.",
+ "note": "What the owner circled in the Loop 3 reel (kept-growing-garbled, radio-caption-overlap, system-operating, dunes). Each word is locked where it was on his radio, so the frame is drawn again as he saw it. asked: what the agent had asked for, which Studio now places by itself.",
  "frames": {
-  "kept-running": {
+  "kept-growing": {
    "t": 0.4,
    "face": [
     419,
@@ -10,12 +10,12 @@
     977,
     703
    ],
-   "said": "kept running the whole time",
+   "said": "kept growing the whole time",
    "flips": [
     {
      "mode": 39,
      "scene": "ref-lime-word-card-dcd437",
-     "html": "<div class=\"bg\"><svg class=\"t a\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">KEPT</text></svg><svg class=\"b a\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">RUNNING</text></svg><svg class=\"t c\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">WHOLE</text></svg><svg class=\"b d\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">TIME</text></svg></div>",
+     "html": "<div class=\"bg\"><svg class=\"t a\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">KEPT</text></svg><svg class=\"b a\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">GROWING</text></svg><svg class=\"t c\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">WHOLE</text></svg><svg class=\"b d\" viewBox=\"0 0 100 83\" preserveAspectRatio=\"none\"><text x=\"0\" y=\"83\" textLength=\"100\" lengthAdjust=\"spacingAndGlyphs\">TIME</text></svg></div>",
      "css": "html,body{margin:0;overflow:hidden}.bg{position:absolute;inset:0;background:#d1fc00}svg{position:absolute;left:6vw;width:88vw;height:40vh;overflow:visible;opacity:0}text{font-family:Oswald,Anton,Impact,sans-serif;font-weight:700;font-size:100px;fill:#0b0b0b}.t{top:7vh}.b{top:53vh}.t.a{animation:one .58s linear both}.b.a{animation:two .34s linear .24s both}.c{animation:stay .6s linear .58s both}.d{animation:stay .45s linear .74s both}@keyframes one{0%{opacity:1;transform:scaleY(.4)}12%{opacity:1;transform:none}99%{opacity:1}100%{opacity:0}}@keyframes two{0%{opacity:1;transform:scaleY(.4)}20%{opacity:1;transform:none}99%{opacity:1}100%{opacity:0}}@keyframes stay{0%{opacity:1;transform:scaleY(.4)}18%{opacity:1;transform:none}100%{opacity:1}}",
      "seconds": 1.25,
      "x": 0,
@@ -28,7 +28,7 @@
     }
    ]
   },
-  "phone": {
+  "radio": {
    "t": 0.6,
    "face": [
     446,
@@ -37,14 +37,14 @@
     963,
     714
    ],
-   "said": "I spent two weeks in the woods with just my phone",
+   "said": "I spent two weeks in the dunes with just my radio",
    "flips": [
     {
      "mode": 7,
      "start": 0,
      "end": 1.5,
-     "text": "I spent two weeks in the woods with just my phone",
-     "key": "woods",
+     "text": "I spent two weeks in the dunes with just my radio",
+     "key": "dunes",
      "phrase": true,
      "build": "pile",
      "each": [
@@ -124,7 +124,7 @@
      "layer": "front",
      "start": 0,
      "end": 1.5,
-     "text": "I spent two weeks in the woods with just my phone,"
+     "text": "I spent two weeks in the dunes with just my radio,"
     }
    ],
    "asked": [
@@ -252,7 +252,7 @@
     }
    ]
   },
-  "woods": {
+  "dunes": {
    "t": 0.6,
    "face": [
     446,
@@ -261,14 +261,14 @@
     963,
     714
    ],
-   "said": "I spent two weeks in the woods with just my",
+   "said": "I spent two weeks in the dunes with just my",
    "flips": [
     {
      "mode": 7,
      "start": 0,
      "end": 1.5,
-     "text": "I spent two weeks in the woods with just my",
-     "key": "woods",
+     "text": "I spent two weeks in the dunes with just my",
+     "key": "dunes",
      "phrase": true,
      "build": "pile",
      "each": [
@@ -338,7 +338,7 @@
      "layer": "front",
      "start": 0,
      "end": 1.5,
-     "text": "I spent two weeks in the woods with just my phone,"
+     "text": "I spent two weeks in the dunes with just my radio,"
     }
    ],
    "asked": [

@@ -45,7 +45,7 @@ try {
     assert.match(said[0], /"light wall behind me" is in dark ink from 0\.50 to 2\.40 s: \d+(\.\d+)?:1 there, the look's ink 1\.\d+:1/);
     const k = job('dark', { segs: [{ file: DARK, in: 0, out: 4 }] }, [line(0.5, 2.4, 'dark room behind me')]); assert.deepStrictEqual(CC.into(k), []); assert.ok(!('inkDark' in caps(k)));
     // a reel that copies a reference keeps its colours: there the treatment is the shadow and patch, as in Loop 4d
-    const r = job('ref', { segs: [{ file: LIGHT, in: 0, out: 4 }] }, [line(0.5, 2.4, 'for internet back at camp')], "window.THEME={name:'reference',colors:{accent:'#f3c45d',text:'#ffffff'}};\n");
+    const r = job('ref', { segs: [{ file: LIGHT, in: 0, out: 4 }] }, [line(0.5, 2.4, 'for internet back at base')], "window.THEME={name:'reference',colors:{accent:'#f3c45d',text:'#ffffff'}};\n");
     CC.into(r); assert.strictEqual(caps(r).flips[0].shadow, 'strong'); assert.ok(!('inkDark' in caps(r)));
   });
   await t('a line over a cut from a light clip to a dark one is split at the cut, each piece in the ink that reads there', () => {

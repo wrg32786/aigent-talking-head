@@ -24,7 +24,10 @@ try {
     const w = J.wordsOnScreen(s, sh, [0.3, 0.3, 0.3, 0, 0.3]); assert.deepStrictEqual(w.map(x => [x.word, x.why || 'there']), [['one', 'there'], ['two', 'there'], ['three', 'cut off'], ['four', 'covered'], ['fifteen', 'there'], ['dollars', 'there']], 'um is no word, and $15 says fifteen dollars');
     assert.ok(Math.abs(w[1].off - 0.4) < 0.02, `two is late: ${w[1].off}`); assert.strictEqual(J.wordsOnScreen(s, sh)[3].why, undefined, 'with no frames to look at, drawn is there'); assert.deepStrictEqual(J.wordsOnScreen(s, sh, [0.3, 0.3, 0.3, 0, 0.3], [{ start: 1, end: 1.5 }]).map(x => x.word), ['one', 'two', 'three', 'fifteen', 'dollars'], 'an effect fills the frame there');
     // a phrase that comes up at once is timed by its first word
-    const ph = J.wordsOnScreen(say('we grew so fast'), shown(['we', 'grew', 'so', 'fast'].map(x => W(x, 0, 2, { at: 0 })))); assert.ok(ph.every(x => x.off === 0), JSON.stringify(ph));
+    const phrase = say('we grew so fast'), together = shown(phrase.map(w => W(w.word, 0, 2)));
+    assert.ok(J.wordsOnScreen(phrase, together).every(w => w.off === 0));
+    const timed = [{mode: 7, start: 0, phrase: true, words: phrase.map(w => [w.start, w.end, w.word])}];
+    assert.deepEqual(J.wordsOnScreen(phrase, together, null, [], timed).map(w => w.off), [0, -.4, -.8, -1.2]);
   });
 
   await t('cuts: matched in order with how far off each is, missed and extra ones; colors as the eye sees them', () => {
@@ -35,7 +38,7 @@ try {
 
   const M = o => ({ seconds: 10, onScreen: 2, newPerSecond: 3, withText: 0.9, longestEmpty: 0.5, bigHeight: 10, bigHold: 0.8, cuts: [], ...o }), ref = o => ({ ref: 'a', lead: true, seconds: 10, m: M(), wordsPerSecond: 3, cuts: [2, 4, 6, 8], types: ['hard cut', 'hard cut', 'flash', 'hard cut'], scale: 1, ...o });
   const cut = (at, transition = 'cut', o = {}) => ({ at, transition, change: 30, black: false, stray: false, ...o });
-  const good = () => { const s = say('we found elk and comment ELK', 0, 1.2); return { seconds: 9.5, hasText: true, m: M(), face: [], overlap: [], colors: null, cuts: [cut(2), cut(4), cut(6, 'flash'), cut(8)], words: J.wordsOnScreen(s, shown(s.map((w, i) => W(w.word, w.start, i === 5 ? 9.5 : w.start + 1.3, { at: i, px: i === 5 ? 200 : 70 })))) }; };
+  const good = () => { const s = say('we found elk and comment COD', 0, 1.2); return { seconds: 9.5, hasText: true, m: M(), face: [], overlap: [], colors: null, cuts: [cut(2), cut(4), cut(6, 'flash'), cut(8)], words: J.wordsOnScreen(s, shown(s.map((w, i) => W(w.word, w.start, i === 5 ? 9.5 : w.start + 1.3, { at: i, px: i === 5 ? 200 : 70 })))) }; };
   await t('a video like its reference passes; each thing that is off is a flag with numbers, times and what to do', () => {
     const ok = J.check(good(), [ref()]); assert.deepStrictEqual(ok.filter(r => r.ok === false).map(r => [r.id, r.at]), [], 'nothing to say');
     const bad = (change, o = {}) => J.check({ ...good(), ...change }, [ref(o)]), flag = (rows, id) => { const r = rowOf(rows, id); assert.ok(r && r.ok === false, `${id} should be flagged: ${JSON.stringify(r)}`); assert.ok(r.ours && r.fix, id); return r; };
@@ -54,6 +57,7 @@ try {
   await t('the label: a video with open flags says so, and a newer video has to be judged again', () => {
     mkdirSync(join(jd, 'review'), { recursive: true }); const s = { ...C.defaultState(), job: JOB }, reel = `jobs/${JOB}/reel-v1.mp4`; writeFileSync(join(ROOT, reel), 'x'); assert.strictEqual(J.inWords(J.labelOf(s, reel)), 'not checked yet');
     writeFileSync(join(jd, 'review', 'judge-reel-v1.json'), JSON.stringify({ at: new Date(Date.now() + 5000).toISOString(), open: 2, checks: [{ id: 'pace', ok: false }, { id: 'no text', ok: false }, { id: 'colors', ok: true }] })); assert.strictEqual(J.inWords(J.labelOf(s, reel)), '2 open flags: pace, no text'); assert.deepStrictEqual(Object.keys(J.labels(s, [reel, 'jobs/none.mp4'])), [reel]);
+    for (const e = Date.now() + 30; Date.now() < e;); // two writes in one filesystem tick would read as one file to the label cache
     // the words of a timing flag go with the label, so the note in the chat names them (lap3: "some words come late" named none)
     writeFileSync(join(jd, 'review', 'judge-reel-v1.json'), JSON.stringify({ at: new Date(Date.now() + 6000).toISOString(), open: 1, checks: [{ id: 'word timing', ok: false, at: J.check({ seconds: 20, cuts: [], hasText: true, captions: true, text: [], words: [{ word: 'Comment', start: 13.17, end: 13.5, on: 13.5, off: 0.33, hold: 2, kind: 'title', px: 120 }] }).find(r => r.id === 'word timing').at }] }));
     assert.deepStrictEqual(J.labelOf(s, reel).timing, [{ word: 'Comment', off: 0.33 }]);
@@ -71,16 +75,16 @@ try {
     if (!FF || !CHROME || !CV) return skip('no ffmpeg, Chrome or Python with OpenCV for the quick render test');
     const b = join(jd, 'build'), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]); mkdirSync(b, { recursive: true }); rmSync(join(jd, 'reel-v1.mp4')); rmSync(join(jd, 'review'), { recursive: true });
     ff('-f', 'lavfi', '-i', 'color=c=0x334455:s=270x480:r=24:d=6', '-f', 'lavfi', '-i', 'sine=f=300:d=6', '-shortest', '-pix_fmt', 'yuv420p', join(b, 'take.mp4')); ff('-f', 'lavfi', '-i', 'color=c=0x884400:s=270x480:r=24:d=3', '-pix_fmt', 'yuv420p', join(b, 'roll.mp4'));
-    const words = say('we left the office', 0.2).concat(say('comment ELK', 3.2)); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': words.map(w => [w.start, w.end, w.word]) }));
+    const words = say('we left the office', 0.2).concat(say('comment COD', 3.2)); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': words.map(w => [w.start, w.end, w.word]) }));
     const title = (text, start, end, o) => ({ mode: 7, phrase: true, build: 'word', text, start, end, words: words.filter(w => text.toLowerCase().split(/[ |]/).includes(w.word.toLowerCase()) && w.start >= start - 0.1 && w.start < end).map(w => [w.start, w.end, w.word]), ...o });
-    writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, flips: [title('we left', 0.2, 1, { key: 'left' }), title('the office', 1, words.find(w => w.word === 'office').start + 0.1, { key: 'office', layer: 'behind' }), title('comment ELK', 3.2, 5.9, { key: 'ELK' })] }) + ';\n');
+    writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ runningCaptions: false, flips: [title('we left', 0.2, 1, { key: 'left' }), title('the office', 1, words.find(w => w.word === 'office').start + 0.1, { key: 'office', layer: 'behind' }), title('comment COD', 3.2, 5.9, { key: 'COD' })] }) + ';\n');
     const cutJ = JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 3 }, { file: 'take.mp4', in: 3, out: 6 }], tail: 0, inserts: [{ file: 'roll.mp4', at: 1, dur: 1.3 }], titles: 'ovlt/%04d.png', vignette: false }); writeFileSync(join(b, 'cut.json'), cutJ);
     QR.make(JOB); const v = QR.fileOf(JOB), probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,nb_frames', '-of', 'csv=p=0', v], { encoding: 'utf8' }).stdout; assert.ok(/video,540,960,14[45]/.test(probe) && /audio/.test(probe), probe); assert.strictEqual(readFileSync(join(b, 'cut.json'), 'utf8'), cutJ, 'the draft is as it was'); assert.ok(QR.isFresh(JOB));
     // what it was told of each title is what the render is told (with no effects set up, neither has a cutout to put a title behind)
     const g = {}; new Function('window', readFileSync(join(QR.dirOf(JOB), 'look.js'), 'utf8'))(g); assert.deepStrictEqual(g.LOOK.titles, LK.wordsOf({ ...R.readCaptions(join(b, 'captions.js')), ...(PL.ready() ? {} : { personMask: false }) }, JSON.parse(cutJ)).titles); assert.strictEqual(g.LOOK.titles.length, 3);
     const w = QR.watch(JOB, 2.5, 5); assert.deepStrictEqual(w.sheets.map(x => [x.from, x.to]), [[2.5, 4.5], [4.5, 5]]); assert.ok(w.sheets.every(x => existsSync(x.file)) && Array.isArray(w.text), 'every frame of a stretch, as sheets'); assert.throws(() => QR.watch(JOB, 50, 60), /nothing there/);
-    const s = { ...C.defaultState(), job: JOB }; s.reference.mode = 'off'; const j = await J.judge(s, { on: 'quick' }), miss = rowOf(j.checks, 'missing words'); assert.ok(miss.ok === false && /office.*gone before it is all there/.test(JSON.stringify(miss.at)) && !/left|ELK|\\"the\\"/.test(JSON.stringify(miss.at)), `the title leaves too early: ${JSON.stringify(miss)}`);
-    assert.ok(rowOf(j.checks, 'word timing').ok, JSON.stringify(rowOf(j.checks, 'word timing'))); const ow = j.words.find(w => w.word === 'office'), elk = j.words.find(w => w.word === 'ELK'); assert.ok(ow.why === 'cut off' && Math.abs(elk.off) < 0.2 && elk.hold >= 2, JSON.stringify([ow, elk])); assert.ok(J.labelOf(s, `jobs/${JOB}/build/quick/quick.mp4`).open >= 1); writeFileSync(join(b, 'cut.json'), cutJ.replace('"dur":1.3', '"dur":0.5')); assert.ok(!QR.isFresh(JOB), 'an edit makes it old');
+    const s = { ...C.defaultState(), job: JOB }; s.reference.mode = 'off'; const j = await J.judge(s, { on: 'quick' }), miss = rowOf(j.checks, 'missing words'); assert.ok(miss.ok === false && /office.*gone before it is all there/.test(JSON.stringify(miss.at)) && !/left|COD|\\"the\\"/.test(JSON.stringify(miss.at)), `the title leaves too early: ${JSON.stringify(miss)}`);
+    assert.ok(rowOf(j.checks, 'word timing').ok, JSON.stringify(rowOf(j.checks, 'word timing'))); const ow = j.words.find(w => w.word === 'office'), elk = j.words.find(w => w.word === 'COD'); assert.ok(ow.why === 'cut off' && Math.abs(elk.off) < 0.2 && elk.hold >= 2, JSON.stringify([ow, elk])); assert.ok(J.labelOf(s, `jobs/${JOB}/build/quick/quick.mp4`).open >= 1); writeFileSync(join(b, 'cut.json'), cutJ.replace('"dur":1.3', '"dur":0.5')); assert.ok(!QR.isFresh(JOB), 'an edit makes it old');
   });
   console.log(`\n${n} judge tests passed`);
 } finally { rmSync(work, { recursive: true, force: true }); rmSync(jd, { recursive: true, force: true }); }

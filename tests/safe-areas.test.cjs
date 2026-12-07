@@ -342,8 +342,8 @@ t('the module keeps to itself: one door, no look of its own', () => {
 
 t('"Show safe zones" is boxes on the page: no draft, sample or render can read the switch', () => {
   const a = fs.readFileSync(path.join(KIT, 'studio', 'web', 'static', 'chat.html'), 'utf8'), b = fs.readFileSync(path.join(KIT, 'studio', 'public', 'chat.html'), 'utf8');
-  const link = /<\/style>\s*<link rel="stylesheet" crossorigin href="\/assets\/[^"]+">\s*<\/head>/;
-  assert.strictEqual(b.replace(link, '</style></head>'), a, 'the two copies of chat.html are the same but for the stylesheet link');
+  const link = /\s*<link rel="stylesheet" crossorigin href="\/assets\/[^"]+">\s*<\/head>/;
+  assert.strictEqual(b.replace(link, '\n</head>'), a, 'the two copies of chat.html are the same but for the stylesheet link');
   const fn = a.slice(a.indexOf('function safeZones('), a.indexOf('function drawBoard()')); assert.ok(fn.length > 400 && a.indexOf('function safeZones(') > 0, 'safeZones sits right before drawBoard');
   assert.ok(/Show safe zones/.test(fn) && /type="checkbox" id="szon"/.test(fn) && /localStorage\.getItem\('studio\.safeZones'\)/.test(fn), 'a checkbox, remembered in this browser');
   assert.ok(!/canvas|getContext|drawImage|toDataURL|toBlob/.test(fn), 'nothing is painted: the zones are elements laid over the pictures');

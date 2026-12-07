@@ -1,4 +1,4 @@
-// A logo on a tile is always seen (kit/logo-tile.cjs). In Loop 4d the Starlink logo from its own site was a white word mark on a clear ground,
+// A logo on a tile is always seen (kit/logo-tile.cjs). In Loop 4d the Wavelink logo from its own site was a white word mark on a clear ground,
 // laid on a white tile and blown up to fill it: the sticker was an empty white square. Pictures made here stand in for the logos of that
 // video: a white word mark eight times as wide as it is tall, a white and a dark mark, and an app icon with its own ground.
 // Run: node tests/logo-tile.test.mjs   (the frames need Chrome and the kit's Python; part of npm run check)
@@ -36,7 +36,8 @@ try {
   });
 
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
-  if (chrome) {
+  let pil = true; try { execFileSync(PY, ['-c', 'from PIL import Image']); } catch { pil = false; console.log('skipped: no Pillow to make or read logo fixtures'); }
+  if (chrome && pil) {
     const logos = join(work, 'logos'); mkdirSync(logos);
     execFileSync(PY, ['-c', `from PIL import Image, ImageDraw
 import sys
@@ -47,7 +48,7 @@ w.save(o + '/wide-white.png')
 s = Image.new('RGBA', (200, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(s); d.ellipse([20, 20, 180, 180], fill=(255, 255, 255, 255)); d.ellipse([60, 60, 140, 140], fill=(0, 0, 0, 0)); s.save(o + '/square-white.png')`, logos]);
     // one app label as a draft has it, drawn by the render's own page: the pixels of its tile and of its name plate
     const draw = icon => { const d = join(work, 'd' + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
-      writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', flips: [{ start: 0.2, end: 3.6, mode: 10, text: 'Starlink Mini', icon, x: 0.1, y: 0.4, size: 210 }] }) + ';\n');
+      writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'classic', flips: [{ start: 0.2, end: 3.6, mode: 10, text: 'Wavelink Mini', icon, x: 0.1, y: 0.4, size: 210 }] }) + ';\n');
       execFileSync(process.execPath, [join(KIT, 'render.mjs'), '4', '1.6'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', STILLS_LAYERS: '1', TEXTCHECK: '0', FACECHECK: '0', FRAMECHECK: '0' } });
       const box = b => JSON.parse(execFileSync(PY, ['-c', 'import sys,json\nfrom PIL import Image, ImageStat\nb=json.loads(sys.argv[2])\na=Image.open(sys.argv[1]).convert("RGBA").crop(b)\nal=a.getchannel("A")\nL=a.convert("L")\nprint(json.dumps([sum(al.histogram()[129:])/(a.width*a.height), ImageStat.Stat(L, al.point(lambda v: 255 if v > 128 else 0)).stddev[0] if sum(al.histogram()[129:]) else 0]))', join(d, 'stills-front', 't1.60.png'), JSON.stringify(b)]).toString());
       return { tile: box([108 + 25, 768 + 25, 108 + 185, 768 + 185]), plate: box([108, 768 + 232, 108 + 400, 768 + 330]) }; };

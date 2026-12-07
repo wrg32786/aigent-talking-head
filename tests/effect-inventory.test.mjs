@@ -81,9 +81,9 @@ try {
     assert.deepStrictEqual(pick([], { message: 3 }).errs, []); assert.strictEqual(FX.titleMix(s), 'no-cluster', 'clusters nobody chose are not drawn');
   });
 
-  const words = 'I spent two weeks in the woods and the business kept running with the plan'.split(' ').map((word, i) => ({ start: 0.2 + i * 0.36, end: 0.5 + i * 0.36, word }));
+  const words = 'I spent two weeks in the dunes and the business kept growing with the plan'.split(' ').map((word, i) => ({ start: 0.2 + i * 0.36, end: 0.5 + i * 0.36, word }));
   await t('the chosen title styles reach captions.js', () => {
-    const caps = () => ({ flips: [{ mode: 7, start: 1, end: 2, text: 'two weeks|WOODS' }, { mode: 7, start: 3, end: 4, text: 'PLAN' }] });
+    const caps = () => ({ flips: [{ mode: 7, start: 1, end: 2, text: 'two weeks|DUNES' }, { mode: 7, start: 3, end: 4, text: 'PLAN' }] });
     const a = caps(); TM.apply(a, 'italic-over=#ed3d0d', { words, len: 6 });
     assert.deepStrictEqual(a.flips.map(f => [f.stack, f.stackColor]), [['italic-over', '#ed3d0d'], [undefined, undefined]], 'one word has nothing to lay over it');
     const b = caps(); TM.apply(b, 'cluster', { words, len: 6 }); assert.ok(b.flips.length > 2 && b.flips.every(f => f.build === 'cluster') && b.runningCaptions === false);

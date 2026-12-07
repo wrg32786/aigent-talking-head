@@ -21,6 +21,7 @@ import { Picture, TextStep, Music, BrollLayer } from './Style.jsx';
 import { Render, ReviewStep, RunFoot, useRun } from './Render.jsx';
 import { Post } from './Post.jsx';
 import { Chat } from './Chat.jsx';
+import { barRef } from './panels.js';
 import { Settings } from './Settings.jsx';
 import { MoreMenu } from './ui.jsx';
 import { PicksTray } from './Picks.jsx';
@@ -293,6 +294,8 @@ export function App() {
           </footer>
           </>}
         </main>
+        {/* the bar that sizes the docked chat (panels.js); with the chat away there is nothing to size */}
+        {!chatAway && <div className="resizer" ref={barRef('classic')} />}
         <Chat key={s.videoSeq || 0} {...ctx} open={chatOpen} setOpen={setChatOpen} close={closeChat} agentState={agentState} />
       </div>
       <Settings {...ctx} open={settingsOpen} setOpen={setSettingsOpen} theme={theme} setTheme={setTheme} glass={glass} setGlass={setGlass} />

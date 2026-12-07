@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "id": "kalylsfilms/DfiRoIMP3D5",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfiRoIMP3D5/",
+    "account": "kalylsfilms"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.86,
+      5.73,
+      8.59,
+      9.07,
+      11.45,
+      14.31,
+      15.2,
+      17.18,
+      18.8,
+      19.03,
+      20.04,
+      22.77,
+      23.52,
+      24.27,
+      25.02
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 25.77,
+    "head": {
+      "present_share": 0.35,
+      "x_center": 0.592,
+      "crown_y": 0.418,
+      "chin_y": 0.522,
+      "width_share": 0.131
+    },
+    "words_per_s": 0.71,
+    "first_word_s": 21.62,
+    "cuts_per_10s": 1.94,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 1,
+      "in-pause": 4
+    },
+    "cuts": [
+      {
+        "t": 8.77,
+        "at": "in-pause",
+        "word": "🎵"
+      },
+      {
+        "t": 14.9,
+        "at": "in-pause",
+        "word": "🎵"
+      },
+      {
+        "t": 18.5,
+        "at": "in-pause",
+        "word": "🎵"
+      },
+      {
+        "t": 18.73,
+        "at": "in-pause",
+        "word": "🎵"
+      },
+      {
+        "t": 23.07,
+        "at": "on-boundary",
+        "word": "🎵"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "POV: IT’S 1AM BUT\nYOU HAD AN IDEA",
+      "role": "hero",
+      "box": [
+        0.228,
+        0.131,
+        0.536,
+        0.06
+      ],
+      "cap_height_share": 0.025,
+      "fill": "#ffffff",
+      "font_look": "Regular-weight sans serif caps with plain strokes and normal width",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight-medium",
+      "inter-tight-medium"
+    ],
+    "pairing": "The same face on both lines makes them read as one thought @0.00s, in line with typography-principle/one-lead.",
+    "case": "All caps @0.00s and @25.02s.",
+    "weights": "Both lines look regular and even @0.00s. The exact font and weight are not visible.",
+    "matched": {
+      "hero": {
+        "face": "rock-salt",
+        "family": "Rock Salt",
+        "score": 0.41,
+        "match": "guess",
+        "next": [
+          "kristi",
+          "allura",
+          "instrument-serif"
+        ],
+        "real": "Neue Haas Grotesk or Helvetica Neue (regular-weight grotesk caps, two lines)"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.131,
+      0.191
+    ],
+    "vs_head": "above",
+    "captions_zone": null,
+    "note": "The two-line block stays centered near the top, above the boxer @0.50s, the camera monitor @8.59s and the final profile @25.02s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    },
+    {
+      "hex": "#151316",
+      "role": "grade"
+    },
+    {
+      "hex": "#b9b7b9",
+      "role": "grade"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four measured cuts land in pauses @8.77s, @14.90s, @18.50s and @18.73s, and one lands on a boundary marked 🎵 @23.07s, giving the picture changes the rhythm of the edit (in-the-blink-of-an-eye/emotional-pacing).",
+    "text_sync": "“POV” is already on screen @0.00s, the first measured word comes @21.62s, and a spoken match for “POV” is not visible in the transcript.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "White flash",
+        "count": 1,
+        "when": "The boxing image is washed with white @18.80s and dark again @19.03s."
+      }
+    ],
+    "sparing": "One visible flash changes the picture @18.80s while the title keeps the same size, color and position.",
+    "easing": "The title is fully visible @0.00s and still in place @25.02s, and the exact easing into and out of the flash @18.80s is not visible."
+  },
+  "hook": {
+    "first_1_5s": "“POV: IT’S 1AM BUT / YOU HAD AN IDEA” is on screen @0.00s as a barefoot, hooded boxer stands in diagonal water spray. His fists shift between guard and punches through @1.50s. No spoken words are recorded in that interval.",
+    "structure": "story open",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“1AM” gives the setup a specific hour @0.00s, and the sight of someone already boxing in the spray makes you want to see what the idea was (cashvertising/specific-over-vague)."
+  },
+  "close": {
+    "ask": "none",
+    "type": "none",
+    "how_shown": "No ask is visible over the profile @22.77s through @25.02s, and the supplied last-four-second transcript contains no words."
+  },
+  "why": [
+    {
+      "choice": "Open with fists up and water already crossing the frame @0.00s.",
+      "principle": "edit-better/enter-late",
+      "note": "The first frame gives the viewer an action to follow before they finish reading the setup."
+    },
+    {
+      "choice": "Break after “BUT” and keep “YOU HAD AN IDEA” together on line two @0.00s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "The first line leaves the thought open and the second delivers the turn in one glance."
+    },
+    {
+      "choice": "Set white letters on a black plate over the patio @0.25s and keep them white above the monochrome picture @11.45s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The dark backing gives the letters a steady edge as the brightness and detail of the footage change."
+    },
+    {
+      "choice": "Keep the letters between 13% and 19% of frame height while the face sits near halfway down @1.25s.",
+      "principle": "visual-design/title-headroom",
+      "note": "The gap leaves both the hooded face and the fist beside it easy to see."
+    },
+    {
+      "choice": "Show the boxer on the patio @2.86s, then show his punch framed on the recording monitor @8.59s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The monitor lets the viewer see how the ordinary-looking setup becomes a composed shot."
+    },
+    {
+      "choice": "Switch from the red-edged color monitor @8.59s to a narrow, dark monochrome image @9.07s across the measured cut @8.77s.",
+      "principle": "in-the-blink-of-an-eye/clear-reframing",
+      "note": "The change in color and framing makes the move from watching the shoot to seeing its result easy to follow."
+    },
+    {
+      "choice": "Let highlights pick out the wet shoulder and three stripes @11.45s, then the hood, nose and cheek @24.27s.",
+      "principle": "visual-design/value-before-hue",
+      "note": "Small bright shapes against deep shadow describe the jacket and the profile even in black and white."
+    },
+    {
+      "choice": "Move from the extended punch @20.04s to nearly the same upward-looking profile in all four end frames @22.77s to @25.02s.",
+      "principle": "in-the-blink-of-an-eye/emotional-pacing",
+      "note": "The quieter pose gives the viewer time to take in the face after following the hands."
+    }
+  ],
+  "avoid": [
+    "No individual word changes color @0.00s through @1.75s.",
+    "No second title announces the finished footage @9.07s.",
+    "No end card replaces the portrait in the sampled ending @22.77s through @25.02s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.025,
+    "title_vs_head": "above",
+    "title_zone": [
+      0.131,
+      0.191
+    ],
+    "max_title_colors": 1,
+    "effects_per_10s": 0.39,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": null
+  }
+}

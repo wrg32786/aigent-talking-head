@@ -12,7 +12,7 @@ They paste a link or drop a file and say it is a style, or press **Create from a
 
 ## Use a style
 
-"Make it like Elk reel", "my usual style": `studio_use_style { name }`. Do it on your own when a saved style fits what the video is for (`studio_memory_index` lists them). Then plan the beats in that style.
+"Make it like Cod reel", "my usual style": `studio_use_style { name }`. Do it on your own when a saved style fits what the video is for (`studio_memory_index` lists them). Then plan the beats in that style.
 
 ## Keep the style of a video they like
 

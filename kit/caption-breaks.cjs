@@ -13,7 +13,7 @@ const SOFT = set('that so you how her some any many few two three four five six 
 const PAUSE = 0.45, MAX = { words: 6, chars: 28 }; // a pause that always ends a caption; the most one holds
 
 const DET = /^(an?|the|my|your|our|his|her|its|their|this|these|those|two|three|four|five|six|seven|eight|nine|ten|\d.*)$/;
-// "check in | from camp", "saves you | 30 hours": that "in" and that "you" belong to the word before them
+// "check in | from base", "saves you | 30 hours": that "in" and that "you" belong to the word before them
 const tail = (w, i) => { const x = bare(w[i]), n = bare(w[i + 1] || ''); return (PREP.has(x) && (PREP.has(n) || /^(and|or|but|so|because|if|when|while)$/.test(n))) || (/^(you|it|me|us|them|him)$/.test(x) && (DET.test(n) || PREP.has(n))); };
 // how badly a caption would end on word i (0: fine)
 function leans(w, i) {
@@ -21,7 +21,7 @@ function leans(w, i) {
   if (/[.?!,;:]["”)]?$/.test(w[i])) return 0; if (/^ones?$/.test(x) && /^(each|every|this|that|which|the|another|no)$/.test(was)) return 8;
   if (tail(w, i)) return 0;
   if (x === 'i' && was === 'and') return LEAN.has(next) && next !== 'just' ? 8 : 1; // "Mike and I | just set", and not "write me and I | will"
-  if (/^\p{Lu}/u.test(w[i]) && /^\p{Lu}/u.test(w[i + 1] || '') && x !== 'i' && next !== 'i') return 5; // two words of a name: Starlink Mini
+  if (/^\p{Lu}/u.test(w[i]) && /^\p{Lu}/u.test(w[i + 1] || '') && x !== 'i' && next !== 'i') return 5; // two words of a name: Wavelink Mini
   return LEAN.has(x) ? 8 : SOFT.has(x) || /^\d/.test(x) ? 2.5 : 0;
 }
 // words: [{ start, end, word }]. together: [[first, last]] of words that share one caption, however long it gets. apart: words a caption ends on
@@ -44,7 +44,7 @@ function group(words, { maxWords = MAX.words, maxChars = MAX.chars, pause = PAUS
 // the big word of a caption set in two fonts: a number, else a word of the point of the video (isGoal), else the longest that is no small word
 const SMALL = set('a an the and or but of to in on at for with is are was it this that you your i we my our be as by so if do just'), big = (words, isGoal = () => false) => { const v = words.map(w => { const x = bare(w); return /\d/.test(x) ? 99 : SMALL.has(x) ? x.length / 10 : (isGoal(x) ? 50 : 0) + x.length; }); return v.indexOf(Math.max(...v)); };
 
-// A title on words i to i + n - 1 takes the words along that would be left dangling next to it: "with only a | STARLINK MINI", "NEVER MISSED | a send".
+// A title on words i to i + n - 1 takes the words along that would be left dangling next to it: "with only a | WAVELINK MINI", "NEVER MISSED | a send".
 // words: everything that is said. free(k): no other title has word k. Returns how many before it and after it
 function along(words, i, n, free = () => true) {
   const T = words.map(w => String(w.word)), near = (a, b) => words[b] && words[b].start - words[a].end < PAUSE; let lead = 0, tail = 0;

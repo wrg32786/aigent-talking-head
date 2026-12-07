@@ -27,7 +27,7 @@ try {
   });
 
   await t('the plan never bends words by itself', () => {
-    const beats = ['Nobody ever tells you this', 'Then everything changed for us', 'I left my job to film elk', 'Most people buy a camera but I used my phone', 'Comment ELK and I send you the guide'].map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }));
+    const beats = ['Nobody ever tells you this', 'Then everything changed for us', 'I left my job to film elk', 'Most people buy a camera but I used my radio', 'Comment COD and I send you the guide'].map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }));
     assert.ok(!BEATS.suggest({ ...C.defaultState(), job: 'x' }, beats).beats.some(b => b.fires.some(f => f.id === 'titleBuild:arc')));
   });
 

@@ -7,6 +7,11 @@
 # Now the picture goes on the take's own 24 fps grid (fps on the take's clock, -copyts -start_at_zero) and picture and sound are cut
 # at the same grid time (trim and atrim), so both start at 0 and a clip is a whole number of frames. A single-pass loudnorm on each
 # clip is replaced by one gain per take (measured once with ebur128): no clip is levelled on its own, and nothing moves in time.
+# After the trim, a hole of 10 ms or more and a sound track that starts after the picture are filled with silence (aresample
+# async, first_pts=0), then stamps are counted from the samples (asetpts=N/SR/TB). The fill has to happen after the window is
+# shifted to 0, or first_pts=0 would insert silence for the take time before the cut. Counting from samples is only right once
+# holes are filled; otherwise later speech plays early (tests/clip-sound.test.mjs). The timestamps are shifted by the clip's
+# start, not PTS-STARTPTS, or a late first packet would become 0 and the late start would be dropped.
 import math, re, subprocess
 
 FPS = 24
@@ -39,5 +44,6 @@ def command(src, s, d, vf, enc, out, gain=0.0):
     t = f"start={a:.6f}:end={e:.6f}"
     return ["ffmpeg", "-v", "error", "-y", "-ss", str(pre), "-t", f"{e - pre + 1:.3f}", "-copyts", "-start_at_zero", "-i", src,
             "-vf", f"fps={FPS}:start_time={pre},trim={t},setpts=PTS-STARTPTS,{vf}",
-            "-af", f"atrim={t},asetpts=PTS-STARTPTS,volume={gain:.2f}dB,aresample=48000", *enc,
+            "-af", (f"atrim={t},asetpts=PTS-{a:.6f}/TB,aresample=48000:async=1:min_hard_comp=0.01:first_pts=0,"
+                    f"volume={gain:.2f}dB,aresample=48000,asetpts=N/SR/TB"), *enc,
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]

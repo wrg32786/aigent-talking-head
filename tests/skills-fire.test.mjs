@@ -30,7 +30,7 @@ try {
   });
 
   t('a script in plain words: each kind of line is found, gets something that fits it, and nobody names an effect', () => {
-    const lines = ['I left my job to film elk', 'In two weeks I got 10,000 followers', 'Most people buy a camera but I used Claude', 'My client Anna said it changed everything', 'Comment ELK and I send you the guide'], s = { ...C.defaultState(), job: 'x' }, beats = lines.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }));
+    const lines = ['I left my job to film elk', 'In two weeks I got 10,000 followers', 'Most people buy a camera but I used Claude', 'My client Anna said it changed everything', 'Comment COD and I send you the guide'], s = { ...C.defaultState(), job: 'x' }, beats = lines.map((said, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said }));
     const { beats: P } = BEATS.suggest(s, beats); assert.deepStrictEqual(P.map(b => b.type).filter(Boolean).slice(0, 2), ['hook', 'number']); assert.strictEqual(P[4].type, 'cta'); assert.ok(P[2].moments.includes('objection'), 'most people ... but: a contrast');
     for (const b of P.filter(b => ['hook', 'number', 'cta'].includes(b.type))) { const own = new Set(FX.BEATS[b.type].moments); assert.ok(b.fires.some(f => (USE.useOf(f.id) || { moments: [] }).moments.some(m => own.has(m))), `${b.type}: ${JSON.stringify(b.fires)}`); assert.ok(b.fires.every(f => f.why)); }
     assert.ok(FX.BEATS.number.first.includes(P[1].fires[0].id), `the number gets a number treatment: ${P[1].fires[0].id}`); const logo = P.flatMap(b => b.tools || []).find(x => x.tool === 'fetch_logo'); assert.ok(logo && /claude/i.test(logo.for), `the real logo is fetched without being asked: ${JSON.stringify(P.flatMap(b => b.tools || []))}`);

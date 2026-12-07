@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "id": "nick_saraev/DRUbY-3D7ef",
+  "source": {
+    "url": "https://www.instagram.com/reel/DRUbY-3D7ef/",
+    "account": "nick_saraev"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.47,
+      2.85,
+      4.26,
+      5.69,
+      8.54,
+      11.38,
+      12.31,
+      14.23,
+      14.57,
+      15.94,
+      17.07,
+      18.15,
+      22.61,
+      23.36,
+      24.11,
+      24.86
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 25.61,
+    "head": {
+      "present_share": 0.35,
+      "x_center": 0.481,
+      "crown_y": 0.431,
+      "chin_y": 0.801,
+      "width_share": 0.493
+    },
+    "words_per_s": 4.25,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.73,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 4,
+      "in-pause": 1
+    },
+    "cuts": [
+      {
+        "t": 2.17,
+        "at": "on-boundary",
+        "word": "agent"
+      },
+      {
+        "t": 3.96,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 12.01,
+        "at": "mid-word",
+        "word": "multiple"
+      },
+      {
+        "t": 14.27,
+        "at": "mid-word",
+        "word": "complete"
+      },
+      {
+        "t": 15.64,
+        "at": "on-boundary",
+        "word": "captions,"
+      },
+      {
+        "t": 17.85,
+        "at": "in-pause",
+        "word": "Plus,"
+      },
+      {
+        "t": 21.52,
+        "at": "on-boundary",
+        "word": "want."
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "Google just",
+      "role": "caption",
+      "box": [
+        0.333,
+        0.485,
+        0.334,
+        0.036
+      ],
+      "cap_height_share": 0.028,
+      "fill": "#ffffff",
+      "font_look": "bold tight sans with a single-storey g",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.5,
+      "text": "Meet Pomelli",
+      "role": "hero",
+      "box": [
+        0.223,
+        0.185,
+        0.514,
+        0.103
+      ],
+      "cap_height_share": 0.063,
+      "fill": "#ffffff",
+      "font_look": "narrow high-contrast italic serif, with Meet set smaller",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "above"
+    },
+    {
+      "t": 2.85,
+      "text": "Automates",
+      "role": "hero",
+      "box": [
+        0.108,
+        0.141,
+        0.78,
+        0.068
+      ],
+      "cap_height_share": 0.065,
+      "fill": "#080808",
+      "font_look": "heavy italic sans with tight spacing",
+      "best_face": "poppins-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 4.26,
+      "text": "Completely Free",
+      "role": "hero",
+      "box": [
+        0.163,
+        0.137,
+        0.685,
+        0.071
+      ],
+      "cap_height_share": 0.052,
+      "fill": "#ffffff",
+      "font_look": "high-contrast italic serif with fine strokes and long descenders",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 5.69,
+      "text": "your",
+      "role": "accent",
+      "box": [
+        0.119,
+        0.238,
+        0.274,
+        0.062
+      ],
+      "cap_height_share": null,
+      "fill": "#79776d",
+      "font_look": "large lowercase italic serif",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 5.69,
+      "text": "business",
+      "role": "accent",
+      "box": [
+        0.409,
+        0.443,
+        0.473,
+        0.067
+      ],
+      "cap_height_share": null,
+      "fill": "#ffffff",
+      "font_look": "large lowercase italic serif with long ascenders",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 18.15,
+      "text": "Edit Anything",
+      "role": "hero",
+      "box": [
+        0.121,
+        0.146,
+        0.761,
+        0.088
+      ],
+      "cap_height_share": 0.061,
+      "fill": "#ffffff",
+      "font_look": "narrow italic serif with a sweeping capital A",
+      "best_face": "instrument-serif-italic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 23.36,
+      "text": "Just comment",
+      "role": "cta",
+      "box": [
+        0.202,
+        0.757,
+        0.596,
+        0.044
+      ],
+      "cap_height_share": 0.039,
+      "fill": "#ffffff",
+      "font_look": "bold tight sans with a dark shadow",
+      "best_face": "inter-tight",
+      "vs_head": "in-front"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "instrument-serif-italic",
+      "inter-tight"
+    ],
+    "pairing": "Type by role makes the distinction clear @4.26s: the fine italic names the benefit and the heavier sans carries the spoken phrase.",
+    "case": "Titles use mixed case @1.50s, @4.26s and @18.15s, with lowercase accents @5.69s and sentence-style captions @23.36s.",
+    "weights": "The serif has fine hairlines @4.26s, the captions stay bold @0.00s and @23.36s, and the black italic headline is heavier @2.85s.",
+    "matched": {
+      "hero": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.54,
+        "match": "guess",
+        "next": [
+          "sedgwick-ave",
+          "instrument-serif-italic",
+          "dm-serif-italic"
+        ],
+        "real": "a didone italic (Canela or Bodoni Italic) for Meet Pomelli; Helvetica Neue Heavy Italic / Neue Haas Grotesk Display Italic for Automates and similar hooks"
+      },
+      "accent": {
+        "face": "instrument-serif-italic",
+        "family": "Instrument Serif",
+        "score": 0.68,
+        "match": "close",
+        "next": [
+          "caveat-brush-italic",
+          "dm-serif-italic",
+          "playfair-italic"
+        ],
+        "real": "Instrument Serif Italic or a similar italic serif"
+      },
+      "small": {
+        "face": "tiktok-sans",
+        "family": "TikTok Sans",
+        "score": 0.76,
+        "match": "close",
+        "next": [
+          "inter-tight",
+          "inter-tight-medium",
+          "fredoka"
+        ],
+        "real": "TikTok Sans or a similar workhorse grotesque"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.13,
+      0.29
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.48,
+      0.81
+    ],
+    "note": "The caption sits on the split @0.50s, moves to about 69% height below the demo @4.26s, then sits near 78% across the host's neck @23.36s."
+  },
+  "palette": [
+    {
+      "hex": "#ffffff",
+      "role": "title fill"
+    },
+    {
+      "hex": "#080808",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#393837",
+      "role": "background"
+    },
+    {
+      "hex": "#62603a",
+      "role": "grade"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four of seven hard cuts land on word boundaries @2.17s, @3.96s, @15.64s and @21.52s, two fall inside words @12.01s and @14.27s, and the pause before “Plus” @17.85s gives the editing feature its own beat.",
+    "text_sync": "“Google just” is already on screen @0.00s with spoken “Google”, giving the viewer the second word before “just” starts @0.34s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Logo reveal",
+        "count": 1,
+        "when": "On the launch announcement, a bright four-point shape @0.00s becomes a colored segment @0.25s and a readable Google G @0.50s."
+      },
+      {
+        "name": "Title shrinks into place",
+        "count": 1,
+        "when": "On the product name, oversized cropped letters @1.00s fit inside the border @1.25s and settle smaller @1.50s."
+      }
+    ],
+    "sparing": "The two distinct opening effects move the logo and product name, while the closing samples keep the same close-up and plain white caption treatment @22.61s to @24.86s.",
+    "easing": "The title changes size most between @1.00s and @1.25s and looks steady from @1.50s to @1.75s, like an ease out; the exact curve is not visible."
+  },
+  "hook": {
+    "first_1_5s": "“Google just” sits between a bright mark and the host @0.00s. The mark resolves into the Google G @0.50s as he starts “launched” @0.52s. The caption names Pomelli @0.75s, just before the spoken name @0.80s. “Meet Pomelli” settles above him @1.50s as he says “It's their” @1.38s to @1.44s.",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "“Google” is the hook word @0.00s, and the matching G @0.50s makes the source of the launch recognizable before the unfamiliar product name appears @0.75s."
+  },
+  "close": {
+    "ask": "Just comment marketing down below, and I'll DM you the link directly.",
+    "type": "comment",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "“Google just” appears @0.00s and the Google G resolves @0.50s.",
+      "principle": "cashvertising/hook-word",
+      "note": "The first word gives the viewer a familiar name to attach the launch to."
+    },
+    {
+      "choice": "The upper half changes from the G @0.75s to “Meet Pomelli” @1.25s while the host stays centered below.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The viewer can follow the reveal in the same part of the frame without having to find the speaker again."
+    },
+    {
+      "choice": "“Completely Free” spans about 69% of the width above the demo @4.26s, before the URL field appears @5.69s.",
+      "principle": "cashvertising/viewer-gain-first",
+      "note": "The viewer learns the price before being asked to understand the setup."
+    },
+    {
+      "choice": "A fine italic headline sits above the picture and a bold sans phrase sits below it @4.26s.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The change of face distinguishes the headline from the running speech even though both are white."
+    },
+    {
+      "choice": "A short gray pill holds “your entire” on white @2.85s and “completely” on a dark frame @4.26s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The backing gives the white letters their own contrast when the surrounding frame changes brightness."
+    },
+    {
+      "choice": "The Banza panel shows a logo, fonts, five color swatches and product images @11.38s.",
+      "principle": "cashvertising/honest-proof",
+      "note": "Visible brand ingredients give the viewer something concrete to inspect alongside the claim about scanning a site."
+    },
+    {
+      "choice": "The cut in the pause before “Plus” @17.85s leads into “Edit Anything” @18.15s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The new card separates making campaign assets from changing them."
+    },
+    {
+      "choice": "The host says “Just comment” starting @23.18s and supplies the word “marketing” @23.50s.",
+      "principle": "cashvertising/one-word-response",
+      "note": "Giving the exact word lets the viewer answer without composing a message."
+    }
+  ],
+  "avoid": [
+    "No outline around the white serif letters @1.50s, @4.26s or @18.15s.",
+    "No full sentence packed into the caption pill @0.50s, @2.85s or @12.31s.",
+    "No product window competing with the closing ask @23.36s or @24.11s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.06,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.13,
+      0.29
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.78,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.028
+  }
+}

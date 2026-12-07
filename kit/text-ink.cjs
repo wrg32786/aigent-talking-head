@@ -15,7 +15,7 @@
   function edge(c, how, size, text, x, y, color) { const w = outline(how, size); if (!w || [...hands].some(f => c.font.includes(f))) return; none(c); const was = [c.strokeStyle, c.lineWidth, c.lineJoin]; c.strokeStyle = color || '#000'; c.lineWidth = w * 2; c.lineJoin = 'round'; c.strokeText(text, x, y); [c.strokeStyle, c.lineWidth, c.lineJoin] = was; }
   // how: none, soft (what every text has), or strong, a wide one that somebody asked for. ink: the color of the letters. A small light word (a caption, the
   // small line of a title, under SMALL px) gets a darker soft shadow by itself, as the reel copied in Loop 4d has under its small gold captions: with the plain
-  // one "for internet back at camp" in gold on a beige shirt could not be read. Dark letters and big ones keep the plain one
+  // one "for internet back at base" in gold on a beige shirt could not be read. Dark letters and big ones keep the plain one
   const SMALL = 72;
   // which shadow a word gets, in order: none on a colour card (flat ink), soft on a moment the legibility pass boosted (kit/reel.cjs), the title's own
   // (or a shade pinned to a word, kit/word-edits.cjs), then the reel's captionShadow: none there takes it off every caption and title (fleet 2). undefined is the default

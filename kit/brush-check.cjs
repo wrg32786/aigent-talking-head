@@ -1,11 +1,14 @@
-// Read a brush title on the rendered canvas. The brush crosses the foot of the bold letters and spans the shorter bold line.
+// Check the brush title against the measured look and the legibility of each crossed letter.
+// The reference brush lines span 101% (CREATION / CONTENT) and 109% (AFFORDABLE / GOOD).
+// Their ink reaches about four tenths of the bold word's height, with 19 to 23 px strokes at 1080 wide.
 // The head's foreground mask is checked separately by kit/head-front.cjs.
 // In: every word on screen on every frame, the title sizes of the look, how much ink a word has in a part of the frame, and (in the page, by itself) the stroke of a word
 // Out: a flag for a brush word that covers more of the height of the word under it than the legibility limit allows, that is too short for emphasis, too narrow, too wide, thin or of its color
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushCheck = make(); })(this, () => {
   // Allow a little rounding at line ends. The overlap limit applies to each letter.
-  const LIMIT = { overlap: 0.35, bands: 20, ink: 0.04, last: 0.25, narrow: 0.95, wide: 1.12, stroke: 9, strokeShare: .12, color: 30 }, FIX = {
+  const LIMIT = { overlap: 0.35, more: 0.08, bands: 20, ink: 0.04, last: 0.25, narrow: 0.7, small: 0.6, wide: 1.12, stroke: 9, strokeShare: .12, color: 30 }, FIX = {
     over: 'Move the brush down to the foot of the bold letters until each letter is readable.',
+    reach: 'Reduce the brush overlap to the share chosen for this title.',
     height: 'Increase the brush size or give it a longer bold line so both words read at phone size.',
     narrow: 'Let the brush line be one word, or two that fit, at the size the look gives it: take its own size off. If the word under it is too short for that, give the title a longer key word or no brush word.',
     wide: 'Let the brush line be its key word only, at the size the look gives it, or give the title a longer key word.',
@@ -68,22 +71,33 @@
     }
     return lines;
   }
-  function start({ fps = 24, sizes, inFace = () => 0, readInk, stroke = strokeOf, accent = null } = {}) {
+  function start({ fps = 24, sizes, inFace = () => 0, readInk, stroke = strokeOf, accent = null, flips = [] } = {}) {
     const minCap = sizes?.minEmphasisCap ?? .8;
+    const reach = sizes?.reach || .4;
+    const shares = (flips || []).filter(f => f && +f.overShare > 0);
     const seen = new Map(), known = new Map(), hit = (k, t, o) => { const s = seen.get(k) || seen.set(k, { at: t, n: 0, ...o }).get(k); s.n++; s.to = t; };
+    // Count horizontal bands containing brush ink, even where there is space between the bold glyphs.
+    function bandShare(q, bounds) {
+      const x0 = Math.max(bounds.x0, q.box.x), x1 = Math.min(bounds.x1, q.box.x + q.box.w);
+      if (x1 <= x0 || q.box.y >= bounds.y1 || q.box.y + q.box.h <= bounds.y0) return 0;
+      const h = (bounds.y1 - bounds.y0) / LIMIT.bands;
+      const key = ['bands', q.el, q.w, ...[q.box.x, q.box.y, q.box.w, q.box.h, x0, x1, bounds.y0, bounds.y1].map(Math.round)].join();
+      if (!known.has(key)) {
+        let count = 0;
+        for (let i = 0; i < LIMIT.bands; i++) {
+          if (inFace(q, { x0, x1, y0: bounds.y0 + i*h, y1: bounds.y0 + (i+1)*h }) > (x1-x0)*h*LIMIT.ink) count++;
+        }
+        known.set(key, count / LIMIT.bands);
+      }
+      return known.get(key);
+    }
     function covers(q, base) {
       const b = base.box, x0 = Math.max(b.x, q.box.x), x1 = Math.min(b.x + b.w, q.box.x + q.box.w);
       if (x0 >= x1 || q.box.y >= b.y + b.h || q.box.y + q.box.h <= b.y) return 0;
       const k = [q.el, q.w, base.w, ...[q.box, b].flatMap(box => [box.x, box.y, box.w, box.h].map(Math.round))].join();
       if (!known.has(k)) {
-        let share = 0;
-        if (readInk && q.d && base.d) share = coveredLetters(base, q, readInk);
-        else {
-          const h = b.h / LIMIT.bands;
-          for (let i = 0; i < LIMIT.bands; i++) {
-            if (inFace(q, { x0, x1, y0: b.y + i*h, y1: b.y + (i+1)*h }) > (x1-x0)*h*LIMIT.ink) share += 1 / LIMIT.bands;
-          }
-        }
+        const share = readInk && q.d && base.d ? coveredLetters(base, q, readInk)
+          : bandShare(q, { x0, x1, y0: b.y, y1: b.y + b.h });
         known.set(k, share);
       }
       return known.get(k);
@@ -96,6 +110,9 @@
         const on = l.filter(q => q.font !== top.font && ((q.brushSeparate && fam(q) === accent) || q.box.x < kb.x1 && q.box.x + q.box.w > kb.x0 && q.box.y < kb.y1 && q.box.y + q.box.h > kb.y0)); if (kb.y1 - kb.y0 < 20) continue;
         for (const q of on) {
           const o = { start: q.start, a: q.w, b: K.map(x => x.w).join(' ') };
+          const target = +(shares.find(f => Math.abs(f.start - q.start) < .002)?.overShare ?? reach);
+          const covered = bandShare(q, kb);
+          if (covered > target + LIMIT.more) hit(el + 'reach' + q.w, t, { ...o, why: 'reach', share: covered, target });
           const share = Math.max(...K.map(base => covers(q, base)));
           if (share > LIMIT.overlap + 1e-6) hit(el + 'over' + q.w, t, { ...o, why: 'over', share });
           const crossed = K.filter(b => b.box.y <= q.box.y + q.box.h && b.box.y + b.box.h >= q.box.y);
@@ -113,12 +130,14 @@
           const widths = boldLines(K).map(span), width = span(on);
           const narrow = width / Math.max(1, Math.min(...widths)), wide = width / Math.max(1, Math.max(...widths));
           const o = { start: on[0].start, a: on.map(q => q.w).join(' '), b: K.map(x => x.w).join(' ') };
-          if (narrow < LIMIT.narrow) hit(el + 'narrow', t, { ...o, line: narrow, why: 'narrow' });
+          const tall = Math.max(...on.map(q => q.box.px)) / Math.max(1, top.box.px);
+          if (narrow < LIMIT.narrow && tall < LIMIT.small) hit(el + 'narrow', t, { ...o, line: narrow, why: 'narrow' });
           else if (!on[0].brushSeparate && wide > LIMIT.wide) hit(el + 'wide', t, { ...o, line: wide, why: 'wide' });
         }
       }
     }
     const what = s => ({ over: `the brush word "${s.a}" covers ${Math.round(s.share * 100)} percent of a letter in "${s.b}". Keep the overlap within 35 percent so both words read`,
+      reach: `the brush word "${s.a}" covers ${Math.round(s.share * 100)} percent of the height of "${s.b}", above the chosen reach of ${Math.round(s.target * 100)} percent`,
       height: `the brush word "${s.a}" has ${Math.round(100 * s.ratio)} percent of the cap height of "${s.b}". An emphasis word needs at least ${Math.round(100 * minCap)} percent`,
       narrow: `the brush line "${s.a}" is ${Math.round(s.line * 100)} percent as wide as "${s.b}", in the reels this style is from it is as wide as the word under it: it reads small and thin`,
       wide: `the brush line "${s.a}" is ${Math.round(s.line * 100)} percent as wide as "${s.b}": it runs out past the word under it`,

@@ -26,7 +26,7 @@ try {
   });
 
   await t('letters drawn one by one are the words of their title; a letter drawn twice is one', () => {
-    assert.deepStrictEqual([LR.lengths('justsettheDIRECTION', 'just set the DIRECTION'), LR.lengths('AWAYTOO', 'Want TWO WEEKS AWAY TOO'), LR.lengths('justsett', 'just set the direction'), LR.lengths('FREEDOM', 'Comment|FREEDOM')], [[4, 3, 3, 9], [4, 3], [4, 3, 1], [7]]);
+    assert.deepStrictEqual([LR.lengths('justsettheDIRECTION', 'just set the DIRECTION'), LR.lengths('AWAYTOO', 'Want TWO WEEKS AWAY TOO'), LR.lengths('justsett', 'just set the direction'), LR.lengths('SUCCESS', 'Comment|SUCCESS')], [[4, 3, 3, 9], [4, 3], [4, 3, 1], [7]]);
     const got = [], R = LR.start((w, b) => got.push([w, Math.round(b.w)]), 'I am in'), at = (s, x) => R.letter(s, { x, y: 0, w: 10, h: 20, px: 20 }, 1, '#fff', {}); at('I', 0); at('I', 0.4); R.end(); at('a', 20); at('m', 31); at('i', 43); at('n', 54); R.end(); assert.deepStrictEqual(got, [['I', 10], ['am', 21], ['in', 21]]);
   });
 

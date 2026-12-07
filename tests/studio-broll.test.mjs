@@ -287,6 +287,8 @@ try {
   });
   await t('a render right after a draft has the cards as they are drawn again; one that cannot be drawn leaves the others', async () => {
     const C = await import('../kit/studio/core.mjs'), { findChrome } = await import('../kit/chrome.mjs'); try { findChrome(); } catch { return console.log('skip: no Chrome for the cards'); }
+    // a card is encoded to a clip with ffmpeg: where there is none (the CI check job) a card cannot be drawn again and the old one stays, which is right, so there is nothing to test
+    if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return console.log('skip: no ffmpeg to draw the cards again');
     const job = JOB + '-look', take = `inbox/studio/${job}/take.mp4`, dir = join(STATE, 'studio3'); for (const d of [dirname(join(ROOT, take)), dir]) mkdirSync(d, { recursive: true }); writeFileSync(join(ROOT, take), BODY);
     // two cards from before the reel looked like this. The first cannot be drawn any more
     const ids = [{ kind: 'icon', icon: 'no-such-icon', label: 'x' }, { kind: 'kinetic', words: ['Stop'] }].map((spec, i) => { const f = join(STATE, `look-${i}.mp4`); writeFileSync(f, Buffer.concat([BODY, Buffer.alloc(32, 20 + i)])); return BR.add(f, { name: `look-${i}.mp4`, title: `card ${i}`, source: 'agent', madeFor: job, card: { spec: { ...spec, seconds: 1 }, paint: '[["#ff0000"],[]]' } }).id; });

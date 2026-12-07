@@ -21,7 +21,7 @@ const env = { ...process.env, PATH: bin + delimiter + process.env.PATH, ASKED: a
 
 // four clips of one take, word times only: the hook, a list with numbers, a tip and the call to action
 const take = join(work, 'take'); mkdirSync(take);
-const clips = ['I spent two weeks building this with my phone.', 'Step one is free and it saves you 30 hours a month.', 'Step two is the part nobody tells you about.', 'Comment freedom and I will send you the list.'].map((text, i) => {
+const clips = ['I spent two weeks building this with my radio.', 'Step one is free and it saves you 30 hours a month.', 'Step two is the part nobody tells you about.', 'Comment success and I will send you the list.'].map((text, i) => {
   const words = text.split(' ').map((w, k) => [+(0.3 + k * 0.36).toFixed(2), +(0.6 + k * 0.36).toFixed(2), w]), dur = +(words[words.length - 1][1] + 0.4).toFixed(2), file = `clip-00${i + 1}.mp4`;
   writeFileSync(join(take, file), ''); return { id: `clip-00${i + 1}`, file, take: 'a.mp4', src_in: 0, src_out: dur, dur, status: 'keep', text, words };
 });

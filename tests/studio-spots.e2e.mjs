@@ -30,7 +30,7 @@ const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdi
 
 // tone bursts are the words, at the times the stand-in transcriber says
 const clip = (f, secs, words, color) => ff(['-f', 'lavfi', '-i', `color=c=${color}:s=360x640:r=12:d=${secs}`, '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${words.map(([a, b]) => `between(t,${a},${b})`).join('+')})+0.006*(random(1)-0.5)':s=48000:d=${secs}`,
-  '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', f]);
+  '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', f]);
 const TAKE = join(STATE, 'spots-take.mp4'), TW = [[1.0, 1.6, 'One'], [1.75, 2.4, 'two.'], [3.3, 4.0, 'Three'], [4.1, 4.8, 'four.'], [6.0, 6.7, 'Five'], [6.8, 7.5, 'six.']];
 clip(TAKE, 9, TW, '0x303840');
 // a testimonial: four sentences of about 3 s with pauses between, so it cuts into two pieces

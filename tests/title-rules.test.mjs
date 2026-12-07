@@ -85,7 +85,7 @@ const report = { ...base, flips: [
   ok(lines.length === 1 && lines[0].startsWith("title 'for it' 12.84 to 12.77, on the beat"), 'one line per snapped title: ' + JSON.stringify(lines));
   ok(caps.flips[1].words[0][0] === 12.84, 'the captions passed in are not changed in place');
   // lap3 (item 7 of fx26 run 2b): a title never lands on a beat after its first word is said, or the word comes up late; on one before it, it may
-  const late = { flips: [{ start: 5, end: 6, text: 'Comment FREEDOM', mode: 7, words: [[5, 5.3, 'Comment'], [5.4, 5.8, 'FREEDOM']] }, { start: 7, end: 8, text: 'no words', mode: 7 }, { start: 9.05, end: 10, text: 'early', mode: 7, words: [[9.05, 9.3, 'early']] }] };
+  const late = { flips: [{ start: 5, end: 6, text: 'Comment SUCCESS', mode: 7, words: [[5, 5.3, 'Comment'], [5.4, 5.8, 'SUCCESS']] }, { start: 7, end: 8, text: 'no words', mode: 7 }, { start: 9.05, end: 10, text: 'early', mode: 7, words: [[9.05, 9.3, 'early']] }] };
   const g = B.applySync({ segs: [{ file: 'a.mp4', in: 0, out: 40 }] }, late, { beats: [5.1, 7.08, 8.96], downbeats: [], tempo_bpm: 120 }).captions.flips;
   ok(g[0].start === 5 && g[1].start === 7, `no title moves later than its first word (${g[0].start}, ${g[1].start})`); ok(g[2].start === 8.96, `a beat just before it is fine (${g[2].start})`);
 }

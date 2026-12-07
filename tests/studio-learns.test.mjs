@@ -20,12 +20,12 @@ let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n+
 
 // ---- two videos, each a draft of one take with its words ----
 const A = `learns-${process.pid}-a`, B = `learns-${process.pid}-b`, jobDir = j => join(ROOT, 'jobs', j);
-const LINES = ['I quit my job to film elk.', 'Nothing happened for two weeks.', 'But in three months we hit 10,000 followers.', 'Comment ELK and I will send you the guide.'];
+const LINES = ['I quit my job to film elk.', 'Nothing happened for two weeks.', 'But in three months we hit 10,000 followers.', 'Comment COD and I will send you the guide.'];
 function draft(job, lines = LINES) {
   const b = join(jobDir(job), 'build'), words = []; mkdirSync(b, { recursive: true });
   lines.forEach((l, i) => l.split(' ').forEach((w, k) => words.push([+(i * 4 + 0.1 + k * 0.36).toFixed(2), +(i * 4 + 0.4 + k * 0.36).toFixed(2), w])));
   writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': words })); writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 8 }, { file: 'take.mp4', in: 8, out: lines.length * 4, transition: 'whip-pan' }] }));
-  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0.1, end: 2, text: 'quit my job', key: 'quit' }, { mode: 0, start: 4.1, end: 6, text: 'Nothing happened' }, { mode: 7, start: 12.1, end: 13.4, text: 'comment ELK', key: 'ELK', words: [[12.1, 12.4, 'comment'], [12.5, 12.8, 'ELK']] }] }) + ';\n');
+  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0.1, end: 2, text: 'quit my job', key: 'quit' }, { mode: 0, start: 4.1, end: 6, text: 'Nothing happened' }, { mode: 7, start: 12.1, end: 13.4, text: 'comment COD', key: 'COD', words: [[12.1, 12.4, 'comment'], [12.5, 12.8, 'COD']] }] }) + ';\n');
 }
 const use = (o = {}) => ({ moments: ['hook', 'claim'], when: 'On the first line, when one phrase carries it', where: 'Round the head and shoulders, off the face', pairs: 'a plain cut after it, so it lands', avoid: 'using it on two lines in a row, or with a tight crop', example: 'On "film elk", the two words bend round the head', ...o });
 const bent = { name: 'Bent chalk words', what: 'two chalk colored words bend round the head with a soft shadow', type: 'title', make: { title: { effect: ['titleBuild:arc'], shadow: 'soft', color: '#f4f1e8' } }, use: use() };
@@ -69,11 +69,18 @@ try {
     const big = { 'a.txt': 'x'.repeat(MEM.CAPS.entry + 10) }; assert.throws(() => MEM.put('styles', 'big', {}, big), e => e.ask && /Ask the person/.test(e.message)); assert.ok(!MEM.get('styles', 'big')); assert.ok(MEM.put('styles', 'big', {}, big, { big: true })); assert.ok(MEM.remove('styles', 'big'));
     assert.deepStrictEqual(readdirSync(MEM.dir()).filter(f => f.startsWith('.')), [], 'nothing left half done');
     MEM.put('styles', 'kept', { title: 'Kept' }); renameSync(join(MEM.dir(), 'styles', 'kept'), join(MEM.dir(), '.old-1-styles-kept')); MEM.index(); assert.ok(MEM.get('styles', 'kept'), 'a stop between the two moves loses nothing'); MEM.remove('styles', 'kept');
+    // what Studio keeps by itself (auto) is over the size of an entry without asking, but counts toward the total: the oldest references make room, the person's entries never go
+    const caps = { ...MEM.CAPS }, kb = n => ({ 'a.txt': 'x'.repeat(n * 1000) }), tick = () => { const t0 = Date.now(); while (Date.now() === t0); }, theirs = MEM.list().length;
+    try {
+      Object.assign(MEM.CAPS, { entry: 10e3, total: MEM.total() + 50e3 }); for (const n of ['ref-old', 'ref-mid', 'ref-new']) { MEM.put('references', n, {}, kb(20), { auto: true }); tick(); }
+      assert.deepStrictEqual(MEM.list('references').map(e => e.name), ['ref-new', 'ref-mid'], 'the oldest reference made room'); assert.ok(MEM.total() <= MEM.CAPS.total && MEM.list().length === theirs + 2);
+      assert.throws(() => MEM.put('styles', 'from-a-reel', {}, kb(400), { auto: true }), e => /Memory page/.test(e.message) && !e.ask); assert.strictEqual(MEM.list().length, theirs + 2, 'nothing goes when it would not fit anyway');
+    } finally { Object.assign(MEM.CAPS, caps); for (const n of ['ref-old', 'ref-mid', 'ref-new']) MEM.remove('references', n); }
   });
 
   // a reference: what it does, and one thing Studio cannot do
   draft(A); mkdirSync(join(work, 'ref')); writeFileSync(join(work, 'ref', 'Reel.md'), '# a reel\n'); mkdirSync(SD, { recursive: true });
-  const item = { id: 1, out: join(work, 'ref'), file: join(work, 'ref.mp4'), status: 'ready', title: 'The elk reel' };
+  const item = { id: 1, out: join(work, 'ref'), file: join(work, 'ref.mp4'), status: 'ready', title: 'The cod reel' };
   { const s = C.defaultState(); Object.assign(s, { job: A, clips: 'clips' }); Object.assign(s.reference, { mode: 'look', status: 'ready', active: 1, queue: [item], out: item.out, file: item.file, extracted: { colors: [] } }); C.save(s); }
   const e = (id, studio_effect, at, o = {}) => ({ id, kind: 'text', studio_effect, status: studio_effect ? 'has' : 'missing', description: id.replace(/-/g, ' '), times: [{ start: at, end: at + 1 }], ...o });
   const seenFx = [e('words-round-the-head', 'titleBuild:cluster', 0.4), e('numbers-that-count', 'titleEffect:count-up', 7), e('chalk-words-bend-round-the-head', null, 3, { missing_detail: 'no chalk color on a bend' }), e('sketch', null, 5, { description: 'the person turns into a pencil drawing', missing_detail: 'no sketch filter' })];
@@ -82,7 +89,10 @@ try {
   await t('what the agent builds is saved with how to use it, and the reference list says Studio has it', async () => {
     await call('studio_save_effect_inventory', { effects: seenFx });
     await assert.rejects(call('studio_save_to_library', { ...bent, use: { ...use(), avoid: '' } }), /use\.avoid/); await assert.rejects(call('studio_save_to_library', { ...bent, make: { title: { effect: 'titleBuild:nope' } } }), /cannot go on a title/);
-    const r = await call('studio_save_to_library', { ...bent, from: { ref: 1, id: 'chalk-words-bend-round-the-head', t: 3 } });
+    // preview.file: only a picture a tool made in this kit, given as a full path the way the tools give it; never one from anywhere else
+    const pic = f => { if (FF) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x336699:s=64x64', '-frames:v', '1', f]); else writeFileSync(f, 'x'); return f; };
+    await assert.rejects(call('studio_save_to_library', { ...bent, preview: { file: pic(join(work, 'outside.jpg')) } }), /preview\.file/, 'a picture from outside the kit');
+    const r = await call('studio_save_to_library', { ...bent, from: { ref: 1, id: 'chalk-words-bend-round-the-head', t: 3 }, ...(FF ? { preview: { file: pic(join(jobDir(A), 'build', 'look.jpg')) } } : {}) });
     assert.strictEqual(r.saved, 'learned:bent-chalk-words'); assert.deepStrictEqual(r.nowHas.map(x => x.id), ['chalk-words-bend-round-the-head']);
     const sc = await call('studio_make_scene', { name: 'Drifting lines', kind: 'graphic', html: '<div class="l">{{text}}</div>', css: '.l{color:#fff}', seconds: 1.5, box: { x: 0, y: 0.6, w: 1, h: 0.2 } });
     await call('studio_save_to_library', { name: 'Drifting lines', what: 'thin white lines drift under a word', type: 'graphic', make: { scene: sc.scene.id }, use: use({ moments: ['story'] }) }); await call('studio_make_scene', { remove: sc.scene.id });
@@ -90,7 +100,7 @@ try {
 
   await t('after a restart it is there, in a new video: the catalog shows it, and it goes on any words with its saved parameters', async () => {
     await stop(); await start(); draft(B); open(B);
-    const cat = (await call('studio_effect_catalog', { kind: 'learned' })).effects, x = cat.find(q => q.id === 'learned:bent-chalk-words'); assert.ok(x && /The elk reel at 3 s/.test(x.learned.from) && x.use.example, JSON.stringify(cat).slice(0, 300));
+    const cat = (await call('studio_effect_catalog', { kind: 'learned' })).effects, x = cat.find(q => q.id === 'learned:bent-chalk-words'); assert.ok(x && /The cod reel at 3 s/.test(x.learned.from) && x.use.example, JSON.stringify(cat).slice(0, 300));
     assert.ok((await call('studio_memory_index')).text.includes('bent-chalk-words')); assert.ok((await call('studio_memory_get', { name: 'locked-on' })).skill.includes('set_word_edits'));
     const u = await call('studio_use_library_item', { name: 'learned:bent-chalk-words', say: 'two weeks', layer: 'behind' }); assert.ok(u.use.avoid); await call('studio_use_library_item', { name: 'drifting-lines', say: 'followers' }); await assert.rejects(call('studio_use_library_item', { name: 'drifting-lines', say: 'not said here' }), /not said/);
     WE.applyToBuild(join(jobDir(B), 'build')); const f = R.readCaptions(join(jobDir(B), 'build', 'captions.js')).flips, w = f.find(q => q.text === 'two weeks'), g = f.find(q => q.mode === 39);
@@ -136,7 +146,7 @@ try {
     const b = join(jobDir(A), 'build'), caps = R.readCaptions(join(b, 'captions.js')), cut = JSON.parse(readFileSync(join(b, 'cut.json'), 'utf8')), words = JSON.parse(readFileSync(join(b, 'words.json'), 'utf8'))['take.mp4'].map(([start, end, word]) => ({ start, end, word }));
     caps.flips.push({ mode: 0, start: 8.2, end: 9, text: 'bananas are yellow' }); const F = RR.findings(caps, cut, words, { face: { elements: [{ start: 1, text: 'quit my job' }] }, text: { pairs: [] } }), has = k => F.find(x => x.check === k);
     assert.ok(/needs 2 s/.test(has('call to action too short').what) && has('call to action too short').must); assert.ok(has('dead air') && /bananas/.test(has('text does not match the speech').what) && has('no text') && has('text over the face').must);
-    caps.flips = [{ mode: 7, start: 0, end: 99, text: 'comment ELK', cta: true }]; assert.ok(!RR.findings(caps, { ...cut, segs: [{ file: 'take.mp4', in: 12, out: 16 }] }, words.slice(-9).map(w => ({ ...w, start: w.start - 12, end: w.end - 12 }))).some(x => /call to action/.test(x.check)));
+    caps.flips = [{ mode: 7, start: 0, end: 99, text: 'comment COD', cta: true }]; assert.ok(!RR.findings(caps, { ...cut, segs: [{ file: 'take.mp4', in: 12, out: 16 }] }, words.slice(-9).map(w => ({ ...w, start: w.start - 12, end: w.end - 12 }))).some(x => /call to action/.test(x.check)));
   });
 
   await t('the agent scores its render against the references before it says it is done; the gaps become lessons', async () => {
@@ -165,7 +175,12 @@ try {
   await t('the memory page: the person changes, deletes, exports and imports; nobody else deletes', async () => {
     const page = { 'x-studio-page': '1' }, v = (await post('/api/memory')).j; assert.ok(v.entries.length > 4 && /<div id="root"/.test(await (await fetch(url + '/memory')).text())); const L = v.entries.find(x => x.kind === 'lessons');
     assert.strictEqual((await post('/api/memory/item', { kind: 'lessons', name: L.name, action: 'delete' })).status, 403); assert.strictEqual((await post('/api/memory/item', { kind: 'lessons', name: L.name, title: 'A clearer lesson' }, page)).status, 200); assert.strictEqual(MEM.get('lessons', L.name).title, 'A clearer lesson');
-    const zip = Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()); assert.strictEqual(zip.subarray(0, 2).toString(), 'PK'); for (const k of ['lessons', 'effects']) rmSync(join(MEM.dir(), k), { recursive: true, force: true });
+    const zip = Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()); assert.strictEqual(zip.subarray(0, 2).toString(), 'PK'); assert.ok(!zip.includes('.export-'), 'the zip leaves its own file out');
+    // another site cannot start an export (an <img> is a plain GET); two at once each get the whole memory, from a folder of their own that is gone once sent
+    assert.strictEqual((await post('/api/memory/export', undefined, { 'sec-fetch-site': 'cross-site' })).status, 403);
+    const two = await Promise.all([0, 1].map(async () => Buffer.from(await (await fetch(url + '/api/memory/export')).arrayBuffer()))); assert.ok(two.every(z => z.equals(zip)), 'two exports at once are each whole');
+    for (let i = 0; readdirSync(MEM.dir()).some(f => f.startsWith('.export')); i++) { assert.ok(i < 50, 'the export folders are removed'); await new Promise(r => setTimeout(r, 100)); }
+    for (const k of ['lessons', 'effects']) rmSync(join(MEM.dir(), k), { recursive: true, force: true });
     const send = b => fetch(url + '/api/memory/import', { method: 'POST', headers: page, body: b }); const r = await (await send(zip)).json(); assert.ok(r.added.includes('effects/bent-chalk-words') && MEM.learnedBy('learned:bent-chalk-words')); assert.strictEqual((await send(Buffer.from('not a zip'))).status, 400);
   });
 

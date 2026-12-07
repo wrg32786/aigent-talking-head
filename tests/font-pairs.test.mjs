@@ -44,7 +44,7 @@ try {
   });
 
   await t('the planner sets it by itself, says why, and never goes over what a person chose', () => {
-    const elk = lines('I spent two weeks hunting elk in the mountains.', 'Comment woods and I will send you the map.'), s = video(); let p = BP.plan(s, elk);
+    const elk = lines('I spent two weeks hunting elk in the mountains.', 'Comment dunes and I will send you the map.'), s = video(); let p = BP.plan(s, elk);
     assert.deepStrictEqual([p.fonts.pair, s.fontPair], ['rugged', { id: 'rugged', by: 'studio' }]); assert.match(p.tellThem, /^Titles in Oswald \+ Protest Revolution\. .*trail sign/); assert.ok(p.read[0].endsWith('font-pairing.md') && existsSync(join(ROOT, p.read[0])), 'the rules are read with every plan');
     const at = (x, k) => { const a = C.compose(x).args, i = a.indexOf(k); return i < 0 ? null : a[i + 1]; }; assert.strictEqual(at(s, '--font-roles'), 'hero=oswald,small=oswald-medium,accent=protest-revolution,sub=oswald-medium'); assert.deepStrictEqual(JSON.parse(at(s, '--title-roles')), { caps: ['hero', 'accent', 'sub'] });
     BP.plan(s, lines('My coffee shop has a new recipe.')); assert.strictEqual(s.fontPair.id, 'rugged', 'another script does not change what they have seen');
@@ -67,7 +67,7 @@ try {
 
   await t('whatever the words are, the sizes stay in their range, and only the line that lies on another one has no room', () => {
     const LU = require('../kit/brush-title.cjs'), S = R.titleSizes(), word = (w, o) => ({ w, asc: 72, desc: 2, cap: 72, caps: true, ...o });
-    // a brush line stays inside the key word (Loop 4d: OWNS A ran out past JOB), so one far wider than it is smaller than the range rather than wider
+    // a brush line stays inside the key word (Loop 4d: DOES A ran out past JOB), so one far wider than it is smaller than the range rather than wider
     for (const w of [60, 300, 900, 2400]) for (const tall of [90, 250]) { const z = LU.fit(S, { tall, wide: 700, over: word(w), under: word(w) }), k = (z.over * 74) / 100 / tall, u = (z.under * 74) / 100 / tall, one = LU.fit(S, { tall, wide: 700, over: word(w) }).over, two = (one * 74) / 100 / tall, inside = (one * w) / 100 <= 700 * 1.04 + 1e-6;
       assert.ok(inside && (two >= S.accent[0] || (one * w) / 100 >= 700 * 1.04 - 1e-6) && two <= S.accent[1] + 1e-9 && u <= S.sub[1], `${w} ${tall}: ${two} ${u}`);
       // A long brush with a detail line starts with the compact size.
@@ -79,7 +79,7 @@ try {
   await t('on video the accent crosses the foot of the bold letters, a detail line clears the brush, and the fonts keep their proportions', () => {
     if (!CHROME) return skip('no Chrome to draw the titles'); const T = (start, text, o) => ({ start, end: start + 1.5, mode: 7, phrase: true, text, key: text.split('|')[0], stack: 'italic-over', ...o }), [a0, a1] = L.sizes.accent, [b0, b1] = L.sizes.sub;
     for (const id of ['torn-brush', 'team-shirt', 'magazine']) {
-      const d = join(work, id), p = L.pairs[id], texts = ['GOOD|AFFORDABLE|MICROPHONE', 'CONTENT|CREATION', 'YES|UNBELIEVABLE', 'FREEDOM|NOW']; mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
+      const d = join(work, id), p = L.pairs[id], texts = ['GOOD|AFFORDABLE|MICROPHONE', 'CONTENT|CREATION', 'YES|UNBELIEVABLE', 'SUCCESS|NOW']; mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
       // the last one: a key of four words asked for in the accent font, and single words in fonts of their own
       writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ fonts: 'anton', fontRoles: FP.rolesOf(p), titleRoles: { caps: ['hero', 'accent', 'sub'] }, titleEntrance: 'none', titleFlicker: false, flips: [...texts.map((x, i) => T(i * 1.5, x, { each: [{ i: 1, n: 1, size: 'huge' }] })), T(6, 'nobody tells you this|ever', { key: 'nobody tells you this', keyFont: 'accent', stack: undefined, build: 'word', each: [{ i: 4, n: 1, font: 'chewy' }] })] }) + ';\n');
       const log = spawnSync(process.execPath, [join(KIT, 'render.mjs'), '7.5', '1.2,7.2'], { cwd: d, encoding: 'utf8', env: { ...process.env, THEME: 'neutral', FRAMECHECK: '1' } }), W = JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words, B = w => W.find(x => x.w === w).box.map((v, i) => v * (i % 2 ? 1920 : 1080));

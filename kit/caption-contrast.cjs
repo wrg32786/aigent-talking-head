@@ -1,5 +1,5 @@
 // A caption reads against the picture under it. In Loop 4d the small gold captions of the copied reel stood on a beige shirt with the faint shadow every text
-// has: 1.3 to 1 against the picture round the letters, and the person could not read "for internet back at camp". Each caption is now read in the inks
+// has: 1.3 to 1 against the picture round the letters, and the person could not read "for internet back at base". Each caption is now read in the inks
 // it is drawn in, scene by scene and pixel by pixel at the 20th percentile (kit/caption-scene-color.cjs, kit/band_ink.py: fleet 4, 19, 20). Under 3 to 1,
 // the WCAG floor for large text that kit/legibility.py holds a render to, our own look turns to the dark ink where that reads, and a reel copied from a
 // reference keeps its colours and gets the treatment of that reel: a soft dark shadow and a soft dark patch behind it (shadow "strong", contrast 1, drawn

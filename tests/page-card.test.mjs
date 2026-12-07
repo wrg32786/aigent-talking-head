@@ -32,14 +32,14 @@ def page(out, hero, lines, price=False, box=False, named=True):
     if price and not hero: y = 520   # the price is a line of the head, with room under it before the text of the page starts
     if box:   # a box in one color with text in it stands where a picture would
         d.rectangle([42, 420, 1037, 977], fill=(28, 60, 120))
-        for i in range(7): d.text((80, 470 + i * 66), 'Run your business from the woods and keep it', font=font(38), fill=(245, 245, 245))
+        for i in range(7): d.text((80, 470 + i * 66), 'Run your business from the dunes and keep it', font=font(38), fill=(245, 245, 245))
         y = 1040
     if hero:
         for x in range(42, 1038): d.line([x, 420, x, 977], fill=(30 + x % 60, 90 + 2 * (x % 70), 60 + (x - 42) // 12))
         d.rectangle([480, 640, 599, 759], fill=(255, 0, 255)); y = 1040
         for s in ('$9/month', '27 members'): d.text((42, y), s, font=font(46), fill=(235, 20, 20)); y += 70
         y += 60
-    for i in range(lines): d.text((42, y), 'Run your business from the woods and keep it going', font=font(38), fill=(20, 40, 230)); y += 62
+    for i in range(lines): d.text((42, y), 'Run your business from the dunes and keep it going', font=font(38), fill=(20, 40, 230)); y += 62
     im.save(out, quality=95)
 page(sys.argv[1], True, 9); page(sys.argv[2], False, 22); page(sys.argv[4], True, 9, True); page(sys.argv[6], False, 4, False, True); page(sys.argv[7], False, 24, named=False); page(sys.argv[8], False, 20, True)
 im = Image.new('RGB', (1440, 900), (20, 22, 26)); d = ImageDraw.Draw(im)   # a wide page on a dark ground, as a desktop shows it
@@ -71,7 +71,7 @@ const lane = (file, place, o = {}) => ({ file, at: 4, dur: 2, in: 0, place, imag
 try {
   await t('fine print is a price, a member count, a guarantee, a discount or a countdown, and a name or a rating is none', () => {
     for (const s of ['$9/month', 'JOIN $9/month', '27 members', '1.2k Members', 'Your money back.', '30-day money-back guarantee', 'Full refund', '50% off annual premium membership!', 'Sale ends in 2 days', '9€ per month']) assert.ok(PAGE.fine(s), s);
-    for (const s of ['The AIgent Academy', '5.0 · 4 reviews', 'Private', 'By Mike Johnson', 'LOG IN', 'Members', 'Our team members help', 'Run your business from the woods', 'skool.com/the-aigent-academy', '3:55']) assert.strictEqual(PAGE.fine(s), null, s);
+    for (const s of ['The AIgent Academy', '5.0 · 4 reviews', 'Private', 'By Mike Johnson', 'LOG IN', 'Members', 'Our team members help', 'Run your business from the dunes', 'skool.com/the-aigent-academy', '3:55']) assert.strictEqual(PAGE.fine(s), null, s);
   });
   await t('a picture is read: a page with its picture, a page that is a wall of text, a photo that is no page', () => {
     for (const py of [PY, ...(existsSync(FX) && has(FX) ? [FX] : [])]) { // the other Python of the kit has a newer OpenCV
@@ -157,12 +157,12 @@ try {
   await t('the storyboard says when a page is shown another way: a wall of text, fine print, a caption on it, a fade over the face', async () => {
     const card = PAGE.onLane(lane(F('hero.jpg'), 'full'), build), cap = (w, a, b, y) => ({ w, a, b, box: [0.3, y, 0.2, 0.03], kind: 'caption', mode: 0 }), ins = (file, at, o = {}) => ({ file, at, dur: 2, in: 0, place: 'full', image: true, ...o });
     const set = inserts => { writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: 'a.mp4', in: 0, out: 30 }], inserts })); };
-    writeFileSync(join(build, 'shown.json'), JSON.stringify({ fps: 24, frames: 720, words: [cap('woods', 30, 60, 0.4), cap('academy', 110, 140, 0.77), cap('gone', 215, 217, 0.4), { ...cap('title', 30, 60, 0.4), kind: 'title' }] }));
+    writeFileSync(join(build, 'shown.json'), JSON.stringify({ fps: 24, frames: 720, words: [cap('dunes', 30, 60, 0.4), cap('academy', 110, 140, 0.77), cap('gone', 215, 217, 0.4), { ...cap('title', 30, 60, 0.4), kind: 'title' }] }));
     // a captured page that is still the capture (page: the lane's mark). 1: a page of text, with a caption on it. 4: the card, its caption under it. 8.9: a page with a picture, fading out.
     // 10.9: a photo. 13: their own file. 16: one that is left out. 19: a screenshot from a recipe, which nobody captured as a page
     set([ins(F('text.jpg'), 1, { page: mark }), { ...card, at: 4, dur: 2 }, ins(F('hero.jpg'), 8.9, { fx: soft, page: mark }), ins(F('photo.jpg'), 10.9, { fx: soft, page: mark }), ins(F('text.jpg'), 13, { own: true, page: mark }), ins(F('text.jpg'), 16, { place: 'pip', fx: soft, skip: true, page: mark }), ins(F('text.jpg'), 19, { fx: soft })]);
     const f = await PAGE.flags(build), of = at => f.filter(x => x.at === at).map(x => x.words[1]), what = id => f.find(x => x.words[1] === id).what;
-    assert.deepStrictEqual(of(1), ['text', 'caption'], JSON.stringify(f)); assert.match(what('text'), /block of small page text/); assert.match(what('caption'), /the caption "woods" sits on the page/);
+    assert.deepStrictEqual(of(1), ['text', 'caption'], JSON.stringify(f)); assert.match(what('text'), /block of small page text/); assert.match(what('caption'), /the caption "dunes" sits on the page/);
     assert.deepStrictEqual(of(4), [], 'a page card with its caption under it has nothing to say: ' + JSON.stringify(f.filter(x => x.at === 4)));
     assert.deepStrictEqual(of(8.9), [...(reader ? ['fine print'] : []), 'fade']); assert.match(what('fade'), /fades over the face as it leaves/); if (reader) assert.match(what('fine print'), /month|members/);
     assert.deepStrictEqual([of(10.9), of(13), of(16), of(19)], [[], [], [], []], 'a photo, a file of their own, one that is left out, and a screenshot of a recipe');

@@ -201,7 +201,7 @@ function placeBehind(CAP, cut) {
   return out;
 }
 
-// "Comment SKOOL", "DM me GUIDE", "type the word FREEDOM": the word people are asked to write is the big one.
+// "Comment SKOOL", "DM me GUIDE", "type the word SUCCESS": the word people are asked to write is the big one.
 // words: what is said, in order. Returns its place, or -1 ("comment below" asks for no word)
 // Not a comment somebody made ("my comment got likes"), and the looser verbs only with "the word", "with" or "in the comments"
 const ASKS = new Set(['comment', 'dm']), ASKS_WITH = new Set(['type', 'reply', 'message', 'text', 'write', 'send', 'say', 'drop']), ON_WAY = new Set(['me', 'us', 'the', 'word', 'keyword', 'with', 'just']);
@@ -219,7 +219,7 @@ function ctaWord(words) {
 const flat = t => String(t).split(/[\s|]+/).filter(Boolean);
 // the hero word alone on its line, so it is the big one
 const heroLine = (toks, i, n = 1) => [toks.slice(0, i), toks.slice(i, i + n), toks.slice(i + n)].filter(x => x.length).map(x => x.join(' ')).join('|');
-// the text with its k-th word (the big one's last) without the full stop or comma of the sentence: FREEDOM., never FREEDOM (fx26 run 2b item 9). A question mark stays
+// the text with its k-th word (the big one's last) without the full stop or comma of the sentence: SUCCESS., never SUCCESS (fx26 run 2b item 9). A question mark stays
 const heroBare = (text, k) => { let i = -1; return String(text).replace(/[^\s|]+/g, w => (++i === k ? w.replace(/[.,;:!…]+$/u, '') || w : w)); };
 // The title that says that word: the word is its hero (big, accent color), it is in front of the person, and "ask" is when the
 // word is said, which holdCta counts from. No title says it, and the reel has titles: one is made. Returns the title, or null
@@ -247,7 +247,7 @@ function heroCta(CAP, words) {
 // seconds. What would come up over it waits, or is left out when nothing of it would be left.
 const CTA_HOLD = 2;
 function holdAsk(CAP, cut, f, spoken) {
-  // an end card after the ask takes over: the ask word is on the card, once (lap3d: FREEDOM on the held title and on the card)
+  // an end card after the ask takes over: the ask word is on the card, once (lap3d: SUCCESS on the held title and on the card)
   const card = (CAP.flips || []).find(q => q.mode === 39 && q.scene === 'end-card' && q.start > f.start); if (card) { const e0 = f.end; f.end = +card.start.toFixed(3); return { changed: e0 !== f.end, wait: [] }; }
   const want = +(Math.max(f.start, f.ask) + TITLE_ENTER + CTA_HOLD).toFixed(3), was = JSON.stringify([f.end, cut.tail, CAP.flips.length]), wait = [];
   if (want > spoken + (cut.tail ?? 0.3)) cut.tail = +(want - spoken).toFixed(3);

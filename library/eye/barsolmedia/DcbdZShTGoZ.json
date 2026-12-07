@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcbdZShTGoZ",
+  "source": {
+    "url": "https://www.instagram.com/reel/DcbdZShTGoZ/",
+    "account": "barsolmedia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.22,
+      3.53,
+      4.73,
+      6.44,
+      7.43,
+      9.66,
+      9.83,
+      12.87,
+      13.47,
+      15.2,
+      16.09,
+      19.31,
+      25.97,
+      26.72,
+      27.47,
+      28.22
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 28.97,
+    "head": {
+      "present_share": 0.82,
+      "x_center": 0.479,
+      "crown_y": 0.224,
+      "chin_y": 0.482,
+      "width_share": 0.345
+    },
+    "words_per_s": 3.17,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 2.07,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 4,
+      "in-pause": 2
+    },
+    "cuts": [
+      {
+        "t": 3.23,
+        "at": "on-boundary",
+        "word": "They"
+      },
+      {
+        "t": 4.43,
+        "at": "in-pause",
+        "word": "proof."
+      },
+      {
+        "t": 7.13,
+        "at": "on-boundary",
+        "word": "but"
+      },
+      {
+        "t": 9.53,
+        "at": "on-boundary",
+        "word": "Your"
+      },
+      {
+        "t": 13.17,
+        "at": "on-boundary",
+        "word": "and"
+      },
+      {
+        "t": 14.9,
+        "at": "in-pause",
+        "word": "Most"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "???",
+      "role": "hero",
+      "box": [
+        0.414,
+        0.252,
+        0.158,
+        0.134
+      ],
+      "cap_height_share": 0.134,
+      "fill": "#fff8e8",
+      "font_look": "tall, narrow, heavy punctuation",
+      "best_face": "anton",
+      "vs_head": "in-front"
+    },
+    {
+      "t": 0.25,
+      "text": "gonna",
+      "role": "caption",
+      "box": [
+        0.166,
+        0.466,
+        0.392,
+        0.054
+      ],
+      "cap_height_share": 0.053,
+      "fill": "#fff8e8",
+      "font_look": "round, medium-weight geometric sans",
+      "best_face": "tiktok-sans",
+      "vs_head": "below"
+    },
+    {
+      "t": 0.75,
+      "text": "hand",
+      "role": "accent",
+      "box": [
+        0.653,
+        0.524,
+        0.309,
+        0.157
+      ],
+      "cap_height_share": 0.052,
+      "fill": "#9c100d",
+      "font_look": "heavy lowercase sans, tilted clockwise",
+      "best_face": "archivo-black",
+      "vs_head": "below"
+    },
+    {
+      "t": 3.53,
+      "text": "They",
+      "role": "hero",
+      "box": [
+        0.098,
+        0.579,
+        0.373,
+        0.081
+      ],
+      "cap_height_share": 0.063,
+      "fill": "#fff8e8",
+      "font_look": "clean mixed-case sans with a broad capital T",
+      "best_face": "tiktok-sans",
+      "vs_head": "below"
+    },
+    {
+      "t": 6.44,
+      "text": "grand",
+      "role": "hero",
+      "box": [
+        0.169,
+        0.259,
+        0.556,
+        0.085
+      ],
+      "cap_height_share": 0.067,
+      "fill": "#fff8e8",
+      "font_look": "wide, rounded lowercase sans",
+      "best_face": "tiktok-sans",
+      "vs_head": "above"
+    },
+    {
+      "t": 15.2,
+      "text": "BRANDS",
+      "role": "accent",
+      "box": [
+        0.13,
+        0.582,
+        0.505,
+        0.108
+      ],
+      "cap_height_share": 0.053,
+      "fill": "#a11112",
+      "font_look": "heavy block sans caps on a rising baseline",
+      "best_face": "archivo-black",
+      "vs_head": "below"
+    },
+    {
+      "t": 19.31,
+      "text": "properly",
+      "role": "accent",
+      "box": [
+        0.387,
+        0.376,
+        0.57,
+        0.085
+      ],
+      "cap_height_share": 0.054,
+      "fill": "#a11112",
+      "font_look": "heavy lowercase sans with a slight lean",
+      "best_face": "archivo-black",
+      "vs_head": "beside"
+    },
+    {
+      "t": 27.47,
+      "text": "BARSOL MEDIA",
+      "role": "label",
+      "box": [
+        0.265,
+        0.479,
+        0.469,
+        0.044
+      ],
+      "cap_height_share": 0.042,
+      "fill": "#e8e4d8",
+      "font_look": "tightly spaced, squared-off condensed caps",
+      "best_face": "big-shoulders",
+      "vs_head": "no-head"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "tiktok-sans",
+      "archivo-black"
+    ],
+    "pairing": "A round sans carries the sentence while a heavier face gives the stressed word a different voice, as in white “your” and red “hand” @0.75s.",
+    "case": "Most speech is mixed case or lowercase @0.75s and @3.53s, with caps for BRANDS @15.20s and POSTS @16.09s.",
+    "weights": "Medium white words and heavy red accents dominate @0.75s and @19.31s, with a lighter handwritten accent on “you” @12.87s.",
+    "matched": {
+      "hero": {
+        "face": "hanken-grotesk",
+        "family": "Hanken Grotesk",
+        "score": 0.56,
+        "match": "close",
+        "next": [
+          "plus-jakarta",
+          "inter-tight-medium",
+          "fjalla-one"
+        ],
+        "real": "a neo-grotesk (Graphik or Neue Haas Grotesk), mixed-case and slightly rounded"
+      },
+      "accent": {
+        "face": "protest-revolution",
+        "family": "Protest Revolution",
+        "score": 0.48,
+        "match": "guess",
+        "next": [
+          "instrument-serif",
+          "caveat-brush",
+          "pirata-one"
+        ],
+        "real": "a heavier weight of the same grotesque, sometimes tilted"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.25,
+      0.68
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "The speech lettering shares the picture with the titles, stepping down across the torso @0.75s and sitting beside the face @19.31s. For lowercase samples, letter height is estimated before rotation."
+  },
+  "palette": [
+    {
+      "hex": "#fff8e8",
+      "role": "title fill"
+    },
+    {
+      "hex": "#a11112",
+      "role": "accent"
+    },
+    {
+      "hex": "#a41200",
+      "role": "background"
+    },
+    {
+      "hex": "#373737",
+      "role": "grade"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Four measured cuts land on word boundaries @3.23s, @7.13s, @9.53s and @13.17s, and two land in pauses @4.43s and @14.90s, giving each new thought a clean picture change.",
+    "text_sync": "“Hand” is spoken @0.54s, starts to enter as a faint red letter @0.50s and is fully readable @0.75s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Face silhouette and reveal",
+        "count": 1,
+        "when": "The red cutout with question marks @0.00s gives way to the speaker @0.25s."
+      },
+      {
+        "name": "Words wrapping around the speaker",
+        "count": 1,
+        "when": "The opening sentence builds down the right side @0.50s and @0.75s, then curves back beneath the arm @1.25s."
+      },
+      {
+        "name": "Black and white halftone",
+        "count": 1,
+        "when": "The opening picture loses color while the red lettering stays strong @1.00s and @1.25s."
+      },
+      {
+        "name": "Red line sweep",
+        "count": 1,
+        "when": "A red curve crosses the face @1.50s and stretches toward the left edge @1.75s."
+      },
+      {
+        "name": "Face tiles",
+        "count": 1,
+        "when": "Offset crops repeat the eyes and mouth over the close-up @7.43s."
+      }
+    ],
+    "sparing": "Five distinct effect beats are counted in the samples. The speaker gets a clear frame @4.73s, and the finished contact card holds the same layout @27.47s and @28.22s.",
+    "easing": "The silhouette reveal reads as a snap between @0.00s and @0.25s, while the lettering builds in stages through @0.75s. Exact easing and overshoot are not visible."
+  },
+  "hook": {
+    "first_1_5s": "White “???” covers a red silhouette as “I'ma” starts @0.00s. The face appears @0.25s. She says “hold your hand while I say this” from @0.20s to @1.28s, while the lettering curls around her arm. The picture turns monochrome @1.00s and a red stroke crosses her face @1.50s.",
+    "structure": "pattern interrupt",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The question marks occupy the exact spot where the face appears a quarter-second later, giving the eye a reason to stay in place for the reveal @0.00s and @0.25s."
+  },
+  "close": {
+    "ask": "none",
+    "type": "none",
+    "how_shown": "on screen"
+  },
+  "why": [
+    {
+      "choice": "A red silhouette and three white question marks @0.00s resolve into a face @0.25s.",
+      "principle": "graphic-design-bible/stopping-power",
+      "note": "Hiding the speaker creates a question the next picture can answer immediately."
+    },
+    {
+      "choice": "“Hold your hand” steps down beside the extended arm @0.75s.",
+      "principle": "graphic-design-bible/title-as-picture",
+      "note": "The words trace the gesture, so their arrangement helps communicate the line."
+    },
+    {
+      "choice": "“Hand” stays red as the speaker and room turn monochrome @1.00s.",
+      "principle": "typography-principle/selective-color",
+      "note": "Keeping color on the stressed word makes it easy to pick out along the curved sentence."
+    },
+    {
+      "choice": "The picture cuts on “Your” @9.53s and shows hands on a laptop with “Your” on its screen @9.66s.",
+      "principle": "in-the-blink-of-an-eye/cut-on-thought",
+      "note": "The shot changes just as the speaker turns from what companies spend to what their clients look for."
+    },
+    {
+      "choice": "“Ten grand” sits directly above a torn strip of a hundred-dollar bill @6.44s.",
+      "principle": "cashvertising/specific-over-vague",
+      "note": "The amount gives the spending claim a scale, and the banknote makes that scale easy to grasp at a glance."
+    },
+    {
+      "choice": "The gallery view pairs a portrait in sunglasses with small white words and heavy red “POSTS” @16.09s.",
+      "principle": "designing-with-type/type-by-role",
+      "note": "The white words carry the setup and the heavy noun names the subject of the joke."
+    },
+    {
+      "choice": "“Filmed properly” sits to the right of the speaker's face @19.31s.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "Moving the phrase into the darker background keeps the expression readable and gives the white first word contrast."
+    },
+    {
+      "choice": "The mark, agency name, email and website form one centered stack on black @26.72s, @27.47s and @28.22s.",
+      "principle": "typography-principle/levels-of-hierarchy",
+      "note": "The large name establishes whose reel this is before the smaller contact lines give the viewer somewhere to go."
+    }
+  ],
+  "avoid": [
+    "No fixed bottom subtitle strip @0.75s, @12.87s or @19.31s.",
+    "No uniform size or weight across the phrase @3.53s or @16.09s.",
+    "No follow or comment prompt on the contact card @27.47s or @28.22s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.055,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.25,
+      0.68
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 1.7,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

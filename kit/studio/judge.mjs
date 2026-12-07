@@ -42,7 +42,7 @@ function numbers(spoken, shown) {
 // spoken [{ start, end, word }], shown (shown.json), seen [share of the letters found on the frames, for each shown word] or null.
 // Returns the same words with on (when it comes up), off (how late that is), hold (how long it stands there) and why it is missing.
 // hidden: the windows where an effect takes the words away and fills the frame itself: what is missing there is not a mistake
-export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
+export function wordsOnScreen(spoken, shown, seen = null, hidden = [], flips = []) {
   // a small word a brush line leaves out (kit/brush-title.cjs: one brush word, as the reel the style is from has it) is the title's, not a missing word
   const left = w => (shown.left || []).some(x => w.start >= x.a - 0.2 && w.start <= x.b && Math.abs(x.t - w.start) < 0.6 && SP.tokens(x.w).join() === SP.tokens(w.word).join());
   const fps = shown.fps, there = i => !seen || seen[i] == null || seen[i] >= LIMITS.seen, pool = shown.words.flatMap((x, i) => SP.tokens(x.w).map(t => ({ t, x, i, used: false })));
@@ -56,8 +56,15 @@ export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
     if (!h) { const part = tk[0].length > 2 && pick(tk[0], w, (a, b) => a.length > 1 && a.length < b.length && b.startsWith(a)); if (part) part.used = true; return { ...row, why: part ? 'cut off' : 'not drawn' }; }
     const full = h.x.full || [h.x.a, h.x.b]; return { ...row, i: h.i, unit: `${h.x.at}@${h.x.a}`, on: r2(h.x.a / fps), off: h.num ? 0 : r2(h.x.a / fps - w.start), hold: r2((full[1] - full[0]) / fps), px: h.x.px, color: h.x.color, kind: h.x.kind, ...(h.x.b - h.x.a < fps * 0.13 && !h.num ? { why: 'cut off' } : there(h.i) ? {} : { why: 'covered' }) };
   }).filter(w => w && !(w.why && hidden.some(z => w.start > z.start - 0.2 && w.start < z.end)) && !(w.why && left(w)));
-  // words that come up together are timed by the first of them
-  for (const u of new Set(out.map(w => w.unit).filter(Boolean))) { const l = out.filter(w => w.unit === u), d = Math.min(...l.map(w => w.start)); if (l.length > 1 && l[0].kind !== 'title') for (const w of l) w.off = r2(w.on - d); }
+  // A caption or static title can show a whole phrase at once. A spoken title has a cue for each word.
+  const timed = new Set(flips.filter(f => f.mode === R.TITLE_MODE && (f.phrase || f.words?.length)).map(f => f.start));
+  const grouped = out.filter(w => w.unit && !(w.kind === 'title' && timed.has(shown.words[w.i].at)));
+  for (const u of new Set(grouped.map(w => w.unit))) {
+    const line = grouped.filter(w => w.unit === u);
+    if (line.length < 2) continue;
+    const first = Math.min(...line.map(w => w.start));
+    for (const w of line) w.off = r2(w.on - first);
+  }
   return out;
 }
 
@@ -196,11 +203,25 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const pageNote = PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build'));
   say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ words: shown.words.map((w, i) => ({ f: looks[i], color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, pageNote) }));
   let P = null; try { P = JSON.parse((await run(PY, [join(C.KIT, 'judge_frames.py'), v.file, ask], { maxBuffer: 1 << 26, timeout: 10 * 60e3 })).stdout.trim().split('\n').pop()); } catch { throw bad('The frames could not be read: this needs Python with OpenCV (Setup check installs it).'); } finally { rmSync(ask, { force: true }); }
-  const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir)); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
+  const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir), caps.flips); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
   say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
   const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
-  for (const r of on2) if (!r.scale) r.scale = total / r.seconds; const checks = [...check(ours, on2), ...(cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(v.words || v.dir)) ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []), require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown), require('../list-start.cjs').judge(caps.flips), ...GP.rows({ python: PY, video: v.file, cut }), ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })), ...PFR.rows(PFR.flags({ cut, shown, build: v.words || v.dir, faces: P.faces || {}, panels: P.panels, inks: P.words, fz: read(join(v.dir, 'facezone.json')), note: pageNote, caps, cuts: cuts.map((c, i) => ({ ...c, ...P.cuts[i] })) })), ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken })], flags = checks.filter(c => c.ok === false);
+  for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
+  const build = v.words || v.dir;
+  const checkPiles = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(build));
+  const checks = [
+    ...check(ours, on2),
+    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
+    require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
+    require('../list-start.cjs').judge(caps.flips),
+    ...GP.rows({ python: PY, video: v.file, cut }),
+    ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })),
+    ...PFR.rows(PFR.flags({ cut, shown, build, faces: P.faces || {}, panels: P.panels, inks: P.words,
+      fz: read(join(v.dir, 'facezone.json')), note: pageNote, caps, cuts: cuts.map((c, i) => ({ ...c, ...P.cuts[i] })) })),
+    ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken })], flags = checks.filter(c => c.ok === false);
   { const sr = SR.rows({ video: v.file, cut, ask: s.sound }); checks.push(...sr); flags.push(...sr.filter(c => c.ok === false)); } // every added sound the person's sound ask allows, from the mix of this video (lap5f)
+  const eye = read(join(C.ROOT, 'jobs', s.job, 'build', 'storyboard', 'eye.json'));
+  checks.push({ id: 'eye', ok: null, ours: eye?.checked ? eye.diffs.length + ' warnings' : 'no measured comparison', note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [] });
   const out = { video: basename(v.file), kind: v.kind, job: s.job, at: new Date().toISOString(), verdict: flags.length ? 'fail' : 'pass', open: flags.length, checks, against: refs.map(r => (r.gone ? { reference: r.ref, title: r.title, note: 'its video is not on this computer any more, so it was not compared' } : { reference: r.ref, title: r.title, lead: !!r.lead, seconds: r.seconds, cutsPer10s: r2(r.cuts.length / r.seconds * 10), ...r.m, cuts: r.cuts.length })), ours: { seconds: total, ...m, cuts: cuts.length }, words: W.map(({ word, start, on, off, hold, px, why }) => ({ word, at: r2(start), on, off, hold, px, why })) };
   writeFileSync(fileOf(s, v.name), JSON.stringify(out, null, 1)); return out;
 }

@@ -1,6 +1,6 @@
 // Does a free clip show what the line says: the exact subject (a bull, not a cow), what it is doing, and the same kind
 // of place as the take. Words only (title and tags); used to build the search and to rank what comes back.
-//   subjectOf(line, about)        "I was out bowhunting elk" -> "bull elk bugling", or null when the line names no one animal
+//   subjectOf(line, about)        "I was out hunting elk" -> "bull elk bugling", or null when the line names no one animal
 //   sceneOf(text, least = 1)      the place a text names: forest, snow ... A transcript needs two different words of it
 //                                 (least 2): "peak revenue" or "put it on ice" is not a place
 //   fit(result, { subject, setting })   { score, clash }: clash is a plain reason not to use it, or null

@@ -34,21 +34,21 @@ const say = r => JSON.stringify(r.flags.map(f => `${f.at} ${f.check}: ${f.what}`
 if (!CHROME) { console.log('skipped: no Chrome to draw the overlay with'); process.exit(0); }
 
 // ---------- the owner's four frames ----------
-t('KEPT RUNNING: letters drawn on other letters inside one card, and stretched', () => {
-  const r = frame('kept-running'), a = has(r, 'letters on letters', 'KEPT', 'WHOLE'), b = has(r, 'stretched', 'KEPT');
+t('KEPT GROWING: letters drawn on other letters inside one card, and stretched', () => {
+  const r = frame('kept-growing'), a = has(r, 'letters on letters', 'KEPT', 'WHOLE'), b = has(r, 'stretched', 'KEPT');
   assert.ok(a && a.at < 0.2 && a.end > 0.4 && /nobody can read/.test(a.what) && a.fix, say(r)); assert.ok(b && /stretched tall/.test(b.what), say(r));
   assert.ok(!has(r, 'on the face'), 'a card that fills the frame covers no face');
 });
-t('PHONE over the caption line', () => { const r = frame('phone'), f = has(r, 'text on text', 'PHONE', 'weeks'); assert.ok(f && /the title "PHONE" sits on the small caption/.test(f.what), say(r)); });
+t('RADIO over the caption line', () => { const r = frame('radio'), f = has(r, 'text on text', 'RADIO', 'weeks'); assert.ok(f && /the title "RADIO" sits on the small caption/.test(f.what), say(r)); });
 t('SYSTEM OPERATING: the wrong order, aigent-os stretched, and the words on each other', () => {
   const r = frame('system-operating'), o = has(r, 'word order', 'SYSTEM', 'OPERATING'), s = has(r, 'stretched', 'aigent-os');
   assert.ok(o && /it reads "SYSTEM OPERATING", and "OPERATING SYSTEM" is what is said/.test(o.what), say(r)); assert.ok(s && /3\.\d times off/.test(s.what), say(r)); assert.ok(has(r, 'text on text', 'SYSTEM', 'aigent-os'), say(r));
 });
-t('WOODS: "in the" under the word it comes before', () => { const r = frame('woods'); assert.ok(has(r, 'word order', 'WOODS', 'the'), say(r)); assert.ok(!has(r, 'text on text'), say(r)); });
+t('DUNES: "in the" under the word it comes before', () => { const r = frame('dunes'); assert.ok(has(r, 'word order', 'DUNES', 'the'), say(r)); assert.ok(!has(r, 'text on text'), say(r)); });
 
 // ---------- the same words, placed by Studio ----------
 t('what the agent had asked for, placed by Studio: nothing is on anything, and it reads as it is said', () => {
-  for (const id of ['phone', 'woods']) for (const ex of [null, 'reels']) { const r = frame(id, { asked: true, caps: ex ? { exportFrame: X.frameOf(ex) } : {} }); assert.deepStrictEqual(r.flags, [], `${id} ${ex || ''} ${say(r)}`); }
+  for (const id of ['radio', 'dunes']) for (const ex of [null, 'reels']) { const r = frame(id, { asked: true, caps: ex ? { exportFrame: X.frameOf(ex) } : {} }); assert.deepStrictEqual(r.flags, [], `${id} ${ex || ''} ${say(r)}`); }
   const f = structuredClone(F['system-operating']), r = look([{ ...f.flips[1], each: f.asked }], { face: f.face, said: f.said, caps: { exportFrame: X.frameOf('reels') } }); assert.deepStrictEqual(r.flags, [], say(r));
   const w = Object.fromEntries(r.shown.words.map(x => [x.w, x.box])); assert.ok(w.SYSTEM[1] > w.OPERATING[1] || w.SYSTEM[0] > w.OPERATING[0] + w.OPERATING[2] * 0.8, 'OPERATING before SYSTEM');
 });
@@ -58,10 +58,10 @@ t('text on the face, text cut off by the frame, and what is fine', () => {
   const T = (text, lock, o = {}) => ({ mode: 7, start: 0, end: 2, text, phrase: true, build: 'word', lock, ...o }), face = [380, 640, 700, 1000, 560];
   // locked on the face. Where the person cannot be cut out it stays in front of the face, and that is said. Where they can, the head goes in front of it
   // (kit/head-front.cjs), and what is said is that the head hides too much of it
-  const on = look([T('FREEDOM', { at: [0.5, 0.43], width: 0.6 })], { face, caps: { personMask: false } }); assert.ok(has(on, 'on the face', 'FREEDOM') && /locked there/.test(on.flags[0].what), say(on));
-  const under = look([T('FREEDOM', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(under.flags.length === 1 && has(under, 'head', 'freedom') && /the head hides \d+ percent of the title/.test(under.flags[0].what) && /locked/.test(under.flags[0].fix), say(under));
-  const off = look([T('FREEDOM', { at: [0.95, 0.2], width: 0.5 })], { face }); assert.ok(has(off, 'cut off', 'FREEDOM'), say(off));
-  const fine = look([T('FREEDOM', { at: [0.5, 0.2], width: 0.8 })], { face }); assert.deepStrictEqual(fine.flags, [], say(fine));
+  const on = look([T('SUCCESS', { at: [0.5, 0.43], width: 0.6 })], { face, caps: { personMask: false } }); assert.ok(has(on, 'on the face', 'SUCCESS') && /locked there/.test(on.flags[0].what), say(on));
+  const under = look([T('SUCCESS', { at: [0.5, 0.43], width: 0.6 })], { face }); assert.ok(under.flags.length === 1 && has(under, 'head', 'success') && /the head hides \d+ percent of the title/.test(under.flags[0].what) && /locked/.test(under.flags[0].fix), say(under));
+  const off = look([T('SUCCESS', { at: [0.95, 0.2], width: 0.5 })], { face }); assert.ok(has(off, 'cut off', 'SUCCESS'), say(off));
+  const fine = look([T('SUCCESS', { at: [0.5, 0.2], width: 0.8 })], { face }); assert.deepStrictEqual(fine.flags, [], say(fine));
 });
 t('four words that touch for one frame are no mistake, for a fifth of a second they are', () => {
   const w = (x, i) => ({ el: 't', kind: 'title', w: x, box: { x: 100 + i * 20, y: 100, w: 200, h: 80, px: 80 }, alpha: 1, color: '#fff', st: 1, font: 'f', from: 0, to: 2 }), run = frames => { const T = TC.start({ fps: 24 }); for (let f = 0; f < 24; f++) T.frame(f, f / 24, f < frames ? ['a', 'b', 'c', 'd'].map(w) : [], null); return T.end().map(x => x.check); };
@@ -83,14 +83,14 @@ t('a brush title as its reel has it: the small line sits on the foot of the bold
 t('a locked title keeps its place and its size, whatever is there; the others go round it', () => {
   const lock = { at: [0.5, 0.2], width: 0.7 }, card = { mode: 39, start: 0, end: 2, scene: 'ref-c', html: '<b>{{text}}</b>', css: 'b{font:700 40px Arial;color:#fff}', seconds: 2, x: 0.2, y: 0.19, w: 0.6, h: 0.04, layer: 'front', text: 'a small line of words' };
   for (const ex of [null, 'reels', 'tiktok']) {
-    const r = look([{ mode: 7, start: 0, end: 2, text: 'ELK', phrase: true, build: 'word', lock }, card], { face: [380, 640, 700, 1000, 560], caps: ex ? { exportFrame: X.frameOf(ex) } : {} }), e = r.layout.elements.find(x => x.text === 'ELK'), b = e.final;
+    const r = look([{ mode: 7, start: 0, end: 2, text: 'COD', phrase: true, build: 'word', lock }, card], { face: [380, 640, 700, 1000, 560], caps: ex ? { exportFrame: X.frameOf(ex) } : {} }), e = r.layout.elements.find(x => x.text === 'COD'), b = e.final;
     assert.ok(Math.abs((b.x0 + b.x1) / 2 - 540) < 14 && Math.abs((b.y0 + b.y1) / 2 - 384) < 14 && Math.abs(b.x1 - b.x0 - 756) < 24, `${ex}: ${JSON.stringify(b)}`); assert.ok(!has(r, 'text on text'), `${ex}: ${say(r)}`);
   }
 });
 t('locks are checked, and reach the title', () => {
-  const ok = WE.validate({ titles: [{ say: 'elk', lock: { at: [0.5, 0.2], width: 0.8 }, words: [{ word: 'elk', at: [0.5, 0.3] }] }] }); assert.deepStrictEqual(ok.errs, []);
-  for (const lock of [true, {}, { at: [2, 0] }, { width: 3 }, { x: 1 }]) assert.ok(WE.validate({ titles: [{ say: 'elk', lock }] }).errs.some(e => /lock is/.test(e)), JSON.stringify(lock));
-  const caps = { runningCaptions: false, flips: [] }; WE.applyCaptions(caps, WE.validate({ titles: [{ say: 'bow hunting elk', lock: { at: [0.5, 0.2] }, words: [{ word: 'elk', at: [0.5, 0.3] }] }] }).edits, [['bow', 0], ['hunting', 0.3], ['elk', 0.6]].map(([word, start]) => ({ word, start, end: start + 0.3 })));
+  const ok = WE.validate({ titles: [{ say: 'cod', lock: { at: [0.5, 0.2], width: 0.8 }, words: [{ word: 'cod', at: [0.5, 0.3] }] }] }); assert.deepStrictEqual(ok.errs, []);
+  for (const lock of [true, {}, { at: [2, 0] }, { width: 3 }, { x: 1 }]) assert.ok(WE.validate({ titles: [{ say: 'cod', lock }] }).errs.some(e => /lock is/.test(e)), JSON.stringify(lock));
+  const caps = { runningCaptions: false, flips: [] }; WE.applyCaptions(caps, WE.validate({ titles: [{ say: 'fly fishing cod', lock: { at: [0.5, 0.2] }, words: [{ word: 'cod', at: [0.5, 0.3] }] }] }).edits, [['fly', 0], ['fishing', 0.3], ['cod', 0.6]].map(([word, start]) => ({ word, start, end: start + 0.3 })));
   assert.deepStrictEqual([caps.flips[0].lock, caps.flips[0].build, caps.flips[0].each], [{ at: [0.5, 0.2] }, 'pile', [{ i: 2, n: 1, at: [0.5, 0.3] }]]);
 });
 console.log(`\n${n} text check tests passed`);

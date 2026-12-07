@@ -14,7 +14,7 @@
 //     shade: [{ say, nth, shadow, contrast, seconds }],                                      every title and caption from that word on
 //     density: dense | normal,                                                               dense: talk never runs long with no text (fillGaps)
 //     together: [phrases] }                                                                  each stays in one caption (kit/caption-breaks.cjs)
-// A title takes the words along that would be left dangling next to it ("with only a" before Starlink Mini), small.
+// A title takes the words along that would be left dangling next to it ("with only a" before Wavelink Mini), small.
 // A graphic can also be a scene you built (a ref-... id, kit/scenes.cjs) or one of its BUILT overlays. "learned" names the saved effect an edit came from
 // (kit/studio/memory.mjs), "plan" marks what the plan put there (kit/studio/beat-plan.mjs), so a new plan replaces only its own.
 // Applying twice gives the same files: what an earlier pass did is taken back first.

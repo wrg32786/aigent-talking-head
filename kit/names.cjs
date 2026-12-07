@@ -7,7 +7,7 @@
 //      same (cased), and a flag for a name that is not
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.Names = make(); })(this, () => {
   const up = String.prototype.toUpperCase, core = w => String(w).replace(/^[^\p{L}\p{N}@#$]+|['’]s$|[^\p{L}\p{N}%+]+$/gu, '').replace(/['’]s$/u, ''), bare = w => up.call(core(w)).replace(/[^\p{L}\p{N}]/gu, '');
-  const plain = n => /^(\p{Lu}\p{Ll}*|\p{Lu}+)$/u.test(n); // an ordinary word but for its capitals (Mike, FREEDOM): the transcript says where it is the name
+  const plain = n => /^(\p{Lu}\p{Ll}*|\p{Lu}+)$/u.test(n); // an ordinary word but for its capitals (Mike, SUCCESS): the transcript says where it is the name
   const list = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(';')).map(n => String(n).trim().replace(/\s+/g, ' ')).filter(Boolean))].sort((a, b) => b.length - a.length);
 
   // the words of a text that are in a name: for each word how it is written, or nothing. loose: an ordinary word counts as the name whatever its capitals are
@@ -27,7 +27,7 @@
     const own = names.flatMap(n => n.split(' ')).filter(p => !plain(p) && !/^\p{Ll}+$/u.test(p)); return out.map((n, i) => n || core(own.find(p => bare(p) === W[i]) || '') || null);
   }
   // the words of a take ([[start, end, word]]) with each name as it is written, whatever capitals the transcript gave it: the transcript Studio shows and drafts
-  // from. A word written all in capitals (FREEDOM) is that wherever it is said; an ordinary name (Mike) stays where the transcript says it is the name
+  // from. A word written all in capitals (SUCCESS) is that wherever it is said; an ordinary name (Mike) stays where the transcript says it is the name
   const cased = (words, names) => { const W = words || [], use = list(names).filter(n => !plain(n) || /^\p{Lu}{2,}$/u.test(n)), n = use.length ? find(W.map(w => w[2]), use, true) : []; return W.map((w, i) => (n[i] ? [w[0], w[1], String(w[2]).replace(core(w[2]), () => n[i]), ...w.slice(3)] : w)); };
   // what is said, where it is a name: [{ start, end, n, b }]
   const heard = (said, names) => find(said.map(s => s.word), names).map((n, i) => n && { start: said[i].start, end: said[i].end, n, b: bare(n) }).filter(Boolean);
@@ -78,7 +78,7 @@
     if (!fs.existsSync(file)) return [];
     const caps = R.readCaptions(file), names = list((json(path.join(path.dirname(path.resolve(build)), 'names.json')) || {}).names || caps.names), cut = json(path.join(build, 'cut.json')); if (!names.length && !(caps.keepCase || []).length) return [];
     let said = []; try { said = S.timeline(cut.segs, build); } catch { /* no transcript: the names alone */ }
-    // what was said, with their case: a word they wrote in capitals (FREEDOM) is that word wherever it is said, also in clips read again.
+    // what was said, with their case: a word they wrote in capitals (SUCCESS) is that word wherever it is said, also in clips read again.
     // shortcut: every time the word is said; upgrade to the phrase they wrote it in if an ordinary word is said in another sense
     const sc = cased(said.map(x => [x.start, x.end, x.word]), names); said = said.map((x, i) => ({ ...x, word: sc[i][2] }));
     let roles = null; try { roles = require('./look.cjs').open(build).look.words.titleRoles; } catch { /* no look: no caps hero style */ }

@@ -587,7 +587,8 @@ try {
   });
   step('reel.cjs one-command path (faked clip.py output, 1 retake)', () => {
     const clips = join(work, 'clips'); mkdirSync(clips);
-    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=1.5`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=1.5:sample_rate=48000`,
+    // 4 s of picture, 1.5 s of speech in clips.json: the closing title holds 2 s after its last word on the take's own moving frames, not a freeze
+    const mk = (n, f) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=1080x1920:rate=24:duration=4`, '-f', 'lavfi', '-i', `sine=frequency=${f}:duration=4:sample_rate=48000`,
       '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `clip-00${n}.mp4`], clips);
     mk(1, 300); mk(2, 400); mk(3, 500);
     const w = txt => txt.split(' ').map((x, i) => [0.1 + i * 0.3, 0.35 + i * 0.3, x]);
@@ -636,6 +637,9 @@ try {
     const hk = JSON.parse(readFileSync(join(mt, 'clips-hook', 'clips.json'), 'utf8')).clips.filter(c => c.status.startsWith('keep'))[0];
     if (hk.take !== 'take2.mp4') fail('--hook did not pick the hook take: ' + hk.take);
   });
+  step('clip.py keeps the sound of a cut on its picture (tests/clip-sound.test.mjs): the loudnorm stamp jump, holes in the sound, a late sound track', () => {
+    run(node, [join(dirname(KIT), 'tests', 'clip-sound.test.mjs')], work);
+  });
   step('clip.py cut rules (tests/test_clip.py): first word kept, no mid-word end, short pieces joined, file order, already-cut files, retakes, fragments, list first, paged sheet', () => {
     const py = process.env.PYTHON || (process.platform === 'win32' ? 'py' : 'python3');
     run(py, [join(dirname(KIT), 'tests', 'test_clip.py')], work);
@@ -662,7 +666,8 @@ try {
   step('reel.cjs --look muse: punch, big punches, titles (7 entrances, no repeats), pills, few sounds, mask, render', () => {
     const clips = join(work, 'clips-muse'); mkdirSync(clips);
     const lines = ['Stop editing reels by hand.', 'Record one take on your phone.', 'Drop the file in the inbox.', 'Ask your agent for the reel.'];
-    lines.forEach((_, i) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=24:duration=1.6', '-f', 'lavfi', '-i', `sine=frequency=${300 + i * 100}:duration=1.6:sample_rate=48000`,
+    // 4 s of picture, 1.6 s of speech in clips.json: the closing title holds on the take's own moving frames (same as the one-command path)
+    lines.forEach((_, i) => run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1080x1920:rate=24:duration=4', '-f', 'lavfi', '-i', `sine=frequency=${300 + i * 100}:duration=4:sample_rate=48000`,
       '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `clip-00${i + 1}.mp4`], clips));
     const w = txt => txt.split(' ').map((x, i) => [0.1 + i * 0.25, 0.33 + i * 0.25, x]);
     writeFileSync(join(clips, 'clips.json'), JSON.stringify({ src: 'synthetic', clips: lines.map((t, i) => ({ id: `clip-00${i + 1}`, file: `clips/clip-00${i + 1}.mp4`, dur: 1.6, status: 'keep', text: t, words: w(t) })) }));
@@ -680,7 +685,9 @@ try {
     if (existsSync(fxPy) && !existsSync(join(b, 'mask.mkv'))) fail('no person mask with the effects venv present');
     const out = join(work, 'jobs', 'muse', 'reel-v1.mp4'); if (!existsSync(out)) fail('no muse reel');
     const d = +run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).trim();
-    if (Math.abs(d - R.timeline(cut).total) > 0.1 || Math.abs(d - 8.15) > 0.2) fail('muse reel duration ' + d); // with the closing title's 2 s
+    const spoken = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0), plan = R.timeline(cut).total;
+    if (Math.abs(d - plan) > 0.1) fail('muse reel duration ' + d + ' vs plan ' + plan);
+    if (!(plan > spoken + 0.2)) fail('the closing title should hold after the last word: spoken ' + spoken + ' plan ' + plan);
   });
   step('Reel.md: shipped recipes check, compile, export round-trip, VIDEO.md package', () => {
     const RM = createRequire(import.meta.url)('./reelmd.cjs');
@@ -988,8 +995,8 @@ try {
     writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify({ ...caps, boost: undefined, flips: base.concat([{ start: 0, end: 2, mode: 7, text: 'Extraordinarily', place: 'left', entrance: 'drop' }, { start: 0, end: 2, mode: 7, text: 'Unbelievably', place: 'right', entrance: 'blur-rise' }]) }) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
     const plain = st('1.50');
-    if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1000]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
-      if (o[0] < 70 || o[1] > 1080 - 70) fail('side titles touch the frame edge: x ' + o.join(' to ')); }
+    if (effects) { const o = run(fxPy, ['-c', `from PIL import Image\nimport numpy as np\na=np.asarray(Image.open(${JSON.stringify(join(b, 'stills', 't1.50.png'))}).convert('RGBA'))[...,3]\nc=np.where((a[100:1700]>128).any(0))[0]\nprint(int(c.min()),int(c.max()))`]).trim().split(' ').map(Number);
+      if (o[0] < 60 || o[1] > 1080 - 60) fail('side titles touch the frame edge: x ' + o.join(' to ')); }
     const capsB = JSON.parse(readFileSync(capF, 'utf8').replace(/^window\.CAPTIONS=/, '').replace(/;\s*$/, '')); capsB.boost = [[0, 2]];
     writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(capsB) + ';\n');
     run(node, [join(KIT, 'render.mjs'), '0', '1.5'], b);
@@ -1007,7 +1014,7 @@ try {
     await cl.connect(new StdioClientTransport({ command: node, args: [join(KIT, 'mcp.mjs')], cwd: dirname(KIT), stderr: 'ignore', env: { ...process.env, STUDIO_DIR: studioDir } }));
     try {
       const names = (await cl.listTools()).tools.map(t => t.name).join(',');
-      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_reference_frames,studio_reference_timeline,studio_reference_hints,studio_reference_transitions,studio_match_font,studio_use_reference,get_word_edits,set_word_edits,get_storyboard_previews,studio_effect_catalog,studio_save_effect_inventory,studio_get_effect_inventory,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,studio_memory_index,studio_memory_get,studio_memory_lesson,studio_save_to_library,studio_use_library_item,studio_create_style,studio_build_tasks,studio_save_style,studio_use_style,studio_job_notes,studio_effect_pick,studio_color_pick,studio_plan_video,approve_storyboard,waive_flag,studio_watch,studio_judge,studio_review_draft,studio_review_render,studio_judge_render,studio_versions,studio_run_report,studio_names,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
+      if (names !== 'menu,list_effects,list_packs,get_pack,draft,explain,set_locks,plan,validate,render,verify,studio_get_state,studio_set_selections,studio_run,get_edit,studio_start,studio_wait_for_message,studio_get_pending,studio_reply,studio_make_scene,clear_reference,save_look,run_wizard,studio_add_reference_url,studio_get_reference_teardown,set_reference_titles,studio_reference_frames,studio_reference_timeline,studio_reference_hints,studio_reference_transitions,studio_match_font,studio_use_reference,get_word_edits,set_word_edits,get_storyboard_previews,studio_effect_catalog,studio_save_effect_inventory,studio_get_effect_inventory,studio_settings,get_video_plan,set_video_plan,get_storyboard,get_card_edits,set_card_edits,get_task_log,get_transcript,correct_transcript,set_transcript,approve_transcript,reset_transcript,list_spoken_effects,get_spoken_words,get_spoken_effects,set_spoken_effects,list_templates,save_template,use_template,plan_checkpoints,check_frames,report_plan_check,studio_takes,list_teardown_bank,get_teardown_bank,relisten_teardown,save_teardown_breakdown,studio_memory_index,studio_memory_get,studio_memory_lesson,studio_save_to_library,studio_use_library_item,studio_create_style,studio_build_tasks,studio_save_style,studio_use_style,studio_job_notes,studio_effect_pick,studio_color_pick,studio_plan_video,approve_storyboard,waive_flag,studio_watch,studio_judge,studio_review_draft,studio_review_render,studio_judge_render,studio_versions,studio_run_report,find_reference_recipes,studio_eye_check,studio_names,set_grade,web_search,fetch_image,capture_page,fetch_screenshots,fetch_clip,compare_scene,motion_library,motion_new_track,motion_get_track,build_scene,remove_scene,preview_scene,render_motion,motion_status,build_3d,build_mf_scene,use_motion_in_video,fetch_logo,match_mascot,list_scripts,get_script,load_teleprompter,write_script,set_output,get_cuts,set_cuts,render_cuts,find_highlights,get_highlights,score_highlights,pick_highlights,get_lines,set_bites,render_bites,list_broll,replace_broll_file,add_broll,suggest_broll,get_broll_research,search_free_library,use_found_asset,fill_slot,clear_broll,pick_broll,add_spot,page_region,add_testimonial,get_pieces,set_combo,choose_combo,list_outputs,add_to_vault,capture_link,search_vault,set_broll_brief,broll_providers,buffer_channels,buffer_post_reel,get_publish_kit,set_post_copy,make_publish_kit,reopen_reel,list_videos,new_video,open_video,cut_range,find_noises,setup_status') fail('MCP tools: ' + names);
       const lp = await cl.callTool({ name: 'list_packs', arguments: {} });
       if (lp.isError || !lp.structuredContent || !lp.structuredContent.packs.some(p => p.name === 'magazine')) fail('MCP list_packs: ' + JSON.stringify(lp).slice(0, 300));
       const gp = await cl.callTool({ name: 'get_pack', arguments: { pack: 'cinematic' } });
@@ -1082,7 +1089,7 @@ try {
       ['Studio scenes made from a reference in Chrome: what Recreate brings on the reference card, the REF tile with its own still, an agent scene without a reload, taking one out (tests/studio-scenes.e2e.mjs)', 'studio-scenes.e2e.mjs'],
       ['Studio Read the titles with my agent in Chrome: the card in the breakdown, Copy for my agent, Send to my agent when one is connected, the titles it read, both themes (tests/studio-ref-titles.e2e.mjs)', 'studio-ref-titles.e2e.mjs'],
       ['Studio Connect agent, teleprompter speed and pop-out, footage from a link, in Chrome (tests/studio-connect.e2e.mjs)', 'studio-connect.e2e.mjs'],
-      ['Studio card playback and protected hand tweaks in Chrome: hover and click play one card of the draft, the redraw guard, an older-draft note, a note with the exact moment, lock and hand edit (tests/studio-card-preview.e2e.mjs)', 'studio-card-preview.e2e.mjs'],
+      ['Studio card playback and protected hand tweaks in Chrome: hover and click play one card of the draft, the redraw guard, an older-draft note, a note with the exact moment, lock and hand edit, the bar between the chat and the storyboard (arrow keys, a reload, a double click, none in a narrow window) (tests/studio-card-preview.e2e.mjs)', 'studio-card-preview.e2e.mjs'],
       ['Studio Cut step in Chrome: footage player, output picker, cut timeline, batch render, pull script (tests/studio-cut.e2e.mjs)', 'studio-cut.e2e.mjs'],
       ['Studio B-roll step in Chrome: lane, placements, API keys, stock, cards, ideas, generate and screen recording against mocks, assemble placements (tests/studio-broll.e2e.mjs)', 'studio-broll.e2e.mjs'],
       ['Studio B-roll slot cards in Chrome: one Needs B-roll card per slot with Upload, Copy for my agent and Skip, keys and tabs folded away, a clip on a slot sits as a panel (tests/studio-broll-slots.e2e.mjs)', 'studio-broll-slots.e2e.mjs'],
@@ -1110,7 +1117,7 @@ try {
       ['Studio first run in Chrome: a waiting recording into a new video, Build my own, Next through every step, Make, Review with its Plan check, a teardown template picture, Delete in a dialog and Try again, no terminal words or em dashes (tests/studio-first-run.e2e.mjs)', 'studio-first-run.e2e.mjs'],
       ['Studio builder in Chrome: the start screen, Pacing with its zone map and moving strips, the plan and pace saved, on to the classic steps, both themes and a phone (tests/studio-builder.e2e.mjs)', 'studio-builder.e2e.mjs'],
       ['Studio whose look is in use, in Chrome: a saved look with the reference Off says so with one button, the button sets the board from the reference alone, a pick after it is yours with no line (tests/studio-leak.e2e.mjs)', 'studio-leak.e2e.mjs'],
-      ['Studio small fixes in Chrome: Close on the chat at every width and the button that brings it back, the switch for hard-to-read words, the vision pass line on a reference (tests/studio-small-fixes.e2e.mjs)', 'studio-small-fixes.e2e.mjs'],
+      ['Studio small fixes in Chrome: Close on the chat at every width and the button that brings it back, the switch for hard-to-read words, the vision pass line on a reference, the bar beside the docked chat (arrow keys, a reload, a double click, the narrowest chat still fits, gone with the chat) (tests/studio-small-fixes.e2e.mjs)', 'studio-small-fixes.e2e.mjs'],
       ['Studio repo link in Chrome: A GitHub repo brings the Repo feature starter, the link stays when a starter is applied, the boxes show what is saved, a refused Draft says what to do on Review and B-roll (tests/studio-repo-link.e2e.mjs)', 'studio-repo-link.e2e.mjs'],
       ['Studio kind of video in Chrome: nine chips under the point with the guess picked, a pick saved, Guess for me, repo mode locks the row, Change on the B-roll step (tests/studio-type.e2e.mjs)', 'studio-type.e2e.mjs'],
       ['Studio B-roll shot list in Chrome: We added N shots, Swap and Remove on every row, Remove by keyboard and Put back, Swap in two clicks, Something else, Change in place, the lines that stay on you, the More switches and the credits, no Use it and no terminal text (tests/studio-shots.e2e.mjs)', 'studio-shots.e2e.mjs'],

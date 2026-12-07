@@ -32,7 +32,7 @@ try {
   // a breakdown with two phrase titles, and what title_roles.py measured on them
   const cue = (t0, text, y) => ({ t0, t1: t0 + 1.5, text, kind: 'label', conf: 0.95, bbox: [0.1, y, 0.7, 0.1], line_h: 0.1, style: { fill: '#ffffff' } });
   const b = { source: { file: 'ref.mp4', duration: 6 }, shots: [{ index: 1, start: 0, end: 6 }], speech: { ok: true, words: [], lines: [] }, packaging: { text_cues: [cue(0.2, 'two weeks', 0.2), cue(3, 'the plan', 0.5)] } };
-  const agentTitles = [{ start: 0.2, end: 2, lines: ['two weeks in the', 'WOODS'], key: 'WOODS' }, { start: 3, end: 5, lines: ['the', 'PLAN'], key: 'PLAN' }];
+  const agentTitles = [{ start: 0.2, end: 2, lines: ['two weeks in the', 'DUNES'], key: 'DUNES' }, { start: 3, end: 5, lines: ['the', 'PLAN'], key: 'PLAN' }];
   const roles = { mask: true, look: { key: KEY, small: SMALL, accent: '#ed3d0d' }, titles: [{ key: KEY, small: SMALL, layer: 'behind' }, { key: KEY, small: SMALL, layer: 'front' }] };
   const dir = join(work, 'td'); mkdirSync(dir);
   const recipe = join(dir, 'Reel.md');
@@ -48,7 +48,7 @@ try {
   });
 
   await t('a title measured behind the person stays behind on your words, above the head', () => {
-    const words = 'I spent two weeks in the woods.'.split(' ').map((word, i) => ({ start: 0.2 + i * 0.25, end: 0.4 + i * 0.25, word }));
+    const words = 'I spent two weeks in the dunes.'.split(' ').map((word, i) => ({ start: 0.2 + i * 0.25, end: 0.4 + i * 0.25, word }));
     const { flips } = PT.mapPhrases(parsed.titles, words, { k: 1, len: 6 });
     assert.strictEqual(flips[0].layer, 'behind');
     assert.deepStrictEqual(parsed.titles.map(x => PT.shapeOf(x).layer), ['behind', 'front'], 'a title measured in front is carried too');
@@ -115,7 +115,7 @@ try {
     if (!HAS_FF) return skip('no ffmpeg for the draft test');
     const clips = join(work, 'clips'); mkdirSync(clips);
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=gray:s=270x480:r=24:d=6', '-f', 'lavfi', '-i', 'sine=d=6', '-shortest', '-pix_fmt', 'yuv420p', join(clips, 'clip-001.mp4')]);
-    const said = 'I spent two weeks in the woods and the business kept running with the plan'.split(' ').map((x, i) => [+(0.2 + i * 0.36).toFixed(2), +(0.5 + i * 0.36).toFixed(2), x]);
+    const said = 'I spent two weeks in the dunes and the business kept growing with the plan'.split(' ').map((x, i) => [+(0.2 + i * 0.36).toFixed(2), +(0.5 + i * 0.36).toFixed(2), x]);
     writeFileSync(join(clips, 'clips.json'), JSON.stringify({ clips: [{ id: 'clip-001', file: 'clip-001.mp4', take: 'a.mp4', src_in: 0, src_out: 6, dur: 6, status: 'keep', text: said.map(x => x[2]).join(' '), words: said }] }));
     const draft = (name, ...a) => { execFileSync(process.execPath, [join(KIT, 'reel.cjs'), '--clips', clips, '--jobs', join(work, 'jobs'), '--name', name, '--recipe', recipe, '--draft', '--force', '--keep-ends', ...a], { cwd: work, stdio: 'pipe' });
       const bd = join(work, 'jobs', name, 'build'); return { caps: R.readCaptions(join(bd, 'captions.js')), theme: readFileSync(join(bd, 'theme.js'), 'utf8'), cut: JSON.parse(readFileSync(join(bd, 'cut.json'), 'utf8')) }; };
@@ -134,8 +134,8 @@ try {
     const d = join(work, 'ovl'); mkdirSync(d);
     const w = x => x.map((y, i) => [0, 0.1, y]);
     const caps = { captionStyle: 'kinetic', fonts: 'anton', titleLayer: 'behind', lockup: { heroColor: KEY, partnerColor: '#ff00ff' }, keepCase: GL.keepCase(GL.shipped()),
-      flips: [{ start: 0, end: 4, mode: 7, phrase: true, text: 'weeks in|woods', key: 'woods', words: w(['weeks', 'in', 'woods']), build: 'line', place: 'above' },
-        { start: 5, end: 9, mode: 0, text: 'just my phone', words: [[5, 5.1, 'just'], [5, 5.1, 'my'], [5, 5.1, 'phone']], hero: [2] }] };
+      flips: [{ start: 0, end: 4, mode: 7, phrase: true, text: 'weeks in|dunes', key: 'dunes', words: w(['weeks', 'in', 'dunes']), build: 'line', place: 'above' },
+        { start: 5, end: 9, mode: 0, text: 'just my radio', words: [[5, 5.1, 'just'], [5, 5.1, 'my'], [5, 5.1, 'radio']], hero: [2] }] };
     writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); writeFileSync(join(d, 'cut.json'), '{"segs":[]}');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '10', '2.5,7.5'], { cwd: d, stdio: 'ignore', env: { ...process.env, STILLS_LAYERS: '1', THEME: 'neutral', FONTS: 'anton' } });
     const count = f => JSON.parse(execFileSync(PY, ['-c', `import sys,json\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGBA')\nc={}\nfor n,p in im.getcolors(1<<22):\n  if p[3]>250: c['#%02x%02x%02x'%p[:3]]=c.get('#%02x%02x%02x'%p[:3],0)+n\nprint(json.dumps(c))`, join(d, f)], { encoding: 'utf8', maxBuffer: 1 << 26 }));

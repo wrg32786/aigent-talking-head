@@ -1,4 +1,4 @@
-// The creator library stays small and stands alone: files under ~400 lines, kit/library imports only itself, the four big
+// The creator library stays small and stands alone: files under ~400 lines, kit/library imports only itself, the three big
 // files know nothing about it, and the chat tool is registered once. Run: node tests/library-boundaries.test.mjs
 import assert from 'assert';
 import { readFileSync, readdirSync } from 'fs';
@@ -8,22 +8,23 @@ import * as T from '../kit/studio/library-tools.mjs';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 const t = (name, fn) => { fn(); console.log('ok ' + name); };
 const read = f => readFileSync(join(KIT, f), 'utf8');
-const mine = [...readdirSync(join(KIT, 'library')).map(f => 'library/' + f), 'studio/library-tools.mjs'];
+const mine = [...readdirSync(join(KIT, 'library')).map(f => 'library/' + f), 'studio/library-tools.mjs', 'studio/eye-plan.mjs', 'studio/eye-check.mjs'];
 
 t('each library file is at most 400 lines', () => {
   for (const f of mine) assert.ok(read(f).split('\n').length <= 400, f + ' is too long');
 });
 
-t('kit/library imports only its own files, and only the tool reaches into it', () => {
+t('kit/library imports only its own files, and Studio uses its public door or cards', () => {
   for (const f of mine.filter(f => f.startsWith('library/'))) {
     for (const m of read(f).matchAll(/from\s+['"]([^'"]+)['"]/g)) assert.ok(/^\.\/[\w-]+\.mjs$|^(fs|path|url|os|node:\w+)$/.test(m[1]), `${f} imports ${m[1]}`);
   }
-  const outside = readdirSync(join(KIT, 'studio')).filter(f => /\.mjs$/.test(f) && f !== 'library-tools.mjs').filter(f => /library\/(store|score|derive|schema)/.test(read('studio/' + f)));
+  const outside = readdirSync(join(KIT, 'studio')).filter(f => /\.mjs$/.test(f) && f !== 'library-tools.mjs').filter(f => /library\/(store|score|derive|schema|eye(?:-card|-compare|-schema)?\.mjs)/.test(read('studio/' + f)));
   assert.deepStrictEqual(outside, [], 'only index.mjs and card.mjs are the way in');
 });
 
-t('server.mjs, reel.cjs, core.mjs and smoke.mjs do not mention the library', () => {
-  for (const f of ['studio/server.mjs', 'reel.cjs', 'studio/core.mjs', 'smoke.mjs']) {
+// smoke.mjs is not in this list: it names every MCP tool, find_reference_recipes included.
+t('server.mjs, reel.cjs and core.mjs do not mention the library', () => {
+  for (const f of ['studio/server.mjs', 'reel.cjs', 'studio/core.mjs']) {
     const text = read(f);
     assert.ok(!/find_reference_recipes|kit\/library|\.\/library\//.test(text), f);
   }
@@ -34,7 +35,7 @@ t('the chat tool is registered in kit/mcp.mjs once, and is described without an 
   assert.strictEqual((mcp.match(/\.\.\.RefLib\.tools\(\)/g) || []).length, 1);
   assert.ok(/import \* as RefLib from '\.\/studio\/library-tools\.mjs'/.test(mcp));
   const [tool, ...more] = T.tools();
-  assert.strictEqual(more.length, 0);
+  assert.deepStrictEqual(more.map(t => t.name), ['studio_eye_check']);
   assert.strictEqual(tool.name, 'find_reference_recipes');
   assert.ok(typeof tool.direct === 'function' && tool.inputSchema.type === 'object');
   assert.ok(!(tool.description + JSON.stringify(tool.inputSchema)).includes('\u2014'));

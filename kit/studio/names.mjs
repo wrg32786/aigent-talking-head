@@ -27,9 +27,9 @@ export function fromText(text, o = {}) {
   for (const m of T.matchAll(/\b(?:words?|names?|terms?|brands?|products?|spellings?)\b[^:.!?\n]{0,40}:\s*([^\n]+)/gi)) { const l = m[1].split(/[.!?;](?=\s|$)/)[0].split(/\s*,\s*/); const last = l.pop(); for (const w of [...l, ...(l.length ? last.replace(/^and\s+/i, '').split(/\s+and\s+/i) : [last])]) add(w); }
   for (const m of T.matchAll(/([^\s,;:!?"“”]+)["”]?\s+is\s+(?:always\s+|just\s+)?(?:all\s+)?(?:lower ?case|upper ?case|caps|written|spelled|spelt|one word)\b/gi)) if (!SMALL.has(m[1].toLowerCase()) && !THING.has(tidy(m[1]).toLowerCase())) add(m[1], true);
   for (const m of T.matchAll(/\b(?:spelled|spelt|spell it|written|called|named)\s+(?:as\s+|like\s+)?(["“])?([^\s,;:!?"”]+)/gi)) if (m[1] || own(tidy(m[2])) || /^\p{Lu}\p{Ll}/u.test(m[2])) add(m[2]);
-  // a word in capitals where the rest is in small letters ("end on Comment FREEDOM") keeps them, in the transcript and on screen. A message in capitals shouts: it names nothing. A word on a dash (AIGENT-OS) is how a name should not look
+  // a word in capitals where the rest is in small letters ("end on Comment SUCCESS") keeps them, in the transcript and on screen. A message in capitals shouts: it names nothing. A word on a dash (AIGENT-OS) is how a name should not look
   // A message whose words are mostly in capitals shouts (its ask word aside: "DM me GUIDE" is no shout), and a word they stress (STRESS) names nothing, but for the word
-  // they ask people to comment (kit/rules.cjs ctaWord: Comment FREEDOM, also Comment YES)
+  // they ask people to comment (kit/rules.cjs ctaWord: Comment SUCCESS, also Comment YES)
   const shown = (o && o.shown) || new Set(), ws = T.split(/\s+/).filter(w => /\p{L}/u.test(w)), k = R.ctaWord(ws), ask = k >= 0 ? tidy(ws[k]) : null, loud = ws.filter((w, i) => i !== k && !/\p{Ll}/u.test(w) && (w.match(/\p{Lu}/gu) || []).length > 1).length;
   if (loud * 2 <= ws.length - (k >= 0 ? 1 : 0)) for (const [w] of T.matchAll(/(?<![\p{L}\p{N}@#/.\p{Pd}])\p{Lu}{2,}(?![\p{L}\p{N}\p{Pd}])/gu)) { const l = w.toLowerCase(); if (!out.includes(w) && (w === ask || (!SMALL.has(l) && !THING.has(l) && !STRESS.has(l) && !shown.has(l)))) add(w); } // a title the draft shows in capitals, quoted (lap4d: "keep AWAY as is"), names nothing: else every caption says AWAY
   return out;
@@ -48,7 +48,7 @@ export function of(s) {
   return N.list([...new Map(all.map(n => [letters(n), n])).values()]); // written in two ways: the last one counts, and what they type in the chat goes over the rest
 }
 const write = (s, names, removed) => { mkdirSync(join(ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(fileOf(s), JSON.stringify({ version: 1, names, ...(removed && Object.keys(removed).length ? { removed } : {}) }, null, 1) + '\n'); };
-// the words of a take with every name as they write it (FREEDOM, not freedom): what get_transcript shows and what a draft is made from. A case of their own needs no new sign-off
+// the words of a take with every name as they write it (SUCCESS, not success): what get_transcript shows and what a draft is made from. A case of their own needs no new sign-off
 export const cased = (s, words) => N.cased(words, of(s));
 export function casedView(s, v) { if (!v || !Array.isArray(v.words)) return v; const words = cased(s, v.words); return { ...v, words, text: words.map(w => w[2]).join(' ').replace(/\s+/g, ' ').trim() }; }
 // before a draft and a render

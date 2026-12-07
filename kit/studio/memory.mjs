@@ -8,8 +8,9 @@
 //   effects/<name>/          what the agent built and saved, with its parameters, its "use" block and a small picture
 // Each entry is entry.json plus small text and pictures. Video is never kept. An entry is made in a temp folder, checked,
 // then moved into place, so a stop half way leaves the old one.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
-import { spawnSync } from 'child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
+import { execFile, spawnSync } from 'child_process';
+import { promisify } from 'util';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -40,8 +41,9 @@ export function list(kind) {
 }
 export function get(kind, name) { const d = at(kind, name), e = readJson(join(d, 'entry.json')); return e && { ...e, kind, files: filesIn(d).filter(f => f !== 'entry.json').map(f => join(d, f)) }; }
 export const total = () => KINDS.reduce((a, k) => { try { return a + readdirSync(join(dir(), k)).reduce((b, n) => b + bytesOf(join(dir(), k, n)), 0); } catch { return a; } }, 0);
-// files: { 'name.jpg': Buffer or text, or null to take one out }. big: the person said yes to one over the size
-export function put(kind, name, entry, files = {}, { big = false } = {}) {
+// files: { 'name.jpg': Buffer or text, or null to take one out }. big: the person said yes to one over the size. auto: Studio
+// keeps it by itself with no one to ask, so one entry may be over the size, but the total holds: the oldest references go to make room
+export function put(kind, name, entry, files = {}, { big = false, auto = false } = {}) {
   const d = at(kind, name), now = new Date().toISOString(), old = readJson(join(d, 'entry.json')), tmp = join(dir(), `.new-${process.pid}-${kind}-${name}`), gone = tmp.replace('.new-', '.old-');
   const e = { ...entry, name, title: plain(entry.title || name.replace(/-/g, ' '), 300), when: plain(entry.when, 200) || 'any video', tags: tagsOf(entry.tags), made: (old && old.made) || now, updated: now }; delete e.kind; delete e.files;
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
@@ -49,13 +51,23 @@ export function put(kind, name, entry, files = {}, { big = false } = {}) {
     if (old) cpSync(d, tmp, { recursive: true });
     for (const [f, v] of Object.entries(files)) { if (!OK_FILE.test(f) || f === 'entry.json') throw bad(`${f}: only small text and jpg files are kept, never video`); if (v === null) rmSync(join(tmp, f), { force: true }); else writeFileSync(join(tmp, f), v); }
     writeFileSync(join(tmp, 'entry.json'), JSON.stringify(e, null, 1) + '\n');
-    const pics = filesIn(tmp).filter(f => /\.jpg$/i.test(f) && !/^sheet/.test(f)).length, size = bytesOf(tmp), all = total() - (old ? bytesOf(d) : 0) + size, mb = x => (x / 1e6).toFixed(1) + ' MB';
+    const pics = filesIn(tmp).filter(f => /\.jpg$/i.test(f) && !/^sheet/.test(f)).length, size = bytesOf(tmp), mb = x => (x / 1e6).toFixed(1) + ' MB'; let all = total() - (old ? bytesOf(d) : 0) + size;
     if (pics > CAPS.frames) throw bad(`at most ${CAPS.frames} small pictures an entry (this has ${pics})`);
-    if (!big && (size > CAPS.entry || all > CAPS.total)) throw bad(`${size > CAPS.entry ? `This is ${mb(size)}, and an entry is kept up to ${mb(CAPS.entry)}` : `The memory would be ${mb(all)}, and it is kept up to ${mb(CAPS.total)}`}. Ask the person if it may be saved anyway, then send it again with bigOk: the id of their chat message. Or make it smaller.`, 413, { ask: true });
+    if (auto && all > CAPS.total) all -= makeRoom(all - CAPS.total, d);
+    if (auto && all > CAPS.total) throw bad(`The memory would be ${mb(all)} even without the references Studio kept by itself, and it is kept up to ${mb(CAPS.total)}. The person can delete what they no longer need on the Memory page.`, 413);
+    if (!big && !auto && (size > CAPS.entry || all > CAPS.total)) throw bad(`${size > CAPS.entry ? `This is ${mb(size)}, and an entry is kept up to ${mb(CAPS.entry)}` : `The memory would be ${mb(all)}, and it is kept up to ${mb(CAPS.total)}`}. Ask the person if it may be saved anyway, then send it again with bigOk: the id of their chat message. Or make it smaller.`, 413, { ask: true });
     mkdirSync(dirname(d), { recursive: true }); if (old || existsSync(d)) renameSync(d, gone);
     renameSync(tmp, d);
   } finally { if (!existsSync(d) && existsSync(gone)) renameSync(gone, d); for (const x of [tmp, gone]) rmSync(x, { recursive: true, force: true }); }
   writeIndex(); return get(kind, name);
+}
+// the oldest references (Studio keeps one of each reel it reads, and makes it again when the reel is read again) go until
+// `over` bytes are free; none go when they cannot free that much, and never `keep` or what the person kept. Returns the bytes freed
+function makeRoom(over, keep) {
+  const old = list('references').reverse().map(e => at('references', e.name)).filter(x => x !== keep).map(x => [x, bytesOf(x)]);
+  if (old.reduce((a, [, n]) => a + n, 0) < over) return 0;
+  let freed = 0; for (const [x, n] of old) { if (freed >= over) break; rmSync(x, { recursive: true, force: true }); freed += n; }
+  return freed;
 }
 export function remove(kind, name) { const d = at(kind, name); if (!existsSync(d)) return false; rmSync(d, { recursive: true, force: true }); writeIndex(); return true; }
 // what the person changes on the memory page: the words of an entry, never its files
@@ -162,7 +174,13 @@ else:
         if sum(i.file_size for i in f.infolist())>int(sys.argv[4]): sys.exit('too big')
         f.extractall(d)`;
 const py = (PY, a) => { const r = spawnSync(PY, ['-c', PYZIP, ...a], { encoding: 'utf8' }); if (r.status !== 0) throw bad(/too big/.test(r.stderr) ? 'That file is bigger than the memory may be.' : 'That is not a memory export (a zip file), or Python is missing.'); };
-export function exportZip(PY, out) { index(); rmSync(out, { force: true }); py(PY, ['c', out, dir()]); return out; }
+// a folder of its own each time, so two exports never share a file (the zip skips it: its name starts with a dot), and
+// zipped in a child process the server does not wait on. The caller removes dirname(the file) once it is sent
+export async function exportZip(PY) {
+  index(); const out = join(mkdtempSync(join(dir(), '.export-')), 'memory.zip');
+  try { await promisify(execFile)(PY, ['-c', PYZIP, 'c', out, dir()]); return out; }
+  catch { rmSync(dirname(out), { recursive: true, force: true }); throw bad('The memory could not be zipped: Python is missing, or the disk is full.', 500); }
+}
 // adds what the file has. An entry you already have stays yours, unless replace is true
 export function importZip(PY, zip, { replace = false } = {}) {
   const tmp = join(dir(), `.in-${process.pid}`), added = [], kept = []; rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });

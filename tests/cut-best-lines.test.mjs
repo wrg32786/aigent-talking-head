@@ -88,7 +88,7 @@ t('a line you moved to Aside on Best lines leaves the full edit', () => {
   const full = CUT.candidates(words, o, { duration: DUR, cats: { l2: 'aside' } }).find(c => c.id === 'full');
   assert.ok(full.ranges.every(([, y]) => y < 4.2), JSON.stringify(full.ranges));
 });
-// lap4a and lap5c: the planned ending "Comment FREEDOM" is 0.52 s long, and the Best lines left out every line under 0.8 s, so the first cut stopped at 13.3 s.
+// lap4a and lap5c: the planned ending "Comment SUCCESS" is 0.52 s long, and the Best lines left out every line under 0.8 s, so the first cut stopped at 13.3 s.
 // Replayed on a bakery script: a planned line and the last line said are always in what a draft is made from
 const B1 = 'We bake every loaf by hand before the sun comes up.', B2 = 'The crust takes three slow hours in a stone oven.', B3 = 'Rosa and I just set the recipe.', B4 = 'Want bread like this at home?', B5 = 'Comment LOAF.';
 const bake = [...say(B1, 0.1, 3.2), ...say(B2, 3.7, 6.6), ...say(B3, 7.1, 9.2), ...say(B4, 9.7, 11.4), ...say(B5, 11.9, 12.42)], BD = 12.9;

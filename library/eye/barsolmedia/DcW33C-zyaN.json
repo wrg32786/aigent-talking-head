@@ -1,0 +1,422 @@
+{
+  "schema": 1,
+  "id": "barsolmedia/DcW33C-zyaN",
+  "source": {
+    "url": "https://www.instagram.com/reel/DcW33C-zyaN/",
+    "account": "barsolmedia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      3.59,
+      4.1,
+      6.77,
+      7.19,
+      9.7,
+      9.97,
+      10.78,
+      12.53,
+      13.37,
+      14.23,
+      14.37,
+      14.43,
+      29.33,
+      30.08,
+      30.83,
+      31.58
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 32.33,
+    "head": {
+      "present_share": 0.91,
+      "x_center": 0.512,
+      "crown_y": 0.276,
+      "chin_y": 0.448,
+      "width_share": 0.216
+    },
+    "words_per_s": 2.26,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 4.95,
+    "cut_alignment": {
+      "mid-word": 2,
+      "on-boundary": 7,
+      "in-pause": 7
+    },
+    "cuts": [
+      {
+        "t": 3.8,
+        "at": "in-pause",
+        "word": "room."
+      },
+      {
+        "t": 6.47,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 9.4,
+        "at": "in-pause",
+        "word": "after."
+      },
+      {
+        "t": 9.67,
+        "at": "on-boundary",
+        "word": "The"
+      },
+      {
+        "t": 12.23,
+        "at": "on-boundary",
+        "word": "It"
+      },
+      {
+        "t": 13.07,
+        "at": "mid-word",
+        "word": "sponsors."
+      },
+      {
+        "t": 13.93,
+        "at": "in-pause",
+        "word": "It"
+      },
+      {
+        "t": 14.13,
+        "at": "on-boundary",
+        "word": "It"
+      },
+      {
+        "t": 15.9,
+        "at": "on-boundary",
+        "word": "to"
+      },
+      {
+        "t": 17.57,
+        "at": "in-pause",
+        "word": "The"
+      },
+      {
+        "t": 21.83,
+        "at": "in-pause",
+        "word": "It"
+      },
+      {
+        "t": 22.07,
+        "at": "on-boundary",
+        "word": "It"
+      },
+      {
+        "t": 23.5,
+        "at": "in-pause",
+        "word": "Everything"
+      },
+      {
+        "t": 24.43,
+        "at": "mid-word",
+        "word": "was"
+      },
+      {
+        "t": 25.47,
+        "at": "in-pause",
+        "word": "Next"
+      },
+      {
+        "t": 26.33,
+        "at": "on-boundary",
+        "word": "we're"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.25,
+      "text": "You",
+      "role": "accent",
+      "box": [
+        0.24,
+        0.29,
+        0.12,
+        0.04
+      ],
+      "cap_height_share": 0.03,
+      "fill": "#681514",
+      "font_look": "slanted script with joined strokes",
+      "best_face": "mr-dafoe",
+      "vs_head": "beside"
+    },
+    {
+      "t": 1.5,
+      "text": "win",
+      "role": "hero",
+      "box": [
+        0.15,
+        0.13,
+        0.67,
+        0.36
+      ],
+      "cap_height_share": 0.35,
+      "fill": "#eee6e2",
+      "font_look": "very heavy narrow lowercase with a grainy fill, letter height estimated from the visible stems",
+      "best_face": "anton",
+      "vs_head": "behind"
+    },
+    {
+      "t": 7.19,
+      "text": "win",
+      "role": "hero",
+      "box": [
+        0.32,
+        0.22,
+        0.34,
+        0.09
+      ],
+      "cap_height_share": 0.08,
+      "fill": "#9d1214",
+      "font_look": "heavy lowercase sans on an arc, letter height estimated from the visible stems",
+      "best_face": "archivo-black",
+      "vs_head": "above"
+    },
+    {
+      "t": 9.97,
+      "text": "The",
+      "role": "sub",
+      "box": [
+        0.1,
+        0.29,
+        0.14,
+        0.05
+      ],
+      "cap_height_share": 0.037,
+      "fill": "#eeeae6",
+      "font_look": "light mixed-case sans set on a tilt",
+      "best_face": "inter-tight-medium",
+      "vs_head": "above"
+    },
+    {
+      "t": 9.97,
+      "text": "RECAP",
+      "role": "hero",
+      "box": [
+        0.21,
+        0.18,
+        0.59,
+        0.14
+      ],
+      "cap_height_share": 0.14,
+      "fill": "#501819",
+      "font_look": "very tall condensed block caps with a dotted face",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 13.37,
+      "text": "SPON\nSORS",
+      "role": "hero",
+      "box": [
+        0.18,
+        0.42,
+        0.65,
+        0.24
+      ],
+      "cap_height_share": 0.1,
+      "fill": "#d9d5d1",
+      "font_look": "bold square-ended sans caps in alternating red and white dots",
+      "best_face": "archivo-black",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 14.23,
+      "text": "It",
+      "role": "sub",
+      "box": [
+        0.43,
+        0.18,
+        0.09,
+        0.06
+      ],
+      "cap_height_share": 0.056,
+      "fill": "#151619",
+      "font_look": "bold mixed-case sans",
+      "best_face": "inter-tight",
+      "vs_head": "above"
+    },
+    {
+      "t": 31.58,
+      "text": "BARSOL MEDIA",
+      "role": "label",
+      "box": [
+        0.25,
+        0.477,
+        0.5,
+        0.046
+      ],
+      "cap_height_share": 0.045,
+      "fill": "#ede9dc",
+      "font_look": " condensed angular block caps",
+      "best_face": "big-shoulders",
+      "vs_head": "no-head"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "anton",
+      "mr-dafoe"
+    ],
+    "pairing": "At @1.50s the thick upright letters carry the stressed word while the thin slanted script carries the connecting words, a clear type pairing.",
+    "case": "Lowercase for the giant win @1.50s, mixed case for You @0.25s, all caps for RECAP @9.97s.",
+    "weights": "The block letters have strokes wide enough to hold texture @1.50s, while the script crossing them stays fine.",
+    "matched": {
+      "hero": {
+        "face": "league-gothic",
+        "family": "League Gothic",
+        "score": 0.41,
+        "match": "guess",
+        "next": [
+          "instrument-serif",
+          "oswald-medium",
+          "barlow-condensed"
+        ],
+        "real": "Druk or a heavy condensed grotesk (grain and dots are a texture, not the face)"
+      },
+      "sub": {
+        "face": "plus-jakarta",
+        "family": "Plus Jakarta Sans",
+        "score": 0.54,
+        "match": "guess",
+        "next": [
+          "hanken-grotesk",
+          "inter-tight-medium",
+          "rock-salt"
+        ],
+        "real": "a light tilted grotesque, in the Helvetica Neue / Neue Haas family"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.13,
+      0.5
+    ],
+    "vs_head": "mixed",
+    "captions_zone": null,
+    "note": "The opening word sits behind the speaker @1.50s, RECAP sits above the photo @9.97s, and a recurring bottom caption band is not visible."
+  },
+  "palette": [
+    {
+      "hex": "#99191b",
+      "role": "accent"
+    },
+    {
+      "hex": "#eee6e2",
+      "role": "title fill"
+    },
+    {
+      "hex": "#0d0d0e",
+      "role": "background"
+    },
+    {
+      "hex": "#efedeb",
+      "role": "background"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Fourteen of 16 measured hard cuts fall in a pause or on a word boundary, including the pause after room @3.80s and the new The @6.47s, so most scene changes follow a thought break.",
+    "text_sync": "The voice says win @0.76s, a small block of letters is visible @0.75s, and win reaches headline size @1.50s as the voice moves through filling @1.36s.",
+    "pace": "medium"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "word grows behind speaker",
+        "count": 1,
+        "when": "The small block beside the speaker @1.00s expands across the opening shot @1.50s and @1.75s."
+      },
+      {
+        "name": "photo cards build up",
+        "count": 1,
+        "when": "More picture cards appear around the standing speaker between @6.77s and @7.19s."
+      },
+      {
+        "name": "end card builds in stages",
+        "count": 1,
+        "when": "The name is readable @30.08s, then the mark and contact lines are visible @30.83s."
+      }
+    ],
+    "sparing": "These are three visible builds across the sheets, with the seated composition still recognizable through the word growth @0.75s to @1.75s.",
+    "easing": "The opening word gains much more size from @1.25s to @1.50s than from @1.50s to @1.75s, while the exact easing curve and exit are not visible."
+  },
+  "hook": {
+    "first_1_5s": "A blurred seated speaker with a laptop and red-lidded cup @0.00s resolves into a clear front view @0.25s. She says You thought the win was filling by @1.36s, and the textured win grows behind her @1.50s.",
+    "structure": "bold claim",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "You addresses the viewer from @0.00s, then win becomes the picture @1.50s, giving the stressed word stopping power before the sentence ends."
+  },
+  "close": {
+    "ask": "DM us the date.",
+    "type": "none",
+    "how_shown": "spoken"
+  },
+  "why": [
+    {
+      "choice": "You is the first spoken word @0.00s and the first readable script word @0.25s.",
+      "principle": "cashvertising/hook-word",
+      "note": "Direct address makes the opening claim about the viewer's own idea of a successful event."
+    },
+    {
+      "choice": "The small lettering beside the chair @1.00s grows into a word about two thirds of the frame wide @1.50s.",
+      "principle": "graphic-design-bible/title-as-picture",
+      "note": "The scale change gives win enough visual weight to carry the shot."
+    },
+    {
+      "choice": "The face stays in front of the giant letters @1.50s and @1.75s.",
+      "principle": "visual-design/clear-overlap",
+      "note": "The uninterrupted face outline keeps the speaker easy to follow even where the letterforms disappear behind her."
+    },
+    {
+      "choice": "The standing face stays in almost the same spot as photo cards fill the right side @6.77s to @7.19s.",
+      "principle": "in-the-blink-of-an-eye/eye-trace",
+      "note": "The viewer can keep looking at the speaker while new pictures enter peripheral vision."
+    },
+    {
+      "choice": "At @9.97s the tilted The has about 4% cap height beside a 14% RECAP.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size difference tells the viewer which word deserves the stress even before the whole phrase is visible."
+    },
+    {
+      "choice": "The cut @13.07s lands inside sponsors and the word occupies two rows of LED dots @13.37s.",
+      "principle": "typography-principle/type-as-voice",
+      "note": "The lit block caps give the spoken noun the emphasis of a sign filling the screen."
+    },
+    {
+      "choice": "DM us the date ends on date @28.36s, followed by the centered brand and contact details @30.83s.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The speaker gives the viewer one action and specifies what to send."
+    }
+  ],
+  "avoid": [
+    "No bottom caption strip in the seated hook @0.25s to @1.75s.",
+    "No text covering the speaker's eyes during the giant word reveal @1.50s and @1.75s.",
+    "No photo competing with the contact details on the black end card @30.83s and @31.58s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.12,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.13,
+      0.5
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.93,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": null
+  }
+}

@@ -16,7 +16,7 @@ const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
 const skip = why => { console.log('skip: ' + why); return 'skip'; };
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]), py = (...a) => execFileSync(PY, a, { encoding: 'utf8', cwd: KIT });
-const words = 'I spent two weeks in the woods and the business kept running with the plan'.split(' ').map((word, i) => ({ start: +(0.2 + i * 0.36).toFixed(2), end: +(0.5 + i * 0.36).toFixed(2), word }));
+const words = 'I spent two weeks in the dunes and the business kept growing with the plan'.split(' ').map((word, i) => ({ start: +(0.2 + i * 0.36).toFixed(2), end: +(0.5 + i * 0.36).toFixed(2), word }));
 const at = w => words.find(x => x.word === w).start;
 const stills = (name, caps, times, env = {}) => {
   const d = join(work, name); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
@@ -28,7 +28,7 @@ a=Image.open(sys.argv[1]).convert('RGBA').getchannel('A').point(lambda v:255 if 
 try {
   await t('words: titles, shadows and cuts land on the word, and applying twice changes nothing', () => {
     const edits = WE.validate({ titles: [{ say: 'two weeks', effect: ['titleStyle:italic-over', 'titleLayer:behind'], shadow: 'soft', contrast: 0.4 }, { say: 'business', effect: 'titleStyle:slash' }, { say: 'not said' }],
-      graphics: [{ say: 'running', graphic: 'highlight' }], cuts: [{ say: 'woods', transition: 'whip-pan' }, { say: 'plan', transition: 'torn-paper', on: 'broll' }, { say: 'business', edge: 'end', transition: 'glitch' }], shade: [{ say: 'and the', shadow: 'strong' }] });
+      graphics: [{ say: 'growing', graphic: 'highlight' }], cuts: [{ say: 'dunes', transition: 'whip-pan' }, { say: 'plan', transition: 'torn-paper', on: 'broll' }, { say: 'business', edge: 'end', transition: 'glitch' }], shade: [{ say: 'and the', shadow: 'strong' }] });
     assert.deepStrictEqual(edits.errs, []);
     const caps = { flips: [{ mode: 0, start: at('two'), end: at('two') + 0.6, text: 'two weeks' }, { mode: 7, start: at('weeks'), end: 2.2, text: 'WEEKS' }] }, cut = { segs: [{ file: 'a.mp4', in: 1, out: 4 }, { file: 'a.mp4', in: 4, out: 7.5 }], hits: [[3, 24]], inserts: [{ file: 'b.mp4', at: at('plan') + 0.2, dur: 1 }] }, sig = JSON.stringify(CE.joined(cut.segs)), log = [];
     const go = () => { WE.applyCaptions(caps, edits.edits, words, log); WE.applyCut(cut, edits.edits, words, log); return JSON.stringify([caps, cut]); };
@@ -40,7 +40,7 @@ try {
     assert.deepStrictEqual(caps.shade, [{ start: at('and'), end: +(at('and') + 3).toFixed(3), shadow: 'strong' }]);
     assert.ok(log.some(l => /^WARNING: the title on "not said"/.test(l)));
     const TL = R.timeline(cut).segs, whip = TL.find(x => x.s.transition === 'whip-pan'), gl = TL.find(x => x.s.transition === 'glitch');
-    assert.ok(Math.abs(whip.start - at('woods')) < 0.03, `the shot is cut on the word: ${whip.start}`); assert.ok(gl && cut.hits.some(h => Math.abs(h[0] - gl.start) < 0.03));
+    assert.ok(Math.abs(whip.start - at('dunes')) < 0.03, `the shot is cut on the word: ${whip.start}`); assert.ok(gl && cut.hits.some(h => Math.abs(h[0] - gl.start) < 0.03));
     assert.ok(Math.abs(cut.inserts[0].at - at('plan')) < 0.03 && cut.inserts[0].cutIn.transition === 'torn-paper');
     assert.strictEqual(go(), one); assert.strictEqual(JSON.stringify(CE.joined(cut.segs)), sig, 'the footage is the same');
     WE.applyCut(cut, WE.EMPTY(), words); assert.deepStrictEqual([cut.segs.length, cut.inserts[0].cutIn, cut.hits], [2, undefined, [[3, 24]]], 'taken back');

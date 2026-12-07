@@ -115,7 +115,7 @@ The reference alone sets the look of a draft: hard cuts unless it has others, it
 - A ring: `{ say: "every single day", effect: ["titleBuild:ring"], rings: 2, spin: 9, seconds: 3 }`.
 - "Comment X", "DM me X": Studio makes X the hero word by itself, in the accent color, and keeps it up 2 seconds with nothing over it. Leave that moment alone.
 - `graphics`: `{ say: "three steps", graphic: "highlight", fields: {} }`, a scene you made: `graphic: "ref-..."`, or `iris` and `drifting-light`. `layer: "behind"` puts a scene behind the person. Titles always draw over it.
-- `effects`: `{ say: "freedom", effect: "backdrop-word", fields: { text: "FREEDOM" } }`, any of the 51 effects; the render draws it.
+- `effects`: `{ say: "success", effect: "backdrop-word", fields: { text: "SUCCESS" } }`, any of the 51 effects; the render draws it.
 - Something you built before: `studio_use_library_item { name: "learned:...", say: "two weeks" }`.
 - `cuts`: `{ say: "business", edge: "start", transition: "whip-pan" }`. Choose one for each cut, scene changes and B-roll both, like the reference does. Most cuts in most reels are plain.
 - `shade`: `{ say: "but then", seconds: 4, shadow: "strong", contrast: 0.5 }` for a shot where words are hard to read.

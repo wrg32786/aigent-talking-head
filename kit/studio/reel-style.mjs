@@ -34,7 +34,7 @@ export async function make(s, ref, name, { say = () => {} } = {}) {
   // what studio_judge holds a video in this style to
   if (m) entry.measured = { seconds: m.seconds, m, wordsPerSecond: RFX.speech(t).words.length / m.seconds, cuts: tx.length >= 3 ? fx.filter(e => e.kind === 'transition').flatMap(e => e.times.map(x => x.start)).sort((a, b) => a - b) : m.cuts, types: tx.length >= 3 ? tx : null };
   files['SKILL.md'] = skillOf({ ...entry, name: slug }, guide);
-  return { entry: MEM.put('styles', slug, entry, files, { big: true }), tasks: TASKS.list({ ref: t.key }).map(TASKS.brief) };
+  return { entry: MEM.put('styles', slug, entry, files, { auto: true }), tasks: TASKS.list({ ref: t.key }).map(TASKS.brief) };
 }
 // the agent saved the effects or fonts of a reel that became a style: the style takes them up
 export async function refresh(s, ref) { let t; try { t = RFX.target(s, ref); } catch { return null; } const e = MEM.list('styles').find(x => x.from && x.from.ref === t.key); return e ? make(s, ref, e.title).catch(err => { console.error('style from a reel: ' + err.message); return null; }) : null; }

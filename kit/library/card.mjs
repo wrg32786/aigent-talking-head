@@ -2,15 +2,17 @@
 // where the words sit, what each kind of word gets, and where to read more. The full recipe is one get(id) away.
 // In: a recipe
 // Out: a short card of it, and its edit moment by moment
+import { eyeOf } from './eye.mjs';
+import { eyeCard } from './eye-card.mjs';
 import { features } from './derive.mjs';
 
 const keep = (o, ks) => Object.fromEntries(ks.filter(k => o && o[k] != null && o[k] !== '').map(k => [k, o[k]]));
 const text = x => x.kind === 'text' || x.kind === 'card';
 
 export function card(r, { why, score } = {}) {
-  const f = features(r), p = r.pacing;
+  const f = features(r), p = r.pacing, eye = eyeOf(r.id);
   return {
-    id: r.id, ...(score != null ? { score } : {}), ...(why ? { why } : {}),
+    id: r.id, ...(eye ? { eye: eyeCard(eye) } : {}), ...(score != null ? { score } : {}), ...(why ? { why } : {}),
     summary: r.summary, creator: r.source.account, url: r.source.url, skill: `skills/${f.skill}/SKILL.md`,
     feel: { energy: f.energyLabel, textDensity: f.densityLabel, textBeatsPer10s: f.beats, cutsPer10s: Math.round(p.cuts_per_sec * 100) / 10, avgShotSeconds: p.avg_shot_s, notes: p.notes },
     type: r.text_roles.map(t => keep(t, ['role', 'font_class', 'weight', 'style', 'case', 'color_hex', 'size_pct_of_frame_height', 'placement', 'entrance', 'exit', 'hold_s'])),

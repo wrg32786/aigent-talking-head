@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLTo
 const C = await import('../kit/studio/core.mjs'), V = await import('../kit/studio/versions.mjs'), CH = await import('../kit/studio/channel.mjs'), { storyboard } = await import('../kit/studio/storyboard.mjs'), WE = require('../kit/word-edits.cjs'), PINS = require('../kit/card-pins.cjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const JOB = `versions-test-${process.pid}`, jd = join(ROOT, 'jobs', JOB), b = join(jd, 'build'); mkdirSync(b, { recursive: true });
-const lines = ['We left the office.', 'Two weeks in the woods.', 'Comment ELK for the guide.'], words = lines.flatMap((l, i) => l.split(' ').map((w, k) => [i * 3 + 0.1 + k * 0.4, i * 3 + 0.45 + k * 0.4, w]));
+const lines = ['We left the office.', 'Two weeks in the dunes.', 'Comment COD for the guide.'], words = lines.flatMap((l, i) => l.split(' ').map((w, k) => [i * 3 + 0.1 + k * 0.4, i * 3 + 0.45 + k * 0.4, w]));
 writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': words })); writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 9 }], tail: 0 })); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};\n');
 const titles = l => writeFileSync(join(jd, 'choices.json'), JSON.stringify({ titles: l, beats: [], graphics: [] })); titles([{ text: 'two weeks', start: 3.1, end: 4.5 }]);
 const s = { ...C.defaultState(), job: JOB, music: { bed: 'auto', energy: 'auto', upload: null } }, board = () => storyboard(ROOT, s, null), snap = by => V.snap(s, board(), { by });
@@ -27,6 +27,8 @@ try {
     V.step(s, 'redo'); assert.strictEqual(s.music.bed, 'none'); V.go(s, 1); assert.strictEqual(JSON.parse(readFileSync(join(jd, 'choices.json'), 'utf8')).titles[0].text, 'two weeks'); assert.strictEqual(snap(), null, 'going back is not a new version'); assert.strictEqual(V.list(JOB).versions.length, 4); assert.throws(() => V.step(s, 'undo'), /nothing to undo/); assert.throws(() => V.go(s, 99), /no version 99/);
     const at = () => JSON.parse(readFileSync(join(jd, 'choices.json'), 'utf8')).titles[0].start; titles([{ text: 'two weeks', start: 3.2, end: 4.5 }]); assert.strictEqual(snap(), null); V.go(s, 2); assert.notStrictEqual(at(), 3.2); V.go(s, 1); assert.strictEqual(at(), 3.2, 'a small move that is no version of its own is not lost');
     V.go(s, 4); assert.ok(WE.read(jd).titles.length); const c = V.compare(JOB, 1, 4); assert.ok(c.changed.includes('Card 2: titles') && c.changed.includes('Music') && c.same.some(x => /cards 1, 3/.test(x)) && c.cards[0].card === 2, JSON.stringify(c));
+    // only version numbers: a path that leads to real facts.json, here this job's own version 1, is refused
+    assert.throws(() => V.compare(JOB, `../../${JOB}/versions/1`, 4), /version numbers/); assert.throws(() => V.compare(JOB, 1, '4/../4'), /version numbers/); assert.strictEqual(V.compare(JOB, '1', '4').to, 4);
   });
 
   await t('a draft that copied a reference has its look back after undo and redo, and one before it has none', () => {

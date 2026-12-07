@@ -185,11 +185,11 @@ def selftest():
     assert same("CREATIVITY", "CREATIMITY") and not same("the", "they")
     img = np.zeros((960, 540, 3), np.uint8); img[:] = (90, 40, 20)
     import cv2
-    cv2.putText(img, "WOODS", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, (36, 249, 206), 22)
+    cv2.putText(img, "DUNES", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, (36, 249, 206), 22)
     r = letters(img, [0.08, 0.2, 0.85, 0.14])
     assert r and dist(r[1], (36, 249, 206)) < 30, r and r[1]
     # an outline is one, a wide soft shadow is none
-    word = np.zeros((960, 540), np.uint8); cv2.putText(word, "WOODS", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, 1, 22)
+    word = np.zeros((960, 540), np.uint8); cv2.putText(word, "DUNES", (60, 300), cv2.FONT_HERSHEY_SIMPLEX, 4, 1, 22)
     for want, dark in ((True, cv2.dilate(word, np.ones((9, 9), np.uint8))), (False, 0.5 * cv2.GaussianBlur(np.roll(word, 5, (0, 1)).astype(np.float32), (0, 0), 12))):
         img = np.full((960, 540, 3), (170, 160, 150)) * (1 - dark[..., None])
         img[word > 0] = (36, 249, 206)
@@ -205,14 +205,14 @@ def selftest():
         cv2.putText(f, "two weeks", (60, 200), cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 12)
         person = cv2.merge([body] * 3) > 0
         if at < 3:
-            cv2.putText(f, "WOODS", (40, 440), cv2.FONT_HERSHEY_SIMPLEX, 4, lime, 22)
+            cv2.putText(f, "DUNES", (40, 440), cv2.FONT_HERSHEY_SIMPLEX, 4, lime, 22)
         f[person] = 60
         if at >= 3:
             cv2.putText(f, "PLAN", (60, 600), cv2.FONT_HERSHEY_SIMPLEX, 4, lime, 22)
         return f
     cue = lambda a, text, y, h: {"t0": a, "t1": a + 2, "text": text, "bbox": [0.05, y, 0.92, h]}
-    out = read_video(None, [{"start": 0, "end": 2, "key": "WOODS"}, {"start": 3, "end": 5, "key": "PLAN"}],
-                     [cue(0, "two weeks", 0.13, 0.1), cue(0, "WOODS", 0.35, 0.13), cue(3, "two weeks", 0.13, 0.1), cue(3, "PLAN", 0.51, 0.14)], frame, lambda img: body)
+    out = read_video(None, [{"start": 0, "end": 2, "key": "DUNES"}, {"start": 3, "end": 5, "key": "PLAN"}],
+                     [cue(0, "two weeks", 0.13, 0.1), cue(0, "DUNES", 0.35, 0.13), cue(3, "two weeks", 0.13, 0.1), cue(3, "PLAN", 0.51, 0.14)], frame, lambda img: body)
     assert [t["layer"] for t in out["titles"]] == ["behind", "front"], out
     assert out["look"]["key"] == out["titles"][0]["key"] == "#cffc00" and out["look"]["small"] == "#ffffff" and out["look"]["outline"] != "thin", out
 

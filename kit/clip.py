@@ -436,6 +436,7 @@ def vf_for(src):
 def encode(job):
     cid, src, s, d = job
     def go(enc):
+        # the sound chain (holes and a late start filled, stamps from samples) is in kit/clip_cut.py; tests/clip-sound.test.mjs
         return run(clip_cut.command(src, s, d, vf_for(src), ENC[enc], os.path.join(a.out, cid + ".mp4"), GAIN[src]))
     p = go(ENCODER)
     if p.returncode and ENCODER != "x264":

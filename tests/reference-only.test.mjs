@@ -19,7 +19,7 @@ const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]), json =
 const capsOf = b => R.readCaptions(join(b, 'captions.js')), setCaps = (b, c) => put(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(c) + ';\n');
 
 // ---------- a take of two clips, its words heard as short tones, and a reference ----------
-const SAY = 'I spent two weeks in the woods with my phone and our business kept running the whole time now comment freedom'.split(' ');
+const SAY = 'I spent two weeks in the dunes with my radio and our business kept growing the whole time now comment success'.split(' ');
 const takeWords = (list, from = 0.3) => list.map((w, i) => [+(from + i * 0.4).toFixed(2), +(from + i * 0.4 + 0.3).toFixed(2), w]);
 const TAKE = [takeWords(SAY.slice(0, 11)), takeWords(SAY.slice(11))];
 function makeTake(dir) {
@@ -180,7 +180,7 @@ try {
     put(join(b, 'cut.json'), { segs: [{ file: f, in: 0, out: 1.85 }, { file: f, in: 1.85, out: 2.65 }, { file: f, in: 3.45, out: 4.55 }], tail: 0.3 });
     execFileSync(process.execPath, [join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force'], { cwd: b, stdio: 'ignore' });
     const said = S.timeline(json(join(b, 'cut.json')).segs, b), shown = capsOf(b).flips.filter(x => x.mode === 0).flatMap(x => x.words);
-    assert.deepStrictEqual(said.map(w => w.word), ['I', 'spent', 'two', 'weeks', 'in', 'the', 'my', 'phone', 'and']); assert.deepStrictEqual(shown.map(w => w[2]), said.map(w => w.word), 'none twice, none lost');
+    assert.deepStrictEqual(said.map(w => w.word), ['I', 'spent', 'two', 'weeks', 'in', 'the', 'my', 'radio', 'and']); assert.deepStrictEqual(shown.map(w => w[2]), said.map(w => w.word), 'none twice, none lost');
     shown.forEach((w, i) => assert.ok(Math.abs(w[0] - said[i].start) < 0.02, `${w[2]}: ${w[0]} and ${said[i].start}`)); const heard = 2.65 + 4.3 - 3.45; assert.ok(said[8].start <= heard + 0.001 && heard - said[8].start < 0.09, `shown one or two frames before it is heard (kit/word-onset): ${said[8].start} for ${heard}`);
   });
 
@@ -314,7 +314,7 @@ try {
     const BP = await import('../kit/studio/beat-plan.mjs'), dir = makeRef('plan'), s = C.defaultState(), item = { id: 1, out: dir, file: join(work, 'none.mp4'), status: 'ready', title: 'plan' };
     Object.assign(s.reference, { mode: 'look', status: 'ready', active: 1, queue: [item], out: dir, file: item.file, extracted: { colors: [] } });
     FX.save(FX.target(s, 1), [{ id: 'bend', kind: 'text', studio_effect: 'titleBuild:arc', status: 'has', description: 'words on a curve', times: [{ start: 0.5, end: 1.5 }] }]);
-    const beats = ['I quit my job to film elk', 'But in three months we hit 10,000 followers', 'Here is the thing nobody tells you', 'Comment ELK and I will send you the guide'].map((said, i) => ({ said, start: i * 7, end: i * 7 + 4 })), ids = () => [...new Set(BP.suggest(s, beats).beats.flatMap(b => b.fires.map(f => f.id)))];
+    const beats = ['I quit my job to film elk', 'But in three months we hit 10,000 followers', 'Here is the thing nobody tells you', 'Comment COD and I will send you the guide'].map((said, i) => ({ said, start: i * 7, end: i * 7 + 4 })), ids = () => [...new Set(BP.suggest(s, beats).beats.flatMap(b => b.fires.map(f => f.id)))];
     const mine = ids(); assert.ok(mine.includes('titleBuild:arc') && mine.includes('titleStyle:hero-word') && mine.every(id => ['titleBuild:arc', 'titleStyle:hero-word', 'titleBuild:word'].includes(id)), mine.join());
     (await import('../kit/studio/memory.mjs')).put('styles', 'old-style', { title: 'Old style', when: 'before', tags: [], summary: [], on: { effects: ['graphic:drifting-light (2 times)', 'graphic:iris (1 times)'] }, settings: {} }, {}); s.myStyle = 'old-style'; assert.deepStrictEqual(ids(), mine, 'a saved style from before the reference changes nothing'); delete s.myStyle;
     s.reference.mode = 'off'; assert.ok(ids().some(id => /^(effect|graphic|transition):/.test(id)), 'with no reference it chooses from everything');

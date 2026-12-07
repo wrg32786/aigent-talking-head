@@ -1,8 +1,8 @@
 // The end card (brief26 A5, item 38 of Pheme's report): the ask becomes the last card of the reel, inside the render, the storyboard, the quick preview and
 // every size, not a card joined on after it. Higgsfield 6.2: "is the call to action: end card, with the click on the last word". Lap3d (2026-12-05): a card that
 // came in up to LEAD before the last word covered the face while the person still talked, and it wrote the spoken words on itself, so the ask word stood twice
-// (FREEDOM on the held title and on the card). So the card lands after the ask's last word (LAND), it says the ask once (split: the verb on the button, the
-// rest big: "Comment FREEDOM" is FREEDOM over a Comment button; the plan or the person can set both), its button presses PRESS_AT after it lands, it holds
+// (SUCCESS on the held title and on the card). So the card lands after the ask's last word (LAND), it says the ask once (split: the verb on the button, the
+// rest big: "Comment SUCCESS" is SUCCESS over a Comment button; the plan or the person can set both), its button presses PRESS_AT after it lands, it holds
 // SECONDS (2 to 4 s in all), and the reel runs that much longer (cut.json tail), the voice untouched. The held ask title hands over when it lands. It fills the frame in the
 // reel's own colors and fonts, with a light sweep in, the ask big and the button under it; in a 4:5 or square export it lays itself out in that frame.
 // What was looked at (2026-12-05): hyperframes (Apache-2.0) cta-close, cta-lockup and logo-brand-close for the beats of a closing card; only their timing is used.
@@ -17,7 +17,7 @@
   const lead = s => String(s || '').replace(/^(and|so|then|just|now|please)\s+/i, '').replace(/[.,;:!]+$/, '').trim(), cap = w => w[0].toUpperCase() + w.slice(1).toLowerCase();
   const own = s => { const m = /^(\p{L}[\p{L}'’]+)\s+\S/u.exec(lead(s)); return m ? { index: 0, 0: m[1], 1: m[1] } : null; };
   const verb = text => { const m = VERB.exec(String(text || '')) || own(text); return m ? cap(m[1]) : 'Go'; };
-  // the ask once: its verb on the button, the rest big ("Comment FREEDOM" is FREEDOM; "join our growing bread club" is OUR GROWING BREAD CLUB over Join)
+  // the ask once: its verb on the button, the rest big ("Comment SUCCESS" is SUCCESS; "join our growing bread club" is OUR GROWING BREAD CLUB over Join)
   const split = said => { const s = lead(said), m = VERB.exec(s) || own(s), rest = m ? (s.slice(0, m.index) + s.slice(m.index + m[0].length)).replace(/^\s*(for|to|on|in|the|and)?\s+/i, '').trim() : ''; return { text: rest || s, button: verb(s) }; };
   const tail = (spoken, end, was) => +Math.max(was == null ? 0.3 : +was, end - spoken).toFixed(3);
   // the button is as wide as its word ("Comment" in a wide face ran past a fixed pill), and the word shrinks only when the widest button is too narrow.

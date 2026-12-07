@@ -73,6 +73,7 @@
       "display_role": "the key word (WRONG, ROOM, RECAP, BONUS, ALL, PRODUCTION)",
       "partner_role": "connective words",
       "closest_free_fonts": [
+        "Plus Jakarta Sans",
         "Anton",
         "Bebas Neue",
         "Poppins Medium",
@@ -856,7 +857,7 @@
       "t0": 29.5,
       "t1": 32.3,
       "kind": "card",
-      "what": "BARSOL MEDIA glowing logo builds on black with a red dot and the K mark, then info@barsolmedia.com and www.barsolmedia.com",
+      "what": "BARSOL MEDIA glowing logo builds on black with a red dot and the K mark, then a contact email and www.barsolmedia.com",
       "detail": ""
     },
     {

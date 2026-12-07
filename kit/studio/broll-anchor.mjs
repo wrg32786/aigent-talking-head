@@ -1,5 +1,5 @@
 // A B-roll shot stays on the words it was put on. In Loop 4d "trim the pauses" moved every word after them, and the elk and the Skool page kept their old
-// spots and seconds: both slid off "bow hunting elk" and "AIgent Academy", and the agent moved them back by hand and drafted again. Now a shot keeps the words
+// spots and seconds: both slid off "fly fishing cod" and "AIgent Academy", and the agent moved them back by hand and drafted again. Now a shot keeps the words
 // said where it comes in (three of them, which time they are said, and how far after the first it starts), and after a new cut it moves to where those words
 // are now, on whatever spot holds them.
 // In: a slot ({ at, ... } on the reel's clock), the words of the draft ([{ start, end, word }] on that clock, kit/spoken.cjs timeline), and its spots

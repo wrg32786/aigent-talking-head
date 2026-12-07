@@ -30,13 +30,13 @@ try {
     assert.ok(card.end - last.end >= 2, 'it stays after the voice');
   });
   await t('lap3d: the card lands after the last word, never while they talk; it says the ask once, its text and button set from the plan; the ask title hands over as it lands', () => {
-    const W = 'Comment FREEDOM.'.split(' ').map((word, i) => ({ start: +(10 + i * 0.4).toFixed(3), end: +(10.3 + i * 0.4).toFixed(3), word })), R = require('../kit/rules.cjs');
-    const caps = { flips: [{ mode: 7, start: 9.9, end: 11, text: 'Comment|FREEDOM', key: 'FREEDOM', ask: 10.4, cta: true, words: W.map(w => [w.start, w.end, w.word]) }] };
-    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card' }] }, W); const c = caps.flips.find(x => x.scene === 'end-card');
-    assert.deepStrictEqual([c.start, c.text, c.button], [+(W[1].end + EC.LAND).toFixed(3), 'FREEDOM', 'Comment'], 'after FREEDOM, the word once over its verb');
-    const cut = { segs: [{ file: 'take.mp4', in: 0, out: 11 }], tail: 0.3 }; R.holdCta(caps, cut); assert.strictEqual(caps.flips[0].end, c.start, 'the held title stops where the card comes in: FREEDOM is never on screen twice');
-    const own = { flips: [] }; WE.applyCaptions(own, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card', fields: { text: 'Comment FREEDOM below', button: 'Comment now' } }] }, W);
-    assert.deepStrictEqual([own.flips[0].text, own.flips[0].button], ['Comment FREEDOM below', 'Comment now'], 'the plan or the person sets the card\'s words and its button');
+    const W = 'Comment SUCCESS.'.split(' ').map((word, i) => ({ start: +(10 + i * 0.4).toFixed(3), end: +(10.3 + i * 0.4).toFixed(3), word })), R = require('../kit/rules.cjs');
+    const caps = { flips: [{ mode: 7, start: 9.9, end: 11, text: 'Comment|SUCCESS', key: 'SUCCESS', ask: 10.4, cta: true, words: W.map(w => [w.start, w.end, w.word]) }] };
+    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment SUCCESS', graphic: 'end-card' }] }, W); const c = caps.flips.find(x => x.scene === 'end-card');
+    assert.deepStrictEqual([c.start, c.text, c.button], [+(W[1].end + EC.LAND).toFixed(3), 'SUCCESS', 'Comment'], 'after SUCCESS, the word once over its verb');
+    const cut = { segs: [{ file: 'take.mp4', in: 0, out: 11 }], tail: 0.3 }; R.holdCta(caps, cut); assert.strictEqual(caps.flips[0].end, c.start, 'the held title stops where the card comes in: SUCCESS is never on screen twice');
+    const own = { flips: [] }; WE.applyCaptions(own, { ...WE.EMPTY(), graphics: [{ say: 'Comment SUCCESS', graphic: 'end-card', fields: { text: 'Comment SUCCESS below', button: 'Comment now' } }] }, W);
+    assert.deepStrictEqual([own.flips[0].text, own.flips[0].button], ['Comment SUCCESS below', 'Comment now'], 'the plan or the person sets the card\'s words and its button');
     assert.deepStrictEqual(EC.split('and join our growing bread club.'), { text: 'our growing bread club', button: 'Join' });
   });
   await t('lap3c: a take that ends right after the ask holds its last frame under the end card, or under the ask title when it asks to ("hold"); without either the reel ends with the picture', () => {
@@ -78,17 +78,17 @@ try {
     assert.deepStrictEqual(EC.split('Check the link in my bio.'), { text: 'link in my bio', button: 'Check' }); assert.deepStrictEqual(EC.split('so visit crustly dot com'), { text: 'crustly dot com', button: 'Visit' }); assert.strictEqual(EC.verb(''), 'Go', 'only an empty ask');
   });
   if (chrome && py) await t('item 5: while they talk nothing of the card is on the face; it comes after the last word, the ask title hands over, and the face check counts no text of either on the face', () => {
-    const d = join(work, 'face'); mkdirSync(d); const W = 'Comment FREEDOM.'.split(' ').map((word, i) => ({ start: +(1 + i * 0.45).toFixed(2), end: +(1.35 + i * 0.45).toFixed(2), word }));
-    const caps = { captionStyle: 'classic', faceTrack: { fps: 8, zones: Array.from({ length: 48 }, () => [380, 700, 700, 1100, 640]) }, flips: [{ mode: 7, start: 0.9, end: 2.6, text: 'Comment|FREEDOM', key: 'FREEDOM', ask: 1.45, cta: true, phrase: true, snap: false, build: 'word', layer: 'front', words: W.map(w => [w.start, w.end, w.word]) }] };
-    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment FREEDOM', graphic: 'end-card' }] }, W); require('../kit/rules.cjs').holdCta(caps, { segs: [{ file: 'take.mp4', in: 0, out: 2.4 }], tail: 0.3 });
+    const d = join(work, 'face'); mkdirSync(d); const W = 'Comment SUCCESS.'.split(' ').map((word, i) => ({ start: +(1 + i * 0.45).toFixed(2), end: +(1.35 + i * 0.45).toFixed(2), word }));
+    const caps = { captionStyle: 'classic', faceTrack: { fps: 8, zones: Array.from({ length: 48 }, () => [380, 700, 700, 1100, 640]) }, flips: [{ mode: 7, start: 0.9, end: 2.6, text: 'Comment|SUCCESS', key: 'SUCCESS', ask: 1.45, cta: true, phrase: true, snap: false, build: 'word', layer: 'front', words: W.map(w => [w.start, w.end, w.word]) }] };
+    WE.applyCaptions(caps, { ...WE.EMPTY(), graphics: [{ say: 'Comment SUCCESS', graphic: 'end-card' }] }, W); require('../kit/rules.cjs').holdCta(caps, { segs: [{ file: 'take.mp4', in: 0, out: 2.4 }], tail: 0.3 });
     const card = caps.flips.find(x => x.scene === 'end-card'), ask = caps.flips.find(x => x.mode === 7); assert.ok(card.start >= W[1].end && ask.end <= card.start + 1e-6, JSON.stringify([card.start, ask.end]));
     writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), String(Math.ceil(card.end + 0.5))], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'aigent', SHOWN: '0', TEXTCHECK: '0', WORDCHECK: '0' } });
     const fc = JSON.parse(readFileSync(join(d, 'facecheck.json'), 'utf8')); assert.strictEqual(fc.overlapMoments, 0, JSON.stringify(fc.hits.slice(0, 4)));
-    // the face check reads text only: the frame itself, while FREEDOM is said, has nothing of the card on the face (the zone), and once it lands the card fills it
+    // the face check reads text only: the frame itself, while SUCCESS is said, has nothing of the card on the face (the zone), and once it lands the card fills it
     const say = +(W[1].start + 0.15).toFixed(2), on = +(card.start + 0.5).toFixed(2); execFileSync(process.execPath, [join(KIT, 'render.mjs'), String(Math.ceil(card.end + 0.5)), `${say},${on}`], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'aigent', TEXTCHECK: '0', FACECHECK: '0' } });
     const cover = at => +execFileSync(PY, ['-c', 'import sys, numpy as np\nfrom PIL import Image\na=np.array(Image.open(sys.argv[1]).convert("RGBA"))[700:1100,380:700,3]\nprint(float((a>200).mean()))', join(d, 'stills', `t${at.toFixed(2)}.png`)]).toString();
-    assert.ok(cover(say) < 0.2, `while FREEDOM is said the face zone is ${cover(say)} covered`); assert.ok(cover(on) > 0.98, `the card, once it lands: ${cover(on)}`);
+    assert.ok(cover(say) < 0.2, `while SUCCESS is said the face zone is ${cover(say)} covered`); assert.ok(cover(on) > 0.98, `the card, once it lands: ${cover(on)}`);
   });
   await t('the button is as wide as its word, and the word shrinks only past the widest button', () => {
     const wide = px => 9 * px * 0.82, B = EC.fitButton(wide, 830); assert.ok(B.w >= wide(B.px) + 60 && B.px === 56, `Subscribe in a wide face: ${JSON.stringify(B)}`);

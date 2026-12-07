@@ -1,5 +1,5 @@
-// A brush word reads like the reel it is taken from (kit/brush-title.cjs, kit/brush-check.cjs). In Loop 4d "IN THE / WOODS" lay over WEEKS in three thin
-// words on two lines, 45 percent as wide as it, and "OWNS A" ran out past JOB. In the reel (DgX1p06g24W, measured on its frames 2026-12-05) the brush line is one
+// A brush word reads like the reel it is taken from (kit/brush-title.cjs, kit/brush-check.cjs). In Loop 4d "IN THE / DUNES" lay over WEEKS in three thin
+// words on two lines, 45 percent as wide as it, and "DOES A" ran out past JOB. In the reel (DgX1p06g24W, measured on its frames 2026-12-05) the brush line is one
 // word, CREATION 101 percent as wide as CONTENT and AFFORDABLE 109 percent of GOOD, with strokes of 19 to 23 px in a 1080 frame.
 // Run: node tests/brush-legibility.test.mjs   (the frames need Chrome; part of npm run check)
 import assert from 'assert';
@@ -15,9 +15,9 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 const S = R.titleSizes(), words = s => s.split(' ');
 
 try {
-  await t('the brush line is one word, or two that fit, said after the gold word: Loop 4d gets WOODS, and the small words between are left out', () => {
-    const woods = BT.rows(words('I spent two weeks in the woods'), 3, 3, () => true);
-    assert.deepStrictEqual([woods.rows, woods.over, [...woods.skip]], [[['I', 'spent', 'two'], ['weeks'], ['in', 'the', 'woods']], 2, [4, 5]], 'three words are too many for one brush line: the key word only');
+  await t('the brush line is one word, or two that fit, said after the gold word: Loop 4d gets DUNES, and the small words between are left out', () => {
+    const dunes = BT.rows(words('I spent two weeks in the dunes'), 3, 3, () => true);
+    assert.deepStrictEqual([dunes.rows, dunes.over, [...dunes.skip]], [[['I', 'spent', 'two'], ['weeks'], ['in', 'the', 'dunes']], 2, [4, 5]], 'three words are too many for one brush line: the key word only');
     const fit = BT.rows(words('a job for life'), 1, 1, () => true), not = BT.rows(words('a job for life'), 1, 1, () => false);
     assert.deepStrictEqual([fit.rows[fit.over], [...fit.skip], [...not.skip]], [['for', 'life'], [], [2]], 'FOR LIFE when it fits across JOB, else LIFE alone');
     // lap1: a brush word lies across the foot of the key word, so it is one said after it. Said before (OWNS A before JOB, YOU'RE before AWAY) it lay on the top
@@ -28,21 +28,25 @@ try {
   });
   await t('a brush line stays inside the word under it, and a lone one is as tall as the reel has it', () => {
     const key = { tall: 140, wide: 400 }, long = { w: 600, asc: 84, desc: 2, cap: 80, caps: true }, short = { w: 260, asc: 84, desc: 2, cap: 80, caps: true };
-    assert.ok((BT.fit(S, { ...key, over: long }).over * long.w) / 100 <= key.wide * 1.04 + 0.5, 'never wider than the key word, as OWNS A was');
+    assert.ok((BT.fit(S, { ...key, over: long }).over * long.w) / 100 <= key.wide * 1.04 + 0.5, 'never wider than the key word, as DOES A was');
     const h = (BT.fit(S, { ...key, over: short }).over * 86) / 100; assert.ok(h > 0.75 * key.tall && h <= key.tall + 0.5, `a short brush word alone is about as tall as the capitals under it, like CREATION: ${h}`);
     assert.ok(BT.fits(S, { ...key, over: short }) && !BT.fits(S, { ...key, over: { ...long, w: 1400 } }));
   });
   await t('the gate: Loop 4d is flagged as narrow and as running out, the reel is not, and so are thin strokes and a brush word of the gold word\'s color', () => {
     const inFace = () => 0, w = (word, font, x, y, ww, h, o = {}) => ({ kind: 'title', stack: true, alpha: 1, el: '7@0.9#0', start: 0.9, w: word, font, color: font === 'Alumni Sans' ? '#f3c45d' : '#ec472c', box: { x, y, w: ww, h, px: h }, ...o });
     const run = (L, o = {}) => { const c = BC.start({ fps: 24, sizes: S, inFace, stroke: () => 24, accent: 'Protest Revolution', ...o }); for (let f = 0; f < 12; f++) c.frame(f, f / 24, L); return c.end().map(x => x.what); };
-    // measured on the Loop 4d board (x2 for a 1080 frame): WEEKS 160 to 930, IN THE 370 to 718; JOB 200 to 594, OWNS A 180 to 636
+    // measured on the Loop 4d board (x2 for a 1080 frame): WEEKS 160 to 930, IN THE 370 to 718; JOB 200 to 594, DOES A 180 to 636
     assert.deepStrictEqual(run([w('WEEKS', 'Alumni Sans', 160, 370, 770, 200), w('IN', 'Protest Revolution', 370, 470, 120, 90), w('THE', 'Protest Revolution', 510, 470, 208, 90)]).filter(m => m.includes("as wide as")), ['the brush line "IN THE" is 45 percent as wide as "WEEKS", in the reels this style is from it is as wide as the word under it: it reads small and thin']);
-    assert.deepStrictEqual(run([w('JOB', 'Alumni Sans', 200, 420, 394, 270), w('OWNS', 'Protest Revolution', 180, 380, 330, 150), w('A', 'Protest Revolution', 540, 380, 96, 150)]).filter(m => m.includes("as wide as")), ['the brush line "OWNS A" is 116 percent as wide as "JOB": it runs out past the word under it']);
+    assert.deepStrictEqual(run([w('JOB', 'Alumni Sans', 200, 420, 394, 270), w('DOES', 'Protest Revolution', 180, 380, 330, 150), w('A', 'Protest Revolution', 540, 380, 96, 150)]).filter(m => m.includes("as wide as")), ['the brush line "DOES A" is 116 percent as wide as "JOB": it runs out past the word under it']);
     // A width and stroke that both pass can still leave an undersized emphasis word.
     const gold = w('SHELTER', 'Alumni Sans', 100, 200, 500, 200);
     const brush = h => w('NOW', 'Protest Revolution', 100, 350, 500, h);
     assert.match(run([gold, brush(146)]).join(), /73 percent of the cap height/);
     assert.deepEqual(run([gold, brush(160)]), []);
+    const tallShort = w('NOW', 'Protest Revolution', 250, 350, 180, 160);
+    assert.deepEqual(run([gold, tallShort]), [], 'a short word as tall as the capitals can be narrow');
+    const detail = { ...tallShort, brushEmphasis: false };
+    assert.match(run([gold, detail], { stroke: () => 8 }).join(), /8 px, below the 9 px/);
     // the reel: CREATION over CONTENT, AFFORDABLE across GOOD with MICROPHONE on its foot
     assert.deepStrictEqual(run([w('CONTENT', 'Alumni Sans', 134, 290, 822, 170), w('CREATION', 'Protest Revolution', 132, 410, 830, 172)]), []);
     assert.deepStrictEqual(run([w('GOOD', 'Alumni Sans', 172, 240, 740, 280), w('AFFORDABLE', 'Protest Revolution', 136, 330, 808, 116, { brushEmphasis: false }), w('MICROPHONE', 'Alumni Sans', 340, 496, 400, 66)]), []);
@@ -69,8 +73,8 @@ try {
     assert.match(run(18)[0].what, /45 percent of a letter/);
   });
   await t('the judge: a small word the brush line leaves out is the title\'s, not a missing word', () => {
-    const said = [['I', 0.25], ['spent', 0.34], ['two', 0.54], ['weeks', 0.82], ['in', 1.02], ['the', 1.19], ['woods', 1.29]].map(([word, start]) => ({ word, start, end: start + 0.15 }));
-    const shown = { fps: 24, frames: 72, words: ['I', 'spent', 'two', 'WEEKS', 'WOODS'].map((w, i) => ({ w, a: 6 + i * 4, b: 60, full: [6 + i * 4, 60], px: 80, kind: 'title', at: 0.25 })) };
+    const said = [['I', 0.25], ['spent', 0.34], ['two', 0.54], ['weeks', 0.82], ['in', 1.02], ['the', 1.19], ['dunes', 1.29]].map(([word, start]) => ({ word, start, end: start + 0.15 }));
+    const shown = { fps: 24, frames: 72, words: ['I', 'spent', 'two', 'WEEKS', 'DUNES'].map((w, i) => ({ w, a: 6 + i * 4, b: 60, full: [6 + i * 4, 60], px: 80, kind: 'title', at: 0.25 })) };
     assert.deepStrictEqual(J.wordsOnScreen(said, shown).filter(w => w.why).map(w => w.word), ['in', 'the'], 'without the note they are missing');
     assert.deepStrictEqual(J.wordsOnScreen(said, { ...shown, left: [{ w: 'in', t: 1.02, a: 0.25, b: 2.5 }, { w: 'the', t: 1.19, a: 0.25, b: 2.5 }] }).filter(w => w.why), []);
   });
@@ -118,10 +122,12 @@ try {
       assert.deepEqual(a.flags, []);
     } finally { await browser.close(); }
   });
-  if (chrome) await t('on the frames: WOODS alone across WEEKS, as wide as it and about as tall, IN THE left out for the judge, and nothing for the gate to flag', () => {
-    const a = draw({ text: 'I spent two weeks in the woods', key: 'weeks' }), W = a.of('WEEKS'), B = a.of('WOODS');
-    assert.ok(W && B && !a.on.includes('IN') && !a.on.includes('THE'), a.on.join(' ')); assert.deepStrictEqual(a.left, ['in', 'the']);
-    assert.ok(B.w / W.w >= 0.75 && B.w / W.w <= 1.12, `WOODS is ${Math.round((B.w / W.w) * 100)} percent as wide as WEEKS`); assert.deepStrictEqual(a.flags, []);
+  if (chrome) await t('on the frames: DUNES alone across WEEKS, as wide as it and about as tall, IN THE left out for the judge, and nothing for the gate to flag', () => {
+    for (const word of ['DUNES', 'WOODS']) {
+      const a = draw({ text: 'I spent two weeks in the ' + word.toLowerCase(), key: 'weeks' }), W = a.of('WEEKS'), B = a.of(word);
+      assert.ok(W && B && !a.on.includes('IN') && !a.on.includes('THE'), a.on.join(' ')); assert.deepStrictEqual(a.left, ['in', 'the']);
+      assert.ok(B.w / W.w >= 0.75 && B.w / W.w <= 1.12, `${word} is ${Math.round((B.w / W.w) * 100)} percent as wide as WEEKS`); assert.deepStrictEqual(a.flags, []);
+    }
     const b = draw({ text: 'a job for life', key: 'job' }), K = b.of('JOB'), O = b.of('FOR'), L = b.of('LIFE'), x0 = Math.min(O ? O.x : 1e9, L.x), x1 = Math.max(O ? O.x + O.w : 0, L.x + L.w);
     if (x1 - x0 > K.w * 1.12) assert.ok(L.y >= K.y + K.h - 1 && L.h >= .8 * K.h, 'a longer emphasis line clears the key and keeps its size'); assert.ok(L.y + L.h / 2 > K.y + K.h / 2, 'it lies on the foot of JOB'); assert.deepStrictEqual(b.flags, []);
   });

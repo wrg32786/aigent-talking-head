@@ -1,0 +1,344 @@
+{
+  "schema": 1,
+  "id": "justyn.ai/DflSIzduyab",
+  "source": {
+    "url": "https://www.instagram.com/reel/DflSIzduyab/",
+    "account": "justyn.ai"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      4.54,
+      9.08,
+      13.62,
+      18.16,
+      22.7,
+      27.24,
+      31.79,
+      36.33,
+      37.87,
+      38.62,
+      39.37,
+      40.12
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 40.87,
+    "head": {
+      "present_share": 1.0,
+      "x_center": 0.462,
+      "crown_y": 0.44,
+      "chin_y": 0.624,
+      "width_share": 0.274
+    },
+    "words_per_s": 4.73,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 0.0,
+    "cut_alignment": {
+      "mid-word": 0,
+      "on-boundary": 0,
+      "in-pause": 0
+    },
+    "cuts": []
+  },
+  "titles": [
+    {
+      "t": 0.0,
+      "text": "Claude video editor battle:\nOpus 5.5 vs Fable 5.2",
+      "role": "hero",
+      "box": [
+        0.1,
+        0.667,
+        0.8,
+        0.073
+      ],
+      "cap_height_share": 0.027,
+      "fill": "#080808",
+      "font_look": "bold sans with open counters and tight line spacing",
+      "best_face": "inter-tight",
+      "vs_head": "below"
+    },
+    {
+      "t": 0.5,
+      "text": "I DIDN’T\nEDIT",
+      "role": "hero",
+      "box": [
+        0.541,
+        0.145,
+        0.276,
+        0.142
+      ],
+      "cap_height_share": 0.087,
+      "fill": "#080808",
+      "font_look": "heavy condensed caps with an oversized second line",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.25,
+      "text": "A SINGLE SECOND",
+      "role": "caption",
+      "box": [
+        0.542,
+        0.289,
+        0.239,
+        0.021
+      ],
+      "cap_height_share": 0.019,
+      "fill": "#080808",
+      "font_look": "narrow bold caps on a white strip",
+      "best_face": "league-gothic",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.75,
+      "text": "OPUS 5.5",
+      "role": "label",
+      "box": [
+        0.162,
+        0.418,
+        0.175,
+        0.013
+      ],
+      "cap_height_share": 0.012,
+      "fill": "#f3eee4",
+      "font_look": "small heavy caps with wide letter spacing",
+      "best_face": "unbounded",
+      "vs_head": "above"
+    },
+    {
+      "t": 1.75,
+      "text": "FABLE 5.2",
+      "role": "label",
+      "box": [
+        0.587,
+        0.418,
+        0.19,
+        0.013
+      ],
+      "cap_height_share": 0.012,
+      "fill": "#f3eee4",
+      "font_look": "small heavy caps with wide letter spacing",
+      "best_face": "unbounded",
+      "vs_head": "above"
+    },
+    {
+      "t": 13.62,
+      "text": "Drop your vote below 👇🏻",
+      "role": "cta",
+      "box": [
+        0.273,
+        0.644,
+        0.455,
+        0.031
+      ],
+      "cap_height_share": 0.024,
+      "fill": "#f4eee2",
+      "font_look": "narrow upright serif with fine strokes",
+      "best_face": "dm-serif",
+      "vs_head": "below"
+    },
+    {
+      "t": 27.24,
+      "text": "EDIT",
+      "role": "hero",
+      "box": [
+        0.547,
+        0.165,
+        0.259,
+        0.089
+      ],
+      "cap_height_share": 0.089,
+      "fill": "#f04b23",
+      "font_look": "heavy condensed caps with a dark shadow",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 38.62,
+      "text": "FOLLOW",
+      "role": "cta",
+      "box": [
+        0.606,
+        0.149,
+        0.144,
+        0.026
+      ],
+      "cap_height_share": 0.026,
+      "fill": "#111111",
+      "font_look": "bold condensed caps on a cream sign",
+      "best_face": "anton",
+      "vs_head": "above"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "inter-tight",
+      "anton"
+    ],
+    "pairing": "At @0.50s the broad sans gives the matchup a readable name while the condensed caps let EDIT fill a narrow clip, giving each face a distinct job.",
+    "case": "The matchup uses sentence case and model names, while the right clip uses stacked capitals @0.50s.",
+    "weights": "The matchup is bold across both lines, while the right clip puts its heaviest visual weight on EDIT @0.50s.",
+    "matched": {
+      "hero": {
+        "face": "league-gothic",
+        "family": "League Gothic",
+        "score": 0.49,
+        "match": "guess",
+        "next": [
+          "fjalla-one",
+          "instrument-serif",
+          "big-shoulders"
+        ],
+        "real": "Anton, Impact or Druk for the stacked I DIDN'T EDIT caps; a grotesque for the long sentence above"
+      },
+      "small": {
+        "face": "fjalla-one",
+        "family": "Fjalla One",
+        "score": 0.67,
+        "match": "close",
+        "next": [
+          "anton",
+          "sofia-condensed",
+          "oswald"
+        ],
+        "real": "Fjalla One or a similar condensed sans"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.14,
+      0.29
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.285,
+      0.334
+    ],
+    "note": "The clip headlines sit above the host, the clip captions cross the inset speaker’s torso, and the opening matchup sits below the host’s chin at roughly 67% to 74% of frame height @1.25s."
+  },
+  "palette": [
+    {
+      "hex": "#080808",
+      "role": "title fill"
+    },
+    {
+      "hex": "#f7f5ef",
+      "role": "background"
+    },
+    {
+      "hex": "#f04b23",
+      "role": "accent"
+    },
+    {
+      "hex": "#163327",
+      "role": "background"
+    },
+    {
+      "hex": "#f3eee4",
+      "role": "caption"
+    }
+  ],
+  "edit": {
+    "cut_rule": "The cut measurement found zero hard cuts to align with words, and the steady host framing keeps both edits easy to track as their contents change @0.00s, @18.16s and @40.12s.",
+    "text_sync": "On the left, the orange emphasis reaches “second” by @1.00s, just after the word starts at @0.94s, while the right strip shows the full phrase “A SINGLE SECOND” by @1.25s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Moving word highlight",
+        "count": 1,
+        "when": "One opening sentence on the left carries orange emphasis from “I” @0.00s through “second” @1.00s to “video” @1.75s."
+      },
+      {
+        "name": "Building caption strip",
+        "count": 1,
+        "when": "One phrase builds across the right speaker, starting with “A SING…” @0.75s, reaching “A SINGLE SECOND” @1.25s and adding “OF THIS VIDEO” by @1.75s."
+      }
+    ],
+    "sparing": "Both counted sequences stay inside the comparison clips while the outer matchup title holds its position from @0.00s through @1.75s.",
+    "easing": "The strip gains words between @0.75s, @1.25s and @1.75s, but its exact easing between frames is not visible."
+  },
+  "hook": {
+    "first_1_5s": "At @0.00s the host looks down at his phone under two labeled edits. The opening “I” starts immediately, and by @1.46s the voice has reached “I didn’t edit a single second of this,” while the left clip already shows the whole sentence and the right clip builds it in parts.",
+    "structure": "bold claim",
+    "first_text_s": 0.0,
+    "why_it_stops_the_scroll": "The claim starts on “I” @0.00s with both finished edits already playing above the host, so the viewer can judge the outcome from the first frame."
+  },
+  "close": {
+    "ask": "make sure to follow me for more daily AI tips just like this.",
+    "type": "follow",
+    "how_shown": "both"
+  },
+  "why": [
+    {
+      "choice": "Both labeled edits are on screen when the first word starts @0.00s.",
+      "principle": "edit-better/outcome-first",
+      "note": "The viewer sees the work being judged before the speaker explains the contest."
+    },
+    {
+      "choice": "Two equal-width clips share a top edge at about 11% of frame height, each with its model name directly underneath @1.75s.",
+      "principle": "graphic-design-bible/swiss-grid",
+      "note": "Matching positions make it easy to compare the same moment across columns and keep track of which model made each edit."
+    },
+    {
+      "choice": "The white matchup plate breaks after “battle:” and keeps both model names together on line two @0.50s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "The first line names the contest and the second reads as one complete matchup."
+    },
+    {
+      "choice": "In the right clip, EDIT has capitals about 9% of frame height while the strip beneath it uses capitals about 2% high @1.25s.",
+      "principle": "designing-with-type/title-to-caption-scale",
+      "note": "The size jump makes the action word readable first while leaving room for the rest of the sentence."
+    },
+    {
+      "choice": "The left clip keeps the sentence in place and turns “single” orange @0.75s, then “second” orange @1.00s.",
+      "principle": "typography-principle/selective-color",
+      "note": "One changing color guides the eye to the spoken word without making the reader find the line again."
+    },
+    {
+      "choice": "At @13.62s the vote prompt sits on a dark green pill between the host’s chin and phone.",
+      "principle": "designing-with-type/type-against-picture",
+      "note": "The solid dark fill gives the light serif letters even contrast across the folds of the cream shirt."
+    },
+    {
+      "choice": "At @27.24s both clips feature “EDIT,” small inside a white panel on the left and large over the footage on the right.",
+      "principle": "cashvertising/honest-proof",
+      "note": "The same word gives the viewer a direct sample of how differently the two models use scale."
+    },
+    {
+      "choice": "The voice says “follow me” @37.98s to @38.18s, and @38.62s pairs the handle on the left with FOLLOW on the right.",
+      "principle": "cashvertising/one-closing-ask",
+      "note": "The two panels supply the account and the action for the same request."
+    }
+  ],
+  "avoid": [
+    "No full-frame cutaway in the sampled opening, middle or close @0.00s, @22.70s, @40.12s.",
+    "No matchup plate across the host’s eyes @0.00s through @1.75s.",
+    "No left-right swap of the model labels @0.00s, @18.16s, @40.12s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.088,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.14,
+      0.29
+    ],
+    "max_title_colors": 2,
+    "effects_per_10s": 0.49,
+    "first_text_s": 0.0,
+    "caption_cap_height_share": 0.019
+  }
+}

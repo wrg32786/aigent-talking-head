@@ -1,0 +1,468 @@
+{
+  "schema": 1,
+  "id": "seed-david-garcia/DfcnXbpOozx",
+  "source": {
+    "url": "https://www.instagram.com/reel/DfcnXbpOozx/",
+    "account": "seed-david-garcia"
+  },
+  "built": {
+    "from": "frames",
+    "frames": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.73,
+      3.47,
+      3.8,
+      4.48,
+      4.6,
+      6.9,
+      8.87,
+      8.96,
+      10.6,
+      11.97,
+      13.44,
+      17.93,
+      37.33,
+      38.08,
+      38.83,
+      39.58
+    ],
+    "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
+    "date": "2026-12-06"
+  },
+  "measured": {
+    "duration_s": 40.33,
+    "head": {
+      "present_share": 0.8,
+      "x_center": 0.515,
+      "crown_y": 0.408,
+      "chin_y": 0.561,
+      "width_share": 0.175
+    },
+    "words_per_s": 3.88,
+    "first_word_s": 0.0,
+    "cuts_per_10s": 5.45,
+    "cut_alignment": {
+      "mid-word": 5,
+      "on-boundary": 12,
+      "in-pause": 5
+    },
+    "cuts": [
+      {
+        "t": 2.43,
+        "at": "mid-word",
+        "word": "with."
+      },
+      {
+        "t": 3.17,
+        "at": "on-boundary",
+        "word": "you"
+      },
+      {
+        "t": 3.5,
+        "at": "on-boundary",
+        "word": "it"
+      },
+      {
+        "t": 4.3,
+        "at": "in-pause",
+        "word": "I'd"
+      },
+      {
+        "t": 6.6,
+        "at": "in-pause",
+        "word": "and"
+      },
+      {
+        "t": 8.57,
+        "at": "in-pause",
+        "word": "that?"
+      },
+      {
+        "t": 10.3,
+        "at": "on-boundary",
+        "word": "in."
+      },
+      {
+        "t": 11.67,
+        "at": "in-pause",
+        "word": "enough."
+      },
+      {
+        "t": 14.3,
+        "at": "on-boundary",
+        "word": "they"
+      },
+      {
+        "t": 17.87,
+        "at": "on-boundary",
+        "word": "Even"
+      },
+      {
+        "t": 18.1,
+        "at": "mid-word",
+        "word": "now,"
+      },
+      {
+        "t": 18.47,
+        "at": "on-boundary",
+        "word": "I"
+      },
+      {
+        "t": 19.9,
+        "at": "on-boundary",
+        "word": "out."
+      },
+      {
+        "t": 22.77,
+        "at": "on-boundary",
+        "word": "And"
+      },
+      {
+        "t": 23.83,
+        "at": "mid-word",
+        "word": "process,"
+      },
+      {
+        "t": 26.17,
+        "at": "on-boundary",
+        "word": "me."
+      },
+      {
+        "t": 30.77,
+        "at": "on-boundary",
+        "word": "it."
+      },
+      {
+        "t": 32.27,
+        "at": "on-boundary",
+        "word": "you"
+      },
+      {
+        "t": 34.53,
+        "at": "mid-word",
+        "word": "and"
+      },
+      {
+        "t": 35.6,
+        "at": "mid-word",
+        "word": "Keep"
+      },
+      {
+        "t": 35.87,
+        "at": "on-boundary",
+        "word": "Keep"
+      },
+      {
+        "t": 37.47,
+        "at": "in-pause",
+        "word": "And"
+      }
+    ]
+  },
+  "titles": [
+    {
+      "t": 0.75,
+      "text": "i used",
+      "role": "caption",
+      "box": [
+        0.025,
+        0.49,
+        0.35,
+        0.125
+      ],
+      "cap_height_share": 0.035,
+      "fill": "#ffffff",
+      "font_look": "heavy lowercase sans on a rising curve",
+      "best_face": "archivo-black",
+      "vs_head": "beside"
+    },
+    {
+      "t": 1.5,
+      "text": "CREATIVITY",
+      "role": "hero",
+      "box": [
+        0.07,
+        0.22,
+        0.9,
+        0.13
+      ],
+      "cap_height_share": 0.105,
+      "fill": "#dcfa00",
+      "font_look": "tall rough brush caps leaning right",
+      "best_face": "protest-revolution",
+      "vs_head": "above"
+    },
+    {
+      "t": 2.73,
+      "text": "EITHER",
+      "role": "hero",
+      "box": [
+        0.135,
+        0.048,
+        0.73,
+        0.488
+      ],
+      "cap_height_share": 0.488,
+      "fill": "#000000",
+      "font_look": "extremely tall narrow black caps",
+      "best_face": "league-gothic",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 3.47,
+      "text": "HAD IT",
+      "role": "hero",
+      "box": [
+        0.28,
+        0.397,
+        0.44,
+        0.212
+      ],
+      "cap_height_share": 0.105,
+      "fill": "#000000",
+      "font_look": "heavy condensed caps stacked tight",
+      "best_face": "anton",
+      "vs_head": "no-head"
+    },
+    {
+      "t": 11.97,
+      "text": "But",
+      "role": "accent",
+      "box": [
+        0.4,
+        0.634,
+        0.19,
+        0.03
+      ],
+      "cap_height_share": 0.028,
+      "fill": "#c40008",
+      "font_look": "wide heavy sans in mixed case",
+      "best_face": "anybody-wide",
+      "vs_head": "beside"
+    },
+    {
+      "t": 17.93,
+      "text": "EVEN",
+      "role": "hero",
+      "box": [
+        0.035,
+        0.083,
+        0.93,
+        0.392
+      ],
+      "cap_height_share": 0.31,
+      "fill": "#e6ed20",
+      "font_look": "heavy condensed caps stretched in perspective",
+      "best_face": "anton",
+      "vs_head": "above"
+    },
+    {
+      "t": 38.83,
+      "text": "YOU",
+      "role": "accent",
+      "box": [
+        0.513,
+        0.411,
+        0.35,
+        0.071
+      ],
+      "cap_height_share": 0.065,
+      "fill": "#b30008",
+      "font_look": "wide heavy sans caps",
+      "best_face": "anybody-wide",
+      "vs_head": "beside"
+    },
+    {
+      "t": 39.58,
+      "text": "YOU WANT TO BE",
+      "role": "hero",
+      "box": [
+        0.3,
+        0.356,
+        0.4,
+        0.29
+      ],
+      "cap_height_share": 0.068,
+      "fill": "#ffffff",
+      "font_look": "wide heavy caps fitted to four equal-width lines",
+      "best_face": "anybody-wide",
+      "vs_head": "no-head"
+    }
+  ],
+  "fonts": {
+    "pair": [
+      "protest-revolution",
+      "archivo-black"
+    ],
+    "pairing": "At @1.5s the rough brush gives CREATIVITY its own voice while the heavy white sans holds the sentence together (designing-with-type/type-by-role).",
+    "case": "Brush caps for CREATIVITY above lowercase white words @1.5s, then all caps on the closing card @39.58s.",
+    "weights": "The brush strokes taper to points while the white letters have thick, even strokes @1.5s.",
+    "matched": {
+      "hero": {
+        "face": "instrument-serif",
+        "family": "Instrument Serif",
+        "score": 0.43,
+        "match": "guess",
+        "next": [
+          "league-gothic",
+          "pirata-one",
+          "rock-salt"
+        ],
+        "real": "a dry brush display for CREATIVITY; Druk or a similar ultra-condensed grotesque for EITHER / EVEN / HAD IT"
+      },
+      "accent": {
+        "face": "unbounded",
+        "family": "Unbounded",
+        "score": 0.73,
+        "match": "close",
+        "next": [
+          "anybody-wide",
+          "archivo-black",
+          "fredoka"
+        ],
+        "real": "Unbounded or a similar wide heavy sans"
+      }
+    }
+  },
+  "placement": {
+    "title_zone": [
+      0.2,
+      0.65
+    ],
+    "vs_head": "mixed",
+    "captions_zone": [
+      0.49,
+      0.84
+    ],
+    "note": "CREATIVITY spans the space above the eyebrows @1.5s, the smaller words curve down either shoulder @1.75s, and YOU sits beside the face @38.83s."
+  },
+  "palette": [
+    {
+      "hex": "#dcfa00",
+      "role": "title fill"
+    },
+    {
+      "hex": "#ffffff",
+      "role": "caption"
+    },
+    {
+      "hex": "#000000",
+      "role": "background"
+    },
+    {
+      "hex": "#b30008",
+      "role": "accent"
+    },
+    {
+      "hex": "#163ca3",
+      "role": "background"
+    },
+    {
+      "hex": "#103029",
+      "role": "grade"
+    }
+  ],
+  "edit": {
+    "cut_rule": "Of 22 measured hard cuts, 12 land on word boundaries and five in pauses, giving changes of thought a visual break, as in the pause @37.47s before “And” @37.6s (in-the-blink-of-an-eye/cut-on-thought).",
+    "text_sync": "The timing varies even in the hook: “used” is visible @0.25s before it is said @0.36s, while CREATIVITY is first visible @1.0s after its spoken start @0.88s.",
+    "pace": "fast"
+  },
+  "motion": {
+    "effects": [
+      {
+        "name": "Words build around the face",
+        "count": 1,
+        "when": "“i used” sits on the left @0.25s and “to think” completes the other side by @0.75s."
+      },
+      {
+        "name": "Brush letters fill in",
+        "count": 1,
+        "when": "CREATIVITY has a mix of outlines and filled strokes @1.0s and reads solid lime @1.5s."
+      },
+      {
+        "name": "Picture shrinks into black",
+        "count": 1,
+        "when": "The closing couch shot fills the frame @38.08s and sits inside a black border @38.83s."
+      }
+    ],
+    "sparing": "These counts cover the three changes visible across sampled frames; HAD IT @3.47s and YOU WANT TO BE @39.58s each read as a plain block of type.",
+    "easing": "The brush fill progresses across @1.0s, @1.25s and @1.5s; its exact easing and the exit between samples are not visible."
+  },
+  "hook": {
+    "first_1_5s": "He starts in profile with a hand at his chin as he says “I” @0.0s, turns toward the camera by @0.25s, and gestures between the curved words “i used to think” @0.75s. He says “creativity” @0.88s and “was” @1.3s. By @1.5s CREATIVITY is solid lime above him and a small lime “was” sits by his sleeve.",
+    "structure": "story open",
+    "first_text_s": 0.25,
+    "why_it_stops_the_scroll": "The turn toward the lens @0.25s gives the eye a face to follow, and the white words frame that face as the lime topic word fills in overhead @1.0s to @1.5s (in-the-blink-of-an-eye/eye-trace)."
+  },
+  "close": {
+    "ask": "Keep creating and keep experimenting.",
+    "type": "none",
+    "how_shown": "Both for “keep experimenting,” spoken @36.56s to @36.7s and visible @37.33s; “keep creating” is in the transcript, and its on-screen wording is not visible."
+  },
+  "why": [
+    {
+      "choice": "Speech begins on “I” @0.0s while he is still looking to the side.",
+      "principle": "edit-better/enter-late",
+      "note": "The viewer enters the thought immediately and gets to see him turn toward the lens as the sentence unfolds."
+    },
+    {
+      "choice": "At @1.5s CREATIVITY spans about 90% of the width above the cyan face zone.",
+      "principle": "visual-design/title-headroom",
+      "note": "The open wall gives a long word room to read at a glance while his eyes and gesture stay visible."
+    },
+    {
+      "choice": "At @1.0s some brush letters are hollow; by @1.5s the whole word is lime.",
+      "principle": "typography-principle/selective-motion",
+      "note": "The changing fill draws attention to the subject of the sentence while the white phrase stays available to read."
+    },
+    {
+      "choice": "EITHER is almost half a frame tall @2.73s, then HAD and IT share a short horizontal card @3.47s.",
+      "principle": "designing-with-type/phrase-breaks",
+      "note": "Giving EITHER its own beat sets up the choice, and keeping HAD IT together makes the first half of that choice easy to grasp."
+    },
+    {
+      "choice": "“Maybe I’m not creative enough” is handwritten among character drawings @10.6s.",
+      "principle": "typography-principle/type-as-voice",
+      "note": "The note among the doodles makes the doubt read like a private thought in a sketchbook."
+    },
+    {
+      "choice": "A cluster of small profile silhouettes @11.97s gives way to a single large profile beside “i wasn’t seeing” @13.44s.",
+      "principle": "graphic-design-bible/purpose-led-look",
+      "note": "The profile gives “seeing” a concrete image, and the face points toward the words."
+    },
+    {
+      "choice": "At @38.83s YOU is large and red beside his face, with “become” in small white letters beneath it.",
+      "principle": "typography-principle/levels-of-hierarchy",
+      "note": "The size change gives the viewer the emphasis on “you” before the smaller verb carries the sentence onward."
+    },
+    {
+      "choice": "YOU, WANT, TO and BE each get a line on one blue rectangle @39.58s.",
+      "principle": "designing-with-type/short-line-length",
+      "note": "The four aligned lines turn the spoken ending into one compact phrase the viewer can take in at once."
+    }
+  ],
+  "avoid": [
+    "No caption bar across the eyes in the sampled hook @0.25s to @1.75s.",
+    "No extra copy inside the EITHER card @2.73s or the HAD IT card @3.47s.",
+    "No handle, link or follow prompt on the final sampled card @39.58s."
+  ],
+  "targets": {
+    "title_cap_height_share": 0.105,
+    "title_vs_head": "mixed",
+    "title_zone": [
+      0.2,
+      0.65
+    ],
+    "max_title_colors": 3,
+    "effects_per_10s": 0.74,
+    "first_text_s": 0.25,
+    "caption_cap_height_share": 0.035
+  }
+}

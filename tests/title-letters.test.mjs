@@ -56,7 +56,7 @@ try {
       // every font, so all of them can be asked (a title has two and an accent)
       await p.evaluate(l => Promise.all(l.map(async f => { const x = new FontFace(f.family, `url("${f.url}")`, { weight: f.vf ? '100 900' : String(f.weight), style: f.style }); document.fonts.add(x); await x.load(); Object.assign(x, f.as || {}); })), IDS.map(oneFace));
       // the two short serifs go on an I that is a plain bar, and on no other
-      const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka');
+      const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka' || id === 'plus-jakarta-italic');
       assert.deepStrictEqual(IDS.filter((_, i) => serifs[i].some(Boolean)), plain); assert.ok(serifs.every(s => s[0] === s[1]), 'drawn whole or letter by letter');
       // fleet 1: a mono face whose I has slab serifs of its own (Red Hat Mono, the redhat pair's small face) drew a block over the I of "AIgent", and a script I is a loop
       // (Mr Dafoe). The I is measured, not named: its ink fills under 0.85 of its box, so no bars

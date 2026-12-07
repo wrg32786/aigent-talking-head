@@ -49,7 +49,7 @@ try {
     execFileSync(process.execPath, [join(KIT, 'render.mjs'), '9'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } });
     return { L: JSON.parse(readFileSync(join(d, 'layout.json'), 'utf8')), W: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.map(w => ({ w: w.w, top: w.box[1] * 1920, foot: (w.box[1] + w.box[3]) * 1920, right: (w.box[0] + w.box[2]) * 1080, kind: w.kind })) }; };
   const FLIPS = [{ mode: 7, start: 0.2, end: 2, text: 'newsletter|never|missed a send', key: 'newsletter', lines: 'stack', wordEdit: true, build: 'line', place: 'above' }, { mode: 7, start: 2.2, end: 4, text: 'Back here', stack: 'italic-over', place: 'above', build: 'word' },
-    { mode: 7, start: 4.2, end: 6, text: 'They write our|content', key: 'content', wordEdit: true, build: 'word', place: 'above' }, { mode: 0, start: 6.2, end: 8.5, text: 'and our business kept running' }];
+    { mode: 7, start: 4.2, end: 6, text: 'They write our|content', key: 'content', wordEdit: true, build: 'word', place: 'above' }, { mode: 0, start: 6.2, end: 8.5, text: 'and our business kept growing' }];
   const R = SA.rect();
   if (chrome) for (const [how, more] of [['as Studio lays a video out, for the Reels export', { exportFrame: X.frameOf('reels') }], ['in a draft with no export', {}]]) await t(`on the frames, ${how}: a stack of three lines, a brush title, a title with a small line and a caption all stand inside the safe area of the app`, () => {
     const { L, W } = draw(FLIPS, more); assert.deepStrictEqual([L.safe.y0, L.safe.y1, L.safe.x0, L.safe.x1], [R.y0, R.y1, R.x0, R.x1], JSON.stringify(L.safe));

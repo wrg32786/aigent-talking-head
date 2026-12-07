@@ -525,6 +525,8 @@ Folders must be full paths; Studio makes them if needed and checks it can write 
 
 The chat has a Close button at every width. On a wide screen it puts the chat away and the page takes the room; the chat button in the top bar brings it back, and a reload keeps it where you left it. On a phone it closes the chat sheet.
 
+On a wide screen you can also change how wide the chat is: drag the bar on its left edge. It starts 340 px wide and goes from 300 px up to 480 px; in a smaller window it stops sooner, so the steps keep at least 560 px. Double-click the bar to go back to 340, and your browser remembers the size. With the keyboard, Tab to the bar and use the left and right arrows, Home and End, or Enter to reset. The chat page has the same bar between the chat and the storyboard: see [chat-first.md](chat-first.md).
+
 The Studio chat is answered by one of these, picked in Settings:
 
 - **Your terminal agent (default).** Claude Code, Codex, Cursor or any MCP client, running in your terminal. See the next section.
@@ -727,7 +729,7 @@ Studio gets better with every video. Your agent keeps what it learned in one fol
 - **References**: each reel you sent, kept as its breakdown: every text on screen with its time, the list of effects, colors, a sheet of small pictures. Never the video.
 - **Effects**: what your agent built for you, with when to use it. Every later video can use it.
 
-Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger.
+Open it with **Memory** on the chat page (or `/memory`): read, change or delete anything, **Export** it as one file and **Import** it on another computer. Small on purpose: up to 1.5 MB an entry and 150 MB in all, and your agent asks before it keeps something bigger. What Studio keeps by itself from a reel counts toward the 150 MB too: when it would not fit, the oldest references go first, never what you kept.
 
 **You never pick effects from a list.** Say what you want ("make it look like these"). Before a draft your agent tells you, part by part, what will happen and why. Say yes, or say what you want different.
 

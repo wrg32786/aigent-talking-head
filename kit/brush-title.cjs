@@ -10,7 +10,7 @@
   // the rows of a title: the key word (words a to z) and over it the brush line, the words after it. The rest stays small, above or below, in reading order.
   // As in the reel the style is from (CONTENT with CREATION, GOOD with AFFORDABLE), the brush line is one word, or two on one line: the first word next to the key
   // word that is not a small one (in, the, a), with the small ones before it when all of it fits across the key word (fits: at the least size the look gives a
-  // brush word, kit/overlay.html measures it). Else that word alone, and the small ones are left out (skip: their places in words). In Loop 4d "IN THE / WOODS"
+  // brush word, kit/overlay.html measures it). Else that word alone, and the small ones are left out (skip: their places in words). In Loop 4d "IN THE / DUNES"
   // lay over WEEKS in three thin words. over: which row lies over the key word; every word is in a row, in order
   const SMALL = new Set('a an and as at by for from in into of on or our so the their them then to up we with my your his her its it is are was'.split(' ')), bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   function rows(words, a, z, fits = () => true) {
@@ -32,7 +32,7 @@
     }
   }
   // the font size at which a word is this wide, held between lo and hi of the key word's capitals, and never wider than wide: a brush line stays inside the key
-  // word (in Loop 4d OWNS A ran out past JOB). t: what it measures at 100 px, { w, asc, desc }, the height of its font's capitals (cap), and if it has any
+  // word (in Loop 4d DOES A ran out past JOB). t: what it measures at 100 px, { w, asc, desc }, the height of its font's capitals (cap), and if it has any
   // (caps): a word with no tall letters is not blown up to look like one
   const tallOf = t => { const h = t.asc + (t.caps ? Math.max(0, t.desc) : 0); return t.caps ? h : Math.max(h, t.cap); };
   const size = (t, tall, lo, hi, wide, inside = true) => { const W = wide / Math.max(1, t.w), h = t.asc + (t.caps ? Math.max(0, t.desc) : 0), s = Math.max((lo * tall) / tallOf(t), Math.min((hi * tall) / h, W)); return 100 * (inside ? Math.min(W, s) : s); }; // inside: never wider (the brush line); the small line under it keeps its least size

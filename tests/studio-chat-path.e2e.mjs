@@ -20,7 +20,7 @@ if (!has.ff || !has.chrome || !has.py) { console.log(`skip the chat path: it nee
 const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (fn, ms = 300000, what = 'it') => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error(`timed out waiting for ${what}`); await wait(500); } };
 
 // the take: the sample presenter for eight seconds, with the words of the brief at the times the stand-in transcriber gives them
-const TAKE = join(work, 'take.mp4'), LINE = 'I spent two weeks in the woods. With just my phone, our business kept running. Comment FREEDOM.'.split(' ');
+const TAKE = join(work, 'take.mp4'), LINE = 'I spent two weeks in the dunes. With just my radio, our business kept growing. Comment SUCCESS.'.split(' ');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-framerate', '24', '-t', '8', '-i', join(ROOT, 'showcase', 'source', 'presenter.jpg'), '-f', 'lavfi', '-i', 'sine=f=220:d=8', '-shortest', '-vf', 'scale=540:960', '-pix_fmt', 'yuv420p', '-c:a', 'aac', TAKE]);
 const WORDS = join(work, 'words.json'); writeFileSync(WORDS, JSON.stringify({ 'chat-path-take': { duration: 8, words: LINE.map((w, i) => [+(0.3 + i * 0.44).toFixed(2), +(0.3 + i * 0.44 + 0.36).toFixed(2), w]) } }));
 // a session with its video named, no music bed and no sounds, as the read-on-land tests start one
@@ -40,7 +40,7 @@ const draft = async () => { await call('studio_run', { action: 'draft' }); const
 try {
   await t('the brief, the take and the transcript sign-off go through the agent\'s own tools', async () => {
     const r = await fetch(`${url}/api/upload?kind=footage&name=chat-path-take.mp4`, { method: 'POST', body: readFileSync(TAKE) }); assert.strictEqual(r.status, 200);
-    await say('make my reel for instagram reels, big gold words over my head, end on Comment FREEDOM');
+    await say('make my reel for instagram reels, big gold words over my head, end on Comment SUCCESS');
     const w = await call('studio_wait_for_message', { timeout_s: 20 }); assert.ok(w.messages.some(m => /instagram reels/.test(m.text)), JSON.stringify(w).slice(0, 300));
     const take = (await state()).state.footage[0], tx = await until(async () => { const x = await call('get_transcript', { path: take }); return x.words && x.words.length ? x : null; }, 120000, 'the transcript');
     await call('studio_reply', { replyTo: w.messages.map(m => m.id), text: `Here are your words: ${tx.text}. Is this what you said?` });
@@ -50,8 +50,8 @@ try {
     // the plan has the titles of Loop 4d's opening: a phrase of three lines over the head, and the word of the ask
     const P = await call('studio_plan_video', {}), beat = say => P.plan.beats.find(b => b.said.includes(say)) || P.plan.beats[0];
     if (process.env.DEBUG_PLAN) console.log(JSON.stringify(P.plan.beats.map(b => [b.n, b.said, b.moments])));
-    await call('studio_plan_video', { beats: [{ n: beat('two weeks').n, fires: [{ id: 'titleStyle:italic-over', say: 'two weeks in the woods', why: 'the hook, a gold word with a brush word over the head' }] }, { n: beat('FREEDOM').n, fires: [{ id: 'titleStyle:hero-word', say: 'Comment FREEDOM', why: 'the ask, the biggest word' }] }] });
-    await call('studio_reply', { text: 'The plan: your words in gold over your head, FREEDOM big at the end. Shall I make it?' });
+    await call('studio_plan_video', { beats: [{ n: beat('two weeks').n, fires: [{ id: 'titleStyle:italic-over', say: 'two weeks in the dunes', why: 'the hook, a gold word with a brush word over the head' }] }, { n: beat('SUCCESS').n, fires: [{ id: 'titleStyle:hero-word', say: 'Comment SUCCESS', why: 'the ask, the biggest word' }] }] });
+    await call('studio_reply', { text: 'The plan: your words in gold over your head, SUCCESS big at the end. Shall I make it?' });
     const yes = await say('sounds good, make it and show me the storyboard'); await call('studio_plan_video', { message: yes }); await call('studio_reply', { replyTo: yes, text: 'Making the draft now.' });
     await draft(); assert.ok((await chat()).some(m => m.role === 'assistant' && /^Your storyboard is ready on the right, as it is now/.test(m.text || '')), 'Studio says the storyboard is there');
     await assert.rejects(call('studio_run', { action: 'draft' }), /Studio showed them the storyboard at the end of the last draft/);

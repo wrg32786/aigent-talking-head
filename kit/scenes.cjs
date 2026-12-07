@@ -10,7 +10,7 @@
 // t, what }, by: "reference" | "agent", made }. {{text}} in the html is filled with the words said at that moment.
 // Saved in scenes/local/<id>.json (SCENES_DIR overrides).
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), INK = require('./text-ink.cjs');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), INK = require('./text-ink.cjs'), SF = require('./scene-fonts.cjs');
 
 const ROOT = path.dirname(__dirname);
 const dir = () => process.env.SCENES_DIR || path.join(ROOT, 'scenes', 'local');
@@ -54,7 +54,7 @@ const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.htm
 function page(sc, text) {
   const s = sc || {}, t = esc(text != null && String(text).trim() ? text : s.text || '');
   const html = String(s.html || '').replace(/\{\{\s*text\s*\}\}/g, t);
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${SF.css(`${s.css || ''}${html}`)}${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
 
 // Overlays that ship with the kit, drawn by kit/overlay.html itself (DRAWS), so the iris can follow your face. They go on a word

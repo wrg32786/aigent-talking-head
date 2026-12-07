@@ -1,4 +1,4 @@
-// The first cut never drops a planned line (lap4a and lap5c lost "Comment FREEDOM", the planned ending: the kept part of the take stopped at 13.3 s). Every
+// The first cut never drops a planned line (lap4a and lap5c lost "Comment SUCCESS", the planned ending: the kept part of the take stopped at 13.3 s). Every
 // line of the video's plan, and the last line said in the take, is inside what a draft is made from; one that is not is added whole, in its place in the
 // take, with its breath (kit/studio/cut.mjs edges). Called on the pieces of every draft (kit/studio/server.mjs comboOf), so the plan and the board follow.
 // The last line counts in a take of up to two minutes (a long talk's clips are no ending of it), and a line the person set aside or marked a retake on Best lines

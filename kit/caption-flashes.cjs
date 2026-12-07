@@ -1,5 +1,5 @@
 // No caption flashes by, and none stops in the middle of a phrase. Words left over next to a title, one or two for a blink ("I", "spent" before TWO WEEKS in
-// Loop 4c), or the start of a phrase whose end is the title ("with only a" over the elk, then STARLINK MINI), are read with the title: they become its small
+// Loop 4c), or the start of a phrase whose end is the title ("with only a" over the cod, then WAVELINK MINI), are read with the title: they become its small
 // line. A blink of a caption next to another caption joins it. It runs when the titles and captions of a draft are in place (kit/reel.cjs).
 // In: the captions and titles of captions.js, how the look draws its captions, and what is said with its times
 // Out: the same without flashes and half phrases, and a line for the log

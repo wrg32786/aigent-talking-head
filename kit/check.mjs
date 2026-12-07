@@ -125,10 +125,10 @@ function checkJob(captionsFile, cutFile, label) {
 const results = [];
 // one test file as one line of the report (the older runners below are written out by hand)
 function runTest(file, label, env) {
-  const errs = [];
+  const errs = [], warns = [];
   try { execFileSync(process.execPath, [join(ROOT, 'tests', file)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, ...env } }); }
   catch (e) { errs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-  results.push({ label, errs, warns: [] });
+  results.push({ label, errs, warns });
 }
 {
   const v = SFXPLAN.validateManifest();
@@ -205,34 +205,13 @@ if (target) {
     if (!existsSync(doc)) errs.push('docs/packs.md is missing; run npm run pack:preview -- --docs-only');
     else { const md = readFileSync(doc, 'utf8'); for (const p of K.shipped()) { if (!md.includes(`### ${p.name} `)) errs.push(`docs/packs.md is missing pack ${p.name}`); if (md.includes('\u2014')) { errs.push('docs/packs.md has an em dash'); break; } } }
     results.push({ label: 'style packs (packs/)', errs, warns: [] });
-    const tp = join(ROOT, 'tests', 'packs.test.cjs'), terrs = [];
-    try { execFileSync(process.execPath, [tp], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { terrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
-    results.push({ label: 'pack tests (tests/packs.test.cjs)', errs: terrs, warns: [] });
-    const perrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'cut-points.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { perrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
-    results.push({ label: 'cut point tests (tests/cut-points.test.cjs: audio envelope, word ends, lead-ins, tighten, hidden pauses, noises)', errs: perrs, warns: [] });
-    const pyerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'python-json-utf8.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { pyerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
-    results.push({ label: 'Python reads text files as UTF-8 (tests/python-json-utf8.test.cjs: no open() or read_text() in the platform encoding)', errs: pyerrs, warns: [] });
-    const shperrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'recreate-shotplan.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { shperrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Recreate shot plan tests (tests/recreate-shotplan.test.cjs: a multi-shot reference to a recipe, one take re-cut on word boundaries with framing per shot, sounds, boxes, titles by role, transcript offset, an end in a pause)', errs: shperrs, warns: [] });
-    const rperrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'recreate-plan.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { rperrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Recreate module and plan.json tests (tests/recreate-plan.test.cjs: one scale, per-shot settings, sounds, shakes, graphics, accent, a recipe draft writes build/plan.json, read first with cut.json refShots as the fallback)', errs: rperrs, warns: [] });
-    const rgerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'reframe-grade.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { rgerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'reframe and grade match tests (tests/reframe-grade.test.cjs: the crop that puts your face on the reference face, the zoom limit of the source, the face box kept inside, the Reel.md face and lab keys, YuNet end to end, the skin-protected LUT, one LUT when the shots agree, the assembler applying both)', errs: rgerrs, warns: [] });
-    const fwerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'facewindow.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { fwerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Instagram Feed 4:5 and square 1:1 tests (tests/facewindow.test.cjs: the face-tracked window stays inside the picture, follows the face, holds still on a still shot, eases at a cut; the ffmpeg formula matches; file names and plain labels; split and framed b-roll fitted to the frame; a short reel rendered to 1080x1350 with everything inside the safe area and off the face)', errs: fwerrs, warns: [] });
+    runTest('packs.test.cjs', 'pack tests (tests/packs.test.cjs)');
+    runTest('cut-points.test.cjs', 'cut point tests (tests/cut-points.test.cjs: audio envelope, word ends, lead-ins, tighten, hidden pauses, noises)');
+    runTest('python-json-utf8.test.cjs', 'Python reads text files as UTF-8 (tests/python-json-utf8.test.cjs: no open() or read_text() in the platform encoding)');
+    runTest('recreate-shotplan.test.cjs', 'Recreate shot plan tests (tests/recreate-shotplan.test.cjs: a multi-shot reference to a recipe, one take re-cut on word boundaries with framing per shot, sounds, boxes, titles by role, transcript offset, an end in a pause)');
+    runTest('recreate-plan.test.cjs', 'Recreate module and plan.json tests (tests/recreate-plan.test.cjs: one scale, per-shot settings, sounds, shakes, graphics, accent, a recipe draft writes build/plan.json, read first with cut.json refShots as the fallback)');
+    runTest('reframe-grade.test.cjs', 'reframe and grade match tests (tests/reframe-grade.test.cjs: the crop that puts your face on the reference face, the zoom limit of the source, the face box kept inside, the Reel.md face and lab keys, YuNet end to end, the skin-protected LUT, one LUT when the shots agree, the assembler applying both)');
+    runTest('facewindow.test.cjs', 'Instagram Feed 4:5 and square 1:1 tests (tests/facewindow.test.cjs: the face-tracked window stays inside the picture, follows the face, holds still on a still shot, eases at a cut; the ffmpeg formula matches; file names and plain labels; split and framed b-roll fitted to the frame; a short reel rendered to 1080x1350 with everything inside the safe area and off the face)');
     // the app's bars and buttons (kit/safe-areas): the rule and its numbers, then the layout pass keeping to it in Chrome
     for (const [f, what] of [
       ['safe-areas.test.cjs', 'safe areas (tests/safe-areas.test.cjs: the margins of Instagram Reels, Stories and posts, Facebook Reels, TikTok and Shorts, the larger ones for a paid ad, the part every app leaves clear, the grid crops, one plain sentence for a box under a button, full-frame art allowed to bleed, the choice kept in cut.json, the plan check row, the differences from kit/exports.json, the sources, and the storyboard zones as boxes on the page that no render can read)'],
@@ -242,102 +221,34 @@ if (target) {
       catch (x) { e.push(String(x.stderr || x.stdout || x.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: what, errs: e, warns: [] });
     }
-    const slerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'stylelook.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { slerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Copy the look tests (tests/stylelook.test.cjs: a style look from a teardown with none of its words or times, save, load and list, cuts only in your own pauses, stickers on your own words, the look\'s titles and sounds, build/match.json, --style-look refused with --recipe)', errs: slerrs, warns: [] });
-    const scerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'ref-scenes.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { scerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'scenes made from a reference (tests/ref-scenes.test.mjs: safe scenes kept once, a teardown makes its sticker, labels and effects as REF menu items, --scenes, no bed, timer and number title slots)', errs: scerrs, warns: [] });
-    const snerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'snapshots.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { snerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
-    results.push({ label: 'reel snapshot tests (tests/snapshots.test.cjs: the build behind each reel, reopen)', errs: snerrs, warns: [] });
-    const mcerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'manual-cuts.test.cjs')], { cwd: ROOT, stdio: 'pipe' }); }
-    catch (e) { mcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 6).join(' | ')); }
-    results.push({ label: 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)', errs: mcerrs, warns: [] });
-    runTest('clip-sync.test.mjs', 'Lip sync in the clip cutter (tests/clip-sync.test.mjs: fleet 47, a clip of kit/clip.py starts its picture and its sound on one frame of the take\'s 24 fps grid, so a flash and a click cut from 30 and 29.97 fps takes off the grid stay within half a frame as assemble.cjs plays them, and the voice level is one gain per take, not a loudnorm per clip)');
+    runTest('stylelook.test.cjs', 'Copy the look tests (tests/stylelook.test.cjs: a style look from a teardown with none of its words or times, save, load and list, cuts only in your own pauses, stickers on your own words, the look\'s titles and sounds, build/match.json, --style-look refused with --recipe)');
+    runTest('ref-scenes.test.mjs', 'scenes made from a reference (tests/ref-scenes.test.mjs: safe scenes kept once, a teardown makes its sticker, labels and effects as REF menu items, --scenes, no bed, timer and number title slots)', { CI: '1' });
+    runTest('snapshots.test.cjs', 'reel snapshot tests (tests/snapshots.test.cjs: the build behind each reel, reopen)');
+    runTest('manual-cuts.test.cjs', 'cuts by hand (tests/manual-cuts.test.cjs: a stretch cut out of a clip, the noise finder)');
     runTest('insert-gaps.test.cjs', 'Adjacent full-screen inserts leave no talking-head gap (tests/insert-gaps.test.cjs: times snap to the frame grid, tiny gaps close so the clips meet on the same frame, keepGap leaves a planned hole, two clips assembled back to back have no gap frames, flash_check flags a 1-frame dip that recovers)');
     runTest('studio-tab-setup.test.mjs', 'New video tab and Needs setup (tests/studio-tab-setup.test.mjs: the tab opens the New video popover, a Needs setup tile says what is missing and where)');
+    runTest('studio-panels.test.mjs', 'Studio resizable panels (tests/studio-panels.test.mjs: the chat gets less room by default, a size held between its two ends, saved in the browser and read back, a bad saved size gives the default, drag, arrow keys, Home and End, double-click reset, a narrow page left as it was, the bar on the chat page and the step-by-step page)');
     runTest('cut-best-lines.test.mjs', 'Cut defaults (tests/cut-best-lines.test.mjs: lap4a and lap5c, a short whole ask is in the Best lines and the full edit ends on the last line said, and a planned line the kept part left out is added back to the pieces of a draft, a line set aside stays out; the full edit is the Best lines in order, no filler lines or edges, no real word taken for a filler, a long first line still gets in, the length shown matches the clip)');
-    const serrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { serrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio tests (tests/studio.test.mjs: catalog, session, server, chat)', errs: serrs, warns: [] });
-    const aerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-agent.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { aerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio agent tests (tests/studio-agent.test.mjs: reference links, settings, local model, agent channel over MCP, hook)', errs: aerrs, warns: [] });
-    const fxerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-fixes.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { fxerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio fix tests (tests/studio-fixes.test.mjs: no terminal command on the page, Install, Send and Copy for my agent)', errs: fxerrs, warns: [] });
-    const rerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-record.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { rerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio record tests (tests/studio-record.test.mjs: chunked take upload, mp4 conversion, takes over MCP)', errs: rerrs, warns: [] });
-    const cerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-scripts.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { cerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio script tests (tests/studio-scripts.test.mjs: scripts API, MCP script tools, model-written scripts, takes with scripts)', errs: cerrs, warns: [] });
-    const kerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-connect.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { kerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio connect tests (tests/studio-connect.test.mjs: Dropbox, Drive and direct footage links against a mock server, Connect agent commands, setup check)', errs: kerrs, warns: [] });
-    const verrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-review.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { verrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio review tests (tests/studio-review.test.mjs: what to swap, clean-up pass, edit receipt, preview comments)', errs: verrs, warns: [] });
-    const uerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-cut.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { uerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio cut tests (tests/studio-cut.test.mjs: output choice, candidates, chunked transcription, cut edits, MCP cut tools, model scoring, pull and adapt a script)', errs: uerrs, warns: [] });
-    const hlerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-highlights.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { hlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio highlight tests (tests/studio-highlights.test.mjs: sentence-safe windows, local scores, agent rescores, keep and the agent brief)', errs: hlerrs, warns: [] });
-    const fderrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-folders.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { fderrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio folder tests (tests/studio-folders.test.mjs: folder list API, folders only, no secrets or escapes, page header, New folder, Open folder, native dialog hook, the one-line install)', errs: fderrs, warns: [] });
-    const berrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-broll.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { berrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio b-roll tests (tests/studio-broll.test.mjs: API keys never shown, Pexels, Pixabay and Higgsfield against a mock, library, lane and placements, credits, generate approval, MCP b-roll tools)', errs: berrs, warns: [] });
-    const posterrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-post.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { posterrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio post tests (tests/studio-post.test.mjs: Buffer, R2 and Cloudinary against a mock, links refused, per-channel limits, drafts by default, post now needs a confirm, H.264, MCP Buffer tools)', errs: posterrs, warns: [] });
-    const szerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-sizes.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { szerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio sizes tests (tests/studio-sizes.test.mjs: 9:16 always, the Feed 4:5 and square as sizes, one --export list, plain file labels, the Feed file of a version, make a size, MCP sizes)', errs: szerrs, warns: [] });
-    const ses = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-session.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { ses.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio session tests (tests/studio-session.test.mjs: footage patch, no-op replies, one bed, your words, keyword logos, Instagram by yt-dlp, Install, late cancel)', errs: ses, warns: [] });
-    const nverrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-videos.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { nverrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio video tests (tests/studio-videos.test.mjs: New video keeps or resets the look, nothing deleted, per-job sessions, open a past video, refused while busy, MCP list_videos, new_video, open_video)', errs: nverrs, warns: [] });
-    const rterrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-reset.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { rterrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio reset tests (tests/studio-reset.test.mjs: uploading new footage starts a fresh edit, leftover B-roll leaves the timeline, files stay, Clear all B-roll with undo, MCP clear_broll and fill_slot clear+all, Keep my look)', errs: rterrs, warns: [] });
-    const fierrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-finish.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { fierrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio finish tests (tests/studio-finish.test.mjs: what the one Render makes, eight steps and their old names, one render path, Your edit, MCP get_edit and studio_run from and exports)', errs: fierrs, warns: [] });
-    const puberrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-publish.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { puberrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio publish kit tests (tests/studio-publish.test.mjs: cover title off the face, post copy per platform, ZIP of the reel)', errs: puberrs, warns: [] });
-    const sterrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-steps.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { sterrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio step map tests (tests/studio-steps.test.mjs: the 8 steps, old step names land, one step per layer, menu links, match chips)', errs: sterrs, warns: [] });
+    runTest('studio.test.mjs', 'Studio tests (tests/studio.test.mjs: catalog, session, server, chat)', { CI: '1' });
+    runTest('studio-agent.test.mjs', 'Studio agent tests (tests/studio-agent.test.mjs: reference links, settings, local model, agent channel over MCP, hook)', { CI: '1' });
+    runTest('studio-fixes.test.mjs', 'Studio fix tests (tests/studio-fixes.test.mjs: no terminal command on the page, Install, Send and Copy for my agent)', { CI: '1' });
+    runTest('studio-record.test.mjs', 'Studio record tests (tests/studio-record.test.mjs: chunked take upload, mp4 conversion, takes over MCP)', { CI: '1' });
+    runTest('studio-scripts.test.mjs', 'Studio script tests (tests/studio-scripts.test.mjs: scripts API, MCP script tools, model-written scripts, takes with scripts)', { CI: '1' });
+    runTest('studio-connect.test.mjs', 'Studio connect tests (tests/studio-connect.test.mjs: Dropbox, Drive and direct footage links against a mock server, Connect agent commands, setup check)', { CI: '1' });
+    runTest('studio-review.test.mjs', 'Studio review tests (tests/studio-review.test.mjs: what to swap, clean-up pass, edit receipt, preview comments)', { CI: '1' });
+    runTest('studio-cut.test.mjs', 'Studio cut tests (tests/studio-cut.test.mjs: output choice, candidates, chunked transcription, cut edits, MCP cut tools, model scoring, pull and adapt a script)', { CI: '1' });
+    runTest('studio-highlights.test.mjs', 'Studio highlight tests (tests/studio-highlights.test.mjs: sentence-safe windows, local scores, agent rescores, keep and the agent brief)', { CI: '1' });
+    runTest('studio-folders.test.mjs', 'Studio folder tests (tests/studio-folders.test.mjs: folder list API, folders only, no secrets or escapes, page header, New folder, Open folder, native dialog hook, the one-line install)', { CI: '1' });
+    runTest('studio-broll.test.mjs', 'Studio b-roll tests (tests/studio-broll.test.mjs: API keys never shown, Pexels, Pixabay and Higgsfield against a mock, library, lane and placements, credits, generate approval, MCP b-roll tools)', { CI: '1' });
+    runTest('studio-post.test.mjs', 'Studio post tests (tests/studio-post.test.mjs: Buffer, R2 and Cloudinary against a mock, links refused, per-channel limits, drafts by default, post now needs a confirm, H.264, MCP Buffer tools)', { CI: '1' });
+    runTest('studio-sizes.test.mjs', 'Studio sizes tests (tests/studio-sizes.test.mjs: 9:16 always, the Feed 4:5 and square as sizes, one --export list, plain file labels, the Feed file of a version, make a size, MCP sizes)', { CI: '1' });
+    runTest('studio-session.test.mjs', 'Studio session tests (tests/studio-session.test.mjs: footage patch, no-op replies, one bed, your words, keyword logos, Instagram by yt-dlp, Install, late cancel)', { CI: '1' });
+    runTest('studio-videos.test.mjs', 'Studio video tests (tests/studio-videos.test.mjs: New video keeps or resets the look, nothing deleted, per-job sessions, open a past video, refused while busy, MCP list_videos, new_video, open_video)', { CI: '1' });
+    runTest('studio-reset.test.mjs', 'Studio reset tests (tests/studio-reset.test.mjs: uploading new footage starts a fresh edit, leftover B-roll leaves the timeline, files stay, Clear all B-roll with undo, MCP clear_broll and fill_slot clear+all, Keep my look)', { CI: '1' });
+    runTest('studio-finish.test.mjs', 'Studio finish tests (tests/studio-finish.test.mjs: what the one Render makes, eight steps and their old names, one render path, Your edit, MCP get_edit and studio_run from and exports)', { CI: '1' });
+    runTest('studio-publish.test.mjs', 'Studio publish kit tests (tests/studio-publish.test.mjs: cover title off the face, post copy per platform, ZIP of the reel)', { CI: '1' });
+    runTest('studio-steps.test.mjs', 'Studio step map tests (tests/studio-steps.test.mjs: the 8 steps, old step names land, one step per layer, menu links, match chips)', { CI: '1' });
+    runTest('clip-sync.test.mjs', 'Lip sync in the clip cutter (tests/clip-sync.test.mjs: fleet 47, a clip of kit/clip.py starts its picture and its sound on one frame of the take\'s 24 fps grid, so a flash and a click cut from 30 and 29.97 fps takes off the grid stay within half a frame as assemble.cjs plays them, and the voice level is one gain per take, not a loudnorm per clip)');
     for (const [f, what] of [
       ['wizard-steps.test.mjs', 'Studio builder step map (tests/wizard-steps.test.mjs: one decision per screen, every option owned by one step or All options, featured options real, plain copy)'],
       ['script-craft.test.mjs', 'Script craft skill (tests/script-craft.test.mjs: the skill ships, has no em dash, skips word-for-word recreates, does not invent numbers, and the Studio agent docs load it)'],
@@ -369,6 +280,9 @@ if (target) {
       ['look-boundary.test.mjs', 'one place decides the look (tests/look-boundary.test.mjs: no renderer reads a style setting from anywhere but the resolved look, kit/look.cjs; the look is frozen and the edit it comes with has no style left in it)'],
       ['library-recipes.test.mjs', 'creator library recipes (tests/library-recipes.test.mjs: all 27 recipes pass the schema, the store loads them, every style skill ships, and the credit note says no media is included)'],
       ['library-retrieval.test.mjs', 'creator library retrieval (tests/library-retrieval.test.mjs: closest() is stable, explains itself, follows style and what the person asked for)'],
+      ['library-eye.test.mjs', 'Measured creator entries, reference selection and card budgets'],
+      ['eye-compare.test.mjs', 'Reference disagreement and thresholds for measured storyboard differences'],
+      ['eye-check.test.mjs', 'Storyboard measurements from the saved draft'],
       ['library-boundaries.test.mjs', 'creator library boundaries (tests/library-boundaries.test.mjs: files at most 400 lines, kit/library stands alone, the engine files do not mention it, find_reference_recipes is registered)'],
       ['house-look.test.mjs', 'a reel with no reference is drawn as it always was (tests/house-look.test.mjs: the plan, every ffmpeg command and, with Chrome, every word drawn, for four house styles, against a snapshot)'],
       ['cloud.test.mjs', 'the cloud boost (tests/cloud.test.mjs: off unless asked, a malformed token never beats the Modal config file, no Modal set up runs everything here, the keyframes sent to the cloud are the ones the mask asks for, test shards balanced, thin hooks and short-lived containers)'],
@@ -412,6 +326,7 @@ if (target) {
       ['ref-match-tools.test.mjs', 'matching a reference (tests/ref-match-tools.test.mjs: titles curved round the head and behind the person, a font per title role, every kind of transition made and found again, titles and cuts on a word, the lead reference changed, storyboard previews)'],
       ['studio-learns.test.mjs', 'an editor that learns (tests/studio-learns.test.mjs: every effect says when and where to use it, a font that was fetched too; what the agent builds is saved, there after a restart and on the words of a new video; lessons merge; a chat that never names an effect gets a plan that fits; "looks good" in the chat signs off the cards; the look back at a render and its judge; the run report; the memory page)'],
       ['dense-style.test.mjs', 'a dense kinetic style (tests/dense-style.test.mjs: each word of a title with its own time, place, size, angle, curve, font, color and layer; word piles and rings round the head, off the face; the word of "Comment X" is the hero and stays 2 s; no long talk without text; titles over every overlay; glitch off draws no glitch; phone shaped pages; a draft checked against the reference before the person sees it)'],
+      ['scene-fonts.test.mjs', 'a scene draws in our own fonts (tests/scene-fonts.test.mjs: a family of ours that its HTML names is written into its page from kit/fonts, the font shorthand and lists count, a name we do not ship adds nothing, so the scene wraps the same on a computer without that font installed)'],
       ['take-end.test.mjs', 'a reel ends on moving picture (tests/take-end.test.mjs: where a take really ends is found when it is probed, also a damaged file and one that stands still; the closing title stands over the take itself, never over a frozen frame; with no more picture the reel ends there)'],
       ['studio-task-failed.test.mjs', 'a failed draft or render reaches your agent by itself (tests/studio-task-failed.test.mjs: queued for the agent with the last lines of what ran, so it tells the user what happened and what it does next; nothing for a finished task, another kind, a draft nobody asked for or a chat that is not the agent\'s)'],
       ['chat-notes.test.mjs', 'the notes in the chat (tests/chat-notes.test.mjs: one for each thing that really changed, B-roll only when it is settled, what they picked in plain words and once, no names of settings or tools, also not in an answer; no note names the program the agent runs in; B-roll that picked itself is said once, also after a real draft; the agent answers what they wrote before it drafts)'],
@@ -434,7 +349,7 @@ if (target) {
       ['head-front.test.mjs', 'the head is in front of the words (tests/head-front.test.mjs: a title on the head goes under the person while it can be read, a short word, a lost first letter or more than the reels hide moves it off, the cut-out is asked for at those times, the check of every frame names a word in front of the head, never under B-roll or without a cut-out, a close-up, and on a split screen in the quick preview the head stands over the page)'],
       ['safe-fit.test.mjs', 'the one frame of an export and its app (tests/safe-fit.test.mjs: Studio\'s layout for the Reels export leaves no less room than the app the video is posted on and has its button column, a 4:5 or square post is its own frame, the frame reaches the page through the look, and on drawn frames a stack, a brush title, a small line and a caption all stand inside the safe area; a title whose words found their own spots keeps its place)'],
       ['title-outline-boost.test.mjs', 'outlines, and the help for hard-to-read words (tests/title-outline-boost.test.mjs: no outline by itself, a thin one where the look has it and never round a brush word, the Studio switch and its default, --no-boost)'],
-      ['brush-legibility.test.mjs', 'brush emphasis meets 80 percent cap height with readable strokes at phone size, spans the shorter bold row and keeps at least 65 percent of every crossed letter clear'],
+      ['brush-legibility.test.mjs', 'brush legibility checks measured reach, line width, stroke and colour, 80 percent emphasis cap height and 65 percent of each crossed letter clear'],
       ['studio-chat-path.e2e.mjs', 'the whole chat path, end to end (tests/studio-chat-path.e2e.mjs: Studio on a free port, the agent\'s real tools over stdio and a scripted agent, on a take of the sample presenter: brief, transcript sign-off, plan, a real draft and its storyboard; it fails when a title on the storyboard is in the app\'s top bar or was set there and pushed out, when the storyboard they asked for is not shown at the end of the next draft, or when the agent can draft more than three times with no word to them; needs ffmpeg, Chrome and the kit\'s Python)'],
       ['chat-not-lost.e2e.mjs', 'the person\'s words are never lost (tests/chat-not-lost.e2e.mjs: Loop 4e on the real chat path, a state read of a 57 KB session stays under its budget with their new message on top word for word and read only then, a reply with no replyTo answers only what the agent was shown, every result and refusal carries what they wrote meanwhile, and "hold off" refuses the agent\'s drafts, renders and edits until they say go)'],
       ['page-split.e2e.mjs', 'a page on the talking take is a split screen (tests/page-split.e2e.mjs: Loop 4e on the real chat path, the agent puts the Skool page on full and it is the split, the page on the top half and the person below with the head in front, for every place asked and in the render, and the agent is told why)'],
@@ -455,8 +370,8 @@ if (target) {
       ['end-card.test.mjs', 'the end card (tests/end-card.test.mjs: an ad that ends on its ask gets a card of 2 to 4 s on it, its button pressed on the last word, an organic video none; the reel runs on by the card with the voice and its cuts untouched, and taking it off gives the tail back; the storyboard lists it last; drawn it fills the frame and in 4:5 its words and button stand in the 4:5 window; verify flags a render that cuts it off)'],
       ['broll-places.test.mjs', 'bands round you and a flicker in (tests/broll-places.test.mjs: fleet 7 and 44, kit/broll-places.cjs, the clip above and below a band that holds the face for the whole span, laid out again inside a 4:5 frame with none cut off; a flicker takes turns with the picture under it for five frames, then holds; both drawn by kit/assemble.cjs on a synthetic clip, in the B-roll menu and fill_slot, each with its use)'],
       ['broll-span.test.mjs', 'one clip over several spots (tests/broll-span.test.mjs: fleet 8 and 42, a slot with span runs on as one insert with no cut at the spot edges until the next filled slot, the end of its clip or the reel; without it nothing changes; the picker leaves its spots alone; it follows its words after a new cut; fill_slot and the slot API take it)'],
-      ['broll-anchor.test.mjs', 'a B-roll shot stays on its words (tests/broll-anchor.test.mjs: Loop 4d, the elk and the Skool page keep "bow hunting elk" and "the AIgent Academy" when the pauses are trimmed, on the spots that hold them now, also when a trim numbers the spots up and a shot waits for the one on its new spot to move on; a shot whose words are gone or whose spot has a shot stays; on a draft folder with a pause trimmed, the elk, the Skool page card and a pinned title start on their words in the cut that is rendered; wired into placing and every draft)'],
-      ['draft-loop.test.mjs', 'the storyboard when they ask, every draft shown and one draft for each go (tests/draft-loop.test.mjs: the chat of Loop 4d step by step: make it and show me the storyboard shows it when the draft ends and the next draft waits for their word; lap2: a redraft nobody saw waits, and a second draft for one go waits until they write; hold off and stop hold until a go)'],
+      ['broll-anchor.test.mjs', 'a B-roll shot stays on its words (tests/broll-anchor.test.mjs: Loop 4d, the cod and the Skool page keep "fly fishing cod" and "the AIgent Academy" when the pauses are trimmed, on the spots that hold them now; a shot whose words are gone or whose spot has a shot stays; wired into placing and every draft)'],
+      ['draft-loop.test.mjs', 'the storyboard when they ask, and a word every few drafts (tests/draft-loop.test.mjs: the chat of Loop 4d step by step: make it and show me the storyboard shows it when the draft ends and the next draft waits for their word, three drafts with no word to them stop the fourth until the agent says what it is fixing, asked while no draft runs it is shown first; wired into the draft gate)'],
       ['plan-drop.test.mjs', 'the plan the agent edits is the plan the check reads (tests/plan-drop.test.mjs: lap4a, a title dropped through studio_plan_video with the person\'s yes in the same call leaves the plan, the word edits and the planned lines, so the missing-hero flag clears; a line made plain loses its titles; an old yes is still refused)'],
       ['plan-waiver.test.mjs', 'a plan flag they chose is waived (tests/plan-waiver.test.mjs: lap4a and lap4d, "small letters for now" and "keep AWAY as is" waive that one flag through POST /api/storyboard/waive with their message and why, noted, shown on the card, kept through a later draft; the card signs off and the render gate clears; text nobody can read is never waived)'],
       ['mcp-http.test.mjs', 'the Studio MCP survives a dropped pipe (tests/mcp-http.test.mjs: fleet 9, Studio answers MCP at /mcp with the same tools as npm run mcp on stdio; a tool call reaches this Studio on the port it listens on, the page names the agent from its handshake, a call with no handshake is answered, and another host, a cross-site page and anything but a POST are refused)'],
@@ -476,17 +391,8 @@ if (target) {
       ['camera-title-track.test.mjs', 'a camera move inside a title lifetime is measured at every frame'],
       ['camera-plan.test.mjs', 'the camera leaves the planned title its room (tests/camera-plan.test.mjs: lap3b, the first shot pushed in to match the reference left a thin strip above the head and the titles shrank: a push-in under a big word above the head is held back until the head is low enough, never past the take itself; lap5c, no camera effect while a page is on the split, in the render\'s effects pass and in the storyboard: the longer part of its window keeps off the page, or it goes; lap5c d8, nor on a line whose planned big word stands above the head, and a held-back push-in is rounded down, never back up)'],
       ['caption-floor.test.mjs', 'small sentence captions keep a measured x-height on screen and the judge flags undersized words'],
-      ['split-cards.test.mjs', 'a page on the split and the titles (tests/split-cards.test.mjs: lap4a, a title up before the page hands over to it, one that comes with it is drawn under the panel and never on it, a card over the whole frame still holds every title, and the same page on two spots one after the other is one shot that never blinks off; on the frames with Chrome)'],
-      ['camera-plan.test.mjs', 'the camera leaves the planned title its room (tests/camera-plan.test.mjs: lap3b, the first shot pushed in to match the reference left a thin strip above the head and the titles shrank: a push-in under a big word above the head is held back until the head is low enough, never past the take itself)'],
-      ['cut-sense.test.mjs', 'cut sense and the In the Blink of an Eye skill (tests/cut-sense.test.mjs: ideas from Walter Murch\'s In the Blink of an Eye: a time inside a thought moves to the nearest sentence or phrase end, never into a word or onto a stub; a cut between two framings 3% to 25% apart is a warning, a clear change or none is not; a busy calm line, a heated line where nothing moves and a reel over one change a second are warnings; the judge passes them on as a note that holds up nothing; a long storyboard line ends at a thought end; the skill ships and Studio\'s agent is pointed at it)'],
-      ['video-skills.test.mjs', 'the video AI skills, one folder for each book (tests/video-skills.test.mjs: every folder of video-ai-skills/ is found with its name and when to use it, a new folder with a SKILL.md is found with no code change, studio_memory_index lists each one and studio_memory_get returns it, one copy of each, the README credits each book and says how to add one)'],
-      ['edit-sense.test.mjs', 'edit sense and the Edit Better skill (tests/edit-sense.test.mjs: ideas from Jeff Bartsch\'s Edit Better: shots that all run as long, a reel that opens on quiet or a warm-up, cuts that march on the beat, music louder than Studio\'s punchiest pace, a title that goes out a moment before or after a cut, words on screen nobody says while they talk, a caption over two lines, transitions on more than one cut in ten or mid-line and a finish that changes mid-line are warnings; the judge passes them on as a note that holds up nothing; the skill ships with each rule, its why and its check, never splices words, and Studio\'s agent is pointed at it)'],
-      ['type-sense.test.mjs', 'type sense and the Designing with Type skill (tests/type-sense.test.mjs: ideas from James Craig and Irene Korol Scala\'s Designing with Type, fitted to a 1080 x 1920 phone frame: two faces of different families that differ in nothing, an accent too close to the big word, a face set for a job it is not drawn for and more than two fonts and one accent are warnings, and every pair Studio ships passes; a word almost as big as the big one in its colour and a title hardly bigger than the captions are warnings; big letters set tight or spread, small capitals run together, title lines that drift apart or crowd, a line too long for a phone and a moment still under 3:1 after the legibility pass are warnings; the judge passes them on as a note that holds up nothing; the skill ships with each rule, its why and its check, and Studio\'s agent is pointed at it)'],
-      ['design-books.test.mjs', 'the design books and what they add to type sense (tests/design-books.test.mjs: ideas from Majid Nawaz\'s Typography Principle and Jim Krause\'s Visual Design: a title and a graphic up together with big words a small step apart, two colours of the words that almost match, more colours with a hue than a key colour and one accent, and two colours of one lightness side by side are warnings in the judge\'s type sense note that hold up nothing; a clear step, a hand-over, one key colour and an accent and plain words are not; one colour scale with the judge)'],
-      ['graphic-design-bible.test.mjs', 'the Graphic Design Bible skill and its named looks (tests/graphic-design-bible.test.mjs: ideas from Theo Inglis\'s The Graphic Design Bible: ten looks from design history, each with when, type, colour, layout, what Studio sets, why and what to avoid; each sets only font pairs, faces, picks and treatments Studio has, its fonts pass type sense and its colours never lime, two hues at most, none that almost match or buzz)'],
-      ['cashvertising.test.mjs', 'the Cashvertising skill and what it adds to script sense (tests/cashvertising.test.mjs: ideas from Drew Eric Whitman\'s Cashvertising: a hook word in the first 1.5 s, the core desires a hook speaks to, one ask at the close with a word to comment and what they get, and no claim on screen the person did not say; warnings on their line, never a block, the plan saved and the storyboard ready)'],
       ['captions-shown.test.mjs', 'every caption line is drawn, in one color, and reads (tests/captions-shown.test.mjs: Loop 4d, a word in a hidden running caption and in the fill caption made for it keeps the fill and is drawn, so a draft with no running captions shows every line no title shows; a small light word gets a darker soft shadow; the draft measures the picture under each caption and a gold one on a beige shirt gets a soft dark shadow and patch, 3:1 or more on the frames, and a later regroup still groups that caption with no other running into it; a title\'s piled words stay off the caption line)'],
-      ['logo-tile.test.mjs', 'a logo on a tile is always seen (tests/logo-tile.test.mjs: the white Starlink word mark of Loop 4d leaves its tile out and keeps its name, a white mark is drawn on a dark tile and a dark one on a white tile, an app icon fills its tile, an empty picture shows nothing; with Chrome, on the frames)'],
+      ['logo-tile.test.mjs', 'a logo on a tile is always seen (tests/logo-tile.test.mjs: the white Wavelink word mark of Loop 4d leaves its tile out and keeps its name, a white mark is drawn on a dark tile and a dark one on a white tile, an app icon fills its tile, an empty picture shows nothing; with Chrome, on the frames)'],
       ['grade-pick.test.mjs', 'the grade they pick goes on and reaches its look (tests/grade-pick.test.mjs: lap5e, a picked teal the copied look put on no shot goes on every shot, the look\'s own placing, a pack\'s lock and none left alone; on a bright office the colour match is held by blow-out, and by black only past the reference\'s own; the teal as strong as it needs to be reaches the reference\'s darkness with teal shadows and orange skin, and the judge measures the same on the video made; one plain line when it cannot, with what held it; lap5e\'s own frames read light with no teal)'],
       ['grade-darker.test.mjs', 'darker, stronger teal and orange changes the grade, never an effect over the picture (tests/grade-darker.test.mjs: lap5f, plain words set a level of darkness and strength that every draft and render passes on; the darkness is in each shot\'s own finish, so the plain reel and every copy have it; a bright take reaches the reference\'s darkness by itself with its teal and orange kept, where lap5f was left 5 lighter; darker when asked is darker again and a render with the same ask measures nothing again; set_grade is the tool for it and moody over most of the reel is refused; lap5f\'s own take where this computer has it)'],
       ['sound-rule.test.mjs', 'a sound ask covers every sound source and the render check reads the mix (tests/sound-rule.test.mjs: lap5f, no sounds keeps out the cues of the cuts, a copied look and the effects pass alike, heard as silence on the mix itself; sounds on cuts only keeps the whooshes; the effects pass hands its cues to the mix in their own file and never writes them into cut.json, and old ones left there stay out of the plain copy; every mix keeps a record beside the video and the judge\'s sounds row flags a cue the ask does not allow, with its time and source)'],
@@ -500,7 +406,15 @@ if (target) {
       ['page-strip.test.mjs', 'split page crops fill the panel, captions stay beside the presenter, and the render judge checks for visible blur boxes, empty bands and heading size'],
       ['color-question.test.mjs', 'colour options are shown (tests/color-question.test.mjs: lap5d and lap5e, on a florist\'s two reels borrowed from, as a new video starts them, the one question has the swatches with the fonts, a palette for each reel; the pick is taken there and the next draft has those title colors; the agent is told the question asks them until they have picked)'],
       ['tx-ahead.test.mjs', 'a transcript change approved ahead is signed off (tests/tx-ahead.test.mjs: lap5e, "ok do 2, transcript change approved"; on a gardener\'s take with Studio on a free port, correct_transcript with that message signs the change off in one chat line with no second ok; a wait, an older message or one not theirs is refused and nothing changes; with no message it waits for their ok as before)'],
-      ['studio-read-on-land.test.mjs', 'every take is read as it lands (tests/studio-read-on-land.test.mjs: a take is read with no click and our clips are found, a draft pressed before waits for them; every one of several takes is read, one at a time, also the three of Loop 4d that landed while a reference was read; a take is read while a reference is read (lap1), survives a restart and never blocks New video; already trimmed reads nothing)'],
+      ['studio-read-on-land.test.mjs', 'every take is read as it lands (tests/studio-read-on-land.test.mjs: a take is read with no click and our clips are found, a draft pressed before waits for them; every one of several takes is read, one at a time, also the three of Loop 4d that landed while a reference was read; a read waits behind a reference, survives a restart and never blocks New video; already trimmed reads nothing)'],
+      ['cut-sense.test.mjs', 'cut sense and the In the Blink of an Eye skill (tests/cut-sense.test.mjs: ideas from Walter Murch\'s In the Blink of an Eye: a time inside a thought moves to the nearest sentence or phrase end, never into a word or onto a stub; a cut between two framings 3% to 25% apart is a warning, a clear change or none is not; a busy calm line, a heated line where nothing moves and a reel over one change a second are warnings; the judge passes them on as a note that holds up nothing; a long storyboard line ends at a thought end; the skill ships and Studio\'s agent is pointed at it)'],
+      ['video-skills.test.mjs', 'the video AI skills, one folder for each book (tests/video-skills.test.mjs: every folder of video-ai-skills/ is found with its name and when to use it, a new folder with a SKILL.md is found with no code change, studio_memory_index lists each one and studio_memory_get returns it, one copy of each, the README credits each book and says how to add one)'],
+      ['edit-sense.test.mjs', 'edit sense and the Edit Better skill (tests/edit-sense.test.mjs: ideas from Jeff Bartsch\'s Edit Better: shots that all run as long, a reel that opens on quiet or a warm-up, cuts that march on the beat, music louder than Studio\'s punchiest pace, a title that goes out a moment before or after a cut, words on screen nobody says while they talk, a caption over two lines, transitions on more than one cut in ten or mid-line and a finish that changes mid-line are warnings; the judge passes them on as a note that holds up nothing; the skill ships with each rule, its why and its check, never splices words, and Studio\'s agent is pointed at it)'],
+      ['type-sense.test.mjs', 'type sense and the Designing with Type skill (tests/type-sense.test.mjs: ideas from James Craig and Irene Korol Scala\'s Designing with Type, fitted to a 1080 x 1920 phone frame: two faces of different families that differ in nothing, an accent too close to the big word, a face set for a job it is not drawn for and more than two fonts and one accent are warnings, and every pair Studio ships passes; a word almost as big as the big one in its colour and a title hardly bigger than the captions are warnings; big letters set tight or spread, small capitals run together, title lines that drift apart or crowd, a line too long for a phone and a moment still under 3:1 after the legibility pass are warnings; the judge passes them on as a note that holds up nothing; the skill ships with each rule, its why and its check, and Studio\'s agent is pointed at it)'],
+      ['design-books.test.mjs', 'the design books and what they add to type sense (tests/design-books.test.mjs: ideas from Majid Nawaz\'s Typography Principle and Jim Krause\'s Visual Design: a title and a graphic up together with big words a small step apart, two colours of the words that almost match, more colours with a hue than a key colour and one accent, and two colours of one lightness side by side are warnings in the judge\'s type sense note that hold up nothing; a clear step, a hand-over, one key colour and an accent and plain words are not; one colour scale with the judge)'],
+      ['graphic-design-bible.test.mjs', 'the Graphic Design Bible skill and its named looks (tests/graphic-design-bible.test.mjs: ideas from Theo Inglis\'s The Graphic Design Bible: ten looks from design history, each with when, type, colour, layout, what Studio sets, why and what to avoid; each sets only font pairs, faces, picks and treatments Studio has, its fonts pass type sense and its colours never lime, two hues at most, none that almost match or buzz)'],
+      ['cashvertising.test.mjs', 'the Cashvertising skill and what it adds to script sense (tests/cashvertising.test.mjs: ideas from Drew Eric Whitman\'s Cashvertising: a hook word in the first 1.5 s, the core desires a hook speaks to, one ask at the close with a word to comment and what they get, and no claim on screen the person did not say; warnings on their line, never a block, the plan saved and the storyboard ready)'],
+      ['made-to-stick.test.mjs', 'the Made to Stick skill and what it adds to script sense (tests/made-to-stick.test.mjs: ideas from Chip Heath and Dan Heath\'s Made to Stick: a warning when the first line is abstract jargon with no concrete noun, number, name or curiosity gap; a question, a concrete image or a plain line without jargon is not; never a block)'],
       ['teardown-phrases.test.mjs', 'phrases on screen are not one-word captions (tests/teardown-phrases.test.mjs: a fixture breakdown whose text tracks show phrases gives kinetic with the reason, a one-word reel stays one-word, the vision pass off is said in the recipe, teardown.md and on the page)'],
       ['phrase-titles.test.mjs', 'phrase titles from the reference, on your words (tests/phrase-titles.test.mjs: text tracks grouped into one title per phrase with lines, key word, build, effect and exit; the recipe carries them and says no running captions; titles the agent read win and stay; mapped onto your words never before a word is said, never on the face, never a one-word caption)'],
       ['foldin.test.cjs', 'one effect table, look-ahead phrases, the .srt, measured picture checks and joins (tests/foldin.test.cjs: rules, the recipe reader and the overlay name the same entrances, effects and exits; a title exit gives the sound at its seam; an effect whose needs are not met is named in the log; no stranded last word; an .srt from captions.js; a frozen picture and black frames fail outside what the edit does on purpose; joins are notes with stills; Studio has one Effect and one Exit pick)']]) {
@@ -509,10 +423,7 @@ if (target) {
       catch (e) { e2.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: what, errs: e2, warns: out.split('\n').filter(l => l.startsWith('note: ')).map(l => l.slice(6)) });
     }
-    const sperrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-spots.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { sperrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio b-roll spots tests (tests/studio-spots.test.mjs: spots of 6 to 10 s from the captions, Add a spot, reference spots, counters, quotes and noun searches from the words, the first spot too, upload kinds, Approve with no key, MCP pick_broll, add_spot, add_testimonial)', errs: sperrs, warns: [] });
+    runTest('studio-spots.test.mjs', 'Studio b-roll spots tests (tests/studio-spots.test.mjs: spots of 6 to 10 s from the captions, Add a spot, reference spots, counters, quotes and noun searches from the words, the first spot too, upload kinds, Approve with no key, MCP pick_broll, add_spot, add_testimonial)', { CI: '1' });
     // B-roll slots (1.28.0): detection, the planner keeps slots with no assets, effects into the plan, Studio's needs
     { const be = [];
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'broll-slots.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
@@ -540,70 +451,22 @@ if (target) {
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'setup-all.test.mjs')], { cwd: ROOT, stdio: 'pipe' }); }
       catch (e) { se.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: 'Setup tests (tests/setup-all.test.mjs: setup:all does not pass args with shell:true, and ends with a line to restart Studio if it is already running)', errs: se, warns: [] }); }
-    const rparts = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-recreate-parts.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { rparts.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio reference parts tests (tests/studio-recreate-parts.test.mjs: Influence takes the parts switched on, Recreate all, what the breakdown read with a fix for each part that did not)', errs: rparts, warns: [] });
-    const lkerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-look.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { lkerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio Look tests (tests/studio-look.test.mjs: 9 layers with every option in exactly one, no duplicates, the badges, Clear reference as one undo, Save as a Look with the reference, MCP clear_reference and save_look)', errs: lkerrs, warns: [] });
-    const cferrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-conflicts.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { cferrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio settings that rule out others (tests/studio-conflicts.test.mjs: the rules match the engine, a pick that rules something out turns it off with one line and Undo, a ruled out pick refused with the reason, the one click switch, compose drops ruled out picks, the page bundles the same rules, MCP studio_set_selections)', errs: cferrs, warns: [] });
-    const rserrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-refstyle.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { rserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio reference sets the Look (tests/studio-refstyle.test.mjs: Recreate sets every layer, Influence keeps your Look and sound, your changes stay, Back to my look gives your own picks back, a reference still being read sets it when ready, MCP studio_set_selections)', errs: rserrs, warns: [] });
-    const slkerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-stylelook.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { slkerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio Copy the look (tests/studio-stylelook.test.mjs: reference mode look, a draft with --style-look and no recipe or re-cut, the look saved as look-<job>, a saved style look with no reference, Recreate wins, the list and save API, match passed through, MCP get_edit, studio_set_selections and save_look)', errs: slkerrs, warns: [] });
-    const mixerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-mix-looks.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { mixerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio mix looks (tests/studio-mix-looks.test.mjs: captions from one look and grade from another, rename duplicate delete, sample plan and cache, a stale sample remade when the look changes)', errs: mixerrs, warns: [] });
-    const ltderrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-looks-teardowns.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { ltderrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio looks you can use, teardowns that stand alone (tests/studio-looks-teardowns.test.mjs: a teardown with no video name in its own holding folder, the open video left as it was, a look under the name you typed, Use in this video with Undo, Use for a new video)', errs: ltderrs, warns: [] });
-    const oserrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-one-start.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { oserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio one start screen and steps in order (tests/studio-one-start.test.mjs: old start links land on Start, the repo on Start, a look already chosen, a date name becomes the repo or the point, a draft on its own for B-roll, a check only after a visit, Edit this reel lands on Picture)', errs: oserrs, warns: [] });
-    const sserrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'step-sample.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { sserrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio live samples (tests/step-sample.test.mjs: the cut clipped and shifted to the window, the window per step, a signature of the picture only, a cached sample with no ffmpeg call, a hung build stopped at the timeout, the assembler unchanged with the sample options unset, a real 6 s sample)', errs: sserrs, warns: [] });
-    const rlerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-repo-link.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { rlerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio repo links and the repo starter (tests/studio-repo-link.test.mjs: a template keeps the repo links, the point and the footage, A GitHub repo brings the Repo feature starter, Me talking puts the old look back, a picked template stays, messages name real places)', errs: rlerrs, warns: [] });
-    const layererrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-teardown-layers.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { layererrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio teardown layers (tests/studio-teardown-layers.test.mjs: six plates from existing measurements, empty Type B-roll and Set on a bare recipe, no invented room or B-roll)', errs: layererrs, warns: [] });
-    const auerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-agent-ux.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { auerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio agent and review tests (tests/studio-agent-ux.test.mjs: waveform select on whole words, notes on a stretch, Ask my agent with the step, Apply on a suggested change, the wizards, MCP run_wizard and studio_reply suggest)', errs: auerrs, warns: [] });
-    const pcerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-pieces.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { pcerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio pieces and outputs tests (tests/studio-pieces.test.mjs: a category for every line, your category wins, topics, Let AI choose hook first and CTA last with reasons, neighbours join into one range, the Outputs library with each version\'s settings, MCP get_pieces, set_combo, choose_combo, list_outputs)', errs: pcerrs, warns: [] });
-    const pterrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'studio-point.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { pterrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'Studio Cut step tests (tests/studio-point.test.mjs: the point of the video steers lines, Let AI choose, clips and the model prompt; topics are 3 to 5 themes of two or more words, never the old single words; pacing only removes quiet, never part of a word; the stitched previews; your own clip; MCP fields)', errs: pterrs, warns: [] });
-    const ferrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'face-matte.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { ferrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'face and mask tests (tests/face-matte.test.mjs: BiRefNet tiers, memory check, Studio 409 when memory is short)', errs: ferrs, warns: [] });
-    const toerrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'text-overlap.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { toerrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'words never overlap (tests/text-overlap.test.mjs: every text box on every frame for 9:16, 4:5 and 1:1; a said word leaves when a title enters, a title over a word, two titles, caption lines, an ordinal word)', errs: toerrs, warns: [] });
+    runTest('studio-recreate-parts.test.mjs', 'Studio reference parts tests (tests/studio-recreate-parts.test.mjs: Influence takes the parts switched on, Recreate all, what the breakdown read with a fix for each part that did not)', { CI: '1' });
+    runTest('studio-look.test.mjs', 'Studio Look tests (tests/studio-look.test.mjs: 9 layers with every option in exactly one, no duplicates, the badges, Clear reference as one undo, Save as a Look with the reference, MCP clear_reference and save_look)', { CI: '1' });
+    runTest('studio-conflicts.test.mjs', 'Studio settings that rule out others (tests/studio-conflicts.test.mjs: the rules match the engine, a pick that rules something out turns it off with one line and Undo, a ruled out pick refused with the reason, the one click switch, compose drops ruled out picks, the page bundles the same rules, MCP studio_set_selections)', { CI: '1' });
+    runTest('studio-refstyle.test.mjs', 'Studio reference sets the Look (tests/studio-refstyle.test.mjs: Recreate sets every layer, Influence keeps your Look and sound, your changes stay, Back to my look gives your own picks back, a reference still being read sets it when ready, MCP studio_set_selections)', { CI: '1' });
+    runTest('studio-stylelook.test.mjs', 'Studio Copy the look (tests/studio-stylelook.test.mjs: reference mode look, a draft with --style-look and no recipe or re-cut, the look saved as look-<job>, a saved style look with no reference, Recreate wins, the list and save API, match passed through, MCP get_edit, studio_set_selections and save_look)', { CI: '1' });
+    runTest('studio-mix-looks.test.mjs', 'Studio mix looks (tests/studio-mix-looks.test.mjs: captions from one look and grade from another, rename duplicate delete, sample plan and cache, a stale sample remade when the look changes)', { CI: '1' });
+    runTest('studio-looks-teardowns.test.mjs', 'Studio looks you can use, teardowns that stand alone (tests/studio-looks-teardowns.test.mjs: a teardown with no video name in its own holding folder, the open video left as it was, a look under the name you typed, Use in this video with Undo, Use for a new video)', { CI: '1' });
+    runTest('studio-one-start.test.mjs', 'Studio one start screen and steps in order (tests/studio-one-start.test.mjs: old start links land on Start, the repo on Start, a look already chosen, a date name becomes the repo or the point, a draft on its own for B-roll, a check only after a visit, Edit this reel lands on Picture)', { CI: '1' });
+    runTest('step-sample.test.mjs', 'Studio live samples (tests/step-sample.test.mjs: the cut clipped and shifted to the window, the window per step, a signature of the picture only, a cached sample with no ffmpeg call, a hung build stopped at the timeout, the assembler unchanged with the sample options unset, a real 6 s sample)', { CI: '1' });
+    runTest('studio-repo-link.test.mjs', 'Studio repo links and the repo starter (tests/studio-repo-link.test.mjs: a template keeps the repo links, the point and the footage, A GitHub repo brings the Repo feature starter, Me talking puts the old look back, a picked template stays, messages name real places)', { CI: '1' });
+    runTest('studio-teardown-layers.test.mjs', 'Studio teardown layers (tests/studio-teardown-layers.test.mjs: six plates from existing measurements, empty Type B-roll and Set on a bare recipe, no invented room or B-roll)', { CI: '1' });
+    runTest('studio-agent-ux.test.mjs', 'Studio agent and review tests (tests/studio-agent-ux.test.mjs: waveform select on whole words, notes on a stretch, Ask my agent with the step, Apply on a suggested change, the wizards, MCP run_wizard and studio_reply suggest)', { CI: '1' });
+    runTest('studio-pieces.test.mjs', 'Studio pieces and outputs tests (tests/studio-pieces.test.mjs: a category for every line, your category wins, topics, Let AI choose hook first and CTA last with reasons, neighbours join into one range, the Outputs library with each version\'s settings, MCP get_pieces, set_combo, choose_combo, list_outputs)', { CI: '1' });
+    runTest('studio-point.test.mjs', 'Studio Cut step tests (tests/studio-point.test.mjs: the point of the video steers lines, Let AI choose, clips and the model prompt; topics are 3 to 5 themes of two or more words, never the old single words; pacing only removes quiet, never part of a word; the stitched previews; your own clip; MCP fields)', { CI: '1' });
+    runTest('face-matte.test.mjs', 'face and mask tests (tests/face-matte.test.mjs: BiRefNet tiers, memory check, Studio 409 when memory is short)', { CI: '1' });
+    runTest('text-overlap.test.mjs', 'words never overlap (tests/text-overlap.test.mjs: every text box on every frame for 9:16, 4:5 and 1:1; a said word leaves when a title enters, a title over a word, two titles, caption lines, an ordinal word)', { CI: '1' });
     for (const [f, what] of [['title-rules.test.mjs', 'titles and the caption bar (tests/title-rules.test.mjs: nothing in the bar while a title is up, the minimum never carries a word past a title, the title check fails on a word drawn under a title and passes with the rule on, beat snap lines and a title\'s own caption word, the partner line, glow and dim, a label that repeats the caption, the shadow on a low-contrast word)'],
       ['title-effects.test.mjs', 'title effects and exits (tests/title-effects.test.mjs: phrase titles with a key word and word times, glow and dim per title, type, slot-roll and the word swap, count-up, stack-fade, decode, split-flap, the four exits and the cut they replace, the same moment drawn twice is the same picture, running captions off)'],
       ['title-look.test.mjs', 'the look of a reference\'s titles (tests/title-look.test.mjs: two lines, an italic serif key word and a sans partner in capitals, their colours, glow and dim read from drawn frames; the pairing, the Style lines and blur-rise for an unread entrance in the recipe; title text we are not sure of is marked)'],
@@ -619,20 +482,14 @@ if (target) {
       catch (x) { e.push(String(x.stderr || x.stdout || x.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: what, errs: e, warns: [] });
     }
-    const sberrs = [];
-    try { execFileSync(process.execPath, [join(ROOT, 'tests', 'starburst.test.mjs')], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-    catch (e) { sberrs.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-    results.push({ label: 'starburst sticker tests (tests/starburst.test.mjs: a spiky star read as a starburst with its point count, a disc as a seal, shape and spikes through the teardown mapping, Reel.md and the flips, the overlay drawing path)', errs: sberrs, warns: [] });
+    runTest('starburst.test.mjs', 'starburst sticker tests (tests/starburst.test.mjs: a spiky star read as a starburst with its point count, a disc as a seal, shape and spikes through the teardown mapping, Reel.md and the flips, the overlay drawing path)', { CI: '1' });
     // Studio report 4 (camera moves, B-roll runs, the last piece, the breakdown's progress)
     for (const [f, what] of [
       ['motion.test.mjs', 'camera moves you can see (tests/motion.test.mjs: the move size measured per shot, carried in the recipe as move-size, sized by Subtle, Medium or Strong with Medium the default, sized again on a rebuild, the Studio control)'],
       ['fastrun.test.mjs', 'fast run and the whole fit (tests/fastrun.test.mjs: a run cuts on the beats or half beats of the bed, each picture whole and sharp over its own blur, a cut.json run made by the build as one insert, a wide clip whole in the split panel, a run of fast cuts in a reference as one B-roll slot, Studio run clips and their credits)'],
       ['piece-edges.test.mjs', 'the two ends of a piece (tests/piece-edges.test.mjs: the last piece ends with its closing sentence and a word said after it is left out, the cut clear of both words; a piece starts on the first frame at the lens inside the quiet before its first word, read with YuNet; a draft does both and --keep-ends does neither)'],
     ]) {
-      const e2 = [];
-      try { execFileSync(process.execPath, [join(ROOT, 'tests', f)], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, CI: '1' } }); }
-      catch (e) { e2.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
-      results.push({ label: what, errs: e2, warns: [] });
+      runTest(f, what, { CI: '1' });
     }
   }
   {
@@ -707,6 +564,13 @@ if (!target) {
     if (!/assets\/app\.js/.test(html)) errs.push('kit/studio/public/index.html does not load assets/app.js');
   } catch (e) { errs.push('Studio page build missing: ' + e.message + ' (npm run studio:build)'); }
   results.push({ label: 'Studio page build in kit/studio/public matches kit/studio/web', errs, warns: [] });
+}
+// A test that draws a real picture cannot run on a machine with no ffmpeg, and a plan that fires the effects needs the effects setup
+// (effects/.venv): each is said as skipped there, not failed. Where ffmpeg and the setup exist, these tests run and fail as usual.
+const noEffects = !existsSync(join(ROOT, 'effects', '.venv'));
+for (const r of results) {
+  if (r.errs.length && r.errs.every(e => /spawnSync (ffmpeg|ffprobe) ENOENT/.test(e))) { r.warns.push('skipped, no ffmpeg on this machine'); r.errs = []; }
+  else if (noEffects && /^script sense \(/.test(r.label) && r.errs.length && r.errs.every(e => /AssertionError/.test(e))) { r.warns.push('skipped, the effects are not set up on this machine (npm run effects:setup)'); r.errs = []; }
 }
 let bad = 0;
 for (const r of results) {

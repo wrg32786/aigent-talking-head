@@ -66,6 +66,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import mask_refine as R  # noqa: E402
+import mask_cache as MC  # noqa: E402
 from cloud import cloud_matte as CLOUD  # noqa: E402  (STUDIO_CLOUD=modal: BiRefNet on a cloud GPU, kit/cloud/README.md)
 CLOUD_ON = CLOUD.active() is not None
 
@@ -217,7 +218,7 @@ def open_mediapipe():
         base_options=BaseOptions(model_asset_path=mpath),
         running_mode=vision.RunningMode.VIDEO, output_confidence_masks=True, output_category_mask=False)), mp
 
-seg = matter = mp = None
+seg = mp = None
 if model == "mediapipe":
     try:
         seg, mp = open_mediapipe()
@@ -229,15 +230,8 @@ if model == "mediapipe":
         print(f"note: MediaPipe could not load ({e}); using {model} instead", flush=True)
 
 def session():
-    """The model, loaded when the first frame needs it: with every frame kept from before there is nothing to load."""
-    global matter
-    if matter is None and CLOUD_ON:
-        matter = CLOUD.session(model)
-    if matter is None:
-        t_load = time.time()
-        matter = R.matte_session(model)
-        print(f"{R.MATTE_MODELS[model]} ready in {time.time() - t_load:.1f}s on {matter.provider}", flush=True)
-    return matter
+    """The matte session (kit/mask_cache.py keeps it): the cloud one when STUDIO_CLOUD asks for it, else the model on this machine."""
+    return MC.session(model, R, CLOUD if CLOUD_ON else None)
 
 cache_dir = os.path.join(a.cache, R.MATTE_MODELS.get(model, model)) if (a.cache and model != "mediapipe") else None
 if cache_dir:
@@ -257,7 +251,7 @@ def cache_name(buf, k):
 
 def birefnet(rgb, at):
     """Raw matte for one frame: from the cache, else BiRefNet (then cached). at: (the frame's bytes, its number)."""
-    global next_box, matter, CLOUD_ON
+    global next_box, CLOUD_ON
     h, (buf, k) = None, at
     if cache_dir:
         h = cache_name(buf, k)
@@ -274,7 +268,7 @@ def birefnet(rgb, at):
         raw, next_box = m.boxed(rgb, next_box) if hasattr(m, "boxed") else R.matte_raw_boxed(m, rgb, next_box)
     except Exception as e:  # the cloud went away mid-run: the rest of the frames are matted here
         print(f"note: cloud cut-out stopped ({e}); going on with the model on this machine", flush=True)
-        m.close(); matter = None; CLOUD_ON = False  # session() would open the cloud again, and the local matte has no cloud session
+        m.close(); MC.matter = None; CLOUD_ON = False  # session() would open the cloud again, and the local matte has no cloud session
         if R.avail_gb() is not None and R.avail_gb() < R.matte_need_gb(model) and os.environ.get("MASK_FORCE") not in ("1", "true"):
             print("ERROR: not enough free memory to go on with the person mask on this machine. MASK_FORCE=1 tries anyway.", flush=True); sys.exit(3)
         m = session(); passes = m.passes
@@ -331,38 +325,13 @@ room_frames, room_alphas = [], []
 state = {"prev_a": None, "prev_g": None, "grid": None, "ema": None}
 t0 = time.time()
 
-# A finished stretch is kept as well, by the frames in it and how it was made, so a change somewhere else does not clean it up again.
-# (Not with a person layer: that is too big to keep)
 done_dir = os.path.join(a.cache, "done") if a.cache and not person_path else None
-stretch = {"file": None, "in": None, "out": None}; used = set()
-if done_dir:
-    os.makedirs(done_dir, exist_ok=True)
-    HOW = [hashlib.sha1(b"".join(open(f, "rb").read() for f in (__file__, R.__file__))).hexdigest(), model, profile, KEY, a.max_err, clear]
-    SRC = [os.path.getsize(a.src), os.stat(a.src).st_mtime_ns]
+HOW = [hashlib.sha1(b"".join(open(f, "rb").read() for f in (__file__, MC.__file__, R.__file__))).hexdigest(), model, profile, KEY, a.max_err, clear] if done_dir else None
+SRC = [os.path.getsize(a.src), os.stat(a.src).st_mtime_ns] if done_dir else None
+def win_of(t):
+    return next((i for i, (x, y) in enumerate(W) if x <= t <= y), None)
 
-def open_stretch(k, wi):
-    """The stretch that starts at frame k: read back when there is one like it, else written down as it is made."""
-    ids, n = [], k
-    while n < len(IDS) and win_of(n / a.fps) == wi:
-        ids.append(id_of(n) or [SRC, n]); n += 1
-    f = os.path.join(done_dir, hashlib.sha1(json.dumps([HOW, ids or [SRC, k, W[wi][1]]]).encode()).hexdigest()); used.add(os.path.basename(f))
-    stretch.update(file=f); raw = ["-f", "rawvideo", "-pix_fmt", "gray"]
-    if os.path.exists(f + ".json"):  # written last
-        old = json.load(open(f + ".json", encoding="utf-8")); worst = old["room"]["worst"]
-        if worst: worst["time"] += W[wi][0] - old["window"][0]
-        stats[wi].update({q: old[q] for q in ("frames", "person", "coverage", "band", "room")})
-        stretch["in"] = subprocess.Popen(["ffmpeg", "-v", "error", "-i", f + ".mkv", *raw, "-"], stdout=subprocess.PIPE)
-    else:
-        stretch["out"] = subprocess.Popen(["ffmpeg", "-v", "error", "-y", *raw, "-s", f"{OW}x{OH}", "-r", str(a.fps), "-i", "-", "-c:v", "ffv1", f + ".tmp.mkv"], stdin=subprocess.PIPE)
-
-def close_stretch(wi):
-    if stretch["in"]:
-        stretch["in"].stdout.close(); stretch["in"].wait()
-    elif stretch["out"]:
-        stretch["out"].stdin.close()
-        if stretch["out"].wait() == 0:
-            os.replace(stretch["file"] + ".tmp.mkv", stretch["file"] + ".mkv"); json.dump(stats[wi], open(stretch["file"] + ".json", "w", encoding="utf-8"))
-    stretch.update(file=None, out=None, **{"in": None})
+stretch = MC.Stretch(done_dir, HOW, SRC, a.fps, (OW, OH), W, IDS, id_of, win_of)
 
 def emit(raw, rgb, wi):
     """Clean up one raw matte and write it (and the person layer)."""
@@ -373,8 +342,8 @@ def emit(raw, rgb, wi):
     s = stats[wi]; on = mu > 127
     s["frames"] += 1; s["person"] += int(on.mean() > 0.02); s["coverage"] += float(on.mean())
     s["band"] += float(mu[int(OH * 0.22):int(OH * 0.36)].mean() / 255)
-    for out in (enc, stretch["out"]):
-        if out: out.stdin.write(mu.tobytes())
+    enc.stdin.write(mu.tobytes())
+    stretch.write_frame(mu.tobytes())
     if (s["frames"] - 1) % room_step(wi) == 0:
         room_frames.append(cv2.resize(rgb, (270, 480), interpolation=cv2.INTER_AREA))
         room_alphas.append(cv2.resize(mu, (270, 480), interpolation=cv2.INTER_AREA))
@@ -397,9 +366,6 @@ def finish_room(wi, end_frame):
             room["worst"] = dict(patch, time=(first + hit["frame"] * step) / a.fps)
     room_frames.clear()
     room_alphas.clear()
-
-def win_of(t):
-    return next((i for i, (x, y) in enumerate(W) if x <= t <= y), None)
 
 def bracket(keys, k):
     """The nearest keyframe at or before frame k and the nearest at or after it."""
@@ -465,8 +431,8 @@ while True:
             last = pending.pop()  # the window's last frame is always a keyframe
             lk = {"k": last[0], "g": last[3], "a": birefnet(last[1], last[2]) if model != "mediapipe" else None}
             flush(pending, key0, lk, cur_w); emit(lk["a"], last[1], cur_w)
-        if not stretch["in"]: finish_room(cur_w, k)
-        close_stretch(cur_w)
+        if not stretch.inp: finish_room(cur_w, k)
+        stretch.close_stretch(cur_w, stats)
         pending, key0, next_box = [], None, None
     if end:
         break
@@ -479,9 +445,9 @@ while True:
     if wi != cur_w:
         state.update(prev_a=None, prev_g=None, ema=None)
         cur_w = wi
-        if done_dir: open_stretch(k, wi)
-    if stretch["in"]:
-        enc.stdin.write(stretch["in"].stdout.read(OW * OH).ljust(OW * OH, b"\0")); perf["kept"] += 1
+        if done_dir: stretch.open_stretch(k, wi, stats)
+    if stretch.inp:
+        enc.stdin.write(stretch.read_frame(OW * OH)); perf["kept"] += 1
         continue
     if model == "mediapipe":
         sm = cv2.resize(rgb, (SW, SH), interpolation=cv2.INTER_AREA)
@@ -505,9 +471,7 @@ while True:
         print(f"mask {model}: {done} frames ({perf['infer']} BiRefNet, {perf['cache']} cached, {perf['flow']} flow), {time.time() - t0:.0f}s", flush=True)
 
 written = k
-if done_dir:
-    for f in os.listdir(done_dir):
-        if f.split(".")[0] not in used: os.remove(os.path.join(done_dir, f))
+stretch.cleanup()
 enc.stdin.close()
 if penc: penc.stdin.close()
 dec.stdout.close(); enc.wait(); dec.wait()
@@ -523,9 +487,7 @@ meta = {"src": a.src, "frames": written, "size": [OW, OH], "model": model, "qual
         "extra_passes": perf["extra_passes"], "flow_frames": perf["flow"], "flow_fallback": perf["flow_fallback"], "wall_s": wall,
         "windows": stats, "clear": clear, "person": person_path, "note": note, "cloud": perf.get("cloud")}
 # drop the model before leftover cleanup, so peak memory falls once the last frame is encoded
-if matter is not None:
-    matter.close()
-    matter = None
+MC.close_session()
 seg = mp = None
 gc.collect()
 try:  # the matte read back as it will be used: full range, as many frames as the picture, on its own frame, and the head on every frame (kit/matte_check.py)

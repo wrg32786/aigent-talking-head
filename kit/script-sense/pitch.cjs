@@ -1,5 +1,6 @@
 // Script sense, the pitch: how a script opens, how it asks, and what may be claimed on screen, after Drew Eric Whitman's Cashvertising (the agent's side,
-// every rule with its why: video-ai-skills/cashvertising/SKILL.md). A reel gets a second or two before a thumb moves on, so its first words carry it; the
+// every rule with its why: video-ai-skills/cashvertising/SKILL.md) and, for a hook that stays abstract, Chip Heath and Dan Heath's Made to Stick (stick.cjs,
+// video-ai-skills/made-to-stick/SKILL.md). A reel gets a second or two before a thumb moves on, so its first words carry it; the
 // close asks for one thing, says exactly what to do and what they get for it; and nothing on screen claims what the person did not say. Each finding is a
 // warning on the rules of its line (result 'warning'), never a block, and nothing here writes or changes a word: Studio never changes what the speaker
 // meant. The agent fixes what Studio draws, asks the person, or offers a retake.
@@ -13,13 +14,14 @@
 //   no benefit      the close (the ask and the line before it) never says what they get
 //   unbacked claim  words on screen (a title's own text, a graphic's fields) claim scarcity, a deadline, a guarantee, a result, praise or a number that
 //                   nothing the person said holds
+//   no concrete or gap  the first line is abstract jargon and opens neither a concrete noun, number or name, nor a curiosity gap (Made to Stick, stick.cjs)
 // In:  lines [{ n, start, end, said, class }] as index.cjs classified them, o { names, brand, ad: the video is an ad, words: [{ word, start }] on the
 //      lines' clock when known, else a line's words are spread over its time }; for claims() the plan's beats [{ n, said, sense, fires: [{ id, fields }] }]
 // Out: pitch(lines, o) { hook: { n, said, strong: [{ word, kind }] } | null, desires: [{ id, label, born, words }], ask: { n, actions, keyword } | null,
 //      warnings: [{ n, rule, why, fix }] }; claims(beats) the unbacked claims as warnings, each also on its beat's sense.rules (an older one taken off
 //      first); desiresOf(text); numbers(text); RULES [[rule, plain words]] for the guide; DESIRES; HOOK_S
 'use strict';
-const W = require('./words.cjs'), { ctaWord } = require('../rules.cjs');
+const W = require('./words.cjs'), { ctaWord } = require('../rules.cjs'), ST = require('./stick.cjs');
 const HOOK_S = 1.5, RATE = 2.5; // RATE: words a second when a line has no time of its own (150 a minute, as kit/studio/scripts.mjs counts)
 const toks = s => String(s || '').split(/\s+/).filter(Boolean), q = s => `"${String(s).trim()}"`, bare = w => String(w).replace(/[^\p{L}\p{N}$£€%'’-]+$/u, '');
 
@@ -93,6 +95,7 @@ const RULES = [
   ['desires', 'Each plan names the core desires its first line speaks to (to live long, food, safety, love, comfort, to win, family, approval; to know, curiosity, clean, time, ease, quality, looks, money, a bargain), so you can say which one the hook pulls on.'],
   ['one ask', 'The close asks for one thing, an action they can take now, and says what they get for it; comment or DM comes with one word to send, which the end card shows big. An ad ends on an ask.'],
   ['unbacked claim', 'Nothing on screen claims scarcity, a deadline, a guarantee, a result, praise or a number the person did not say. Studio never adds one, and never changes what they meant.'],
+  ['no concrete or gap', 'The first line is a thing you can picture, a number or a name, or a question or gap that makes them want the answer, not abstract jargon alone (Made to Stick). Studio never rewrites their words.'],
 ];
 const FIX = {
   hook: 'Open on the strongest thing they said: make a line that starts with a number, a question, a name or what the viewer gets the hook, or start the reel on that word; otherwise offer a retake of the first line. Never rewrite their words.',
@@ -102,10 +105,12 @@ const FIX = {
   what: 'Offer a retake of the last line with one word to send ("Comment GUIDE"), the word they choose: the end card shows it big.',
   gain: 'Say what they get in the same breath ("and I\'ll send you the checklist"): ask the person what they give for it and offer a retake. Never promise what they did not offer.',
   claim: 'Take it off, or use the person\'s own words for it. Studio never adds scarcity, a deadline, a guarantee, a result, praise or a number they did not give; if it is true, ask them to say it or to confirm it first.',
+  stick: ST.FIX,
 };
 function pitch(lines, o = {}) {
   const L = lines || [], out = [], warn = (n, rule, why, fix) => out.push({ n, rule, why, fix }), hook = hookOf(L, o);
   if (hook && !hook.strong.length) warn(hook.n, 'hook word', `the first ${HOOK_S} s of the hook, ${q(hook.said)}, hold no number, question, name, strong opener or word for what the viewer wants${hook.later ? `; the first one, "${hook.later.word}", comes at about ${hook.later.at} s` : ''}`, FIX.hook);
+  if (L[0]) { const S = ST.stick(L[0].said); if (S.warning) warn(L[0].n, S.warning.rule, S.warning.why, S.warning.fix); }
   // the close: the last of the last two lines that asks
   const close = L.slice(-2).reverse().find(x => x.class === 'cta' || asksIn(x.said).length || VAGUE.test(x.said)) || null;
   let ask = null;
@@ -159,4 +164,4 @@ function claims(beats) {
   return out;
 }
 
-module.exports = { pitch, claims, desiresOf, numbers, RULES, DESIRES: DESIRES.map(({ re, ...d }) => d), HOOK_S };
+module.exports = { pitch, claims, desiresOf, numbers, RULES, DESIRES: DESIRES.map(({ re, ...d }) => d), HOOK_S, stick: ST.stick };
