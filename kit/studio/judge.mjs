@@ -196,6 +196,11 @@ async function references(s, say = () => {}) {
   }
   return out.sort((a, b) => !!b.lead - !!a.lead);
 }
+export function plainCutRow(cuts) {
+  const at = cuts.filter(c => !['cut','match-cut'].includes(c.transition) || c.ink?.length || c.stray)
+    .map(c => ({at:c.at, what:c.transition, frames:c.ink}));
+  return {id:'plain cut transition ink', ok:!at.length, ours:at.length+' marked seams', at, fix:'Remove the transition at the marked cut and rebuild the picture.'};
+}
 function safeTitleRows(dir, shown) {
   const {caps, look} = require('../look.cjs').open(dir);
   const safe = require('../safe-fit.cjs'), frame = safe.frame(caps.exportFrame,look.words.safeFrame);
@@ -209,16 +214,18 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const shown = read(join(v.dir, 'shown.json')); if (!shown) throw bad('this video was made before Studio kept a record of its words: render it again, or make a quick render', 409);
   const cuts = BP.cutsOf(cut, spoken, caps), ask = join(dir, `ask-${process.pid}.json`), looks = shown.words.map(w => { const f = w.full || [w.a, w.b]; return [...new Set([0.3, 0.6, 0.9].map(q => Math.min(f[1] - 1, Math.floor(f[0] + (f[1] - f[0]) * q))))]; });
   const pageNote = PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build'));
-  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ words: shown.words.map((w, i) => ({ f: looks[i], color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, pageNote) }));
+  const plain = R.plainCuts(cut) || (cut.locks?.transitions == null && RFX.pickedCuts(s)?.every(t => t === 'hard cut'));
+  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ plain, plainFrames:cuts.filter(c=>c.plain).map(c=>Math.round(c.at*shown.fps)), words: shown.words.map((w, i) => ({ f: looks[i], color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, pageNote) }));
   let P = null; try { P = JSON.parse((await run(PY, [join(C.KIT, 'judge_frames.py'), v.file, ask], { maxBuffer: 1 << 26, timeout: 10 * 60e3 })).stdout.trim().split('\n').pop()); } catch { throw bad('The frames could not be read: this needs Python with OpenCV (Setup check installs it).'); } finally { rmSync(ask, { force: true }); }
   const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir), caps.flips); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
   say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
-  const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
+  const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, plain:c.plain, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
   for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
   const build = v.words || v.dir;
   const checkPiles = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(build));
   const checks = [
     ...check(ours, on2),
+    ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
     ...safeTitleRows(v.dir, shown),
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),

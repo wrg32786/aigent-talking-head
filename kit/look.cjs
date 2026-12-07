@@ -141,6 +141,7 @@ function seal(build) {
 // What happens at each cut, by shot: null for a plain hard cut, else { m, d, lead } for kit/xfx.cjs (m is null for a hard cut
 // under a title's own flash, undefined for a name we do not know). A title that leaves on a cut is the transition there.
 function cutsOf(cut, caps) {
+  if (R.plainCuts(cut)) return (cut.segs || []).map(() => null);
   const exits = R.titleExitSeams(caps || {}, cut);
   return (cut.segs || []).map((s, i) => exits[i] || (i && s.transition && R.xfadeMode(s.transition) !== null ? { m: R.xfadeMode(s.transition), d: +(s.transitionDur || (R.xfadeMode(s.transition) || {}).seconds || 0.3), lead: 0 } : null));
 }
@@ -210,14 +211,16 @@ function effectsIn({ colors, faces }, effects) {
 function open(dir = '.', none = false) {
   const cutF = path.join(dir, 'cut.json'), capF = path.join(dir, 'captions.js'), said = !none && fs.existsSync(capF), caps = said ? R.readCaptions(capF) : { flips: [] };
   const cut = said && !fs.existsSync(cutF) ? {} : JSON.parse(fs.readFileSync(cutF, 'utf8')); // captions alone are drawn too
-  const cuts = cutsOf(cut, caps), segs = cut.segs || [], inserts = cut.inserts || [], hits = [...(cut.hits || []), ...(cut.dropHits || [])], th = path.join(dir, 'theme.js');
+  const cuts = cutsOf(cut, caps), segs = cut.segs || [], inserts = cut.inserts || [], th = path.join(dir, 'theme.js');
+  const plain = R.plainCuts(cut), quiet = R.timeline(cut).segs.filter(g=>g.i && (plain || R.plainSeam(g.s))).map(g=>g.start);
+  const hits = [...(cut.hits || []), ...(cut.dropHits || [])].filter(([t])=>!quiet.some(at=>Math.abs(at-t)<=.12));
   const words = wordsOf(caps, cut, fs.existsSync(th) ? themeOf(fs.readFileSync(th, 'utf8')) : {}), paint = paintOf(words);
   const look = freeze({
     grade: cut.grade !== false, vignette: cut.vignette !== false, finish: cut.finish || null, punch: cut.punch === true ? R.PUNCH.zoom : +cut.punch || 0,
     // glitch: B-roll may. bars: the hits that split the colours; the others only move the picture
     glitch: cut.glitch !== false || !!cut.refGlitch, hits, bars: hits.filter(([t]) => R.glitchAt(cut, t)),
     // a move at a cut carries the look's paper: the border of a print (kit/xfx.cjs polaroid), never a color of its own (lap5d)
-    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i] && { ...cuts[i], paper: paint.cards.light.bg }, fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => ({ ...frameOf(s || {}, paint), ...pick(s || {}, INSERT) })),
+    shots: segs.map((s, i) => ({ ...pick(s, SHOT), cut: cuts[i] && { ...cuts[i], paper: paint.cards.light.bg }, fadeIn: i ? 0 : s.fadeIn ?? 0.25 })), inserts: inserts.map(s => ({ ...frameOf(s || {}, paint), ...pick(s || {}, INSERT), ...(plain ? { cutIn: null, cutOut: null, fx: { ...s?.fx, in: 'cut', out: 'cut', glitch:false } } : {}) })),
     words, paint,
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };

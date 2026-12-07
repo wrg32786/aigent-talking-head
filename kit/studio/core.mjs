@@ -506,6 +506,7 @@ export function compose(s, { refPack = null } = {}) {
   const pack = refPack || s.pack;
   if (pack) args.push('--pack', pack);
   const tr = allowed(s, 'transition'); if (tr && tr.length) locks.transitions = tr;
+  else if (RFX.pickedCuts(s)?.every(t => t === 'hard cut')) locks.transitions = ['cut'];
   // title entrances: only the ones you picked yourself are a lock. A reference's are a preference (its recipe, or the
   // reference pack's entranceOrder), so a rebuild can use any entrance.
   const ti = refEntrancesOnly(s) ? null : allowed(s, 'entrance'); if (ti && ti.length) locks.titles = ti;

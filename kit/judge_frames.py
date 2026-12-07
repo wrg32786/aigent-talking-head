@@ -52,6 +52,24 @@ def word(im, w):
     return [round(len(hit) / len(p), 3), "#%02x%02x%02x" % tuple(int(min(255, v)) for v in np.median(pure, axis=0)[::-1]) if len(pure) > 12 else None, behind]
 
 
+def seam_ink(near, cut):
+    """A transient band across the picture, absent on both sides of the seam."""
+    before, after = near.get(cut - BEFORE), near.get(cut + AFTER)
+    if before is None or after is None:
+        return []
+    ink = []
+    for n in range(cut - BEFORE + 1, cut + AFTER):
+        frame = near.get(n)
+        if frame is None:
+            continue
+        delta = np.minimum(abs(frame - before), abs(frame - after))
+        # The edge can be ragged, so count columns over a narrow vertical strip.
+        mask = ((delta > 52) & ((frame > 215) | (frame < 25))).astype(np.uint8)
+        if cv2.dilate(mask, np.ones((9, 1), np.uint8)).mean(axis=1).max() > .76:
+            ink.append(n)
+    return ink
+
+
 def main(video, ask):
     q = json.load(open(ask, encoding="utf-8"))
     at, near = {}, {}
@@ -99,7 +117,7 @@ def main(video, ask):
         stray = any(min(diff(F[k], F[k - 1]), diff(F[k], F[k + 1])) > 26 and diff(F[k - 1], F[k + 1]) < 9 for k in range(1, 6))
         # the whole picture moving round the cut: frame after frame changes as much as a move of the frame does, the cut itself left out
         moving = sum(1 for f in range(c - BEFORE, c + AFTER) if f != c - 1 and diff(near.get(f), near.get(f + 1)) > MOVES)
-        cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray, "moving": moving})
+        cuts.append({"f": c, "change": round(max(diff(F[k], F[k + 1]) for k in range(1, 5)), 1), "black": any(dark[1:6]) and len(lit) >= 2, "stray": stray, "moving": moving, "ink": seam_ink(near,c) if q.get("plain") or c in q.get("plainFrames", []) else []})
     print(json.dumps({"frames": n, "words": [o or [0.0, None] for o in out], "cuts": cuts, "panels": measured, "faces": {str(k): v for k, v in faces.items()}}))
 
 

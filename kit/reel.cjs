@@ -389,8 +389,9 @@ if (REF) {
 }
 // the transitions you picked: the reference's are placed from its log (planCuts), and a lock would put one on every cut.
 // In a Recreate Studio also sends the reference's own types as a lock: those are no pick of yours
-const HELD = REF || (flag('rebuild') ? LOOKS.kept(build) : null), TXPICK = LOCKS.transitions && !(HELD && LOCKS.transitions.every(x => (HELD.own || []).includes(x))) ? LOCKS.transitions : null;
-if (HELD) delete LOCKS.transitions;
+const HELD = REF || (flag('rebuild') ? LOOKS.kept(build) : null), TXPICK = RL.transitionPick(HELD, LOCKS.transitions), newTransitions = LOCKS.transitions;
+if (HELD && !RL.straight(TXPICK)) delete LOCKS.transitions;
+if (RL.straight(TXPICK)) LOCKS.transitions = TXPICK;
 const { name: look, captionStyle: STYLE, titles: TITLES, fonts: FONTS, captionWords: CAPWORDS } = RES;
 if (RES.matched) console.log(opt('fonts') ? `fonts: ${opt('fonts')} (your pick; the reference reads as ${recipe.style.font || 'unknown'}, our ${RES.matched})` : `fonts: ${RES.matched} from the reference (${recipe.style.font || 'kind not read'}, ${recipe.style['font-match']})`);
 
@@ -1101,7 +1102,9 @@ if (flag('rebuild') && fs.existsSync(path.join(build, 'captions.js'))) {
   if (wordEdits(build)) { cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); fs.writeFileSync(path.join(job, 'choices.json'), JSON.stringify(CH.explain(build), null, 1) + '\n'); }
   // a reference's look: what you changed since the draft is part of it, and transitions picked since then are placed like the reference's
   const held = LOOKS.kept(build);
-  if (held && TXPICK) { RL.planCuts({ segs: cut.segs, log: held.log, refDur: held.refDur, only: TXPICK }); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
+  const releasePlain = held && newTransitions && !RL.straight(newTransitions) && R.plainCuts(cut);
+  if (releasePlain) delete cut.locks.transitions;
+  if (held && (TXPICK || releasePlain)) { RL.planCuts({ segs: cut.segs, log: held.log, refDur: held.refDur, only: TXPICK }); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
   if (held) { titlesInto(build); LOOKS.adopt(build); }
 }
 if (flag('no-beat-sync')) cut.beatSync = false;

@@ -9,6 +9,12 @@ const HEX = /^#[0-9a-f]{6}$/i, same = (a, b) => JSON.stringify(a ?? null) === JS
 // what a transition of a reference can be, and the Studio transition that makes it
 const TX_TYPES = { 'hard cut': 'cut', flash: 'flash', blur: 'blur', whip: 'whip-pan', 'zoom punch': 'zoom-punch', iris: 'iris', wipe: 'wipe', 'torn paper': 'torn-paper', 'film burn': 'film-burn', glitch: 'glitch-slice', shake: 'shake', 'match cut': 'match-cut', crossfade: 'crossfade', 'dip to black': 'dip-black', other: null };
 const PLAIN = ['cut', 'match-cut'];
+const straight = names => !!names?.length && names.every(n => PLAIN.includes(n));
+function transitionPick(look, names) {
+  if (straight(names)) return names;
+  if (!names && straight(look?.log?.map(x => x.name))) return ['cut'];
+  return names && !names.every(n => look?.own?.includes(n)) ? names : null;
+}
 const asDrawn = n => (n === 'glitch' ? 'glitch-slice' : n); // ours is a hit on a hard cut, theirs is drawn
 // the base under a reference: plain hard cuts, white words, nothing of ours
 const NEUTRAL = { name: 'reference', label: 'The reference, on a neutral base', theme: 'neutral', look: 'kinetic', fonts: 'anton', titles: true, finish: null, transition: 'cut', glitch: false, punch: false, cards: 'off', sfxMap: false, titleLayer: 'front' };
@@ -33,7 +39,7 @@ function txLog(dir, recipe) {
 // camera, a round word as a sticker. While nobody listed the effects the answer is unlisted
 const SEEN = { shake: /shak|handheld/i, sticker: /sticker|badge|seal|starburst|stamp/i, glitch: /glitch|scan ?lines/i };
 const sawNo = (dir, what, unlisted = false) => { const inv = dir && readJson(path.join(dir, 'effects.json')); return inv ? !(inv.effects || []).some(e => SEEN[what].test(`${e.type || ''} ${e.studio_effect || ''} ${e.description || ''}`)) : unlisted; };
-const pinned = s => !!(s.wordWas || s.wordCut); // a cut put on a word (kit/word-edits.cjs)
+const pinned = s => !!(s.wordWas || s.wordCut || s.cadenceCut); // a cut put on a word (kit/word-edits.cjs)
 // On segs (in place): as many of the reference's drawn transitions as it has among its cuts, each on the cut of ours at the
 // matching moment (how far in, and whether the picture changes place there); every other cut is a plain hard cut.
 // refAt(i): for a Recreate, when the reference's shot behind piece i starts. only: the transitions the person picked. A pinned cut stays as it is.
@@ -41,7 +47,11 @@ function planCuts({ segs, log = [], refDur, refAt = null, only = null }) {
   if (only) only = only.map(asDrawn);
   let t = 0; const at = segs.map(s => { const x = t; t += s.out - s.in + (s.pad || 0); return x; }), ok = n => !only || only.includes(n), out = [];
   const put = (i, x) => { segs[i].transition = x.name; if (x.seconds >= 0.08 && !PLAIN.includes(x.name)) segs[i].transitionDur = Math.min(0.8, x.seconds); out.push({ t: r3(at[i]), name: x.name, ref: x.t }); };
-  segs.forEach((s, i) => { if (pinned(s)) return; delete s.transitionDur; if (i) s.transition = 'cut'; });
+  segs.forEach((s, i) => {
+    if (pinned(s) && !straight(only) && !(s.cadenceCut && !s.wordWas && !s.wordCut)) return;
+    delete s.transitionDur;
+    if (i) s.transition = straight(only) && PLAIN.includes(s.transition) ? s.transition : 'cut';
+  });
   const drawn = log.filter(x => !PLAIN.includes(x.name) && ok(x.name));
   if (refAt) segs.forEach((s, i) => { const r = i && !pinned(s) ? refAt(i) : null, x = r == null ? null : drawn.filter(q => Math.abs(q.t - r) < 0.4).sort((a, b) => Math.abs(a.t - r) - Math.abs(b.t - r))[0]; if (x) put(i, x); });
   else {
@@ -106,4 +116,4 @@ function breakdown({ recipe, look = null, recut = false }) {
     refDur: +((look && look.from && look.from.duration) || ((recipe.card || {}).source || {}).duration) || null, absent: Object.keys(SEEN).filter(k => sawNo(dir, k, k === 'glitch' && calm(recipe))),
   };
 }
-module.exports = { TX_TYPES, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, recolor, dress, ownColors, breakdown };
+module.exports = { transitionPick, straight, TX_TYPES, uses, txLog, sawNo, planCuts, fontRoles, isAccent, everyWord, recolor, dress, ownColors, breakdown };

@@ -71,3 +71,5 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 Studio measures the picked references in seconds per shot. In a continuous take it alternates the framing on phrase starts, protects the headroom of titles and the page split, and checks for a view held longer than twice the chosen reference average.
 
 On a captured page, Studio measures the text rows after the crop and checks them alongside the moving title on every frame. It keeps one caption position through the phrase and reports any remaining touch.
+
+When the person picks plain cuts, or selects reference effects without a transition, Studio carries hard cuts through the draft and export. The judge checks the selected seams and their encoded frames for transient transition ink.

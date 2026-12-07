@@ -17,7 +17,7 @@ function pictureSig(cut, build, caps) {
   const files = [...new Set(segs.map(s => s.file))].map(f => { try { const st = fs.statSync(f); return [f, st.size, Math.round(st.mtimeMs)]; } catch { return [f]; } });
   // a title that leaves on a cut is the transition there
   if (!caps && fs.existsSync(f)) caps = R.readCaptions(f);
-  return createHash('sha1').update(JSON.stringify([segs, PICTURE.map(k => cut[k] ?? null), files, R.titleExitSeams(caps || {}, cut)])).digest('hex');
+  return createHash('sha1').update(JSON.stringify([segs, PICTURE.map(k => cut[k] ?? null), files, R.titleExitSeams(caps || {}, cut), ...(R.plainCuts(cut) ? ['plain cuts'] : [])])).digest('hex');
 }
 
 // which shot, and which frame of it, each frame of that picture is: [key, n], or null inside a drawn transition. The cutout keeps its frames by
