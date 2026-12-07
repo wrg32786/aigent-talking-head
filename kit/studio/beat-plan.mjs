@@ -184,13 +184,15 @@ export function check(plan, s) {
   const few = CLUSTERS.short(plan.beats, s); // a kinetic reel has its word clusters on several lines, not on one (kit/studio/ref-clusters.mjs)
   return [...errs, ...(few ? [few] : []), ...WE.validate(editsOf(plan)).errs];
 }
+// Automatically generated fires in older saved plans. Some predate the coverage bit.
+const coverageFire = f => f.coverage || f.why === 'Keep the selected large words building through this stretch of speech.';
 // the plan as word edits: each marked "plan"
 export function editsOf(plan) {
   const out = WE.EMPTY();
   for (const b of plan.beats) {
     const title = {}; // title things on the same words are one title
     for (const f of b.fires) {
-      if (f.coverage) continue; // The draft places these on the measured voice, after authored titles.
+      if (coverageFire(f)) continue;
       const k = kindOf(f.id), base = { say: f.say, ...(f.nth ? { nth: f.nth } : {}), plan: true }, sec = f.seconds ? { seconds: f.seconds } : {};
       if (k === 'learned') { const L = MEM.learnedBy(f.id); if (L) { const e = MEM.editsOf(L, { ...f, ...(f.fields || {}) }); for (const x of WE.KINDS) out[x].push(...e[x].map(y => ({ ...y, plan: true }))); } continue; }
       if (isTitle(f.id)) { const t = title[f.say] || (title[f.say] = { ...base, effect: [], ...sec, ...(f.fields || {}) }); if (!t.effect.includes(f.id)) t.effect.push(f.id); }
@@ -250,6 +252,7 @@ function makePlan(s, beats, o) {
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
     const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
     for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too
+  for (const b of P.beats) b.fires = (b.fires || []).filter(f => !coverageFire(f));
   const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   P.openingHeadline = require('../opening-headline.cjs').reserve(P.beats);
@@ -260,12 +263,6 @@ function makePlan(s, beats, o) {
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   require('../word-onset/index.cjs').phrase.plan(P.beats);
   const listWarnings = require('../list-start.cjs').checkPlan(P.beats, {repair: true});
-  const pile = CLUSTERS.coverage(s); if (pile) {
-    const coverage = require('../pile-coverage.cjs');
-    coverage.plan(P.beats,pile.maxWords,pile);
-    if (pile.rate) P.wordCadence=coverage.cadenceRow(P.beats.reduce((n,b)=>n+b.fires.filter(f=>f.coverage).length+new Set(b.fires.filter(f=>!f.coverage && isTitle(f.id)).map(f=>f.say)).size,0),P.beats.at(-1).end,pile.rate);
-  }
-  if(pile?.average && !pile.maxWords)P.groupCheck=require('../live-groups.cjs').beatPlan(P.beats,pile);
   const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });

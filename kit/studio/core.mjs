@@ -339,6 +339,10 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   }
   if (p.sound) for (const k of ['sfx', 'cap']) if (p.sound[k] !== undefined) { const can = k === 'sfx' ? ['on', 'cuts', 'off'] : ['on', 'off']; if (!can.includes(p.sound[k])) errs.push(`sound.${k}: ${can.join(', ')}`); else { s.sound[k] = p.sound[k]; log.push(`sound ${k} ${p.sound[k]}`); } }
   if (p.pace) {
+    if (p.pace.headlineFill !== undefined) {
+      if (typeof p.pace.headlineFill !== 'boolean') errs.push('pace.headlineFill must be true or false');
+      else { s.pace.headlineFill = p.pace.headlineFill; log.push(`headline fill ${s.pace.headlineFill ? 'on' : 'off'}`); }
+    }
     if (p.pace.tighten !== undefined) { const t = p.pace.tighten; if (t !== null && t !== 'off' && !(+t >= 0.1 && +t <= 2)) errs.push('pace.tighten: null (preset decides), off, or 0.1 to 2 seconds'); else { s.pace.tighten = t === null ? null : t === 'off' ? 'off' : +t; log.push(`tighten ${s.pace.tighten ?? 'preset'}`); } }
     if (p.pace.energy !== undefined) { if (![null, 'calm', 'standard', 'punchy'].includes(p.pace.energy)) errs.push('pace.energy: calm, standard, punchy, or null (the kind of video decides)'); else { if (p.pace.energy) s.pace.energy = p.pace.energy; else delete s.pace.energy; log.push(`energy ${p.pace.energy || 'by the kind of video'}`); } }
     if (p.pace.punch !== undefined) { if (!['on', 'off'].includes(p.pace.punch)) errs.push('pace.punch: on or off'); else { s.pace.punch = p.pace.punch; log.push(`punch ${p.pace.punch}`); } }

@@ -3,6 +3,7 @@
 // Out: test file names and descriptions.
 module.exports = [
   ['caption-band.test.mjs', 'Keep automatic caption shadows within the glyph edge'],
+  ['opening-headline.test.mjs', 'Reserve opening headline cap height before fitting its lines'],
   ['turn-framing.test.mjs', 'speech turns survive final worker encoding and lists stay wide'],
   ['speech-layout.test.mjs', 'payoff ink hierarchy and spoken lists on a shared low-texture edge'],
   ['spatial-list.test.mjs', 'Place spoken list items around the head and clear outgoing lettering'],

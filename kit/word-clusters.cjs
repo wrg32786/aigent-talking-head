@@ -26,42 +26,43 @@ function into(build) {
   return [`titles: ${piles.length} word pile${piles.length === 1 ? '' : 's'} round the head and shoulders, as ${want.from || 'the reel'} has its clusters`];
 }
 // Older kinetic plans stored just the required count. New ones also carry the picked phrase limit.
+const selections = build => json(path.join(path.dirname(build),'clusters.json'));
 function setting(build) {
-  const w = json(path.join(path.dirname(build),'clusters.json'));
+  const w = selections(build);
   return w && (w.continuous || w.maxWords || w.need > 0) ? w : null;
 }
-function cover(build,caps,words,off = []) {
-  const pick = setting(build);
-  const cut = json(path.join(build,'cut.json'));
-  if (!cut) return [];
-  const live=require('./live-groups.cjs');
-  const base = live.clean(caps.flips).filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
-  const enabled = !!pick && cut.locks?.maxTitles == null;
-  const settingChanged = !!caps.pileCoverage !== enabled || (caps.wordCadence || null) !== (enabled && pick.rate || null);
-  if (!enabled && !previous.length && !settingChanged) return [];
-  const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off.map(r=>({...r,blocked:true})));
-  const pages = (cut.inserts||[]).filter(s=>s.page && !s.skip);
-  for (const s of pages) taken.push({start:s.at,end:s.at+s.dur,blocked:true});
-  const shots = require('./shot-phrases.cjs'), {cuts} = shots.picture(cut,build);
-  const coverage = require('./pile-coverage.cjs');
-  const timed = pick?.steady || pick?.rate;
-  const added = enabled ? (timed ? coverage.stressed(words,taken,cuts,pick,R.timeline(cut).total) : coverage.phrases(words,taken,cuts,pick.maxWords))
-    .map(f=>({...f,coveragePile:true})) : [];
-  const before = JSON.stringify(caps.flips);
-  const merged = {flips:base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode)};
-  shots.arrange(merged,cut,build);
-  require('./title-handoff.cjs').apply(merged.flips,cuts,words);
-  for (const f of merged.flips) {
-    if (!f.coveragePile) delete f.groupCap;
-    const floor = enabled && timed && coverage.heroFloor(f);
-    if (floor) f.groupCap=floor;
+function clearCoverage(caps) {
+  // Older drafts contain generated title flips. Return their words to the
+  // ordinary caption repair before evaluating any new promotion candidates.
+  const previous = caps.flips.some(f => f.coveragePile) || caps.pileCoverage;
+  if (previous) {
+    caps.flips = require('./live-groups.cjs').clean(caps.flips.filter(f => !f.coveragePile));
   }
-  if(enabled && !pick.steady)live.arrange(merged.flips,live.cutsOf(cut,build,cuts),words,pick);
-  if (!settingChanged && JSON.stringify(merged.flips) === before) return [];
-  caps.pileCoverage = enabled;
-  caps.wordCadence = enabled ? pick.rate : null;
-  caps.flips = merged.flips;
-  return [enabled ? `titles: large-word coverage checked, ${added.length} cues fill uncovered speech`
-    : 'titles: cleared automatic piles after the selection changed'];
+  delete caps.pileCoverage;
+  delete caps.wordCadence;
+  return previous ? ['captions: restored ordinary captions in place of automatic titles'] : [];
+}
+function cover(build,caps,words,off=[]) {
+  const cut=json(path.join(build,'cut.json'));
+  if(!cut)return [];
+  const before=JSON.stringify(caps);
+  const style=require('./look.cjs').wordsOf(caps,cut);
+  const log=clearCoverage(caps);
+  const repaired=require('./word-cover.cjs').fill(caps,words,off);
+  if(log.length){
+    const together=require('./word-edits.cjs').read(path.dirname(build))?.together || [];
+    caps.flips=require('./caption-breaks.cjs').regroup(caps.flips,{style:style.captionStyle,said:words,together,
+      running:style.runningCaptions!==false}).flips;
+  }
+  const pick=selections(build);
+  if ((pick?.steady || pick?.rate) && cut.locks?.maxTitles==null) {
+    for (const f of caps.flips) {
+      const floor=require('./pile-coverage.cjs').heroFloor(f);
+      if (floor) f.groupCap=floor;
+    }
+  }
+  require('./caption-phrases.cjs').prepare(caps,words,off,cut,pick,style);
+  if(JSON.stringify(caps)===before)return [];
+  return [...log,`captions: checked phrase boundaries and restored ${repaired.length} spoken words`];
 }
 module.exports = { is, count, flags, into, setting, cover };

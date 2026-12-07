@@ -66,8 +66,8 @@ export function short(beats, s) {
   if (s.job && (SBR.read(C.ROOT, s.job).textOk || {}).motion) return null; // they signed the board off with fewer (lap3g): their answer stands
   return `${w.title} is kinetic: words of mixed sizes come on round the head and shoulders ${w.times} times in ${Math.round(w.seconds)} s, and they picked that. This plan has ${n === 1 ? 'one line' : n ? `${n} lines` : 'no line'} like it: put titleBuild:cluster on ${w.n === 1 ? 'one line' : `${w.n} lines`} at least, a short phrase each${w.words ? ` of ${w.words} words at most, as they asked` : ''} with its big word as hero, spread over the video. One idea to a line, so it stays clean. To leave them out, the person unpicks them (studio_effect_pick).`;
 }
-// An explicit pick applies across the reel even when it has too few beats for a density estimate.
-export function coverage(s) {
+// The reference supplies layout preferences for selected piles and a rate for optional fill.
+function preferences(s) {
   if (!C.copiesStyle(s.reference) || s.reference.mode === 'recreate') return null;
   const selected = (RFX.chosen(s)?.use || []).filter(e => e.status !== 'missing');
   const steady = selected.find(e => PLAIN.test(e.studio_effect) && /steady|changes? on speech|replac/i.test(e.description || ''));
@@ -88,8 +88,17 @@ export function coverage(s) {
   }catch{}
   return picks.length ? {continuous:true,...(steady && pileSelected ? {pileSelected:true} : {}),...(steady ? {steady:true} : {}),...(cap ? {cap} : {}),...(rate>0 ? {rate} : {}),...(average?{average}:{}), ...(limits.length ? {maxWords:Math.min(...limits)} : {})} : null;
 }
+export function coverage(s) {
+  if (s.pace?.headlineFill !== true || s.titles === 'off' || s.reference?.mode === 'recreate') return null;
+  return {...preferences(s), headlineFill:true};
+}
 // beside the draft, for the check of what it really has
 export function save(s, beats = NOTES.read(s.job).plan?.beats || []) {
-  if (!s.job) return null; const f = join(C.ROOT, 'jobs', s.job, 'clusters.json'), w = need(s, beats), pick = coverage(s); if (!w && !pick) { rmSync(f, { force: true }); return null; }
-  mkdirSync(join(C.ROOT, 'jobs', s.job), { recursive: true }); writeFileSync(f, JSON.stringify({ need: w?.n || 0, from: w?.title, times: w?.times, seconds: w?.seconds, ...pick }) + '\n'); return w;
+  if (!s.job) return null;
+  const f=join(C.ROOT,'jobs',s.job,'clusters.json'), w=need(s,beats);
+  const fill=coverage(s), pick=fill || preferences(s);
+  if (!w && !pick) { rmSync(f,{force:true}); return null; }
+  mkdirSync(join(C.ROOT,'jobs',s.job),{recursive:true});
+  writeFileSync(f,JSON.stringify({need:w?.n||0,from:w?.title,times:w?.times,seconds:w?.seconds,...pick})+'\n');
+  return w;
 }

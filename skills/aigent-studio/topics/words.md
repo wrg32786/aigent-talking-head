@@ -265,7 +265,7 @@ The whole opening headline should read by about 0.3 s, including a headline bene
 
 When a headline names a full spoken phrase but its cue names the emphasized word, Studio matches the phrase around that occurrence. Each timed word enters independently, including small words leading into a pile. The judge compares the title ink's first frame with each spoken onset and flags lateness over 0.05 s.
 
-Picking phrase piles makes Studio check the whole reel for stretches of speech longer than 2.5 seconds without large text. Studio adds short groups to the plan, checks again on the cut's word clock, and fits each group around the presenter until the next group, title, or cut. The judge measures coverage from the large title words actually drawn.
+Named phrases keep the headlines chosen in the plan. Reel-wide headline fill defaults to off, including when copying a reference with steady headlines or word piles. To enable it explicitly use `studio_set_selections` with `pace: { headlineFill: true }` and draft again. Studio can enlarge a complete existing caption after checking its words against consecutive transcript occurrences. On each frame the full line must read in order, clear the tracked head and fit the export bounds. A title, insert, hidden interval or scene cut reserves that span. A failed check keeps the ordinary caption.
 
 When bold headline words wrap onto multiple rows, Studio leaves at least 14% of the adjacent cap height between the ink boxes. A brush accent gets a separate band with at least 18% clearance from the adjacent row. Both gaps scale with the fitted type.
 
@@ -277,4 +277,4 @@ Consecutive titles in one spoken sentence share a placement family. The outgoing
 
 If a small caption fails contrast, Studio tries nearby reading bands across the line. A tight edge shadow is the fallback. The judge flags broad caption backing.
 
-For a picked steady headline or word pile, the plan compares large changes per minute with the selected reference. The draft uses phrase accents on the recorded voice and keeps the reserved lists, page and authored hero titles. Review the cadence row against the 30% tolerance and the group hero size row against 8% of picture height.
+The judge’s **caption word order and coverage** row matches drawn words to timed transcript occurrences, including those carried by authored headlines. It reports missing words, duplicates, reversed words and captions that cross a sentence boundary. The target is 100% coverage with each word visible once in order.

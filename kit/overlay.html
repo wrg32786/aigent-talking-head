@@ -1831,6 +1831,7 @@ function layoutPass(){for(const c of flips){delete c.insertOffsets;delete c.fram
  PageCaption.place(els,LOV.pages||[],{subject:FTRK?t=>insertAt(t)?.foregroundBand?[]:CaptionSubject.zones(FTRK,t):null,layout:LAYOUT,safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,face:t=>FACESAFE&&!cardAt(t)?faceAt(t):null,xfBox});
  WordClearance.place(els,{framings:LOV.framings,safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>FACESAFE&&!coverAt(t)&&!cardAt(t)&&!cardUp(t)&&!fullPic(t)&&HeadFront.head(faceAt(t)),offset:PageCaption.offset,xfBox,last:Math.max((FTRK?.zones.length||0)/(FTRK?.fps||1),...flips.map(c=>c[1]>90?c[0]+4:c[1]))});
  InsertCaption.place(els,INS,{safe:R,column:COLB,measure:recAt,inkBox:TitleSafe.inkBox,offset:PageCaption.offset});
+ if(FACESAFE && !OWSEQ && !CAPBEH)CaptionPromotion.place(els,{safe:R,column:COLB,layout:LAYOUT,measure:recAt,inkBox:TitleSafe.inkBox,head:t=>HeadFront.head(FTRK.zones[Math.round(t*FTRK.fps)]),xfBox,height:EXPF?.h});
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
   if(HFON&&HFOK(x)&&x.kind==='title'){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);

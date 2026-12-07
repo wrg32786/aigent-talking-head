@@ -13,7 +13,6 @@ import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
-import {coverage as pickedGroups} from './ref-clusters.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as BP from './board-preview.mjs';
 import { newest } from './render-review.mjs';
@@ -223,13 +222,14 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, plain:c.plain, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
   for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
   const build = v.words || v.dir;
-  const checkPiles = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(build));
-  const cadence = cut.locks?.maxTitles == null && (caps.wordCadence ?? pickedGroups(s)?.rate);
   const checks = [
     ...check(ours, on2),
     ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
     require('../word-clearance.cjs').row(shown),
+    require('../caption-order.cjs').row(spoken,caps,shown,P.words.map(p=>p[0]!=null && p[0]>=LIMITS.seen),ours.everyWord),
     ...safeTitleRows(v.dir, shown),
+    ...(caps.flips.some(f=>f.groupCap) ? [require('../pile-coverage.cjs').heroRow(caps.flips,shown,ours.text||[])] : []),
+    ...(caps.flips.some(f=>f.liveGroups) ? [require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average)] : []),
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/holds.cjs').row(cut,caps.flips,P.framingChanges,total),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),
@@ -242,8 +242,6 @@ export async function judge(s, { on, say = () => {} } = {}) {
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
     require('../caption-scene-color.cjs').backingRow(shown,caps),
     ...(caps.titleRoles ? [require('../reference-ink.cjs').row(shown.titlePaint || { fills: caps.titleRoles.fills, defaultShadow: caps.captionShadow })] : []),
-    ...(cadence ? [require('../pile-coverage.cjs').drawn(shown,total,cadence),require('../pile-coverage.cjs').heroRow(caps.flips,shown,ours.text||[])] : []),
-    ...(checkPiles ? [require('../pile-coverage.cjs').judge(spoken, shown),require('../live-groups.cjs').drawn(caps.flips,shown,require('../word-clusters.cjs').setting(build)?.average ?? pickedGroups(s)?.average)] : []),
     require('../word-onset/index.cjs').phrase.judge(caps.flips, spoken, shown),
     require('../list-start.cjs').judge(caps.flips),
     ...(cut.gradePick?.target ? [require('../reference-luma.cjs').row(m.luma,cut.gradePick.target.luma??on2.find(r=>r.lead)?.m?.luma)] : []),
