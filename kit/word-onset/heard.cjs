@@ -2,7 +2,7 @@
 // that carry the cuts and the accents (section 4.1). So (4.2):
 // - the first word of each speech island starts at the island's first sound (it may have been 0.6 s early, or 0.1 s late)
 // - a word inside a phrase starts where the voice rises again after a dip of 9 dB or more, looked for from 0.10 s before its start to 0.35 s after it (and
-//   never past its own end), held to 0.10 s earlier or 0.25 s later than the transcript (brief26 B1); no such dip, it keeps its start
+//   never past its own end), held to 0.10 s earlier or 0.25 s later than the transcript; no such dip, it keeps its start
 // - starts stay in their order, at least 0.06 s apart, and every word keeps at least 0.05 s of its own
 // The voice itself is never moved: this only says when the words are heard.
 // In:  words [[start, end, word, ...]] on the clock of one file, its envelope (kit/cutpoints.cjs) and its islands (islands.cjs)

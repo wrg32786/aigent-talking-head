@@ -1,4 +1,4 @@
-// The face track keeps no misread, and a track cleaned by hand stays (fleet 18, 21; brief26 C3). YuNet once took the whole chest for a face
+// The face track keeps no misread, and a track cleaned by hand stays. YuNet once took the whole chest for a face
 // for one sample (1.13, 24.25 and 27.00 s in the two-doors ad), which pushed the captions up; and the build wrote its cached face over a
 // facezone.json cleaned by hand. kit/facezone.py hold_misreads(): a face far bigger than the recent ones, or whose top is in the lowest
 // third, is held to the last good one when it lasts under a second; one that lasts is a new framing. kit/placing.cjs face(): a track

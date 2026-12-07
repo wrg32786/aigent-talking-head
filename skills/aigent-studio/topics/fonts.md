@@ -77,35 +77,35 @@ The trained eye also keeps a few look-alikes in the kit, so you do not have to f
 
 ## A capital I as the font draws it
 
-- **What happens:** every capital I is drawn as its font has it. Studio adds nothing to a letter by itself (fleet 28: "the I in AIgent is fine as the font prints it"). Two short serifs on an I inside a word, so AIgent cannot read as Algent in a sans face, come only when the person asks: `studio_set_selections` with `serifI: "on"` (the reel flag `--serif-i on`, captions.js `serifI: true`); `"off"` or `null` takes them away again, on the draft and on the render.
+- **What happens:** every capital I is drawn as its font has it. Studio adds nothing to a letter by itself ("the I in AIgent is fine as the font prints it"). Two short serifs on an I inside a word, so AIgent cannot read as Algent in a sans face, come only when the person asks: `studio_set_selections` with `serifI: "on"` (the reel flag `--serif-i on`, captions.js `serifI: true`); `"off"` or `null` takes them away again, on the draft and on the render.
 - **When:** only on their ask, on every draft and render after it. Even then a face whose I is no plain bar gets none: the I is measured, and one whose ink fills less of its box than a plain bar (the slab serifs of Red Hat Mono, a script loop such as Mr Dafoe, an italic) is left as it is (kit/overlay.html `bar()`).
 - **Where:** captions and titles of that video, in any face whose I is a plain bar. A word that starts with I, a word of four or more capitals, and a capital before the I in the title face stay plain.
 - **Avoid:** turning it on for a brand word without being asked, or to fix a face that looks wrong (change the face instead). Never draw the serifs by hand in a scene.
 
 ## One font pair per video
 
-- **What happens:** a video is set in one font pair. A pair picked on Text and graphics (or with `studio_set_selections` picks `font:<id>`) replaces the one picked before, and the draft carries only that pair, so the titles and captions keep one type system from the first second to the last (fleet 6: with several picked, every title took the next pair and the look changed section by section). A video saved with several still drafts in one: the newest.
+- **What happens:** a video is set in one font pair. A pair picked on Text and graphics (or with `studio_set_selections` picks `font:<id>`) replaces the one picked before, and the draft carries only that pair, so the titles and captions keep one type system from the first second to the last (with several picked, every title took the next pair and the look changed section by section). A video saved with several still drafts in one: the newest.
 - **When:** every draft. The pair the agent chooses (`fontPair`) works the same way.
 - **Where:** all titles and captions. A cycle of pairs (`window.FONTSETS`) is drawn only when a look asks for it by itself, as the one-word look does with its three.
 - **Avoid:** picking a second pair to "add variety": change the accent word's face (`fontRoles`) or the title effect instead.
 
 ## A script keeps the room between its words
 
-- **What happens:** a script whose letters reach past its own space gets more room between words, set per face in kit/fonts/faces.json as `wordSpace` (in em). Mr Dafoe has 0.36 em (fleet 57: its own 0.25 em packed "Start for just" into "Startforjust"; Higgsfield's v4 measured about 0.4 em). The room is the face's own space or that, whichever is wider, wherever the face is the script of a lockup.
+- **What happens:** a script whose letters reach past its own space gets more room between words, set per face in kit/fonts/faces.json as `wordSpace` (in em). Mr Dafoe has 0.36 em (its own 0.25 em packed "Start for just" into "Startforjust"; Higgsfield's v4 measured about 0.4 em). The room is the face's own space or that, whichever is wider, wherever the face is the script of a lockup.
 - **When:** every draft and render, by itself, for a face that has it.
 - **Where:** the partner and accent words of lockups set in that face.
 - **Avoid:** adding spaces to the text to spread a script: the words are said that way and the subtitles keep them. Give a new script face its own `wordSpace` when its words run together.
 
 ## A script whose capital I is a loop
 
-- **What happens:** a script face whose capital I is a loop (faces.json `capitalI: "loop"`: Mr Dafoe and Pinyon Script) never sets a word with a capital I. The partner line that has one is set in the pair's other face instead, the whole line, so it reads as one (fleet 29: "AI" read "AQ", "Mike and I" read "and 9").
+- **What happens:** a script face whose capital I is a loop (faces.json `capitalI: "loop"`: Mr Dafoe and Pinyon Script) never sets a word with a capital I. The partner line that has one is set in the pair's other face instead, the whole line, so it reads as one ("AI" read "AQ", "Mike and I" read "and 9").
 - **When:** every draft and render, by itself, for kinetic caption lines and titles drawn as lockups.
 - **Where:** the small words of the lockup set in that script. Other lines keep the script.
 - **Avoid:** spelling the word another way to dodge the I. When a new script face draws its I as a loop, mark it in faces.json.
 
 ## A pairing of your own
 
-- **What happens:** a font pairing the person keeps in kit/fonts/local/pairings.json is in Studio's menu beside ours, its label ending in "(yours)", and can be picked like any other (fleet 13: the pick was refused as "no such effect", so it was set by hand in captions.js). The draft and the render use it as `--fonts <its name>`.
+- **What happens:** a font pairing the person keeps in kit/fonts/local/pairings.json is in Studio's menu beside ours, its label ending in "(yours)", and can be picked like any other (the pick was refused as "no such effect", so it was set by hand in captions.js). The draft and the render use it as `--fonts <its name>`.
 - **When:** as soon as the file is there; nothing to restart but the page's menu.
 - **Where:** Text and graphics, Fonts, and `studio_set_selections` picks `font:<name>`.
 - **Avoid:** copying it into kit/fonts/pairings.json (that file is the kit's own and is replaced on an update).

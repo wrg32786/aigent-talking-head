@@ -34,7 +34,8 @@
 #      Several files that are already cut (each starts and ends on speech and runs under a minute) are used whole.
 #   5. Writes clips.json and clips.md (id, take, source in/out, duration, text, status) as soon as the lines are known,
 #      with "pending": true until the clips exist, so picking can start while they encode. Then exports
-#      clips/clip-NNN.mp4 (H.264 CRF 16, 24 fps, picture and sound cut at the same frame of the take's 24 fps grid, the voice
+#      clips/clip-NNN.mp4 (H.264 CRF 16, 24 fps, the picture on the whole frames of the take's 24 fps grid around the cut, the
+#      sound of the cut on it and silent in the part of a frame the picture adds, the voice
 #      at -16 LUFS by one gain per take, kit/clip_cut.py; with --vertical, cropped to 1080x1920, the crop
 #      centred on the presenter's face when --cropx is omitted, or at --cropx 0..1), several at once and on a hardware encoder when one works, printing "progress clips N/M" lines. Last,
 #      clips-sheet.png (first and last frame of every clip, 20 clips a page: clips-sheet-2.png and on for more).
@@ -343,7 +344,8 @@ for k, g in enumerate(groups):
     T = takes[g["take"]]; S = T["sents"]; first, last = g["sents"][0], g["sents"][-1]
     ws = [w for si in g["sents"] for w in S[si]]
     s, e = (0.0, T["dur"]) if g.get("whole") else (max(0.0, CUTS[k][0]), min(T["dur"], CUTS[k][1]))
-    s, e = clip_cut.grid(s, e, T["dur"])  # on the take's 24 fps grid, so the clip's picture and sound start on one frame
+    keep = (s, e)  # the sound keeps the cut's own times; the picture goes on the frames around them
+    s, e = clip_cut.grid(s, e, T["dur"])  # on the take's 24 fps grid, so a clip is whole frames and its picture and sound start on one
     d = round(e - s, 3)
     text = " ".join(w["w"] for w in ws)
     st = g["status"]
@@ -361,7 +363,7 @@ for k, g in enumerate(groups):
     out.append({"id": cid, "file": f"{a.out}/{cid}.mp4", "take": take, "src_in": round(s, 3), "src_out": round(e, 3), "dur": d,
                 "status": flag, "score": round(sum(score(S[si]) for si in g["sents"]) / len(g["sents"]), 3), "text": text, "words": rel})
     md.append(f"| {cid} | {take} | {s:.2f}-{e:.2f} | {d:.2f} | {flag} | {text} |")
-    jobs.append((cid, T["src"], s, d))
+    jobs.append((cid, T["src"], s, d, keep))
     print(cid, f"{d:5.2f}s", (take[:18] + " ") if MULTI else "", flag.ljust(12), text[:90])
 
 def write_list(pending):
@@ -434,10 +436,9 @@ def vf_for(src):
         return vf
     return f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*{CROPX[src]}:(ih-1920)*0.5,setsar=1," + vf
 def encode(job):
-    cid, src, s, d = job
+    cid, src, s, d, keep = job
     def go(enc):
-        # the sound chain (holes and a late start filled, stamps from samples) is in kit/clip_cut.py; tests/clip-sound.test.mjs
-        return run(clip_cut.command(src, s, d, vf_for(src), ENC[enc], os.path.join(a.out, cid + ".mp4"), GAIN[src]))
+        return run(clip_cut.command(src, s, d, vf_for(src), ENC[enc], os.path.join(a.out, cid + ".mp4"), GAIN[src], keep))
     p = go(ENCODER)
     if p.returncode and ENCODER != "x264":
         p = go("x264")
@@ -472,7 +473,7 @@ PAGE = 20
 def frames(c):
     f = c["file"]; got = []
     # last frame: decode the final quarter second and keep overwriting (-update 1), so the file ends on the true last
-    # frame; a seek to dur-0.05 can land past it and write nothing (pheme 11-18)
+    # frame; a seek to dur-0.05 can land past it and write nothing
     for tag, ss, keep in (("a", ["-ss", "0"], ["-frames:v", "1"]), ("b", ["-sseof", "-0.25"], ["-update", "1"])):
         t = os.path.join(a.out, f"_{c['id']}{tag}.png")
         if os.path.exists(t):

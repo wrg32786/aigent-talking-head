@@ -1,6 +1,6 @@
 // The moments the legibility pass boosts (captions.js "boost", kit/boost-windows.cjs) are worked out again on every render
-// (fleet 3: 9 windows of earlier builds stayed, and the halo switched on after the scene had changed), and "boost off" reaches
-// the render as well as the draft (fleet 16: only the draft got --no-boost, so every render put the halos back). No Chrome.
+// (9 windows of earlier builds stayed, and the halo switched on after the scene had changed), and "boost off" reaches
+// the render as well as the draft (only the draft got --no-boost, so every render put the halos back). No Chrome.
 // Run: node tests/boost-windows.test.mjs
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';

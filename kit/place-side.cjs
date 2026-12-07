@@ -1,5 +1,5 @@
-// A line beside the head (place left or right, kit/overlay.html placeSpec and placeXf), sized from the face at its own moment (fleet 24, 40;
-// brief26 C4). The side room came from one fixed head box for the whole reel (captions.js headX0, headX1) and a side caption was capped at 1.7
+// A line beside the head (place left or right, kit/overlay.html placeSpec and placeXf), sized from the face at its own moment.
+// The side room came from one fixed head box for the whole reel (captions.js headX0, headX1) and a side caption was capped at 1.7
 // times the caption size (about 99 px), so a wide room drew small words and a narrow one squeezed "LIVE CALLS every week" to a 320 px sliver.
 // Now the room is measured from the face track over the line's own time, a side caption may grow to 3 times the caption size, and a line that
 // would be drawn below 60% of the size it would have there with room enough goes to the chest band instead, and the layout report says so.

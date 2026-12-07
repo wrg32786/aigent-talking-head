@@ -4,7 +4,7 @@
 
 For each sampled frame, the text layers (build/ovl/NNNN.png, and build/ovlt/ for words behind the person) say where the letters are. The script compares the
 letters' brightness in the finished reel with a ring of picture just outside them (WCAG contrast ratio, the measure for
-text on a background), read pixel by pixel at the 20th percentile (kit/band_ink.py, fleet 19: a busy ground passed on its average
+text on a background), read pixel by pixel at the 20th percentile (kit/band_ink.py: a busy ground passed on its average
 and failed in practice). Under --min (3.0, the floor for large text) the moment is listed. Frames where the caption layer
 is a type card or a glitch frame are skipped, since their ink is set against a flat colour. Exit code 1 when any moment is
 under the floor, so npm run verify and the smoke test can use it.

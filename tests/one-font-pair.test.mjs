@@ -1,4 +1,4 @@
-// One font pair per video (fleet 6, brief26 E3): with several pairs picked in Studio, every title and the captions after it took the next
+// One font pair per video: with several pairs picked in Studio, every title and the captions after it took the next
 // pair, so the look changed section by section. A new pick now replaces the one before, the draft carries one pair, and the cycle of pairs
 // (window.FONTSETS, kit/overlay.html CYC) only comes when a look asks for it (the one-word look's own three). No server, no Chrome.
 // Run: node tests/one-font-pair.test.mjs

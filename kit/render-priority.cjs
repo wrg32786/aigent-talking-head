@@ -1,4 +1,4 @@
-// Studio's drafts and renders run below the person's own programs (fleet 15, brief26 G3): a render at normal priority on the machine they watch
+// Studio's drafts and renders run below the person's own programs: a render at normal priority on the machine they watch
 // the preview on may starve its playback, and Will ran the whole Studio server at BelowNormal by hand. Each step Studio starts is lowered once
 // (os.setPriority: nice 10 on Linux and macOS, the Below normal class on Windows); ffmpeg, Chrome and Python started by that step inherit it.
 // In:  the process id of a step that was just started; STUDIO_PRIORITY=normal leaves every step as it is

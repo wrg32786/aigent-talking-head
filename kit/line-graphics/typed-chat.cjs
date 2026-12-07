@@ -1,4 +1,4 @@
-// A typed chat line (brief26 A1): a chat box where the line someone types comes in letter by letter as it is said, the send button pressed as it ends, then
+// A typed chat line: a chat box where the line someone types comes in letter by letter as it is said, the send button pressed as it ends, then
 // the box goes. The letters follow the voice, not a fixed cadence: typing starts on the first word of the phrase and the last letter lands on the last word's
 // start (kit/word-onset times, handed over by kit/word-edits.cjs as "typed"). Drawn by the page itself, like the iris (kit/scenes.cjs BUILT typed-chat,
 // kit/overlay.html DRAWS); its colors are white and grey and the reel's accent, its font the reel's second face.

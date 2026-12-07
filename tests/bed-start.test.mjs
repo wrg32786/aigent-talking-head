@@ -1,4 +1,4 @@
-// A music bed can start late in the reel (fleet 52): to land the track's first drum hit on a story cut, bedStart below 0 starts the track
+// A music bed can start late in the reel: to land the track's first drum hit on a story cut, bedStart below 0 starts the track
 // that many seconds into the reel (Will patched assemble.cjs with adelay). The beat grid moves by the same lead, or beat sync is off by it.
 // kit/beats.cjs bedTrim() and shiftGrid(); kit/assemble.cjs and the beat grid use them. No Chrome.
 // Run: node tests/bed-start.test.mjs

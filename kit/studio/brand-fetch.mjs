@@ -1,4 +1,4 @@
-// Studio gets the real logo of a product named in the script by itself (brief26 A4: "today a logo only lands when the person lists the word"). For each name
+// Studio gets the real logo of a product named in the script by itself ("today a logo only lands when the person lists the word"). For each name
 // the plan finds, with no mark in the video yet, it asks the logo finder (kit/logo-fetch.mjs, fetch_logo's own: the official site, GitHub, a web image search)
 // in the background, once. A logo it is sure of goes into the person's brand list (Studio's Words and brands), so the plate lands on the word as their own
 // brands do (kit/brands.cjs, on a tile it stands out from, kit/logo-tile.cjs), with where it came from beside the file. One it is not sure of (a person's

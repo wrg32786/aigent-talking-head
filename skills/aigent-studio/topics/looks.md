@@ -28,7 +28,7 @@ With no agent connected, Review still runs the measured checks; the looked-at ch
 
 ## The colour drains out of a moment
 
-- **What happens:** the `drain` finish takes the colour out of one shot's own picture over a moment: from `from` seconds into the shot, over `over` seconds, as much as `strength` says (1 is grey). It is part of the picture, under every title and caption, so a word behind the head stays in colour and in place (fleet 54: Will's grey drain was an insert of his own footage, and it covered the grey AVERAGE behind his head). Numbers only: anything else in it is its default.
+- **What happens:** the `drain` finish takes the colour out of one shot's own picture over a moment: from `from` seconds into the shot, over `over` seconds, as much as `strength` says (1 is grey). It is part of the picture, under every title and caption, so a word behind the head stays in colour and in place (Will's grey drain was an insert of his own footage, and it covered the grey AVERAGE behind his head). Numbers only: anything else in it is its default.
 - **When:** a moment that should lose its colour as it is said (a loss, a fade into the past, "it all goes grey"). On a piece of the reel through the finish picks and their timing (`finish:drain`), or on one shot in cut.json: `"finish": { "drain": { "from": 0.2, "over": 1, "strength": 0.9 } }`.
 - **Where:** the shot's picture, before titles, captions and B-roll go on.
 - **Avoid:** making the same moment from an insert of the take (it covers the titles), and a raw ffmpeg filter in cut.json (none is read).

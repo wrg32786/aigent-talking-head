@@ -225,7 +225,7 @@ function addFile(src, m) {
     ...(m.madeFor ? { madeFor: String(m.madeFor) } : {}), ...(m.card ? { card: m.card } : {}) /* what it was drawn from, and in which look */, usedIn: [] };
   const v2 = load(); v2.items.unshift(keep(it)); save(v2); return it;
 }
-// A new file for an item, which keeps its id (fleet 43: a fixed clip made a new library clip, so every spot and the colour map had to be pointed at
+// A new file for an item, which keeps its id (a fixed clip made a new library clip, so every spot and the colour map had to be pointed at
 // it again). The new file goes beside the old one, which stays in the item's folder and is listed under was: nothing is deleted. What is read
 // off the picture (length, size, picture tags, thumbnail, frames) is made again; its name, source, license and rights stay
 const PICTURE_TAGS = new Set(['portrait', 'landscape', 'square', 'short', 'medium', 'long', 'dark', 'bright', 'mid-light', 'muted', 'warm', 'yellow', 'green', 'blue', 'purple', 'moving', 'still']);

@@ -70,7 +70,7 @@ const FULL = { x: 0, y: 0, w: 1, h: 1 }, BUILT = {
 // a light over the whole frame is soft, whatever its HTML draws: blurred, faint and slow (kit/overlay.html "soft"). soft: false on the scene says no
 const isSoft = sc => (sc.soft !== undefined ? !!sc.soft : sc.box.w * sc.box.h > 0.55 && /\b(light|lights|glow|leak|haze|flare|sun|sunlight|sunbeams?|bokeh|shimmer)\b/i.test(sc.name));
 // a scene as a captions.js graphic (kit/overlay.html mode 39); text fills its {{text}}; layer behind puts it under the person
-// a scene drawn as frames starts on a frame of the 24 fps grid: a start a hair after it showed every frame one frame late (fleet 53). start: where it was put
+// a scene drawn as frames starts on a frame of the 24 fps grid: a start a hair after it showed every frame one frame late. start: where it was put
 const onGrid = t => Math.round(+t * 24) / 24;
 // the key of a scene's frames in gfx.js (kit/render.mjs, kit/overlay.html gxa): the flip's place in captions.js, so two scenes that start together keep their own
 const key = i => '39#' + i;

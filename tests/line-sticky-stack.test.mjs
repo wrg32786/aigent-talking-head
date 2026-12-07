@@ -1,4 +1,4 @@
-// Sticky words stacked (brief26 A3; kit/line-graphics sticky-stack.cjs, fired by kit/script-sense on a list of short beats): one beat a line, each on its word's
+// Sticky words stacked (kit/line-graphics sticky-stack.cjs, fired by kit/script-sense on a list of short beats): one beat a line, each on its word's
 // onset, then all of it held together before it leaves, off the face and inside the safe area, the hero word as script sense picked it.
 // Run: node tests/line-sticky-stack.test.mjs   (part of npm run check; the frames need Chrome and the kit's Python, and say so without)
 import assert from 'assert';

@@ -1,4 +1,4 @@
-// A B-roll slot may run over the spots after its own (fleet 8, 42: the band clip from 12.98 to 16.18 s was cut at the 13.94 s spot edge, so it
+// A B-roll slot may run over the spots after its own (the band clip from 12.98 to 16.18 s was cut at the 13.94 s spot edge, so it
 // was placed as two slots of one clip, the second starting 0.96 s in). span: true on a slot (kit/studio/lane.mjs): one insert, one continuous clip,
 // until the next filled slot, the end of the clip or the end of the reel. Without it nothing changes. It stays on its words after a new cut.
 // Run: node tests/broll-span.test.mjs   (no server, no Chrome)

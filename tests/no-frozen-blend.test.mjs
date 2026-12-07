@@ -1,4 +1,4 @@
-// A blend at a cut is made of real frames (fleet 12, brief26 E1): the shot before held its last frame for the blend (tpad stop_mode=clone),
+// A blend at a cut is made of real frames: the shot before held its last frame for the blend (tpad stop_mode=clone),
 // so for 0.3 s after each cut his mouth was a still frame over new words. Now it goes on past its out point, read from its own file
 // (kit/handles.cjs); a shot whose file has no room there ends on a hard cut. Studio blends a single take only at its hook and call to
 // action by default, two or more takes where the topic or the take changes, and a timing taken back brings every seam back.

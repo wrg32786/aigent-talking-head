@@ -321,7 +321,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     const key = it.kind === 'editing' ? 'editing' : it.kind;
     const slot = s.picks[key] || (s.picks[key] = { allow: [], deny: [] });
     slot.allow = slot.allow.filter(x => x !== it.id); slot.deny = slot.deny.filter(x => x !== it.id);
-    if (how === 'allow') { if (it.mode === 'one' || it.kind === 'font') slot.allow = []; slot.allow.push(it.id); } // a video has one font pair (fleet 6): a new pick replaces the one before; forbidding one stays
+    if (how === 'allow') { if (it.mode === 'one' || it.kind === 'font') slot.allow = []; slot.allow.push(it.id); } // a video has one font pair: a new pick replaces the one before; forbidding one stays
     if (how === 'deny') slot.deny.push(it.id); // any effect switches off with nothing in its place, one of a kind too (lap5d: a title's exit could not be)
     log.push(`${how === 'clear' ? 'cleared' : how === 'allow' ? 'picked' : 'forbade'} ${it.kind} ${it.id}`);
     // a font you pick yourself holds over a reference's font from here on (the lock); taking your last one back hands it back
@@ -489,7 +489,7 @@ const allowed = (s, kind) => { const p = s.picks[kind]; if (!p) return null; if 
 
 // the app this video is posted on as reel.cjs flags (kit/safe-areas): only once it was picked, Instagram Reels is the kit's own default
 export const safeArgs = s => SA.flags(s.safe);
-// where blends go when the person has not said (fleet 12, brief26 E1): a single take only at its hook and call to action, two or more where
+// where blends go when the person has not said: a single take only at its hook and call to action, two or more where
 // the topic or the take changes. Between two pieces of one take a blend shows what was cut out, so those cut hard. A copied reference keeps its own
 export const whenOf = s => (copiesLook(s) ? 'every-cut' : (s.footage || []).length > 1 ? 'topic' : 'hook-cta');
 // the serifs on a capital I (serifI on or off), for a draft and a render alike; never set, the build keeps what it has

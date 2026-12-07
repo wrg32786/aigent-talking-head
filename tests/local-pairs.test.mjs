@@ -1,4 +1,4 @@
-// A font pairing of your own is in Studio's menu and can be picked (fleet 13, brief26 E4): kit/fonts.mjs read kit/fonts/local/pairings.json, but the
+// A font pairing of your own is in Studio's menu and can be picked: kit/fonts.mjs read kit/fonts/local/pairings.json, but the
 // menu (kit/menu.mjs) and so Studio's picks listed only the shipped file, so the pick API refused a local pair ("no such effect"). The menu now
 // lists the merged pairings, a local one said to be "yours". FONTS_LOCAL points the local folder elsewhere for this test. No server, no Chrome.
 // Run: node tests/local-pairs.test.mjs

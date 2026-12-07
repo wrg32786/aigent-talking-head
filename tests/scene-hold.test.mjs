@@ -1,5 +1,5 @@
-// Scenes (mode 39, kit/scenes.cjs) end on their frame when asked, keep their own frames when two start together, and start on the frame grid
-// (fleet 49, 53): every scene faded out over its last 0.2 s, scenes were keyed by mode and start so two at one start shared frames (the
+// Scenes (mode 39, kit/scenes.cjs) end on their frame when asked, keep their own frames when two start together, and start on the frame grid.
+// Before, every scene faded out over its last 0.2 s, scenes were keyed by mode and start so two at one start shared frames (the
 // two-doors behind scene started 0.5 ms early to stay apart), and a start a hair after the grid showed each frame one frame late.
 // Run: node tests/scene-hold.test.mjs   (the drawn part needs Chrome; it says so and skips without it)
 import assert from 'assert';

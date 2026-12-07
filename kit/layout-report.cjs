@@ -1,4 +1,4 @@
-// What the layout pass did to the words and graphics, in plain words (fleet 41, brief26 C1). It hid "people TYPE" for 1.3 s and moved a title 290 px,
+// What the layout pass did to the words and graphics, in plain words. It hid "people TYPE" for 1.3 s and moved a title 290 px,
 // and the render log said only how many. Here every hide (with its seconds), every move of more than 40 px (how far, which way, why) and every line
 // sent to the chest band (kit/place-side.cjs) is one line, the earliest first. kit/render.mjs prints them under one count that is their number.
 // In:  layout.json as kit/overlay.html writes it: { elements: [{ start, text, action, hide: [[a, z]], move: { dx, dy, s }, place, texts }] }

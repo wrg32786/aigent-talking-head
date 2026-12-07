@@ -1,4 +1,4 @@
-// What someone types, in a line that says so (brief26 A0 typed-line): after "type", "ask", "write", "prompt", "search", "say" or "tell it", the words up to a
+// What someone types, in a line that says so: after "type", "ask", "write", "prompt", "search", "say" or "tell it", the words up to a
 // comma, a full stop or the next "and", "but", "so", "then" or "because", two to ten of them. "Most people type one line and hope" types "one line"; "just ask
 // it to plan your week" types "plan your week". A line longer than ten words is no chat line.
 // In:  a line as it is said

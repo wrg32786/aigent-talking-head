@@ -1,4 +1,4 @@
-// The colour drains out of a moment, under the titles (fleet 54): Will graded his own footage grey for the "grey drain" with a raw ffmpeg filter on
+// The colour drains out of a moment, under the titles: Will graded his own footage grey for the "grey drain" with a raw ffmpeg filter on
 // a segment (cut.json "vf"), because a B-roll insert of it covered the titles behind his head. Ported as a finish of its own, drain (kit/beats.cjs
 // FINISH): the colour leaves from a time over a length, as much as its strength says, built from numbers only (no text from cut.json reaches the
 // filter graph), on the segment's picture before titles and captions go on. No Chrome.

@@ -40,7 +40,7 @@ const keep = (build, k) => fs.writeFileSync(keptFile(build), JSON.stringify(k));
 // the face in every moment of the picture, as dir/facezone.json. picture: makes dir/<file> when it is needed. null when no face can be read. With the
 // cut-out set up, each crown is raised to the real top of the head, hair or a tall hat (kit/head_top.py), as the face is read. A face kept from before
 // is used as it is, so two drafts of one picture have the same face; a new picture is read and measured again (misreads held, kit/facezone.py
-// hold_misreads). A track cleaned by hand ("hand": true in build/facezone.json, fleet 21) is never written over: it is used as it is while the picture is
+// hold_misreads). A track cleaned by hand ("hand": true in build/facezone.json) is never written over: it is used as it is while the picture is
 // the one it was first used with (facezone.hand-sig), and kept as facezone.hand.json when the picture changes
 function handFace(build, sig, dir) {
   const own = json(path.join(build, 'facezone.json')), hs = path.join(build, 'facezone.hand-sig'); if (!own || !own.hand) return null;

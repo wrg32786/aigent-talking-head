@@ -29,7 +29,7 @@ export function beats(cut, caps) {
   });
   return out;
 }
-// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing). A span slot (span: true, fleet 8, 42:
+// where a slot sits in its beat: a small lead in, then up to 3.5 s (the clip's length and the beat's room allowing). A span slot (span: true:
 // a band clip was cut at a spot edge) is not held to its spot: it runs on, one clip, until the next filled slot of the lane ({ slots, beats }), the end
 // of its clip or the end of the reel
 export function timing(slot, beat, clip, lane = null) {
@@ -69,7 +69,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.
       ...(c.run ? { fit: 'whole', ...(() => { const m = (c.run.clips || []).map(clipOf); return m.length >= 2 && m.every(Boolean) ? { run: m.map(pathOf), step: c.run.beat === 'beat' ? 'beat' : 'half', max: +(t.dur + 0.08).toFixed(3) } : {}; })() } : {}),
-      // a plain slot (plain: true, fleet 50) cuts in and out: the reference slot's moves (its effects, takeover, entrance type, layer) stay off this clip
+      // a plain slot (plain: true) cuts in and out: the reference slot's moves (its effects, takeover, entrance type, layer) stay off this clip
       ...(rs ? { slot: rs.n, ...(sl.plain ? {} : { fx: rs.fx, ...(rs.takeover ? { takeover: true } : {}), ...(rs.type ? { type: rs.type } : {}), ...(rs.layer ? { layer: rs.layer } : {}) }), ...(rs.src ? { src: rs.src } : {}), ...(rs.border ? { border: rs.border } : {}) } : {}),
       // a free-library find carries its license and where it came from, for the plan check's brain-license row
       ...(FREE.has(c.source) ? { src: { stage: sl.stage === 'research' ? 'research' : 'search', source: c.source, extId: c.extId || null, license: { ...(c.license || {}), id: (c.license && c.license.id) || (['pexels', 'pixabay', 'nasa'].includes(c.source) ? c.source : null) }, author: c.author || null, sourceUrl: c.sourceUrl || null } } : {}) });

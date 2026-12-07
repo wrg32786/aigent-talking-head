@@ -25,7 +25,7 @@ test('two full clips that butt in the plan overlap by one frame, so no talking-h
   assert.equal(+out[0].in, 1.62); // source in-points stay as written
 });
 
-test('fleet 55: one clip on two adjacent beats (8.53 s for 0.85, then 9.38 s for 0.63) overlaps by one frame', () => {
+test('one clip on two adjacent beats (8.53 s for 0.85, then 9.38 s for 0.63) overlaps by one frame', () => {
   const out = IG.snapInserts([{ file: 'drain.mp4', at: 8.53, dur: 0.85, place: 'full' }, { file: 'drain.mp4', at: 9.38, dur: 0.63, in: 0.85, place: 'full' }]);
   assert.equal(IG.frameOf(+out[0].at + +out[0].dur), IG.frameOf(+out[1].at) + 1, 'the first one runs one frame under the second');
 });

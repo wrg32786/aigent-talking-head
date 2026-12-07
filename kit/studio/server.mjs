@@ -535,7 +535,7 @@ function renderSteps(s) {
     if (s.finishWhen !== 'none') args.push('--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none'); }
   { const ex = SIZES.exportArg(s); if (ex) args.push('--export', ex); }
   args.push(...C.safeArgs(s), ...C.serifArgs(s)); // and the app it is posted on, when that was picked after the draft (kit/safe-areas), and the serifs on an I
-  args.push(...C.boostArgs(s)); // boost off reaches the render, not only the draft (fleet 16)
+  args.push(...C.boostArgs(s)); // boost off reaches the render, not only the draft
   args.push(...GA.args(s)); // and a grade asked darker or stronger after the draft (set_grade), tuned again on the render
   // the b-roll lane goes into cut.json first (kit/studio/broll-run.mjs), with credits.txt for the clips it uses
   const bp = BRL.plan(s), steps = [];

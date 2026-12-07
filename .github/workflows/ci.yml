@@ -39,7 +39,7 @@ jobs:
   smoke:
     name: smoke (CPU, synthetic clips, tiny Whisper)
     runs-on: ubuntu-latest
-    # about 2 minutes of setup and 20 to 25 of smoke (the fleet and lap browser tests); the steps below carry their own limits, so one stuck step fails
+    # about 2 minutes of setup and 20 to 25 of smoke (the browser tests); the steps below carry their own limits, so one stuck step fails
     # fast and names itself instead of eating the whole job
     timeout-minutes: 40
     env:

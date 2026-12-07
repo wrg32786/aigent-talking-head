@@ -1,4 +1,4 @@
-// Two more ways a B-roll clip sits on the reel (fleet 7, 44; brief26 F4), kit/broll-places.cjs: "stacked-bands", the clip in a band above
+// Two more ways a B-roll clip sits on the reel, kit/broll-places.cjs: "stacked-bands", the clip in a band above
 // and a band below you with you in a band across the middle that holds your face for the whole span, and "flicker", the clip strobing in
 // against the picture under it for five frames before it holds. Each is drawn by kit/assemble.cjs on a synthetic clip here, each is in
 // Studio's B-roll menu with its use, and the bands are laid out again inside a 4:5 frame. ("framed-flat" is the framed cards of

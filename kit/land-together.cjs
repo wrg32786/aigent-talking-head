@@ -1,4 +1,4 @@
-// A short lockup lands as one stamp and holds (brief26 B2, item 12 of Pheme's report: "for a split second so you can see and read it"). Every word of the line
+// A short lockup lands as one stamp and holds ("for a split second so you can see and read it"). Every word of the line
 // takes the onset of its hero word, so the line lands at once, and it stays at least HOLD after that. The next caption gives up its start first; when that
 // leaves it under 0.5 s it joins this one (kit/caption-flashes.cjs keeps a caption from flashing by the same way). Only lockups of two to four words that
 // read as one thing land together: a price ("$9 a month"), an offer, an ask ("Comment DOORS"), a quoted phrase; every other line keeps its words as spoken.

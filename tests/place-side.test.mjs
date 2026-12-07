@@ -1,4 +1,4 @@
-// A line beside the head is sized from the face at its own moment (fleet 24, 40; brief26 C4, kit/place-side.cjs): the room came from one fixed head
+// A line beside the head is sized from the face at its own moment (kit/place-side.cjs): the room came from one fixed head
 // box for the whole reel and a side caption was capped at 1.7 times the caption size (about 99 px), so "LIVE CALLS every week" beside a head with
 // 320 px of room drew as a sliver, and a wide room still drew small words. Now a side caption may grow to 3 times the caption size, its room follows
 // the face track, and a line that would be drawn under 60% of its own size goes to the chest band, which layout.json says ("place").

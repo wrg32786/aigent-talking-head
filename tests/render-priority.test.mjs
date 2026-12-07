@@ -1,4 +1,4 @@
-// Studio's drafts and renders run below the person's own programs (fleet 15: a render at normal priority on the machine Will watches the preview on
+// Studio's drafts and renders run below the person's own programs (a render at normal priority on the machine Will watches the preview on
 // may starve its playback; he ran the whole Studio server at BelowNormal by hand). kit/render-priority.cjs lowers each step Studio starts
 // (kit/studio/server.mjs runs reel.cjs, fx.cjs and the rest through it); what that step starts (ffmpeg, Chrome, Python) inherits it.
 // STUDIO_PRIORITY=normal leaves them as they are. No server.

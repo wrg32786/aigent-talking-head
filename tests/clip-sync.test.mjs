@@ -1,4 +1,4 @@
-// Lip sync in the clip cutter (fleet 47). kit/clip.py cut each clip with a seek and fps=24, so a clip's first frame could sit at
+// Lip sync in the clip cutter. kit/clip.py cut each clip with a seek and fps=24, so a clip's first frame could sit at
 // 0.041 s while its sound starts at 0, and kit/assemble.cjs (setpts=PTS-STARTPTS) then played the picture that much early. A
 // take with a white flash and a click at one instant (30 and 29.97 fps, so the 24 fps grid falls between its frames) is cut
 // the way clip.py cuts it (kit/clip_cut.py), from starts off the grid, and read the way assemble.cjs reads a clip (frame n at
@@ -45,7 +45,7 @@ try {
   });
   t('a clip starts and ends on the 24 fps grid of its take, never closer to the words than cutpoints put it', () => {
     assert.deepStrictEqual(py('[C.grid(3.0107, 5.0107, 7), C.grid(3.0, 5.0, 7), C.grid(0, 6.99, 6.99), C.grid(1/24, 2/24, 7)]').map(r => r.map(x => Math.round(x * 24 * 1e6) / 1e6)),
-      [[72, 121], [72, 120], [0, 167], [1, 2]], 'start down, end up, inside the take, and a time on the grid stays');
+      [[72, 121], [72, 120], [0, 168], [1, 2]], 'start down, end up, a whole take to the frame it ends in, and a time on the grid stays');
   });
   t('one gain for the whole take: its loudness to -16 LUFS under -1.5 dBTP, and a quiet line stays quieter than a loud one', () => {
     const src = join(d, 'levels.mp4'); // 3 s quiet, then 3 s six times louder

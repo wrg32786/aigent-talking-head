@@ -10,7 +10,7 @@ export const FORMAT = 'aigent-video-plan', VERSION = 1;
 
 // Pacing, the first step. look: the Look decides (today's default). The rest go from slow to high energy.
 export const PACES = {
-  // transitionsWhen null: we decide (kit/studio/core.mjs whenOf: one take blends only at its hook and call to action, fleet 12)
+  // transitionsWhen null: we decide (kit/studio/core.mjs whenOf: one take blends only at its hook and call to action)
   look: { label: 'Let the Look decide', says: 'The Look you pick sets the pace.', tighten: null, punch: true, energy: 'auto', beatSync: null, transitionsWhen: null },
   calm: { label: 'Calm', says: 'Your pauses stay. Slow, soft cuts and a quiet bed.', tighten: 'off', punch: false, energy: 'low', beatSync: false, transitionsWhen: 'topic' },
   steady: { label: 'Steady', says: 'Long pauses come out. A breath stays between lines.', tighten: 0.45, punch: false, energy: 'mid', beatSync: false, transitionsWhen: 'topic' },

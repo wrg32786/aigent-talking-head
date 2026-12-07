@@ -94,7 +94,7 @@ def smooth(raw, fps, hold_s=1.0, alpha=0.35, cut_w=0.6):
 def hold_misreads(raw, fps, ratio=1.8, low=2 / 3, last_s=1.0):
     """raw: zone lists or None, one a sample. A face more than ratio times as wide or as tall as the median of the good ones before it,
     or whose top is in the lowest third of the frame, is a misread when it lasts under last_s (YuNet once took the whole chest for a face
-    for one sample, fleet 18): the last good zone stands in for it, or none before the first. One that lasts is a new framing (a closer
+    for one sample): the last good zone stands in for it, or none before the first. One that lasts is a new framing (a closer
     shot) and stays. Ratios, not pixels, so any size of face and frame. Returns (zones, how many were held)"""
     out, good, held, i, n, k = list(raw), [], 0, 0, len(raw), max(1, int(round(last_s * fps)))
     def bad(z):

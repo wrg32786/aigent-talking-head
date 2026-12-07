@@ -1,4 +1,4 @@
-// A lockup's parts keep their ink apart (fleet 56, 35, 57; brief26 C6). In the two-doors v25 four script lines lay on the caps under them ("and the
+// A lockup's parts keep their ink apart. In the two-doors v25 four script lines lay on the caps under them ("and the
 // answers" on STOP SOUNDING), an inline script ran into its bold word ("with youLIVE"), and Mr Dafoe packed "Start for just" into "Startforjust":
 // the parts were placed by their advance widths and boxes, and a script's loops reach past both, more so when it is tilted. Here every word is an
 // ink box, measured in its own font (descenders and overhang counted) and turned by the tilt it is drawn at, and a partner line that touches the bold
@@ -51,9 +51,9 @@
     for (const w of words) { const m = measure(font, track, w), b = { x0: x - m.l, x1: x + m.r }; if (last) least = Math.min(least, b.x0 - last.x1); last = b; x += m.w - track + sp; }
     return least;
   }
-  // how see-through a part of a lockup is drawn (lockup heroAlpha, partnerAlpha: fleet 45): 0 to 1, anything else is whole
+  // how see-through a part of a lockup is drawn (lockup heroAlpha, partnerAlpha): 0 to 1, anything else is whole
   const alpha = v => (+v > 0 && +v < 1 ? +v : 1);
-  // a script whose capital I is a loop (faces.json capitalI, fleet 29: "AI" read "AQ" in Mr Dafoe) never sets a line with one: that line goes to the other face
+  // a script whose capital I is a loop (faces.json capitalI: "AI" read "AQ" in Mr Dafoe) never sets a line with one: that line goes to the other face
   const loopI = (face, texts) => !!face && face.iloop === true && texts.some(x => /I/.test(String(x)));
   return { GAP, inkBoxes, touching, apart, space, wordGap, alpha, loopI };
 });

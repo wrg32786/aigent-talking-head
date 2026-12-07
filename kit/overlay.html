@@ -33,7 +33,7 @@ const SETS={},BASE=mkSet(FP);SETS[BASE.name]=BASE;use(BASE);
 const CYC=(window.FONTSETS||[]).map(p=>{const s=mkSet(p.display||p.secondary||p.script?p:null);return SETS[s.name]||(SETS[s.name]=s)});
 // A capital I inside a word ("AIgent", "OpenAI", "AI") in a sans face is a plain bar, the same as a lowercase l, so
 // "AIgent" read as "Algent" (session report 2, H). Such an I gets two short serifs, drawn with the same fill or stroke
-// as the word, only when the reel asks (LOOK.serifI, fleet 28: "the I in AIgent is fine as the font prints it"). Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, every face
+// as the word, only when the reel asks (LOOK.serifI: "the I in AIgent is fine as the font prints it"). Left as they are: a word that starts with I ("In", "It", "I"), all-caps words of 4+ letters, every face
 // whose I is no plain bar (serif, italic, script, brush: there the serifs drew a block over the letter), and in the display
 // face (titles, hero words) an I after a capital. Words drawn letter by letter are followed through the letter drawn just before.
 let DRAWN=null; // [font, text] of all that is drawn, while __titleFaces listens
@@ -294,7 +294,7 @@ function lockup(ws,o,Y0,P){const key=PN+'|'+P.kind+'|'+P.maxW+','+P.target+','+P
  if(L.arrange==='inline'&&(hl.length>1||R.tot>P.maxW)){const f=P.maxW/R.tot;R=hl.length===1&&f>=.66?make(Math.floor(s0*f),'inline'):null;if(!R||R.tot>P.maxW)R=make(s0,'stack')}
  // on a caption line a long partner that had to shrink to fit pulls the hero down with it, so the pair keeps its ratio
  if(P.kind==='K'){let sk=R.heroes[0].size;while(sk>P.min&&R.parts.some(p=>p.size<sk*(P.pr||.5))){sk=Math.max(P.min,Math.floor(sk*.92));R=make(sk,R.arr)}}
- LockupRules.apart(R,inkM); // a partner line never lies on the bold word: their ink boxes stay apart (kit/lockup-rules.cjs, fleet 56, 35)
+ LockupRules.apart(R,inkM); // a partner line never lies on the bold word: their ink boxes stay apart (kit/lockup-rules.cjs)
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const h of R.heroes){x0=Math.min(x0,h.x-h.w/2);x1=Math.max(x1,h.x+h.w/2);y0=Math.min(y0,h.y-h.asc);y1=Math.max(y1,h.y+h.desc)}
  for(const p of R.parts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x+p.w);y0=Math.min(y0,p.y-p.asc);y1=Math.max(y1,p.y+p.desc)}
  let hy0=1e9,hy1=-1e9;for(const h of R.heroes){hy0=Math.min(hy0,h.y-h.asc);hy1=Math.max(hy1,h.y+h.desc)}
@@ -1624,7 +1624,7 @@ let LAYER='all';
 //    only hides while a full-frame graphic shows the same words. Graphics keep their place (they are the point of the moment).
 // window.__layout() reports what moved or hid; window.__boxesAt(t) measures every element on screen at t (npm run verify).
 const LAYOUT=new Map();let RAW=false;
-// BXP: a margin round the frame on the scratch canvas, so a box that reaches past the frame's edge is measured whole and moved in all the way (fleet 10); MSO: that offset while boxNow() draws
+// BXP: a margin round the frame on the scratch canvas, so a box that reaches past the frame's edge is measured whole and moved in all the way; MSO: that offset while boxNow() draws
 const BXP=32,MSC=document.createElement('canvas');MSC.width=270+2*BXP;MSC.height=480+2*BXP;const MSX=MSC.getContext('2d',{willReadFrequently:true});let MSO=0;
 // the app the reel is posted on is the frame (the look's safeFrame, kit/safe-areas through reel.cjs), and a 9:16 export leaves no less room
 // than it (kit/safe-fit.cjs), so the same pass keeps every element clear of that app's bars and buttons

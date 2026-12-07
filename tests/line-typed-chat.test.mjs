@@ -1,4 +1,4 @@
-// A typed chat line (brief26 A1; kit/line-graphics typed-line.cjs and typed-chat.cjs, kit/scenes.cjs typed-chat, the planner through kit/script-sense): when a
+// A typed chat line (kit/line-graphics typed-line.cjs and typed-chat.cjs, kit/scenes.cjs typed-chat, the planner through kit/script-sense): when a
 // line says what someone types, a chat box types those words as they are said, the last letter on the last word's start, the send button pressed, then it goes.
 // Run: node tests/line-typed-chat.test.mjs   (part of npm run check; the frames need Chrome and the kit's Python, and say so without)
 import assert from 'assert';

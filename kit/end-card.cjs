@@ -1,4 +1,4 @@
-// The end card (brief26 A5, item 38 of Pheme's report): the ask becomes the last card of the reel, inside the render, the storyboard, the quick preview and
+// The end card: the ask becomes the last card of the reel, inside the render, the storyboard, the quick preview and
 // every size, not a card joined on after it. Higgsfield 6.2: "is the call to action: end card, with the click on the last word". Lap3d (2026-12-05): a card that
 // came in up to LEAD before the last word covered the face while the person still talked, and it wrote the spoken words on itself, so the ask word stood twice
 // (SUCCESS on the held title and on the card). So the card lands after the ask's last word (LAND), it says the ask once (split: the verb on the button, the

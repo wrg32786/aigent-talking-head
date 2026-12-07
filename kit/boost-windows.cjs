@@ -1,6 +1,6 @@
 // The moments a render darkens a little behind its caption words (captions.js "boost", drawn by kit/text-ink.cjs) because
 // kit/legibility.py read them under 3:1. They belong to the picture of one render, so every render works them out again
-// from what it measured: none is kept from an earlier build (fleet 3: 9 windows of old builds stayed after boost was
+// from what it measured: none is kept from an earlier build (9 windows of old builds stayed after boost was
 // turned off). Each low moment is padded 0.3 s so the halo does not blink on a word, but never across a cut of the
 // picture, a seam or the edge of a B-roll insert ("the text shadow switching after the scene does"), nor past the reel.
 // In: the build folder, the low spans [[start, end]] the legibility pass found, the cut (segs, inserts) and the reel's length

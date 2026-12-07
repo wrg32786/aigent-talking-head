@@ -1,4 +1,4 @@
-// When each word is heard, and when what says it comes on screen (kit/word-onset, Higgsfield section 4 and brief26 B1), on a synthetic voice: tone bursts at
+// When each word is heard, and when what says it comes on screen (kit/word-onset, Higgsfield section 4), on a synthetic voice: tone bursts at
 // known times (tests/fixtures/tone-wav.mjs). The recogniser gives a phrase's first word the pause before it (up to 0.57 s early in Higgsfield's take). Now:
 // - speech islands: gaps under 70 ms merged, islands under 60 ms dropped; the first word of each starts at its island's first sound
 // - a word inside a phrase starts where the voice rises after a dip of 9 dB, held to -0.10 to +0.25 s of the transcript; no dip, no move; order kept 0.06 s apart
@@ -32,7 +32,7 @@ try {
     const I = WO.islands(env); [0.5, 1.4, 2.35, 3.5, 4.2, 6.0, 7.5].forEach((s, k) => near(I[k][0], s, 0.02, `island ${k + 1}`));
     assert.strictEqual(I.length, 7, JSON.stringify(I)); near(I[4][1], 4.9, 0.03, 'the island of 4.20 runs on over its 50 ms gap to 4.90');
   });
-  await t('brief26 B1: words that start 0.18 s early are heard within 0.04 s of their bursts', () => { for (const [w, s] of [['You', 0.5], ['think', 1.4], ['AI', 2.35]]) { near(at(w).onset, s, 0.04, w); assert.strictEqual(at(w).how, 'island'); } });
+  await t('words that start 0.18 s early are heard within 0.04 s of their bursts', () => { for (const [w, s] of [['You', 0.5], ['think', 1.4], ['AI', 2.35]]) { near(at(w).onset, s, 0.04, w); assert.strictEqual(at(w).how, 'island'); } });
   await t('Higgsfield 4.1: a phrase\'s first word 0.57 s early ("for all nine") starts on its island too', () => near(at('for').onset, 3.5, 0.04, 'for'));
   await t('a word inside a phrase starts where the voice rises after its dip, and a late rise is held to 0.25 s', () => {
     near(at('nine').onset, 4.55, 0.04, 'nine'); assert.strictEqual(at('nine').how, 'dip'); near(at('gives').onset, 6.4 + 0.25, 0.005, 'gives, held'); near(at('all').onset, 4.2, 0.01, 'all is the island\'s first'); assert.strictEqual(at('all').how, 'island');

@@ -58,7 +58,7 @@ try {
       // the two short serifs go on an I that is a plain bar, and on no other
       const serifs = await p.evaluate(l => l.map(f => window.__serifI('AIgent', f)), IDS.map(id => `${FACES[id].style || 'normal'} ${FACES[id].weight} 76px "${FACES[id].family}"`)), plain = IDS.filter(id => ['condensed', 'heavy sans', 'sans', 'wide'].includes(FACES[id].kind) || id === 'fredoka' || id === 'plus-jakarta-italic');
       assert.deepStrictEqual(IDS.filter((_, i) => serifs[i].some(Boolean)), plain); assert.ok(serifs.every(s => s[0] === s[1]), 'drawn whole or letter by letter');
-      // fleet 1: a mono face whose I has slab serifs of its own (Red Hat Mono, the redhat pair's small face) drew a block over the I of "AIgent", and a script I is a loop
+      // A mono face whose I has slab serifs of its own (Red Hat Mono, the redhat pair's small face) drew a block over the I of "AIgent", and a script I is a loop
       // (Mr Dafoe). The I is measured, not named: its ink fills under 0.85 of its box, so no bars
       const own = await p.evaluate(async f => { const x = new FontFace('Red Hat Mono', `url("${f}")`, { weight: '100 900' }); document.fonts.add(x); await x.load(); return [window.__serifI('AIgent', '500 76px "Red Hat Mono"'), window.__serifI('AIgent', '400 76px "Mr Dafoe"')]; }, pathToFileURL(join(KIT, 'fonts', 'RedHatMono-VF.ttf')).href);
       assert.deepStrictEqual(own, [[0, 0], [0, 0]], 'no bars on an I that has serifs or a loop of its own');
@@ -69,7 +69,7 @@ try {
       assert.ok(font.length && font.every(x => /px "Knewave Spare Caveat Brush"/.test(x)), font.join());
     } finally { await b.close(); }
   });
-  await t('the serifs on a capital I are off unless the reel asks (fleet 28: "the I in AIgent is fine as the font prints it")', async () => {
+  await t('the serifs on a capital I are off unless the reel asks ("the I in AIgent is fine as the font prints it")', async () => {
     if (!chrome) { console.log('skip: no Chrome for the drawn letters'); return 'skip'; }
     const q = join(d, 'plain-i'), T = (start, text) => ({ start, end: start + 2, mode: 7, phrase: true, snap: false, text, key: 'go', build: 'arc' }); mkdirSync(q);
     writeFileSync(join(q, 'cut.json'), '{"segs":[]}');

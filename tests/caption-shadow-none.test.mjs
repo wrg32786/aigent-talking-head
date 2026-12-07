@@ -1,4 +1,4 @@
-// captionShadow "none" is honoured on every word, not only the one-word style (fleet 2: Will asked twice for no shadow or glow,
+// captionShadow "none" is honoured on every word, not only the one-word style (Will asked twice for no shadow or glow,
 // and the kinetic lockups and titles kept theirs). The rule is one place, kit/text-ink.cjs how(): a colour card is flat, a
 // moment the legibility pass boosted keeps a shadow, a title's own shadow (or a shade the person pinned to a word) wins, then
 // the reel's captionShadow. Counted on drawn stills: dark pixels round light letters are the shadow.
