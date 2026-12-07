@@ -8,6 +8,7 @@
 // both land with the local picture model.
 import { createRequire } from 'module';
 import * as V from './vault.mjs';
+import * as choice from './insert-choice.mjs';
 const BB = createRequire(import.meta.url)('../broll-brief.cjs'), BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
 export const BAR = 55;
@@ -51,13 +52,25 @@ export function score(brief, it, { now = Date.now() } = {}) {
 export function candidates(brief, items, { exclude = new Set(), now = Date.now(), n = 4 } = {}) {
   const out = [];
   for (const it of items) { if (exclude.has(it.id)) continue; const s = score(brief, it, { now }); if (s) out.push({ id: it.id, ...s, ok: s.score >= BAR, ...(it.rights === 'public-page' ? { check: 'Check that you may show it.' } : {}), item: it }); }
-  return out.sort((a, b) => b.score - a.score || String(b.item.addedAt).localeCompare(String(a.item.addedAt))).slice(0, n);
+  out.sort((a,b)=>b.score-a.score || String(b.item.addedAt).localeCompare(String(a.item.addedAt)));
+  if (brief.place !== 'full') return out.slice(0,n);
+  const shortlist = out.slice(0,Math.max(n,8));
+  for (const candidate of shortlist.slice(0,8)) {
+    if (!candidate.ok) continue;
+    const framing = choice.check(candidate.item,{place:brief.place,dur:brief.seconds});
+    if (framing?.ok === false) Object.assign(candidate,{ok:false,reason:framing.note});
+  }
+  return shortlist.sort((a,b)=>Number(b.ok)-Number(a.ok)).slice(0,n);
 }
 // every slot at once. slots: [{ key, brief }], used: ids already in the reel. The same item is never the pick of two
 // slots: a slot on a line that serves the point of the video chooses first, then the earlier slot.
 export function assign(slots, items, { used = new Set(), now = Date.now(), n = 4 } = {}) {
   const taken = new Set(used), out = {};
   const order = slots.map((s, i) => ({ ...s, i })).sort((a, b) => (b.brief.serves ? 1 : 0) - (a.brief.serves ? 1 : 0) || a.i - b.i);
-  for (const s of order) { const c = candidates(s.brief, items, { exclude: taken, now, n }); out[s.key] = c; if (c[0] && c[0].ok) taken.add(c[0].id); }
+  for (const slot of order) {
+    const picks = candidates(slot.brief,items,{exclude:taken,now,n});
+    out[slot.key] = picks;
+    if (picks[0]?.ok) taken.add(picks[0].id);
+  }
   return out;
 }

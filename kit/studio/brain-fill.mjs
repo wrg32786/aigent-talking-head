@@ -8,7 +8,7 @@
 //      the strict bar (kit/studio/clip-search.mjs): 2 words in the title or tags, one in the title, no people
 //   3  the animated built-in: always places something, so the draft is never empty
 // Stage 4 (generation) comes in PR 9. Everything outside is passed in (ctx), so tests need no network or Chrome.
-import {pathOf} from './vault.mjs';
+import * as choice from './insert-choice.mjs';
 import * as VM from './vault-match.mjs';
 import * as FL from './freelib.mjs';
 import * as CLIP from './clip-search.mjs';
@@ -34,6 +34,7 @@ export function footageFor(slot, line, nounQuery = x => x) {
 export async function studioSearch(shot, ctx) {
   if (!shot.query) return null;
   const r = await CLIP.get(shot.query, { setting: (shot.brief && shot.brief.setting) || '', alone: true, used: ctx.used }, ctx.deps, ctx);
+  if (r.framing?.ok===false) ctx.tried?.push({stage:'2b',framing:r.framing,why:r.framing.note});
   if (!r.item) (ctx.tried || []).push({ stage: '2b', why: [CLIP.says(r.asked, ctx.deps), ...r.no.map(x => `${x.title}: ${x.why}`)].join(' ') });
   return r.item ? { item: r.item, result: r.result, provider: r.result.provider } : null;
 }
@@ -46,9 +47,12 @@ export async function resolve(shot, ctx = {}) {
   // 1. the Vault
   if (shot.brief && ctx.items && ctx.items.length) {
     const candidates = VM.candidates(shot.brief, ctx.items, { exclude: ctx.used || new Set(), n: 8 });
-    const framing=createRequire(import.meta.url)('../insert-framing.cjs');
-    const c=candidates.find(({score,item})=>score>=VM.BAR && (!isFootage(shot) ||
-      framing.candidateFits(pathOf(item),item.seconds)));
+    const c=candidates.find(({score,item})=>{
+      if(score<VM.BAR) return false;
+      const framing=isFootage(shot) && choice.check(item,{place:shot.place,dur:shot.seconds});
+      if(framing && !framing.ok) tried.push({stage:'1',id:item.id,why:framing.note,framing});
+      return !framing || framing.ok;
+    });
     if (c && c.score >= VM.BAR) { tried.push({ stage: '1', hit: c.id, score: c.score }); return { item: c.item, stage: 'vault', tried, research: null }; }
     tried.push({ stage: '1', why: c ? `best ${c.score}, under ${VM.BAR}` : 'nothing close' });
   } else tried.push({ stage: '1', why: 'no brief or empty Vault' });
@@ -69,7 +73,7 @@ export async function resolve(shot, ctx = {}) {
   // 3. the animated built-in (the floor)
   const item = ctx.builtin ? await ctx.builtin(shot) : null;
   tried.push({ stage: '3', ...(item ? { hit: item.id } : { why: 'no built-in could be made' }) });
-  return { item, stage: item ? 'builtin' : null, tried, research };
+  return { item, stage: item ? 'builtin' : null, tried, research, framing:tried.find(x=>x.framing)?.framing };
 }
 
 // a late research pick replaces the built-in on its slot; the built-in stays first in alt[] for Swap

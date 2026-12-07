@@ -50,3 +50,9 @@ Asking for a GPU for it: the picture is made with the same CPU encoder as here.
 **When.** Every Studio draft, quick preview and render, by itself. `STUDIO_PRIORITY=normal` in Studio's environment turns it off.
 **Where.** The steps of Studio's own runs; `npm run reel` from a terminal runs as the terminal does.
 **Avoid.** Saying a render is slow because of this before you look: on an idle machine below normal costs nothing.
+
+## Landscape footage in the final picture
+
+Studio measures the subject in the selected source interval before uploading the clip. The worker uses that measurement for the final crop and keeps the caption band below the sharp foreground. The render judge matches source detail to the encoded insert. It flags a visible subject below 35% of picture height and reports an unmeasurable shot as unknown.
+
+For a full-frame insert Studio tries ranked Vault and stock matches for a subject that can fill at least half the picture height at up to 1.6× enlargement. When the footage falls short, the tool result includes a framing note with the measured height or says the subject could not be measured. Tell the person what the available clip can show.

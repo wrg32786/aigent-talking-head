@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ["insert-cloud-framing.test.mjs", "Check ranked insert choices and subject height in the encoded worker frames"],
   ["steady-word-cadence.test.mjs", "Fit stressed title changes to the selected reference rate"],
   ["plain-cut-export.test.mjs", "Carry plain reference cuts through the export and check seam ink"],
   ['live-groups.test.mjs', 'Check group lifetimes, face clearance and concurrency'],

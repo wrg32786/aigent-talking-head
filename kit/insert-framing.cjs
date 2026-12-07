@@ -4,14 +4,14 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), {execFileSync}=require('node:child_process');
 const {sizeOf}=require('./fastrun.cjs');
-const limit=1.6, clamp=x=>Math.max(0,Math.min(1,x));
+const preferred=.50, readable=.35, limit=1.6, clamp=x=>Math.max(0,Math.min(1,x));
 function geometry({w,h,box,sharpness},W,H,subject=[.5,.5],whole=false){
   const cover=Math.max(W/w,H/h), contain=whole || cover>limit;
   if(box && !whole){
     const [left,top,right,bottom]=box, bw=(right-left)*w, bh=(bottom-top)*h;
-    const maxScale=sharpness>=26?1.9:limit;
-    if(bh>0 && bw>0 && (contain || (w>h && H>W) || bh*cover/H<.3)){
-      const scale=Math.min(maxScale, W/bw, H*.62/bh, Math.max(Math.min(cover,maxScale),H*.35/bh));
+    const maxScale=sharpness>=26 && bh*limit/H<preferred ? 1.9 : limit;
+    if(bh>0 && bw>0 && (contain || (w>h && H>W) || bh*cover/H<preferred)){
+      const scale=Math.min(maxScale, W/bw, H*.62/bh, Math.max(Math.min(cover,maxScale),H*preferred/bh));
       const even=n=>Math.max(2,Math.floor(n/2)*2);
       const sw=even(scale*w),sh=even(scale*h),fw=Math.min(W,sw),fh=Math.min(even(H*.67),sh);
       const crop=(size,frame,c)=>Math.round(Math.max(0,Math.min(size-frame,size*c-frame/2)));
@@ -33,10 +33,22 @@ function captionBand(s,frame){
   if(!room)return {};
   return {foregroundBand:true,y:Math.round((frame?.y0||0)+(room[1]+room[3]/2)*height),line:null,arc:null};
 }
+const stampOf = (s,stat) => ['subject-v2',stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
+// stage() validates against the original source before uploading. Rebind that
+// measurement to the identical bytes at the worker path; a copy has a new mtime.
+function unpack(s,file) {
+  const staged={...s,file}, n=s.nativeFrame;
+  if(n?.box){
+    const stat=fs.statSync(file), parts=String(n.stamp).split('/');
+    if(parts[0]==='subject-v2' && +parts[1]===stat.size && +parts[3]===(s.in||0) && +parts[4]===s.dur)
+      staged.nativeFrame={...n,stamp:stampOf(s,stat)};
+  }
+  return staged;
+}
 function inspect(s,build){
   const file=path.resolve(build,s.file), stat=fs.statSync(file,{throwIfNoEntry:false});
   if(!stat) return null;
-  const stamp=['subject-v2',stat.size,stat.mtimeMs,s.in||0,s.dur].join('/');
+  const stamp=stampOf(s,stat);
   if(s.nativeFrame?.stamp===stamp) return s.nativeFrame;
   const dims=sizeOf(file);
   if(!dims) return null;
@@ -67,11 +79,18 @@ function row(cut,build){
   }
   return {id:'insert foreground upscale',ok:at.length?false:unknown.length?null:true,at,unknown,fix:'Contain the sharp foreground over its blurred source.'};
 }
-function candidateFits(file,duration=2){
-  if(!file || !video({file}))return true;
-  const native=inspect({file,dur:Math.min(duration||2,2)},'.');
-  return !native?.box || geometry(native,1080,1920,native.subject).subjectHeight>=.295;
+function assess(native) {
+  const target={height:preferred,maxScale:limit};
+  if(!native?.box) return {ok:false,target,height:null,note:'Subject size could not be measured. Look for a closer or higher-resolution clip.'};
+  const frame=geometry({...native,sharpness:0},1080,1920,native.subject);
+  const height=frame.subjectHeight, ok=height>=preferred-.0005 && frame.scale<=limit+.001;
+  return {ok,target,height,scale:frame.scale,...(ok?{}:{note:`The subject reaches ${Math.round(height*100)}% of picture height at up to ${limit}× enlargement. Look for a closer or higher-resolution clip that reaches 50%.`})};
 }
+function candidate(file,duration=2,start=0) {
+  if (!file || !video({file})) return null;
+  return assess(inspect({file,in:start,dur:Math.max(.1,Math.min(duration||2,2))},'.'));
+}
+function candidateFits(file,duration,start) { return candidate(file,duration,start)?.ok ?? true; }
 function encodedHeight(s,build,encoded,python){
   const native=s.nativeFrame?.box?s.nativeFrame:inspect(s,build);
   if(!native?.box)return null;
@@ -88,9 +107,11 @@ function subjectRow(cut,build,encoded,python){
     if(height==null) unknown.push(s.at);
     else {
       measured.push({at:s.at,height});
-      if(height<.295)at.push({at:s.at,height,what:'insert subject too small to read'});
+      if(height<readable)at.push({at:s.at,height,what:'insert subject too small to read'});
     }
   }
-  return {id:'insert subject too small to read',ok:at.length?false:unknown.length?null:true,at,unknown,measured,fix:'Choose a closer shot of the same subject.'};
+  const lowest=measured.length ? Math.min(...measured.map(m=>m.height)) : null;
+  return {id:'insert subject too small to read',ok:at.length?false:unknown.length?null:true,at,unknown,measured,
+    ours:lowest==null ? (unknown.length?'Subject size unknown':'No full-frame video inserts') : Math.round(lowest*100)+'% minimum subject height',limit:'35%',fix:'Choose a closer shot of the same subject.'};
 }
-module.exports={captionBand,candidateFits,subjectRow,geometry,inspect,prepare,row,video,limit};
+module.exports={unpack,assess,candidate,captionBand,candidateFits,subjectRow,geometry,inspect,prepare,row,video,limit};

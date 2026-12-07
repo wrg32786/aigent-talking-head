@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { basename, dirname, extname, join } from 'path';
 import { fileURLToPath } from 'url';
-import {pathOf} from './vault.mjs';
+import * as choice from './insert-choice.mjs';
 import * as FL from './freelib.mjs';
 import { PY } from '../logo-fetch.mjs';
 
@@ -40,23 +40,25 @@ export async function every(subject, { kind, setting } = {}, deps = {}) {
 }
 // the best find that may be used, in the Vault. kind: video or photo, or nothing for a clip first. used: Vault ids that are in this video already. take: the id of one find
 export async function get(subject, { kind, setting, alone, used, take, by = 'studio' } = {}, deps = {}, { search, verify = FL.verify, fetchAsset = FL.fetchAsset } = {}) {
-  const asked = [], no = [];
+  const asked = [], no = []; let fallback;
   for (const k of kind ? [kind] : ['video', 'photo']) {
     const f = await find(subject, { kind: k, setting, alone }, deps, search); asked.push(...f.asked);
-    for (const [i, r] of f.list.filter((x, i) => (take ? String(x.extId) === String(take) : i < 8)).entries()) {
+    for (const r of f.list.filter((x, i) => (take ? String(x.extId) === String(take) : i < 8))) {
       const have = deps.findByExt ? deps.findByExt(r.provider, String(r.extId)) : null; if (have && used && used.has(have.id)) continue;
       const v = await verify(r, deps); if (!v.ok) { no.push({ title: r.title, why: v.why }); continue; }
-      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); if(k==='video' && !take && item.file){
-          const framing=createRequire(import.meta.url)('../insert-framing.cjs');
-          if(!framing.candidateFits(pathOf(item),item.seconds)){
-            no.push({title:r.title,why:'insert subject too small to read'}); continue;
-          }
+      try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); const framing=k==='video' ? choice.check(item) : null;
+        const pick={item,result:v.result,kind:k,others:f.list.filter(x=>x!==r).slice(0,5),asked,no,framing};
+        if (framing && !framing.ok) {
+          no.push({title:r.title,why:framing.note});
+          fallback ??= pick;
+          if (!take) continue;
         }
-        return { item, result: v.result, kind: k, others: f.list.filter((x, j) => x !== r && (take || j > i)).slice(0, 5), asked, no }; }
+        return pick; }
       catch (e) { no.push({ title: r.title, why: e.message }); }
     }
+    if (fallback && !alone) return fallback;
   }
-  return { item: null, asked, no };
+  return {item:null, asked, no, framing:fallback?.framing};
 }
 // what was asked, for the person: libraries, words, and the ones that need a key of their own
 export function says(asked, deps = {}) {

@@ -11,6 +11,7 @@
 //      cut.json names, STUDIO_CLOUD, REEL_EFFORT, OVL_OFF; NOSFX, NOBED and BEDVOL reach only the sound, made here
 // Out: <out.mp4> with the frames and the sound of a local render; one line per render in build/cloud-render.json
 //      (chunks, seconds, container-seconds and the cost at Modal's list price)
+import framing from '../insert-framing.cjs';
 import { spawn, execFileSync } from 'child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
@@ -117,7 +118,7 @@ export function makeChunk(S) {
   for (const [k, f] of Object.entries(S.masks)) ff(['-ss', t0, '-i', at(f), '-frames:v', n, '-c:v', 'ffv1', `${k}.mkv`], dir);
   const cutS = (Date.now() - t) / 1000;
   // the segments play base.mkv, which has no sound: assemble.cjs gives them silence, so its passes run as for any reel
-  writeFileSync(join(dir, 'cut.json'), JSON.stringify({ ...S.cut, segs: S.cut.segs.map(s => ({ ...s, file: 'base.mkv' })), inserts: S.cut.inserts.map(s => ({ ...s, file: at(s.file) })) }));
+  writeFileSync(join(dir, 'cut.json'), JSON.stringify({ ...S.cut, segs: S.cut.segs.map(s => ({ ...s, file: 'base.mkv' })), inserts: S.cut.inserts.map(s => framing.unpack(s,at(s.file))) }));
   for (const f of ['captions.js', 'theme.js']) if (existsSync(at(f))) copyFileSync(at(f), join(dir, f));
   if (S.faces) writeFileSync(join(dir, 'facezone.json'), JSON.stringify(S.faces));
   const env = { ...process.env }; // what assemble.cjs reads comes from the spec alone
@@ -136,7 +137,10 @@ export function makeChunk(S) {
 // the job folder the chunks are made from (here in the tests, on the render Volume in the cloud): the picture, the masks
 // and B-roll as links, a tar of each chunk's frames, and one spec per chunk
 export function stage(build, cut, env, chunks, job) {
-  const B = resolve(build), upload = [], masks = {}, names = new Map(), put = (src, name) => { link(src, join(job, name)); upload.push(name); return name; };
+  const B = resolve(build);
+  cut = {...cut,inserts:(cut.inserts||[]).map(s=>({...s}))};
+  framing.prepare(cut,B);
+  const upload = [], masks = {}, names = new Map(), put = (src, name) => { link(src, join(job, name)); upload.push(name); return name; };
   const base = put(resolve(B, env.BASE), 'base' + (extname(env.BASE) || '.mp4'));
   const R = createRequire(import.meta.url)('../rules.cjs'), spec = R.maskSpec(cut);
   for (const [k, f] of [['mask', spec.file], ['person', spec.person], ['headMask', cut.headMask]]) if (f && existsSync(resolve(B, f))) masks[k] = put(resolve(B, f), k + '.mkv');
