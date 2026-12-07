@@ -186,7 +186,7 @@ function load(nameOrPath) {
   const s = String(nameOrPath || '');
   if (!s) return null;
   const cands = [/[\\/]|\.json$/.test(s) ? path.resolve(s) : null, /[\\/]/.test(s) ? path.join(path.resolve(s), 'look.json') : null, NAME_RE.test(s) ? fileOf(s) : null].filter(Boolean);
-  for (const f of cands) { if (!fs.existsSync(f) || !fs.statSync(f).isFile()) continue; const l = readJson(f); if (l && !validate(l).length) return { ...l, file: f }; }
+  for (const f of cands) { if (!fs.existsSync(f) || !fs.statSync(f).isFile()) continue; const l = readJson(f); if (l && !validate(l).length) return { ...require('./reference-luma.cjs').saved(l,f,ROOT), file: f }; }
   return null;
 }
 const exists = name => NAME_RE.test(String(name || '')) && fs.existsSync(fileOf(name));

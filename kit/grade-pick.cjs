@@ -132,7 +132,7 @@ function tune({ python, build, cut, picked = [], target = null, match = null, pu
     if (g && (luma!=null || P.dark || (L != null && g.mean_l > L + NEAR))) { const r = ladder(python, build, on, { L, luma, dark: P.dark, teal: true, down: luma==null && !P.dark }); if (r.g) { d = r.d; g = r.g; } }
   } catch (e) { cut.gradePick = { finish: 'teal', strength: 0.5, target, reached: null }; return [`grade: teal on ${on.length} shots at its usual strength; its look could not be measured (${String(e.message).slice(0, 120)})`]; }
   const off = misses(g, goal, true, of), k = ALL[i];
-  if(target?.luma && Math.abs(g.luma-target.luma*(1-.08*P.dark))>target.luma*.10)
+  if(g && target?.luma && Math.abs(g.luma-target.luma*(1-.08*P.dark))>target.luma*.10)
     off.push({what:'luma',say:'the measured mean luma is outside the reference tolerance'});
   for (const s of on) s.finish = setOn(s.finish, { strength: k, dark: d || undefined });
   const sh = ((M && M.shots) || []).filter(Boolean), held = sh.filter(x => x.limit), full = sh.length && sh.every(x => x.strength >= 1);
@@ -140,7 +140,7 @@ function tune({ python, build, cut, picked = [], target = null, match = null, pu
   const asked = P.dark || P.strength ? ` (${say(P)}, as they asked)` : '';
   const line = off.length ? `The teal and orange grade they picked is on all ${on.length} shots${asked} and does not reach the look: ${off.map(m => m.say).join('; ')}.${why} Tell them in plain words, and offer to push it further or to keep it.`
     : `grade: teal and orange on all ${on.length} shots at strength ${k}${d ? `, darkened ${d}` : ''}: teal shadows under orange skin${target ? (P.dark ? ', as dark as they asked' : ', as dark as the reference') : ''}${full ? ' (the reference\'s colour matched in full)' : ''}${asked}`;
-  cut.gradePick = { finish: 'teal', strength: k, ...(d ? { dark: d } : {}), ...(P.dark || P.strength ? { push: { dark: P.dark, strength: P.strength } } : {}), target, reached: !off.length, predicted: Object.fromEntries(Object.entries(g).map(([a, v]) => [a, r1(v)])), misses: off.map(m => m.what), line };
+  cut.gradePick = { finish: 'teal', strength: k, ...(d ? { dark: d } : {}), ...(P.dark || P.strength ? { push: { dark: P.dark, strength: P.strength } } : {}), target, reached: !off.length, predicted: Object.fromEntries(Object.entries(g||{}).map(([a, v]) => [a, r1(v)])), misses: off.map(m => m.what), line };
   return [off.length ? `grade: ${line}` : line];
 }
 
@@ -164,8 +164,16 @@ function grade(o) { const l = tune(o); return l.length ? l : deepen(o); }
 // a grade asked for after the draft, on a render (--grade): the shots are tuned again; the draft's own ask changes nothing and measures nothing
 function retune({ python, build, cut, push }) {
   const g = cut && cut.gradePick, was = (g && g.push) || { dark: 0, strength: 0 };
-  if (!push || ((push.dark || 0) === (was.dark || 0) && (push.strength || 0) === (was.strength || 0))) return [];
-  return g && g.finish === 'teal' ? tune({ python, build, cut, picked: ['teal'], target: g.target || null, push, fixed: true }) : deepen({ python, build, cut, push });
+  let upgraded;
+  if(g?.finish==='teal' && g.target && !g.target.luma){
+    const fs=require('node:fs'), plan=path.join(build,'plan.json');
+    if(fs.existsSync(plan)) {
+      const recipe=JSON.parse(fs.readFileSync(plan,'utf8')).recipe;
+      if(recipe)upgraded=require('./stylelook.cjs').load(recipe)?.grade?.target;
+    }
+  }
+  if (!upgraded?.luma && (!push || ((push.dark || 0) === (was.dark || 0) && (push.strength || 0) === (was.strength || 0)))) return [];
+  return g && g.finish === 'teal' ? tune({ python, build, cut, picked: ['teal'], target: upgraded || g.target || null, push: push || was, fixed: true }) : deepen({ python, build, cut, push });
 }
 
 // the judge's row: the same numbers on the frames of the video that was made. video: its file; cut: its cut.json
