@@ -2,7 +2,7 @@
 // (numpy, opencv-python, pillow, mediapipe; about 150 MB) plus rembg + onnxruntime (the DirectML build on Windows) for the BiRefNet
 // person-mask backend (another ~390 MB of packages). Safe to re-run. Prints READY.   npm run effects:setup
 // Pass --birefnet to also download the person-mask weights into rembg's cache (kit/mask.py): birefnet-lite (~214 MB) for the
-// fast default and birefnet-portrait (~928 MB) for --mask best. Weights already cached are not fetched again.
+// fast default on a CPU and birefnet-portrait (~928 MB) for --mask best (the default on the cloud GPU, where the weights live in Modal and need not be downloaded here). Weights already cached are not fetched again.
 // Python: set PYTHON, else the first of python3.12, python3.11, python3.13, python3.10, python3 (py -3 on Windows).
 // rembg needs Python 3.11+; on 3.10 the MediaPipe mask still works and birefnet is skipped.
 import { execFileSync } from 'child_process';

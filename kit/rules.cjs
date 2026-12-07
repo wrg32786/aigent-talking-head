@@ -326,8 +326,9 @@ const panelsBehind = caps => ((caps && caps.flips) || []).filter(f => PANEL_MODE
 
 // Person-mask path and backend. cut.json may use "mask": "mask.mkv" or
 // "mask": {"file":"mask.mkv","model":"birefnet","person":"person.mkv"}, plus optional top-level "maskModel" / "person".
-// fast is the default (kit/mask.py: birefnet-lite on every 7th frame, optical flow between); best is birefnet-portrait on
-// every frame (the finest hair, the slowest). birefnet = birefnet-portrait (BiRefNet's second tier, Swin-L at 1024,
+// With nothing named, kit/mask.py picks: fast on a plain CPU (birefnet-lite on every 7th frame, optical flow between), best
+// when the job runs on the cloud GPU (STUDIO_CLOUD=modal and set up). best is birefnet-portrait on every frame (the finest hair, the slowest on a CPU).
+// A name here, in cut.json "maskModel", --mask or MASK_MODEL always wins over that default. birefnet = birefnet-portrait (BiRefNet's second tier, Swin-L at 1024,
 // keyframed every 3rd frame); birefnet-lite is the faster third tier; mediapipe is the preview.
 const MASK_MODELS = { fast: 'fast', best: 'best', birefnet: 'birefnet-portrait', 'birefnet-portrait': 'birefnet-portrait', 'birefnet-general': 'birefnet-general', 'birefnet-lite': 'birefnet-lite', 'birefnet-general-lite': 'birefnet-lite', mediapipe: 'mediapipe' };
 function maskSpec(cut, opts = {}) {
@@ -336,7 +337,7 @@ function maskSpec(cut, opts = {}) {
   const file = !m ? null : (typeof m === 'string' ? m : (m.file || m.path || 'mask.mkv'));
   const raw = opts.model || cut.maskModel || (m && typeof m === 'object' && m.model) || process.env.MASK_MODEL || '';
   const key = String(raw || '').toLowerCase();
-  const model = key ? (MASK_MODELS[key] || null) : null; // null = let mask.py pick (fast, else the mediapipe preview with a warning)
+  const model = key ? (MASK_MODELS[key] || null) : null; // null = let mask.py pick (best on the cloud GPU, fast on a CPU, else the mediapipe preview with a warning)
   if (key && !MASK_MODELS[key]) throw new Error('unknown mask model ' + raw + ' (use fast, best, birefnet-portrait, birefnet-general, birefnet-lite or mediapipe)');
   const person = opts.person || cut.person || (m && typeof m === 'object' && m.person) || null;
   return { file, model, person };

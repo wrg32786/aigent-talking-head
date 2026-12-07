@@ -16,7 +16,7 @@ const PEAK_GB = {
   cpu: { 'birefnet-general-lite': 7.1, 'birefnet-general': 8.0, 'birefnet-portrait': 8.0 },
   dml: { 'birefnet-general-lite': 25.0, 'birefnet-general': 25.0, 'birefnet-portrait': 25.0 },
 };
-const DEFAULT_MODEL = 'fast';
+const DEFAULT_MODEL = 'fast'; // the default on this computer's processor; with the cloud GPU on the default is 'best' (defaultModel(), as kit/mask.py)
 // the quality settings (kit/mask.py PROFILES) load these weights
 const PROFILE_MODEL = { fast: 'birefnet-lite', best: 'birefnet-portrait' };
 const TIGHT_GB = 2.5;
@@ -60,7 +60,7 @@ function cloudOn() {
   return CL.on;
 }
 function check(model) {
-  const m = R.MASK_MODELS[String(model || DEFAULT_MODEL).toLowerCase()] || DEFAULT_MODEL;
+  const m = R.MASK_MODELS[String(model || defaultModel()).toLowerCase()] || DEFAULT_MODEL;
   const free = freeGB(), total = totalGB(), preferred = preferredProvider();
   if (m !== 'mediapipe' && cloudOn()) { const here = needGB(m, pickProvider(m, free)); return { needed: true, ok: true, model: m, provider: 'cloud', preferred, adapted: false, needGB: 0, freeGB: free, totalGB: total, tight: free < TIGHT_GB, message: null, note: `The person cut-out runs on the cloud GPU, so it does not need this computer's memory${free < here ? ` (here it would need about ${here} GB, and ${free} GB is free; if the cloud stops partway, the rest is cut out here)` : ''}.`, options: [] }; }
   const provider = pickProvider(m, free), need = needGB(m, provider);
@@ -71,7 +71,9 @@ function check(model) {
     : (!ok ? null : tight ? tightMsg(free) : null);
   return { needed: m !== 'mediapipe', ok, model: m, provider, preferred, adapted, needGB: need, freeGB: free, totalGB: total, tight, message, note, options: ok ? [] : OPTIONS };
 }
-const preflight = () => check(DEFAULT_MODEL);
+// what kit/mask.py picks when nobody named a quality: best (birefnet-portrait on every frame) on the cloud GPU, fast on the processor
+const defaultModel = () => cloudOn() ? 'best' : DEFAULT_MODEL;
+const preflight = () => check(defaultModel());
 
 // a rebuild of <build>: does it need the person mask (something behind the head), and is there room for it?
 function renderCheck(build, opts = {}) {
@@ -81,7 +83,7 @@ function renderCheck(build, opts = {}) {
   try { cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); } catch { return none; }
   if (!(cut.titles && cut.mask)) return none;
   let spec; try { spec = R.maskSpec(cut, { model: opts.model }); } catch { spec = {}; }
-  return check(spec.model || process.env.MASK_MODEL || DEFAULT_MODEL);
+  return check(spec.model || process.env.MASK_MODEL || defaultModel());
 }
 
-module.exports = { PEAK_GB, DEFAULT_MODEL, TIGHT_GB, needGB, freeGB, totalGB, availableProviders, preferredProvider, pickProvider, check, preflight, renderCheck, cloudOn, OPTIONS, forget: () => { CL = null; } };
+module.exports = { PEAK_GB, DEFAULT_MODEL, defaultModel, TIGHT_GB, needGB, freeGB, totalGB, availableProviders, preferredProvider, pickProvider, check, preflight, renderCheck, cloudOn, OPTIONS, forget: () => { CL = null; } };

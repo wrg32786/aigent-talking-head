@@ -14,7 +14,7 @@
 //   "overlay": "ovl/%04d.png",           optional; leave out for a clean cut
 //   "titles": "ovlt/%04d.png",           optional kinetic-title layer (render.mjs writes it); drawn under the person when
 //   "mask": "mask.mkv",                  a person mask is given (kit/mask.py), else in front of the picture
-//   "maskModel": "fast",                 fast (default: birefnet-lite keyframes + flow), best (birefnet-portrait every frame), or a model name
+//   "maskModel": "fast",                 fast (default on a CPU: birefnet-lite keyframes + flow), best (default on the cloud GPU: birefnet-portrait every frame), or a model name
 //   "person": "person.mkv",              optional BGRA person layer from mask.py --person (edge-decontaminated)
 //   "panels": "ovlp/%04d.png",           optional screen cards behind the head (render.mjs writes it), with
 //   "headMask": "maskhead.mkv",          the crown mask (kit/headmask.py) drawn over them

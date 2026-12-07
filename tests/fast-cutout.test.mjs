@@ -25,12 +25,32 @@ t('fast and best are mask names; fast is the default; the rest still work', () =
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'fast' }).model, 'fast');
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'BEST' }).model, 'best');
   assert.strictEqual(R.maskSpec({ mask: 'mask.mkv', maskModel: 'birefnet' }).model, 'birefnet-portrait');
-  assert.strictEqual(R.maskSpec({ mask: 'mask.mkv' }).model, null, 'nothing set: kit/mask.py picks (fast)');
+  assert.strictEqual(R.maskSpec({ mask: 'mask.mkv' }).model, null, 'nothing set: kit/mask.py picks (best on the cloud GPU, fast on a CPU)');
   assert.throws(() => R.maskSpec({ mask: 'mask.mkv', maskModel: 'rvm' }), /fast, best/);
   const py = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
-  assert.match(py, /DEFAULT_MODEL = "fast"/);
+  assert.match(py, /DEFAULT_MODEL = CLOUD\.default_quality\(CLOUD_ON\)/, 'the default is chosen by whether the job runs on the cloud GPU');
   assert.match(py, /"fast": \("birefnet-lite", 7\)/, 'fast: lite on every 7th frame');
   assert.match(py, /"best": \("birefnet-portrait", 1\)/, 'best: portrait on every frame');
+});
+
+// best is the default on the cloud GPU, fast on a CPU; a name always wins (2026-12-07, after "are we using the highest BiRefNet now we rent a GPU?")
+t('with the cloud GPU on, nothing named means best; on a CPU it is fast; a name or maskModel always wins', () => {
+  const CLOUD = require('../kit/cloud/index.cjs'), was = CLOUD.status, oc = process.env.STUDIO_CLOUD;
+  try {
+    process.env.STUDIO_CLOUD = 'off'; MC.forget();
+    assert.strictEqual(MC.defaultModel(), 'fast'); assert.strictEqual(MC.check().model, 'fast'); assert.strictEqual(MC.preflight().model, 'fast');
+    process.env.STUDIO_CLOUD = 'modal'; CLOUD.status = () => ({ on: true }); MC.forget();
+    assert.strictEqual(MC.defaultModel(), 'best'); assert.strictEqual(MC.check().model, 'best'); assert.strictEqual(MC.preflight().model, 'best');
+    assert.strictEqual(MC.check('fast').model, 'fast', 'a named fast stays fast on the cloud');
+    assert.strictEqual(MC.check('birefnet-lite').model, 'birefnet-lite');
+    CLOUD.status = () => ({ on: false }); MC.forget(); assert.strictEqual(MC.defaultModel(), 'fast', 'Modal not set up: fast, here');
+  } finally { CLOUD.status = was; if (oc == null) delete process.env.STUDIO_CLOUD; else process.env.STUDIO_CLOUD = oc; MC.forget(); }
+  // kit/mask.py: the default only becomes best for a working cloud; a request, MASK_MODEL or "maskModel" is never replaced; nothing is needed here for it
+  const py = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');
+  assert.match(py, /if CLOUD_ON and not requested:\s+# the default on the cloud GPU/, 'the default on the cloud needs no rembg or weights on this computer');
+  assert.match(py, /getattr\(CLOUD\.prefetch, "failed", False\) and not requested and profile == "best" and not os\.environ\.get\("MASK_CLOUD_RETRIED"\)/, 'a failed cloud call turns only a defaulted best back into fast');
+  assert.match(py, /os\.execve\(sys\.executable, \[sys\.executable\] \+ sys\.argv, \{\*\*os\.environ, "STUDIO_CLOUD": "off", "MASK_CLOUD_RETRIED": "1"\}\)/, 'it starts over with the cloud off: the plain fast default and its usual fallbacks');
+  assert.match(py, /requested = a\.model or os\.environ\.get\("MASK_MODEL"\) or cut_model/, 'the three ways to ask');
 });
 
 t('the memory check sizes fast by the lite weights and best by the portrait weights', () => {
