@@ -18,5 +18,9 @@
   [
     "pile-coverage.test.mjs",
     "the selected pile treatment covers long runs of speech between and across picture cuts"
+  ],
+  [
+    "title-handoff.test.mjs",
+    "same-sentence handoff and exclusive hero timing"
   ]
 ]

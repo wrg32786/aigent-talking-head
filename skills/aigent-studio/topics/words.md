@@ -272,3 +272,5 @@ When bold headline words wrap onto multiple rows, Studio leaves at least 14% of 
 A camera effect can move the face after the base take has been framed. The preview and effects render use the crop actually applied on each frame, including the peak of a push during a title. The title layout uses the face and crown over its full hold when it chooses a band.
 
 Spoken titles restart on the frame of a picture cut, including both ends of a full-screen insert. Each shot keeps its own words through their spoken ends. Studio samples the cropped insert for faces and foreground detail to place its title. A planned list or an explicitly requested carry can span a cut.
+
+Consecutive titles in one spoken sentence share a placement family. The outgoing title holds until the first incoming word lands. Small lead-ins can overlap briefly, and the next headline replaces the previous one on its cue. Sentence punctuation, a pause or a picture cut starts a new placement.

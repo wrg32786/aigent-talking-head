@@ -637,7 +637,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    for(const g of ringLetters(c,t,R.ring)){const k=g.l.k,X=g.x+sx+g.s*.36*Math.sin(g.th),Y=g.y+sy-g.s*.36*Math.cos(g.th),b={x0:X-g.s*.5,x1:X+g.s*.5,y0:Y-g.s*.5,y1:Y+g.s*.5};if((ONLYW!=null&&k!==R.toks[ONLYW])||(hz&&inter(b,hz))||near.some(q=>inter(q.box,b)))continue;
     ctx.save();ctx.globalAlpha*=cl((t-k.a)/.12);ctx.translate(g.x,g.y);ctx.rotate(g.th);ctx.font=fnt(k.f,g.s);ctx.letterSpacing='0px';ink({key:false,size:g.s},g.l.ch,0,0,!cd&&k.e.color||(g.j%2?pc:kc));ctx.restore()}return}
   let caret=null;
-  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&t>=k.z))continue;const dt=tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&k.e.color||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
+  for(const k of R.toks){if(ONLYW!=null&&k!==R.toks[ONLYW])continue;const bk=backK(c,k);if((part==='hero'?!bk:part==='partner'&&bk)||(NOBACK&&bk&&c.layer==='behind'))continue;if(tt<k.a||(!set&&(t>=k.z||k.key&&t>=o.heroUntil)))continue;const landed=o.handoffFrom!=null&&(k.i===0||k.key),dt=landed?Math.max(1,tt-k.a):tt-k.a+(Array.isArray(o.words?.[k.i])?1/24:0);const l=R.ls[k.li];let col=!cd&&k.e.color||(R.listInk||k.key?kc:k.ov&&!cd?R.oc:pc);if(xe>.6&&c.exit==='blow-up')col=mixc(col,'#ffffff',cl((xe-.6)*3));
    ctx.save();if(!set)ctx.globalAlpha*=cl((k.z-t)/.08);ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.textAlign='left';
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};
@@ -1777,6 +1777,7 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
    x.hide=x.hide.concat(hs);x.action=(x.action==='none'?'':x.action+'+')+(best?'face+face-hide':'face-hide');put()};
   for(const x of order){keep(x);if(!HFOK(x)||x.hide.length)continue;const Z=headZones(x); // legibility first: a title the head would hide too much of, and every caption, moves off the head
    if(x.kind==='title'?HeadFront.plan(headWords(x,x.xf),Z,LOOK.behindMax).move:x.kind==='caption'&&!CAPBEH&&placeOf(x.c[4])!=='face'&&HeadFront.plan([{text:'',box:x.box}],Z).on)keep(x,true)}}
+ TitleHandoff.align(T,R,faceSpan);
  // 3b. the app's button column and grid crop (safeExtra), before the words are kept apart, so step 4 measures them where they end up
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R);
  // 4. text clear of text: no two words share a spot at any moment. Every frame (24 a second) that two text elements are
@@ -1908,7 +1909,7 @@ for(let f=0;f<Math.round(dur*fps);f++){const t=f/fps;n++;if(flips.filter(c=>text
   for(const x of LKT)if(t>=x.start&&t<x.end)clashes.push({t:+t.toFixed(3),a:x.hero,b:x.partners[x.touch[0].i].txt,kinds:['lockup','lockup'],px:x.touch[0].px});
   const bs=window.__textBoxesAt(t);for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i].id===bs[j].id?0:interA(bs[i].box,bs[j].box);if(a>0)clashes.push({t:+t.toFixed(3),a:bs[i].text,b:bs[j].text,kinds:[bs[i].kind,bs[j].kind],px:Math.round(a),boxes:[bs[i].box,bs[j].box]})}}
  return{frames:n,together:busy,clashes}};
-function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[1]>90||m===0||(m===39&&c[4].hold))?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
+function flip(t,only){const CU=cardUp(t);for(const c of (only||ORDER)){if(t<c[0]||t>=c[1])continue;if(CU&&c!==CU&&(isText(c)||c[3]===39)&&!RAW)continue;if(OFFCARD.has(c[3])&&heldAt(c,t))continue;if(LAYER==='panels'&&!(PANM(c[3])&&PANB(c)))continue;use(c.ps);Names.on(c[4]);SH=shadeOf(c,t);const dt=t-c[0],m=c[3],out=(c[4].handoffEnd!=null||c[1]>90||m===0||(m===39&&c[4].hold))?1:cl((c[1]-t)/.05);ctx.save();ctx.globalAlpha=out;{const k=LXF(c,t);if(k===0){ctx.restore();continue}if(k)xfApply(k)}
 if(m===9){const beh=c[4].layer==='behind';if(LAYER==='titles'){if(beh)ordBurst(c,t)}else{if(!(beh&&LAYER==='front')&&!(WORDONLY&&STARBEH(c)))ordBurst(c,t);ordWord(c,t)}}
 else if(m===7){if(zoneAt(t)!=='hide'){const lay=cardAt(t)||coverAt(t)?'front':(c.layer||'front'); // on a colour card there is no head to sit behind
 if(LAYER==='titles'){if(lay==='behind')title(c,t,'hero')}else if(LAYER==='front'){title(c,t,lay==='behind'?'partner':'all')}else title(c,t,'all')}}
