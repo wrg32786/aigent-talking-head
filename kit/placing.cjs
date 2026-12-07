@@ -52,9 +52,11 @@ function handFace(build, sig, dir) {
 }
 function face(build, sig, dir, file, picture, python = 'python3') {
   const mine = handFace(build, sig, dir); if (mine) return mine;
-  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
-  const env = { ...process.env, PYTHONUTF8: '1' }; picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });
-  if (ready()) try { execFileSync(FXPY, [path.join(KIT, 'head_top.py'), file, 'facezone.json'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env }); } catch (e) { console.warn('note: the top of the head was not measured (' + String(e.message).split('\n')[0] + '); the crown is the face track\'s'); }
+  const animates = fs.existsSync(path.join(build,'cut.json')) && require('./look.cjs').open(build).look.shots.some(shot=>shot.push || shot.bigPunch || shot.punchDelay);
+  const fps = animates ? 24 : 8;
+  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face && (k.face.fps || 8) >= fps) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
+  const env = { ...process.env, PYTHONUTF8: '1' }; picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json', '--fps', String(fps)], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });
+  if (ready()) try { execFileSync(FXPY, [path.join(KIT, 'head_top.py'), file, 'facezone.json', '--fps', String(fps)], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env }); } catch (e) { console.warn('note: the top of the head was not measured (' + String(e.message).split('\n')[0] + '); the crown is the face track\'s'); }
   k.face = json(out); if (k.face) keep(build, k); return k.face;
 }
 // split and framed B-roll move your picture, so your face is somewhere else while they are up. mask: your head goes over the panel

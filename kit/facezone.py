@@ -144,7 +144,7 @@ def pick(faces, prev):
 def run(src, out, fps=8.0, margin=0.18):
     import cv2
     st = os.stat(src)
-    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 4])  # 4: misreads held (hold_misreads)
+    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 5])  # 4: misreads held (hold_misreads)
     if os.path.exists(out):
         try:
             old = json.load(open(out, encoding="utf-8"))
@@ -171,6 +171,11 @@ def run(src, out, fps=8.0, margin=0.18):
     dec.wait()
     raw, held = hold_misreads(raw, fps)
     zones = smooth(raw, fps)
+    if fps >= 24:
+        # Smoothing can round off the peak of a moving crop. Include the actual
+        # detection on that frame when placing ink over a moving face.
+        zones = [[min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), min(a[4], b[4])]
+                 if a is not None and b is not None else a for a, b in zip(zones, raw)]
     res = {'fps': fps, 'size': [OW, OH], 'zones': zones, 'faces': found, 'samples': len(raw), 'held': held, 'margin': margin, 'sig': sig}
     with open(out, 'w', encoding="utf-8") as fh:
         json.dump(res, fh)

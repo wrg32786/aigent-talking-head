@@ -74,10 +74,13 @@ export function stage(build, log = () => {}) {
   // last step, which lays the cutout and the words over a picture of SIZE, stops on a picture of another size
   // no camera move under a page on the split (zoomed, the panel showed only its byline) nor on a line with its big word above the head (lap5c, kit/camera-plan)
   const fx = LK.effectsIn(LK.open(build).look.paint, CAMP.effectsFor(build, ahead(build).effects, cut.inserts).effects.map(({ captions, sfx, ...e }) => e)); let picture = picture0;
-  if (fx.effects.length && PL.ready()) try { picture = once('fx-' + key(basename(picture0), fx, SIZE), '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify(fx)); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, '--width', String(SIZE[0]), picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
+  const fxKey = 'fx-' + key(basename(picture0), fx, SIZE, 'camera-track'), camera = join(home, fxKey + '.json');
+  if (fx.effects.length && PL.ready()) try { if (!existsSync(camera)) rmSync(join(home, fxKey+'.mp4'), {force:true}); picture = once(fxKey, '.mp4', t => { const p = join(tmp, 'fx.json'); writeFileSync(p, JSON.stringify(fx)); execFileSync(FXPY, [join(ROOT, 'effects', 'fx_runner.py'), '--plan', p, '--width', String(SIZE[0]), '--camera-track', camera, picture0, t], { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, PYTHONUTF8: '1', FX_MATTE: '' } }); }); } catch (e) { log('note: the effects could not be drawn here: ' + String(e.stderr || e.message).trim().split('\n').pop()); }
   // the words
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); const cut2 = { ...cut, segs: S.map(s => ({ ...s, file: abs(s.file) })), inserts: (cut.inserts || []).map(s => ({ ...s, file: abs(s.file) })) }; writeFileSync(join(dir, 'cut.json'), JSON.stringify(cut2));
-  if (fz) PL.faceInto(caps, cut, fz); PL.behind(caps, cut); PL.lines(caps, build, sig, dir, 'head.mp4', alone, PY, log);
+  if (fz) PL.faceInto(caps, cut, fz);
+  if (picture !== picture0) { used.add(basename(camera)); caps.faceTrack = CAMP.project(caps.faceTrack, JSON.parse(readFileSync(camera,'utf8'))); }
+  PL.behind(caps, cut); PL.lines(caps, build, sig, dir, 'head.mp4', alone, PY, log);
   const behind = PL.ready() ? behindOf(caps, cut, len) : []; if (PL.ready()) delete caps.personMask; else caps.personMask = false;
   for (const f of caps.flips || []) for (const k of ['src', 'icon', 'logo']) if (f[k]) f[k] = abs(f[k]); if (caps.logo) caps.logo = abs(caps.logo);
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); for (const f of ['theme.js', 'fonts.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(dir, f));

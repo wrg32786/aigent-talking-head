@@ -162,6 +162,18 @@ function applyToSegs({ segs, shotStart, targets, faces, takes = [], maxZoom: zMa
   return { shots: out, lines };
 }
 
+// Limit the animated part of a crop over a portion of the shot. A pull starts at its largest scale.
+function limitMove(s, zOk, big, from = 0, to = 1) {
+  const z = +s.zoom || 1, p = +s.push || 0, progress = p < 0 ? 1-from : to;
+  let changed = false;
+  if (s.bigPunch && z * (1+big) > zOk + 1e-6) { delete s.bigPunch; changed = true; }
+  if (p && progress > 0 && z*(1+Math.abs(p)*progress) > zOk + 1e-6) {
+    const room = Math.floor((zOk/z-1)/progress*1000)/1000;
+    if (room >= .01) s.push = Math.sign(p)*room; else delete s.push;
+    changed = true;
+  }
+  return changed;
+}
 // Camera moves and big punches layered on a reframed segment (call this last, in place, once the moves are set). A
 // segment already as close as its target gets none: we do not push in on it. On the others a move is shortened, and a
 // big punch left out, where its closest point would crop the top of the head or the chin.
@@ -176,14 +188,7 @@ function capMoves(segs, { big = 0.12 } = {}) {
     const mTop = Math.min(HEADROOM, top), mBot = Math.min(HEADROOM, 1 - bot);
     // the closest zoom this zoom centre holds the head at
     const zOk = Math.min(top < py - 1e-6 ? (py - mTop) / (py - top) : Infinity, bot > py + 1e-6 ? (1 - mBot - py) / (bot - py) : Infinity);
-    let hit = false;
-    if (s.bigPunch && z * (1 + big) > zOk + 1e-4) { delete s.bigPunch; hit = true; }
-    if (s.push && z * (1 + Math.abs(s.push)) > zOk + 1e-4) {
-      const p = Math.floor((zOk / z - 1) * 1000) / 1000;
-      if (p >= 0.01) s.push = Math.sign(s.push) * p; else delete s.push;
-      hit = true;
-    }
-    if (hit) cut++;
+    if (limitMove(s,zOk,big)) cut++;
   }
   const lines = [];
   if (closer) lines.push(`reframe: camera moves left out on ${closer} segment${closer === 1 ? '' : 's'} already as close as the target`);
@@ -218,4 +223,4 @@ function medianFace(list) {
   return { faceH: med('faceH'), eyeY: med('eyeY'), cx: med('cx') };
 }
 
-module.exports = { cropFor, subjectCrop, headOn, SUBJECT, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };
+module.exports = { cropFor, subjectCrop, headOn, SUBJECT, limitMove, capMoves, measure, steady, applyToSegs, medianFace, maxZoom, parseFace, fmtFace, fromMeasure, classOf, CLASSES, CLASS_WORDS, MAX_UPSCALE, EYE_EXTRA, MARGIN, HEADROOM, CROWN, CHIN, SAME, EYE_BAND, EYE_THIRD, eyeAim };

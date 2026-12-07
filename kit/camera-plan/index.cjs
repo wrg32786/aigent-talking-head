@@ -18,10 +18,17 @@ function room(cut, lines) {
   for (const s of (cut && cut.segs) || []) {
     const a = t; t += (+s.out - (+s.in || 0)) + (+s.pad || 0);
     const z = +s.zoom || 1, top = Array.isArray(s.head) ? +s.head[0] : null, py = s.punchY ?? 0.5;
-    if (!(z > 1.001) || top == null || !(top < py)) continue;
-    const L = (lines || []).find(l => l.titled && l.where === 'above' && l.b > a && l.a < t); if (!L || move(top, z, py) >= need) continue;
-    const zMax = Math.max(1, (py - need) / (py - top)); if (zMax >= z) continue;
-    s.zoom = Math.floor(zMax * 1000) / 1000; log.push(`camera: less push-in from ${a.toFixed(1)} s (${Math.round(z * 100)}% to ${Math.round(zMax * 100)}%), so the big word of "${String(L.said).split(/\s+/).slice(0, 6).join(' ')}" has its room above the head`);
+    if (top == null || top >= py) continue;
+    const spans = (lines || []).filter(l => l.titled && l.where === 'above' && l.b > a && l.a < t);
+    if (!spans.length) continue;
+    const limit = Math.max(1, (py - need) / (py - top));
+    const framing = Math.min(z, limit), dur = Math.max(1/24, s.out - s.in);
+    const clamp = x => Math.max(0, Math.min(1,x));
+    const from = Math.min(...spans.map(l=>clamp((l.a-a)/dur))), to = Math.max(...spans.map(l=>clamp((l.b-a)/dur)));
+    if (z > limit) s.zoom = Math.floor(framing*1000)/1000;
+    const shortened = require('../reframe.cjs').limitMove(s,limit,require('../rules.cjs').PUNCH.big,from,to);
+    if (z <= limit && !shortened) continue;
+    log.push(`camera: less push-in from ${a.toFixed(1)} s (${Math.round(z*100)}% to ${Math.round(limit*100)}%), so the big word of "${String(spans[0].said || '').split(/\s+/).slice(0,6).join(' ')}" has its room above the head`);
   }
   return { cut, log };
 }
@@ -59,4 +66,4 @@ const effectsFor = (build, effects, inserts = null) => {
   let lines = []; try { lines = require('../plan-fidelity/index.cjs').linesFor(build); } catch { /* no plan: no planned big word */ }
   return keepOff(effects, { inserts: ins, lines });
 };
-module.exports = { room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };
+module.exports = { project: require('./track.cjs').project, room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };

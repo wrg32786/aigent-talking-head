@@ -31,7 +31,9 @@ const LK = createRequire(import.meta.url)('./look.cjs'); LK.themeInto(ROOT);
 // titles take them in turn (overlay.html). fxzones.js (from fx.cjs) tells the caption track where effects need the band.
 {
   const { caps: CAP, cut: C, look: { words: W } } = LK.open(ROOT), wf = OF.wordFonts({ flips: [...(CAP.flips || []), { each: [{ font: (W.fontRoles || {}).sub }] }] }); // the face only a brush over bold title has is loaded too
-  writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W));
+  const camera = process.env.FX_CAMERA && JSON.parse(readFileSync(process.env.FX_CAMERA, 'utf8'));
+  const track = camera && createRequire(import.meta.url)('./camera-plan/index.cjs').project(CAP.faceTrack, camera);
+  writeFileSync(join(ROOT, 'look.js'), OF.lookDoc(W) + (track ? 'window.CAPTIONS.faceTrack=' + JSON.stringify(track) + ';\n' : ''));
   if (W.fonts || W.fontRoles || wf.length || !existsSync(join(ROOT, 'fonts.js'))) {
     const { sets, fp, kept, text } = OF.fontsDoc(W.fonts, W.fontRoles, wf, CAP);
     writeFileSync(join(ROOT, 'fonts.js'), text); for (const x of kept) console.warn('WARNING: ' + x);
@@ -165,11 +167,11 @@ if (!only || process.env.WORDCHECK === 'only') { let said = []; try { said = cre
   if (gone.length) console.warn(`WARNING: ${gone.length} of ${said.length} words said are not on screen when they are said: ${gone.slice(0, 12).map(g => `"${g.word}" at ${g.at.toFixed(2)}s`).join(', ')}`);
   else if (said.length) console.log(`word check: all ${said.length} words said are on screen as they are said`);
   if (process.env.WORDCHECK === 'only') { await b.close(); process.exit(0); } }
-// face check (kit/facezone.py -> captions.js faceTrack): at 8 moments a second, every caption, title and kinetic word is
+// face check (kit/facezone.py -> captions.js faceTrack): at the face track frame rate, every caption, title and kinetic word is
 // drawn alone with its layout and the letter pixels inside the face zone are counted. facecheck.json; npm run verify fails
 // on any hit, reel.cjs prints the count. FACECHECK=0 skips it.
 if (!only && process.env.FACECHECK !== '0' && (await p.evaluate(() => !!(window.CAPTIONS && window.CAPTIONS.faceTrack && window.__faceInk)))) {
-  const step = 1 / 8, hits = [], els = new Map(); let n = 0, withFace = 0;
+  const step = 1 / await p.evaluate(() => Math.max(8,window.CAPTIONS.faceTrack.fps || 8)), hits = [], els = new Map(); let n = 0, withFace = 0;
   for (let t = 0; t < DUR; t += step) {
     const r = await p.evaluate(t => window.__faceInk(t), +t.toFixed(3)); n++;
     if (!r) continue; withFace++;

@@ -193,6 +193,14 @@ def load(plan=None):
             print(f'warning: runner patch no longer matches upstream, skipped: {old[:60]}', file=sys.stderr)
             continue
         src = src.replace(old, new)
+    if '--camera-track' in sys.argv and '--still' in sys.argv:
+        # A still uses the same layout as the movie. Record moves over the whole
+        # title lifetime, retaining only the requested output pictures.
+        before = "        if stills is not None and i not in stills:\n            if i > stills[-1]: break\n            continue\n"
+        after = "        if stills is not None:\n            out = dst"
+        if before not in src or after not in src:
+            raise RuntimeError('Effects runner frame loop changed: cannot measure title headroom')
+        src = src.replace(before, '').replace(after, "        if stills is not None and i not in stills: continue\n" + after)
     if look.get('colors'): src = recolour(src, look['colors'])
     if look.get('faces'):
         for x in HEADS: src = src.replace(x, re.sub("'uib?'", "'head'", x))
@@ -262,7 +270,19 @@ def backdrop_letters(g):
 
 if __name__ == '__main__':
     try:
-        load(json.load(open(sys.argv[sys.argv.index('--plan') + 1], encoding='utf-8')) if '--plan' in sys.argv else None)['main'](); code = 0
+        engine = load(json.load(open(sys.argv[sys.argv.index('--plan') + 1], encoding='utf-8')) if '--plan' in sys.argv else None)
+        target = None
+        if '--camera-track' in sys.argv:
+            from camera_track import record
+            i = sys.argv.index('--camera-track')
+            target = sys.argv[i + 1]
+            del sys.argv[i:i+2]
+            track = record(engine)
+        engine['main']()
+        if target:
+            with open(target, 'w', encoding='utf-8') as out:
+                json.dump(track, out)
+        code = 0
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (print(e.code, file=sys.stderr) or 1)
     # MediaPipe's segmenter can raise a harmless error in __del__ at interpreter shutdown; skip it.

@@ -153,15 +153,18 @@ if (cut.overlay) for (const w of R.dupWords(plan.filter(d => !hide.includes(d)),
 if (!MATTE) MATTE = R.maskSpec(cut).model;   // the job's own mask model, so titles and effects share one cut-out
 if (matteModel(MATTE)) console.log('> person cut-out for the effects:', matteModel(MATTE));
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
-if (cut.overlay && !fs.existsSync(path.join(build, 'ovl'))) sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
-// Caption zones: effects the catalog marks "off" hide the caption track and the kinetic titles for their window;
-// "check" effects (they can reach the caption band) move the caption track up to captions.js altY instead, unless
-// the entry says "captions": "on". fxzones.js tells overlay.html; the overlay is re-rendered when the zones change.
+// Lay out the overlay after the effects pass has recorded its final camera positions.
 const zones = require('./placing.cjs').fxZones(plan, capsMode);
 const zf = path.join(build, 'fxzones.js'), zsrc = 'window.FXZONES=' + JSON.stringify(zones) + ';\n';
-if (!fs.existsSync(zf) || fs.readFileSync(zf, 'utf8') !== zsrc) {
-  fs.writeFileSync(zf, zsrc);
-  if (cut.overlay) { console.log('> caption zones changed, re-rendering the overlay', zones.map(z => `${z.fx} ${z.act}`).join(', ')); sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build); }
+const camera = path.join(dir,'camera.json');
+function overlay() {
+  const changed = !fs.existsSync(zf) || fs.readFileSync(zf,'utf8') !== zsrc;
+  if (changed) fs.writeFileSync(zf,zsrc);
+  const placed = path.join(dir,'overlay-camera.json');
+  const moves = fs.existsSync(camera) && Object.keys(JSON.parse(fs.readFileSync(camera)).frames).length > 0;
+  if (!(cut.overlay || cut.titles) || (!moves && !changed && !fs.existsSync(placed) && fs.existsSync(path.join(build,'ovl')))) return;
+  sh(process.execPath,[path.join(KIT,'render.mjs'),LEN.toFixed(2)],build,moves ? {FX_CAMERA:camera} : {});
+  if (moves) fs.copyFileSync(camera,placed); else fs.rmSync(placed,{force:true});
 }
 const pf = path.join(dir, 'plan.resolved.json');
 fs.writeFileSync(pf, JSON.stringify(LK.effectsIn(look.paint, clean), null, 1));
@@ -172,7 +175,8 @@ const base = path.join(dir, 'base.mp4');
   else { console.log('> base cut (no captions) for the effects'); sh(process.execPath, [path.join(KIT, 'assemble.cjs'), base], build, { BASEONLY: '1' }); } }
 if (still) {
   for (const f of fs.readdirSync(dir)) if (/^check.*\.png$/.test(f)) fs.rmSync(path.join(dir, f));
-  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still]);
+  runFx(['--plan', pf, base, path.join(dir, 'check.png'), '--still', still, '--camera-track', camera]);
+  overlay();
   const pngs = fs.readdirSync(dir).filter(f => /^check(_[0-9.]+)?\.png$/.test(f));
   for (const f of pngs) {
     const png = path.join(dir, f), m = f.match(/_([0-9.]+)\.png$/), t = m ? +m[1] : +still;
@@ -186,7 +190,8 @@ if (still) {
   process.exit(0);
 }
 const fxv = path.join(dir, 'base-fx.mp4');
-runFx(['--plan', pf, base, fxv]);
+runFx(['--plan', pf, base, fxv, '--camera-track', camera]);
+overlay();
 // the person's sound ask holds here too (kit/sound-rule.cjs): with no sounds the effects bring none (lap5f: two sparkles of moody after "no whooshes")
 const sfxOff = opt('sfx') === 'off' || flag('no-sfx') || process.env.NOSFX || SR.rule(cut) === 'none';
 let sfxHits = [];
