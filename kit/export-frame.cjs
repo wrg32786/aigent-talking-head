@@ -113,7 +113,7 @@ function make({ jobDir, src, name, reel, out, base = null, masks = null, python 
   if (hasCaps) {
     const caps = repoint(R.readCaptions(path.join(src, 'captions.js')), src, dir, copied);
     caps.exportFrame = X.frameOf(name);
-    if (shifted) caps.faceTrack = { fps: fz.fps, zones: splitZones(shifted, cut, { mask: !!mk, frame }) }; else delete caps.faceTrack;
+    if (shifted) caps.faceTrack = { fps: fz.fps, zones: splitZones(shifted, cut, { mask: !!mk, frame }), ...(fz.hands ? { hands:fz.hands } : {}) }; else delete caps.faceTrack;
     if (mk) delete caps.personMask; else caps.personMask = false;
     writeCaps(capF, caps);
     // 3. the overlay, laid out for this frame

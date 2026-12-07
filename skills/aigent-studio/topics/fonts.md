@@ -123,3 +123,5 @@ Supporting headline words use the hero face. A separately measured supporting fa
 An opening phrase placed together above the head stays one headline. The frame check measures settled words, cap height and horizontal center by 0.3 seconds, including titles saved as placed piles.
 
 Ordinary headline words share a cap height. An explicit hero can use a different size. Each word lands at full opacity and size on its onset, and the frame judge measures the drawn cap height through the entrance.
+
+A supporting caption that crosses the mouth or a hand moves as one line to the lowest safe band that stays clear for its full duration. The hand regions follow the same crop and split as the face.

@@ -10,7 +10,7 @@
     const live=up(pages,t);
     return live.length?[...live.flatMap(p=>p.rows),...others]:[];
   }
-  function offset(samples,safe,column) {
+  function offset(samples,safe,column,lowest=false) {
     if(!samples.some(({ink,avoid})=>ink.some(b=>avoid.some(z=>touch(b,z)))))return null;
     const dy=new Set([0]),dx=new Set([0]);
     for(const {ink,avoid,face} of samples)for(const b of ink){
@@ -25,26 +25,34 @@
         !(column && q.x1>column.x0 && q.y1>column.y0) && !(face && touch(q,face)) && !avoid.some(z=>touch(q,z));
     }));
     const nearest=set=>[...set].sort((a,b)=>Math.abs(a)-Math.abs(b));
+    if(lowest){
+      dy.add(Math.floor(safe.y1-Math.max(...samples.flatMap(s=>s.ink.map(b=>b.y1)))));
+      for(const y of [...dy].sort((a,b)=>b-a))for(const x of nearest(dx))if(ok(x,y))return {dx:x,dy:y};
+      return null;
+    }
     for(const y of nearest(dy))if(ok(0,y))return {dx:0,dy:y};
     for(const x of nearest(dx))if(ok(x,0))return {dx:x,dy:0};
     return null;
   }
-  function place(els,pages,{layout,safe,column,measure,inkBox,face,xfBox}){
-    if(!pages.length)return;
+  function place(els,pages,{layout,safe,column,measure,inkBox,face,xfBox,subject}){
+    if(!pages.length && !subject)return;
     for(const x of els) layout.set(x.c,x);
-    for(const x of els.filter(e=>e.kind==='caption' && pages.some(p=>p.at<e.e && p.at+p.dur>e.s))){
+    for(const x of els.filter(e=>e.kind==='caption' && (subject || pages.some(p=>p.at<e.e && p.at+p.dur>e.s)))){
       const samples=[];
       for(let i=Math.ceil(x.s*24-1e-6);i/24<x.e;i++){
         const t=i/24,ink=measure(x.c,t).map(inkBox);
         if(!ink.length)continue;
         const others=els.filter(o=>o!==x && o.kind!=='caption' && t>=o.s && t<o.e).flatMap(o=>measure(o.c,t).map(inkBox));
-        samples.push({ink,avoid:up(pages,t).length?obstacles(pages,t,others):others,face:face(t)});
+        const body=subject?.(t)||[],avoid=up(pages,t).length?obstacles(pages,t,others):others;
+        samples.push({ink,avoid:avoid.concat(body),face:face(t),hit:ink.some(b=>body.some(z=>touch(b,z)))});
       }
-      const move=offset(samples,safe,column);
+      const hit=samples.some(s=>s.hit);
+      if(!hit && !pages.some(p=>p.at<x.e && p.at+p.dur>x.s))continue;
+      const move=offset(samples,safe,column,hit);
       if(!move)continue;
       const prev=x.xf||{cx:0,cy:0,s:1,dx:0,dy:0};
       x.xf={...prev,dx:prev.dx+move.dx,dy:prev.dy+move.dy};
-      x.box=xfBox(x.raw,x.xf);x.action='page-caption';layout.set(x.c,x);
+      x.box=xfBox(x.raw,x.xf);x.action=hit?'subject-caption':'page-caption';layout.set(x.c,x);
     }
   }
   function flags(pages,t,words,inkBox){

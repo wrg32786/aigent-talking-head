@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import subject from '../kit/caption-subject.cjs';
+import placement from '../kit/page-caption.cjs';
+const track={fps:8,zones:[[300,300,600,600,250]],hands:[[[.5,1.5,1,2]]]};
+const [face,hand]=subject.zones(track,0);
+assert.deepEqual(hand,{x0:450,x1:600,y0:750,y1:900});
+const ink=[{x0:360,x1:670,y0:800,y1:860}];
+const move=placement.offset([{ink,avoid:[face,hand]}],{x0:64,x1:950,y0:250,y1:1490},null,true);
+assert.deepEqual(move,{dx:0,dy:630});
+assert.deepEqual(subject.zones({...track,zones:[null]},0),[]);

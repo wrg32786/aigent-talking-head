@@ -143,8 +143,9 @@ def pick(faces, prev):
 
 def run(src, out, fps=8.0, margin=0.18):
     import cv2
+    from hand_zones import hands, relative
     st = os.stat(src)
-    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 5])  # 4: misreads held (hold_misreads)
+    sig = json.dumps([os.path.abspath(src), st.st_size, int(st.st_mtime), fps, margin, 6])  # 4: misreads held (hold_misreads)
     if os.path.exists(out):
         try:
             old = json.load(open(out, encoding="utf-8"))
@@ -157,6 +158,7 @@ def run(src, out, fps=8.0, margin=0.18):
     vf = f'fps={fps},scale={OW}:{OH}:force_original_aspect_ratio=increase,crop={OW}:{OH},scale={AW}:{AH}'
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', src, '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
     raw, prev, found = [], None, 0
+    hand_samples = []
     while True:
         b = dec.stdout.read(AW * AH * 3)
         if len(b) < AW * AH * 3:
@@ -164,6 +166,7 @@ def run(src, out, fps=8.0, margin=0.18):
         img = np.frombuffer(b, np.uint8).reshape(AH, AW, 3)
         _, faces = det.detect(img)
         f = pick(faces, prev)
+        hand_samples.append(hands(img,f,OW/AW))
         if f is None:
             raw.append(None)
         else:
@@ -176,7 +179,7 @@ def run(src, out, fps=8.0, margin=0.18):
         # detection on that frame when placing ink over a moving face.
         zones = [[min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), min(a[4], b[4])]
                  if a is not None and b is not None else a for a, b in zip(zones, raw)]
-    res = {'fps': fps, 'size': [OW, OH], 'zones': zones, 'faces': found, 'samples': len(raw), 'held': held, 'margin': margin, 'sig': sig}
+    res = {'fps': fps, 'size': [OW, OH], 'zones': zones, 'hands': [[relative(b,z) for b in boxes] if z else [] for boxes,z in zip(hand_samples,zones)], 'faces': found, 'samples': len(raw), 'held': held, 'margin': margin, 'sig': sig}
     with open(out, 'w', encoding="utf-8") as fh:
         json.dump(res, fh)
     print(f"face zone: a face in {found} of {len(raw)} samples ({fps:g} a second) -> {out}" + (f"; {held} held to the face before (too big for a face, or too low)" if held else ""))

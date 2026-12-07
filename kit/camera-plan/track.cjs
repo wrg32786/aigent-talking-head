@@ -13,6 +13,6 @@ function project(track, camera) {
     const [scale,dx,dy] = transform;
     return z.map((v,j)=>j===4 && !(v>0) ? v : v*scale+(j===0 || j===2 ? dx*1080 : dy*1920));
   });
-  return {fps,zones};
+  return {fps,zones,...(track.hands ? {hands:zones.map((_,i)=>track.hands[Math.min(track.hands.length-1,Math.round(i*track.fps/fps))])} : {})};
 }
 module.exports = {project};

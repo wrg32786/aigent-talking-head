@@ -54,7 +54,7 @@ function face(build, sig, dir, file, picture, python = 'python3') {
   const mine = handFace(build, sig, dir); if (mine) return mine;
   const animates = fs.existsSync(path.join(build,'cut.json')) && require('./look.cjs').open(build).look.shots.some(shot=>shot.push || shot.bigPunch || shot.punchDelay);
   const fps = animates ? 24 : 8;
-  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face && (k.face.fps || 8) >= fps) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
+  const k = kept(build, sig), out = path.join(dir, 'facezone.json'); if (k.face?.hands && (k.face.fps || 8) >= fps) { fs.writeFileSync(out, JSON.stringify(k.face)); return k.face; }
   const env = { ...process.env, PYTHONUTF8: '1' }; picture(); execFileSync(ready() ? FXPY : python, [path.join(KIT, 'facezone.py'), file, 'facezone.json', '--fps', String(fps)], { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'], env });
   if (ready()) try { execFileSync(FXPY, [path.join(KIT, 'head_top.py'), file, 'facezone.json', '--fps', String(fps)], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env }); } catch (e) { console.warn('note: the top of the head was not measured (' + String(e.message).split('\n')[0] + '); the crown is the face track\'s'); }
   k.face = json(out); if (k.face) keep(build, k); return k.face;
@@ -92,7 +92,7 @@ function insets(caps, cut, fz) {
   return notes;
 }
 // the face goes to the words, after the boxes found their spots
-function faceInto(caps, cut, fz, o) { const notes = insets(caps, cut, fz); caps.faceTrack = { fps: fz.fps, zones: zones(fz, cut, o) }; return notes; }
+function faceInto(caps, cut, fz, o) { const notes = insets(caps, cut, fz); caps.faceTrack = { fps: fz.fps, zones: zones(fz, cut, o), ...(fz.hands ? { hands:fz.hands } : {}) }; return notes; }
 
 // the line each bent title runs along, read off the person while it is up (kit/outline.py). Returns the titles with no line to follow
 function lines(caps, build, sig, dir, file, picture, python = 'python3', warn = () => {}) {
