@@ -170,8 +170,15 @@ function applyCaptions(caps, edits, words, log = []) {
     const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
+    if (flips.some(f => f.mode === T && (f.pinned || f.cardEdit) && hits(f,me))) return;
+    const donor = flips.find(f => f.mode === T && hits(f, me) && !f.wordEdit);
+    const inherited = donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
+    // The occurrence and its timing belong to the new edit.
+    delete inherited.words;
+    if (e.hero || e.key) { delete inherited.hero; delete inherited.key; }
+    if (effectsOf(e).some(id => /^title(?:Build|Style):/.test(id))) { delete inherited.build; delete inherited.stack; }
     flips = flips.flatMap(f => {
-      if (f.mode !== T || !hits(f, me)) return [f];
+      if (f.mode !== T || f.pinned || f.cardEdit || !hits(f, me)) return [f];
       if (caps.runningCaptions !== false || !Array.isArray(f.words)) return [];
       return [f.words.filter(x => x[0] < me.start - 0.02), f.words.filter(x => x[0] >= w.end - 0.02)].flatMap((ws, k) => (ws.length ? [{ ...f, start: k ? Math.max(ws[0][0], me.end) : f.start, end: k ? Math.max(f.end, me.end + 0.5) : me.start, words: ws, text: ws.map(x => x[2]).join(' '), key: undefined, hero: undefined }] : []));
     });
@@ -181,8 +188,8 @@ function applyCaptions(caps, edits, words, log = []) {
     const ki = PT.keyIndex(toks.map(word => ({ word }))), hero = (e.hero && inText(toks, e.hero)) || (e.key && inText(toks, e.key)) || [ki < 0 ? toks.reduce((b, t, j) => (t.length > toks[b].length ? j : b), 0) : ki, 1];
     const tx = R.heroBare(text, hero[0] + hero[1] - 1), tk = flat(tx), key = e.hero || !e.key ? tk.slice(hero[0], hero[0] + hero[1]).join(' ') : e.key; // the big word without the full stop of its sentence
     // a word marked as the hero stands on a line of its own, so it is the big one
-    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, declaredHero:!!(e.hero || e.key), headlinePhrase:effectsOf(e).includes('titleStyle:hero-word'), phrase: true, snap: false, build: 'word', ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
-      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
+    flips.push({ ...me, mode: T, text: (e.hero || heroLine) && !free && !look.stack && look.build !== 'built-list' && !tx.includes('|') ? R.heroLine(tk, ...hero) : tx, key, declaredHero:!!(e.hero || e.key), authoredBuild:!e.plan && effectsOf(e).some(id => /^title(Build|Style):/.test(id)), headlinePhrase:effectsOf(e).includes('titleStyle:hero-word'), phrase: true, snap: false, build: 'word', ...inherited, ...look, ...(toks.length === said.length ? { words: said.map((x, j) => [r3(x.start), r3(x.end), toks[j]]) } : inOrder(toks, said)),
+      ...Object.fromEntries(['layer', 'shadow', 'contrast', 'color', 'follow', 'rings', 'spin', 'lock', 'size', 'place', 'y', 'asked', 'hookWord', 'carryOver', 'anchor', 'anchorSay', 'asWritten', 'listLayout'].filter(k => e[k] !== undefined && !(k === 'layer' && look.layer === 'behind')).map(k => [k, e[k]])), ...(each.length ? { each } : {}), ...(e.seconds ? { hold: true } : {}), ...(e.hold ? { holdLast: e.hold } : {}), ...(e.over ? { overShare: e.over } : {}), ...(!look.stack && !free && TS.stacked(text, e) ? { lines: 'stack' } : {}), wordEdit: true });
     log.push(`word edit: "${text}" at ${me.start}s${effectsOf(e).length ? ` (${effectsOf(e).join(', ')})` : ''}`);
   });
   for (const e of edits.graphics) {
@@ -195,7 +202,7 @@ function applyCaptions(caps, edits, words, log = []) {
       flips.push({ start: r3(Math.max(0, w.start - (sc.lead || 0))), end: r3(typed ? typed[typed.length - 1] + 0.9 : w.start + (e.seconds || (SCN.isSoft(sc) ? Math.max(4, sc.seconds) : sc.seconds + 0.2))), ...SCN.asFlip(sc, (e.fields || {}).text || said, { layer: e.layer || (e.fields || {}).layer, color: (e.fields || {}).color, start: Math.max(0, w.start - (sc.lead || 0)) }), ...(e.hold != null ? { hold: !!e.hold } : {}), ...(sc.lead ? { at: r3(w.start) } : {}), ...(typed ? { typed } : {}), wordEdit: true });
       log.push(`word edit: ${sc.name} at ${r3(w.start)}s`); continue;
     }
-    flips.push({ ...g.defaults, text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
+    flips.push({ ...g.defaults, ...(Object.keys(e.fields || {}).some(k => ['x','y','w','h','size','place'].includes(k)) ? {authoredBox:true} : {}), text: words.slice(w.i, w.i + w.n).map(x => clean(x.word)).join(' '), ...(e.fields || {}), ...(e.layer ? { layer: e.layer } : {}), start: r3(w.start), end: r3(w.start + (e.seconds || 2)), mode: g.mode, wordEdit: true });
     log.push(`word edit: ${e.graphic} at ${r3(w.start)}s`);
   }
   const pickedPile = edits.titles.some(t => effectsOf(t).some(require('./built-list.cjs').pile));

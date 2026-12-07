@@ -104,3 +104,9 @@ On a Studio speech edit, the camera planner looks inside sentences for a turn an
 Studio samples the graded picture beneath small captions and fits consecutive phrases from the same take and section to a common baseline. It checks contrast and texture alongside the tracked face, hands, page panels and other lettering. The encoded-picture judge reports the words on busy patches. The baseline row reports changes in height.
 
 When a timed brush payoff continues into a short article-and-noun caption, the title takes ownership of those exact transcript words. The completion shares the headline’s case and sits directly below the accent. The grouping row checks its size and distance. Studio gives the CTA key first choice of clear space and fits the opening claim and named labels beneath its measured height. The judge compares the settled word heights and checks the ground behind the headlines.
+
+### Placement edits
+
+Use a native title for a replacement on a card. A replacement inherits matching word treatments, including the accent face and hero size. A card title can supply `size` in pixels and `lock: {at: [x, y], width}` in frame fractions. Per-word placements and sizes in a word edit follow the same precedence. An HTML title can use `data-role="hero"` or `data-role="brush"` to inherit the current look. Explicit CSS takes precedence.
+
+The layout reserves authored lettering before placing other words. The **authored placement disagreements** row reports conflicts with the face, another title or a posting margin. Change the saved placement when the editor requests a move.

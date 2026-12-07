@@ -4,6 +4,7 @@
 // Out: the same titles, some with an entrance or a place, and a flag when they all stand still while the reels' titles move
 'use strict';
 const fs = require('fs'), path = require('path'), R = require('./rules.cjs'), LK = require('./look.cjs');
+const {fixed}=require('./authored-layout.cjs');
 const WAYS = ['stagger-rise', 'slide-left'], r3 = x => +(+x).toFixed(3), json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const titles = caps => (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).sort((a, b) => a.start - b.start), plain = f => !f.build || f.build === 'word', hits = (a, b) => a.start < b.end - 0.15 && b.start < a.end - 0.15;
 // n of them, spread over the whole row, the first and the last of it among them
@@ -14,7 +15,7 @@ const spread = (n, of) => (n < 1 || of < 1 ? [] : Math.min(n, of) < 2 ? [0] : [.
 // for every title, when somebody picked one
 function give(caps, want, { inserts = [], all = null } = {}) {
   const T = titles(caps), log = []; if (!want || T.length < 2) return log;
-  const can = T.slice(0, -1).filter(f => plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
+  const can = T.slice(0, -1).filter(f => !fixed(f) && plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
   // one entrance picked for every title: they all move already, the way somebody chose
   if (!R.ENTRANCES.includes(all)) spread(Math.round(want.moves * T.length), can.length).filter(i => can[i]).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
   // across the chest: with nothing else down there, and never the opening, the last title, or two in a row. A brush word over a bold one needs the room above the head. The
@@ -23,7 +24,7 @@ function give(caps, want, { inserts = [], all = null } = {}) {
   T.forEach((f, i) => {
     const w = f.words || [], said = w.length ? w[w.length - 1][1] : f.end, up = other.filter(o => hits(f, o)), c = up.length === 1 && up[0].mode === 0 && (up[0].words || []).length < 6 && w.length && String(up[0].text).length <= 28 && up[0].start >= said - 0.1 ? up[0] : null;
     const long = c ? { ...f, end: Math.max(f.end, c.end) } : f, on = c ? other.filter(o => o !== c && hits(long, o)) : up, gone = Math.min(long.end, ...on.map(o => o.start - 0.04));
-    if (!left || i < 1 || i > T.length - 2 || i - last < 2 || !plain(f) || f.stack || f.place || f.lock || f.y || f.layer === 'behind' || (f.each || []).some(e => e.place || e.at) || gone < (c ? c.words[c.words.length - 1][1] : said) + 0.1 || gone - f.start < 1.2) return;
+    if (fixed(f) || c && fixed(c) || !left || i < 1 || i > T.length - 2 || i - last < 2 || !plain(f) || f.stack || f.place || f.lock || f.y || f.layer === 'behind' || (f.each || []).some(e => e.place || e.at) || gone < (c ? c.words[c.words.length - 1][1] : said) + 0.1 || gone - f.start < 1.2) return;
     if (c) { const add = c.words.map(([a, b, x]) => [a, b, String(x).replace(/[.,;:]+$/, '')]); f.text += '|' + add.map(x => x[2]).join(' '); f.words = [...w, ...add]; if (c.keep) f.keep = [...new Set([...(f.keep || []), ...c.keep])]; caps.flips.splice(caps.flips.indexOf(c), 1); }
     f.place = 'chest'; f.end = r3(gone); f.moved = true; left--; last = i; if (!log.includes(f)) log.push(f);
   });

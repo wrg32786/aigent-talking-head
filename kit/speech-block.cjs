@@ -8,6 +8,11 @@
     for(const f of flips){
       const p=spec?.[f.start];
       if(f.mode!==7 || !p)continue;
+      if(p.emph!=null && !p.brushOver)f.speechBlock=p;
+      if(f.lock || f.place && !f.moved || f.size || f.y!=null ||
+          p.items && (f.wordEdit || f.pinned || f.cardEdit) && p.items.flat().join(' ').toLowerCase()!==f.text.replaceAll('|',' ').toLowerCase() ||
+          p.brushOver && f.declaredHero || f.each?.some(e=>e.at || e.place || e.size || e.delay!=null || e.stay) ||
+          p.items && f.authoredBuild && f.build!=='built-list' || p.brushOver && (f.authoredBuild || f.each?.length))continue;
       f.speechBlock=p;
       if(p.completion!=null){
         const cap=flips.find(q=>q.mode===0 && q.start===p.completion);
@@ -28,8 +33,8 @@
       }
       if(!p.items)continue;
       f.end=p.end??f.end;f.build='built-list';f.text=p.items.map(w=>w.join(' ')).join('|');
-      f.color=p.color||f.color;
-      delete f.each;
+      f.color=f.color||p.color;
+      // Per-word fonts, colors and layers stay attached to their word.
     }
   }
   function groundAt(grid,b,quiet=false) {
@@ -119,9 +124,9 @@
   function labels(elements,layoutOf,xfBox){
     for(const x of elements){
       const at=x.c[4].speechBlock?.labelFor;
-      if(at==null)continue;
+      if(x.fixed || at==null)continue;
       const payoff=elements.find(q=>q.kind==='title' && q.s===at);
-      if(!payoff)continue;
+      if(payoff?.c[4].speechBlock?.emph==null)continue;
       const hero=layoutOf(payoff.c).toks.find(k=>k.i===payoff.c[4].speechBlock.emph);
       if(!hero)continue;
       const lim=hero.asc*(payoff.xf?.s||1)*.88/(x.raw.y1-x.raw.y0);

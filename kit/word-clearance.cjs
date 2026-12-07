@@ -11,6 +11,7 @@
     for(const x of cues){
       const prior=done.filter(o=>o.kind==='title' && o.s<x.e && x.s<o.e);
       done.push(x);
+      if(x.fixed)continue;
       const keepHead=framings.length>0 || x.c.spatial || (x.c.layer || x.c[4].layer)!=='behind';
       if(!prior.length && !keepHead)continue;
       const samples=[];

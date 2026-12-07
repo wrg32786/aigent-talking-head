@@ -6,7 +6,7 @@
     const shift=(b,dx,dy)=>({x0:b.x0+dx,x1:b.x1+dx,y0:b.y0+dy,y1:b.y1+dy});
     for(const s of inserts.filter(s=>s.sharp)){
       const [left,top,right,bottom]=s.sharp, floor=Math.min(bottom,safe.y1);
-      for(const x of els.filter(x=>x.kind==='caption' && x.s<s.at+s.dur && x.e>s.at)){
+      for(const x of els.filter(x=>!x.fixed && x.kind==='caption' && x.s<s.at+s.dur && x.e>s.at)){
         const samples=[];
         for(let i=Math.ceil(Math.max(s.at,x.s)*24-1e-6);i/24<Math.min(s.at+s.dur,x.e)-1e-6;i++){
           const t=i/24, ink=measure(x.c,t).map(inkBox);

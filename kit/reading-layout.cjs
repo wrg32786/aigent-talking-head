@@ -60,7 +60,7 @@
     const titles=els.filter(x=>x.kind==='title'),ctas=titles.filter(x=>x.c[4].cta);
     let ceiling=Infinity,areaCeiling=Infinity;
     function fit(x,frames,factor,minimum=factor,quiet=false){
-      if(!frames.length)return;
+      if(x.fixed || !frames.length)return;
       const b=frames.map(f=>f.b).reduce(union),w=b.x1-b.x0,h=b.y1-b.y0, cx=mid(b),cy=(b.y0+b.y1)/2;
       const grid=role(x)?.grid;
       const walls=frames.flatMap(f=>f.walls);
@@ -108,7 +108,7 @@
       if(factor<1 || busy)fit(x,frames,factor,label && busy ? Math.min(factor,Math.max(76/cap,factor*.45)) : factor,!!(label && busy));
     }
     const sections=new Map();
-    for(const x of els.filter(x=>x.kind==='caption')){
+    for(const x of els.filter(x=>!x.fixed && x.kind==='caption')){
       const r=role(x);
       if(!r?.grid || x.action==='headline' || full.some(p=>!p.split && p.at<x.e && p.at+p.dur>x.s))continue;
       x.c.readingBand=true;

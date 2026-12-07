@@ -2,6 +2,7 @@
 // In: the check runner's test list.
 // Out: test file names and descriptions.
 module.exports = [
+  ['authored-layout.test.mjs', 'Authored card positions, sizes and title type survive layout'],
   ['caption-band.test.mjs', 'Keep automatic caption shadows within the glyph edge'],
   ['opening-headline.test.mjs', 'Reserve opening headline cap height before fitting its lines'],
   ['turn-framing.test.mjs', 'speech turns survive final worker encoding and lists stay wide'],

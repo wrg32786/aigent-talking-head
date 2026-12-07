@@ -46,7 +46,7 @@ function validate(x) {
     return v.map((e, i) => {
       const at = `${name}[${i}]`;
       if (!e || typeof e !== 'object' || Array.isArray(e)) { errs.push(`${at} must be { start, end${withText ? ', text' : ''} }`); return null; }
-      for (const k of Object.keys(e)) if (!['start', 'end', ...(withText ? ['text'] : [])].includes(k)) errs.push(`${at}: unknown key "${k}"`);
+      for (const k of Object.keys(e)) if (!['start', 'end', ...(withText ? ['text','size','lock'] : [])].includes(k)) errs.push(`${at}: unknown key "${k}"`);
       const ok = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
       if (!ok(e.start) || !ok(e.end)) { errs.push(`${at}: start and end must be seconds (numbers, 0 or more)`); return null; }
       const row = { start: r2(e.start), end: r2(e.end) };
@@ -57,6 +57,17 @@ function validate(x) {
         if (!text) { errs.push(`${at}: text must be the title's words`); return null; }
         if (text.length > 80) { errs.push(`${at}: text is ${text.length} characters, a title holds up to 80`); return null; }
         row.text = text;
+        if (e.size != null) {
+          if (!Number.isFinite(e.size) || e.size < 30 || e.size > 520) errs.push(at + ': size is 30 to 520 pixels');
+          else row.size = e.size;
+        }
+        if (e.lock != null) {
+          const l = e.lock;
+          if (typeof l !== 'object' || !Object.keys(l).length || Object.keys(l).some(k => !['at','width'].includes(k)) ||
+              l.at !== undefined && !(Array.isArray(l.at) && l.at.length === 2 && l.at.every(n => ok(n) && n <= 1)) ||
+              l.width !== undefined && !(Number.isFinite(l.width) && l.width >= .05 && l.width <= 1)) errs.push(at + ': lock needs a frame position or width');
+          else row.lock = l;
+        }
       }
       return row;
     }).filter(Boolean);
@@ -112,6 +123,7 @@ function apply(caps, edits) {
   const log = [];
   if (!edits || !caps) return log;
   const T = R.TITLE_MODE, norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim();
+  const previous = (caps.flips || []).filter(f => f.mode === T);
   let flips = (caps.flips || []).filter(f => !f.cardEdit); // titles from an earlier pass are placed again
   // the job's title entrance: one every drafted title shares (a lock, a style). Otherwise none is named and the engine
   // gives it captions.js titleEntrance or one not used yet, as it does for a drafted title (kit/rules.cjs)
@@ -136,7 +148,7 @@ function apply(caps, edits) {
     flips = flips.filter(f => !under.includes(f));
     const n = flips.length;
     flips = flips.filter(f => !(f.mode === 0 && f.start >= a.start - 0.05 && f.end <= a.end + 0.05 && norm(f.text) && (' ' + said + ' ').includes(' ' + norm(f.text) + ' ')));
-    flips.push({ start: a.start, end: a.end, text: a.text, hero: [hero], mode: T, ...(entrance ? { entrance } : {}), cardEdit: true });
+    flips.push({ start: a.start, end: a.end, text: a.text, hero: [hero], mode: T, ...(entrance ? { entrance } : {}), ...require('./authored-layout.cjs').replacement(a, under.length ? under : previous.filter(f => hits(f,a))), ...a, cardEdit: true });
     log.push(`card edit: title "${a.text}" at ${a.start}s added${entrance ? ' (' + entrance + ')' : ''}${n - flips.length + 1 ? `, ${n - flips.length + 1} caption${n - flips.length + 1 === 1 ? '' : 's'} it says dropped` : ''}${under.length ? ', in place of ' + under.map(f => `"${f.text}"`).join(' and ') : ''}`);
   }
   for (const r of edits.captionsOff) {

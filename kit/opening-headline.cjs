@@ -17,7 +17,7 @@
   function plan(flips) {
     const first=peers(flips)[0];
     let stale=false;
-    if(first && first.start<=.3 && placedClaim(first)){
+    if(first && !first.wordEdit && !first.cardEdit && !first.pinned && !first.lock && !first.each?.some(e=>e.size||e.at) && !first.authoredBuild && first.start<=.3 && placedClaim(first)){
       const position=first.each[0];
       first.build='word';
       if(position.at) first.lock={...first.lock,at:position.at};

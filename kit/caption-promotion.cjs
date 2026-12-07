@@ -7,7 +7,7 @@
   function place(els,{safe,column,layout,measure,inkBox,head,xfBox,height=1920}) {
     for(const x of els){
       const c=x.c;
-      if(!c[4].headlineCandidate || x.kind!=='caption' || c[4].layer==='behind' || x.hide.length || c.insertOffsets?.length ||
+      if(x.fixed || !c[4].headlineCandidate || x.kind!=='caption' || c[4].layer==='behind' || x.hide.length || c.insertOffsets?.length ||
          c.framingOffsets?.length || els.some(o=>o!==x && o.s<x.e && x.s<o.e))continue;
       const expected=c[4].words.map(w=>token(w[2]));
       const old=x.xf, raw=x.raw, cx=(raw.x0+raw.x1)/2, cy=(raw.y0+raw.y1)/2;

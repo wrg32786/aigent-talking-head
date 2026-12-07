@@ -52,7 +52,7 @@ function piece(f, group, start, end) {
     const from = Math.max(first,e.i), to = Math.min(last+1,e.i+(e.n || 1));
     return to>from ? [{...e,i:from-first,n:to-from}] : [];
   });
-  if (first) { delete g.hookWord; delete g.lock; }
+  if (first) delete g.hookWord;
   return g;
 }
 
@@ -75,7 +75,7 @@ function arrange(caps, cut, build, measure = room) {
       const g = edges.length && group.length ? piece(f,group,from,b) : {...f,start:a,end:b};
       const insert = inserts.find(s=>show(s.at)<=a && a<show(+s.at + +s.dur));
       const box = insert && measure({...insert,frameHeight:cut.frame?.h},build);
-      if (box) {
+      if (box && !require('./authored-layout.cjs').fixed(g)) {
         g.shotRoom = box;
         if(insert.nativeFrame?.box && ['pile','cluster'].includes(g.build)){
           g.build='word';

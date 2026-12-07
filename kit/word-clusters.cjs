@@ -21,7 +21,7 @@ function flags(build) {
 function into(build) {
   const dir = path.resolve(build), want = json(path.join(path.dirname(dir), 'clusters.json')), file = path.join(dir, 'captions.js'); if (!want || !(want.need >= 1) || !fs.existsSync(file)) return [];
   // a pile whose words somebody placed (each with a place or a spot) stays a pile: a cluster finds its own spots and would drop theirs; it counts as one (is)
-  const caps = R.readCaptions(file), piles = (caps.flips || []).filter(f => f && f.mode === R.TITLE_MODE && f.build === 'pile' && !(f.each || []).some(e => e && (e.place || e.at))); if (!piles.length) return [];
+  const caps = R.readCaptions(file), piles = (caps.flips || []).filter(f => f && f.mode === R.TITLE_MODE && f.build === 'pile' && !f.authoredBuild && !(f.each || []).some(e => e && (e.place || e.at))); if (!piles.length) return [];
   for (const f of piles) f.build = 'cluster'; fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return [`titles: ${piles.length} word pile${piles.length === 1 ? '' : 's'} round the head and shoulders, as ${want.from || 'the reel'} has its clusters`];
 }

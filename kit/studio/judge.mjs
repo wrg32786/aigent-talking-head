@@ -225,6 +225,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checks = [
     ...check(ours, on2),
     ...(plain || cuts.some(c=>c.plain) ? [plainCutRow(plain ? ours.cuts : ours.cuts.filter(c=>c.plain))] : []),
+    require('../authored-layout.cjs').row(shown),
     require('../word-clearance.cjs').row(shown),
     require('../caption-order.cjs').row(spoken,caps,shown,P.words.map(p=>p[0]!=null && p[0]>=LIMITS.seen),ours.everyWord),
     ...safeTitleRows(v.dir, shown),

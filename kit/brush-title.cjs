@@ -6,7 +6,7 @@
 //      sizes(S, title) the sizes with the title's own share when the person asked for one (overShare)
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.BrushTitle = make(); })(this, () => {
   // the colors of a title that names none: the key word's, and the word's over it. T: the titleRoles
-  const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: P.over }); };
+  const colors = (title, T) => { const P = (T || {}).pair || {}; if (P.key) Object.assign(title, { color: title.color || P.key, stackColor: title.stackColor || P.over }); };
   // the rows of a title: the key word (words a to z) and over it the brush line, the words after it. The rest stays small, above or below, in reading order.
   // As in the reel the style is from (CONTENT with CREATION, GOOD with AFFORDABLE), the brush line is one word, or two on one line: the first word next to the key
   // word that is not a small one (in, the, a), with the small ones before it when all of it fits across the key word (fits: at the least size the look gives a

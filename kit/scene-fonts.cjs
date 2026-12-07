@@ -10,7 +10,7 @@ const DIR = path.join(__dirname, 'fonts'), URLS = new Map();
 let FACES = null;
 const faces = () => FACES || (FACES = Object.values(JSON.parse(fs.readFileSync(path.join(DIR, 'faces.json'), 'utf8')).faces || {}));
 const url = file => { if (!URLS.has(file)) URLS.set(file, `data:font/ttf;base64,${fs.readFileSync(path.join(DIR, file)).toString('base64')}`); return URLS.get(file); };
-const decls = text => [...String(text).matchAll(/font(?:-family)?\s*:([^;}"]*)/gi)].map(m => m[1].replace(/['"!]|\bimportant\b/gi, ' ').replace(/\s+/g, ' ').toLowerCase());
+const decls = text => [...String(text).matchAll(/font(?:-family)?\s*:([^;}<>]*)/gi)].map(m => m[1].replace(/['"!]|\bimportant\b/gi, ' ').replace(/\s+/g, ' ').toLowerCase());
 // a family is named when it stands between commas, or at the end of a font shorthand ("900 40px Anton")
 const names = (asked, family) => { const f = String(family).toLowerCase(); return asked.some(d => d.split(',').some(x => x.trim() === f || (/\d/.test(x) && x.trim().endsWith(' ' + f)))); };
 function css(text) {

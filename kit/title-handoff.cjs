@@ -39,7 +39,7 @@
     const byStart = new Map(elements.map(x=>[x.s,x]));
     for (const x of elements) {
       const prior = byStart.get(x.c[4].handoffFrom);
-      if (!prior || x.c[4].shotRoom) continue;
+      if (x.fixed || !prior || x.c[4].shotRoom) continue;
       const box=x.box, old=prior.box, width=box.x1-box.x0, height=box.y1-box.y0;
       if(width>safe.x1-safe.x0 || height>safe.y1-safe.y0) continue;
       const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

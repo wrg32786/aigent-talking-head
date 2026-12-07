@@ -74,6 +74,11 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
       const cap=window.CAPTIONS.flips.find(c=>c.joinedTitle===f.start);
       if(cap)shown.reading.push({at:f.start,kind:'payoff',hero:f.key,completion:f.words.slice(-cap.words.length).map(w=>w[2])});
     }
+    const authoredStarts = new Set(flips.filter(authored).map(c=>c[0]));
+    shown.authoredWarnings = [...outside.values(), ...collisions.values()].filter(flag =>
+      flips.some(c=>authoredStarts.has(c[0]) && c[0]<=flag.at && flag.at<c[1] &&
+        String(c[2]).toLowerCase().includes(String(flag.word).toLowerCase())));
+    shown.authoredWarnings.push(...AuthoredLayout.disagreements(window.CAPTIONS.flips,LOV.speech));
     shown.phraseHeights=heights.end();
     shown.insertCaptionBoxes=insertCaptionBoxes;
     shown.wordCollisions=[...collisions.values()];

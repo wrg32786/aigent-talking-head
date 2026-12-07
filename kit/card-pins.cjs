@@ -143,7 +143,7 @@ function apply(caps, d) {
     // a caption that says the same words is not shown twice
     const said = ' ' + a.text.toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim() + ' ';
     flips = flips.filter(f => !(f.mode === 0 && f.start >= a.start - 0.05 && f.end <= a.end + 0.05 && f.text && said.includes(' ' + String(f.text).toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim() + ' ')));
-    flips.push({ start: a.start, end: a.end, text: a.text, hero: [hero], mode: T, ...(entrance ? { entrance } : {}), pinned: true, snap: false });
+    flips.push({ start: a.start, end: a.end, text: a.text, hero: [hero], mode: T, ...(entrance ? { entrance } : {}), ...require('./authored-layout.cjs').replacement(a, under), pinned: true, snap: false });
     log.push(`your change: title "${a.text}" at ${a.start}s${under.length ? ', in place of ' + under.map(f => `"${f.text}"`).join(' and ') : ''}`);
   }
   for (const a of d.overrides.captions) {

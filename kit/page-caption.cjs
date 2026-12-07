@@ -38,7 +38,7 @@
   function place(els,pages,{layout,safe,column,measure,inkBox,face,xfBox,subject}){
     if(!pages.length && !subject)return;
     for(const x of els) layout.set(x.c,x);
-    for(const x of els.filter(e=>e.kind==='caption' && (subject || pages.some(p=>p.at<e.e && p.at+p.dur>e.s)))){
+    for(const x of els.filter(e=>!e.fixed && e.kind==='caption' && (subject || pages.some(p=>p.at<e.e && p.at+p.dur>e.s)))){
       const samples=[];
       for(let i=Math.ceil(x.s*24-1e-6);i/24<x.e;i++){
         const t=i/24,ink=measure(x.c,t).map(inkBox);
