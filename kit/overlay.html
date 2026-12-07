@@ -71,7 +71,7 @@ const Y=LOOK.captionY||1300; // caption band: chest, below the face box. Measure
 // app icon shows while the caption says Figma. A plain text label with no icon that repeats the caption word on screen
 // is left out however cleanly it was read. "check" (1.28.0) marks the ones the teardown was not sure of in the recipe.
 window.__dropped=[];
-OpeningHeadline.plan(CAP.flips);
+OpeningHeadline.plan(CAP.flips);CAP.flips.forEach(PhraseHeight.prepare);
 const flips=(()=>{const all=CAP.flips.map(f=>[f.start,f.end,f.text,f.mode,f]),nw=w=>String(w).toLowerCase().replace(/[^a-z0-9]/g,'');
  const said=[];for(const c of all)if(c[3]===0){const o=c[4],ws=o.words&&o.words.length?o.words:String(c[2]||'').split(/\s+/).filter(Boolean).map(w=>[c[0],c[1],w]);for(const w of ws)said.push([+w[0],+w[1],nw(w[2])])}
  // "runningCaptions": false (kit/reel.cjs sets it when the reference has phrase titles and no running captions): no
@@ -644,7 +644,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    if(xe>0&&c.exit==='blow-up'){if(k.key){const s=1+Math.pow(xe,3)*30;ctx.translate(R.kcx,R.kcy);ctx.scale(s,s);ctx.translate(-R.kcx,-R.kcy)}else ctx.globalAlpha*=1-cl(xe*2.5)}
    const rise=()=>{const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ink(k,k.txt,k.x,k.y+(1-q)*k.size*.5,col)};
    if(k.gl){__word(ctx);const q=expo(cl(dt/.26));ctx.globalAlpha*=q;ctx.letterSpacing='0px';ctx.textAlign='center';for(const g of k.gl){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.an);ink(k,g.ch,0,(1-q)*k.size*.5,col);ctx.restore()}}
-   else if(o.build==='built-list'){ink(k,k.txt,k.x,k.y,col)}
+   else if(o.build==='built-list'||PhraseHeight.headline(o)&&!fx){ink(k,k.txt,k.x,k.y,col)}
    else if(c.sl&&k.key&&!set){const q=expo(cl((dt-.12)/.22)),h=k.size,d=h*.075*q,x0=k.x-h,x1=k.x+k.w+h,ym=k.y-k.asc*.5; // cut on the slant: the halves slide apart
     for(const up of[1,-1]){ctx.save();ctx.globalAlpha*=cl(dt/.06);ctx.translate(d*up,-d*.1*up);ctx.beginPath();ctx.moveTo(x0,ym+k.asc*.3);ctx.lineTo(x1,ym-k.asc*.3);ctx.lineTo(x1,ym-up*h*2);ctx.lineTo(x0,ym-up*h*2);ctx.closePath();ctx.clip();ink(k,k.txt,k.x,k.y,col);ctx.restore()}}
    else if(pl==='pile'&&k.size>110&&dt<.4&&!set){const z=Math.max(.3,overshoot(cl(dt/.24),.05)),mx=k.x+k.w/2,my=k.y-k.asc/2;ctx.globalAlpha*=cl(dt/.06);ctx.translate(mx,my);ctx.scale(z,z);ctx.translate(-mx,-my);ink(k,k.txt,k.x,k.y,col)}
@@ -1864,7 +1864,7 @@ const recAt=(c,t,minAlpha=.3)=>{const L=[],B0=BOOST;let under=[];const near=(p,q
  const run=LetterRuns.start(add,c[2]),end=run.end;
  // ink: every layer a text is drawn in, an outline before its letters (kit/blob-check.cjs). own: the layers of a scene's words, else true for an outline
  window.__rec=(k,s,x,y,own)=>{const a=k.globalAlpha;if(a<minAlpha||k.canvas.measureBrush)return;if(k.globalCompositeOperation==='source-over'&&!Array.isArray(own))under.push([own?k.lineWidth:0,own?k.strokeStyle:k.fillStyle,k.shadowColor,k.shadowBlur,k.shadowOffsetX,k.shadowOffsetY,k.filter]);if(own===true)return;const ink=Array.isArray(own)?own:under;under=[];const e=k.measureText(s),m=k.getTransform(),z=k.canvas===MSX.canvas?4:1,P=[[x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent],[x+e.actualBoundingBoxRight,y-e.actualBoundingBoxAscent],[x-e.actualBoundingBoxLeft,y+e.actualBoundingBoxDescent],[x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent]].map(([u,v])=>[(m.a*u+m.c*v+m.e)*z,(m.b*u+m.d*v+m.f)*z]);
-  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={...(window.__rec.expected?{expected:window.__rec.expected}:{}),d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y,ink}],font:k.font.replace(/^.*?px /,'').split(',')[0],st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
+  const x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),b={x:x0,y:y0,w:Math.max(...P.map(p=>p[0]))-x0,h:Math.max(...P.map(p=>p[1]))-y0,px:(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent)*Math.hypot(m.c,m.d)*z},color=typeof k.fillStyle==='string'?k.fillStyle:null,sx=Math.hypot(m.a,m.b),o={cap:k.measureText('H').actualBoundingBoxAscent*Math.hypot(m.c,m.d)*z,...(window.__rec.expected?{expected:window.__rec.expected}:{}),d:[{s,font:k.font,ls:k.letterSpacing,al:k.textAlign,bl:k.textBaseline,m:[m.a,m.b,m.c,m.d,m.e,m.f].map(v=>v*z),x,y,ink}],font:k.font.replace(/^.*?px /,'').split(',')[0],st:Math.abs(m.a*m.d-m.b*m.c)/(sx*sx||1)};
   if(s.length===1)return run.letter(s,b,a,color,o);
   end();let i=0;for(const w of s.split(/(\s+)/)){if(w.trim())add(w,{...b,x:b.x+b.w*i/s.length,w:b.w*w.length/s.length},a,color,o);i+=w.length}};
  const keep=ctx,LY=LAYER;MSX.setTransform(.25,0,0,.25,0,0);MSX.globalAlpha=1;ctx=MSX;LAYER='all';WORDONLY=true;BOOST=boosted(t);try{flip(t,[c])}catch(e){}finally{ctx=keep;LAYER=LY;WORDONLY=false;BOOST=B0;end();window.__rec=null}

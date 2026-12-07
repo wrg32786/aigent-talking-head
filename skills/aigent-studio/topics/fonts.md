@@ -121,3 +121,5 @@ Studio reserves ten percent of picture height for the opening headline. It measu
 Supporting headline words use the hero face. A separately measured supporting face or a word-specific font choice takes precedence. A heavy upright caps slide translates without shearing the letters. Studio checks their axes on the drawn frames.
 
 An opening phrase placed together above the head stays one headline. The frame check measures settled words, cap height and horizontal center by 0.3 seconds, including titles saved as placed piles.
+
+Ordinary headline words share a cap height. An explicit hero can use a different size. Each word lands at full opacity and size on its onset, and the frame judge measures the drawn cap height through the entrance.

@@ -18,9 +18,10 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   return page.evaluate(([seconds, fps, said, plan, all]) => {
     const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, stemRatio: window.LOOK?.titleRoles?.pair?.over ? window.LOOK.titleRoles.stemRatio || 1 : null, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), outside = new Map(), paint = new Map(), backings = new Map(), shear = new Map(), pageCollisions = new Map();
     const explicit = new Set((window.CAPTIONS.flips || []).filter(f => f.mode === 7 && (f.shadow || f.glow || f.each?.some(e => e.shadow || e.glow))).map(f => f.start));
+    const heights=PhraseHeight.tracker(window.CAPTIONS.flips);
     const shown = window.__shown(seconds, fps, (...a) => {
       on.forEach(c => c.frame(...a));
-      const [,time,words] = a;
+      const [,time,words] = a; heights.frame(time,words);
       for(const flag of PageCaption.flags(LOV.pages||[],time,words,TitleSafe.inkBox)){
         const key=time+'|'+flag.word;
         if(!pageCollisions.has(key))pageCollisions.set(key,flag);
@@ -46,6 +47,7 @@ export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
       }
     });
     if (LOOK.titleRoles) shown.titlePaint = {fills:LOOK.titleRoles.fills,defaultShadow:TextInk.how(),flags:[...paint.values()]};
+    shown.phraseHeights=heights.end();
     shown.pageCollisions=[...pageCollisions.values()];
     shown.headlineShear = [...shear.values()];
     shown.captionBackings = [...backings.values()];
