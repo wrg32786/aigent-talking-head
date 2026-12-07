@@ -79,6 +79,14 @@ t('rowsText lists one numbered line per sentence and rowsToRange turns rows into
   assert.strictEqual(M.rowsToRange(S, 500, 600), null, 'far outside the talk is a misread');
   const edge = M.rowsToRange(S, S.length - 1, S.length + 1);
   assert.strictEqual(edge.last, S.length - 1, 'a row a little past the end is pulled in');
+  const pulled = M.rowsToRange(S, S.length, S.length + 1);
+  assert.ok(pulled, 'two rows just past the end are pulled in, not thrown');
+  assert.strictEqual(pulled.first, S.length - 1);
+  assert.strictEqual(pulled.last, S.length - 1);
+  const start = M.rowsToRange(S, -2, -1);
+  assert.ok(start, 'two rows just before the start are pulled in, not thrown');
+  assert.strictEqual(start.first, 0);
+  assert.strictEqual(start.last, 0);
   assert.strictEqual(M.rowsToRange(S, 'x', 2), null);
 });
 
@@ -399,6 +407,62 @@ t('a move that does not fit keeps the original clip, and a new pick does not reu
 
   const dropped = H.applyScores(found, [{ startRow: 11, endRow: 14, score: 70, reason: 'only this' }], { words, duration: dur });
   assert.ok(!dropped.candidates.some(x => x.id === 'h1' && x.reason === 'only this'), 'a new pick does not take the old h1 number: ' + dropped.candidates.map(x => x.id + ':' + x.reason).join(','));
+});
+
+t('a typo just past the last row does not crash the batch, and a valid pick still lands', () => {
+  const words = wordsOf(POD), S = sentences(words), dur = words[words.length - 1][1];
+  const found = H.fromWords(words, { n: 3, min: 15, max: 45, duration: dur });
+  const next = H.applyScores(found, [
+    { startRow: S.length, endRow: S.length + 1, score: 90, reason: 'typo' },
+    { startRow: 3, endRow: 6, score: 80, reason: 'Pricing' },
+  ], { words, duration: dur });
+  assert.ok(next.candidates.some(c => c.reason === 'Pricing'), 'the valid pick is kept');
+  // the typo is pulled onto the last sentence, not thrown, so the rest of the batch is applied
+});
+
+t('moving an unticked clip onto a ticked one keeps that tick and id', () => {
+  const S = Array.from({ length: 10 }, (_, i) => ({ i, start: i * 6, end: i * 6 + 5, text: 'Done.' }));
+  const pad = (a, b) => ({ start: +(S[a].start - M.edgePad(S, a, 'before')).toFixed(2), end: +(S[b].end + M.edgePad(S, b, 'after')).toFixed(2) });
+  const a = pad(0, 2), b = pad(5, 7);
+  const cur = {
+    sentences: S, duration: 60, min: 10, max: 30,
+    candidates: [
+      { id: 'h1', kind: 'highlight', start: a.start, end: a.end, seconds: +(a.end - a.start).toFixed(2), score: 70, reason: 'one', text: 'a', keep: false },
+      { id: 'h2', kind: 'highlight', start: b.start, end: b.end, seconds: +(b.end - b.start).toFixed(2), score: 75, reason: 'two', text: 'b', keep: true },
+    ],
+  };
+  const next = H.applyScores(cur, [{ id: 'h1', startRow: 5, endRow: 7, score: 80, reason: 'moved onto h2' }], { duration: 60 });
+  const h2 = next.candidates.find(c => c.id === 'h2');
+  assert.ok(h2 && h2.keep, 'the ticked clip keeps its id and tick');
+  assert.strictEqual(h2.score, 80);
+  assert.ok(!next.candidates.some(c => c.id === 'h1'), 'the unticked move does not replace the ticked clip');
+});
+
+t('padding on back-to-back sentences never cuts into the next word', () => {
+  const S = [
+    { i: 0, start: 0, end: 5, text: 'First point.' },
+    { i: 1, start: 5.03, end: 10, text: 'Second point.' },
+  ];
+  assert.ok(M.edgePad(S, 0, 'after') <= 0.02, 'the breath after the first sentence fits in the gap');
+  assert.ok(S[0].end + M.edgePad(S, 0, 'after') <= S[1].start, 'the end does not enter the next sentence');
+  assert.ok(S[1].start - M.edgePad(S, 1, 'before') >= S[0].end, 'the start does not enter the last sentence');
+  const done = M.completeThought(S, 5.03, 10, { minSec: 1, maxSec: 20, pad: 0.12, exact: false });
+  // no finishing move needed, but if an edge did move it would still stay out of the neighbour
+  assert.ok(done.end <= 10.12);
+  const words = [[0, 5, 'First'], [5, 5, 'point.'], [5.03, 10, 'Second'], [10, 10, 'point.']];
+  const found = { sentences: S, duration: 10, min: 1, max: 20, candidates: [] };
+  const next = H.applyScores(found, [{ startRow: 0, endRow: 0, score: 80, reason: 'first', exact: true }], { words, duration: 10 });
+  const c = next.candidates.find(x => x.reason === 'first');
+  assert.ok(c, 'the first sentence is a clip');
+  assert.ok(c.end <= S[1].start, 'row padding stops at the next sentence: ' + c.end);
+});
+
+t('scoreReady is true after a find with rows even when no local candidates were offered', () => {
+  assert.strictEqual(H.scoreReady(null), false);
+  assert.strictEqual(H.scoreReady({ pending: 'transcript', sentences: [{ i: 0, start: 0, end: 1, text: 'Hi.' }] }), false);
+  assert.strictEqual(H.scoreReady({ sentences: [], candidates: [] }), false);
+  assert.ok(H.scoreReady({ sentences: [{ i: 0, start: 0, end: 1, text: 'Hi.' }], candidates: [] }), 'rows are enough');
+  assert.ok(H.scoreReady({ sentences: [], candidates: [{ id: 'h1' }] }), 'existing candidates are enough');
 });
 
 t('the skill, the chat prompt and the video-editor agent all point at pick-moments', () => {

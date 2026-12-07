@@ -1,4 +1,6 @@
 // Moment-picking helpers for long talks: pure functions, no ffmpeg, no Whisper, no network.
+// In: a talk as sentences ({ i, start, end, text }) or a length in seconds, and scored clips
+// Out: a size for the job, numbered rows, windows, a finished range, a recommended set, and a short report
 // Highlights (kit/highlights.mjs) uses them to size the job by the length of the talk, finish each clip as a whole
 // thought (the question that frames an answer is in, the next topic's question is out), drop duplicate picks, and say
 // which picks to offer first. An agent reads the transcript as numbered rows with rowsText and windows.
@@ -67,8 +69,21 @@ export function rowsToRange(S, startRow, endRow) {
   if (!isFinite(a) || !isFinite(b)) return null;
   const hi = S.length - 1;
   if (a < -2 || b < -2 || a > hi + 2 || b > hi + 2) return null;
-  const lo2 = Math.max(0, Math.min(a, b)), hi2 = Math.min(hi, Math.max(a, b));
+  const lo2 = Math.max(0, Math.min(hi, Math.min(a, b))), hi2 = Math.min(hi, Math.max(0, Math.max(a, b)));
   return { first: lo2, last: hi2, start: S[lo2].start, end: S[hi2].end };
+}
+
+// How much room there is to breathe before or after sentence k: never more than `pad`, and never into the neighbour.
+export function edgePad(S, k, side, pad = 0.12) {
+  if (!S || !S[k]) return 0;
+  if (side === 'before') {
+    const prev = k > 0 ? S[k - 1].end : 0;
+    const gap = S[k].start - prev;
+    return +Math.min(pad, Math.max(0, gap / 2)).toFixed(2);
+  }
+  const next = k < S.length - 1 ? S[k + 1].start : Infinity;
+  const gap = next - S[k].end;
+  return +Math.min(pad, Math.max(0, Number.isFinite(gap) ? gap / 2 : pad)).toFixed(2);
 }
 
 const STOP = new Set('the a an and or but so to of in on at for with is are was were be been it this that i you we they he she my your our their me us them do does did have has had not no yes just like um uh what why how'.split(' '));
@@ -133,8 +148,8 @@ function finishOnce(S, a, b, { minSec = 15, maxSec = 90, pad = 0.12, lead = 20, 
     }
   }
   if (!ops.length) return { start: a, end: b, ops };
-  const start = i === i0 ? a : +Math.max(0, S[i].start - pad).toFixed(2);
-  const end = j === j0 ? b : +Math.min(dur == null ? Infinity : dur, S[j].end + pad).toFixed(2);
+  const start = i === i0 ? a : +Math.max(0, S[i].start - edgePad(S, i, 'before', pad)).toFixed(2);
+  const end = j === j0 ? b : +Math.min(dur == null ? Infinity : dur, S[j].end + edgePad(S, j, 'after', pad)).toFixed(2);
   return { start, end, ops };
 }
 

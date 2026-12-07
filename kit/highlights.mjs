@@ -150,6 +150,12 @@ function mark(list, profile) {
 // how much of the shorter of two ranges the overlap covers, 0 to 1
 const overlapShare = (a, start, end) => Math.max(0, Math.min(a.end, end) - Math.max(a.start, start)) / Math.max(0.01, Math.min(a.end - a.start, end - start));
 
+// A completed find can have no local candidates; scoring still works from the transcript rows.
+export function scoreReady(cur) {
+  if (!cur || cur.pending) return false;
+  return ((cur.sentences || []).length > 0) || ((cur.candidates || []).length > 0);
+}
+
 export function applyScores(current, scores, { duration, words } = {}) {
   if (!Array.isArray(scores) || !scores.length) throw Object.assign(new Error('scores: [{ id or start and end, score, reason }, ...]'), { code: 400 });
   const S = current.sentences || sentences(words);
@@ -166,7 +172,7 @@ export function applyScores(current, scores, { duration, words } = {}) {
     if (byRows) {
       // a pick by sentence number (startRow and endRow, the numbers get_highlights lists) can only land on a sentence edge.
       // With an id it moves that clip to those rows, exactly as sent: that is how an agent undoes a finishing step.
-      let rs = +Math.max(0, S[byRows.first].start - 0.12).toFixed(2), re = +Math.min(dur == null ? Infinity : dur, S[byRows.last].end + 0.12).toFixed(2);
+      let rs = +Math.max(0, S[byRows.first].start - M.edgePad(S, byRows.first, 'before')).toFixed(2), re = +Math.min(dur == null ? Infinity : dur, S[byRows.last].end + M.edgePad(S, byRows.last, 'after')).toFixed(2);
       const known = (current.candidates || []).some(c => c.start === rs && c.end === re);
       if (!base && !known && raw.exact !== true) {
         const done = M.completeThought(S, rs, re, { minSec, maxSec, dur });
@@ -187,8 +193,12 @@ export function applyScores(current, scores, { duration, words } = {}) {
         if (done.ops.length && fits) { [start, end] = [done.start, done.end]; finished = done.ops; }
       }
     } else { skipped++; continue; }
-    // a clip sent back by its times or rows is that clip: it keeps its id and the user's tick
-    if (!base) { const same = (current.candidates || []).find(c => c.start === start && c.end === end); if (same) { base = same; id = same.id; finished = same.finished || finished; } }
+    // a clip sent back by its times or rows is that clip: it keeps its id and the user's tick.
+    // If a move lands on another candidate's exact range, the ticked one keeps its id and tick.
+    const same = (current.candidates || []).find(c => c.start === start && c.end === end);
+    if (same && (!base || same.id !== base.id) && (!base || same.keep)) {
+      base = same; id = same.id; finished = same.finished || finished;
+    }
     const score = Math.max(0, Math.min(100, Math.round(raw.score != null ? +raw.score : (base && base.score) || 0)));
     const reason = String(raw.reason || (base && base.reason) || 'Scored by your agent').replace(/\u2014/g, ', ').slice(0, 200);
     const moved = base && (base.start !== start || base.end !== end);

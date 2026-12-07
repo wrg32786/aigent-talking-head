@@ -71,7 +71,7 @@ export function mount({ ROOT, C: Core, update, json, readBody, view: pageView, s
 
     if (p === '/api/highlights/score' && M === 'POST') {
       const b = await readBody(req), cur = s.highlights;
-      if (!cur || !(cur.candidates || []).length) return json(res, 400, { error: 'find highlights first' });
+      if (!H.scoreReady(cur)) return json(res, 400, { error: 'find highlights first' });
       const rel = cur.source, words = rel ? ((MEDIA.transcript(rel) || {}).words) : null;
       let next;
       try { next = H.applyScores(cur, b.scores, { words, duration: cur.duration }); }
