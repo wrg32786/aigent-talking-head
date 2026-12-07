@@ -14,3 +14,7 @@ function check(slow,mixed){
 }
 assert.deepEqual(check(false,false),[]);
 assert.equal(check(true,true).length,2);
+const opening={...cue,minCap:.1,text:'Bright|days',key:'days',each:[{i:0,size:50},{i:1,size:100}]};
+phrase.prepare(opening);
+assert.equal(opening.key,'Bright days');
+assert.ok(opening.each.every(e=>e.size==null));

@@ -4,7 +4,7 @@
 (function(root,make){if(typeof module==='object' && module.exports) module.exports=make(); else root.OpeningHeadline=make();})(this,()=>{
   const floor = .10;
   // Word placement can turn a single headline into a pile in a saved draft.
-  const placedClaim = f => f.build==='pile' && f.phrase && f.key && f.key.toLowerCase()===String(f.text).replaceAll('|',' ').toLowerCase() &&
+  const placedClaim = f => f.build==='pile' && f.phrase && typeof f.key==='string' && f.key.toLowerCase()===String(f.text).replaceAll('|',' ').toLowerCase() &&
     f.each?.length && f.each.every(e=>!e.angle && !e.curve && e.place===f.each[0].place && JSON.stringify(e.at)===JSON.stringify(f.each[0].at));
   const headline = f => f.mode===7 && !f.cta && !f.keyFont && !f.shotRoom && (placedClaim(f) || !['pile','cluster','ring','built-list','arc','card'].includes(f.build));
   const peers = (flips=[]) => flips.filter(headline).sort((a,b)=>a.start-b.start);
@@ -17,7 +17,7 @@
   function plan(flips) {
     const first=peers(flips)[0];
     let stale=false;
-    if(first && placedClaim(first)){
+    if(first && first.start<=.3 && placedClaim(first)){
       const position=first.each[0];
       first.build='word';
       if(position.at) first.lock={...first.lock,at:position.at};

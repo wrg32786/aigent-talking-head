@@ -8,10 +8,10 @@
       (!['cluster','pile'].includes(f.build) || f.headlinePhrase || f.asWritten);
   }
   function uniform(f){
-    return headline(f) && (f.declaredHero===false || !(f.key || f.hero) || f.key===f.text);
+    return headline(f) && (f.declaredHero===false || !(f.key || f.hero) || f.key===String(f.text).replaceAll('|',' '));
   }
   function prepare(f){
-    if(!uniform(f) || f.minCap) return;
+    if(!uniform(f)) return;
     f.key=f.text.replaceAll('|',' ');
     f.build='word';
     const sizes=(f.each||[]).map(e=>e.size).filter(Number.isFinite);
