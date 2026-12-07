@@ -8,3 +8,5 @@ assert.equal(framing.subjectRow({inserts:[{file:'clip.mp4',nativeFrame:native}]}
 native.box=[.5,.5,.55,.55];
 assert.equal(framing.subjectRow({inserts:[{file:'clip.mp4',nativeFrame:native}]}).ok,false);
 assert.equal(framing.subjectRow({inserts:[{file:'old.mp4'}]}).ok,null);
+assert.equal(framing.candidateFits(null),true);
+assert.equal(framing.subjectRow({inserts:[{file:'absent.mp4',nativeFrame:native}]},'.','absent.mp4','absent-python').ok,null);

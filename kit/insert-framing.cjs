@@ -60,14 +60,30 @@ function row(cut,build){
   }
   return {id:'insert foreground upscale',ok:at.length?false:unknown.length?null:true,at,unknown,fix:'Contain the sharp foreground over its blurred source.'};
 }
-function subjectRow(cut){
-  const at=[],unknown=[];
+function candidateFits(file,duration=2){
+  if(!file || !video({file}))return true;
+  const native=inspect({file,dur:Math.min(duration||2,2)},'.');
+  return !native?.box || geometry(native,1080,1920,native.subject).subjectHeight>=.295;
+}
+function encodedHeight(s,build,encoded,python){
+  const native=s.nativeFrame?.box?s.nativeFrame:inspect(s,build);
+  if(!native?.box)return null;
+  try {
+    return JSON.parse(execFileSync(python,[path.join(__dirname,'insert_screen_size.py'),path.resolve(build,s.file),
+      encoded,String(s.in||0),String(s.at),String(s.dur),JSON.stringify(native.box)],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:30000}));
+  } catch { return null; }
+}
+function subjectRow(cut,build,encoded,python){
+  const at=[],unknown=[],measured=[];
   for(const s of (cut.inserts||[]).filter(video)){
     const n=s.nativeFrame, h=cut.frame?.h||1920;
-    const height=n?.box?geometry(n,1080,h,n.subject,s.fit==='whole').subjectHeight:null;
+    const height=encoded?encodedHeight(s,build,encoded,python):n?.box?geometry(n,1080,h,n.subject,s.fit==='whole').subjectHeight:null;
     if(height==null) unknown.push(s.at);
-    else if(height<.295)at.push({at:s.at,height,what:'insert subject too small to read'});
+    else {
+      measured.push({at:s.at,height});
+      if(height<.295)at.push({at:s.at,height,what:'insert subject too small to read'});
+    }
   }
-  return {id:'insert subject too small to read',ok:at.length?false:unknown.length?null:true,at,unknown,fix:'Choose a closer shot of the same subject.'};
+  return {id:'insert subject too small to read',ok:at.length?false:unknown.length?null:true,at,unknown,measured,fix:'Choose a closer shot of the same subject.'};
 }
-module.exports={subjectRow,geometry,inspect,prepare,row,video,limit};
+module.exports={candidateFits,subjectRow,geometry,inspect,prepare,row,video,limit};

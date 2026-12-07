@@ -3,6 +3,7 @@
   "modules": {
     "kit/page-caption.cjs": "Keep caption ink clear of measured page rows and animated card lettering",
     "kit/camera-plan/cadence.cjs": "Straight phrase cuts on continuous views at the measured reference pace",
+    "kit/insert_screen_size.py": "Measure subject size on encoded insert frames",
     "kit/insert_subject.py": "Locate the foreground on an insert before cropping",
     "kit/insert-framing.cjs": "Contain soft inserts and centre sharp crops on the subject",
     "kit/headline-face.cjs": "Keep supporting headline faces and upright entrance axes consistent",

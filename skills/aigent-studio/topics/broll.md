@@ -94,4 +94,4 @@ The render judge compares the page’s flat background with the same area on the
 
 Studio measures the source before fitting a full-screen video. Crops follow a detected face or moving foreground. Above 1.6× cover enlargement the sharp foreground sits centred on a dimmed blur of the same clip. Native resolution breaks ties between comparable stock candidates.
 
-For full video inserts, Studio measures the foreground across the chosen interval. A soft landscape gets a cropped foreground over a dark blurred copy, with the caption underneath. The size check flags subjects below 30% of frame height. Automatic search tries the next ranked clip when the first one measures too small.
+For full video inserts, Studio measures the foreground across the chosen interval. A soft landscape gets a cropped foreground over a dark blurred copy, with the caption underneath. The size check flags subjects below 30% of frame height. Studio tries the next ranked Vault or search candidate when the first one measures too small. The render judge matches source details against the encoded frames to measure the visible subject again.

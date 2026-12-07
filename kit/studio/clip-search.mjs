@@ -48,8 +48,7 @@ export async function get(subject, { kind, setting, alone, used, take, by = 'stu
       const v = await verify(r, deps); if (!v.ok) { no.push({ title: r.title, why: v.why }); continue; }
       try { const item = await fetchAsset(v.result, { by, query: subject }, deps); if (k === 'video' && item.seconds != null && item.seconds < SHORT) throw new Error('a single picture, not a clip'); if(k==='video' && !take && item.file){
           const framing=createRequire(import.meta.url)('../insert-framing.cjs');
-          const native=framing.inspect({file:pathOf(item),dur:Math.min(item.seconds||2,2)},'.');
-          if(native?.box && framing.geometry(native,1080,1920,native.subject).subjectHeight<.295){
+          if(!framing.candidateFits(pathOf(item),item.seconds)){
             no.push({title:r.title,why:'insert subject too small to read'}); continue;
           }
         }

@@ -8,6 +8,7 @@
 //      the strict bar (kit/studio/clip-search.mjs): 2 words in the title or tags, one in the title, no people
 //   3  the animated built-in: always places something, so the draft is never empty
 // Stage 4 (generation) comes in PR 9. Everything outside is passed in (ctx), so tests need no network or Chrome.
+import {pathOf} from './vault.mjs';
 import * as VM from './vault-match.mjs';
 import * as FL from './freelib.mjs';
 import * as CLIP from './clip-search.mjs';
@@ -44,7 +45,10 @@ export async function resolve(shot, ctx = {}) {
   const tried = []; ctx = { ...ctx, tried };
   // 1. the Vault
   if (shot.brief && ctx.items && ctx.items.length) {
-    const c = VM.candidates(shot.brief, ctx.items, { exclude: ctx.used || new Set(), n: 1 })[0];
+    const candidates = VM.candidates(shot.brief, ctx.items, { exclude: ctx.used || new Set(), n: 8 });
+    const framing=createRequire(import.meta.url)('../insert-framing.cjs');
+    const c=candidates.find(({score,item})=>score>=VM.BAR && (!isFootage(shot) ||
+      framing.candidateFits(pathOf(item),item.seconds)));
     if (c && c.score >= VM.BAR) { tried.push({ stage: '1', hit: c.id, score: c.score }); return { item: c.item, stage: 'vault', tried, research: null }; }
     tried.push({ stage: '1', why: c ? `best ${c.score}, under ${VM.BAR}` : 'nothing close' });
   } else tried.push({ stage: '1', why: 'no brief or empty Vault' });

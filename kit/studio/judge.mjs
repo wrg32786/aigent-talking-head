@@ -221,7 +221,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...safeTitleRows(v.dir, shown),
     require('../page-caption.cjs').row(shown,(cut.inserts||[]).filter(s=>s.page && s.card && !s.skip),ours.overlap || []),
     require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),
-    require('../insert-framing.cjs').row(cut,v.dir), require('../insert-framing.cjs').subjectRow(cut),
+    require('../insert-framing.cjs').row(cut,v.dir), require('../insert-framing.cjs').subjectRow(cut,join(C.ROOT,'jobs',s.job,'build'),v.file,PY),
     require('../headline-face.cjs').row(shown),
     {id:'headline phrase cap height and entrance',ok:shown.phraseHeights ? !shown.phraseHeights.length : null,at:shown.phraseHeights||[]},
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),
