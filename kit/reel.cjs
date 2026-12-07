@@ -1010,7 +1010,8 @@ if (!flag('rebuild')) {
   wordEdits(build);
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...WO.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WC.finish(build)].forEach(l => console.log(l));
+  CAMP.into(build).forEach(l => console.log(l));
+  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...WO.into(build), ...PFI.fix(build), ...WC.finish(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1163,6 +1164,7 @@ if ((cut.inserts || []).some(x => Array.isArray(x.run))) {
 coverWords(build);
 // the last word on a reference's look: what a step above changed is taken back, and said (kit/look.cjs)
 { const l = LOOKS.seal(build); l.forEach(x => console.warn(x)); if (l.length) cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); }
+CAMP.into(build, cut).forEach(l => console.log(l));
 // copy lint and title/sound rules: printed, not blocking (npm run check -- <name> and npm run verify fail on errors)
 try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], build); } catch {}
 
@@ -1210,7 +1212,7 @@ behindMask(build, cut);
 // the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
 // (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
 { const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...WO.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
+[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...WO.into(build), ...PFI.fix(build, cut), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)

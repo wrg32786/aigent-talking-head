@@ -35,7 +35,7 @@ function starts(cut, build) {
     const sameFrame = z <= sameScale && 1/z <= sameScale &&
       Math.abs((s.punchX ?? .5) - (prior?.punchX ?? .5)) < .01 &&
       Math.abs((s.punchY ?? .5) - (prior?.punchY ?? .5)) < .01;
-    return { at: WO.show(start), take, shot: !(continuous && sameFrame) };
+    return { at: WO.show(start), take, shot: !(continuous && sameFrame), ...(s.cadenceCut ? {cadence:true} : {}) };
   });
 }
 // A list explicitly built from a cut through later spoken rows owns those intervening
@@ -45,6 +45,6 @@ function endOfTitle(title, clock) {
   const firstFrame = Math.ceil(title.start * 24 - 1e-6);
   const listThrough = title.firstRowAt != null && title.build === 'built-list'
     ? Math.max(title.start, ...(title.words || []).map(w => w[0])) : title.start;
-  return clock.find(c => c.shot && Math.round(c.at * 24) > firstFrame && (c.take || c.at > listThrough))?.at;
+  return clock.find(c => c.shot && !c.cadence && Math.round(c.at * 24) > firstFrame && (c.take || c.at > listThrough))?.at;
 }
 module.exports = { takeOfFor, starts, endOfTitle };

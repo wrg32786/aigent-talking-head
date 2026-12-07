@@ -291,7 +291,7 @@ function titleExitSeams(CAP, cut) {
   for (const t of resolveTitles(CAP || {}, cut)) {
     if (!t.exit || !(t.end < 90)) continue;
     let best = null;
-    for (const g of segs) { const gap = Math.abs(g.start - t.end); if (g.i && gap <= 0.2 && (!best || gap < best.gap)) best = { i: g.i, gap }; }
+    for (const g of segs) { const gap = Math.abs(g.start - t.end); if (g.i && !g.s.cadenceCut && gap <= 0.2 && (!best || gap < best.gap)) best = { i: g.i, gap }; }
     const mv = TITLE_EXIT_MOVES[t.exit];
     if (best && segs[best.i - 1].end - segs[best.i - 1].start > mv.lead) out[best.i] = { exit: t.exit, text: String(t.text || '').replace(/\|/g, ' '), ...mv };
   }

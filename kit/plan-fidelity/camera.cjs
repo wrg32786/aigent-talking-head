@@ -18,7 +18,7 @@ function drift(lines, cut) {
     const on = lines.filter(L => L.b > a && L.a < b), L = on.sort((p, q) => (Math.min(b, q.b) - Math.max(a, q.a)) - (Math.min(b, p.b) - Math.max(a, p.a)))[0] || null;
     const page = pages.find(x => +x.at < b && +x.at + +x.dur > a);
     if (page) { out.push({ seg: i, at: r2(Math.max(a, +page.at)), end: r2(Math.min(b, +page.at + +page.dur)), zoom: z, base, n: L ? L.n : null, said: L ? L.said : '', why: 'a page fills the top half then, and the camera pushes in on the face under it' }); continue; }
-    if (s.camera || s.asked || s.brainPunch || (L && L.moves)) continue;
+    if (s.cadence || s.camera || s.asked || s.brainPunch || (L && L.moves)) continue;
     out.push({ seg: i, at: r2(a), end: r2(b), zoom: z, base, n: L ? L.n : null, said: L ? L.said : '', why: `the camera pushes in to ${Math.round(z * 100)}% there, and nothing in the plan asks for a move on that line` });
   }
   return out;

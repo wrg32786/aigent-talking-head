@@ -209,6 +209,7 @@ export function editsOf(plan) {
 export function sayPlan(plan, s) {
   const { items } = shelf(s), L = [];
   if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
+  if (plan.referenceShotSeconds?.length) L.push(`Long continuous views change framing at phrase starts, following the measured shot lengths (${plan.referenceShotSeconds.map(n=>n.toFixed(2)).join(', ')} seconds).`);
   plan.beats.forEach((b, i) => {
     if (b.plain && !b.broll) return;
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
@@ -252,6 +253,7 @@ function makePlan(s, beats, o) {
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
   const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
+  if (C.copiesStyle(s.reference)) P.referenceShotSeconds = require('../camera-plan/index.cjs').cadence.referenceMeans(RFX.references(s));
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   require('../word-onset/index.cjs').phrase.plan(P.beats);
   const listWarnings = require('../list-start.cjs').checkPlan(P.beats, {repair: true});

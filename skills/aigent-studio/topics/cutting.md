@@ -67,3 +67,5 @@ On Best lines every transcript line has a group: hook, story, tip, proof, list, 
 - **When:** when they ask for the person on one side so a title or graphic has room on the other, or for a punch on a line.
 - **Where:** the shot after the cut, until the next cut.
 - **Avoid:** two cuts in a row with the same frame (it looks like a glitch), and more zoom than the take holds sharp. Check the face stays in the frame on the storyboard.
+
+Studio measures the picked references in seconds per shot. In a continuous take it alternates the framing on phrase starts, protects the headroom of titles and the page split, and checks for a view held longer than twice the chosen reference average.

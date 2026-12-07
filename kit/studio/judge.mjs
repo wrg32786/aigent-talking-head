@@ -219,6 +219,7 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const checks = [
     ...check(ours, on2),
     ...safeTitleRows(v.dir, shown),
+    require('../camera-plan/index.cjs').cadence.judge(cut, on2, [...m.cuts,...ours.cuts.filter(c=>c.change>=LIMITS.change).map(c=>c.at)], total),
     require('../insert-framing.cjs').row(cut,v.dir),
     require('../headline-face.cjs').row(shown),
     require('../opening-headline.cjs').row(caps.flips,shown,cut.frame?.h),

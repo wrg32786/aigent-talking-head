@@ -35,11 +35,13 @@ function room(cut, lines) {
 // cut: the cut a caller holds (kit/reel.cjs writes it again later, so it is changed in place), else the one on disk
 function into(build, held = null) {
   const f = path.join(build, 'cut.json'); let cut = held; if (!cut) try { cut = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; }
-  const lines = require('../plan-fidelity/index.cjs').linesFor(build); if (!lines.length) return [];
+  const lines = require('../plan-fidelity/index.cjs').linesFor(build);
+  const cadence = require('./cadence.cjs').apply(build,cut,lines);
   const { log } = room(cut, lines);
   const lk=require('../look.cjs').open(build), safe=lk.look.words.safeFrame?.safe?.top ?? SAFE_TOP*1920;
   let shown;try{shown=JSON.parse(fs.readFileSync(path.join(build,'shown.json'),'utf8'));}catch{}
   log.push(...require('../opening-headline.cjs').headroom(cut,lk.caps.flips,safe/1920,shown));
+  if(cadence) log.push(`camera: ${cadence.added.length} phrase cuts for a ${cadence.average.toFixed(2)} s reference average; ${cadence.holds.length} long holds remain`);
   if (log.length) fs.writeFileSync(f, JSON.stringify(cut, null, 1)); return log;
 }
 // No camera move while a page is on the split, nor on a line whose planned big word stands above the head. An effect moves the picture after the words and the
@@ -70,4 +72,4 @@ const effectsFor = (build, effects, inserts = null) => {
   let lines = []; try { lines = require('../plan-fidelity/index.cjs').linesFor(build); } catch { /* no plan: no planned big word */ }
   return keepOff(effects, { inserts: ins, lines });
 };
-module.exports = { project: require('./track.cjs').project, room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };
+module.exports = { cadence: require('./cadence.cjs'), project: require('./track.cjs').project, room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };

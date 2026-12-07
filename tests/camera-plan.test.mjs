@@ -18,7 +18,13 @@ t('never zoomed out past the take itself, and a shot with room is left as it is'
   const c = { segs: [{ in: 0, out: 5, zoom: 1.5, punchY: 0.6, head: [0.3, 0.45] }] }, r = CP.room(c, [{ a: 0, b: 4, said: 'x', titled: true, where: 'above' }]); assert.strictEqual(r.cut.segs[0].zoom, 1);
   const ok = { segs: [{ in: 0, out: 5, zoom: 1.2, punchY: 0.5, head: [0.42, 0.6] }] }; assert.deepStrictEqual(CP.room(ok, [{ a: 0, b: 4, said: 'x', titled: true, where: 'above' }]).log, []);
 });
-t('it runs after every draft and before every render, with the plan check', () => { assert.strictEqual((readFileSync(new URL('../kit/reel.cjs', import.meta.url), 'utf8').match(/\.\.\.CAMP\.into\(build(, cut)?\), \.\.\.PFI\.fix\(build(, cut)?\)/g) || []).length, 2); assert.ok(readFileSync(new URL('../kit/reel.cjs', import.meta.url), 'utf8').includes('...CAMP.into(build, cut), ...PFI.fix(build, cut)'), 'a render: on the cut it holds'); });
+t('camera cuts precede caption measurement on a draft and picture tracking on a render', () => {
+  const src=readFileSync(new URL('../kit/reel.cjs', import.meta.url),'utf8');
+  const draft=src.indexOf('CAMP.into(build)'),render=src.indexOf('CAMP.into(build, cut)');
+  assert(draft>0 && draft<src.indexOf('...CC.into(build)'));
+  assert(render>draft && render<src.indexOf('const ensureBase ='));
+  assert(src.indexOf('...PFI.fix(build, cut)')>render);
+});
 // lap5c: the effects pass pushed the take in (slow-push, 7.16 to 10.16 s) under the page on the split, which stayed where it was placed, and the panel came
 // down over his eyes; in the storyboard the same push zoomed the panel itself to its byline. A camera effect keeps off every page on the split
 t('no camera move while a page is on the split: a camera effect keeps the longer part of its window off the page, or goes; other effects stay', () => {

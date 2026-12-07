@@ -16,7 +16,7 @@ const LK = require('./look.cjs');
 const T = { freezeN: 0.003, freezeD: 0.5, blackD: 0.1, blackPix: 0.10, flicker: 12, clipShare: 0.05, clipHi: 250, clipLo: 5, soft: 8, scene: 0.35,
   lumSwing: 0.1, darker: 0.80, redSwing: 20, saturated: 0.8, flashArea: 0.25, flashNote: 5, flashFail: 7 };
 
-const ff = (file, vf) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-v', 'error', '-i', file, '-an', '-vf', vf, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 512 << 20 }); return { out: String(r.stdout || ''), err: String(r.stderr || ''), ok: r.status === 0 }; };
+const ff = (file, vf) => { const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-v', 'error', '-i', file, '-an', '-vf', vf, '-f', 'null', '-'], { stdio: ['ignore','pipe','pipe'], encoding: 'utf8', maxBuffer: 512 << 20 }); return { out: String(r.stdout || ''), err: String(r.stderr || ''), ok: r.status === 0 }; };
 // metadata=print text -> [{ t, key: value, ... }], one per frame that carries a key
 function frames(text) {
   const out = []; let cur = null;
@@ -135,16 +135,20 @@ function readFlashes(file, stats) {
 }
 
 // Read the finished picture and keep the start time of each channel's worst second.
+function sceneCuts(file) {
+  const c = ff(file, `scale=270:-2,select='gt(scene,${T.scene})',metadata=print:file=-`);
+  return c.ok ? frames(c.out).map(f => f.t) : null;
+}
 function measure(file, dur) {
   const a = ff(file, `scale=540:-2,freezedetect=n=${T.freezeN}:d=${T.freezeD},blackdetect=d=${T.blackD}:pix_th=${T.blackPix},signalstats,metadata=print:file=-`);
   if (!a.ok) return { error: a.err.split('\n')[0] || 'ffmpeg did not run' };
   const fr = frames(a.out), st = fr.filter(f => f['signalstats.YAVG'] != null);
-  const c = ff(file, `scale=270:-2,select='gt(scene,${T.scene})',metadata=print:file=-`);
+  const cuts = sceneCuts(file);
   const b = ff(file, 'fps=2,scale=540:-2,blurdetect,metadata=print:file=-'); // no blurdetect in an older ffmpeg: skipped
   const bl = b.ok ? frames(b.out).map(f => f['blur']).filter(Number.isFinite).sort((x, y) => x - y) : [];
   return { dur, flash: readFlashes(file, st), freezes: spans(fr, 'freezedetect.freeze_start', 'freezedetect.freeze_end', dur), blacks: spans(fr, 'black_start', 'black_end', dur),
     stats: st.map(f => ({ t: f.t, yavg: f['signalstats.YAVG'], ylow: f['signalstats.YLOW'], yhigh: f['signalstats.YHIGH'] })),
-    blur: bl.length ? bl[Math.floor(bl.length / 2)] : null, cuts: c.ok ? frames(c.out).map(f => f.t) : null };
+    blur: bl.length ? bl[Math.floor(bl.length / 2)] : null, cuts };
 }
 
 // What the edit does on purpose. { still: [[a, z]] may hold still, dark: [[a, z]] may be black, noisy: [[a, z]] frames
@@ -206,4 +210,4 @@ function judge(M, X, { fxPass = false } = {}) {
   return { fails, oks, notes };
 }
 
-module.exports = { T, frames, spans, flashCells, flashCount, measure, exempt, uncovered, judge };
+module.exports = { T, sceneCuts, frames, spans, flashCells, flashCount, measure, exempt, uncovered, judge };

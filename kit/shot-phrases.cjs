@@ -13,7 +13,7 @@ const cache = new Map();
 function picture(cut, build) {
   const inserts = (cut?.inserts || []).filter(s => s && !s.skip && s.dur > 0 && (!s.place || ['full','flicker'].includes(s.place)));
   const edges = inserts.flatMap(s => [show(s.at), show(+s.at + +s.dur)]);
-  return {inserts, cuts:[...new Set([...clock.starts(cut || {},build).filter(s=>s.shot).map(s=>s.at), ...edges])].sort((a,b)=>a-b)};
+  return {inserts, cuts:[...new Set([...clock.starts(cut || {},build).filter(s=>s.shot && !s.cadence).map(s=>s.at), ...edges])].sort((a,b)=>a-b)};
 }
 
 function room(s, build) {
