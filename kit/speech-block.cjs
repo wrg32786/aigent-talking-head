@@ -11,8 +11,8 @@
       if(p.emph!=null && !p.brushOver)f.speechBlock=p;
       if(f.lock || f.place && !f.moved || f.size || f.y!=null ||
           p.items && (f.wordEdit || f.pinned || f.cardEdit) && p.items.flat().join(' ').toLowerCase()!==f.text.replaceAll('|',' ').toLowerCase() ||
-          p.brushOver && f.declaredHero || f.each?.some(e=>e.at || e.place || e.size || e.delay!=null || e.stay) ||
-          p.items && f.authoredBuild && f.build!=='built-list' || p.brushOver && (f.authoredBuild || f.each?.length))continue;
+          p.brushOver && (f.overShare!=null || f.declaredHero) || f.each?.some(e=>e.at || e.place || e.size || e.delay!=null || e.stay) ||
+          p.items && f.authoredBuild && f.build!=='built-list' || p.brushOver && f.authoredBuild && f.build!=='word')continue;
       f.speechBlock=p;
       if(p.completion!=null){
         const cap=flips.find(q=>q.mode===0 && q.start===p.completion);
@@ -28,7 +28,7 @@
         const parts=f.text.split(/[\s|]+/),setup=f.color || roles?.pair?.key;
         f.key=parts[p.emph];f.build='pile';f.keyFont='accent';
         f.color=f.stackColor || roles?.pair?.over;
-        f.each=parts.map((_,i)=>({i,color:i===p.emph?f.color:setup,...(p.support && i!==p.emph?{font:p.support}:{})}));
+        f.each=parts.map((_,i)=>({i,color:i===p.emph?f.color:setup,...(p.support && i!==p.emph?{font:p.support}:{}),...(f.each||[]).find(e=>e.i===i && (e.n||1)===1)}));
         delete f.stack;
       }
       if(!p.items)continue;

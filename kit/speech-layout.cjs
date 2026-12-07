@@ -38,8 +38,7 @@ function plan(flips,lines,words,roles,names=[],sections=[]) {
     const key=parts.findIndex(w=>norm(w)===norm(f.key));
     const emph=brush.length===1 ? brush[0].i : f.keyFont==='accent' && isBrush(roles?.accent) ? key : -1;
     let accent=emph;
-    const over=f.stack==='italic-over' && isBrush(roles?.accent) && lines.some(l=>l.a<f.end &&
-      l.b>f.start && ['turn','claim','bad-consequence','contrast-pair'].includes(l.cls));
+    const over=f.stack==='italic-over' && isBrush(roles?.accent) && f.overShare==null;
     if(accent<0 && over && key>=0){
       const plan=brushTitle.rows(parts,key,key);
       if(plan.over>=0)accent=plan.rows.slice(0,plan.over+1).flat().length-1;

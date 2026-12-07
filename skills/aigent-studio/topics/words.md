@@ -278,3 +278,9 @@ Consecutive titles in one spoken sentence share a placement family. The outgoing
 If a small caption fails contrast, Studio tries nearby reading bands across the line. A tight edge shadow is the fallback. The judge flags broad caption backing.
 
 The judge’s **caption word order and coverage** row matches drawn words to timed transcript occurrences, including those carried by authored headlines. It reports missing words, duplicates, reversed words and captions that cross a sentence boundary. The target is 100% coverage with each word visible once in order.
+
+### Opening, payoff and CTA size
+
+For a move off the speaker’s head, give the opening hero a position alone. Leave its width and word sizes automatic. Studio tries the opening cap height on two sky lines and checks the crown across the hold. A saved width or explicit word size remains an authored choice.
+
+For a brush payoff, choose the brush role or face and give the words their spoken times. Studio fits the setup and accent together and clears the preceding setup at the payoff onset. Place the CTA key on its own line. Studio measures it against earlier headlines in the posting frame. The render judge reports the opening height, brush dominance, setup handoff and CTA rank, including disagreements with authored sizes.

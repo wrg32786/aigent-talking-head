@@ -29,6 +29,17 @@
       f.mode=0;f.fill=true;f.readTogether=true;
     }
     const heads=cues.filter(headline).sort((a,b)=>a.start-b.start);
+    // A timed support line may have been extended under the next title by a
+    // sentence handoff. A brush payoff owns the frame from its first word.
+    for(const h of heads.filter(h=>h.speechBlock?.emph!=null)){
+      const prior=heads.find(f=>f.start===h.handoffFrom);
+      for(const f of cues.filter(f=>f.mode===0 && f.start<h.start && f.end>h.start &&
+        f.words?.length && f.words.every(w=>w[0]<h.start))){
+        f.end=f.handoffEnd=h.start;
+        f.readTogether=true;
+      }
+      if(prior && prior.start<h.start && prior.end>h.start)prior.end=prior.handoffEnd=h.start;
+    }
     for(const f of cues.filter(f=>f.mode===0 && f.words?.length)){
       const originalEnd=f.end;
       let part=f;

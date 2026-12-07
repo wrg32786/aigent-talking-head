@@ -39,12 +39,12 @@
     }
     return best?.places||[];
   }
-  function place(els,reading,{safe,column,panels,subject,measure,inkBox,layout,ground,last,xfBox,full,wrap}){
+  function place(els,reading,{safe,column,panels,subject,measure,inkBox,layout,ground,last,xfBox,full,wrap,finishTitle}){
     reading=reading||[];
     for(const x of els)layout.set(x.c,x);
     const role=x=>reading.find(r=>r.at===x.s && (r.kind==='caption')===(x.kind==='caption'));
     function sample(x){
-      const frames=[],obs=els.filter(o=>o!==x && o.s<x.e && o.e>x.s && (!o.takeover || handoff.headline(o.c[4])));
+      const frames=[],obs=els.filter(o=>o!==x && o.s<x.e && o.e>x.s && (!x.c[4].cta || o.kind!=='caption' || o.fixed) && (!o.takeover || handoff.headline(o.c[4])));
       for(let n=Math.ceil(x.s*24-1e-6);n/24<Math.min(x.e,last);n++){
         const t=n/24,words=measure(x.c,t);
         if(!words.length)continue;
@@ -63,7 +63,7 @@
       }
       return frames;
     }
-    const titles=els.filter(x=>x.kind==='title'),ctas=titles.filter(x=>reading.length && x.c[4].cta);
+    const titles=els.filter(x=>x.kind==='title'),ctas=titles.filter(x=>x.c[4].cta);
     let ceiling=Infinity,areaCeiling=Infinity;
     function fit(x,frames,factor,minimum=factor,quiet=false){
       if(x.fixed || !frames.length)return;
@@ -86,6 +86,7 @@
         x.xf={...prev,s:prev.s*s,dx:prev.dx*s+(1-s)*(cx-prev.cx)+dx,
           dy:prev.dy*s+(1-s)*(cy-prev.cy)+dy};
         x.box=xfBox(x.raw,x.xf);layout.set(x.c,x);
+        if(finishTitle)finishTitle(x);
         return s;
       }
     }
@@ -96,10 +97,11 @@
       const cap=Math.max(0,...ink.map(b=>b.h));
       if(!cap)continue;
       const b=frames.map(f=>f.b).reduce(union);
-      const factor=Math.min(1.65,(safe.x1-safe.x0-8)/(b.x1-b.x0));
+      const factor=Math.min((safe.y1-safe.y0-8)/(b.y1-b.y0),(safe.x1-safe.x0-8)/(b.x1-b.x0));
       const size=fit(x,frames,factor,Math.min(.85,factor))??1;
-      ceiling=Math.min(ceiling,cap*size);
-      areaCeiling=Math.min(areaCeiling,Math.max(...ink.map(b=>b.w*b.h))*size*size);
+      const settled=sample(x).flatMap(f=>f.words.filter(q=>key.includes(q.w.toUpperCase())).map(q=>q.box));
+      ceiling=Math.min(ceiling,settled.length ? Math.max(...settled.map(b=>b.h)) : cap*size);
+      areaCeiling=Math.min(areaCeiling,settled.length ? Math.max(...settled.map(b=>b.w*b.h)) : Math.max(...ink.map(b=>b.w*b.h))*size*size);
     }
     for(const x of titles.filter(x=>!x.c[4].cta)){
       const r=role(x),label=r?.kind==='label';
@@ -107,7 +109,7 @@
       const frames=sample(x);
       const cap=Math.max(0,...frames.flatMap(f=>f.words.map(q=>q.box.h)));
       const area=Math.max(1,...frames.flatMap(f=>f.words.map(q=>q.box.w*q.box.h)));
-      const factor=Math.min(1,ceiling*(label ? .72 : .96)/Math.max(1,cap),Math.sqrt(areaCeiling*.95/area));
+      const factor=Math.min(1,(x.c[4].minCap ? ceiling-1 : ceiling*(label ? .72 : .96))/Math.max(1,cap),x.c[4].minCap ? 1 : Math.sqrt(areaCeiling*.95/area));
       const b=frames.length && frames.map(f=>f.b).reduce(union);
       const g=b && ground(r?.grid,b,true);
       const busy=g && (g.contrast<3 || g.texture>.015);

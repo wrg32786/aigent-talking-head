@@ -75,5 +75,5 @@
     const at=shown.titleSafe ?? flags(shown.words,rect,column,grid,1.5);
     return {id:'title ink in safe area',ok:!at.length,ours:at.length?at.length+' title words outside the posting area':'Title ink inside the posting area',at,fix:'Fit the title after its last placement and entrance.'};
   }
-  return {fit,entrance,inkBox,correct,flags,judge};
+  return {fit,room,entrance,inkBox,correct,flags,judge};
 });

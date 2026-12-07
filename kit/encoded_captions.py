@@ -10,6 +10,7 @@ class CaptionFrames:
         self.frames = {}
         self.threshold = threshold
         self.longest = [0] * len(tracks)
+        self.visible = [[] for _ in tracks]
         self.last = {}
         self.overlap = []
         for i, track in enumerate(tracks):
@@ -25,6 +26,11 @@ class CaptionFrames:
             share = probe(image, run)[0]
             if share is None or share < self.threshold:
                 continue
+            spans = self.visible[i]
+            if spans and spans[-1][1] == n:
+                spans[-1][1] += 1
+            else:
+                spans.append([n, n+1])
             last, count = self.last.get(i, (-2, 0))
             count = count + 1 if last == n - 1 else 1
             self.longest[i] = max(count, self.longest[i])
@@ -38,4 +44,4 @@ class CaptionFrames:
                     return
 
     def finish(self):
-        return dict(longest=self.longest, overlap=self.overlap)
+        return dict(longest=self.longest, overlap=self.overlap, visible=self.visible)

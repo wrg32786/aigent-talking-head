@@ -21,7 +21,10 @@
       const position=first.each[0];
       first.build='word';
       if(position.at) first.lock={...first.lock,at:position.at};
-      else if(position.place) first.place=position.place;
+      else if(position.place) {
+        first.place=position.place;
+        first.each=first.each.map(({place,...word})=>word);
+      }
       first.openingWords=String(first.text).split(/[|\s]+/).length;
       stale=true;
     }
@@ -40,6 +43,33 @@
       }
       return out;
     });
+  }
+  // An anchor can choose a sky position without choosing letter size. Width
+  // locks and per-word geometry still take precedence over automatic reflow.
+  function automatic(f) {
+    return !!f.minCap && !f.size && !f.lock?.width && !f.lock?.height &&
+      !f.each?.some(e=>e.at || e.place || e.size || e.angle || e.curve);
+  }
+  function skyRows(rows,width,space,room,cap,sky,meetsHead) {
+    const wrapped=wrap(rows,width,space,room);
+    if(wrapped.length!==1 || !meetsHead || sky<2.18*cap)return wrapped;
+    const words=wrapped[0], lineWidth=line=>line.reduce((n,w)=>n+width(w),0)+(line.length-1)*space;
+    let best=null;
+    for(let i=1;i<words.length;i++){
+      const pair=[words.slice(0,i),words.slice(i)];
+      const widest=Math.max(...pair.map(lineWidth));
+      if(widest<=room && (!best || widest<best.widest))best={widest,pair};
+    }
+    return best?.pair || wrapped;
+  }
+  function compose(c,rows,metrics,rect,head,preferredY,width,height) {
+    const cap=c.capAim||c[4].minCap*height;
+    const px=cap*100/metrics(100,'H').asc;
+    const center=c[4].lock?.at?.[1]*1920 || c[4].y || preferredY;
+    const lines=skyRows(rows,w=>metrics(px,w).w,px*.24,Math.min(width,rect.x1-rect.x0-8),cap,
+      (head?.y0||0)-rect.y0-12,head && center+cap/2>=head.y0 && center-cap/2<=head.y1);
+    c.skyStack=lines.length>1;
+    return lines;
   }
   function row(flips,shown,height=1920){
     const titles=peers(flips), first=titles[0], selected=titles.filter(f=>(f.tier||'headline')===(first?.tier||'headline'));
@@ -85,6 +115,21 @@
     const offsets=[face.y0-12-box.y1,face.y1+12-box.y0];
     return offsets.filter(d=>box.y0+d>=safe.y0 && box.y1+d<=safe.y1).sort((a,b)=>Math.abs(a)-Math.abs(b))[0] ?? dy;
   }
+  function fitSky(c,xf,raw,asc,safe,head) {
+    const width=raw.x1-raw.x0,height=raw.y1-raw.y0;
+    const sky=head && head.y0-safe.y0-12;
+    const target=aimScale(c,xf.s,asc), room=safe.y1-safe.y0;
+    xf.s=Math.min(target,(safe.x1-safe.x0)/width,room/height);
+    // Once reflowed, keep both rows in the sky if its height is the limiting dimension.
+    if(c.skyStack && sky>0)xf.s=Math.min(xf.s,sky/height);
+    const radius=width*xf.s/2,half=height*xf.s/2;
+    const x=Math.max(safe.x0+radius,Math.min(safe.x1-radius,xf.cx+xf.dx));
+    const y=xf.cy+xf.dy;
+    xf.dx=x-xf.cx;
+    if(c.skyStack && sky>=height*xf.s-0.01){
+      xf.dy=Math.max(safe.y0+half,Math.min(head.y0-12-half,y))-xf.cy;
+    }else xf.dy+=clearFace({x0:x-radius,x1:x+radius,y0:y-half,y1:y+half},safe,head);
+  }
   function headroom(cut,flips,safeTop,shown) {
     const first=peers(flips)[0];
     if(!first || String(first.text).trim().split(/[|\s]+/).length<2) return [];
@@ -101,5 +146,5 @@
     }
     return log;
   }
-  return {reserve,plan,wrap,row,deadline,sample,firstFrames,target,aimScale,clearFace,headroom};
+  return {reserve,plan,wrap,skyRows,automatic,fitSky,compose,row,deadline,sample,firstFrames,target,aimScale,clearFace,headroom};
 });

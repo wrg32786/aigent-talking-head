@@ -6,6 +6,9 @@ const row=()=>opening.firstFrames([flip],{fps:24,words:ink},1920,{x0:0,x1:1080})
 assert.equal(row().ok,false);
 opening.plan([flip]);
 assert.equal(flip.build,'word');
+assert.ok(opening.automatic(flip));
+assert.equal(flip.place,'above');
+assert.equal(flip.each[0].delay,-.8);
 assert.equal(flip.openingWords,2);
 assert.equal(flip.minCap,.1);
 ink[1].full=[3,40];
