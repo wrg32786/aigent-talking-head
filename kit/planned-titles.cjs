@@ -7,7 +7,7 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.PlannedTitles = make(); })(this, () => {
   const TITLE = 7, text = f => String(f.text).replace(/\|/g, ' '), FIX = 'Take it out. If they want it, plan it and wait for their yes (studio_plan_video), or when they asked for it themselves put asked: the id of their message on it.';
   // the plan they said yes to, or null: no plan, or one that is waiting for their answer. Only runs in Node
-  function signed(jobDir) { try { const p = JSON.parse(require('fs').readFileSync(require('path').join(jobDir, 'notes.json'), 'utf8')).plan; return p && p.ok != null ? p : null; } catch { return null; } }
+  function signed(jobDir) { try { const p = JSON.parse(require('fs').readFileSync(require('path').join(jobDir, 'notes.json'), 'utf8')).plan; return p && (p.authored || p.ok != null) ? p : null; } catch { return null; } }
   // where the plan has a title: [[start, end]] on the clock of this cut. find: kit/word-edits.cjs find. A phrase that is not said like that any more (the
   // transcript was put right since) counts for the whole of its line, so no title is called unplanned because a word changed
   function where(plan, words, find) {
@@ -19,7 +19,7 @@
     // a remake has the titles of its reel where the reel has them: those are its plan, and they stay (kit/look.cjs knows which kind of draft this is)
     const remake = build && ((require('./look.cjs').kept(build) || {}).mode === 'recreate'), plan = remake ? null : signed(jobDir); if (!plan) { for (const f of caps.flips || []) delete f.unplanned; return null; }
     // what an edit, the person's own hand or the call to action put there stays. The rest was made by the draft
-    const kept = f => f.mode !== TITLE || f.wordEdit || f.pinned || f.cardEdit || f.made === 'cta', gone = (caps.flips || []).filter(f => !kept(f)); caps.flips = (caps.flips || []).filter(kept);
+    const kept = f => f.mode !== TITLE || f.wordEdit || f.pinned || f.cardEdit || (!plan.authored && f.made === 'cta'), gone = (caps.flips || []).filter(f => !kept(f)); caps.flips = (caps.flips || []).filter(kept);
     if (!density) delete caps.density; // words on screen all the time are planned too, or they are not there
     const at = where(plan, words, find), planned = f => f.asked != null || at.some(([a, b]) => f.start < b + 0.05 && f.end > a - 0.05);
     for (const f of caps.flips) if (f.mode === TITLE && f.wordEdit && !planned(f)) f.unplanned = true; else delete f.unplanned;
