@@ -1,7 +1,7 @@
 // Edit sense: what a reel does with its rhythm, its opening, titles and captions, transitions, the grade and the music, held to the rules of Jeff
 // Bartsch's Edit Better that can be measured on a 9:16 talking-head reel. The agent's side, every rule with its why, is video-ai-skills/edit-better/
 // SKILL.md; this measures the ones Studio keeps the data for. Whatever it finds is a warning: Studio's agent reads it in the judge (kit/studio/judge.mjs,
-// a note with id "edit sense", the same seam as kit/cut-sense), and no storyboard or render waits on it.
+// a note with id "edit sense", the same seam as kit/cut-sense), and book gates require a correction or a recorded person waiver.
 // Looked for first (2026-12-06): subtitle tools and style guides already keep captions to two lines and off shot changes, and loudness meters read a
 // finished mix; none reads a reel's own plan (its cuts, titles, beats and music level as Studio keeps them), so the checks are ours, on the kit's parts.
 // This is the module's one open file; its parts are private: pace.cjs (the rhythm, the opening), text.cjs (titles and captions against the cuts and the
@@ -19,7 +19,7 @@ const LK = require('../look.cjs'), R = require('../rules.cjs'), SP = require('..
 const { even, opening } = require('./pace.cjs'), { atCut, readOver, lines: capLines } = require('./text.cjs'), { transitions, grade } = require('./picture.cjs'), { onBeat, musicLevel } = require('./sound.cjs');
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1), q = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). These findings block storyboard approval and final render. Fix the ones that make the reel better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];

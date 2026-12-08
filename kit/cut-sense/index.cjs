@@ -1,7 +1,7 @@
 // Cut sense: where the cuts of a reel land, how much the framing changes at a cut, and how busy each line is, held to ideas from Walter Murch's In the
 // Blink of an Eye (2nd ed.), fitted to 9:16 talking-head reels. The agent's side of it, with the order a cut gives things up (emotion, story, rhythm, eye
 // trace, planarity, space), is video-ai-skills/in-the-blink-of-an-eye/SKILL.md; this measures the rules that can be measured. Whatever it finds is a warning: Studio's agent
-// reads it in the judge (kit/studio/judge.mjs, a note with id "cut sense"), and no storyboard or render waits on it. The storyboard's lines end at the
+// reads it in the judge (kit/studio/judge.mjs, a note with id "cut sense"), and book gates require a correction or a recorded person waiver. The storyboard's lines end at the
 // end of a thought by snap() (kit/studio/storyboard.mjs linesOf), and so do the beats the plan is made on.
 // Looked for first (2026-12-06): agent skills that teach Murch (the order of what a cut gives up, blink points, a step in shot size) are prose only,
 // and the talking-head auto-editors on GitHub only cut dead air between Whisper words. Nothing to reuse as code, so the checks are ours, on the kit's parts.
@@ -20,7 +20,7 @@ const { ends, snap } = require('./snap.cjs'), { scaleJumps, shotsOf, CLEAR } = r
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1);
 const said = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). These findings block storyboard approval and final render. Fix the ones that make a line better in your next draft, and tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];

@@ -4,7 +4,7 @@
 // (Jim Krause's Visual Design, Majid Nawaz's Typography Principle: video-ai-skills/visual-design, video-ai-skills/typography-principle) and the
 // colours of the words keep one key colour and one accent, none that almost match and none of one lightness side by side (Visual Design). Whatever it
 // finds is a warning: Studio's agent reads it in the judge (kit/studio/judge.mjs, a note with id "type sense", the same seam as kit/cut-sense and
-// kit/edit-sense), and no storyboard or render waits on it.
+// kit/edit-sense), and book gates require a correction or a recorded person waiver.
 // Looked for first (2026-12-06): Studio already picks a pair and says why (kit/font-pairs.mjs, kit/face-contrast.cjs), keeps two fonts and one accent
 // (kit/rules.cjs fontRules), breaks captions where a phrase ends (kit/caption-breaks.cjs), darkens the picture behind words under 3:1 (kit/caption-contrast.cjs,
 // kit/legibility.py) and holds up letters that touch or leave the frame (kit/text-check.cjs). None of it says when two faces are near twins, a title has
@@ -37,7 +37,7 @@ const q = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return 
 const WAY = { weight: 'weight', posture: 'slant', texture: 'edge', width: 'width' };
 const PAIRS = Object.values(require('../fonts/faces.json').pairs || {}); // the pairs Studio ships, each with its reason
 const NEED = { hero: 'the big word needs letters drawn to lead a title', sub: 'small words need open letters that stay clear on a phone', small: 'the words people read need open letters that stay clear on a phone', accent: 'an accent needs letters that clearly differ from the big word' };
-const NOTE = 'Warnings from the type rules of Designing with Type (video-ai-skills/designing-with-type/SKILL.md, after James Craig and Irene Korol Scala), with one lead at a time and the colours of the words from Visual Design (video-ai-skills/visual-design/SKILL.md, after Jim Krause) and Typography Principle (video-ai-skills/typography-principle/SKILL.md, after Majid Nawaz). These findings block storyboard approval and final render. Fix the ones that make the words read better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the type rules of Designing with Type (video-ai-skills/designing-with-type/SKILL.md, after James Craig and Irene Korol Scala), with one lead at a time and the colours of the words from Visual Design (video-ai-skills/visual-design/SKILL.md, after Jim Krause) and Typography Principle (video-ai-skills/typography-principle/SKILL.md, after Majid Nawaz). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];

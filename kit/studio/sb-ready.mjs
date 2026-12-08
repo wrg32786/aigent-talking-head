@@ -40,7 +40,7 @@ const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 const unreadable = (d, c) => (c.problems || []).filter(p => (p.check === 'book' || !(d.textOk || {})[idOf(p)]) && !waiverOf(d, p));
 // a drift from the plan the person chose on purpose ("keep it", "small letters for now", "drop it", lap4a): that one flag is waived with their message and
 // why, written down, shown on its card, and blocks neither the sign-off nor the render. Kept by what drifted on which words, so a later draft keeps it.
-// Only plan drifts: text nobody can read is fixed, never waived
+// Book findings also require the person to name the individual rule and location.
 export const WAIVE = ['plan','book'];
 const waiveId = p => [p.check, p.drift, ...(p.words || [])].join(' ').toLowerCase(), err = (m, code) => Object.assign(new Error(m), { code });
 export const waiverOf = (d, p) => (WAIVE.includes(p.check) && (d.waived || {})[waiveId(p)]) || null;
