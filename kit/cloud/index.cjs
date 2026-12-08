@@ -32,7 +32,8 @@ function renderChunks(out, env = process.env) {
     try {
       const cut = JSON.parse(require('node:fs').readFileSync('cut.json', 'utf8'));
       const seconds = cut.segs.reduce((n, s) => n + s.out - s.in + (s.pad || 0), cut.tail ?? 0.3);
-      if (seconds <= 16.5) { console.info('Studio is making this short ' + stage + ' here to avoid the transfer.'); return false; }
+      const why = require('./placement.cjs').short(stage, seconds);
+      if (why) { console.info(why); return false; }
     } catch { return false; }
   }
   if (env.BASEONLY || stage === 'sound' || (!env.BASE && (env.SAMPLE_FAST || env.SAMPLE_SCALE || env.SAMPLE_MUTE))) {

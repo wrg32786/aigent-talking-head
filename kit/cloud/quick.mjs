@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import placement from './placement.cjs';
 import backend from './backend.cjs';
 import { dispatchParts } from './stages.mjs';
 import { frameCount } from './render-chunks.mjs';
@@ -18,7 +19,8 @@ export function quickParts(frames) {
 export function quickComposite(request) {
   const choice = backend.pick('composite');
   if (choice.name === 'local') return false;
-  if (request.len <= 20) { console.info('Studio is joining this short preview here to avoid the transfer.'); return false; }
+  const reason = placement.short('composite', request.len);
+  if (reason) { console.info(reason); return false; }
   return spawnSync(process.execPath, [here], { input: JSON.stringify(request), stdio: ['pipe','inherit','inherit'] }).status === 0;
 }
 async function run(spec) {

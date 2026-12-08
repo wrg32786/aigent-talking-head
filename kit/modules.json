@@ -76,6 +76,8 @@
     "kit/cloud/picture.mjs": "Distribute the original graded-picture specifications and gather their chunks",
     "kit/cloud/picture_task.py": "Package picture chunk data and call the original segment renderer",
     "kit/cloud/review.py": "Measure frame evidence and extract review JPEGs together on the original video",
+    "kit/cloud/runtime.py": "Cache the deployed assembly runtime and extract it once per worker",
+    "kit/cloud/placement.cjs": "Describe stage placement and skip cloud transfers for short work",
     "kit/cloud/backend.cjs": "Choose the configured media backend and explain local fallback",
     "kit/cloud/stages.mjs": "Dispatch a named media stage and atomically receive the result",
     "kit/cloud/remote.mjs": "Transfer one media stage using SSH or authenticated HTTPS",

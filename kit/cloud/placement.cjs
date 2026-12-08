@@ -1,0 +1,29 @@
+// Studio stage placement and the short-job cutoffs measured on an eight-core editing machine.
+// In: selected backend and media duration or number of overlay frames.
+// Out: a routing reason and the per-stage descriptions shown by Setup.
+'use strict';
+const stages = {
+  teardown: { label: 'Reference teardown' },
+  base: { label: 'Base grade' },
+  picture: { label: 'Graded picture chunks', seconds: 20 },
+  preview: { label: 'Preview picture', seconds: 20 },
+  composite: { label: 'Quick preview composite', seconds: 24 },
+  sound: { label: 'Final sound mix', seconds: 20 },
+  capture: { label: 'Title and caption capture', frames: 192 },
+  judge: { label: 'Word, face and cut measurements', seconds: 24 },
+  frames: { label: 'Every-frame log', seconds: 24 },
+  review: { label: 'Review JPEGs', where: 'with the frame judge, or locally on a cache miss' },
+  storyboard: { label: 'Single storyboard thumbnail', where: 'locally' },
+  sheets: { label: 'Review contact sheets', where: 'locally from the selected JPEGs' }
+};
+function short(stage, amount) {
+  const spec = stages[stage];
+  const min = spec?.seconds || spec?.frames;
+  return min && Number.isFinite(amount) && amount < min ?
+    `Studio is making the ${spec.label.toLowerCase()} here because it is under ${min} ${spec.frames ? 'frames' : 'seconds'}.` : null;
+}
+function describe(backend) {
+  return Object.entries(stages).map(([id, s]) => ({ id, label: s.label, where: s.where || (backend === 'local' ? 'locally' :
+    backend + (s.seconds ? ` from ${s.seconds} seconds` : s.frames ? ` from ${s.frames} frames` : '')) }));
+}
+module.exports = { short, describe };

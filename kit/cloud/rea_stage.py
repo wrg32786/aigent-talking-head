@@ -32,7 +32,8 @@ def decompose():
     if pending:
         original = packaging.ocr_pass
         def receive(*args, **kwargs):
-            deadline = time.monotonic() + 1800
+            seconds = getattr(args[1], "duration", 0) if len(args) > 1 else 0
+            deadline = time.monotonic() + min(600, max(60, 3 * seconds))
             file = Path(pending)
             while not file.exists() and time.monotonic() < deadline:
                 time.sleep(.2)

@@ -36,19 +36,17 @@ def assembly_image():
     image = base.apt_install("nodejs")
     if not modal.is_local():
         return image
-    root = kit.parent
-    files = subprocess.check_output(["git", "ls-files", "-z", "--", "kit", "effects/catalog.json", "package.json"], cwd=root)
-    for raw in files.split(b"\0"):
-        name = raw.decode()
-        path = Path(name)
-        if not name or path.is_absolute() or "local" in path.parts or path.parts[:2] in [
-                ("kit", "example"), ("kit", "studio"), ("kit", "cloud")]:
-            continue
-        if path.suffix in {".json", ".cjs", ".mp3", ".wav"}:
-            image = image.add_local_file(root / name, "/studio/" + name)
-    for name in ["index.cjs", "picture_task.py", "render-chunks.mjs", "base-pieces.cjs", "backend.cjs", "stage_task.py", "assembly_archive.py"]:
-        image = image.add_local_file(kit / "cloud" / name, "/studio/kit/cloud/" + name)
-    return image
+    import atexit
+    import sys
+    sys.path.insert(0, str(kit / "cloud"))
+    from runtime import pack
+    temp = tempfile.TemporaryDirectory()
+    atexit.register(temp.cleanup)
+    archive, digest = pack(kit.parent, temp.name)
+    return (image.env({"STUDIO_KIT_DIGEST":digest})
+            .add_local_file(archive, "/opt/studio-runtime.tar.gz")
+            .add_local_file(kit / "cloud/runtime.py", "/opt/studio_runtime.py"))
+
 
 BOX = uuid.uuid4().hex
 
@@ -61,7 +59,13 @@ def execute(stage, digest, opts, job, progress=None, extra_env=None):
         result = Path(temp) / "result"
         options = Path(temp) / "options.json"
         options.write_text(json.dumps(opts))
-        cmd = ["python", "/studio/kit/cloud/stage_task.py", stage,
+        root = Path("/studio")
+        if stage in {"base","sound","picture","preview"}:
+            import sys
+            sys.path.insert(0, "/opt")
+            from studio_runtime import open_kit
+            root = open_kit(os.environ["STUDIO_KIT_DIGEST"], volume)
+        cmd = ["python", str(root / "kit/cloud/stage_task.py"), stage,
                         "/data/" + digest, str(result), "@" + str(options)]
         with subprocess.Popen(cmd, cwd=temp, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, **(extra_env or {})}) as child:
             for line in child.stdout:
@@ -91,7 +95,11 @@ def whole_ocr(digest):
     sys.path.insert(0, "/studio/kit/cloud")
     from rea_stage import read_ocr
     volume.reload()
-    return read_ocr("/data/" + digest)
+    from rea_video.util import write_json
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "ocr.json"
+        write_json(out, read_ocr("/data/" + digest), compact=True)
+        return out.read_text()
 
 @app.function(image=code(rea), **resources)
 def decompose(digest, opts, job):
@@ -101,17 +109,21 @@ def decompose(digest, opts, job):
     events = queue.Queue()
     with tempfile.TemporaryDirectory() as temp, ThreadPoolExecutor(max_workers=2) as pool:
         ready = Path(temp) / "ocr.json"
-        def prefetch():
+        def prefetch(call):
             try:
-                result = whole_ocr.remote(digest)
+                result = call.get(timeout=600)
             except Exception:
-                result = None  # the intact upstream reader retries on this CPU
+                result = "null"  # the intact upstream reader retries on this CPU
+                try:
+                    call.cancel()
+                except Exception:
+                    pass
             tmp = ready.with_suffix(".part")
-            tmp.write_text(json.dumps(result))
+            tmp.write_text(result)
             tmp.replace(ready)
         env = {}
         if "--no-ocr" not in opts.get("flags", []):
-            pool.submit(prefetch)
+            pool.submit(prefetch, whole_ocr.spawn(digest))
             env["STUDIO_REA_OCR_RESULT"] = str(ready)
         future = pool.submit(execute, "teardown", digest, opts, job, events.put, env)
         future.add_done_callback(lambda _: events.put(None))

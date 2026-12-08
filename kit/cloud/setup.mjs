@@ -7,9 +7,10 @@ import { mkdtemp, mkdir, readFile, writeFile, rename, rm } from 'node:fs/promise
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import placement from './placement.cjs';
 import backend from './backend.cjs';
 import { endpoint } from './remote.mjs';
-import { dispatch, registry } from './stages.mjs';
+import { dispatch } from './stages.mjs';
 const exec = promisify(execFile);
 async function setup() {
   if (process.argv.includes('--worker-deps')) {
@@ -52,6 +53,8 @@ async function setup() {
     if (!check) {
       const input = join(root, 'input'); await writeFile(input, '');
       await dispatch('smoke', choice.name, input, output, {}, env);
+      const hashes = (await readFile(output, 'utf8')).split('\n').filter(line => /^0,/.test(line));
+      if (hashes.length !== 240) throw Error('Incomplete smoke');
       const target = backend.configFile(env);
       await mkdir(dirname(target), { recursive: true });
       const next = { backend: choice.name };
@@ -63,7 +66,7 @@ async function setup() {
       finally { await rm(tmp, { force: true }); }
       console.log('Ten seconds of synthetic footage passed. Studio saved this choice.');
     }
-    console.log('Studio stages on ' + choice.name + ': ' + Object.values(registry).join(', '));
+    for (const { label, where } of placement.describe(choice.name)) console.log(label + ' runs ' + where + '.');
     return true;
   } catch {
     console.log(choice.name === 'remote' ? 'The rented box did not complete the check. Run npm run setup:all in its kit and check the connection.' :

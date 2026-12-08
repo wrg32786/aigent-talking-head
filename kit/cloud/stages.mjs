@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, rm, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import placement from './placement.cjs';
 import backend from './backend.cjs';
 import { local } from './local.mjs';
 import { remote } from './remote.mjs';
@@ -53,6 +54,11 @@ export async function attempt(name, src, dst, options = {}, env = process.env, p
   if (choice === 'local') { console.info('Studio is processing here. ' + why); return false; }
   let temp;
   try {
+    if (name === 'frames' || name === 'judge') {
+      const probe = await exec('ffprobe', ['-v','error','-show_entries','format=duration','-of','csv=p=0',src], { timeout:5000 }).catch(() => null);
+      const reason = placement.short(name, probe ? Number(probe.stdout.trim()) : NaN);
+      if (reason) { console.info(reason); return false; }
+    }
     temp = await mkdtemp(join(dirname(dst), '.stage-'));
     const result = join(temp, basename(dst));
     await dispatch(name, choice, src, result, options, env, progress);

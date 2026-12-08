@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import placement from './placement.cjs';
 import backend from './backend.cjs';
 import { dispatchParts } from './stages.mjs';
 const exec = promisify(execFile);
@@ -46,10 +47,8 @@ async function matches(page, file, time, layer) {
 export async function capture({ page, times, passes, name, root, only, warm }) {
   const choice = backend.pick('capture');
   if (choice.name === 'local') return false;
-  if (times.length * passes.length < 192) {
-    console.info('Studio is drawing this short title sequence here to avoid the transfer.');
-    return false;
-  }
+  const reason = placement.short('capture', times.length * passes.length);
+  if (reason) { console.info(reason); return false; }
   const tmp = await mkdtemp(join(tmpdir(), 'studio-capture-'));
   try {
     await warm();

@@ -125,7 +125,8 @@ export function checks() {
   if (rea === 'broken') out[out.length - 1].broken = true; // Studio says "did not start" and offers Fix it
   // cloud boost (optional, kit/cloud/README.md): the person mask and Whisper on the user's own Modal account, billed per second
   const stageBackend = createRequire(import.meta.url)('./cloud/backend.cjs').pick('frames');
-  add('media-stages', 'Cloud media stages', 'feature', 'reference teardown and frame measurements', stageBackend.name !== 'local', stageBackend.name + ' — ' + stageBackend.why, 'npm run cloud:setup', true);
+  const placements = createRequire(import.meta.url)('./cloud/placement.cjs').describe(stageBackend.name);
+  add('media-stages', 'Cloud media stages', 'feature', 'reference teardown and frame measurements', stageBackend.name !== 'local', placements.map(s => s.label + ' runs ' + s.where).join('. '), 'npm run cloud:setup', true);
   const cl = createRequire(import.meta.url)('./cloud/index.cjs').status(py);
   add('cloud', 'Cloud boost (Modal, optional)', 'feature', 'a faster person mask and transcripts on a rented GPU', cl.configured, cl.configured ? (cl.on ? 'on' : 'set up, off (STUDIO_CLOUD=modal turns it on)') : cl.why, 'Optional: pip install modal, then modal token new, then STUDIO_CLOUD=modal (kit/cloud/README.md)', true);
   const stock = STOCK.check();
