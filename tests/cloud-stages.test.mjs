@@ -118,3 +118,12 @@ test('quick preview chunk boundaries align with half-rate overlays', async () =>
     }
   }
 });
+
+test('configured Modal stages app exposes the media functions', async t => {
+  if (process.env.STUDIO_TEST_STAGES !== '1') return t.skip('Set STUDIO_TEST_STAGES=1 with a configured stages app');
+  if (backend.pick('setup').name !== 'modal') return t.skip('Modal is not configured');
+  const interpreter = backend.python(process.env);
+  if (spawnSync(interpreter, ['-c', 'import modal'], { stdio: 'ignore' }).status !== 0) return t.skip('Modal SDK unavailable');
+  const { dispatch } = await import('../kit/cloud/stages.mjs');
+  await dispatch('check', 'modal', null, join(await scratch(t), 'status'));
+});
