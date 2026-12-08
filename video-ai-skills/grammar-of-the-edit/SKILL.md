@@ -99,3 +99,10 @@ Sound and picture are partners. Edit the track with the same care as the frame; 
 Editing steers emotion: choose shots, pace and music for the feeling of the line. Learn the guidelines, then break one on purpose once you know why. Every edit is a chance to try; you can always go back.
 
 When something in the draft is off, fix the reason in the next pass: give the cut a cue, make the change of size clear or hide the join, turn a slam into a J or L cut, or take a dissolve off a line that is still in the same moment. What the person asked for, or a reference they copy, wins. Tell them what they will see or hear ("the next line now starts under the last frame", "the punch-in is bigger, and it sits on the claim"), never a rule.
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"motivate-cut":{"weight":3,"must":true,"judgeIntent":true}}}
+motivate-cut | seam | edit-sense:no reason | Move the seam to the arrival of new information and state its motivation. | A cut earns attention when it reveals new information.
+```

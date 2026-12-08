@@ -37,3 +37,10 @@ Why: a cut that feels right gets away with a broken rule lower down, and one tha
 - Read its `what` and `fix`, and fix it in your next draft when that makes the line better: move the cut to the thought end it names, make the change of framing clear or take it out, or take the weakest change off a busy line.
 - What the person asked for wins: a cut, a zoom or an effect they picked stays, and so does the note.
 - Tell them what they will see, never a rule: "the cut now waits for the end of the sentence".
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"thought-end":{"weight":3,"must":true}}}
+thought-end | seam | cut-sense | Retime the cut to the finished thought or move the emphasis to the emotional turn. | Emotion and story come before rhythm and continuity in the rule of six.
+```

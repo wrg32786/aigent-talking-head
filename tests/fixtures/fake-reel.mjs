@@ -5,6 +5,7 @@
 // Every call is logged to jobs/<job>/fake-reel.log so the test can check the arguments.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync, appendFileSync, readFileSync } from 'fs';
 import { join, resolve, dirname } from 'path';
+import Spoken from '../../kit/spoken.cjs';
 import { fileURLToPath } from 'url';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -19,8 +20,28 @@ if (a.includes('--rebuild')) {
   if (a.includes('--draft')) {
     writeFileSync(join(build, 'src.txt'), src);
     // three beats with caption words, so the b-roll lane has slots (tests/studio-broll.e2e.mjs)
-    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ file: src, in: 0, out: 4 }, { file: src, in: 4, out: 8 }, { file: src, in: 8, out: 12 }], tail: 0.4 }));
-    const flips = [{ start: 0.2, end: 3.6, text: 'Editing used to eat my whole weekend' }, { start: 4.2, end: 7.6, text: 'Now the dashboard shows every sale' }, { start: 8.2, end: 11.6, text: 'Revenue doubled in three months' }];
+    let segs = [0,4,8].map(t => ({file:src,in:t,out:t+4}));
+    let flips = ['Editing used to eat my whole weekend','Now the dashboard shows every sale','Revenue doubled in three months']
+      .flatMap((text,i) => [{start:i*4+0.2,end:i*4+3.6,text},{mode:7,start:i*4+0.4,end:i*4+3.2,text:text.split(' ').at(-1)}]);
+    // Export tests choose the input transcript as their fixture. The B-roll tests use the three shots above
+    // and its titles repeat the speaker's words, just as an exported clip should.
+    const sources = a.slice(0,a.findIndex(x => x.startsWith('--'))).map(f => resolve(ROOT,f));
+    const readWords = Spoken.wordsReader(build,{snap:false});
+    if (process.env.FAKE_REEL_EDIT === "transcript" && sources.length && sources.every(f => readWords(f).length)) {
+      segs = []; flips = [];
+      let offset = 0;
+      for (const file of sources) {
+        const words = readWords(file), start = words[0][0], stop = words.at(-1)[1];
+        segs.push({file,in:start,out:stop});
+        for (let i=0;i<words.length;i+=4) {
+          const group = words.slice(i,i+4);
+          flips.push({mode:7,start:offset+group[0][0]-start,end:offset+group.at(-1)[1]-start,
+            text:group.map(w=>w[2]).join(' ')});
+        }
+        offset += stop-start;
+      }
+    }
+    writeFileSync(join(build,'cut.json'),JSON.stringify({segs,tail:0.4}));
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS = ' + JSON.stringify({ flips, graphics: [] }) + ';\n');
   } else copyFileSync(src, join(dir, next()));
 }

@@ -34,7 +34,8 @@ def main(video, ask):
             ok, im = cap.read()
             rows = letters(im, box, c) if ok else None
             if rows is not None:
-                n = max(2, len(rows) // 6)
+                # Sample the ends of the ink, where the renderer places the stops.
+                n = max(2, len(rows) // 12)
                 ends.append([np.median(rows[:n], axis=0), np.median(rows[-n:], axis=0)])
         out[q["color"]] = None
         # some titles run and some are flat: when a quarter of them run, that is how its big titles look

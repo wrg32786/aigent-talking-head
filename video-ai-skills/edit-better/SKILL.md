@@ -62,3 +62,10 @@ The person's point of the video (`point` in `get_edit`) is the message. When it 
 - Read its `what` and `fix`, and fix it in your next draft when that makes the reel better: start on the first real word, end a title on the cut, take a transition off the middle of a line, bring the music down.
 - What the person asked for, or a reference they copy, wins: a transition, a loud bed or a title they picked stays, and so does the note.
 - Tell them what they will see or hear, never a rule: "the title now leaves with the cut".
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"pace":{"weight":3,"must":true}}}
+pace | beat | edit-sense | Retime the hold, sound or transition to the change of idea. | Vary shot lengths with the argument and give each idea time to register.
+```

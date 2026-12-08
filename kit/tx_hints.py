@@ -50,6 +50,13 @@ def kinds(F, i0, i1, light, gx, gy, fps, top):
         out.append("blur")
     elif not out and gx[q] < sx * 0.75 and gx[q] / (sx + 1) < 0.75 * gy[q] / (sy + 1):
         out += ["whip", "blur"]
+    elif not out and i1 - i0 >= 3:
+        # A sampled whip may retain sharp vertical edges. Track translation
+        # between successive frames: a wipe reveals stationary pictures.
+        shifts = [cv2.phaseCorrelate(F[j - 1], F[j]) for j in range(max(1, i0), i1 + 1)]
+        pans = [x for ((x, y), score) in shifts if score > .18 and abs(x) > .03 * W and abs(y) < 1.5]
+        if max(sum(x > 0 for x in pans), sum(x < 0 for x in pans)) >= 3:
+            out.append("whip")
     # the new shot: does it come in bigger and settle, does it jump about?
     S = F[min(n - 1, i1 + int(fps * 0.45))]
     like, z = size_of(F[min(n - 1, top)], S)

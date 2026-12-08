@@ -1,7 +1,7 @@
 // Edit sense: what a reel does with its rhythm, its opening, titles and captions, transitions, the grade and the music, held to the rules of Jeff
 // Bartsch's Edit Better that can be measured on a 9:16 talking-head reel. The agent's side, every rule with its why, is video-ai-skills/edit-better/
 // SKILL.md; this measures the ones Studio keeps the data for. Whatever it finds is a warning: Studio's agent reads it in the judge (kit/studio/judge.mjs,
-// a note with id "edit sense", the same seam as kit/cut-sense), and no storyboard or render waits on it.
+// a note with id "edit sense", the same seam as kit/cut-sense), and book gates require a correction or a recorded person waiver.
 // Looked for first (2026-12-06): subtitle tools and style guides already keep captions to two lines and off shot changes, and loudness meters read a
 // finished mix; none reads a reel's own plan (its cuts, titles, beats and music level as Studio keeps them), so the checks are ours, on the kit's parts.
 // This is the module's one open file; its parts are private: pace.cjs (the rhythm, the opening), text.cjs (titles and captions against the cuts and the
@@ -9,16 +9,17 @@
 // In:  a build folder for flags() and row(): cut.json, captions.js, beat-grid.json, the words (kit/spoken.cjs) and the plan in the job's notes.json
 //      (kit/plan-fidelity linesFor); o { words, lines } when the caller has them
 // Out: flags(dir, o) [{ check: 'edit-sense', drift, at, end, words, what, fix, start }] with drift even, late start, warm-up, on the beat, music level,
-//      title at cut, read over talk, caption lines, transitions, no reason or grade; row(dir, o) the judge's row for them: a note (ok null) that is never a
+//      title at cut, read over talk, caption lines, transitions, no reason or grade; row(dir, o) the judge's row for them: a blocking row (ok false) that is never a
 //      flag, none when there is nothing or when the build cannot be read; NOTE; the parts: even, opening, atCut, readOver, lines, transitions, grade,
 //      onBeat, musicLevel
 'use strict';
+const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
 const LK = require('../look.cjs'), R = require('../rules.cjs'), SP = require('../spoken.cjs'), BW = require('../boost-windows.cjs'), B = require('../beats.cjs'), PF = require('../plan-fidelity/index.cjs'), CS = require('../cut-sense/index.cjs');
 const { even, opening } = require('./pace.cjs'), { atCut, readOver, lines: capLines } = require('./text.cjs'), { transitions, grade } = require('./picture.cjs'), { onBeat, musicLevel } = require('./sound.cjs');
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1), q = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). Never a flag: nothing waits on them. Fix the ones that make the reel better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];
@@ -52,11 +53,15 @@ function flags(dir, o = {}) {
   for (const e of grade(shots, turns)) f(e.at, 'grade', `at ${s1(e.at)} s the finish changes from ${e.from} to ${e.to} in the middle of a line: it reads as a mistake, not a new scene`, 'Keep one finish through the line, and change it where the line or the scene changes.');
   return out;
 }
-// the judge's row (kit/studio/judge.mjs, with the words it heard): a note for the agent, never a flag. A build that cannot be read gives none, and the
+// the judge's row (kit/studio/judge.mjs, with the words it heard): a blocking measured finding. A build that cannot be read gives none, and the
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'edit sense', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
+  if (l.some(f => f.drift === 'transitions')) {
+    const plan = o.plan || require('../book-gates/judge-policy.cjs').planFor(dir);
+    if (plan) l = l.filter(f => require('../book-gates/policy.cjs').finding({rule:'pace'},f,plan,l).applies);
+  }
+  return repairs.judgeRow('edit-sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, even, opening, atCut, readOver, lines: capLines, transitions, grade, onBeat, musicLevel };

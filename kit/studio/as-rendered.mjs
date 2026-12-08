@@ -9,7 +9,7 @@ import { applyLane } from './broll-run.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), X = require('../exports.cjs'), SA = require('../safe-areas/index.cjs'), PFR = require('../plan-fidelity/rendered.cjs'), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 
 export const laneFile = build => join(build, 'storyboard', 'lane.json'), aheadFile = build => join(build, 'storyboard', 'ahead.json');
-function put(build, f, t, none) { if (!existsSync(join(build, 'cut.json')) || (existsSync(f) ? readFileSync(f, 'utf8') === t : none)) return; mkdirSync(join(build, 'storyboard'), { recursive: true }); writeFileSync(f, t); }
+function put(build, f, t, none) { if (!existsSync(join(build, 'cut.json')) || (existsSync(f) ? readFileSync(f, 'utf8') === t : none)) return; mkdirSync(join(build, 'storyboard'), { recursive: true }); writeFileSync(f, t); return true; }
 // plan: kit/studio/broll-api.mjs plan(s, { dry: true }), or null for none. Written only when it changed
 export const keepLane = (build, plan) => put(build, laneFile(build), JSON.stringify(plan ? { inserts: plan.inserts, skipped: plan.skipped } : null), !plan);
 // size: the --export of the next render. effects: the plan of its last pass (kit/fx.cjs). safe: the app picked in this session, when one was (kit/safe-areas)

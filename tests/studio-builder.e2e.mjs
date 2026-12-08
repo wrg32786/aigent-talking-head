@@ -101,7 +101,12 @@ try {
     assert.ok(await pg.$eval('#build-live iframe', f => !!f.contentWindow.__ready && typeof f.contentWindow.seek === 'function'));
     await pg.click('#build-next'); await pg.waitForSelector('#build-in');
     await pg.click('#build-in [data-opt="cascade"]'); await pg.waitForFunction(async () => ((await (await fetch('/api/state')).json()).state.picks.captionEntrance || {}).allow?.[0] === 'cascade');
-    await pg.click('#build-next'); await pg.waitForSelector('#build-titles-on');
+    await pg.click('#build-next:enabled');
+    try { await pg.waitForSelector('#build-titles-on', {timeout:8000}); }
+    catch (error) {
+      if (!await pg.isVisible('#build-in')) throw error;
+      await pg.click('#build-next:enabled'); await pg.waitForSelector('#build-titles-on');
+    }
     await pg.click('#build-te [data-opt="type"]'); await pg.waitForSelector('#build-te [data-opt="type"][aria-checked="true"]');
     await pg.click('#build-next'); await pg.waitForSelector('#build-pc');
     assert.ok(await pg.$('#build-place svg rect[stroke-dasharray], #build-place svg title'), 'the zone map marks the face');

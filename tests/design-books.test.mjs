@@ -75,12 +75,12 @@ try {
     assert.match(by('same lightness'), /"STOP" in #ed4729 next to "GO" in #43a047 at 8\.0 s \(1\.15:1 apart\)$/);
   });
 
-  await t('the judge passes them on in its type sense note, never a flag: its verdict, the storyboard and the render do not wait on them', async () => {
+  await t('the judge reports measured book failures with locations and revision instructions', async () => {
     const rows = TS.row(b), J = await import('../kit/studio/judge.mjs');
-    assert.ok(rows.length === 1 && rows[0].id === 'type sense' && rows[0].ok === null && rows[0].ours === `4 warnings: ${NEW.join(', ')}`, JSON.stringify(rows));
+    assert.ok(rows.length === 1 && rows[0].id === 'type sense' && rows[0].ok === false && rows[0].ours === `4 warnings: ${NEW.join(', ')}`, JSON.stringify(rows));
     for (const s of ['designing-with-type', 'visual-design', 'typography-principle']) assert.ok(rows[0].note.includes(`video-ai-skills/${s}/SKILL.md`), `the note names ${s}`);
-    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
-    assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].at.length === 4 && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
+    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'fail', open: 1, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
+    assert.ok(f.flags.length === 1 && f.notes.length === 0 && f.flags[0].at.length === 4 && f.flags[0].at.every(a => a.what && a.fix), JSON.stringify(f.flags));
     for (const x of ['kit/render.mjs', 'kit/word-checks.mjs', 'kit/studio/sb-ready.mjs']) assert.ok(!/type-sense/.test(read(x)), `${x} holds the storyboard; type sense is not in it`);
     assert.deepStrictEqual(TS.row(join(work, 'none')), []);
   });
@@ -111,7 +111,7 @@ try {
       assert.ok(new RegExp(`^- .+: video-ai-skills/${s}/SKILL\\.md: .+then studio_plan_video again$`, 'm').test(index), `SKILL-INDEX.md sends what people say to ${s}`);
     }
     for (const f of ['AGENTS.md', 'README.md']) assert.ok(read(f).includes("Majid Nawaz's Typography Principle") && read(f).includes("Jim Krause's Visual Design") && read(f).includes("James Craig and Irene Korol Scala's Designing with Type"), `${f} names the books`);
-    assert.ok(/titles, captions, fonts, colours, the layout of the frame, transitions/.test(prompt) && /never a flag, and so is a type sense note\./.test(prompt), 'the chat agent follows the skills for colours and the layout too, and a type sense note is still a warning');
+    assert.ok(/titles, captions, fonts, colours, the layout of the frame, transitions/.test(prompt) && /mandatory book gates/.test(prompt), 'the chat agent follows the skills for colours and the layout too, and a type sense note is still a warning');
     assert.ok(JSON.parse(read('kit/modules.json')).modules['kit/type-sense/index.cjs'].includes('Visual Design'), 'the module line names what it now checks');
   });
   console.log(`\ndesign books: ${n} tests passed`);

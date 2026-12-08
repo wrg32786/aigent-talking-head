@@ -201,6 +201,8 @@ Use the following as editorial advice when choosing between treatments. The refe
 - **unbacked claim:** Nothing on screen claims scarcity, a deadline, a guarantee, a result, praise or a number the person did not say. Studio never adds one, and never changes what they meant.
 - **no concrete or gap:** The first line is a thing you can picture, a number or a name, or a question or gap that makes them want the answer, not abstract jargon alone (Made to Stick). Studio never rewrites their words.
 
+At storyboard approval and final render, the book gates evaluate the current plan and draft. A failing hook, CTA or concreteness measurement stops both steps. Use the rule, location and revision in the gate result to correct the plan. Only the person's recorded waiver can accept that finding.
+
 ## A title keeps what its line does
 
 Studio checks every title on a planned line, in `studio_plan_video` and in `set_word_edits`, changes what would lose what the line does, and says so (`changed`). A title the person asked for themselves stays as they asked: give it `asked` with the id of their message.

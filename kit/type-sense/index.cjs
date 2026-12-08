@@ -4,7 +4,7 @@
 // (Jim Krause's Visual Design, Majid Nawaz's Typography Principle: video-ai-skills/visual-design, video-ai-skills/typography-principle) and the
 // colours of the words keep one key colour and one accent, none that almost match and none of one lightness side by side (Visual Design). Whatever it
 // finds is a warning: Studio's agent reads it in the judge (kit/studio/judge.mjs, a note with id "type sense", the same seam as kit/cut-sense and
-// kit/edit-sense), and no storyboard or render waits on it.
+// kit/edit-sense), and book gates require a correction or a recorded person waiver.
 // Looked for first (2026-12-06): Studio already picks a pair and says why (kit/font-pairs.mjs, kit/face-contrast.cjs), keeps two fonts and one accent
 // (kit/rules.cjs fontRules), breaks captions where a phrase ends (kit/caption-breaks.cjs), darkens the picture behind words under 3:1 (kit/caption-contrast.cjs,
 // kit/legibility.py) and holds up letters that touch or leave the frame (kit/text-check.cjs). None of it says when two faces are near twins, a title has
@@ -21,10 +21,11 @@
 //      drew, kit/render.mjs), legibility.json (a render's contrast, kit/legibility.py) and kit/fonts/faces.json; or the parts of it for the others
 // Out: flags(dir) [{ check: 'type-sense', drift, at, end, words, what, fix, start }] with drift role, near twins, close accent, too many faces, flat
 //      title, small title, two leads, tight letters, open letters, tight small caps, loose lines, crowded lines, long line, hard to read, near colours,
-//      many colours or same lightness, one each with every place in it; row(dir) the judge's row for them: a note (ok null) that is never a flag, none
+//      many colours or same lightness, one each with every place in it; row(dir) the judge's row for them: a blocking row (ok false), none
 //      when there is nothing or when the build cannot be read; NOTE; the parts: elementsOf, capPx, pairing, hierarchy, leads, tracking, leading,
 //      lineLength, legible, palette, distance, LIMITS
 'use strict';
+const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
 const LK = require('../look.cjs'), R = require('../rules.cjs'), CC = require('../caption-contrast.cjs');
 const { elementsOf, capPx } = require('./onscreen.cjs'), { pairing, JOB } = require('./pairing.cjs'), { hierarchy, leads, LIMITS: HL } = require('./hierarchy.cjs');
@@ -36,12 +37,12 @@ const q = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return 
 const WAY = { weight: 'weight', posture: 'slant', texture: 'edge', width: 'width' };
 const PAIRS = Object.values(require('../fonts/faces.json').pairs || {}); // the pairs Studio ships, each with its reason
 const NEED = { hero: 'the big word needs letters drawn to lead a title', sub: 'small words need open letters that stay clear on a phone', small: 'the words people read need open letters that stay clear on a phone', accent: 'an accent needs letters that clearly differ from the big word' };
-const NOTE = 'Warnings from the type rules of Designing with Type (video-ai-skills/designing-with-type/SKILL.md, after James Craig and Irene Korol Scala), with one lead at a time and the colours of the words from Visual Design (video-ai-skills/visual-design/SKILL.md, after Jim Krause) and Typography Principle (video-ai-skills/typography-principle/SKILL.md, after Majid Nawaz). Never a flag: nothing waits on them. Fix the ones that make the words read better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the type rules of Designing with Type (video-ai-skills/designing-with-type/SKILL.md, after James Craig and Irene Korol Scala), with one lead at a time and the colours of the words from Visual Design (video-ai-skills/visual-design/SKILL.md, after Jim Krause) and Typography Principle (video-ai-skills/typography-principle/SKILL.md, after Majid Nawaz). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
-function flags(dir) {
+function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];
   const { look, cut } = LK.open(dir), total = R.timeline(cut).total, F = R.fontFaces(), roles = look.words.fontRoles || {}, out = [];
-  const shownF = path.join(dir, 'shown.json'), legF = path.join(dir, 'legibility.json'), shown = json(shownF) || {}, els = elementsOf(shown), lockups = json(path.join(dir, 'lockups.json'));
+  const shownF = o.shownFile || path.join(dir, 'shown.json'), legF = path.join(dir, 'legibility.json'), shown = json(shownF) || {}, els = elementsOf(shown), lockups = json(path.join(dir, 'lockups.json'));
   const f = (at, drift, what, fix, end = at) => out.push({ check: 'type-sense', drift, at: r2(at), end: r2(end), words: [], what, fix, start: r2(at) });
   // one warning for each kind, with every place in it
   const each = (l, item) => l.slice(0, 6).map(item).join('; ') + (l.length > 6 ? '; ...' : '');
@@ -81,10 +82,10 @@ function flags(dir) {
   group(P, 'same lightness', k => `${k} ${n(k, 'title sets', 'titles set')} two colours of about the same lightness side by side, and they blur and buzz where they touch`, x => `${q(x.a)} in ${x.ca} next to ${q(x.b)} in ${x.cb} at ${s1(x.at)} s (${x.ratio}:1 apart)`, 'Set one of the two much lighter or darker (white, or the key colour of the reel), or keep a plain word between them.');
   return out;
 }
-// the judge's row (kit/studio/judge.mjs): a note for the agent, never a flag. A build that cannot be read gives none, and the judge goes on
+// the judge's row (kit/studio/judge.mjs): a blocking measured finding. A build that cannot be read gives none, and the judge goes on
 function row(dir) {
   let l = []; try { l = flags(dir); } catch { return []; }
-  return l.length ? [{ id: 'type sense', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
+  return repairs.judgeRow('type-sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, elementsOf, capPx, pairing, hierarchy, leads, tracking, leading, lineLength, legible, palette, distance, LIMITS: { hierarchy: HL, spacing: SL, measure: ML, palette: PL } };

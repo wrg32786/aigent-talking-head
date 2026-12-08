@@ -1,7 +1,7 @@
 // Cut sense: where the cuts of a reel land, how much the framing changes at a cut, and how busy each line is, held to ideas from Walter Murch's In the
 // Blink of an Eye (2nd ed.), fitted to 9:16 talking-head reels. The agent's side of it, with the order a cut gives things up (emotion, story, rhythm, eye
 // trace, planarity, space), is video-ai-skills/in-the-blink-of-an-eye/SKILL.md; this measures the rules that can be measured. Whatever it finds is a warning: Studio's agent
-// reads it in the judge (kit/studio/judge.mjs, a note with id "cut sense"), and no storyboard or render waits on it. The storyboard's lines end at the
+// reads it in the judge (kit/studio/judge.mjs, a note with id "cut sense"), and book gates require a correction or a recorded person waiver. The storyboard's lines end at the
 // end of a thought by snap() (kit/studio/storyboard.mjs linesOf), and so do the beats the plan is made on.
 // Looked for first (2026-12-06): agent skills that teach Murch (the order of what a cut gives up, blink points, a step in shot size) are prose only,
 // and the talking-head auto-editors on GitHub only cut dead air between Whisper words. Nothing to reuse as code, so the checks are ours, on the kit's parts.
@@ -11,15 +11,16 @@
 //      the job's notes.json (kit/plan-fidelity linesFor); or the parts of it for the others
 // Out: snap(times, words, o), ends(words, o), scaleJumps(shots, o), shotsOf(cut, look), density(cuts, lines, o), HEAT, LIMITS; flags(dir, o)
 //      [{ check: 'cut-sense', drift, at, end, words, what, fix, start }] with drift mid-thought, scale, busy, flat or more with less; row(dir, o) the judge's
-//      row for them: a note (ok null) that is never a flag, none when there is nothing, or when the build cannot be read
+//      row for them: a blocking row (ok false), none when there is nothing, or when the build cannot be read
 'use strict';
+const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
 const LK = require('../look.cjs'), R = require('../rules.cjs'), SP = require('../spoken.cjs'), BW = require('../boost-windows.cjs'), PF = require('../plan-fidelity/index.cjs');
 const { ends, snap } = require('./snap.cjs'), { scaleJumps, shotsOf, CLEAR } = require('./scale.cjs'), { density, HEAT, LIMITS } = require('./density.cjs');
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1);
 const said = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). Never a flag: nothing waits on them. Fix the ones that make a line better in your next draft, and tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). These findings block storyboard approval and final render. Revise the edit or report the rule that needs a person’s decision.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];
@@ -45,11 +46,11 @@ function flags(dir, o = {}) {
   }
   return out;
 }
-// the judge's row (kit/studio/judge.mjs, with the words it heard): a note for the agent, never a flag. A build that cannot be read gives none, and the
+// the judge's row (kit/studio/judge.mjs, with the words it heard): a blocking measured finding. A build that cannot be read gives none, and the
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'cut sense', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
+  return repairs.judgeRow('cut-sense',l,NOTE);
 }
 
 module.exports = { snap, ends, scaleJumps, shotsOf, density, HEAT, LIMITS, flags, row, NOTE };

@@ -4,6 +4,7 @@
 //   node kit/plan-fidelity/refix.mjs --name <job> --steps '<the render's steps from the reel on, as JSON: [[script, args, env], ...]>'
 // In:  jobs/<job>/review/judge-reel-*.json (the newest), the job's build and fx.json
 // Out: the lines of what was put right, then those steps run again as they ran (a new numbered reel, judged again)
+import { requireBooks } from '../book-gates/studio.mjs';
 import { spawn } from 'child_process';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
@@ -20,6 +21,7 @@ if (log.length) {
   for (const l of log) console.log('plan on the render: ' + l);
   console.log('plan on the render: the render is made again with what was put right');
   let child = null; for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { if (child) child.kill(sig); process.exit(1); }); // a cancel stops the render it runs
+  requireBooks(opt('name'));
   for (const [script, args, env] of JSON.parse(opt('steps') || '[]')) {
     const code = await new Promise(res => { child = spawn(process.execPath, [join(ROOT, script), ...args], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...(env || {}) } }); child.on('close', res); child.on('error', () => res(1)); });
     if (code !== 0) process.exit(code || 1);

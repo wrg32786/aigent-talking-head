@@ -173,3 +173,11 @@ Walk this list against the storyboard (or the plan, if the board is not drawn ye
 26. Rhythm, continuous (a held take) or fragmented (cuts).
 
 None of these 26 is measured as a flag. Fix what you find in the next draft when it makes the argument clearer: move a contrast onto the payoff, return the close to the baseline, take a change off a quiet line, or remove a second thing that is fighting the face. What the person asked for, or a reference they copy, wins. Tell them what they will see ("the big move now sits on the last claim, and the end goes back to the quiet look"), never a rule or a component's name.
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"intensity":{"weight":2,"must":true},"reference-rhythm":{"weight":3,"must":true}}}
+intensity | beat | cut-sense:flat,busy,more with less | Retime the contrast peak to the payoff and bring the close back to affinity. | A change in contrast makes the story’s intensity curve visible.
+reference-rhythm | reel | eye | Move, resize or add a measured reference treatment at its matching moment. | Compare the progression of visual components against the reference.
+```

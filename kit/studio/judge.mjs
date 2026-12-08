@@ -15,13 +15,14 @@ import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as BP from './board-preview.mjs';
-import { newest } from './render-review.mjs';
+import { newest, review } from './render-review.mjs';
 import * as QR from './quick-render.mjs';
 import * as MEM from './memory.mjs';
 import * as MM from '../motion-match/index.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), WC = require('../word-cover.cjs'), CL = require('../caption-look.cjs'), PFR = require('../plan-fidelity/rendered.cjs'), CS = require('../cut-sense/index.cjs'), ES = require('../edit-sense/index.cjs'), TS = require('../type-sense/index.cjs'), CR = require('../craft-sense/index.cjs'), BL = require('../broll-ledger.cjs'), run = promisify(execFile), ME = fileURLToPath(import.meta.url);
+const BookJudge = require('../book-gates/judge-policy.cjs'), Holds = require('../book-gates/broll-hold.cjs');
 const GP = require('../grade-pick.cjs'); // the grade they picked, measured on the video's own frames (lap5e)
 const SR = require('../sound-rule.cjs'); // the sound ask, on the record of the video's own mix (lap5f)
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -202,8 +203,9 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const pile = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(v.words || v.dir));
   const target = cut.gradePick?.target;
   const safe = read(join(v.dir, 'layout.json'))?.safe || {x0: 0, x1: 1080};
+  const bookPlan = BookJudge.planFor(v.dir);
   const checks = [
-    ...check(ours, on2),
+    ...BookJudge.rows(check(ours, on2),Holds.onTimeline(cut,caps,bookPlan?.beats || [],total),LIMITS.pace),
     ...(pile ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     ...(target ? [require('../reference-luma.cjs').row(m.luma, target.luma ?? on2.find(r => r.lead)?.m?.luma)] : []),
     ...require('../opening-headline.cjs').firstFrames(caps.flips, shown, cut.frame?.h || 1920, safe),
@@ -215,9 +217,9 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken }), ...CR.row(v.dir, { words: spoken }), ...BL.row(v.dir)], flags = checks.filter(c => c.ok === false);
   { const sr = SR.rows({ video: v.file, cut, ask: s.sound }); checks.push(...sr); flags.push(...sr.filter(c => c.ok === false)); } // every added sound the person's sound ask allows, from the mix of this video (lap5f)
   const eye = read(join(C.ROOT, 'jobs', s.job, 'build', 'storyboard', 'eye.json'));
-  const missing = (eye?.diffs || []).filter(d => d.fix);
-  const eyeCheck = { id: 'eye', ok: missing.length ? false : null, ours: eye?.checked ? eye.diffs.length + ' findings' : 'no measured comparison',
-    note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [], ...(missing.length ? {fix:missing.map(d=>d.fix).join(' ')} : {}) };
+  const missing = eye?.diffs || [];
+  const eyeCheck = { id: 'eye', ok: eye?.checked ? !missing.length : null, ours: eye?.checked ? eye.diffs.length + ' findings' : 'no measured comparison',
+    note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [], ...(missing.length ? {fix:missing.map(d=>require('../book-gates/repairs.cjs').hint('eye',d.what)).join(' ')} : {}) };
   checks.push(eyeCheck); if (missing.length) flags.push(eyeCheck);
   const out = { video: basename(v.file), kind: v.kind, job: s.job, at: new Date().toISOString(), verdict: flags.length ? 'fail' : 'pass', open: flags.length, checks, against: refs.map(r => (r.gone ? { reference: r.ref, title: r.title, note: 'its video is not on this computer any more, so it was not compared' } : { reference: r.ref, title: r.title, lead: !!r.lead, seconds: r.seconds, cutsPer10s: r2(r.cuts.length / r.seconds * 10), ...r.m, cuts: r.cuts.length })), ours: { seconds: total, ...m, cuts: cuts.length }, words: W.map(({ word, start, on, off, hold, px, why }) => ({ word, at: r2(start), on, off, hold, px, why })) };
   writeFileSync(fileOf(s, v.name), JSON.stringify(out, null, 1)); return out;
@@ -243,5 +245,9 @@ if (process.argv[1] && resolve(process.argv[1]) === ME) {
   const a = process.argv, opt = k => { const i = a.indexOf('--' + k); return i > 0 ? a[i + 1] : undefined; };
   try { const s = C.load(); if (opt('name') && opt('name') !== s.job) s.job = opt('name'); const j = await judge(s, { on: opt('on'), say: x => console.log('judge: ' + x) });
     for (const c of j.checks.filter(c => c.ok === false)) console.log(`FLAG ${c.id}: ${c.ours}${c.theirs ? ` (the reference: ${c.theirs})` : ''}${(c.at || []).slice(0, 3).map(x => `; ${x.at != null ? clock(x.at) + ' ' : ''}${x.what}`).join('')}`);
+    if (j.kind === 'render') {
+      const reviewed = await review(s, { measured: j, automatic: true });
+      console.log(reviewed.calibration.report || reviewed.calibration.reason);
+    }
     console.log(`judge: ${j.video} ${j.open ? `has ${j.open} open flags` : 'passes every check'}`); } catch (e) { console.log('judge: not checked (' + e.message + ')'); } // a render never fails because it could not be judged
 }

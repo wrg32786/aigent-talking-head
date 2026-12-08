@@ -25,7 +25,7 @@ function draft(job, lines = LINES) {
   const b = join(jobDir(job), 'build'), words = []; mkdirSync(b, { recursive: true });
   lines.forEach((l, i) => l.split(' ').forEach((w, k) => words.push([+(i * 4 + 0.1 + k * 0.36).toFixed(2), +(i * 4 + 0.4 + k * 0.36).toFixed(2), w])));
   writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': words })); writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 8 }, { file: 'take.mp4', in: 8, out: lines.length * 4, transition: 'whip-pan' }] }));
-  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0.1, end: 2, text: 'quit my job', key: 'quit' }, { mode: 0, start: 4.1, end: 6, text: 'Nothing happened' }, { mode: 7, start: 12.1, end: 13.4, text: 'comment COD', key: 'COD', words: [[12.1, 12.4, 'comment'], [12.5, 12.8, 'COD']] }] }) + ';\n');
+  writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 0.1, end: 2, text: 'quit my job', key: 'quit' }, { mode: 7, start: 4.1, end: 6, text: 'Nothing happened' }, { mode: 7, start: 9, end: 11, text: 'three months' }, { mode: 7, start: 12.1, end: 13.4, text: 'comment COD', key: 'COD', words: [[12.1, 12.4, 'comment'], [12.5, 12.8, 'COD']] }] }) + ';\n');
 }
 const use = (o = {}) => ({ moments: ['hook', 'claim'], when: 'On the first line, when one phrase carries it', where: 'Round the head and shoulders, off the face', pairs: 'a plain cut after it, so it lands', avoid: 'using it on two lines in a row, or with a tight crop', example: 'On "film elk", the two words bend round the head', ...o });
 const bent = { name: 'Bent chalk words', what: 'two chalk colored words bend round the head with a soft shadow', type: 'title', make: { title: { effect: ['titleBuild:arc'], shadow: 'soft', color: '#f4f1e8' } }, use: use() };
@@ -133,6 +133,10 @@ try {
   await t('"looks good" in the chat signs off the cards, with the message that says so', async () => {
     rmSync(join(jobDir(A), 'build'), { recursive: true, force: true }); draft(A); open(A); const sb = async () => (await call('get_storyboard')).signoff; assert.strictEqual((await sb()).allReady, false);
     const old = C.load().chat.filter(m => m.role === 'user')[0].id, bot = C.load().chat.find(m => m.role === 'assistant').id; for (const message of [old, bot, 9999]) await assert.rejects(call('approve_storyboard', { message }), /message/);
+    const card = (await call('get_storyboard')).cards.find(c => c.problems.some(f=>f.measurement==='reference evidence'));
+    const refFlag = card.problems.find(f=>f.measurement==='reference evidence');
+    const approved = await say('waive '+refFlag.drift);
+    await call('waive_flag',{message:approved,card:card.n,drift:refFlag.drift,why:'Keep the approved layout while the reference footage is unavailable.'});
     await new Promise(r => setTimeout(r, 30)); const some = await say('cards 1 and 2 are good'); assert.deepStrictEqual((await call('approve_storyboard', { message: some, cards: [1, 2] })).signed, [1, 2]); assert.strictEqual((await sb()).readyCount, 2); await assert.rejects(call('approve_storyboard', { message: some, cards: [77] }), /no card 77/);
     assert.strictEqual((await call('approve_storyboard', { message: await say('all good now') })).signoff.allReady, true); const notes = (await call('studio_job_notes')).notes; assert.ok(/Looks good: storyboard cards 1, 2 \(their message \d+: "cards 1 and 2 are good"\)/.test(notes), notes); assert.ok(existsSync(join(jobDir(A), 'NOTES.md')));
   });

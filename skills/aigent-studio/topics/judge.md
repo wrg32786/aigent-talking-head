@@ -1,5 +1,8 @@
 # The judge: every draft shown, with what is still off
 
+**Current approval rule.** The historical warning descriptions below are superseded for every rule in an installed book’s Gate rules section. Studio blocks approval and final render on its located findings.
+
+
 Read this when a draft is ready, when a video has flags, or when they say something looks off.
 
 `studio_judge` is measured, not felt. It looks at every frame of your video and of each reference, and says pass or fail with numbers and times. Nothing from memory, nothing from how it should look.
@@ -32,6 +35,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 - **Avoid:** drafting again to get round it, leaving out an effect to see if it helps, and waiting in silence. A preview that fails is said, never worked round.
 
 `checks` with `ok: null` are for your eyes only, such as where each cut of the reference falls on your own words. `studio_review_draft` and `studio_review_render` put your frames next to theirs: read every sheet, because numbers do not see everything.
+
+Open the `frames` and `sheets` from `studio_review_render` alongside its book scorecard. Each gap is the rendered score minus the saved prediction for that version. A negative gap tells you which book the draft overestimated. The audio evidence includes integrated loudness, true peak and start/end offsets between the encoded streams. If a measurement is missing, the review gives the reason. Direct Studio reel and clip exports use `--studio-book-review` for this step.
 
 `cut sense` is one of them: a cut the edit put in that lands inside a thought, a change of framing too small to read as a new shot, a line busier or flatter than it feels, a reel with more than one change a second. Each has `at`, `what` and `fix`. They are warnings from [the editing rules](../../../video-ai-skills/in-the-blink-of-an-eye/SKILL.md), never flags: fix one in your next draft when it makes the line better, and never hold the storyboard or a render for one.
 
@@ -92,3 +97,9 @@ For a teal grade selected directly or supplied by a saved reference look, the lo
 Use a native title for a replacement on a card. A replacement inherits matching word treatments, including the accent face and hero size. A card title can supply `size` in pixels and `lock: {at: [x, y], width}` in frame fractions. Per-word placements and sizes in a word edit follow the same precedence. An HTML title can use `data-role="hero"` or `data-role="brush"` to inherit the current look. Explicit CSS takes precedence.
 
 The layout reserves authored lettering before placing other words. The **authored placement disagreements** row reports conflicts with the face, another title or a posting margin. Change the saved placement when the editor requests a move.
+
+Studio enforces mandatory book gates. Use the compiled rules in studio_plan_video and fill missingDecisions with per-book choices. Storyboard approval and final render both stop on an open book finding. Follow its located revision, preserving the elements. Only the person can explicitly waive the specific finding through waive_flag.
+
+Read `scorecard` and `bookReview` on the beat plan, storyboard and judge. Each book lists its threshold and each rule lists its weight, score, evidence and source. For editorial intent the rule has `judgeIntent`. Read the seam, close or entrance in context. Send the current decision with `review: {score, evidence}` in `studio_plan_video.books`; name the words, time or frame that explains the score. A located measurement takes priority. The offline planner can assess the recorded choice when the editor is unavailable.
+
+Every book must pass, including its required rules, and the overall score must reach 7.5/10. Draft self-review remeasures after each revision, up to three times. Keep the reference treatment and the original elements when adding, moving, retiming, resizing, re-pairing or re-describing. If a rule stays open, tell the person which book, rule and location fell short, its score, the evidence and the edits tried. Wait for their next go before drafting again.

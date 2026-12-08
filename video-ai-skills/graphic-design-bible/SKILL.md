@@ -69,3 +69,11 @@ Each one is a set of choices Studio can already make: a font pair or faces from 
 ## Looks Studio does not draw
 
 Psychedelic lettering that fills a shape, a ransom note of cut-out letters, op-art stripes that seem to move, inflated or chrome 3D letters, neon outlines and halftone collage need things Studio does not draw, or break its rules (more than two fonts and one accent, outlines and glows). Do not promise them. Offer the nearest named look instead: `protest-placard` for the raw energy of a ransom note, `mid-century-pop` for the colour of psychedelia, `retro-digital` for neon. If the person still wants one, put it on the build list ([styles.md](../../skills/aigent-studio/topics/styles.md), What a reference does and Studio cannot).
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"poster-lead":{"weight":3,"must":true},"colour-system":{"weight":2,"must":true}}}
+poster-lead | beat | type-sense:two leads,small title | Resize or stagger competing elements around one dominant word or picture. | One dominant image or word gives the frame stopping power.
+colour-system | reel | type-sense:many colours,same lightness,near colours | Re-pair the colour roles by lightness within the chosen palette. | Consistent colours make the look recognizable.
+```

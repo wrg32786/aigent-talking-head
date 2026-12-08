@@ -5,6 +5,7 @@
 //   exportArg(s): the --export value of a render: the 9:16 preset the reel is laid out for, then the sizes
 //   fileOf(reel, size): the file of the same version in that size (reel-v1-feed-4x5.mp4), whether it exists or not
 //   POST /api/sizes/make { size, file? }: make one size of a finished reel (kit/export.mjs), as a task with progress
+import { requireBooks } from '../book-gates/studio.mjs';
 import { existsSync, statSync } from 'fs';
 import { basename, dirname, join, resolve } from 'path';
 import { createRequire } from 'module';
@@ -75,7 +76,7 @@ export function mount({ ROOT, C, json, readBody, runTask, needFor }) {
     const miss = needFor && !process.env.STUDIO_EXPORT ? needFor('render') : null; // a stand-in (the tests) needs no tools
     if (miss) { json(res, 400, miss); return true; }
     const out = X.outName(src, size);
-    try { runTask('render', () => [[process.env.STUDIO_EXPORT || 'kit/export.mjs', [s.job, '--export', size, '--file', resolve(ROOT, src), '--json']]], () => ({ outputs: C.outputsOf(C.load()), made: out, size })); }
+    try { requireBooks(s.job); runTask('render', () => [[process.env.STUDIO_EXPORT || 'kit/export.mjs', [s.job, '--export', size, '--file', resolve(ROOT, src), '--json']]], () => ({ outputs: C.outputsOf(C.load()), made: out, size })); }
     catch (e) { json(res, e.code || 500, { error: e.message }); return true; }
     json(res, 202, { ok: true, size, from: src, file: out });
     return true;

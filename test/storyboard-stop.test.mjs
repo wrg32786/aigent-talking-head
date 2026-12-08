@@ -98,12 +98,17 @@ test('server: render is 409 until every card is checked, get_task_log names the 
   mkdirSync(join(JD, 'build'), { recursive: true });
   writeFileSync(join(JD, 'build', 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 6 }], titles: 'ovlt/%04d.png', mask: 'mask.mkv' }));
   writeFileSync(join(JD, 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'halo-ring', start: 1, end: 2 }], intro: { start: 0, end: 1, text: 'Hello' } }));
+  writeFileSync(join(JD, 'build', 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, text: 'Save time', start: 2, end: 4.5 }] }) + ';');
+  writeFileSync(join(JD, 'build', 'words.json'), JSON.stringify({ 'x.mp4': [[0,.3,'Why'],[.4,.7,'three'],[.8,1,'cameras?'],[3,3.4,'Save'],[3.5,4,'time.']] }));
   const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', MEMCHECK_FREE_GB: '3', STUDIO_TX_SIGNOFF: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', CHROME_PATH: join(STATE, 'no-chrome') };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
   try {
     const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server stopped: ' + out.slice(-400)))); setTimeout(() => bad(new Error('no server')), 30000); });
     const req = async (p, body) => { const r = await fetch(url + p, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); let j = null; try { j = await r.json(); } catch {} return { status: r.status, j }; };
     await req('/api/state', { job: JOB });
+    const planned = await req('/api/beat-plan', {});
+    assert.equal(planned.status, 200, JSON.stringify(planned.j));
+    assert.deepEqual(planned.j.bookFindings, []);
     // the board once its pictures are through (here they cannot be made): until then the text on them is not checked, and nothing is ready
     const board = async () => { for (let i = 0; ; i++) { const b = (await req('/api/storyboard')).j; if (!b.previews || b.previews.status !== 'building' || i > 200) return b; await new Promise(ok => setTimeout(ok, 150)); } };
     const b0 = await board();
@@ -125,6 +130,9 @@ test('server: render is 409 until every card is checked, get_task_log names the 
     const b1 = await board(); assert.equal(b1.signoff.allReady, true, JSON.stringify(b1.signoff));
     // a change on a card (an effect moves) unchecks it
     writeFileSync(join(JD, 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'halo-ring', start: 2, end: 3 }], intro: { start: 0, end: 1, text: 'Hello' } }));
+    const moved = await req('/api/beat-plan', {});
+    assert.equal(moved.status, 200, JSON.stringify(moved.j));
+    assert.deepEqual(moved.j.bookFindings, []);
     const b2 = await board(); assert.equal(b2.signoff.allReady, false); assert.ok(b2.cards.some(c => !c.ready && /changed/.test(c.readyWhy)));
     r = await req('/api/render', {}); assert.equal(r.status, 409); assert.match(r.j.error, /Waiting for the storyboard/);
     for (const c of b2.cards) await req('/api/storyboard/ready', { n: c.n, ready: true });

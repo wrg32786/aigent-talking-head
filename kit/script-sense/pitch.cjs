@@ -100,11 +100,11 @@ const RULES = [
 const FIX = {
   hook: 'Open on the strongest thing they said: make a line that starts with a number, a question, a name or what the viewer gets the hook, or start the reel on that word; otherwise offer a retake of the first line. Never rewrite their words.',
   none: 'Ask the person for the one thing viewers should do, and offer a retake that ends on it (Comment and one word is the ask the end card shows best). Never put an ask in their mouth.',
-  two: 'Keep the one ask the video is for: leave the others out of the cut and off the end card, or offer a retake of the last line.',
+  two: 'Re-describe the close and the end card around one action, or offer a retake of the last line.',
   vague: 'Ask for one thing they can do now (comment a word, tap the link, follow) with a retake of the last line; the end card shows the ask they said.',
   what: 'Offer a retake of the last line with one word to send ("Comment GUIDE"), the word they choose: the end card shows it big.',
   gain: 'Say what they get in the same breath ("and I\'ll send you the checklist"): ask the person what they give for it and offer a retake. Never promise what they did not offer.',
-  claim: 'Take it off, or use the person\'s own words for it. Studio never adds scarcity, a deadline, a guarantee, a result, praise or a number they did not give; if it is true, ask them to say it or to confirm it first.',
+  claim: 'Re-describe the claim in the person\'s own words. Studio never adds scarcity, a deadline, a guarantee, a result, praise or a number they did not give; if it is true, ask them to say it or to confirm it first.',
   stick: ST.FIX,
 };
 function pitch(lines, o = {}) {

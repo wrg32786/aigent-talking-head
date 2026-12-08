@@ -10,6 +10,8 @@
 // Run: node tests/studio-sizes.test.mjs   (npm run check runs it too)
 import assert from 'assert';
 import { spawn } from 'child_process';
+import { bookPlan } from './fixtures/book-plan.mjs';
+import { setPlan } from '../kit/studio/notes.mjs';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname, relative } from 'path';
@@ -96,6 +98,9 @@ try {
     let r = await req('/api/sizes/make', { size: '16:9' }); assert.strictEqual(r.status, 400); assert.match(r.j.error, /4:5 or 1:1/);
     r = await req('/api/sizes/make', { size: '9:16' }); assert.strictEqual(r.status, 400, 'the 9:16 is the reel itself');
     r = await req('/api/sizes/make', { size: 'feed45', file: 'jobs/other-job/reel-v1.mp4' }); assert.strictEqual(r.status, 400); assert.match(r.j.error, /not one of this video/);
+    r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
+    assert.equal(r.status,409); assert.match(r.j.error,/Book decisions are missing/);
+    setPlan(JOB,bookPlan());
     r = await req('/api/sizes/make', { size: 'feed45', file: `jobs/${JOB}/reel-v1.mp4` });
     if (r.status === 400 && r.j.fix) { console.log('  (render tools missing here; the task itself is skipped)'); return; }
     assert.strictEqual(r.status, 202, JSON.stringify(r.j)); assert.deepStrictEqual([r.j.size, r.j.from, r.j.file], ['feed45', `jobs/${JOB}/reel-v1.mp4`, `jobs/${JOB}/reel-v1-feed-4x5.mp4`]);

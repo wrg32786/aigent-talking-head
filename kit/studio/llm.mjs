@@ -1,3 +1,4 @@
+import BookGates from '../book-gates/index.cjs';
 import { refContext } from './core.mjs';
 import { HUMANIZER_RULES, SCRIPT_CRAFT_RULES, SCRIPT_FORMAT } from './scripts.mjs';
 // Fallback chat backends for Studio, when no terminal agent answers the page chat (the default backend, see
@@ -41,6 +42,7 @@ export function systemPrompt(state, cat, scripts = []) {
     'allow on a transition, title entrance, graphic, finish or effect means only allowed ones may be used; deny forbids one. Kinds captionStyle, captionEntrance, look, theme, titleLayer, bed and beatSync take one allow. Use only names from this menu; never invent one:',
     menu,
     'Music beds: ' + cat.beds.map(b => `${b.id} (${b.energy})`).join(', '),
+    'Required editing rules: ' + JSON.stringify(BookGates.load()),
     'Current session: ' + JSON.stringify(session),
     state.point ? `The point of this video, in the user's words: "${state.point}". Let it guide what you pick and write.` : '',
     ref.active ? 'Reference teardown (what the reel the user linked or uploaded does; "the reference" means this one; its suggestions are menu refs you may use in picks): ' + JSON.stringify(ref.active) : 'No reference has been broken down yet.',

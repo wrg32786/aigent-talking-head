@@ -5,6 +5,8 @@
 //   page's span); a title up before the page, a title of the next line that comes in the last moment of the page, and a face under the page are no flags
 // - with ffmpeg and Python: a split render whose picture was pushed in after the page was placed (as the effects pass did) is flagged from its own frames, and the
 //   same render without the push is not
+import {bookPlan} from './fixtures/book-plan.mjs';
+import {setPlan} from '../kit/studio/notes.mjs';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -93,6 +95,7 @@ t('the last step of a render puts it right and makes the render again once; a re
   const name = `plan-refix-test-${process.pid}`, job = join(ROOT, 'jobs', name), build = join(job, 'build');
   try {
     mkdirSync(join(job, 'review'), { recursive: true }); mkdirSync(build);
+    setPlan(name,bookPlan());
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, start: 4.6, end: 7.1, text: 'Harbor Pottery|4.9' }] }) + ';\n');
     writeFileSync(join(job, 'step.mjs'), `import { appendFileSync } from 'fs'; appendFileSync(${JSON.stringify(join(job, 'ran.txt'))}, process.argv[2] + '\\n');`);
     const fl = PFR.flags({ cut, shown, faces: {}, fz: { fps: 8, zones: [] }, note: () => note }).filter(x => x.drift === 'linger');

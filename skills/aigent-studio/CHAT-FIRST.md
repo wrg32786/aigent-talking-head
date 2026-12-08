@@ -149,3 +149,5 @@ Best is a 3 to 10 second clip of the room with nobody in it, filmed on a tripod 
 
 ## Color flip
 The letters change colour along the room's wall and ceiling corner lines (dark green above the ceiling edges, cream on the walls). The lines are fixed for this room; `roomLines` in spoken-fx.json overrides them (`apex`, `left`, `right` points on the 1080x1920 frame).
+
+Studio enforces mandatory book gates. Use the compiled rules in studio_plan_video and fill missingDecisions with per-book choices. Storyboard approval and final render both stop on an open book finding. Follow its located revision, preserving the elements. Only the person can explicitly waive the specific finding through waive_flag.

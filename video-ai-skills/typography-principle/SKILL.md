@@ -43,3 +43,11 @@ Studio measures what it keeps the data for by itself, beside the Designing with 
 ## A type sense note
 
 Act on it as [Designing with Type](../designing-with-type/SKILL.md) says under "A type sense note": read its `what` and `fix`, fix it in your next draft when that makes the words read better, and let what the person asked for, or a reference they copy, win. For two leads, bring the second thing in after the first has gone, or set it clearly smaller. Tell them what they will see ("the label now comes in after the title"), never a rule.
+
+## Gate rules
+
+```gates
+@score {"threshold":7,"rules":{"voice-by-role":{"weight":3,"must":true},"consistent-pair":{"weight":2,"must":true}}}
+voice-by-role | role | type-sense:flat title,small title,role,two leads | Resize each role for a clear order of reading. | A consistent hierarchy gives each line a voice.
+consistent-pair | reel | type-sense:too many faces,near twins | Re-pair the roles so the same voices recur. | Consistent faces connect the individual lines.
+```

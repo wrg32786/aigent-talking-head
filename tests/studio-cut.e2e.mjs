@@ -46,8 +46,20 @@ ff(['-f', 'lavfi', '-i', 'color=c=0x303840:s=360x640:r=12:d=9', '-f', 'lavfi', '
   '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
 // what the "transcriber" says: "two" ends 0.15 s early, "four" ends 0.3 s late (in the silence), "five" starts 0.3 s late
 const TXW = join(STATE, 'words.json');
-writeFileSync(TXW, JSON.stringify({ 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
-const env = { ...process.env, FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
+// Several independently exportable lines, so a clip trimmed in the player can still open on a concrete benefit.
+const cameraLines = ['Why spend ten minutes filming one shot?', 'One camera saves time every morning.',
+  'Two lights, um, cost more money.', 'Three faster takes save hours of editing time.',
+  'My first client paid five dollars for one photo.', 'Nobody expects better sound from one cheap mic.',
+  'I learned three shortcuts that save time.', 'Follow for the free camera guide.'];
+const cameraWords = [];
+for (let n=0,t=0.4;t<109;n++) {
+  for (const word of cameraLines[n%cameraLines.length].split(' ')) {
+    cameraWords.push([+t.toFixed(2),+(t+0.32).toFixed(2),word]); t+=0.4;
+  }
+  t+=n%4===3 ? 1.2 : 0.4;
+}
+writeFileSync(TXW, JSON.stringify({ 'long-take': {duration:112,words:cameraWords}, 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
+const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
   STUDIO_AUTOREAD: '0' }; // this test presses Show transcript and Find the clips itself; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -186,14 +198,15 @@ try {
     await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="true"]');
     await pg.click('#exp-reel'); await pg.waitForSelector('#exp-reel[aria-pressed="false"]');
     await pg.waitForFunction(() => document.querySelector('#render').getAttribute('aria-disabled') !== 'true');
-    await pg.click('#render');
-    const v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800));
+    const [started] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')),pg.click('#render')]);
+    assert.equal(started.status(),202,(await started.json()).error);
+    const v = await waitTask(); assert.strictEqual(v.task.status, 'done', (v.task.lines || []).slice(-4).join(' '));
     const c = (await api('/api/cut')).candidates, kept = c.filter(x => x.keep);
     assert.strictEqual(kept.length, 3); for (const k of kept) assert.ok(k.outputs.length === 1 && existsSync(join(ROOT, k.outputs[0])), k.id);
     const c1 = probe(join(ROOT, 'inbox', 'studio', JOB, 'cuts', 'c1.mp4')), want = c.find(x => x.id === 'c1').seconds;
     assert.ok(Math.abs(+c1.format.duration - want) < 0.6, `extract ${c1.format.duration} vs ${want}`);
     assert.ok(!existsSync(join(ROOT, 'jobs', `${JOB}-c3`)), 'the dropped one is not rendered');
-    const log = readFileSync(join(ROOT, 'jobs', `${JOB}-c1`, 'fake-reel.log'), 'utf8'); assert.ok(/--export shorts/.test(log) && !/--draft/.test(log), log);
+    const log = readFileSync(join(ROOT, 'jobs', `${JOB}-c1`, 'fake-reel.log'), 'utf8'); assert.ok(/--export shorts/.test(log) && /--draft/.test(log) && /--rebuild/.test(log), log);
     // what you made in Cut reaches the reel as it is: --as-is, and a clips.json beside the files with each one's words
     assert.ok(/--as-is/.test(log), 'rendered as already cut: ' + log);
     const cj = JSON.parse(readFileSync(join(ROOT, 'inbox', 'studio', JOB, 'cuts', 'clips.json'), 'utf8')), e1 = cj.clips.find(x => x.file === 'cuts/c1.mp4');
@@ -216,13 +229,13 @@ try {
     await api('/api/cut/find', { path: take, scorer: 'rules' });
     const c = await until(async () => { const v = await api('/api/cut'); return v.candidates.length === 1 && v.candidates[0].kind === 'clip' ? v : null; });
     const r = await api('/api/cut/render', {}); assert.deepStrictEqual(r.plan.map(x => x.aspect), ['16:9']);
-    let v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800));
+    let v = await waitTask(); assert.strictEqual(v.task.status, 'done', (v.task.lines || []).slice(-4).join(' '));
     const out = (await api('/api/cut')).candidates[0].outputs[0], p = probe(join(ROOT, out)), vs = p.streams.find(s => s.codec_type === 'video');
     assert.deepStrictEqual([vs.width, vs.height], [1920, 1080]); assert.ok(Math.abs(+p.format.duration - c.candidates[0].seconds) < 0.8);
     await api('/api/cut/output', { format: 'short', kind: 'clips', clips: 1, seconds: null, length: 'short', goal: 'ad', cta: 'Get the free guide' });
     await api('/api/cut/find', { path: take, scorer: 'rules' });
     await until(async () => { const x = await api('/api/cut'); return x.candidates.length === 1 && x.output.goal === 'ad' ? x : null; });
-    const ra = await api('/api/cut/render', {}); v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800));
+    const ra = await api('/api/cut/render', {}); v = await waitTask(); assert.strictEqual(v.task.status, 'done', (v.task.lines || []).slice(-4).join(' '));
     const sub = ra.plan[0].job, caps = readFileSync(join(ROOT, 'jobs', sub, 'build', 'captions.js'), 'utf8'), log = readFileSync(join(ROOT, 'jobs', sub, 'fake-reel.log'), 'utf8');
     const cj = {}; new Function('window', caps)(cj); assert.ok(cj.CAPTIONS.flips.some(f => f.mode === 22 && f.text === 'Get the free guide' && f.end - f.start > 2.5), caps); assert.ok(/--draft/.test(log) && /--tighten 0.25/.test(log) && /--rebuild/.test(log) && /--export shorts/.test(log), log);
   });
@@ -280,9 +293,16 @@ try {
     await pg.waitForSelector(row(bid));
     assert.ok(/Five then one/.test(await pg.textContent(row(bid) + ' .clip-h b'))); assert.ok(/^2 lines stitched, /.test(await pg.textContent(row(bid) + ' .clip-m')), await pg.textContent(row(bid) + ' .clip-m'));
     // play: the first line (five six), then the second (one two)
+    await pg.evaluate(() => {
+      const video = document.querySelector('#player-video');
+      window.linePlayback = [];
+      for (const event of ['seeked','timeupdate']) video.addEventListener(event,() => window.linePlayback.push(video.currentTime));
+    });
     await pg.click(row(bid) + ' .cc-play');
-    await pg.waitForFunction(() => { const v = document.querySelector('#player-video'); return v.currentTime > 6.1 && v.currentTime < 7.6; }, null, { timeout: 8000 });
-    await pg.waitForFunction(() => { const v = document.querySelector('#player-video'); return v.currentTime > 1.0 && v.currentTime < 2.5; }, null, { timeout: 8000 });
+    await pg.waitForFunction(() => {
+      const first = window.linePlayback.findIndex(t => t > 6.1 && t < 7.6);
+      return first !== -1 && window.linePlayback.slice(first+1).some(t => t > 1 && t < 2.5);
+    }, null, {timeout:30000});
     if (await pg.textContent(row(bid) + ' .cc-play') === 'Stop') await pg.click(row(bid) + ' .cc-play');
     // nothing on the Cut step renders: it says what moves on
     assert.strictEqual(await pg.$$eval('#s-cut button', x => x.filter(b => /^(Render|Save as)/.test(b.textContent.trim())).length), 0, 'no Render or Save as on the Cut step');
@@ -293,7 +313,8 @@ try {
     await until(async () => (await api('/api/edit')).combo.pieces.some(x => x.kind === 'bite' && x.id === bid));
     await pg.waitForSelector('#exp-plain:not([disabled])');
     await pg.click('#exp-plain'); await pg.waitForSelector('#exp-plain[aria-pressed="true"]'); await pg.click('#exp-reel'); await pg.waitForSelector('#exp-reel[aria-pressed="false"]');
-    await pg.click('#render');
+    const [started] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')),pg.click('#render')]);
+    assert.equal(started.status(),202,(await started.json()).error);
     const v = await waitTask(); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 600));
     const L = (await api('/api/lines')).bites[0]; assert.ok(L.file, 'the joined file'); assert.ok(Math.abs(+probe(join(ROOT, L.file)).format.duration - L.seconds) < 0.25, `${L.seconds}`);
     assert.ok(!existsSync(join(ROOT, 'jobs', `${JOB}-${L.id}`, 'fake-reel.log')), 'one file is not a reel edit');

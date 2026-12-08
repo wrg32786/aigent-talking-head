@@ -291,7 +291,7 @@ try {
     if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return console.log('skip: no ffmpeg to draw the cards again');
     const job = JOB + '-look', take = `inbox/studio/${job}/take.mp4`, dir = join(STATE, 'studio3'); for (const d of [dirname(join(ROOT, take)), dir]) mkdirSync(d, { recursive: true }); writeFileSync(join(ROOT, take), BODY);
     // two cards from before the reel looked like this. The first cannot be drawn any more
-    const ids = [{ kind: 'icon', icon: 'no-such-icon', label: 'x' }, { kind: 'kinetic', words: ['Stop'] }].map((spec, i) => { const f = join(STATE, `look-${i}.mp4`); writeFileSync(f, Buffer.concat([BODY, Buffer.alloc(32, 20 + i)])); return BR.add(f, { name: `look-${i}.mp4`, title: `card ${i}`, source: 'agent', madeFor: job, card: { spec: { ...spec, seconds: 1 }, paint: '[["#ff0000"],[]]' } }).id; });
+    const ids = [{ kind: 'icon', icon: 'no-such-icon', label: 'x' }, { kind: 'kinetic', words: ['Stop'] }].map((spec, i) => { const f = join(STATE, `look-${i}.mp4`); writeFileSync(f, Buffer.concat([BODY, Buffer.alloc(32, 20 + i)])); return BR.add(f, { name: `look-${i}.mp4`, title: `card ${i}`, source: 'agent', madeFor: job, card: { spec: { ...spec, seconds: 2 }, paint: '[["#ff0000"],[]]' } }).id; });
     writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...C.defaultState(), job, footage: [take], asIs: true, broll: { [job]: { slots: { 1: { clip: ids[0], place: 'full' }, 2: { clip: ids[1], place: 'full', cards: { [ids[1]]: 'from the plan' } } } } } }));
     const s3 = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_DIR: dir, STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' } });
     try {

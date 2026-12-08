@@ -1,3 +1,6 @@
+import BookTimeline from '../book-gates/timeline.mjs';
+import GateRules from '../book-gates/index.cjs';
+import Books from '../book-gates/planning.cjs';
 // The plan before a draft: what fires on each beat of the script, and why (MCP studio_plan_video). People never name
 // effects, so the plan is made from what they said, what their references do at the same moment, what the agent built
 // before and each effect's own "use" block (kit/effect-use.cjs). The agent changes what it knows better. The person gets it
@@ -234,24 +237,35 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
 export async function prepareLogos(s, beats, o = {}, fetch = fetchLogo) {
-  if (BF.off() || (o.message !== undefined && !o.beats && o.whole === undefined)) return;
+  if (BF.off() || (o.books && !o.beats) || (o.message !== undefined && !o.beats && !o.books && o.whole === undefined)) return;
   const names = beats.flatMap(b => [...MARKS.mentioned(b.said), ...logosToFetch(String(b.said).split(/\s+/).map(w => [0, 0, w])).filter(n => !MARKS.mentioned(n).length)]);
   await BF.fetchNamed(s, names, { fetch });
 }
-export function plan(s, beats, o = {}) {
+export function plan(s, beats, o = {}, saveSession = true) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
   let eyes;
   try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
   catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
-  return { ...makePlan(s, beats, o, eyes.eyeRefs), ...eyes };
+  const result = makePlan(s,beats,o,eyes.eyeRefs,saveSession);
+  const bookRules = result.bookRules ?? GateRules.load();
+  return {bookRules, missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan,[],bookRules), ...result, ...eyes};
 }
-function makePlan(s, beats, o, studies) {
+function makePlan(s, beats, o, studies, saveSession) {
   const saved = NOTES.read(s.job).plan;
+  // A decision-only correction must preserve the signed edit, including the fires on every word.
+  if (o.books && saved && !o.beats && o.whole === undefined) {
+    const next = {...saved,at:Date.now(),ok:null,timeline:BookTimeline.locations(join(C.ROOT,'jobs',s.job),saved.beats)};
+    const rubric = Books.compose(next,s,studies?.[0],o.books,saved.books);
+    if (o.message !== undefined) C.personSaid(s,o.message,saved.at,'this plan');
+    NOTES.setPlan(s.job,next);
+    return {...rubric,plan:{beats:next.beats,books:next.books},tellThem:next.say,
+      ...(o.message !== undefined ? agree(s,next,o.message,saved.at) : {})};
+  }
   // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved
-  if (o.message !== undefined) { if (!o.beats && o.whole === undefined) return agree(s, saved, o.message); if (!saved) throw bad('there is no plan yet'); C.personSaid(s, o.message, saved.at, 'this plan'); }
+  if (o.message !== undefined) { if (!o.beats && !o.books && o.whole === undefined) return agree(s, saved, o.message); if (!saved) throw bad('there is no plan yet'); C.personSaid(s, o.message, saved.at, 'this plan'); }
   // a change to some beats is made on the plan there is, so the others stay as they were agreed
   // the agent's own reading (class, hero): what it sends now over what it sent for the plan there is, so a reading sent after the first plan is not lost
-  const key = keyOf(beats), on = o.beats && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
+  const key = keyOf(beats), on = (o.beats || o.books) && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
   for (const b of on ? on.beats : []) { const x = b.sense || {}; if (x.how === 'the agent read it so') read.classes[b.n] = x.class; if (x.kind === 'agent') read.heroes[b.n] = x.hero; }
   for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero).flatMap(h => String(h).split(/\s+/)).filter(Boolean); } // "ask it" is two words
   const base = suggest(s, beats, { ...read, studies }), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
@@ -264,22 +278,25 @@ function makePlan(s, beats, o, studies) {
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
-  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' '), (studies || []).flatMap(card => card.fonts?.pair || [])); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
+  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' '), (studies || []).flatMap(card => card.fonts?.pair || [])); if (saveSession && s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, roles: { ...P.fonts.roles, ...s.fontRoles }, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   const short = CLUSTERS.short(P.beats, s);
   const errs = check(P, s, o.beats ? short : null); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
-  P.say = sayPlan(P, s, changed); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
+  P.put = apply(s.job,P);
+  P.timeline = BookTimeline.locations(join(C.ROOT,'jobs',s.job),P.beats);
+  const rubric = Books.compose(P, s, studies?.[0], o.books, o.books && !o.beats && on ? on.books : null);
+  P.say = sayPlan(P, s, changed); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
   const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
   const warnings = warnsOf(P.beats);
   if (short) warnings.push({rule:'reference clusters', why:short, fix:'Choose which occupied lines can carry clusters.'});
-  return { plan: { beats: P.beats }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
+  return { ...rubric, plan: { beats: P.beats, books: P.books }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
-    next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising and Made to Stick rules (video-ai-skills/cashvertising, video-ai-skills/made-to-stick) found in the hook, the ask and the words on screen: fix what Studio draws, and give the person the rest as advice (a retake, a line to pick); never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
+    next: 'Fill missingDecisions with books and revise each measured bookFinding before approval. Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising and Made to Stick rules (video-ai-skills/cashvertising, video-ai-skills/made-to-stick) found in the hook, the ask and the words on screen: fix what Studio draws and ask for the needed line when a spoken rule still fails; never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
 }
 // the warnings on the beats (kit/script-sense: the hook, the ask, claims on screen), never a reason to refuse the plan
 const warnsOf = beats => beats.flatMap(b => ((b.sense || {}).rules || []).filter(r => r.result === 'warning').map(r => ({ beat: b.n, rule: r.rule, why: r.why, fix: r.fix })));
@@ -310,4 +327,15 @@ export function waiting(s, beats) {
   if (!beats.length) return null; // nobody talks in it: there is nothing to plan on
   const P = s.job && NOTES.read(s.job).plan; if (P && (P.for === keyOf(beats) || existsSync(join(C.ROOT, 'jobs', s.job, 'build', 'cut.json')))) return null;
   return 'Waiting for the plan: before a draft, call studio_plan_video, change what you know better, and tell the person in plain words what happens on each part of their video and why.';
+}
+
+// The page may draft without a chat turn. Preserve a reviewed plan for the same lines.
+export function automatic(s, beats) {
+  if (!s.job) return;
+  const saved = NOTES.read(s.job).plan;
+  if (beats.length && saved?.for !== keyOf(beats)) return plan(s, beats);
+  if (!beats.length && !saved) {
+    const p = {at:Date.now(), beats:[], for:keyOf([])};
+    Books.compose(p,s); NOTES.setPlan(s.job,p);
+  }
 }

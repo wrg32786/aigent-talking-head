@@ -1,3 +1,7 @@
+import { bookPlan } from './fixtures/book-plan.mjs';
+import Timeline from '../kit/book-gates/timeline.mjs';
+import Planning from '../kit/book-gates/planning.cjs';
+import { read, setPlan } from '../kit/studio/notes.mjs';
 // The storyboard is not ready while one word of it cannot be read (kit/text-check.cjs, kit/studio/sb-ready.mjs): nobody can sign it off, and
 // nothing renders. Only the person can say it is fine as it is.
 // Run: node tests/text-gate.test.mjs   (npm run check runs it too)
@@ -44,13 +48,16 @@ await t('the planner leaves an effect out where two would touch', () => {
 
 await t('Studio: the board says what is wrong and where, refuses the sign-off and the render, and lets go when it is fixed; what the reference asks for and they decline, their sign-off answers (lap3g)', async () => {
   const job = `text-gate-${process.pid}`, jd = join(ROOT, 'jobs', job), b = join(jd, 'build'); mkdirSync(join(b, 'storyboard'), { recursive: true }); mkdirSync(join(work, 'studio'), { recursive: true });
-  writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(b, 'take.mp4'), 'x'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};'); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'my'], [0.7, 2.4, 'phone.'], [3.2, 4, 'Success']] }));
+  writeFileSync(join(b, 'cut.json'), JSON.stringify({ segs: [{ file: 'take.mp4', in: 0, out: 5 }], tail: 0 })); writeFileSync(join(b, 'take.mp4'), 'x'); writeFileSync(join(b, 'captions.js'), 'window.CAPTIONS={"flips":[]};'); writeFileSync(join(b, 'words.json'), JSON.stringify({ 'take.mp4': [[0.2, 0.6, 'Why'], [0.7, 2.4, 'phone.'], [3.2, 4, 'Success']] }));
+  setPlan(job, bookPlan([{n:1,start:0.2,end:2.4,said:'Why phone?',fires:[]},{n:2,start:3.2,end:4,said:'Success',fires:[]}]));
+  writeFileSync(join(b,'captions.js'),'window.CAPTIONS={"flips":[{"mode":7,"start":1,"end":3,"text":"PHONE"}]};');
   writeFileSync(join(work, 'studio', 'state.json'), JSON.stringify({ ...C.defaultState(), job }));
   const srv = spawn(process.execPath, [join(KIT, 'studio/server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...process.env, CI: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_VLM: 'off', STUDIO_CHAT: '', STUDIO_AGENT_CLIENT: '', CHROME_PATH: join(work, 'no-chrome') } });
   try {
     let out = ''; const url = await new Promise((yes, no) => { srv.stdout.on('data', d => { out += d; const m = /Studio: (http:\/\/127\.0\.0\.1:\d+)/.exec(out); if (m) yes(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => no(new Error(`server exited ${c}: ${out}`))); });
     const req = async (p, body) => { const r = await fetch(url + p, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
     await req('/api/storyboard'); // Studio keeps what the next render does beside the draft
+    const p = read(job).plan; p.timeline = Timeline.locations(jd,p.beats); Planning.compose(p,{}); setPlan(job,p);
     const pictures = flags => { writeFileSync(join(b, 'storyboard', 'previews.json'), JSON.stringify({ sig: BP.sigOf(b), shots: [] })); writeFileSync(join(b, 'storyboard', 'textflags.json'), JSON.stringify({ flags })); }; pictures([flag]);
     let d = (await req('/api/storyboard')).j; assert.strictEqual(d.cards.length, 2, JSON.stringify(d).slice(0, 400)); assert.deepStrictEqual([d.signoff.allReady, d.cards[0].problems[0].what, d.cards[1].problems.length], [false, flag.what, 0]); assert.match(d.signoff.fixFirst, /PHONE.*one draft for each go\. Nothing renders until it is fixed/);
     let r = await req('/api/storyboard/ready', { n: 1, ready: true }); assert.strictEqual(r.status, 409); assert.match(r.j.error, /PHONE.*Your agent is asked to fix it/); assert.strictEqual((await req('/api/storyboard/ready', { n: 2, ready: true })).status, 200);

@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import Policy from '../book-gates/policy.cjs';
 import Marks from '../brand-marks/index.cjs';
 import HeadFront from '../head-front.cjs';
 import WordEdits from '../word-edits.cjs';
@@ -53,9 +54,9 @@ function transcript(build, segs) {
   return {cuts,duration,spokenWords};
 }
 
-export function check(jobDir) {
+export function check(jobDir,{source} = {}) {
   const build = join(jobDir,'build'), board = join(build,'storyboard');
-  const artifact = f => read(join(board,f)) ?? read(join(build,f));
+  const artifact = f => source ? read(join(source,f)) : read(join(board,f)) ?? read(join(build,f));
   const layout = artifact('layout.json');
   if (!Array.isArray(layout?.elements)) throw new Error('A drafted layout is needed for the eye check.');
   const face = artifact('facezone.json'), shots = read(join(board,'previews.json'))?.shots || [];
@@ -120,7 +121,7 @@ export function check(jobDir) {
     const beats = read(join(jobDir,'notes.json'))?.plan?.beats || [{said:script.join(' ')}];
     entries = selectEyes(state,beats).map(r=>r.eye);
   }
-  const result = compare(draft,entries);
+  const result = compare(draft,Policy.eyeTargets(draft,entries));
   mkdirSync(board,{recursive:true});
   const file = join(board,'eye.json'), temp = file+'.'+process.pid+'.tmp';
   writeFileSync(temp,JSON.stringify(result,null,2));

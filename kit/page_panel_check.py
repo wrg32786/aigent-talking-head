@@ -39,7 +39,10 @@ def smear(panel, file):
     for i, (x, y, bw, bh, area) in enumerate(stats[1:], 1):
         if bw < .12 * w or bh < .035 * h or area < max(.007 * w * h, .50 * bw * bh):
             continue
-        rim = (cv2.dilate((labels == i).astype(np.uint8), kernel) != 0) & flat & (core == 0)
+        # The feather can cross text that the flat-area mask excludes.
+        radius = max(3, round(.05 * min(w, h)))
+        surround = np.ones((2 * radius + 1, 2 * radius + 1), np.uint8)
+        rim = (cv2.dilate((labels == i).astype(np.uint8), surround) != 0) & flat & (core == 0)
         if (rim & (diff > 7)).sum() > .8 * (bw + bh):
             return True
     return False

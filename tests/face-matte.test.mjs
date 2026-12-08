@@ -1,3 +1,5 @@
+import { bookPlan } from './fixtures/book-plan.mjs';
+import { setPlan } from '../kit/studio/notes.mjs';
 // Face keep-out and the person mask, without a browser or a model: the BiRefNet tier names, the memory check (item 16 of
 // the 2026-11-19 session report) and Studio's answer when memory is short. The pixel checks (the layout pass moving text
 // off the face, facecheck.json, the face zone track) run in npm run smoke, which has Chrome and the Python packages.
@@ -116,6 +118,7 @@ await t('memory check on a job: only when something sits behind the head', async
 const STATE = mkdtempSync(join(tmpdir(), 'face-matte-test-')), JOB = 'face-matte-test-' + process.pid, JOBDIR = join(ROOT, 'jobs', JOB);
 mkdirSync(join(JOBDIR, 'build'), { recursive: true });
 writeFileSync(join(JOBDIR, 'build', 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 1 }], titles: 'ovlt/%04d.png', mask: 'mask.mkv' }));
+setPlan(JOB, bookPlan([]));
 const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', MEMCHECK_FREE_GB: '4' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
