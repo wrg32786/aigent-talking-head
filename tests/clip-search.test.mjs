@@ -95,7 +95,7 @@ try {
     await post('suggest', { fill: true });
     await post('idea', { beat: 1 });
     const [insert] = api.plan(s, { dry: true }).inserts;
-    assert.deepStrictEqual([insert.clip, insert.in, insert.dur], ['elk1', 3, 1]);
+    assert.deepStrictEqual([insert.clip, insert.in, insert.dur], ['elk1', 3, 1.08], 'keep the selected source offset and extend the insert to the ordinary hold floor');
     await post('ideas', { ideas: [{ beat: 1, clip: 'elk1', query: 'elk' }] });
     writeFileSync(join(V.dir(), 'vault.json'), JSON.stringify({ items: items.slice(0, 1) }));
     await assert.rejects(post('idea', { beat: 1 }), /chosen for this spot is unavailable/);
