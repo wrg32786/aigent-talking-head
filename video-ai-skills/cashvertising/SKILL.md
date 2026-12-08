@@ -79,3 +79,11 @@ The words of the hook and the ask are the person's. Never write new words for th
 - **`unbacked claim`:** take the claim off the card or the title, or use their own words for it; when it is true, ask them to say it or to confirm it first.
 
 Tell them what they will see or hear ("the reel now starts on the question", "the end card asks for one thing"), never a rule. What the person asked for wins, unless it would put a claim on screen they cannot back.
+
+## Gate rules
+
+```gates
+desire-hook | hook | pitch:hook word | Move a specific benefit, question or number to the opening 1.5 seconds. | The first words must give the viewer a reason to stay.
+one-ask | close | pitch:no ask,two asks,vague ask,comment what,no benefit | Re-describe the close as one specific action and its stated benefit. | A single concrete action gives the viewer a next step.
+backed-claim | beat | script-sense | Re-describe on-screen claims with the words actually spoken. | An offer needs evidence in the take.
+```

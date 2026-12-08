@@ -95,3 +95,9 @@ Walk this before you plan or render:
 7. **Finish:** Frame rate, duration, format, the aspect they asked for, and the words proofread.
 
 What the person asked for wins, unless it would flatten every move to linear, hide the voice, or put a claim on screen they cannot back.
+
+## Gate rules
+
+```gates
+ease-depth | motion | eye:kinetic,behind,transitions | Retime the entrance and move its layer in depth to match the reference. | Easing conveys weight and overlapping planes establish depth.
+```

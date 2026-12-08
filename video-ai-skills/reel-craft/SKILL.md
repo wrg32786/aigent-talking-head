@@ -40,3 +40,9 @@ The ledger and its rules are in [broll.md](broll.md): one scene once, no footage
 - Read the frames at phone width (360 px) as well as full size. A line that is fine on a contact sheet can be gone in 0.6 s.
 - A watch test by a video model hallucinates effects. Check every complaint on real frames before you act on it (Herk Edit Kit's playbook says the same).
 - A score finds nothing to fix on its own. Keep Studio's score as the gate, and give the lines above as the reasons.
+
+## Gate rules
+
+```gates
+reading-hold | beat | craft-sense | Retime the reading hold or add a change on the strongest word. | Allow reading time for unspoken text and a hold after the final word lands.
+```

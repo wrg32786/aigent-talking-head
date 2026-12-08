@@ -1,0 +1,13 @@
+// Applies reel-craft to the current edit.
+// In: a scoped location in a beat plan
+// Out: concrete choices for this book's compiled rules
+'use strict';
+module.exports = {
+  'reading-hold': ({beat,plan,i}) => {
+    const titles = (beat.fires || []).map(f => f.fields?.text || f.say || '').join(' ');
+    const heard = new Set(beat.said.toLowerCase().split(/\W+/));
+    const extra = titles.toLowerCase().split(/\W+/).filter(w => w && !heard.has(w)).length;
+    const hold = Math.max(require('../craft-sense/index.cjs').need(extra),i === plan.beats.length-1 ? 2 : 0.4);
+    return 'Allow '+hold+' s for reading ('+extra+' unspoken words) and 0.4 s after the last word lands.';
+  },
+};

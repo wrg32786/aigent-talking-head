@@ -49,3 +49,10 @@ Good type does not call attention to itself: it carries the message. Choose a fa
 - Read its `what` and `fix`, and fix it in your next draft when that makes the words read better: one word clearly leads, the lines of a title stand as one block, a long line is broken where the phrase breaks, the words move to a calm part of the picture.
 - What the person asked for, or a reference they copy, wins: a face, a size or a layout they picked stays, and so does the note.
 - Tell them what they will see, never a rule: "the big word now stands alone on its line", "the caption sits on the wall now, where it reads".
+
+## Gate rules
+
+```gates
+title-hierarchy | role | type-sense | Resize or space the title roles so the main word reads first. | Display and reading faces serve different jobs at phone size.
+pair-contrast | reel | type-sense:near twins,close accent,role | Re-pair the faces by weight, width, posture or texture. | A deliberate contrast distinguishes reading text from display type.
+```

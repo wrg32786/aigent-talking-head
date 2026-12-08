@@ -77,3 +77,10 @@ Studio measures the ones it keeps the data for by itself, with the type checks t
 ## A type sense note
 
 Read its `what` and `fix`, and fix it in your next draft when that makes the frame clearer: bring a second lead in after the first has gone or set it clearly smaller, draw two colours that almost match in one, keep one key colour and one accent, and pull two colours of one lightness apart. What the person asked for, or a reference they copy, wins, and so does the note. Tell them what they will see ("the label comes in after the title now", "the big words are in one gold now"), never a rule.
+
+## Gate rules
+
+```gates
+attention | beat | type-sense:two leads | Move supporting elements to give the lead space. | Negative space and scale guide attention to one subject.
+colour-contrast | reel | type-sense:near colours,many colours,same lightness,hard to read | Re-pair foreground and ground by lightness and assign each colour a job. | Lightness separates the words from their ground.
+```

@@ -115,3 +115,10 @@ Also ask: have we forgotten that the audience has not been where we are?
 | Nodding, then doing nothing | A Challenge plot or a springboard story that shows what to do; make the core a proverb they can reuse. |
 
 If `no concrete or gap` comes back from the plan, offer a retake that opens on a thing you can picture, a number in human terms, or a question that opens a gap; never rewrite their words. If the first line is already a real incident, keep it. Tell them what they will see or hear ("the first line now asks the question, and the answer waits until the end"), never a rule. What the person asked for wins, unless it would put a claim on screen they cannot back.
+
+## Gate rules
+
+```gates
+concrete-opening | hook | stick | Move a concrete detail or a curiosity gap into the opening. | A viewer can picture a concrete detail and wants to close a gap.
+one-core | close | pitch:two asks | Re-describe the closing takeaway as one idea. | One core idea can be remembered and acted upon.
+```
