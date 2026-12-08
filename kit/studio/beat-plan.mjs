@@ -1,3 +1,5 @@
+import { gated } from './editor-mode.mjs';
+import { author } from './authored-plan.mjs';
 import RouteMap from '../route-map.cjs';
 import {reviewRows} from './camera-review.mjs';
 import {saved as savedPreviews} from './board-preview.mjs';
@@ -199,22 +201,23 @@ export function check(plan, s, few = CLUSTERS.short(plan.beats, s)) {
 // the plan as word edits: each marked "plan"
 export function editsOf(plan) {
   const out = WE.EMPTY();
+  const preceding = [];
   for (const b of plan.beats) {
     const title = {}; // title things on the same words are one title
     for (const f of b.fires) {
-      const k = kindOf(f.id), base = { say: f.say, ...(f.nth ? { nth: f.nth } : {}), plan: true }, sec = f.seconds ? { seconds: f.seconds } : {};
-      if (k === 'learned') { const L = MEM.learnedBy(f.id); if (L) { const e = MEM.editsOf(L, { ...f, ...(f.fields || {}) }); for (const x of WE.KINDS) out[x].push(...e[x].map(y => ({ ...y, plan: true }))); } continue; }
-      if (isTitle(f.id)) { const t = title[f.say] || (title[f.say] = { ...base, effect: [], ...sec, ...(f.fields || {}) }); if (!t.effect.includes(f.id)) t.effect.push(f.id); }
+      let nth = f.nth || 1;
+      if (!f.nth) while (WE.find(preceding, f.say, nth)) nth++;
+      const k = kindOf(f.id), base = { say: f.say, ...(nth > 1 ? { nth } : {}), plan: true }, sec = f.seconds ? { seconds: f.seconds } : {};
+      if (k === 'learned') { const L = MEM.learnedBy(f.id); if (L) { const e = MEM.editsOf(L, { ...f, ...(f.fields || {}) }); for (const x of WE.KINDS) out[x].push(...(e[x] || []).map(y => ({ ...y, plan: true }))); } continue; }
+      if (isTitle(f.id)) { const key = JSON.stringify([f.say,nth]), t = title[key] || (title[key] = { ...base, effect: [], ...sec, ...(f.fields || {}) }); Object.assign(t, f.fields || {},sec); if (!t.effect.includes(f.id)) t.effect.push(f.id); }
       else if (k === 'graphic') out.graphics.push({ ...base, graphic: nameOf(f.id), ...(f.fields ? { fields: f.fields } : {}), ...sec });
       else if (k === 'effect') out.effects.push({ ...base, effect: nameOf(f.id), ...(f.fields ? { fields: f.fields } : {}), ...sec });
-      else if (k === 'transition') out.cuts.push({ ...base, transition: nameOf(f.id), ...sec });
+      else if (k === 'transition') out.cuts.push({ ...base, transition: nameOf(f.id), ...f.fields, ...sec });
+      else if (k === 'sfx') out.sounds.push({ ...base, id: nameOf(f.id) });
     }
     out.titles.push(...Object.values(title));
+    preceding.push(...String(b.said).split(' ').map((word,i) => ({word,start:i,end:i+1})));
   }
-  // the same words said on two beats: each its own time (nth), counted over the whole script
-  const all = plan.beats.map(b => say2(b.said)).join(' ').split(' ').map((w, i) => ({ start: i, end: i + 1, word: w })); let off = 0;
-  for (const b of plan.beats) { const len = say2(b.said).split(' ').filter(Boolean).length; for (const x of WE.KINDS) for (const e of out[x]) if (e.nth == null && b.fires.some(f => f.say === e.say) && !e._n) { for (let k = 1; k < 20; k++) { const w = WE.find(all, e.say, k); if (!w) break; if (w.i >= off && w.i < off + len) { e._n = true; if (k > 1) e.nth = k; break; } } } off += len; }
-  for (const x of WE.KINDS) for (const e of out[x]) delete e._n;
   return out;
 }
 
@@ -247,6 +250,18 @@ export async function prepareLogos(s, beats, o = {}, fetch = fetchLogo) {
 }
 export function plan(s, beats, o = {}, saveSession = true) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
+  if (!gated()) {
+    const saved = NOTES.read(s.job).plan;
+    if (o.suggest) return {suggestions:suggest(s,beats).beats};
+    if (!o.beats && o.whole === undefined && !o.books && !o.skills) return { lines: beats, plan: saved, next: 'For every beat and choice include skill, source (reference id@time or library effect id) and why. An empty fires list keeps a line plain.' };
+    const P = author(beats, saved, o, editsOf);
+    P.books = o.books || saved?.books;
+    const sameEdits = saved?.authored && JSON.stringify(editsOf(saved)) === JSON.stringify(editsOf(P));
+    P.drawAt = sameEdits ? (saved.drawAt ?? saved.at) : P.at;
+    P.put = sameEdits ? saved.put : apply(s.job, P);
+    NOTES.setPlan(s.job, P);
+    return { plan: P, next: 'Draft the storyboard and review its stills with the person.' };
+  }
   let eyes;
   try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
   catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
@@ -261,6 +276,7 @@ export function plan(s, beats, o = {}, saveSession = true) {
 }
 function makePlan(s, beats, o, studies, saveSession) {
   const saved = NOTES.read(s.job).plan;
+    if (o.suggest) return {suggestions:suggest(s,beats).beats};
   // A decision-only correction must preserve the signed edit, including the fires on every word.
   if (o.books && saved && !o.beats && o.whole === undefined) {
     const next = {...saved,at:Date.now(),ok:null,timeline:BookTimeline.locations(join(C.ROOT,'jobs',s.job),saved.beats)};
@@ -342,6 +358,7 @@ export function waiting(s, beats) {
 export function automatic(s, beats) {
   if (!s.job) return;
   const saved = NOTES.read(s.job).plan;
+    if (o.suggest) return {suggestions:suggest(s,beats).beats};
   if (beats.length && saved?.for !== keyOf(beats)) return plan(s, beats);
   if (!beats.length && !saved) {
     const p = {at:Date.now(), beats:[], for:keyOf([])};

@@ -55,6 +55,7 @@ function keepOff(effects, { inserts = [], lines = [] } = {}) {
 const offSplits = (effects, inserts) => keepOff(effects, { inserts });
 // the same on the effects of a build (kit/fx.cjs, the render's effects pass; kit/studio/quick-render.mjs with the inserts it shows): its cut and its plan's lines
 const effectsFor = (build, effects, inserts = null) => {
+  if (require('../planned-titles.cjs').signed(path.dirname(build))?.authored) return {effects,log:[]};
   let ins = inserts; if (!ins) try { ins = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).inserts || []; } catch { ins = []; /* no cut: no page */ }
   let lines = []; try { lines = require('../plan-fidelity/index.cjs').linesFor(build); } catch { /* no plan: no planned big word */ }
   return keepOff(effects, { inserts: ins, lines });

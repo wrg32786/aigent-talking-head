@@ -26,9 +26,9 @@ const GFX = JSON.parse(fs.readFileSync(path.join(__dirname, 'graphics.json'), 'u
 const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/index.cjs');
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
-const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
-const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [] });
+const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade', 'sounds'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
+const KEYS = { sounds: ['id'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
+const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [], sounds: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
 // where one word sits against the head and shoulders, and how big it is (kit/overlay.html spotOf, WSIZE)
@@ -84,6 +84,7 @@ function validate(x) {
       if (e.shadow !== undefined && !SHADOWS.includes(e.shadow)) no(`shadow is ${SHADOWS.join(', ')}`);
       if (e.layer !== undefined && !LAYERS.includes(e.layer)) no(`layer is ${LAYERS.join(' or ')}`);
       if (e.color !== undefined && !/^#[0-9a-f]{6}$/i.test(e.color)) no('color is #rrggbb');
+      if (kind === 'sounds' && !require('./sfx-plan.cjs').lookup(e.id)) no('unknown sound '+e.id);
       if (kind === 'titles') {
         for (const f of effectsOf(e)) if (!lookOf(f)) no(`${f} cannot go on a title (use titleStyle, titleBuild, titleEffect, titleExit, entrance or titleLayer ids from studio_effect_catalog)`);
         if (e.text !== undefined && !(typeof e.text === 'string' && e.text.trim() && e.text.length <= 80)) no('text is up to 80 characters');
@@ -143,7 +144,7 @@ function inOrder(toks, said) {
   for (const t of toks) { const k = said.findIndex((x, i) => i >= j && norm(x.word).join(' ') === norm(t).join(' ')); if (k < 0) return {}; out.push([r3(said[k].start), r3(said[k].end), t]); j = k + 1; }
   return out.length ? { words: out } : {};
 }
-function applyCaptions(caps, edits, words, log = []) {
+function applyCaptions(caps, edits, words, log = [], authored = false) {
   const T = R.TITLE_MODE, hits = (a, b) => a.start < b.end - 0.02 && b.start < a.end - 0.02;
   let flips = (caps.flips || []).filter(f => !f.wordEdit);
   const at = (e, what) => { const w = find(words, e.say, e.nth || 1); if (!w) log.push(`WARNING: ${what} on "${e.say}" left out: those words are not said in this cut`); return w; };
@@ -156,20 +157,23 @@ function applyCaptions(caps, edits, words, log = []) {
     if (l.stack === 'italic-over') { const over = t => { const [i, n] = inText(t, hero) || [0, 1], r = t.length > n ? BT.rows(t, i, i + n - 1) : { rows: [], over: 0 }; return String(r.rows[r.over]); }; if (g.lead && over(flat(say(w.i - g.lead, g.lead + w.n))) !== over(toks)) g.lead = 0; }
     return g.lead || g.tail ? { e: { ...e, text: say(w.i - g.lead, g.lead + w.n + g.tail), hero }, w: { i: w.i - g.lead, n: w.n + g.lead + g.tail, start: words[w.i - g.lead].start, end: words[w.i + w.n + g.tail - 1].end } } : { e, w };
   };
-  rows.map(grow).forEach(({ e, w }, i, rows) => {
+  (authored ? rows : rows.map(grow)).forEach(({ e, w }, i, rows) => {
     const said = words.slice(w.i, w.i + w.n), { heroLine, ...look } = Object.assign({}, ...effectsOf(e).map(lookOf));
     const list = ['built-list', 'line'].includes(look.build) && stickyOf(said.map(x => x.word).join(' '));
-    if (list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
+    if (!authored && list && look.build === 'line' && !e.words?.some(w => w.at || w.place) && list.text.toLowerCase() === e.text?.trim().toLowerCase()) look.build = 'built-list'; // previously saved spoken lists
     const text = e.text?.trim() || (look.build === 'built-list' && list?.text) || said.map(x => clean(x.word)).join(' '), toks = flat(text);
     // each word's own look: one with a place makes the title a pile round the person
-    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
+    let from = 0; const each = (e.words || []).map(({ word, ...x }) => { const p = inText(toks, word, from) || inText(toks, word); if (!p) return null; from = p[0] + p[1]; const f = x.font && R.fontFaces()[x.font]; if (!authored && f && p[1] > 3 && R.SCRIPT.test(f.kind)) { log.push(`WARNING: "${word}" is not in ${f.family}: a ${f.kind} is for one to three words, people read it slowly`); delete x.font; } return { i: p[0], n: p[1], ...x }; }).filter(Boolean).sort((a, b) => a.i - b.i);
     if (each.length && (look.build === 'cluster' || (each.some(x => x.place || x.at) && !['arc', 'ring', 'built-list'].includes(look.build)))) look.build = 'pile';
-    const layer = e.layer || look.layer; if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
+    const layer = e.layer || look.layer || (authored ? caps.titleLayer || 'behind' : null);
+    if (authored && layer) look.layer = layer;
+    if (authored && layer === 'behind' && !e.place && !e.lock && !each.length) look.place = 'face';
+    if (layer !== 'behind' && each.some(x => x.layer === 'behind')) { look.layer = 'behind'; each.forEach(x => { x.layer = x.layer || 'front'; }); toks.forEach((_, k) => { if (!each.some(x => k >= x.i && k < x.i + x.n)) each.push({ i: k, n: 1, layer: 'front' }); }); }
     // a title that was already up here gives way; one that shows its words as they are said keeps the ones round this phrase
     const free = R.FREE_BUILDS.includes(look.build), next = rows[i + 1], end = r3(Math.max(w.end, Math.min(w.start + (e.seconds || Math.max(look.build === 'ring' ? 3 : 1.4, w.end - w.start + (free ? 1 : 0.6))), next ? next.w.start - 0.04 : Infinity))), me = { start: r3(w.start), end };
     if (flips.some(f => f.mode === T && (f.pinned || f.cardEdit) && hits(f,me))) return;
     const donor = flips.find(f => f.mode === T && hits(f, me) && !f.wordEdit);
-    const inherited = donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
+    const inherited = !authored && donor ? require('./authored-layout.cjs').replacement({...me,text}, [donor]) : {};
     // The occurrence and its timing belong to the new edit.
     delete inherited.words;
     if (e.hero || e.key) { delete inherited.hero; delete inherited.key; }
@@ -292,6 +296,15 @@ function applyCut(cut, edits, words, log = []) {
     log.push(`word edit: cut on "${e.say}" at ${when}s by ${e.transition}`);
   }
   if (WH.added.length || WH.held.length) cut.wordHits = WH;
+  if (edits.cuts.length) require('./transition-sounds.cjs').retime(cut);
+  if (edits.sounds?.length || cut.sfxHits?.some(h => h.wordEdit)) {
+    cut.sfxHits = (cut.sfxHits || []).filter(h => !h.wordEdit);
+    for (const e of edits.sounds || []) {
+      const w = find(words,e.say,e.nth || 1);
+      if (w) cut.sfxHits.push({id:e.id,t:w.start,named:true,wordEdit:true});
+      else log.push('WARNING: sound '+e.id+' has no spoken anchor '+e.say);
+    }
+  }
   return log;
 }
 
@@ -300,10 +313,12 @@ function applyToBuild(build) {
   const jobDir = path.dirname(build), cutF = path.join(build, 'cut.json'), capF = path.join(build, 'captions.js');
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
   const edits = read(jobDir), cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
-  if (edits) { applyCaptions(caps, edits, words, log); applyCut(cut, edits, words, log); }
+  const authored = PLAN.signed(jobDir)?.authored;
+  if (authored) caps.authoredPlan = true; else delete caps.authoredPlan;
+  if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); }
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
-  const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
+  const max = (cut.locks || {}).maxTitles, ask = authored || max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
   const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled';
   if (want && max !== 0) { fillGaps(caps, words, log, { merge: dense === 'dense' && max == null, max: max ?? Infinity }); caps.full = true; } else { caps.flips = (caps.flips || []).filter(f => !made(f)); delete caps.full; } // full: text is never off screen for long (kit/word-cover.cjs stay)
   if (!edits && JSON.stringify(caps) === was) return [];

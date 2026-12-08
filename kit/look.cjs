@@ -222,4 +222,6 @@ function open(dir = '.', none = false) {
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
 }
-module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };
+// Fallback only when the Studio editor and the brief leave the look open.
+const editorDefaults = {colors:'#fbc03d,#ffffff,#b7351e',fontRoles:'hero=anton,accent=caveat-brush'};
+module.exports = { editorDefaults, PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };

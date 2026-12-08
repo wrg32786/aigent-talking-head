@@ -354,6 +354,7 @@ try { BRANDS = [...BR.parse(preset && preset.brands, (pack && pack.dir) || ROOT)
 const name = opt('name') || (src ? path.basename(src).replace(/\.[^.]+$/, '') : path.basename(path.resolve(clipsArg || '.')))
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reel';
 const job = path.resolve(opt('jobs', path.join(ROOT, 'jobs')), name), build = path.join(job, 'build');
+const authored = flag('authored') || require('./planned-titles.cjs').signed(job)?.authored === true;
 fs.mkdirSync(build, { recursive: true });
 console.log('job:', job);
 // --title-colors key[,small[,accent]]: the colours you confirmed for the key word, the small words and the accent word. With no accent, a
@@ -488,7 +489,7 @@ if (!flag('rebuild')) {
   // (a word or two said after it is left out), and a piece with quiet before its first word starts on the first frame
   // the speaker looks at the lens. No word is cut and none starts half said. --keep-ends leaves both as they are.
   const EDGES = { end: null, starts: [] };
-  if (!flag('keep-ends') && segs.length) {
+  if (!authored && !flag('keep-ends') && segs.length) {
     const PE = require('./piece-edges.cjs'), clipFile = c => path.join(clipsDir, path.basename(c.file)), envs = new Map();
     const envOf = c => { const f = clipFile(c); if (!envs.has(f)) envs.set(f, CP.envelopeSync(f)); return envs.get(f); };
     const li = segs.length - 1, lc = segClip[li];
@@ -501,7 +502,7 @@ if (!flag('rebuild')) {
   }
   // big punch on the cut after the hook and the cut into the payoff (with 3+ clips); a jump inside a line keeps the toggle
   const wantPunch = RES.punches;
-  if (RES.bigPunches && keep.length >= 3) { segs[clipStart[1]].bigPunch = true; segs[clipStart[keep.length - 1]].bigPunch = true; }
+  if (!authored && RES.bigPunches && keep.length >= 3) { segs[clipStart[1]].bigPunch = true; segs[clipStart[keep.length - 1]].bigPunch = true; }
   // --recut (Studio's Recreate): your edit re-cut to the recipe's shot plan, on word boundaries, with the reference's
   // framing per shot (kit/shotplan.cjs). The recipe's per-shot settings then go to these shots, not to your clips.
   // motion strength: how big the reference's camera moves are drawn (kit/shotplan.cjs MOTION)
@@ -540,20 +541,20 @@ if (!flag('rebuild')) {
   }
   // no reference shots and no Look to set the framing (a recipe without --recut too): a subject who sits small and far off is framed on their face
   // (after the brain's punch-ins: the framing zoom goes on every segment, and the punch on the brain's cuts rides on top where there is room, kit/assemble.cjs)
-  if (!RECUT && !flag('no-reframe')) RC.frameSubject({ segs, build, python: PY, sources: [].concat(cjAll.src || []), punch: R.PUNCH.zoom });
+  if (!authored && !RECUT && !flag('no-reframe')) RC.frameSubject({ segs, build, python: PY, sources: [].concat(cjAll.src || []), punch: R.PUNCH.zoom });
   let t = 0; const seams = [], jumpSeams = new Set();
   segs.forEach((s, i) => { if (i) { seams.push(+t.toFixed(3)); if (s.jump || s.recut) jumpSeams.add(+t.toFixed(3)); } t += s.out - s.in; });
   // sound, fewer and deeper: a whoosh on the big-punch cuts (or the first cut), the boom (loudest) into the payoff;
   // every seam keeps its glitch hit, but not a sound
   const big = segs.map((s, i) => (s.bigPunch ? i : -1)).filter(i => i > 0).map(i => seams[i - 1]);
   const sfx = {};
-  if (seams.length) {
+  if (!authored && seams.length) {
     const clipSeams = seams.filter(x => !jumpSeams.has(x)), last = clipSeams.length ? clipSeams[clipSeams.length - 1] : seams[seams.length - 1], wh = (big.length ? big : [clipSeams[0] ?? seams[0]]).filter(x => x !== last || seams.length === 1);
     if (wh.length) sfx.whoosh = wh;
     if (clipSeams.length >= 2) sfx.boom = [[last, 0.55]];
   }
   if (TIGHTENED.length) for (const x of TIGHTENED) console.log(`pause cut: ${x.clip} ${x.at}-${x.resume} s (a ${x.gap} s pause after "${x.after}"; keep it with --keep-pauses ${x.clip}@${x.at})`);
-  const cut = { note: `Drafted by kit/reel.cjs from ${keep.length} keep clips (${clips.length - keep.length} retakes skipped). Edit, then: npm run reel -- --rebuild --name ${name}`, segs, tail: 0.3, punch: RES.punch, hits: RES.hits ? [[0.02, RES.hits.open], ...seams.filter(s => !jumpSeams.has(s)).map(s => [s, RES.hits.cut])] : [], sfx: RES.sounds ? sfx : {}, overlay: 'ovl/%04d.png', ...(TIGHTENED.length ? { tightened: TIGHTENED } : {}), ...(EDGES.end || EDGES.starts.length ? { edges: EDGES } : {}), ...RES.off };
+  const cut = { note: `Drafted by kit/reel.cjs from ${keep.length} keep clips (${clips.length - keep.length} retakes skipped). Edit, then: npm run reel -- --rebuild --name ${name}`, segs, tail: 0.3, punch: RES.punch, hits: !authored && RES.hits ? [[0.02, RES.hits.open], ...seams.filter(s => !jumpSeams.has(s)).map(s => [s, RES.hits.cut])] : [], sfx: RES.sounds ? sfx : {}, overlay: 'ovl/%04d.png', ...(TIGHTENED.length ? { tightened: TIGHTENED } : {}), ...(EDGES.end || EDGES.starts.length ? { edges: EDGES } : {}), ...RES.off };
   if (TITLES) {
     if (flag('no-mask')) Object.assign(cut, { titles: 'ovlt/%04d.png' });
     else {
@@ -634,7 +635,7 @@ if (!flag('rebuild')) {
   { const mine = L.merge(...lockArgs.map(L.parse)).finishes; for (const l of [...GP.place(cut, mine), ...GP.grade({ python: PY, build, cut, picked: mine, target: (LOOK && LOOK.grade && LOOK.grade.target) || null, match: MATCH && MATCH.grade, push: GP.parsePush(opt('grade')) })]) console.log(l); }
   // a reframed shot keeps its headroom under every move, and a take already as close as its target is not pushed in
   // (kit/reframe.cjs): the last word on zoom, after the recipe's or the look's moves and big punches are set
-  if (RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
+  if (!authored && RF.capMoves) for (const l of RF.capMoves(segs, { big: R.PUNCH.big })) console.log(l);
   if (GOAL) cut.goal = GOAL;
   // the reference's own transitions, at the matching moments of your edit; every other cut is a plain cut
   if (REF) {
@@ -650,7 +651,7 @@ if (!flag('rebuild')) {
   if (READS) fs.writeFileSync(path.join(build, READS), JSON.stringify(REFCAP.reads));
   const logo = opt('logo');
   if (logo) fs.copyFileSync(path.resolve(logo), path.join(build, path.basename(logo)));
-  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(+CAPWORDS > 0 ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
+  sh(process.execPath, [path.join(KIT, 'autocaption.mjs'), '--out', 'captions.js', '--force', ...(cut.glitch === false || (cut.hits && cut.hits.length === 0) ? ['--no-glitch'] : []), ...(authored || TITLES && LOCKS && +LOCKS.maxTitles === 0 ? [] /* no titles allowed: keep every phrase in the caption track (a title made here takes its phrase out) */ : TITLES ? ['--titles'] : look === 'oneword' || READS ? [] : ['--hero']), ...(look === 'oneword' ? ['--cards'] : []), '--style', STYLE, ...(+CAPWORDS > 0 ? ['--words', CAPWORDS] : []), ...(READS ? ['--reads', READS] : []), ...(FONTS ? ['--fonts', FONTS] : []), ...(logo ? ['--logo', path.basename(logo)] : []), ...(LOCKS.titleWords ? ['--title-words', LOCKS.titleWords] : []), ...(GOAL ? ['--goal', GOAL] : [])], build);
   // captions and titles in the words you mean: the recipe's Aliases, and numbers Whisper split at the comma ("10 ,000")
   // and the glossary (kit/glossary.cjs): brand words, with their own casing kept under a caps display face
   { const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), n = S.meantFlips(caps.flips) + GL.applyFlips(caps.flips, GLOSS);
@@ -860,7 +861,7 @@ if (!flag('rebuild')) {
     const fl = R.readCaptions(path.join(build, 'captions.js')).flips || [];
     const sx = LK.sounds(LOOK, { stickers: fl.filter(f => f.mode === 9).map(f => f.start + 0.15), titles: fl.filter(f => f.mode === 7).map(f => f.start), cuts: RECUT.cuts.map(c => c.t), len: RC.lengthOf(segs) });
     console.log(sx.line);
-    REFSOUNDS = sx.hits; cut.sfx = {}; if (sx.hits.length) cut.sfxHits = sx.hits.map(h => ({ id: h.id, t: h.t, look: true })); else delete cut.sfxHits;
+    REFSOUNDS = sx.hits; cut.sfx = {}; if (sx.hits.length) cut.sfxHits = sx.hits; else delete cut.sfxHits;
     fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
   }
   // Editorial pass (the magazine preset, or the matching flags and Reel.md lines): colour and chapter cards, the
@@ -999,10 +1000,11 @@ if (!flag('rebuild')) {
     FID.drop(build);
   } else { RC.dropPlan(build); FID.drop(build); }
   wordEdits(build);
-  BR.place(build, S.timeline(segs, build), BRANDS, R.timeline({ segs, tail: 0 }).total, R.readCaptions(path.join(build, 'captions.js')));
+  if (!authored || BRANDS.length) BR.place(build, S.timeline(segs, build), BRANDS, R.timeline({ segs, tail: 0 }).total, R.readCaptions(path.join(build, 'captions.js')));
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l));
+  if (!authored) coverWords(build);
+  if (!authored) [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1072,7 +1074,7 @@ function motionInto(cut, segs, build, job) {
 // --motion on a rebuild: the camera moves already on the pieces are sized again
 if (flag('rebuild')) {
   const was = JSON.stringify((cut.segs || []).map(x => x.transition ?? null));
-  if (sectionsPass(build, cut)) {
+  if (!authored && sectionsPass(build, cut)) {
     fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
     // the seams changed (a timing or a lock): choices.json says what is there now, so applying it later saves no stale picks
     if (was !== JSON.stringify((cut.segs || []).map(x => x.transition ?? null)) || (!L.isEmpty(LOCKS) && LOCKS.transitions)) {
@@ -1118,7 +1120,7 @@ if (B.wantBeatSync(cut) && cut.bed) {
   fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1));
 }
 // the closing title stays up: once, after beat-sync has moved it and before the length is read (it can make the reel longer)
-{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = R.holdCta(caps, cut), end = TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
+{ const capF = path.join(build, 'captions.js'), caps = fs.existsSync(capF) ? R.readCaptions(capF) : {}, held = authored ? [] : R.holdCta(caps, cut), end = !authored && TE.into(build, cut, caps); if (end) console.log(end); // on the take's own picture, never on a frozen frame
   if (held.length || end) { fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); B.writeCaptions(capF, caps); if (held.length) console.log(`call to action: "${String(held[held.length - 1].text || '').replace(/\|/g, ' ')}" stays up${held.waited ? `; waiting for it, or left out: ${held.waited.join(', ')}` : ''}`); } }
 const LEN = cut.segs.reduce((a, s) => a + (s.out - s.in) + (s.pad || 0), 0) + (cut.tail ?? 0.3);
 // sounds mapped to the moves (cut.json "sfxMap": true, the magazine preset): the auto ones are replaced on every run,
@@ -1153,9 +1155,9 @@ if ((cut.inserts || []).some(x => Array.isArray(x.run))) {
   try { const lines = FRUN.resolve(cut, build, B.wantBeatSync(cut) && cut.bed ? B.loadGrid(build) : null); lines.forEach(l => console.log(l)); fs.writeFileSync(path.join(build, 'cut.json'), JSON.stringify(cut, null, 1)); }
   catch (e) { die('fast run: ' + String(e.stderr || e.message).trim().split('\n').slice(-3).join(' ')); }
 }
-coverWords(build);
+if (!authored) coverWords(build);
 // the last word on a reference's look: what a step above changed is taken back, and said (kit/look.cjs)
-{ const l = LOOKS.seal(build); l.forEach(x => console.warn(x)); if (l.length) cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); }
+if (!authored) { const l = LOOKS.seal(build); l.forEach(x => console.warn(x)); if (l.length) cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')); }
 // copy lint and title/sound rules: printed, not blocking (npm run check -- <name> and npm run verify fail on errors)
 try { sh(process.execPath, [path.join(KIT, 'check.mjs'), build, '--warn-only'], build); } catch {}
 
@@ -1203,7 +1205,7 @@ behindMask(build, cut);
 // the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
 // (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
 { const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
+if (!authored) [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 if (flag('studio-book-gate')) sh(process.execPath, [path.join(KIT, 'book-gates', 'clip.mjs'), 'check', name], ROOT);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
@@ -1261,7 +1263,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       // (kit/cover.py); over cut.json "behindMax" (default 0.55, kit/head-front.cjs MOST) or behind the face from the eyes down it moves in front, a face title to the slot above
       // the head, and the overlay is drawn again
       {
-        if (tb.length) {
+        if (!authored && tb.length) {
           let cov = []; try { cov = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'cover.py'), build, JSON.stringify(tb.map(t => [t.start, Math.min(t.end, LEN)]))], { cwd: build }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: behind-the-head cover check skipped: ' + String(e.message).split('\n')[0]); }
           const max = typeof cut.behindMax === 'number' ? cut.behindMax : require('./head-front.cjs').MOST, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
           let moved = 0;
@@ -1300,7 +1302,7 @@ sh(process.execPath, [path.join(KIT, 'assemble.cjs'), out], build, PIC());
   if (cut.overlay && fs.existsSync(py)) {
     let spans = legib();
     const capF = path.join(build, 'captions.js');
-    if (spans.length && !flag('no-boost') && process.env.REEL_EFFORT !== 'quick' && fs.existsSync(capF)) { // a quick render is drawn once
+    if (!authored && spans.length && !flag('no-boost') && process.env.REEL_EFFORT !== 'quick' && fs.existsSync(capF)) { // a quick render is drawn once
       const add = BW.into(build, spans, cut, LEN), caps = R.readCaptions(capF); // padded, never across a cut (kit/boost-windows.cjs)
       if (add.length) {
         // say which words (Studio report 4, item 14: it was reported on every build and never acted on when the style had no shadow)
