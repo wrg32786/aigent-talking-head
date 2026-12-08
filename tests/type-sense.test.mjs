@@ -150,7 +150,7 @@ try {
     for (const d of DRIFTS) assert.ok(new RegExp(`\`type sense\`[^|]*\\b${d}\\b`).test(s), `the skill names the check ${d}`);
     assert.ok(s.includes('[on-a-phone.md](on-a-phone.md)') && /^# Designing with Type: the numbers on a phone/.test(more) && /1080 x 1920/.test(more), 'its other file is linked');
     for (const f of ['skills/aigent-studio/SKILL-INDEX.md', 'skills/aigent-studio/topics/judge.md', 'skills/aigent-studio/topics/font-pairing.md', 'video-ai-skills/README.md']) assert.ok(read(f).includes('designing-with-type/SKILL.md'), `${f} points at the skill`);
-    assert.ok(/mandatory book gates/.test(read('skills/aigent-studio/chat-agent-prompt.md')) && /`type sense`/.test(read('skills/aigent-studio/topics/judge.md')));
+    assert.ok(/book score is advisory/.test(read('skills/aigent-studio/chat-agent-prompt.md')) && /`type sense`/.test(read('skills/aigent-studio/topics/judge.md')));
     for (const f of ['AGENTS.md', 'README.md']) assert.ok(read(f).includes("James Craig and Irene Korol Scala's Designing with Type"), `${f} names the book`);
     const M = JSON.parse(read('kit/modules.json')).modules; assert.ok(M['kit/type-sense/index.cjs'] && M['kit/face-contrast.cjs'], 'type sense and the face rule are modules of the kit');
     const FP = await import('../kit/font-pairs.mjs'), FC = require('../kit/face-contrast.cjs'); assert.ok(FP.differ === FC.differ && FP.whyOf === FC.whyOf, 'one rule for picking a pair and for checking one');

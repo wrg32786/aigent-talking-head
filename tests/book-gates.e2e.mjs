@@ -18,7 +18,7 @@ save(join(state,'state.json'),{...C.defaultState(),job});
 save(join(build,'cut.json'),{segs:[{file:'sample.mp4',in:0,out:2}],titles:'ovlt/%04d.png',mask:'mask.mkv',tail:0});
 save(join(build,'words.json'),{'sample.mp4':[[0,.25,'Why'],[.25,.5,'three'],[.5,.8,'cameras?'],[1,1.2,'Save'],[1.3,1.7,'time.']]});
 writeFileSync(join(build,'captions.js'),'window.CAPTIONS={"flips":[]};');
-const opts = {...process.env,CI:'1',STUDIO_DIR:state,STUDIO_CHAT:'agent',STUDIO_PREVIEWS:'off',STUDIO_VLM:'off',MEMCHECK_FREE_GB:'4'};
+const opts = {...process.env,STUDIO_MODE:'gated',CI:'1',STUDIO_DIR:state,STUDIO_CHAT:'agent',STUDIO_PREVIEWS:'off',STUDIO_VLM:'off',MEMCHECK_FREE_GB:'4'};
 const child = spawn(process.execPath,['kit/studio/server.mjs','--port','0','--no-open'],{cwd:root,env:opts,stdio:['ignore','pipe','ignore']});
 const client = new Client({name:'book-editor',version:'1'});
 try {

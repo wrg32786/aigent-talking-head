@@ -13,11 +13,11 @@ const code = ['kit', 'kit/studio', 'kit/motion'].flatMap(d => readdirSync(join(R
 
 try {
   t('the main file is short, and every topic file it names is there and says when to read it', () => {
-    const main = read('SKILL.md'); const gate = 'Book gates are mandatory at storyboard approval and render.'; assert.ok(main.includes(gate)); assert.ok(main.replace('\n'+gate+'\n','').length < 8000, `the main skill file is read every time: ${main.length} characters`); const links = [...main.matchAll(/\]\(((?:beats|topics)\/[a-z-]+\.md|[A-Z-]+\.md)\)/g)].map(m => m[1]); assert.ok(links.length > 12);
+    const main = read('SKILL.md'); const gate = 'Book scores are advisory.'; assert.ok(main.includes(gate)); assert.ok(main.replace('\n'+gate+'\n','').length < 8000, `the main skill file is read every time: ${main.length} characters`); const links = [...main.matchAll(/\]\(((?:beats|topics)\/[a-z-]+\.md|[A-Z-]+\.md)\)/g)].map(m => m[1]); assert.ok(links.length > 12);
     for (const f of links) { assert.ok(existsSync(join(SK, f)), f); if (f.startsWith('topics/')) assert.ok(/^# .+\n\nRead this when /.test(read(f)) || /Read this when/.test(read(f).slice(0, 400)), `${f} says when to read it`); }
     for (const f of readdirSync(join(SK, 'topics'))) assert.ok(links.includes('topics/' + f), `topics/${f} is not in the main file, so nobody reads it`);
     for (const f of [...readdirSync(join(SK, 'topics')).map(x => 'topics/' + x), ...readdirSync(join(SK, 'beats')).map(x => 'beats/' + x), 'SKILL.md']) { assert.ok(!read(f).includes('—'), f + ' has an em dash'); for (const m of read(f).matchAll(/\]\((?!https?:)([^)#]+\.md)/g)) assert.ok(existsSync(join(SK, dirname(f), m[1])), `${f} links to ${m[1]}, which is not there`); }
-    const p = read('chat-agent-prompt.md'); assert.ok(/Read skills\/aigent-studio\/SKILL\.md now/.test(p) && /do not read the others before/.test(p) && /studio_judge/.test(p) && /fix every flag in your next draft when they say go: one draft for each go/.test(p));
+    const p = read('chat-agent-prompt.md'); assert.ok(/Read skills\/aigent-studio\/SKILL\.md now/.test(p) && /studio_read_skill/.test(p) && /studio_judge/.test(p) && /Redraft changes and show the revised board/.test(p));
   });
 
   t('each kind of line says what it is, what happens, when, where and what to avoid, with things that exist and tools that exist', () => {

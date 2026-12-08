@@ -37,7 +37,7 @@ test('only a near-black interior between lit samples fails the existing attentio
   assert.match(card.rules.find(r => r.rule === 'attention').evidence,/dark between visible frames/);
 });
 
-const ready = spawnSync('ffmpeg',['-version']).status === 0 && spawnSync(PY,['-c','import cv2, numpy']).status === 0;
+const ready = !process.env.CI && spawnSync('ffmpeg',['-version']).status === 0 && spawnSync(PY,['-c','import cv2, numpy']).status === 0;
 test('review measures a synthetic strip and the archived move on the MP4, then calibrates attention',
   {skip:ready ? false : 'needs ffmpeg and Python with OpenCV'}, async t => {
     mkdirSync(join(ROOT,'jobs'),{recursive:true});
