@@ -73,6 +73,8 @@ await ok('an effect switched off stays off when the references\' effects are cho
 await ok('plain cuts: no title\'s exit owns a cut, in the picture or in the overlay', () => {
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'b.mp4', in: 0, out: 2, transition: 'cut' }], tail: 0 };
   const caps = { titleExit: 'polaroid', flips: [{ start: 0.3, end: 1.98, mode: 7, text: 'CLAY|Wheel', phrase: true }] };
+  const named = {...cut,segs:[cut.segs[0],{...cut.segs[1],transition:'torn-paper',wordCut:true}]};
+  assert.deepEqual(R.titleExitSeams(caps, named), {});
   assert.strictEqual(R.titleExitSeams(caps, cut)[1].exit, 'polaroid', 'with no lock the exit is the transition there, as before');
   const locked = { ...cut, locks: { transitions: ['cut'] } };
   assert.deepStrictEqual(R.titleExitSeams(caps, locked), {});

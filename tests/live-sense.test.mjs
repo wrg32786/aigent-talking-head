@@ -70,7 +70,9 @@ try {
     const x = E.titles.find(y => /operating system/.test(y.say)); assert.deepStrictEqual([x.say, x.hero], ['crumb-os is their operating system', 'crumb-os']);
     assert.match(changed.join(' '), /CRUMB-OS is what the line is about, so the title on "operating system" takes it in/);
     const c2 = []; LT.placeOnWords(s, { titles: [{ say: 'Want two weeks off too', effect: ['titleBuild:cluster'], words: [{ word: 'two', place: 'above-left' }, { word: 'off', place: 'right' }] }] }, { changed: c2 });
-    assert.match(c2.join(' '), /Only TWO WEEKS comes up big/); assert.ok(!WE.read(dir).titles.some(y => y.say === 'Want two weeks off too'));
+    assert.deepEqual(c2, []);
+    const positioned = WE.read(dir).titles.find(y => y.say === 'Want two weeks off too');
+    assert.deepEqual(positioned.words.map(w => w.place), ['above-left', 'right']);
     // the person's own ask wins over the line: a title they asked for (asked: their message) stays as they asked it
     const theirs = { ...s, chat: [{ id: 7, role: 'user', from: 'ui', to: 'agent', text: 'make OPERATING SYSTEM the gold word, I want the brush on crumb-os', at: new Date().toISOString() }] }, c3 = [];
     const y = LT.placeOnWords(theirs, { titles: [{ say: 'operating system', effect: ['titleStyle:italic-over'], hero: 'operating system', asked: 7 }] }, { changed: c3 }).titles.find(q => q.say === 'operating system');

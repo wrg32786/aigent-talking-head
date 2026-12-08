@@ -256,7 +256,7 @@ function applyCut(cut, edits, words, log = []) {
     const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
     const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip), frame = CF.frameOf(e);
     // B-roll that starts or ends here moves to the word and takes the transition
-    const br = e.on === 'scene' || !e.transition ? null : inserts.flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
+    const br = e.on === 'scene' || !e.transition ? null : inserts.filter(x => !x.frame && (!x.place || x.place === 'full')).flatMap(x => [{ x, side: 'in', d: Math.abs(+x.at - T) }, { x, side: 'out', d: Math.abs(+x.at + +x.dur - T) }]).filter(q => q.d <= NEAR).sort((a, b) => a.d - b.d)[0];
     if (br) {
       const x = br.x, end = +x.at + +x.dur; if (!x.wordWas) x.wordWas = { at: x.at, dur: x.dur };
       if (br.side === 'in') { x.dur = r3(Math.max(0.3, end - T)); x.at = T; x.cutIn = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }

@@ -22,7 +22,7 @@ function guard(titles, lines) {
   const notes = [], LG = require('../line-graphics/index.cjs'); // here, not on top: line-graphics reads this module's word tables
   const out = (titles || []).map(t0 => {
     const t = { ...t0 }, fx = [].concat(t.effect || []), sw = toks(t.say).map(W.norm);
-    if (t.text || t.learned || t.asked != null || !sw.length) return t; // its own text, an effect learned from a reel, or one the person asked for (asked: their message): theirs as it is
+    if (t.words?.some(w => w.at || w.place || w.layer || w.font) || t.text || t.learned || t.asked != null || !sw.length) return t; // its own text, an effect learned from a reel, or one the person asked for (asked: their message): theirs as it is
     const L = (lines || []).find(l => at(toks(l.said).map(W.norm), sw) >= 0); if (!L) return t;
     const raw = toks(L.said), ws = raw.map(W.norm), p = at(ws, sw), H = (L.hero || []).map(W.norm).filter(Boolean);
     if (L.class === 'list') {

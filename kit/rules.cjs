@@ -295,6 +295,7 @@ function titleExitSeams(CAP, cut) {
     let best = null;
     for (const g of segs) { const gap = Math.abs(g.start - t.end); if (g.i && gap <= 0.2 && (!best || gap < best.gap)) best = { i: g.i, gap }; }
     const mv = TITLE_EXIT_MOVES[t.exit];
+    if (best && (segs[best.i].s.wordCut || segs[best.i].s.wordWas)) continue; // the named transition on this word owns the seam
     if (best && segs[best.i - 1].end - segs[best.i - 1].start > mv.lead) out[best.i] = { exit: t.exit, text: String(t.text || '').replace(/\|/g, ' '), ...mv };
   }
   return out;

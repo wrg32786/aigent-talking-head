@@ -83,3 +83,14 @@ if(chrome){
     }
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
+
+// An authored position, layer or face survives the script classifier, even on a list.
+const {guard} = await import('../kit/script-sense/index.cjs').then(m => m.default);
+for (const style of [{at:[0.4,0.2]}, {layer:'behind'}, {font:'accent'}]) {
+  const title = {say:'salt', effect:['titleBuild:cluster'], words:[{word:'salt', ...style}]};
+  assert.deepEqual(guard([title], [{said:'salt, pepper and oil', class:'list'}]).titles,[title]);
+}
+const {tidy} = await import('../kit/studio/beat-plan.mjs');
+const beat = {n:1, fires:['titleBuild:cluster','transition:torn-paper','graphic:app-label'].map(id=>({id}))};
+assert.deepEqual(tidy([beat]), [{beat:1,id:'graphic:app-label'}]);
+assert.deepEqual(beat.fires.map(f=>f.id), ['titleBuild:cluster','transition:torn-paper']);

@@ -70,7 +70,7 @@ const isTitle = id => /^title/.test(kindOf(id)) || kindOf(id) === 'entrance';
 // what it needs to be put on a word without more from anyone: only words that are said there
 const overlay = id => kindOf(id) === 'graphic' && !!SCN.BUILT[nameOf(id)]; // an overlay of ours: no words of its own
 const simple = id => (overlay(id) ? true : kindOf(id) === 'graphic' ? !((GFX.find(g => g.id === nameOf(id)) || { required: ['?'] }).required || []).some(k => k !== 'text') : kindOf(id) === 'effect' ? (f => f && !f.fromProfile && !f.requiredIf && f.required.every(k => k === 'text') && !f.needs.includes('images'))(FXC.find(f => f.name === nameOf(id))) : true);
-const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => !overlay(id) && (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
+const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => kindOf(id) !== 'transition' && !overlay(id) && (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
 const low = t => (/^[A-Z][a-z' ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 // a catalog line as one would say it: without what is in brackets, the name in front and the second half
 const plainWhat = t => { let x = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\)+/g, '').replace(/^exit: /, '').trim(); const k = x.indexOf(': '); if (k > 0 && x.slice(0, k).split(' ').length < 5) x = x.slice(k + 2); const c = x.slice(18).search(/[,;.]/); return low((c >= 0 ? x.slice(0, 18 + c) : x).trim()); };
@@ -159,8 +159,7 @@ function senseGuard(b) {
 }
 const WORD = { hook: 'opening', claim: 'bold line', proof: 'line that proves it', number: 'number', name: 'name', list: 'list', reveal: 'turn in the story', objection: '"but" line', story: 'story line', cta: 'closing ask', transition: 'change of part' };
 
-// Fewer, cleaner effects: where the words of a title take the room round the person, nothing else on that line writes words. It is left out, never put
-// on top. Returns what went: [{ beat, id }]
+// A cluster occupies the writing space on a beat. Keep picture transitions and other non-writing effects.
 const FILLS = /^titleBuild:(pile|ring|card|cluster|arc)$/;
 export function tidy(beats) {
   const gone = []; for (const b of beats) if (b.fires.some(f => FILLS.test(f.id))) b.fires = b.fires.filter(f => isTitle(f.id) || !writes(f.id) || (gone.push({ beat: b.n, id: f.id }), false));
