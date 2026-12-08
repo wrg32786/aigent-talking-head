@@ -125,7 +125,15 @@ test('the renderer session owns cloud status even if the MCP child has a differe
     return {cloud:{mode,configured,on}};
   }, () => assert.fail('unexpected MCP-side probe'));
   assert.deepEqual(result.cloud,{mode,configured,on});
-  assert.equal(C.defaultState().pack,null);
+  const fresh = C.defaultState();
+  assert.equal(fresh.pack, null);
+  assert.equal(fresh.reference.mode, 'off');
+  assert.equal(fresh.finish.from, 'take');
+  const selected = C.defaultState();
+  selected.reference.extracted = {pack:'cinematic', captionStyle:'kinetic'};
+  C.applyPatch(selected, {pack:'magazine', reference:{mode:'recreate'}});
+  assert.equal(selected.pack, 'magazine');
+  assert.deepEqual(selected.picks, {});
   const {args} = C.compose(C.defaultState());
   assert.ok(!args.includes('--brain'));
   assert.ok(args.includes('--no-punch'));
@@ -173,9 +181,10 @@ test('generic render and Studio render use the same approval decision', async ()
   await assert.rejects(renderApproved({name:'another'},session,needsBoard),/open job/);
 });
 
-test('the homework check asks the editor to page through the whole effects library, never what to pick', async () => {
+test('the homework check asks the editor to page through the whole effects library, never what to pick', async t => {
   const { mkdtempSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
   const dir = mkdtempSync(join(tmpdir(),'aifirst-pages-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
   record(dir,'studio_effect_index',{},{total:250,items:Array(100).fill({})});
   let gap = consultation(dir,{}).missing.find(x => x.includes('whole effects library'));
   assert.match(gap,/offset 100 .*100 of 250/);

@@ -4,6 +4,7 @@
     "kit/smoke-mcp.mjs": "Smoke-test the MCP server on stdio in both Studio workflows",
     "kit/finish-value.cjs": "Compare and describe parameterized finishes without changing the edit",
     "kit/transition-sounds.cjs": "Align reference cut sounds to the final transition times",
+    "kit/studio/ref-spots.mjs": "Read reference B-roll tags on the clock of the current draft",
     "kit/studio/render-tools.mjs": "Route MCP render through the current storyboard approval",
     "kit/studio/render-effects.mjs": "Resolve explicit presenter effects for preview and render",
     "kit/studio/approved-excerpt.mjs": "Map a source selection onto the approved finished reel",

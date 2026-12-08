@@ -1,5 +1,6 @@
 import { renderEffects } from './render-effects.mjs';
 import { draftStyle, prepareBoard } from './storyboard-export.mjs';
+import { referenceSpots } from './ref-spots.mjs';
 import { gated } from './editor-mode.mjs';
 import { clipSteps } from '../book-gates/clip.mjs';
 import { reviseDraft, planLaneChange } from '../book-gates/revise.mjs';
@@ -99,7 +100,6 @@ const PINS = require('../card-pins.cjs'), RP = require('../render-priority.cjs')
 const SNAP = require('../snapshots.cjs');
 const K = require('../packs.cjs');
 const MC = require('../memcheck.cjs');
-const RC = require('../recreate.cjs');
 const { ROOT, KIT, STUDIO } = C;
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
@@ -389,7 +389,7 @@ function answerGate(b, draft) {
 function planGateErr(s) { const why = TXR.gateOn() && BEATS.waiting(s, beatsNow(s)); if (why) throw Object.assign(new Error(why), { code: 409, plan: true }); }
 // the lines of the video as they are now: the storyboard's, or before a draft the words it will use
 function beatsNow(s) {
-  const b = storyboardOf(ROOT,s,C.catalog()); if (b.ready && C.draftIsCurrent(s)) return b.cards.filter(c => c.said).map(({ n, start, end, said }) => ({ n, start, end, said }));
+  const b = storyboardOf(ROOT,s,C.catalog()); if (b.ready && currentDraftSource(s)) return b.cards.filter(c => c.said).map(({ n, start, end, said }) => ({ n, start, end, said }));
   const words = [], combo = comboOf(s); let off = 0; const add = (ws, len) => { for (const [a, z, w] of ws || []) words.push({ start: off + a, end: off + z, word: w }); off += len || 0; };
   if (draftFrom(s, combo) === 'pieces') for (const x of combo.pieces) add(CUT.clipWords(wordsOf(x.source || combo.source) || [], x.ranges), x.seconds); else for (const f of s.footage) add(wordsOf(f), durOf(f));
   return spokenLines(words).map((l, i) => ({ n: i + 1, start: l.start, end: l.end, said: l.words.map(w => w.word).join(' ').trim() })).filter(x => x.said);
@@ -402,11 +402,15 @@ function laneNow(s, finished = false) {
   try { const { fx } = effectsAhead(s, C.compose(s, { refPack: refPackName(s) })); changed = keepAhead(build, { size: SIZES.exportArg(s), effects: fx ? fx.plan.effects : [], safe: s.safe }) || changed; } catch (e) { console.error('the render ahead of the storyboard: ' + e.message); }
   if (changed && gated()) planLaneChange(s);
 }
-function boardNow(s, publish = false) {
+function draftBoard(s) {
   laneNow(s);
-  const board = storyboardOf(ROOT,s,C.catalog());
+  return storyboardOf(ROOT, s, C.catalog());
+}
+function boardNow(s, publish = false) {
+  const board = draftBoard(s);
   if (gated()) return board;
   if (!board.ready) return {...board,editorMode:'ai-first'};
+  if (!currentDraftSource(s)) return {ready:false, editorMode:'ai-first', why:'Draft the selected footage and lines first.'};
   return prepareBoard(ROOT,s,board,NOTES.read(s.job).plan,{publish});
 }
 const estimateNow = (s, b = boardNow(s)) => { try { return b.ready ? EST.estimate(s, b) : null; } catch (e) { console.error('render estimate: ' + e.message); return null; } };
@@ -968,6 +972,7 @@ function draftFrom(s, combo = comboOf(s)) {
   const f = (s.finish && s.finish.from) || 'auto', own = combo.pieces.some(x => x.kind !== 'testimonial');
   return f === 'take' || !own ? 'take' : 'pieces';
 }
+const currentDraftSource = s => C.draftIsCurrent(s) && (gated() || !s.drafted?.key || s.drafted.key === draftKey(s));
 const draftKey = (s, combo = comboOf(s)) => draftFrom(s, combo) === 'pieces' ? 'pieces:' + combo.key : 'take:' + C.footageKey(s);
 // the pieces as already cut files, with a clips.json beside them that carries each one's words (one transcript)
 function comboFiles(s, combo) {
@@ -1353,23 +1358,9 @@ PUB = mountPublish({ ROOT, C, json, readBody, view });
 PLAN = mountPlan({ C, json, readBody, view, pushState });
 // sizes: make the 4:5 or 1:1 of a finished reel (kit/studio/sizes.mjs)
 const SIZER = SIZES.mount({ ROOT, C, json, readBody, runTask, needFor, approve:gated() ? null : sbGateErr });
-// the reference's b-roll parts, on its own clock as a fraction of its length, become spots (kit/studio/lane.mjs spots)
-// A Recreate draft re-cut to the reference's shots gives its cutaways on the draft's own clock: build/plan.json
-// shots first, else cut.json refShots (kit/recreate.cjs shotsOf).
-// Each carries the cutaway's length and what it showed (Reel.md shot broll), so the spot matches it.
 // the plan's B-roll slots with no clip yet, not skipped (Your edit says how many)
 const brollNeeds = v => ((v.broll && v.broll.beats) || []).filter(b => b.need && !b.need.skipped && !b.slot).length;
-// 1.28.0: a draft from a reference or a look plans its B-roll slots itself (build/plan.json "broll", kit/broll-slots.cjs):
-// each slot is a spot, with what it should show and how it is treated, in Recreate and in Copy the look.
-const planSlots = job => { const p = job ? RC.readPlan(join(ROOT, 'jobs', String(job), 'build')) : null; return p && Array.isArray(p.broll) ? p.broll : []; };
-const refBroll = (s, cut, job = s.job) => {
-  const ps = planSlots(job);
-  if (ps.length) return ps.map(x => ({ at: +x.start + 0.05, seconds: +(+x.end - +x.start).toFixed(2), label: 'B-roll', detail: x.what ? `it shows ${x.what}` : x.ref ? 'the reference shows B-roll here' : 'the look has B-roll here', ...(x.what ? { what: x.what } : {}), slot: x }));
-  if (!s.reference || s.reference.mode === 'off' || noTimeline(s)) return [];
-  const rs = RC.shotsOf(job ? join(ROOT, 'jobs', String(job), 'build') : null, cut).filter(x => x.cutaway);
-  if (rs.length) return rs.map(x => ({ at: +x.start + 0.05, seconds: +(+x.end - +x.start).toFixed(2), label: 'B-roll', detail: x.broll ? `it shows ${x.broll}` : 'the reference cuts away here', ...(x.broll ? { what: x.broll } : {}) }));
-  const sw = swapOf(s); if (!sw || !sw.seconds) return [];
-  return (sw.parts || []).filter(p => p.kind === 'broll').map(p => ({ frac: p.at / sw.seconds, ...(p.end != null && p.end > p.at ? { fracLen: (p.end - p.at) / sw.seconds } : {}), label: p.label, detail: p.detail, ...(p.what ? { what: p.what } : {}) })); };
+const refBroll = (s, cut, job = s.job) => referenceSpots(job && join(ROOT, 'jobs', job, 'build'), cut, s.reference?.mode, () => swapOf(s));
 const BRL = mountBroll({ ROOT, C, update, json, readBody, serveFile, CH, capturePage, chromeOk, refParts: refBroll,
   askAgent: (text, attach) => (S.load().chat.backend === 'agent' ? chatTurn(text, false, attach) : null),
   transcribe: (rel, done) => { startTranscribe(rel, () => done(null), done); }, wordsOf, energyOf });
@@ -1792,6 +1783,7 @@ async function api(req, res, u) {
       // your own clip moves on unless you untick it on the Cut step (off: true); picking lines again turns it back on
       if (b.off !== undefined) x.off = !!b.off; else if (b.choose || Array.isArray(b.ids) || b.add != null) delete x.off;
       if (!x.off) delete x.off;
+      if (!gated() && !x.off && x.ids.length && (b.choose || Array.isArray(b.ids) || b.add != null || b.off === false)) st.finish.from = 'pieces';
       // themes your agent named for this take ([{ label, lines: [line numbers or ids] }]); [] goes back to the local rules
       if (Array.isArray(b.topics)) { const L = LINES.get(rel).lines, list = b.topics.length ? TOPICS.readTopics(b.topics, L) : null; st.topics = st.topics || {};
         if (list) st.topics[rel] = { key: txKey(L), by: who === 'you' ? 'you' : who, list }; else { delete st.topics[rel]; if (b.topics.length) throw Object.assign(new Error('topics: 2 to 5 themes, each { label: 2 to 5 words, lines: [line numbers] }'), { code: 400 }); } }
@@ -1848,7 +1840,7 @@ async function api(req, res, u) {
   }
   // point and say: what is at a spot of the draft (GET), and what the person wants there (POST), which goes to the agent with both
   if (p === '/api/point') {
-    const q = M === 'POST' ? await readBody(req) : Object.fromEntries(u.searchParams), s = C.load(), b = boardNow(s), at = { t: +q.t, x: +q.x, y: +q.y }; if (!b.ready) return json(res, 409, { error: 'there is no storyboard yet: draft first' });
+    const q = M === 'POST' ? await readBody(req) : Object.fromEntries(u.searchParams), s = C.load(), b = draftBoard(s), at = { t: +q.t, x: +q.x, y: +q.y }; if (!b.ready) return json(res, 409, { error: 'there is no storyboard yet: draft first' });
     if (![at.t, at.x, at.y].every(Number.isFinite) || at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1 || at.t < 0 || at.t > b.seconds + 5) return json(res, 400, { error: 't (seconds), x and y (0 to 1)' });
     const w = PT.whatIsAt(s, b, at); if (M === 'GET') return json(res, 200, w); const text = String(q.text || '').trim(), long = C.chatTooLong(text); if (!text) return json(res, 400, { error: 'say what should change there' }); if (long) return json(res, 400, { error: long });
     const pic = (b.cards.find(c => c.n === w.card) || { previews: [] }).previews.filter(x => !x.transition).sort((x, y) => Math.abs(x.at - at.t) - Math.abs(y.at - at.t))[0];
