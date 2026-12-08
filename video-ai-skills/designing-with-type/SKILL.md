@@ -53,6 +53,7 @@ Good type does not call attention to itself: it carries the message. Choose a fa
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"title-hierarchy":{"weight":3,"must":true},"pair-contrast":{"weight":2,"must":true}}}
 title-hierarchy | role | type-sense | Resize or space the title roles so the main word reads first. | Display and reading faces serve different jobs at phone size.
 pair-contrast | reel | type-sense:near twins,close accent,role | Re-pair the faces by weight, width, posture or texture. | A deliberate contrast distinguishes reading text from display type.
 ```

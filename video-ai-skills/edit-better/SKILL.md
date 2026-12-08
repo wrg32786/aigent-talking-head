@@ -66,5 +66,6 @@ The person's point of the video (`point` in `get_edit`) is the message. When it 
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"pace":{"weight":3,"must":true}}}
 pace | beat | edit-sense | Retime the hold, sound or transition to the change of idea. | Vary shot lengths with the argument and give each idea time to register.
 ```

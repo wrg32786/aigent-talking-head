@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"one-ask": ["key words"]}),
   validate: {
     'desire-hook': choice => /open|hook|start|lead|first|1[.,]5|question|benefit|desire/i.test(choice),
     'one-ask': choice => /ask|action|close|foreground|invite|takeaway|tap|click|order|book|subscribe|follow|comment|send|save|download|visit|sign up|try/i.test(choice),

@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({}),
   validate: {
     'concrete-opening': choice => /anchor|open|detail|concrete|question|gap|example|image|show|picture|object|specific|first|lead/i.test(choice),
     'one-core': choice => /land|takeaway|close|core|remind|remember|return|repeat|leave|ending|end on|finish|reinforce|ask/i.test(choice),

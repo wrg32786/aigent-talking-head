@@ -81,6 +81,7 @@ Read its `what` and `fix`, and fix it in your next draft when that makes the fra
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"attention":{"weight":2,"must":true},"colour-contrast":{"weight":3,"must":true}}}
 attention | beat | type-sense:two leads | Move supporting elements to give the lead space. | Negative space and scale guide attention to one subject.
 colour-contrast | reel | type-sense:near colours,many colours,same lightness,hard to read | Re-pair foreground and ground by lightness and assign each colour a job. | Lightness separates the words from their ground.
 ```

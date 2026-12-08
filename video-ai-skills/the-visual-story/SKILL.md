@@ -177,6 +177,7 @@ None of these 26 is measured as a flag. Fix what you find in the next draft when
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"intensity":{"weight":2,"must":true},"reference-rhythm":{"weight":3,"must":true}}}
 intensity | beat | cut-sense:flat,busy,more with less | Retime the contrast peak to the payoff and bring the close back to affinity. | A change in contrast makes the story’s intensity curve visible.
 reference-rhythm | reel | eye | Move, resize or add a measured reference treatment at its matching moment. | Compare the progression of visual components against the reference.
 ```

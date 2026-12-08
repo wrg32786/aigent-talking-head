@@ -41,5 +41,6 @@ Why: a cut that feels right gets away with a broken rule lower down, and one tha
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"thought-end":{"weight":3,"must":true}}}
 thought-end | seam | cut-sense | Retime the cut to the finished thought or move the emphasis to the emotional turn. | Emotion and story come before rhythm and continuity in the rule of six.
 ```

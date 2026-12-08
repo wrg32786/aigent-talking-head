@@ -119,6 +119,7 @@ If `no concrete or gap` comes back from the plan, offer a retake that opens on a
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"concrete-opening":{"weight":3,"must":true},"one-core":{"weight":2,"must":true,"judgeIntent":true}}}
 concrete-opening | hook | stick | Move a concrete detail or a curiosity gap into the opening. | A viewer can picture a concrete detail and wants to close a gap.
 one-core | close | pitch:two asks | Re-describe the closing takeaway as one idea. | One core idea can be remembered and acted upon.
 ```

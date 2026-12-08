@@ -487,7 +487,7 @@ function startDraft(d, done) {
       laneNow(st,true);
       if (!NOTES.read(st.job).plan?.beats?.length) BEATS.automatic(st,beatsNow(st));
       r.books = reviseDraft(st);
-      const note = BookGates.summary(r.books.open);
+      const note = !r.books.pass && r.books.report;
       if (note) update(x=>C.applyPatch(x,{reply:note,from:'studio',kind:'action'}));
     }
     if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing

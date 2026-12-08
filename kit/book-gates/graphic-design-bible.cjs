@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"poster-lead": ["title size", "text on text"], "colour-system": ["colors"]}),
   validate: {
     'poster-lead': choice => /lead|support|dominant|first|focal|center|centre|attention|foreground|prominen|hierarchy|emphas/i.test(choice),
     'colour-system': choice => /colou?r|accent|palette|ground|ink|highlight|muted|lead|foreground|#[a-f0-9]/i.test(choice),

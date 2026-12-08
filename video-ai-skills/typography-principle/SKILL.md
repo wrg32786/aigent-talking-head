@@ -47,6 +47,7 @@ Act on it as [Designing with Type](../designing-with-type/SKILL.md) says under "
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"voice-by-role":{"weight":3,"must":true},"consistent-pair":{"weight":2,"must":true}}}
 voice-by-role | role | type-sense:flat title,small title,role,two leads | Resize each role for a clear order of reading. | A consistent hierarchy gives each line a voice.
 consistent-pair | reel | type-sense:too many faces,near twins | Re-pair the roles so the same voices recur. | Consistent faces connect the individual lines.
 ```
