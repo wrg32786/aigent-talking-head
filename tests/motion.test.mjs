@@ -17,7 +17,7 @@ import { createRequire } from 'module';
 try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { console.log('skip the camera move tests (needs ffmpeg)'); process.exit(0); }
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), require = createRequire(import.meta.url);
-const PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
+const PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python'), require('../kit/placing.cjs').FXPY].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
 const TMP = mkdtempSync(join(tmpdir(), 'motion-test-'));
 process.env.STUDIO_DIR = join(TMP, 'studio'); process.env.LOOKS_DIR = join(TMP, 'looks'); mkdirSync(process.env.STUDIO_DIR, { recursive: true });
 const SPL = require('../kit/shotplan.cjs'), RC = require('../kit/recreate.cjs'), RM = require('../kit/reelmd.cjs'), V2R = require('../kit/videomd2reel.cjs'), SL = require('../kit/stylelook.cjs'), LK = require('../kit/lookplan.cjs');
