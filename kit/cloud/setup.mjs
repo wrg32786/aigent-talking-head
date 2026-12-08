@@ -9,9 +9,29 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import placement from './placement.cjs';
 import backend from './backend.cjs';
+import { python } from './local.mjs';
 import { endpoint } from './remote.mjs';
 import { dispatch } from './stages.mjs';
 const exec = promisify(execFile);
+async function checkCaptions(root, choice, env) {
+  const video = join(root, 'captions.mp4');
+  const fontDir = fileURLToPath(new URL('../fonts/', import.meta.url));
+  const labels = ['FIRST LINE', 'SECOND LINE', 'THIRD LINE'];
+  const filters = labels.map((label, i) =>
+    `drawtext=fontfile=Anton-Regular.ttf:text='${label}':fontsize=42:fontcolor=white:x=(w-tw)/2:y=90:enable='between(t,${i * 2},${i * 2 + 1.99})'`);
+  await exec('ffmpeg', ['-v','error','-f','lavfi','-i','color=navy:s=360x240:r=24:d=6',
+    '-vf',filters.join(','),'-c:v','libx264','-threads','1',video], { cwd: fontDir });
+  const counts = [];
+  for (const machine of ['local', choice]) {
+    const archive = join(root, machine + '.zip');
+    await dispatch('teardown', machine, video, archive, { filename: 'captions.mp4', flags: ['--no-asr'] }, env);
+    const script = "import json,sys,zipfile; b=json.loads(zipfile.ZipFile(sys.argv[1]).read('breakdown.json')); print(len(b['packaging']['text_cues']))";
+    counts.push(Number((await exec(python(env), ['-c',script,archive])).stdout.trim()));
+  }
+  console.log(`Synthetic caption cues: ${counts[0]} locally and ${counts[1]} on the worker.`);
+  if (counts.some(n => !Number.isInteger(n) || n < 2) || Math.abs(counts[0] - counts[1]) > 1)
+    throw Error('Caption smoke mismatch');
+}
 async function setup() {
   if (process.argv.includes('--worker-deps')) {
     const kit = fileURLToPath(new URL('../../', import.meta.url));
@@ -55,6 +75,7 @@ async function setup() {
       await dispatch('smoke', choice.name, input, output, {}, env);
       const hashes = (await readFile(output, 'utf8')).split('\n').filter(line => /^0,/.test(line));
       if (hashes.length !== 240) throw Error('Incomplete smoke');
+      await checkCaptions(root, choice.name, env);
       const target = backend.configFile(env);
       await mkdir(dirname(target), { recursive: true });
       const next = { backend: choice.name };
