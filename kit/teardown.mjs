@@ -35,7 +35,7 @@ const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['out', 'engine', 'name', 'model', 'url', 'max-vlm-shots']);
+const VALUED = new Set(['out', 'engine', 'name', 'model', 'url', 'max-vlm-shots', 'reference-fps']);
 const pos = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
 // the kit's Python: PYTHON, else the kit's .venv, else the system one

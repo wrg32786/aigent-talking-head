@@ -507,7 +507,7 @@ execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);

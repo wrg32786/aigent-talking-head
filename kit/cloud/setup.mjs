@@ -41,11 +41,16 @@ async function setup() {
     console.log('Worker Python packages installed. The worker also uses system ffmpeg, ffprobe and Chromium.');
     return true;
   }
-  const args = process.argv.slice(2), check = args.includes('--check'), i = args.indexOf('--remote');
+  const check = process.argv.includes('--check');
+  const opt = name => {
+    const i = process.argv.indexOf('--' + name);
+    return i < 0 ? undefined : process.argv[i + 1] || '';
+  };
+  const remote = opt('remote');
   const env = { ...process.env };
   const config = backend.saved(env);
-  if (i >= 0) {
-    try { env.STUDIO_REMOTE = endpoint(args[i+1]).href; } catch { throw Error('Give --remote an SSH or HTTPS endpoint'); }
+  if (remote !== undefined) {
+    try { env.STUDIO_REMOTE = endpoint(remote).href; } catch { throw Error('Give --remote an SSH or HTTPS endpoint'); }
     env.STUDIO_CLOUD = 'remote';
   }
   const choice = backend.pick('setup', env);

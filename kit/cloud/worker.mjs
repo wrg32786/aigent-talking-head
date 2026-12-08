@@ -71,8 +71,10 @@ export function worker(token) {
   });
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] === '--stdio') {
-    try { await receive(process.argv[3], process.stdin, process.stdout); }
+  const opt = name => process.argv[2] === '--' + name ? process.argv[3] || '' : undefined;
+  const stage = opt('stdio');
+  if (stage !== undefined) {
+    try { await receive(stage, process.stdin, process.stdout); }
     catch { process.exitCode = 1; }
   } else {
     worker(process.env.STUDIO_REMOTE_TOKEN).listen(Number(process.env.STUDIO_WORKER_PORT || 4758), '127.0.0.1',

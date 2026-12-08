@@ -108,7 +108,7 @@ const link = (src, dst) => { mkdirSync(dirname(dst), { recursive: true }); try {
 
 // one chunk (spec from stage(), plus root: the folder of the job's files, dir: where to make it). Its frames come in
 // c<k>.tar; the picture and the masks are cut to its range here, losslessly; then kit/assemble.cjs makes it (the reel's
-// sound is made once, at home, so here it is silence)
+// sound is made once, at home)
 export function makeChunk(S) {
   const dir = S.dir, at = n => join(S.root, n), t0 = String(S.a / FPS), n = String(S.b - S.a), t = Date.now(); // t0: a whole 1/4 s, written exactly
   mkdirSync(dir, { recursive: true });
@@ -116,7 +116,6 @@ export function makeChunk(S) {
   ff(['-ss', t0, '-i', at(S.base), '-frames:v', n, '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', 'base.mkv'], dir);
   for (const [k, f] of Object.entries(S.masks)) ff(['-ss', t0, '-i', at(f), '-frames:v', n, '-c:v', 'ffv1', `${k}.mkv`], dir);
   const cutS = (Date.now() - t) / 1000;
-  // the segments play base.mkv, which has no sound: assemble.cjs gives them silence, so its passes run as for any reel
   writeFileSync(join(dir, 'cut.json'), JSON.stringify({ ...S.cut, segs: S.cut.segs.map(s => ({ ...s, file: 'base.mkv' })), inserts: S.cut.inserts.map(s => ({ ...s, file: at(s.file) })) }));
   for (const f of ['captions.js', 'theme.js']) if (existsSync(at(f))) copyFileSync(at(f), join(dir, f));
   if (S.faces) writeFileSync(join(dir, 'facezone.json'), JSON.stringify(S.faces));
@@ -124,8 +123,6 @@ export function makeChunk(S) {
   for (const k of Object.values(ENV).flat()) delete env[k];
   Object.assign(env, S.env, { BASE: 'base.mkv', SAMPLE_MUTE: '1', NOSFX: '1', NOBED: '1', MASK_WARNED: '1', STUDIO_CLOUD: 'off' });
   execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'whole.mp4'], { cwd: dir, env, stdio: ['ignore', 'ignore', 'pipe'] });
-  // the picture alone: the silence's AAC starts 21 ms early (the encoder's priming), and the concat demuxer would start
-  // the whole chunk that much late
   ff(['-i', 'whole.mp4', '-map', '0:v', '-c', 'copy', 'out.mp4'], dir);
   const got = frameCount(join(dir, 'out.mp4'));
   if (got !== S.b - S.a) throw new Error(`chunk ${S.k} has ${got} frames, not ${S.b - S.a}`);
