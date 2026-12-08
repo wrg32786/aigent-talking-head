@@ -58,7 +58,7 @@ function support(rule, beat, target, metric, refs) {
 }
 function activeRules(beat, rules, refs = studies) {
   const invariant = byId.get('preserve-richness');
-  const scoped = rules.filter(r => applies(beat,r));
+  const scoped = rules.filter(r => applies(beat,r) && (!beat.target || demands(r)?.[beat.target] != null));
   // Even a lone removal proposal is subject to the gate's permanent invariant.
   const candidates = scoped.some(r => demands(r)?.inventory === 'subtract') && !scoped.some(r => idOf(r) === invariant.rule)
     ? [...scoped,invariant] : scoped;
@@ -70,6 +70,7 @@ function activeRules(beat, rules, refs = studies) {
   for (const row of rows) {
     if (!row.resolution) throw new Error('Unresolved editing rule: '+row.a+' / '+row.b+' ('+row.target+')');
     if (row.target === 'shot-hold' && Number.isFinite(beat.proposedDuration) && brollHold({...beat,dur:beat.proposedDuration}).ok) continue;
+    if (beat.target && row.target !== beat.target) continue;
     register(row.a,row.b); register(row.b,row.a);
     if (row.resolution.metric) {
       for (const id of [row.a,row.b]) {

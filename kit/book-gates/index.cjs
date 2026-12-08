@@ -7,8 +7,10 @@ const path = require('node:path');
 const {load} = require('./parser.cjs');
 const {targets} = require('./targets.cjs');
 const text = s => typeof s === 'string' && !!s.trim();
+const Policy = require('./policy.cjs');
+const Holds = require('./broll-hold.cjs');
 function slots(rule, plan) {
-  const items = targets(rule.scope,plan);
+  const items = targets(rule.scope,plan).filter(item => Policy.appliesAt(rule,item,plan));
   return items.length ? items : [{at:'reel',absent:true,plan}];
 }
 function adapter(id) {
@@ -21,13 +23,14 @@ function decide(plan, books = load()) {
     const decisions = rules.flatMap(rule => slots(rule,plan).flatMap(item => {
       const choice = item.absent ? 'This plan has no '+rule.scope+' location. Keep the continuous picture.'
         : typeof apply[rule.rule] === 'function' ? apply[rule.rule](item) : (rule.choice || (rule.requires+' At {at}, apply it to “{said}”.')).replace(/\{(at|said|role|move)\}/g,(_,k) => item[k] || item.beat?.[k] || 'reel');
-      return choice ? [{rule:rule.rule,at:item.at,choice,why:rule.rule+' — '+rule.reason}] : [];
+      return choice ? [{rule:rule.rule,at:item.at,choice:Policy.choice(rule,item,plan,choice),why:rule.rule+' — '+rule.reason}] : [];
     }));
     return [id,{version,decisions}];
   }));
 }
 function inspect(plan, findings = [], books = load()) {
   const failures = [];
+  findings = [...findings,...Holds.findings(plan || {})];
   for (const id of Object.keys(plan?.books || {})) if (!books.some(b => b.id === id))
     failures.push({book:id,rule:'book-id',at:'reel',what:'Unknown book.',fix:'Re-describe this choice under an installed book rule.'});
   for (const {id,version,rules} of books) {
@@ -50,8 +53,8 @@ function inspect(plan, findings = [], books = load()) {
           allowed.delete(key);
           if (!text(d.choice) || !/\S+\s+\S+/.test(d.choice.trim()) || !text(d.why) || !d.why.includes(d.rule) || d.why.trim() === d.rule)
             fail(d.rule,d.at,'A choice and a reason citing its rule are required.', 'Re-describe the choice and explain why this rule applies here.');
-          else if (/^(looks good|keep it|sounds good|same as above|use the rule)[.!]?$/i.test(d.choice.trim()) ||
-              (!item.absent && validate[d.rule] && !validate[d.rule](d.choice)))
+          else if (Policy.removesElement(d.choice) || /^(looks good|keep it|sounds good|same as above|use the rule)[.!]?$/i.test(d.choice.trim()) ||
+              (item.absent ? rule.scope === 'insert' && !/no (?:placed |payoff |hero |supporting )?(?:insert|b-roll)|continuous (?:take|picture)/i.test(d.choice) : validate[d.rule] && !validate[d.rule](d.choice,item)))
             fail(d.rule,d.at,'The choice does not describe the required edit.',rule.requires);
         }
       }
@@ -62,7 +65,10 @@ function inspect(plan, findings = [], books = load()) {
         const [check,drifts] = r.check.split(':');
         return check === f.check && (!drifts || drifts.split(',').includes(f.drift));
       });
-      for (const r of matching) fail(r.rule,f.at,f.what,f.fix || r.requires,{measurement:f.drift,end:f.end});
+      for (const r of matching) {
+        const resolution = Policy.finding(r,f,plan || {},findings);
+        if (resolution.applies) fail(r.rule,f.at,f.what,resolution.fix || f.fix || r.requires,{measurement:f.drift,end:f.end});
+      }
     }
   }
   return failures;

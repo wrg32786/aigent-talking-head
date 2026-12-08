@@ -5,7 +5,7 @@
     "picture": ["hook", "talking-point", "list", "proof", "name-drop", "payoff", "hero-broll", "broll", "cta"],
     "insert": ["broll", "hero-broll", "payoff"],
     "reveal": ["hero-broll", "payoff"],
-    "copy": ["hook", "talking-point", "list", "proof", "name-drop", "payoff", "cta"],
+    "copy": ["hook", "talking-point", "list", "proof", "name-drop", "payoff", "hero-broll", "broll", "cta"],
     "hook": ["hook"], "close": ["cta"], "seam": ["seam"], "reel": ["reel"]
   },
   "book": {

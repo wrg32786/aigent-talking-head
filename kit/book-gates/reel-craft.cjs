@@ -2,8 +2,17 @@
 // In: a scoped location in a beat plan
 // Out: concrete choices for this book's compiled rules
 'use strict';
+const {brollHold} = require('./broll-hold.cjs');
+const holdChoice = ({shot}) => 'Hold this '+(shot.beatType === 'hero-broll' ? 'payoff' : 'supporting')+' insert for at least '+brollHold(shot).need+' seconds.';
+const timed = (choice,{shot}) => {
+  const stated = /(?:^|[^\d.])(\d+(?:\.\d+)?)\s*(?:seconds?|s)\b/i.exec(choice);
+  return /hold|retime|sustain/i.test(choice) && stated && Number(stated[1]) >= brollHold(shot).need;
+};
 module.exports = {
+  'broll-min-hold': holdChoice,
+  'broll-payoff-hold': holdChoice,
   validate: {
+    'broll-min-hold': timed, 'broll-payoff-hold': timed,
     'reading-hold': choice => /hold|read|pause|seconds?|word|linger|sustain|\d/i.test(choice),
   },
   'reading-hold': ({beat,plan,i}) => {

@@ -22,9 +22,10 @@ function scopeOf(rule) {
   const id = rule.rule || rule.id || rule;
   const spec = data.book[id] || data.system[id] || {};
   const group = spec.scope || ({role:'all',motion:'all',beat:'picture'}[rule.scope] || rule.scope);
+  const structural = {hook:'hook',close:'close',seam:'seam',insert:'insert',beat:'picture'}[rule.scope];
   const types = rule.beatTypes ?? rule.scope?.beatTypes ?? spec.beatTypes ?? data.scopes[group] ?? data.scopes.all;
   const [min,max] = rule.lengthBand || rule.scope?.lengthBand || (Array.isArray(rule.scope?.length) && rule.scope.length) || (Array.isArray(rule.length) && rule.length) || spec.length || [];
-  return {beatTypes: BEAT_TYPES.filter(t => types.includes(t)),length:[min ?? 0,max ?? Infinity]};
+  return {beatTypes: BEAT_TYPES.filter(t => types.includes(t) && (!structural || data.scopes[structural].includes(t))),length:[min ?? 0,max ?? Infinity]};
 }
 function applies(beat, rule) {
   const {beatTypes,length:[min,max]} = scopeOf(rule), seconds = duration(beat);

@@ -7,8 +7,12 @@ const {duration,beatType} = require('./scope.cjs');
 const floor = role => Math.floor(100 * Math.min(...insertSamples.flatMap(s =>
   s[role].map(([first,after]) => (after-first)/s.fps)))) / 100;
 const min = floor('ordinary'), payoffMin = floor('payoff');
-const hero = b => ['hero-broll','payoff'].includes(beatType(b)) || b.moments?.some(m => ['reveal','payoff','hero-broll'].includes(m))
-  || (b.broll && typeof b.broll === 'object' && ['hero-broll','payoff'].includes(beatType(b.broll)));
+function hero(b) {
+  const roles = [b,b.broll].filter(item => item && typeof item === 'object');
+  if (roles.some(r => ['hero-broll','payoff'].includes(beatType(r)) || r.moments?.some(m => ['reveal','payoff','hero-broll'].includes(m)))) return true;
+  return [b.broll,b.shot,b.brief?.shot].some(label => typeof label === 'string' &&
+    /\b(?:hero[ -]?(?:shot|insert|b-?roll)|payoff)\b/i.test(label));
+}
 const r3 = x => +x.toFixed(3);
 function brollHold(shot) {
   const need = hero(shot) ? payoffMin : min;
@@ -18,12 +22,12 @@ function annotate(shot, beat) {
   return {...shot,beatType:hero(shot) || beat && hero(beat) ? 'hero-broll' : 'broll'};
 }
 function shotsOf(plan = {}) {
-  if (plan.timeline?.broll) return plan.timeline.broll;
   const beats = plan.beats || [];
-  if (Array.isArray(plan.broll) || Array.isArray(plan.inserts)) return (plan.inserts || plan.broll)
+  const list = plan.timeline?.broll ?? plan.inserts ?? plan.broll;
+  if (Array.isArray(list)) return list
     .filter(s => !s.skip && !['skipped','needs'].includes(s.state)).map((s,i) => {
       const start = +(s.at ?? s.start);
-      return {...annotate(s,beats.find(b => b.start <= start && b.end > start)),key:'insert-'+(i+1),at:start};
+      return {...annotate(s,beats.find(b => b.start <= start && b.end > start)),key:s.key || 'insert-'+(i+1),at:start};
     });
   return beats.filter(b => b.broll).map(b => {
     const s = typeof b.broll === 'object' ? b.broll : b.brollTiming || {at:b.start,dur:b.end-b.start};
@@ -87,13 +91,15 @@ function planHolds(plan) {
 function onTimeline(cut,caps,beats,total) {
   const inserts = (cut.inserts || []).filter(s => !s.skip);
   const panels = (caps?.flips || []).filter(f => f?.slot != null && f.src);
-  const shots = [...inserts,...panels];
+  const shots = [...inserts,...panels], counts = new Map();
   return shots.map((s,i) => {
     const at = +(s.at ?? s.start);
     const beat = beats.find(b => b.start <= at && b.end > at);
     const cover = i < inserts.length ? inserts.slice(i+1).filter(n => (!n.place || n.place === 'full') && +n.at >= at) : [];
     const dur = r3(Math.max(0,Math.min(duration(s),total-at,Math.min(Infinity,...cover.map(n => +n.at))-at)));
-    return {at,dur,key:'insert-'+(i+1),beatType:annotate(s,beat).beatType};
+    const key = 'insert/'+at, repeat = counts.get(key) || 0;
+    counts.set(key,repeat+1);
+    return {at,dur,key:repeat ? key+'/'+repeat : key,beatType:annotate(s,beat).beatType};
   });
 }
 module.exports = {brollHold,annotate,shotsOf,findings,retime,planHolds,onTimeline};

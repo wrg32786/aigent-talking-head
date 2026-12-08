@@ -7,6 +7,7 @@ function targets(scope, plan) {
   const beats = plan.beats || [];
   const rows = beats.map((beat,i) => ({at:'beat-'+beat.n, beat, previous:beats[i-1], i, plan}));
   switch (scope) {
+    case 'insert': return require('./broll-hold.cjs').shotsOf(plan).map(shot => ({shot,at:shot.key,plan}));
     case 'reel': return [{at:'reel',plan}];
     case 'hook': return rows.slice(0,1);
     case 'close': return rows.slice(-1);
