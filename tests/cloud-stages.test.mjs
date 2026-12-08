@@ -100,10 +100,13 @@ test('a direct local stage and a worker return identical smoke frames', async t 
 });
 test('short work keeps its local route at measured boundaries', async () => {
   const {default:p} = await import('../kit/cloud/placement.cjs');
-  assert.match(p.short('composite',20),/under 24 seconds/);
-  assert.equal(p.short('composite',24),null);
-  assert.match(p.short('capture',64),/under 192 frames/);
-  assert.equal(p.short('capture',192),null);
+  assert.match(p.short('composite',20,0),/under 24 seconds/);
+  assert.equal(p.short('composite',24,0),null);
+  assert.match(p.short('capture',64,0),/under 192 frames/);
+  assert.equal(p.short('capture',192,0),null);
+  assert.match(p.short('frames',10,1),/under 24 seconds/);
+  assert.equal(p.short('frames',10,1.01),null);
+  assert.equal(p.short('capture',64,2),null);
   assert.match(backend.pick('frames',{STUDIO_CLOUD:'remote',STUDIO_REMOTE:'ssh://host/kit'},{},{remote:false}).why,/5 seconds/);
 });
 test('quick preview chunk boundaries align with half-rate overlays', async () => {

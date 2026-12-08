@@ -2,6 +2,7 @@
 // In: selected backend and media duration or number of overlay frames.
 // Out: a routing reason and the per-stage descriptions shown by Setup.
 'use strict';
+const os = require('node:os');
 const stages = {
   teardown: { label: 'Reference teardown' },
   base: { label: 'Base grade' },
@@ -16,14 +17,14 @@ const stages = {
   storyboard: { label: 'Single storyboard thumbnail', where: 'locally' },
   sheets: { label: 'Review contact sheets', where: 'locally from the selected JPEGs' }
 };
-function short(stage, amount) {
+function short(stage, amount, loadPerCore = os.loadavg()[0] / (os.availableParallelism?.() || os.cpus().length)) {
   const spec = stages[stage];
   const min = spec?.seconds || spec?.frames;
-  return min && Number.isFinite(amount) && amount < min ?
+  return loadPerCore <= 1 && min && Number.isFinite(amount) && amount < min ?
     `Studio is making the ${spec.label.toLowerCase()} here because it is under ${min} ${spec.frames ? 'frames' : 'seconds'}.` : null;
 }
 function describe(backend) {
   return Object.entries(stages).map(([id, s]) => ({ id, label: s.label, where: s.where || (backend === 'local' ? 'locally' :
-    backend + (s.seconds ? ` from ${s.seconds} seconds` : s.frames ? ` from ${s.frames} frames` : '')) }));
+    backend + (s.seconds ? ` from ${s.seconds} seconds` : s.frames ? ` from ${s.frames} frames` : '') + (s.seconds || s.frames ? ', or at any size above one runnable task per core' : '')) }));
 }
 module.exports = { short, describe };
