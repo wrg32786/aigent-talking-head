@@ -212,12 +212,13 @@ export async function judge(s, { on, say = () => {} } = {}) {
     ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })),
     ...PFR.rows(PFR.flags({ cut, shown, faces: P.faces || {}, panels: P.panels, inks: P.words, fz: read(join(v.dir, 'facezone.json')),
       note: PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build')), caps, cuts: cuts.map((c, i) => ({ ...c, ...P.cuts[i] })) })),
-    ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken }),
-    ...CR.row(v.dir, { words: spoken }), ...BL.row(v.dir)
-  ], flags = checks.filter(c => c.ok === false);
+    ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken }), ...CR.row(v.dir, { words: spoken }), ...BL.row(v.dir)], flags = checks.filter(c => c.ok === false);
   { const sr = SR.rows({ video: v.file, cut, ask: s.sound }); checks.push(...sr); flags.push(...sr.filter(c => c.ok === false)); } // every added sound the person's sound ask allows, from the mix of this video (lap5f)
   const eye = read(join(C.ROOT, 'jobs', s.job, 'build', 'storyboard', 'eye.json'));
-  checks.push({ id: 'eye', ok: null, ours: eye?.checked ? eye.diffs.length + ' warnings' : 'no measured comparison', note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [] });
+  const missing = (eye?.diffs || []).filter(d => d.fix);
+  const eyeCheck = { id: 'eye', ok: missing.length ? false : null, ours: eye?.checked ? eye.diffs.length + ' findings' : 'no measured comparison',
+    note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [], ...(missing.length ? {fix:missing.map(d=>d.fix).join(' ')} : {}) };
+  checks.push(eyeCheck); if (missing.length) flags.push(eyeCheck);
   const out = { video: basename(v.file), kind: v.kind, job: s.job, at: new Date().toISOString(), verdict: flags.length ? 'fail' : 'pass', open: flags.length, checks, against: refs.map(r => (r.gone ? { reference: r.ref, title: r.title, note: 'its video is not on this computer any more, so it was not compared' } : { reference: r.ref, title: r.title, lead: !!r.lead, seconds: r.seconds, cutsPer10s: r2(r.cuts.length / r.seconds * 10), ...r.m, cuts: r.cuts.length })), ours: { seconds: total, ...m, cuts: cuts.length }, words: W.map(({ word, start, on, off, hold, px, why }) => ({ word, at: r2(start), on, off, hold, px, why })) };
   writeFileSync(fileOf(s, v.name), JSON.stringify(out, null, 1)); return out;
 }

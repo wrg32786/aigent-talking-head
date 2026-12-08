@@ -19,5 +19,5 @@ export function planEyes(dir, state, beats) {
   const file = join(dir,'eye-refs.json');
   writeFileSync(file+'.'+process.pid+'.tmp',JSON.stringify({ids:found.map(r=>r.id), at:new Date().toISOString(), why:found.map(r=>({id:r.id,why:r.why}))},null,2));
   renameSync(file+'.'+process.pid+'.tmp',file);
-  return {eyeRefs:found.map(r=>eyeCard(r.eye)), eyeGuidance:'Shape the plan from these: their type size, where the title sits against the head, how few effects, the hook in the first 1.5 s.'};
+  return {eyeRefs:found.map(r=>eyeCard(r.eye)), eyeGuidance:'Shape the plan from these: their type size, where the title sits against the head, the measured frequency of moves, the hook in the first 1.5 s.'};
 }

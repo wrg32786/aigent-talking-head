@@ -156,7 +156,11 @@ function boardOf(root, s, catalog) {
   });
   if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
   const eyeDiffs = rd(join(build, 'storyboard', 'eye.json'))?.diffs || [];
-  for (const c of cards) c.eye = eyeDiffs.filter(d => d.t != null && d.t >= c.start && d.t < c.end).map(d => d.say);
+  for (const c of cards) {
+    const here = eyeDiffs.filter(d => d.t == null || d.t < cards[0].start ? c === cards[0] : d.t >= c.start && d.t < c.end);
+    c.eye = here.map(d => d.say);
+    c.problems.push(...here.filter(d=>d.fix).map(d=>({check:'eye',at:d.t ?? c.start,what:d.say,fix:d.fix})));
+  }
   for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;

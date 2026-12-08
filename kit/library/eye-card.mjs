@@ -26,6 +26,7 @@ export function eyeCard(entry) {
     heroPercent:targets.title_cap_height_share == null ? null : +(100 * targets.title_cap_height_share).toFixed(1),
     placement:entry.placement.vs_head, palette:entry.palette.map(p => p.hex), cut:excerpt(entry.edit.cut_rule,145),
     effects:motion.effects?.slice(0,4).map(f => excerpt(f.name,45) + ' (' + f.count + ')'),
+    ...(motion.effects?.some(f => f.studio_effect) ? {moves:[...new Set(motion.effects.map(f=>f.studio_effect).filter(Boolean))]} : {}),
     sparing:excerpt(motion.sparing,120), easing:excerpt(motion.easing,110),
     hook:excerpt(entry.hook.first_1_5s,150), close:excerpt(entry.close.ask,90),
     avoid:entry.avoid.slice(0,2).map(s => excerpt(s,85)), targets,

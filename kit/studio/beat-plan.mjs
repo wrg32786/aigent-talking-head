@@ -100,14 +100,15 @@ export function refsOf(s) {
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats, o = {}) {
   const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && (it.from.ref || it.from.style)) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
+  const studied = new Set((o.studies || []).flatMap(card => card.moves || []));
   const marks = {}, markOf = b => { const n = named(b.said); return n ? marks[n] || (marks[n] = LG.logoFor(s.job, n, C.brandFiles(s))) : null; }; // a name's real mark, or why there is none (kit/line-graphics)
   const pick = (b, ok, must = null) => { let best = null; const sf = (b.sense || {}).fires || [], first = [...sf, ...typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first)]; // what the line is doing comes first (kit/script-sense) // what the hints say to try first on this kind of line. Under a copied reference they only order what the reference does
     for (const it of items.values()) {
-      const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !b.moments.includes('number') && b.sense?.kind !== 'number') || !(own(it) || (!copies && f >= 0))) continue;
+      const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !b.moments.includes('number') && b.sense?.kind !== 'number') || !(own(it) || (!copies && (f >= 0 || studied.has(it.id))))) continue;
       if (it.id === 'graphic:end-card') continue; // only an ad that ends on its ask gets it (the end card rule below)
       if (it.id === 'graphic:typed-chat' && !LG.typedOf(b.said)) { const w = LG.tooLong(b.said); if (w && !(b.notes || []).includes(w)) b.notes = [...(b.notes || []), w]; continue; } // a chat line needs the words that are typed
       if (LOGO.test(it.id) && !(markOf(b) || {}).icon) { const mk = markOf(b); if (mk && !(b.notes || []).includes(mk.missing)) b.notes = [...(b.notes || []), mk.missing]; continue; } // never a letter on a tile for a logo
-      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (sf.includes(it.id) ? 2.4 - sf.indexOf(it.id) * 0.4 : 0) /* the line's own treatment, under what the person's style or reference does (bonus 4 to 6) */ + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - (sf.includes(it.id) ? 1.5 : 4) * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
+      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (studied.has(it.id) ? 3 : 0) + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (sf.includes(it.id) ? 2.4 - sf.indexOf(it.id) * 0.4 : 0) /* the line's own treatment, under what the person's style or reference does (bonus 4 to 6) */ + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - (sf.includes(it.id) ? 1.5 : 4) * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
     } return best && best.it; };
   const fire = (b, it, say = heroSay(b) || phrase(b.said)) => { used[it.id] = (used[it.id] || 0) + 1; const sn = b.sense && b.sense.fires.includes(it.id) ? b.sense : null; const f = fxOf(it.id), g = nameOf(it.id), m = b.moments.find(x => it.use.moments.includes(x)), name = named(b.said);
     if (STACKED.test(it.id) && !say.includes(' ')) say = pair(b.said, say); // a brush word needs a word to lie on: lap1's first plan was refused for one
@@ -225,12 +226,13 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
 export function plan(s, beats, o = {}) {
-  const result = makePlan(s, beats, o);
-  let eyes = {}; try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); } catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; } // kit/studio/eye-plan.mjs
-  return { ...result, ...eyes };
-}
-function makePlan(s, beats, o) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
+  let eyes;
+  try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
+  catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
+  return { ...makePlan(s, beats, o, eyes.eyeRefs), ...eyes };
+}
+function makePlan(s, beats, o, studies) {
   const saved = NOTES.read(s.job).plan;
   // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved
   if (o.message !== undefined) { if (!o.beats && o.whole === undefined) return agree(s, saved, o.message); if (!saved) throw bad('there is no plan yet'); C.personSaid(s, o.message, saved.at, 'this plan'); }
@@ -239,7 +241,7 @@ function makePlan(s, beats, o) {
   const key = keyOf(beats), on = o.beats && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
   for (const b of on ? on.beats : []) { const x = b.sense || {}; if (x.how === 'the agent read it so') read.classes[b.n] = x.class; if (x.kind === 'agent') read.heroes[b.n] = x.hero; }
   for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero).flatMap(h => String(h).split(/\s+/)).filter(Boolean); } // "ask it" is two words
-  const base = suggest(s, beats, read), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
+  const base = suggest(s, beats, { ...read, studies }), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
     const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
     for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too

@@ -10,7 +10,7 @@ export function compare(draft, entries) {
   const diffs = [], refs = entries.map(e => e.id);
   // A warning needs every measured reference on the same side of the threshold.
   // Ties keep the lead. Unknown measurements supply no evidence either way.
-  function measure(what, t, ours, target, distance, outside, describe) {
+  function measure(what, t, ours, target, distance, outside, describe, repair) {
     if (ours == null || (typeof ours === 'number' && !Number.isFinite(ours))) return;
     const candidates = entries.map(e => ({e, v:target(e)})).filter(x => x.v != null);
     if (!candidates.length || candidates.some(({v}) => !outside(v))) return;
@@ -18,7 +18,7 @@ export function compare(draft, entries) {
     const {e,v} = candidates.reduce((a,b) => distance(b.v) < distance(a.v) ? b : a);
     const who = '@' + e.source.account.replace(/^@/, '');
     diffs.push({what,t:t ?? null,ours,ref:v,ratio:typeof v === 'number' && v !== 0 ? num(ours/v) : null,
-      say:describe(v,who,t == null ? '' : ' at '+clock(t))});
+      say:describe(v,who,t == null ? '' : ' at '+clock(t)), ...(repair ? {fix:repair} : {})});
   }
   // bigger captions than a reference are never flagged: the person's own minimum caption size wins (lap5f), and so does legibility
   function size(item, kind, limit, key) {
@@ -56,6 +56,24 @@ export function compare(draft, entries) {
   const density = draft.effects != null && draft.duration_s>0 ? draft.effects*10/draft.duration_s : null;
   measure('effects-density',null,density,e=>e.targets.effects_per_10s,v=>Math.abs(density-v),v=>density>1.5*v,
     (v,who)=>'Every 10 seconds have '+num(density)+' effects compared with '+v+' for '+who+'.');
+  const length = draft.duration_s / 10;
+  for (const [field, metric, label, fix] of [
+    ['transitions','transitions_per_10s','picture transitions','Add a measured reference transition at a change of shot.'],
+    ['kinetic','kinetic_per_10s','kinetic titles','Give a spoken phrase the reference’s word build or entrance.'],
+    ['behind','behind_per_10s','behind-head titles','Place a planned hero word behind the head on a masked shot.'],
+    ['families','font_families','font families','Use the pair’s second family on a supporting or accent word.'],
+  ]) {
+    const ours = draft[field];
+    measure(field, null, ours, e => {
+      const v = e.targets[metric] ?? (field === 'families' && e.fonts?.pair ? new Set(e.fonts.pair).size : null);
+      return v == null ? null : field === 'families' ? v : Math.round(v * length);
+    }, v => Math.abs(v-ours), v => ours < v * (field === 'families' ? 1 : 2/3),
+    (v,who) => `This edit has ${ours} ${label}. ${who}'s study calls for ${v}.`,fix);
+  }
+  for (const {name,t} of entries.length ? draft.missingMarks || [] : []) {
+    diffs.push({what:'brand-icon',t,ours:0,ref:null,ratio:null,say:`${name} is spoken at ${clock(t)} without its mark.`,
+      fix:`Place the real ${name} mark on its spoken name. If the mark is unavailable, flag it for review.`});
+  }
   return { checked:entries.length, refs, diffs, summary: summary(diffs) };
 }
 
