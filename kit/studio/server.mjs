@@ -1541,7 +1541,7 @@ async function api(req, res, u) {
     const url = `http://${req.headers.host}`;
     return json(res, 200, { agents: AGT.setups({ url }), prompt: AGT.setupPrompt({ url }), install: AGT.INSTALL_LINE, selected: S.load().agent, agent: CH.presence(), name: AGT.NAME, say: AGT.SAY });
   }
-  if (p === '/api/setup' && M === 'GET') { const st = setupStatus(u.searchParams.has('fresh')); return json(res, 200, setupForPage(st)); }
+  if (p === '/api/setup' && M === 'GET') { const st = setupStatus(u.searchParams.has('fresh')); return json(res, 200, u.searchParams.has('agent') ? st : setupForPage(st)); }
   // ---------- footage player and the Cut step ----------
   if (p === '/api/footage/info' && M === 'GET') {
     const s = C.load(), rel = u.searchParams.get('path'); if (!okFootage(s, rel)) return json(res, 404, { error: 'not in the footage' });
