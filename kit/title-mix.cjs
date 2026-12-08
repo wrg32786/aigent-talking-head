@@ -4,16 +4,31 @@
 //   behind | shadow-soft | shadow-strong | slash   on every title, or in turns (slash)
 //   no-cluster                   the reference builds word clusters and the person did not choose them
 'use strict';
-const { TITLE_BUILDS, FREE_BUILDS } = require('./rules.cjs');
+const { TITLE_BUILDS, FREE_BUILDS, TITLE_EXITS, TITLE_EFFECTS } = require('./rules.cjs');
 const PT = require('./phrase-titles.cjs');
 const OVER = /^italic-over(?:=(#[0-9a-f]{6}))?$/i;
 
 // words: [{ start, end, word }] on the edit's clock; off: no titles allowed. Changes caps, returns lines for the log.
 function apply(caps, mix, { words = [], len = Infinity, cuts = [], off = false } = {}) {
-  const ALL = /^(behind|shadow-(soft|strong))$/, all = String(mix).split(',').map(x => x.trim()).filter(Boolean), want = all.filter(x => !ALL.test(x)), bad = want.filter(x => x !== 'no-cluster' && x !== 'slash' && !TITLE_BUILDS.includes(x) && !OVER.test(x));
+  const ALL = /^(behind(?:=[01](?:\.\d+)?)?|shadow-(soft|strong))$/;
+  const all = String(mix).split(',').map(x => x.trim()).filter(Boolean);
+  const timed = all.flatMap(token => {
+    const m = /^(titleExit|titleEffect):([a-z0-9-]+)@([01](?:\.\d+)?)$/.exec(token);
+    if (!m || +m[3] > 1 || !(m[1] === 'titleExit' ? TITLE_EXITS : TITLE_EFFECTS).includes(m[2])) return [];
+    return [{ token, role: m[1] === 'titleExit' ? 'exit' : 'effect', id:m[2], at:+m[3] }];
+  });
+  const want = all.filter(x => !ALL.test(x) && !timed.some(m => m.token === x)), bad = want.filter(x => x !== 'no-cluster' && x !== 'slash' && !TITLE_BUILDS.includes(x) && !OVER.test(x));
   if (bad.length) throw new Error(`--title-mix: italic-over, ${TITLE_BUILDS.join(', ')} or slash, behind, shadow-soft, shadow-strong or no-cluster (not ${bad.join(', ')})`);
   const styles = want.filter(x => x !== 'no-cluster'), titles = () => (caps.flips || []).filter(f => f.mode === 7).sort((a, b) => a.start - b.start);
-  const dress = log => { for (const f of titles()) for (const x of all) if (x === 'behind') f.layer = 'behind'; else if (ALL.test(x)) f.shadow = x.slice(7); return all.length > want.length ? [...log, `on every title: ${all.filter(x => ALL.test(x)).join(', ')}`] : log; };
+  const dress = log => {
+    const ordered = titles(), duration = Number.isFinite(len) ? len : Math.max(0, ...ordered.map(f => f.end));
+    for (const {role, id, at} of timed) {
+      const distance = f => Math.abs((role === 'exit' ? f.end : f.start) - at * duration);
+      const free = ordered.filter(f => f[role] == null && !f.pinned && !f.lock && (role !== 'effect' || (!f.swap && !f.count)));
+      const nearest = free.sort((a,b) => distance(a) - distance(b))[0];
+      if (nearest) nearest[role] = id;
+    }
+    for (const f of titles()) for (const x of all) if (x.startsWith('behind=')) { caps.behindShare = Number(x.slice(7)); if (!f.layer) f.layer = 'auto'; } else if (x === 'behind') f.layer = 'behind'; else if (ALL.test(x)) f.shadow = x.slice(7); return all.length > want.length ? [...log, `on every title: ${all.filter(x => ALL.test(x)).join(', ')}`] : log; };
   if (off) return styles.length ? ['title styles: not used, titles are off'] : [];
   // titles made from what you say, when the draft has none of the kind the style needs
   const make = (shapes, all) => {

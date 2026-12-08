@@ -138,6 +138,8 @@ ${c.does[0].toUpperCase()}${c.does.slice(1)}.
 
 ## Across the whole edit
 
+Use the following as editorial advice when choosing between treatments. The reference and each line’s visual purpose determine the executable plan.
+
 ${SS.RULES.map(([r, t]) => `- **${r}:** ${t}`).join('\n')}
 
 ## The hook, the ask and the claims on screen

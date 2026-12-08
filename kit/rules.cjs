@@ -150,9 +150,9 @@ function resolveTitles(CAP, cut) {
       if (t.flicker) s += 1;
       return { i, s };
     }).sort((a, b) => b.s - a.s || a.i - b.i);
+    const target = Math.ceil(out.length * Math.max(0.3, CAP.behindShare ?? 0.4));
     for (const { i } of scored) {
-      if (behind.size >= 2) break;
-      if (behind.has(i - 1) || behind.has(i + 1)) continue;
+      if (behind.size >= target) break;
       behind.add(i);
     }
   }

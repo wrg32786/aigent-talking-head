@@ -70,6 +70,16 @@ await ok('an effect switched off stays off when the references\' effects are cho
   assert.ok(r.notes.some(x => /titleExit:polaroid is switched off by you/.test(x)), r.notes.join('; '));
   assert.ok(s.picks.finish.allow.includes('warm'), 'the rest of the choice holds');
 });
+await ok('two measured exits land on separate titles after the reference selection', async () => {
+  const RFX = await import('../kit/studio/ref-effects.mjs'), mix = require('../kit/title-mix.cjs');
+  const s = C.defaultState();
+  const result = RFX.choose(s, {use:[{ref:lead.ref,id:'fade-out'}, {ref:loud.ref,id:'print-out'}]}, {from:'ui'});
+  assert.deepEqual(result.errs, []);
+  const caps = {flips:[0,1,2].map(start => ({mode:7,start,end:start+1,text:'Wheel'}))};
+  caps.flips[1].exit = false;
+  mix.apply(caps,RFX.titleMix(s));
+  assert.deepEqual(new Set(caps.flips.map(f => f.exit)), new Set(['dip-black','polaroid',false]));
+});
 await ok('plain cuts: no title\'s exit owns a cut, in the picture or in the overlay', () => {
   const cut = { segs: [{ file: 'a.mp4', in: 0, out: 2 }, { file: 'b.mp4', in: 0, out: 2, transition: 'cut' }], tail: 0 };
   const caps = { titleExit: 'polaroid', flips: [{ start: 0.3, end: 1.98, mode: 7, text: 'CLAY|Wheel', phrase: true }] };

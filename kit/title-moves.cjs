@@ -1,5 +1,5 @@
 // How the titles of a reel come in, and where they stand: some of them move and some stand across the chest, as often as in the reels it copies (jobs/<job>/motion.json,
-// kit/studio/ref-motion.mjs). Still one clear title at a time, with two ways to come in and no more. A title somebody locked, placed or gave an entrance stays as it is.
+// kit/studio/ref-motion.mjs). Still one clear title at a time, using the reference's chosen ways to come in. A title somebody locked, placed or gave an entrance stays as it is.
 // In: the titles of captions.js with what else is on screen, and how much the titles of those reels move
 // Out: the same titles, some with an entrance or a place, and a flag when they all stand still while the reels' titles move
 'use strict';
@@ -14,10 +14,10 @@ const spread = (n, of) => (n < 1 || of < 1 ? [] : Math.min(n, of) < 2 ? [0] : [.
 // want: { moves, low, ways }: the shares of titles that move and that stand low, and the entrances to use. inserts: the B-roll. all: the one entrance the look has
 // for every title, when somebody picked one
 function give(caps, want, { inserts = [], all = null } = {}) {
-  const T = titles(caps), log = []; if (!want || T.length < 2) return log;
-  const can = T.slice(0, -1).filter(f => !fixed(f) && plain(f) && !f.entrance /* the last one, mostly the word they ask people to write, is there at once */ && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
+  const T = titles(caps), log = []; if (!want || !T.length) return log;
+  const can = T.filter(f => !fixed(f) && plain(f) && !f.entrance && !f.effect && !f.swap && !f.count && f.stack !== 'slash'), ways = (want.ways || []).filter(e => R.ENTRANCES.includes(e)), W = ways.length ? ways : WAYS;
   // one entrance picked for every title: they all move already, the way somebody chose
-  if (!R.ENTRANCES.includes(all)) spread(Math.round(want.moves * T.length), can.length).filter(i => can[i]).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
+  if (!R.ENTRANCES.includes(all)) spread(Math.round(want.moves * T.length) - T.filter(f => f.entrance && f.entrance !== 'none' || !plain(f) || f.effect || f.swap || f.count).length, can.length).filter(i => can[i]).forEach((i, k) => { can[i].entrance = W[k % W.length]; can[i].moved = true; log.push(can[i]); });
   // across the chest: with nothing else down there, and never the opening, the last title, or two in a row. A brush word over a bold one needs the room above the head. The
   // short caption that comes up meanwhile is a small line of the title; when the next words come while it only lingers, it leaves as they come
   const other = [...(caps.flips || []).filter(f => f.mode !== R.TITLE_MODE && f.text && !f.sound), ...inserts.filter(x => !x.skip).map(x => ({ start: +x.at, end: +x.at + +x.dur }))]; let left = Math.min(Math.round(want.low * T.length), Math.floor(T.length / 3)), last = -2;

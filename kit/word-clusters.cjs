@@ -35,13 +35,14 @@ function cover(build,caps,words,off = []) {
   const cut = json(path.join(build,'cut.json'));
   if (!cut) return [];
   const base = caps.flips.filter(f=>!f.coveragePile), previous = caps.flips.filter(f=>f.coveragePile);
-  const enabled = !!pick && cut.locks?.maxTitles == null;
+  const room = Math.max(0, (cut.locks?.maxTitles ?? Infinity) - base.filter(f => f.mode === R.TITLE_MODE).length);
+  const enabled = !!pick && room > 0;
   const settingChanged = !!caps.pileCoverage !== enabled;
   if (!enabled && !previous.length && !settingChanged) return [];
   const taken = base.filter(f=>f.mode === R.TITLE_MODE).concat(off);
   const cuts = R.timeline(cut).segs.slice(1).map(segment => segment.start);
   const added = enabled ? require('./pile-coverage.cjs').phrases(words,taken,cuts,pick.maxWords)
-    .map(f=>({...f,coveragePile:true})) : [];
+    .slice(0, room).map(f=>({...f,coveragePile:true})) : [];
   if (!settingChanged && JSON.stringify(added) === JSON.stringify(previous)) return [];
   caps.pileCoverage = enabled;
   caps.flips = base.concat(added).sort((a,b)=>a.start-b.start || a.mode-b.mode);

@@ -12,8 +12,8 @@ import * as RFX from './ref-effects.mjs';
 import * as MOTION from './ref-motion.mjs';
 import * as SBR from './sb-ready.mjs';
 
-// KINETIC: the share of a reel's titles that come in with a move, from which it is one. SHARE: how often ours has a cluster against the reel: a third, so it stays clean
-const CLUSTER = /^titleBuild:(pile|cluster)$/, TITLE = /^title|^entrance:/, PLAIN = /^(titleStyle:hero-word|titleBuild:word)$/, KINETIC = 0.5, SHARE = 1 / 3;
+// KINETIC: the share of a reel's titles that come in with a move, from which it is one.
+const CLUSTER = /^titleBuild:(pile|cluster)$/, TITLE = /^title|^entrance:/, PLAIN = /^(titleStyle:hero-word|titleBuild:word)$/, KINETIC = 0.5;
 const words = t => String(t || '').replace(/[^\p{L}\p{N}'$%+\s-]/gu, ' ').split(/\s+/).filter(Boolean), has = b => (b.fires || []).some(f => CLUSTER.test(f.id));
 // a line that can carry one: not the opening, not the ask, and long enough for words to stand round the head
 const can = (b, i) => i > 0 && !(b.moments || []).includes('cta') && words(b.said).length >= 4;
@@ -26,19 +26,25 @@ const spread = (n, of) => (n < 1 || !of ? [] : [...new Set(Array.from({ length: 
 export const kinetic = reels => reels.map(r => {
   const mine = (r.picked || []).filter(e => e.status !== 'missing' && CLUSTER.test(e.studio_effect || '')); if (!(r.moves >= KINETIC) || !mine.length) return null;
   const words = mine.map(e => +e.words).filter(x => x > 0);
-  return { title: r.title, times: mine.reduce((n, e) => n + e.times.length, 0), seconds: Math.max(1, ...(r.all || mine).flatMap(e => e.times.map(x => x.end || 0))), moves: r.moves, ...(words.length ? { words: Math.min(...words) } : {}) };
-}).filter(Boolean).sort((a, b) => b.times - a.times)[0] || null;
+  return { title: r.title, times: mine.reduce((n, e) => n + e.times.length, 0), seconds: r.seconds || Math.max(1, ...(r.all || mine).flatMap(e => e.times.map(x => x.end || 0))), moves: r.moves, ...(words.length ? { words: Math.min(...words) } : {}) };
+}).filter(Boolean).sort((a, b) => b.times/b.seconds - a.times/a.seconds)[0] || null;
 // the same, of a session. A remake has its words where the reel has them, and needs none of this
 export function picked(s) {
-  const r = (s || {}).reference || {}, c = RFX.chosen(s); if (!c || !C.copiesStyle(r) || r.mode === 'recreate') return null;
-  return kinetic(RFX.references(s).map(t => ({ title: t.title, moves: (MOTION.of(t) || {}).moves, picked: c.use.filter(e => e.ref === t.key), all: (RFX.get(t) || {}).effects })));
+  const r = s?.reference, chosen = RFX.chosen(s);
+  if (!r || !C.copiesStyle(r) || r.mode === 'recreate') return null;
+  return kinetic(RFX.references(s).map(t => {
+    const all = RFX.get(t)?.effects || [];
+    const picked = chosen ? chosen.use.filter(e => e.ref === t.key) : all.filter(e => {
+      const [kind, id] = (e.studio_effect || '').split(':');
+      return !s.picks?.[kind]?.deny?.includes(id);
+    });
+    return { title:t.title, moves:MOTION.of(t)?.moves, seconds:RFX.hints(t).seconds, picked, all };
+  }));
 }
-// how many lines of this plan should have one: a third as often as the reel, on one line at least, and on no more than half of the lines that can carry one.
-// Picked with a few words at a time, one line: they asked for less than the busy reel (lap5e: a floor of two lines made Studio refuse the plan until two
-// lines had piles, and "set the" and "business can" stood alone round the head). of: the session, or what kinetic() gave
+// Match cluster occurrences per second, up to the available spoken lines.
 export function need(of, beats) {
-  const p = of && of.times ? of : picked(of), room = (beats || []).filter(can).length; if (!p || room < 2) return null;
-  const len = beats[beats.length - 1].end - beats[0].start; return { ...p, n: p.words ? 1 : Math.max(1, Math.min(Math.floor(room / 2), Math.round(p.times * len / p.seconds * SHARE))) };
+  const p = of && of.times ? of : picked(of), room = (beats || []).filter(can).length; if (!p || !room) return null;
+  const len = beats[beats.length - 1].end - beats[0].start; return { ...p, n: Math.max(1, Math.min(room, Math.round(p.times * len / p.seconds))) };
 }
 // the phrase of a line a cluster stands on: its last part when that is three to nine words, so no word of it is left behind as a caption, else its last
 // seven words. The longest word of it is the big one. most: the most words they allow at a time: the words that lead up to the big one, so they stand on

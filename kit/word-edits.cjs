@@ -211,8 +211,10 @@ function applyCaptions(caps, edits, words, log = []) {
 // Density: no stretch of talk longer than GAP stays with no text. What is said there piles up round the person, up to a sentence or
 // PILE words at a time, each pile on screen until the next. merge: short word clusters, one phrase at a time, become piles too.
 const GAP = 1.2, PILE = 11, made = f => f.fill && f.mode === R.TITLE_MODE; // a caption with "fill" is kit/word-cover.cjs's
-function fillGaps(caps, words, log = [], { merge = false } = {}) {
-  const T = R.TITLE_MODE, flips = (caps.flips || []).filter(f => !made(f) && !(merge && f.mode === T && f.build === 'cluster' && !f.wordEdit && !f.cta && !f.pinned && !f.cardEdit)), add = [];
+function fillGaps(caps, words, log = [], { merge = false, max = Infinity } = {}) {
+  const T = R.TITLE_MODE, base = (caps.flips || []).filter(f => !made(f));
+  const mergeable = f => merge && f.mode === T && f.build === 'cluster' && !f.wordEdit && !f.cta && !f.pinned && !f.cardEdit;
+  const flips = base.filter(f => !mergeable(f)), add = [];
   // a title that only lingers after its last word makes room for the next words ("hold": it was given its length)
   const until = f => (f.mode === T && !f.hold && f.ask == null && Array.isArray(f.words) && f.words.length ? Math.min(+f.end, +f.words[f.words.length - 1][1] + 0.1) : +f.end);
   const up = flips.filter(f => f.text && (f.mode !== 0 || caps.runningCaptions !== false)).map(f => [+f.start, until(f), f]).sort((a, b) => a[0] - b[0]), last = words.length ? words[words.length - 1].end : 0; let t = 0;
@@ -224,6 +226,10 @@ function fillGaps(caps, words, log = [], { merge = false } = {}) {
       if (end - p[0].start > 0.4) add.push({ start: r3(p[0].start), end: r3(end), mode: T, phrase: true, snap: false, build: 'pile', text: toks.join(' '), key: toks[k < 0 ? toks.reduce((m, x, j) => (x.length > toks[m].length ? j : m), 0) : k], words: p.map((x, j) => [r3(x.start), r3(x.end), toks[j]]), fill: true }); });
     t = Math.max(t, b);
   }
+  // A cluster is replaced only when a new pile covers it. With a title limit,
+  // keep existing clusters and spend only the remaining slots on empty stretches.
+  if (Number.isFinite(max)) add.splice(Math.max(0, max - flips.filter(f => f.mode === T).length));
+  flips.push(...base.filter(f => mergeable(f) && !add.some(p => p.start < f.end && f.start < p.end)));
   for (const [, , f] of up) { const n = add.find(x => x.start > f.start && x.start < f.end); if (n && f.mode === T) f.end = r3(n.start - 0.04); }
   if (add.length || flips.length !== (caps.flips || []).length) caps.flips = flips.concat(add).sort((a, b) => a.start - b.start || a.mode - b.mode);
   if (add.length) log.push(`dense text: ${add.length} word pile${add.length > 1 ? 's' : ''} where nothing was on screen (${add.map(f => `${f.start}-${f.end} s`).slice(0, 6).join(', ')}${add.length > 6 ? ', ...' : ''})`);
@@ -298,8 +304,8 @@ function applyToBuild(build) {
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
   // "Comment X": X is the big word. Then, where the text is dense, no talk without words on screen
   const max = (cut.locks || {}).maxTitles, ask = max === 0 ? null : R.heroCta(caps, words); if (ask) log.push(`call to action: "${ask.key || ask.text}" is the big word`);
-  const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled'; if (want && max != null) log.push(`WARNING: dense text left out: you set at most ${max} titles`);
-  if (want && max == null) { fillGaps(caps, words, log, { merge: dense === 'dense' }); caps.full = true; } else { caps.flips = (caps.flips || []).filter(f => !made(f)); delete caps.full; } // full: text is never off screen for long (kit/word-cover.cjs stay)
+  const dense = (edits || {}).density || caps.density, want = dense === 'dense' || dense === 'filled';
+  if (want && max !== 0) { fillGaps(caps, words, log, { merge: dense === 'dense' && max == null, max: max ?? Infinity }); caps.full = true; } else { caps.flips = (caps.flips || []).filter(f => !made(f)); delete caps.full; } // full: text is never off screen for long (kit/word-cover.cjs stay)
   if (!edits && JSON.stringify(caps) === was) return [];
   if (!cut.titles && caps.flips.some(f => f.mode === R.TITLE_MODE)) cut.titles = 'ovlt/%04d.png';
   fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); fs.writeFileSync(cutF, JSON.stringify(cut, null, 1));
