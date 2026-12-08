@@ -8,11 +8,9 @@
   const words = text => String(text || '').trim().split(/[\s|]+/).filter(Boolean);
   const norm = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   function fixed(f) {
-    if (f.mode === 7 && f.pinned) return true;
-    if (f.mode === 39) return !!(f.authoredBox || f.wordEdit && f.html);
-    if (![0, 7].includes(f.mode)) return !!f.authoredBox;
-    return !!(f.lock || f.size || f.y != null || f.place && !f.moved ||
-      f.each?.some(w => w.at || w.place || w.size || w.angle || w.curve));
+    return !!(f.authoredBox || f.lock || f.mode === 7 &&
+      (f.pinned || f.each?.some(w => Array.isArray(w.at))) ||
+      f.mode === 39 && f.wordEdit && f.html);
   }
   function replacement(card, sources) {
     const list = words(card.text);

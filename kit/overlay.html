@@ -465,7 +465,7 @@ function phLay(c,pl){const o=c[4],ck=(pl||'')+'|'+PN,G=keyF(o);if((c.PL=c.PL||{}
  const kt=toks.filter(k=>k.key),kx0=Math.min(...kt.map(k=>k.x)),kx1=Math.max(...kt.map(k=>k.x+k.w));
  let ring=null,card=null,bent=false;if(pl==='pile')pile(c,toks,end);else if(pl==='ring')ring=ringLay(c,toks,end);else if(pl==='card')card=cardLay(c,toks,end);else if(pl==='cluster')cluster(c,toks,end);else if(pl==='arc')bent=arcWords(c,toks,end);
  else if(!pl||!OWNP(c))for(const e of o.each||[])bend(toks.filter(k=>k.e===e),e);
- AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
+ if(authored(c))AuthoredLayout.settle(toks,o,(k,s,tr)=>meas(k.f,s,tr,k.txt),wpx);
  const quiet=['pile','cluster'].includes(o.build)?PileLead.group(toks,end):null;
  return c.PL[ck]={quiet,listInk:list||o.build==='pile'&&BuiltList.pinned(c[2],o.each),ring,card,bent,toks:oi<0?toks:[...toks].sort((a,b)=>a.ov-b.ov),LT,ls:B.ls,box:[x0,top,x1,y-g],kc,pc,oc:[o.stackColor,L.accentColor,pc,CY,IV].find(x=>x&&far(x))||pc,per,tend:tt-per,tg,dur,P,kcx:(kx0+kx1)/2,kcy:kt.reduce((a,k)=>a+k.y-k.asc/2,0)/Math.max(1,kt.length)}}
 // Does B read before A, though A is said first? Left of it on its row, or close above it: words set apart are read when they come up. (The text check asks the same)
@@ -551,7 +551,7 @@ function pile(c,toks,end){const o=c[4],S0=safeRect(),S={x0:Math.max(S0.x0,44),x1
  // 100 px, as everything grows with the letters
  const few=toks.length<4,at=(r,s0)=>{if(!r.u){let x=0,asc=0,desc=0;for(const k of r.ks){const m=meas(k.f,100,k.f===G?TRK*100:0,k.txt);k.u={x,w:m.w};x+=m.w+24;asc=Math.max(asc,m.asc);desc=Math.max(desc,m.desc)}
    const w=x-24,h=asc+desc,e=r.ks[0].e,a=Math.abs((e.angle||0)*Math.PI/180),cv=Math.abs((e.curve||0)*Math.PI/180),H=h+(cv?w/cv*(1-Math.cos(cv/2)):0),sn=Math.sin(a),cs=Math.abs(Math.cos(a));r.u={w,h,asc,bw:w*cs+H*sn,bh:w*sn+H*cs}}
-  const u=r.u,s=r.ks[0].e.size?r.want:r.lock?s0:Math.max(34,Math.min(s0,(S.x1-S.x0)/u.bw*100)),q=s/100;for(const k of r.ks)Object.assign(k,{dx:k.u.x*q,w:k.u.w*q,track:k.f===G?TRK*s:0});return Object.assign(r,{s,tw:u.w*q,asc:u.asc*q,h:u.h*q,w:u.bw*q,H:u.bh*q})};
+  const u=r.u,s=r.lock?s0:Math.max(34,Math.min(s0,(S.x1-S.x0)/u.bw*100)),q=s/100;for(const k of r.ks)Object.assign(k,{dx:k.u.x*q,w:k.u.w*q,track:k.f===G?TRK*s:0});return Object.assign(r,{s,tw:u.w*q,asc:u.asc*q,h:u.h*q,w:u.bw*q,H:u.bh*q})};
  const put=(r,x,y)=>{r.box={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};for(const k of r.ks)Object.assign(k,{size:r.s,x:x-r.tw/2+k.dx,y:y-r.h/2+r.asc,asc:r.asc,al:true,gl:null,box:[x-r.tw/2+k.dx,y-r.h/2,x-r.tw/2+k.dx+k.w,y+r.h/2]});bend(r.ks,r.ks[0].e);done.push(r)};
  const ok=(r,x,y)=>{const b={x0:x-r.w/2,x1:x+r.w/2,y0:y-r.H/2,y1:y+r.H/2,px:r.s};if(b.x0<S.x0-1||b.x1>S.x1+1||b.y0<S.y0-1||b.y1>S.y1+1||done.some(q=>q.a<r.z&&r.a<q.z&&(inter(q.box,b,4)||(q.ks[0].i<r.ks[0].i?flipped(q.box,b,few):flipped(b,q.box,few))))||othersUp(c,end).some(q=>q.a<Math.min(r.z,end)&&r.a<q.z&&inter(q.box,b,20))||inter(COLB,b))return false;
   const Z=r.Z||(r.Z=headOver(c,r.a,Math.min(r.z,end)));return r.back?interA(b,{...Z,y0:Z.crown})<=area(b)*.2:!inter(b,HFPL&&Z.crown>0?{...Z,y0:Math.min(Z.y0,Z.crown)}:Z,M)};
@@ -1716,7 +1716,8 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  const live=(a,b)=>a.s<b.e-.04&&b.s<a.e-.04;
  // HEAD IN FRONT is for what stands on the picture: not a ring, and nothing that stands on a graphic or under one that fills the frame, which is drawn over the person
  const HFOK=x=>HFPL&&!x.takeover&&x.c[4].build!=='ring'&&!els.some(o=>o!==x&&o.kind==='graphic'&&!BACKSC(o.c)&&live(o,x)&&(o.takeover||inter(o.box,x.box)));
- for(const x of els)if(LOCKED(x.c)){x.raw=lockedInk(x.c)||x.raw;x.xf=lockXf(x.c[4].lock||{},x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked'}
+ for(const x of els)if(LOCKED(x.c)){x.raw=lockedInk(x.c)||x.raw;x.xf=lockXf(x.c[4].lock||{},x.raw);x.box=xfBox(x.raw,x.xf);x.action='locked';
+  if(x.kind==='title'){const dy=SplitCards.edge(x.box,PANELS.filter(p=>live(p,x)).map(p=>p.split),R,faceSpan(x.s,x.e));if(dy){x.xf.dy+=dy;x.box=xfBox(x.raw,x.xf)}}}
  // 1. export frame and safe areas, every element but a full-frame takeover
  // a graphic is never slid onto the eyes: it shrinks, goes to the other side or under the chin, else it is left out and the report says so (kit/safe-fit.cjs offFace)
  for(const x of els){if((!EXPF&&x.smin<=1)||x.takeover||OWNP(x.c)||DECO(x.c)||LOCKED(x.c))continue;const k0=fitInto(x.raw,R,x.smin),k=k0&&x.kind==='graphic'?offEyes(x,k0,R):k0;if(k0&&!k){x.hide=[[x.s,x.e]];x.action='face-veto';continue}if(k){x.xf=k;x.box=xfBox(x.raw,k);x.action='safe-area'}}
