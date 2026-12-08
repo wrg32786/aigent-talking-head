@@ -121,6 +121,15 @@ try {
   writeFileSync(join(build,'cut.json'),JSON.stringify(cut));
   writeFileSync(join(build,'captions.js'),'window.CAPTIONS={flips:[]}');
   assert.deepEqual(choices.apply(build,{beats:[{n:2,finish:{teal:{dark:0.2,strength:0.5}}}]}),[]);
+  const {bookPlan} = await import('./fixtures/book-plan.mjs');
+  const book = require('../kit/book-gates/index.cjs').load().find(b => b.id === 'edit-better');
+  const findings = ES.flags(build);
+  assert.ok(!findings.some(f => f.drift === 'grade'));
+  const scored = require('../kit/book-gates/score.cjs').scoreBook(book, {
+    stage:'pre',plan:bookPlan(),storyboard:{findings,readers:['edit-sense']},
+    render:{judge:{checks:ES.row(build)}}
+  });
+  assert.equal(scored.rules.find(r => r.rule === 'pace').score,10);
   const change = {teal:{strength:0.6,dark:0.2}};
   assert.match(choices.apply(build,{beats:[{n:2,finish:change}]})[0],/strength 0.6/);
   assert.deepEqual(JSON.parse(readFileSync(join(build,'cut.json'))).segs[1].finish,change);
