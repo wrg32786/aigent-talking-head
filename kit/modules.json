@@ -78,6 +78,7 @@
     "kit/cloud/review.py": "Measure frame evidence and extract review JPEGs together on the original video",
     "kit/cloud/runtime.py": "Cache the deployed assembly runtime and extract it once per worker",
     "kit/cloud/placement.cjs": "Describe stage placement and skip cloud transfers for short work",
+    "kit/cloud/benchmark-reference.mjs": "Profiles the full two-reference queue and background readers in an isolated directory",
     "kit/cloud/bank-reads.mjs": "Runs the reference bank transcript cross-checks and returns words in attempt order",
     "kit/cloud/backend.cjs": "Choose the configured media backend and explain local fallback",
     "kit/cloud/stages.mjs": "Dispatch a named media stage and atomically receive the result",
