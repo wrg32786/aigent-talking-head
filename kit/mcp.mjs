@@ -432,7 +432,7 @@ TOOLS.push(
   ...RefLib.tools(), // recipes of real top reels, before a storyboard (kit/studio/library-tools.mjs)
   ...Names.tools(), // the names of a video: read them, take back one that was learned wrongly, add one (kit/studio/names.mjs)
   ...GradeAsk.tools({ seen, load: Studio.load, save: Studio.save }), // the grade darker, lighter, stronger or softer in their words (kit/studio/grade-ask.mjs)
-  ...WebMedia.TOOLS, // real media from the internet (kit/web-media.mjs): web_search, fetch_image, capture_page, fetch_screenshots, fetch_clip
+  ...WebMedia.TOOLS.map(t => t.name === 'fetch_clip' ? {...t,direct:async a => WebMedia.studioClip(a,studioPost,t.direct,(await import('./studio/keys.mjs')).isSet('pexels'))} : t), // real media from the internet (kit/web-media.mjs): web_search, fetch_image, capture_page, fetch_screenshots, fetch_clip
   ...MotionTools.TOOLS, // the animation step (kit/motion): motion_library, motion_new_track, build_scene, preview_scene, render_motion, build_3d, build_mf_scene, use_motion_in_video
   { name: 'list_scripts', description: 'Scripts the user reads on camera, kept per job in Studio (jobs/.studio/scripts/<job>/): id, title, words, estimated seconds at its WPM, sections and who wrote it. job defaults to the Studio session job.',
     inputSchema: { type: 'object', properties: { job: { type: 'string' } }, additionalProperties: false },
@@ -630,8 +630,8 @@ TOOLS.push(
     direct: async a => { const M = (await import('./manual-cuts.cjs')).default, dir = join(ROOT, 'jobs', a.job); if (!existsSync(dir)) throw new Error('no job ' + a.job);
       return { job: a.job, noises: M.noises(dir, a.clip, a.clips ? resolve(ROOT, a.clips) : null) }; } },
   { name: 'setup_status', description: 'What the kit has installed: each dependency (Node packages, Python venv and requirements, ffmpeg, Chrome, the Whisper model, yt-dlp, instaloader, the effects pass and the person mask weights, the humanizer skill, the Studio page) as ready or missing, the feature it is for and the one fix command, plus forUser: the plain-words list of things only the user can do (for example "Installing ffmpeg needs your password: run sudo apt-get install -y ffmpeg"). Run npm run setup:all yourself for everything else, then tell the user only the forUser lines. Same list as the Setup check in Studio. posting says whether the optional Buffer posting is set up (a Buffer key and a video host) for the buffer_post_reel tool; it is optional and never blocks anything.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    direct: async () => { const s = Setup.status(); try { const P = await import('./studio/post.mjs'); const p = P.status({}); s.posting = { optional: true, tool: 'buffer_post_reel', buffer: p.buffer.set, host: p.host.pick, hostReady: p.host.pick ? p.host[p.host.pick].ready : false, fix: p.buffer.set ? (p.host.pick ? null : 'The user picks a video host (R2, Cloudinary or their own link) in Studio on Render, Post.') : 'The user adds their own Buffer API key in Studio: Settings, API keys, Posting.' }; } catch {} return s; } }
+    inputSchema: { type: 'object', properties: { port: { type: 'number' } }, additionalProperties: false },
+    direct: async a => { const s = await Setup.agentStatus(path => studioGet(a,path)); try { const P = await import('./studio/post.mjs'); const p = P.status({}); s.posting = { optional: true, tool: 'buffer_post_reel', buffer: p.buffer.set, host: p.host.pick, hostReady: p.host.pick ? p.host[p.host.pick].ready : false, fix: p.buffer.set ? (p.host.pick ? null : 'The user picks a video host (R2, Cloudinary or their own link) in Studio on Render, Post.') : 'The user adds their own Buffer API key in Studio: Settings, API keys, Posting.' }; } catch {} return s; } }
 );
 for (const t of TOOLS) if (t.name.startsWith('studio_') && t.direct && !t._wrapped) { const d = t.direct; t.direct = a => { seen(); return d(a); }; t._wrapped = true; }
 

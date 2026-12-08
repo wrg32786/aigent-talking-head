@@ -288,7 +288,8 @@ def main():
     if CW and cloud_chunks(CW, src, chunk, todo, model_name, st, out, n):
         return
     from faster_whisper import WhisperModel
-    m = WhisperModel(model_name, device="cpu", compute_type=os.environ.get("TX_COMPUTE", "float32"))
+    device = os.environ.get("STUDIO_REFERENCE_DEVICE", "cpu")
+    m = WhisperModel(model_name, device=device, compute_type=os.environ.get("TX_COMPUTE", "float16" if device == "cuda" else "float32"))
     tmp = tempfile.mkdtemp(prefix="studio-tx-")
     for k in todo:
         t0 = k * chunk

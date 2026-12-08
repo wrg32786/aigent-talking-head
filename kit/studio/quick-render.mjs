@@ -13,6 +13,7 @@ import { createRequire } from 'module';
 import { sampleCut } from './step-sample.mjs';
 import { ahead, asRendered } from './as-rendered.mjs';
 import { sigOf } from './board-preview.mjs';
+import { quickComposite } from '../cloud/quick.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), PL = require('../placing.cjs'), SPL = require('../split.cjs'), LK = require('../look.cjs'), HF = require('../head-front.cjs'), CAMP = require('../camera-plan/index.cjs');
@@ -103,7 +104,7 @@ export function make(job, log = () => {}) {
   const full = (cut.inserts || []).filter(x => !x.skip && +x.dur > 0 && (!x.place || x.place === 'full')).map(x => `between(t,${(+x.at).toFixed(3)},${(+x.at + +x.dur - 0.01).toFixed(3)})`), on = full.length ? `:enable='not(${full.join('+')})'` : '';
   const below = layer ? `[2:v]${sc}[t];` + (mask ? `[0:v]split[b][p];[b][t]overlay=eof_action=repeat${on}[bt];[3:v]format=gray,${sc},fps=24[m];[p][m]alphamerge[pp];[bt][pp]overlay=eof_action=pass[g];` : `[0:v][t]overlay=eof_action=repeat${on}[g];`) : '[0:v]null[g];';
   const over = cards ? `[${si - 1}:v]${sc}[c];[g][c]overlay=eof_action=repeat[gc];` : ''; // screen cards, over the picture and under the words
-  ff(...a, '-filter_complex', `${below}${over}[1:v]${sc}[o];[${cards ? 'gc' : 'g'}][o]overlay=eof_action=repeat,format=yuv420p[v]`, '-map', '[v]', '-map', `${si}:a`, '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.part.mp4');
+  if (!quickComposite({ len, dir, picture, mask, sound: join(snd, 'o.mp4'), out: out + '.part.mp4', full: (cut.inserts || []).filter(x => !x.skip && +x.dur > 0 && (!x.place || x.place === 'full')).map(x => [+(+x.at).toFixed(3), +(+x.at + +x.dur - .01).toFixed(3)]) })) ff(...a, '-filter_complex', `${below}${over}[1:v]${sc}[o];[${cards ? 'gc' : 'g'}][o]overlay=eof_action=repeat,format=yuv420p[v]`, '-map', '[v]', '-map', `${si}:a`, '-r', '24', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.part.mp4');
   renameSync(out + '.part.mp4', out); writeFileSync(sf, sig); for (const d of ['parts', 'ovl', 'ovlt', 'ovlp', 'mask.mkv', 'maskcache']) rmSync(join(dir, d), { recursive: true, force: true });
   log(`quick preview: ${len.toFixed(1)} s of video in ${sec()} s`); return out;
 }

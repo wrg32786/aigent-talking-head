@@ -124,6 +124,9 @@ export function checks() {
   add('rea', 'rea-video (reference breakdown)', 'feature', 'reading a reference: shots, titles, captions, grade (else the rougher built-in analyzer)', rea === 'ready', rea === 'ready' ? findRea(py) : rea === 'broken' ? 'installed, but it does not start: the built-in analyzer reads references until it is installed again' : 'not installed: the built-in analyzer reads references', 'npm run setup:all -- --only rea');
   if (rea === 'broken') out[out.length - 1].broken = true; // Studio says "did not start" and offers Fix it
   // cloud boost (optional, kit/cloud/README.md): the person mask and Whisper on the user's own Modal account, billed per second
+  const stageBackend = createRequire(import.meta.url)('./cloud/backend.cjs').pick('frames');
+  const placements = createRequire(import.meta.url)('./cloud/placement.cjs').describe(stageBackend.name);
+  add('media-stages', 'Cloud media stages', 'feature', 'reference teardown and frame measurements', stageBackend.name !== 'local', placements.map(s => s.label + ' runs ' + s.where).join('. '), 'npm run cloud:setup', true);
   const cl = createRequire(import.meta.url)('./cloud/index.cjs').status(py);
   add('cloud', 'Cloud boost (Modal, optional)', 'feature', 'a faster person mask and transcripts on a rented GPU', cl.configured, cl.configured ? (cl.on ? 'on' : 'set up, off (STUDIO_CLOUD=modal turns it on)') : cl.why, 'Optional: pip install modal, then modal token new, then STUDIO_CLOUD=modal (kit/cloud/README.md)', true);
   const stock = STOCK.check();
@@ -140,6 +143,14 @@ export function status() {
   const items = checks(), missing = items.filter(x => x.status !== 'ready');
   let last = null; try { last = JSON.parse(readFileSync(lastRunPath(), 'utf8')); } catch {}
   return { ready: !missing.some(x => x.need === 'core'), items, missing: missing.length, forUser: missing.filter(x => x.user).map(x => tellUser(x)), lastRun: last && { at: last.at, summary: last.summary } };
+}
+// The running server owns the environment used by its workers.
+export async function agentStatus(get, local = status) {
+  try { return await get('/api/setup?agent=1'); }
+  catch (error) {
+    if (!error.message.includes('Studio is not running')) throw error;
+    return local();
+  }
 }
 export function tellUser(x) {
   // a fix that is a sentence, not a command (ffmpegFixFor: "reinstall ffmpeg so it starts: ...", "install an ffmpeg build ..."), reads as is

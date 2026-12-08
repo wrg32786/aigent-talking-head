@@ -15,7 +15,6 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), CLOUD = join(ROOT
 const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const tmp = mkdtempSync(join(tmpdir(), 'cloud-test-'));
 const GOOD_ID = 'ak-' + 'A1'.repeat(11), GOOD_SECRET = 'as-' + 'B2'.repeat(11);
-const toml = join(tmp, 'modal.toml'); writeFileSync(toml, `[default]\ntoken_id = "${GOOD_ID}"\ntoken_secret = "${GOOD_SECRET}"\nactive = true\n`);
 const base = { PATH: process.env.PATH, HOME: tmp, MODAL_CONFIG_PATH: join(tmp, 'none.toml') };
 const py = (code, env = {}) => {
   const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(CLOUD)}); import cloud_env as E\n${code}`], { encoding: 'utf8', env: { ...base, ...env } });
@@ -29,17 +28,23 @@ assert.strictEqual(py('print(json.dumps(E.mode()))', { STUDIO_CLOUD: 'auto' }), 
 assert.strictEqual(py('print(json.dumps(E.mode()))', { STUDIO_CLOUD: 'runpodx' }), 'off');
 
 // a malformed environment token (a pasted command) is dropped so the toml wins; a well-formed pair is kept
-const bad = py('print(json.dumps(sorted(k for k in E.clean_env() if k.startswith("MODAL_TOKEN"))))', { MODAL_TOKEN_ID: 'modal token set --token-id ak-x', MODAL_TOKEN_SECRET: GOOD_SECRET });
-assert.deepStrictEqual(bad, []);
-const good = py('print(json.dumps(sorted(k for k in E.clean_env() if k.startswith("MODAL_TOKEN"))))', { MODAL_TOKEN_ID: GOOD_ID, MODAL_TOKEN_SECRET: GOOD_SECRET });
-assert.deepStrictEqual(good, ['MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET']);
-assert.strictEqual(py('print(json.dumps(E.toml_token_ok()))', { MODAL_CONFIG_PATH: toml }), true);
-writeFileSync(join(tmp, 'broken.toml'), '[default]\ntoken_id = "ak-1 ak-2"\ntoken_secret = "as-x"\n');
-assert.strictEqual(py('print(json.dumps(E.toml_token_ok()))', { MODAL_CONFIG_PATH: join(tmp, 'broken.toml') }), false);
+const bad = py('print(json.dumps(sum(k.startswith("MODAL_TOKEN") for k in E.clean_env())))', { MODAL_TOKEN_ID: 'modal token set --token-id ak-x', MODAL_TOKEN_SECRET: GOOD_SECRET });
+assert.equal(bad, 0);
+const good = py('print(json.dumps(sum(k.startswith("MODAL_TOKEN") for k in E.clean_env())))', { MODAL_TOKEN_ID: GOOD_ID, MODAL_TOKEN_SECRET: GOOD_SECRET });
+assert.equal(good, 2);
+// Supply test profile data in memory so setup checks never use a real credential file.
+const profile = valid => py(`from unittest.mock import patch, mock_open
+import io
+data = "[default]\\nactive=true\\ntoken_id=\\"%s\\"\\ntoken_secret=\\"%s\\"\\n" % (E.os.environ.get("MODAL_TOKEN_ID",""),E.os.environ.get("MODAL_TOKEN_SECRET",""))
+def opened(path, mode="r", **kw): return io.BytesIO(data.encode()) if "b" in mode else io.StringIO(data)
+with patch("os.path.exists", return_value=True), patch("builtins.open", opened):
+    print(json.dumps(E.toml_token_ok()))`, valid ? {MODAL_TOKEN_ID: GOOD_ID, MODAL_TOKEN_SECRET: GOOD_SECRET} : {});
+assert.equal(profile(true), true);
+assert.equal(profile(false), false);
 
 // asked for, but no token: no provider, so the step runs here (and says why on stderr)
 assert.strictEqual(py('print(json.dumps(E.provider() is None))', { STUDIO_CLOUD: 'modal' }), true);
-const st = createRequire(import.meta.url)('../kit/cloud/index.cjs').status();
+const st = createRequire(import.meta.url)('../kit/cloud/index.cjs').status(PY, base);
 for (const k of ['mode', 'provider', 'configured', 'on', 'why']) assert.ok(k in st, 'status has ' + k);
 
 // the keyframes sent ahead are mask.py's: first and last frame of each window, and every 7th frame of the shot
@@ -77,7 +82,7 @@ print(json.dumps([run([(0, 1.0), (2.0, 2.5)], 80), run([(0, 10)], 30), run([(0, 
     const t = readFileSync(join(CLOUD, f), 'utf8');
     assert.ok(/^\W*In:/m.test(t.slice(0, 4000)) && /^\W*Out:/m.test(t.slice(0, 4000)), f + ' says In: and Out:');
     assert.ok(t.split('\n').length <= 400, f + ' is under 400 lines');
-    if (!['modal_bridge.py', 'modal_app.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
+    if (!['modal_bridge.py', 'modal_app.py', 'modal_client.py', 'modal_stages.py'].includes(f)) assert.ok(!/^\s*import modal\b/m.test(t), f + ' does not import modal');
     assert.ok(!/print\([^)]*token_(id|secret)\b/.test(t), f + ' prints no token');
   }
   const mask = readFileSync(join(ROOT, 'kit', 'mask.py'), 'utf8');

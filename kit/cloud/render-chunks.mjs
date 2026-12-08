@@ -33,7 +33,7 @@ export const KEYS = {
   here: ['frame'], // a 4:5 or 1:1 version is made here
   timeless: ['grade', 'vignette', 'finish', 'punch', 'glitch', 'refGlitch', 'maskModel'], // the same for every chunk
 };
-export const ENV = { pass: ['REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE', 'FX_HITS'], never: ['BASEONLY', 'SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE'] };
+export const ENV = { pass: ['SAMPLE_FAST', 'SAMPLE_SCALE', 'SAMPLE_MUTE', 'REEL_EFFORT', 'SPLIT_NO_MASK', 'SPLIT_AS_MASKED', 'MASK_MODEL'], moved: ['OVL_OFF'], chunk: ['BASE', 'NOSFX', 'NOBED', 'MASK_WARNED'], sound: ['NOSFX', 'NOBED', 'BEDVOL', 'BEDNOFADE', 'FX_HITS'], never: ['BASEONLY', 'STUDIO_BASE_PIECES'] };
 
 // the reel's length as kit/assemble.cjs counts it (to the millisecond) and its frames: ffmpeg's trim rounds LEN * 24
 export function lengthOf(cut) {
@@ -95,7 +95,7 @@ export const frameDir = p => { const m = /^(.*)[\\/]%0(\d)d\.png$/.exec(String(p
 // why this render is made here, or null
 export function unfit(cut, build, env, min = MIN_S) {
   if (!env.BASE || !existsSync(resolve(build, env.BASE))) return 'there is no graded picture (BASE) to start from';
-  if (ENV.never.some(k => env[k])) return 'a sample or the base pass';
+  if (ENV.never.some(k => env[k])) return 'the base grade runs before the picture chunks';
   if (KEYS.here.some(k => cut[k])) return 'a 4:5 or 1:1 version';
   if (KEYS.layers.some(k => cut[k] && !frameDir(cut[k]))) return 'a frame folder that is not named like ovl/%04d.png';
   const { len } = lengthOf(cut);
@@ -108,7 +108,7 @@ const link = (src, dst) => { mkdirSync(dirname(dst), { recursive: true }); try {
 
 // one chunk (spec from stage(), plus root: the folder of the job's files, dir: where to make it). Its frames come in
 // c<k>.tar; the picture and the masks are cut to its range here, losslessly; then kit/assemble.cjs makes it (the reel's
-// sound is made once, at home, so here it is silence)
+// sound is made once, at home)
 export function makeChunk(S) {
   const dir = S.dir, at = n => join(S.root, n), t0 = String(S.a / FPS), n = String(S.b - S.a), t = Date.now(); // t0: a whole 1/4 s, written exactly
   mkdirSync(dir, { recursive: true });
@@ -116,16 +116,13 @@ export function makeChunk(S) {
   ff(['-ss', t0, '-i', at(S.base), '-frames:v', n, '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', 'base.mkv'], dir);
   for (const [k, f] of Object.entries(S.masks)) ff(['-ss', t0, '-i', at(f), '-frames:v', n, '-c:v', 'ffv1', `${k}.mkv`], dir);
   const cutS = (Date.now() - t) / 1000;
-  // the segments play base.mkv, which has no sound: assemble.cjs gives them silence, so its passes run as for any reel
   writeFileSync(join(dir, 'cut.json'), JSON.stringify({ ...S.cut, segs: S.cut.segs.map(s => ({ ...s, file: 'base.mkv' })), inserts: S.cut.inserts.map(s => ({ ...s, file: at(s.file) })) }));
   for (const f of ['captions.js', 'theme.js']) if (existsSync(at(f))) copyFileSync(at(f), join(dir, f));
   if (S.faces) writeFileSync(join(dir, 'facezone.json'), JSON.stringify(S.faces));
   const env = { ...process.env }; // what assemble.cjs reads comes from the spec alone
   for (const k of Object.values(ENV).flat()) delete env[k];
-  Object.assign(env, S.env, { BASE: 'base.mkv', NOSFX: '1', NOBED: '1', MASK_WARNED: '1', STUDIO_CLOUD: 'off' });
+  Object.assign(env, S.env, { BASE: 'base.mkv', SAMPLE_MUTE: '1', NOSFX: '1', NOBED: '1', MASK_WARNED: '1', STUDIO_CLOUD: 'off' });
   execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'whole.mp4'], { cwd: dir, env, stdio: ['ignore', 'ignore', 'pipe'] });
-  // the picture alone: the silence's AAC starts 21 ms early (the encoder's priming), and the concat demuxer would start
-  // the whole chunk that much late
   ff(['-i', 'whole.mp4', '-map', '0:v', '-c', 'copy', 'out.mp4'], dir);
   const got = frameCount(join(dir, 'out.mp4'));
   if (got !== S.b - S.a) throw new Error(`chunk ${S.k} has ${got} frames, not ${S.b - S.a}`);
@@ -140,7 +137,7 @@ export function stage(build, cut, env, chunks, job) {
   const base = put(resolve(B, env.BASE), 'base' + (extname(env.BASE) || '.mp4'));
   const R = createRequire(import.meta.url)('../rules.cjs'), spec = R.maskSpec(cut);
   for (const [k, f] of [['mask', spec.file], ['person', spec.person], ['headMask', cut.headMask]]) if (f && existsSync(resolve(B, f))) masks[k] = put(resolve(B, f), k + '.mkv');
-  const layers = KEYS.layers.map(k => [k, frameDir(cut[k])]).filter(([k, d]) => d && existsSync(resolve(B, d.dir)));
+  const layers = KEYS.layers.filter(k => !(env.SAMPLE_FAST && k === 'overlay')).map(k => [k, frameDir(cut[k])]).filter(([k, d]) => d && existsSync(resolve(B, d.dir)));
   for (const f of ['captions.js', 'theme.js']) if (existsSync(join(B, f))) put(join(B, f), f);
   let faces = null; try { faces = JSON.parse(readFileSync(join(B, 'facezone.json'), 'utf8')); } catch { /* no face track */ }
   const specs = chunks.map(([a, b], k) => {
@@ -174,7 +171,7 @@ function sound(build, cut, env, dir, len) {
   if (!Array.isArray(c.sfxHits) && existsSync(join(B, 'sfx-hits.json'))) copyFileSync(join(B, 'sfx-hits.json'), join(dir, 'sfx-hits.json'));
   writeFileSync(join(dir, 'cut.json'), JSON.stringify(c));
   ff(['-f', 'lavfi', '-i', `color=c=black:s=64x114:r=24:d=${(len + 1).toFixed(3)}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', 'black.mp4'], dir);
-  const p = spawn(process.execPath, [join(KIT, 'assemble.cjs'), 'sound.mp4'], { cwd: dir, env: { ...env, BASE: 'black.mp4', SAMPLE_SCALE: '64x114', STUDIO_CLOUD: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
+  const p = spawn(process.execPath, [join(KIT, 'assemble.cjs'), 'sound.mp4'], { cwd: dir, env: { ...env, BASE: 'black.mp4', SAMPLE_SCALE: '64x114', ...(env.FX_HITS ? { FX_HITS: abs(env.FX_HITS) } : {}) }, stdio: ['ignore', 'inherit', 'pipe'] });
   let err = ''; p.stderr.on('data', d => { err += d; });
   const done = new Promise((ok, no) => p.on('close', code => (code ? no(new Error('the sound did not mix: ' + err.trim().split('\n').slice(-3).join(' '))) : ok(join(dir, 'sound.mp4')))));
   return Object.assign(done, { stop: () => p.kill() });
@@ -221,19 +218,19 @@ export async function render({ build = '.', out, env = process.env, seconds, min
   try {
     const st = stage(B, cut, env, P.chunks, job);
     writeFileSync(join(job, 'job.json'), JSON.stringify({ id: basename(job).replace(/[^a-z0-9-]/gi, '').toLowerCase(), ...st }));
-    audio = sound(B, cut, env, join(job, 'sound'), P.len);
-    audio.catch(() => {}); // awaited below; a failure of the chunks is the one to say first
+    audio = env.SAMPLE_MUTE ? null : sound(B, cut, env, join(job, 'sound'), P.len);
+    audio?.catch(() => {}); // awaited below; a failure of the chunks is the one to say first
     const r = await run(job, P.len), mix = await audio;
     const list = join(job, 'chunks.txt');
     // each chunk exactly as long as its frames, so the demuxer starts the next one on the next frame
     writeFileSync(list, 'ffconcat version 1.0\n' + P.chunks.map(([a, b], k) => `file '${join(job, 'out', `${k}.mp4`).replace(/'/g, "'\\''")}'\nduration ${(b - a) / FPS}\n`).join(''));
-    ff(['-f', 'concat', '-safe', '0', '-i', list, '-i', mix, '-map', '0:v:0', '-map', '1:a:0?', '-c', 'copy', '-movflags', '+faststart', '-f', 'mp4', tmp]);
+    ff(['-f', 'concat', '-safe', '0', '-i', list, ...(mix ? ['-i', mix, '-map', '0:v:0', '-map', '1:a:0'] : ['-map', '0:v:0']), '-c', 'copy', '-movflags', '+faststart', '-f', 'mp4', tmp]);
     const got = frameCount(tmp), start = +execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=start_time', '-of', 'csv=p=0', tmp]).toString().trim();
     if (got !== P.frames || Math.abs(start) > 1e-3) throw new Error(`the joined picture has ${got} frames from ${start} s, not ${P.frames} from 0`);
     renameSync(tmp, out);
     try { copyFileSync(join(job, 'sound', 'sound.sounds.json'), out.replace(/\.[^./\\]+$/, '') + '.sounds.json'); } catch { /* no record of the mix */ } // what went into the mix, beside the reel (kit/sound-rule.cjs)
     const { containerS, usd } = bill(r), wall = (Date.now() - t) / 1000, slow = Math.max(...r.chunks.map(c => c.secs));
-    const line = { at: new Date().toISOString(), reel: basename(out), seconds: P.len, frames: P.frames, chunks: P.chunks.length, wall_s: +wall.toFixed(1), upload_s: r.upload_s, upload_mb: +(r.up_bytes / 2 ** 20).toFixed(1), slowest_chunk_s: slow, container_s: containerS, usd, price: PRICE };
+    const line = { at: new Date().toISOString(), reel: basename(out), seconds: P.len, frames: P.frames, chunks: P.chunks.length, wall_s: +wall.toFixed(1), upload_s: r.upload_s, upload_mb: +(r.up_bytes / 2 ** 20).toFixed(1), slowest_chunk_s: r.backend ? null : slow, container_s: r.backend ? null : containerS, usd: r.backend ? null : usd, price: r.backend ? null : PRICE };
     note(B, line);
     return { ok: true, ...line };
   } finally { if (audio) audio.stop(); rmSync(tmp, { force: true }); rmSync(job, { recursive: true, force: true }); }
@@ -248,12 +245,16 @@ function note(B, line) {
 async function main() {
   const i = process.argv.indexOf('--chunk');
   if (i > 0) { makeChunk(JSON.parse(readFileSync(process.argv[i + 1], 'utf8'))); return 0; }
-  const out = resolve(process.argv[2] || 'out.mp4'), st = createRequire(import.meta.url)('./index.cjs').status(PY);
-  if (!st.on) { if (st.mode === 'modal') console.log(`cloud: the final picture is made here (${st.why || 'the cloud is not set up'})`); return 2; }
+  const out = resolve(process.argv[2] || 'out.mp4'), backend = createRequire(import.meta.url)('./backend.cjs');
+  const choice = backend.pick('picture');
+  if (choice.name === 'local') { console.log('Studio is rendering here. ' + choice.why); return 2; }
+  const useStages = choice.name === 'remote' || backend.saved(process.env).backend || process.env.STUDIO_STAGES_APP || ENV.pass.some(k => k.startsWith('SAMPLE_') && process.env[k]);
   try {
-    const r = await render({ out });
+    const run = useStages ? (await import('./picture.mjs')).picture : cloudRun;
+    const r = await render({ out, run });
     if (r.skipped) { console.log(`cloud: the final picture is made here: ${r.skipped}`); return 2; }
-    console.log(`cloud: the final picture in ${r.chunks} chunks on Modal, ${r.wall_s} s (${r.upload_mb} MB up in ${r.upload_s} s, slowest chunk ${r.slowest_chunk_s} s), about $${r.usd.toFixed(3)} for ${r.container_s} container-seconds at list price`);
+    if (r.usd === null) console.log(`Studio finished ${r.chunks} picture chunks on ${choice.name} in ${r.wall_s} s.`);
+    else console.log(`cloud: the final picture in ${r.chunks} chunks on ${choice.name}, ${r.wall_s} s (${r.upload_mb} MB up in ${r.upload_s} s, slowest chunk ${r.slowest_chunk_s} s), about $${r.usd.toFixed(3)} for ${r.container_s} container-seconds at list price`);
     return 0;
   } catch (e) {
     const why = String(e.message || e).split('\n')[0].slice(0, 300);

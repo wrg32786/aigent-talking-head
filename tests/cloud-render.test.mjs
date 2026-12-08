@@ -8,7 +8,8 @@
 // The same render on Modal: tests/cloud-render-live.mjs (opt-in, billed).
 // Run: node tests/cloud-render.test.mjs   (npm run check runs it too; needs ffmpeg)
 import assert from 'assert';
-import { execFileSync } from 'child_process';
+import test from 'node:test';
+import { execFileSync, spawnSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -98,7 +99,7 @@ export function compare(ref, test, chunks, dir) {
   return { frames: n, psnrMin: +Math.min(...p).toFixed(2), psnrMean: +mean.toFixed(2), ssimMin: +Math.min(...s).toFixed(4), seams: seams.length, offsetsMs: sa.map(x => +(x.offset * 1000).toFixed(2)), soundSamplesDiffering: diff, seamSound: at };
 }
 
-async function main() {
+function planning() {
   // ---------- the plan and a chunk's cut.json, no ffmpeg ----------
   const cut = { segs: [{ file: 'a', in: 1, out: 11 }, { file: 'b', in: 0, out: 20, transition: 'crossfade' }], tail: 0.3, hits: [[10, 24], [12.345, 14], [21.1, 24]], dropHits: [[25.5, 10]],
     inserts: [{ file: 'x.mp4', at: 5.9, dur: 2 }, { file: 'y.mp4', at: 8.05, dur: 1 }, { file: 'z.mp4', at: 14, dur: 1, skip: true }], sfx: { whoosh: [10] }, bed: 'yeehaw', overlay: 'ovl/%04d.png' };
@@ -122,7 +123,7 @@ async function main() {
   assert.ok(!/e-/.test(RC.movedWindows(`9.7500000000000001-12`, 9.75, 20)), 'no exponent in a moved window');
   assert.ok(RC.unfit(cut, ROOT, {}).includes('BASE'), 'no graded picture: made here');
   assert.ok(RC.unfit({ ...cut, frame: { h: 1350 } }, ROOT, { BASE: 'package.json' }).includes('4:5'), 'a 4:5 version is made here');
-  assert.ok(RC.unfit(cut, ROOT, { BASE: 'package.json', SAMPLE_SCALE: '360x640' }).includes('sample'), 'a sample is made here');
+  assert.equal(RC.unfit(cut, ROOT, { BASE: 'package.json', SAMPLE_SCALE: '360x640' }, 0), null, 'a graded preview can use chunks');
   assert.strictEqual(RC.bill({ cpu: 4, gib: 4, idle: 15, down_bytes: 2 ** 30, chunks: [{ box: 'a', boot: 0, end: 45 }, { box: 'a', boot: 0, end: 50 }, { box: 'b', boot: 10, end: 40 }] }).containerS, 50 + 15 + 30 + 15);
 
   // ---------- assemble.cjs reads nothing a chunk does not handle; the hooks stay thin ----------
@@ -130,9 +131,12 @@ async function main() {
   for (const m of asm.matchAll(/\b(?:C|LOOK)\.(\w+)/g)) assert.ok(known.has(m[1]), `kit/assemble.cjs reads ${m[0]}: say in KEYS of kit/cloud/render-chunks.mjs what a chunk does with it`);
   const envs = new Set(Object.values(RC.ENV).flat());
   for (const m of asm.matchAll(/process\.env\.(\w+)/g)) assert.ok(envs.has(m[1]), `kit/assemble.cjs reads ${m[1]}: say in ENV of kit/cloud/render-chunks.mjs what a chunk does with it`);
-  assert.strictEqual(asm.split('\n').filter(l => /cloud\//.test(l)).length, 2, 'assemble.cjs calls the cloud on one line, with one comment');
+  assert.strictEqual(asm.split('\n').filter(l => /renderChunks\(/.test(l)).length, 1, 'one dispatch before assembly');
   for (const f of ['render.mjs', 'reel.cjs', 'overlay.html']) assert.ok(!/render-chunks|renderChunks/.test(readFileSync(join(KIT, f), 'utf8')), `${f} knows nothing of the chunks`);
 
+}
+async function parity(t) {
+  if (['ffmpeg', 'ffprobe'].some(bin => spawnSync(bin, ['-version'], { stdio: 'ignore' }).status !== 0)) return t.skip('ffmpeg and ffprobe are required');
   // ---------- a synthetic reel, whole and in chunks ----------
   const dir = mkdtempSync(join(tmpdir(), 'cloud-render-test-')), build = join(dir, 'build');
   try {
@@ -150,4 +154,7 @@ async function main() {
   console.log('cloud render tests passed');
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  test('cloud render planning and preview eligibility', planning);
+  test('synthetic render parity', parity);
+}

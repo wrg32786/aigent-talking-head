@@ -34,6 +34,11 @@ const chosen = (r, take) => String(take) === String(r.extId) || take === `${r.pr
 const budget = deps => ({ ...deps, signal: deps.signal || AbortSignal.timeout(FL.SRC.budget.studioSearchMs) });
 // alone: nobody looks at the find before it is in the video, so two of its words have to be there, one of them in the title, and nothing else is being done in it
 export async function find(subject, { kind = 'video', setting = '', alone = false, frame, duration = 3, take } = {}, deps = {}, search = FL.search) {
+  // Keep the named animal and its activity when the caller supplies the whole spoken line.
+  if (/\b(?:I|we|was|were|hunting|hunted)\b/i.test(subject)) {
+    setting ||= BF.sceneOf(subject) || '';
+    subject = BF.subjectOf(subject) || subject;
+  }
   deps = budget(deps);
   const terms = FL.matches({ title: subject }, subject), crop = frameOf(frame), pixels = r => coverage(r.w, r.h, crop);
   const aspect = r => pixels(r) ? Math.min(r.w / r.h / (crop.w / crop.h), (crop.w / crop.h) / (r.w / r.h)) : 0;

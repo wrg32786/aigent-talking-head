@@ -46,3 +46,11 @@ t('setup:all ends with a plain line to restart Studio if it is already running',
 });
 
 console.log(n + ' setup-all tests ok');
+
+const {agentStatus} = await import('../kit/setup.mjs');
+const server = {items:[{id:'cloud',detail:'on'}]}, local = () => ({items:[{id:'cloud',detail:'off'}]});
+assert.deepEqual(await agentStatus(async path => {
+  assert.equal(path,'/api/setup?agent=1');
+  return server;
+},local),server);
+assert.deepEqual(await agentStatus(async () => {throw Error('Studio is not running');},local),local());

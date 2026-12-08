@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { promisify } from 'util';
 import { createRequire } from 'module';
+import backend from '../cloud/backend.cjs';
+import { attempt } from '../cloud/stages.mjs';
 import * as MEM from './memory.mjs';
 import * as RFX from './ref-effects.mjs';
 import { momentsOf } from './beat-plan.mjs';
@@ -29,7 +31,16 @@ export function asSaid(text, words, t0, t1) {
 // every text on screen, read once and kept beside the breakdown
 export async function screenText(t, fps = 3) {
   const f = join(t.dir, 'screen-text.json'), old = read(f); if (old) return old; if (!t.video || !existsSync(t.video)) return null;
-  let d; try { d = JSON.parse((await run(PY, [join(ROOT, 'kit', 'ref_text.py'), t.video, '--fps', String(fps)], { maxBuffer: 1 << 26, timeout: 20 * 60e3 })).stdout.trim().split('\n').pop()); } catch { return null; } // no Python with OpenCV: the rest is kept
+  const raw = join(t.dir, 'screen-text.raw.json');
+  let d = read(raw);
+  if (d?.fps !== fps) {
+    try {
+      const received = backend.pick('reference_text').name === 'modal' &&
+        await attempt('reference_text', t.video, raw, { fps });
+      d = received ? read(raw) : JSON.parse((await run(PY, [join(ROOT, 'kit', 'ref_text.py'), t.video, '--fps', String(fps)],
+        { maxBuffer: 1 << 26, timeout: 20 * 60e3 })).stdout.trim().split('\n').pop());
+    } catch { return null; }
+  }
   const { words } = RFX.speech(t); for (const x of d.texts) x.text = asSaid(x.text, words, x.t0, x.t1);
   writeFileSync(f, JSON.stringify(d)); return d;
 }

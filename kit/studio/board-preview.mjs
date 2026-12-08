@@ -37,6 +37,10 @@ export function cutsOf(cut, words, caps = null) {
 export function momentsOf(card, flips, inserts) {
   // the last 0.3 s or so of a title or graphic is its way out (kit/overlay.html): half gone, it cannot be judged. One up for less than that has no picture
   const spans = [...flips.filter(f => f.mode !== 0 && f.end - f.start > 0.3).map(f => { const a = +f.start, b = +f.end > 90 ? a + 4 : +f.end, w = Array.isArray(f.words) && f.words.length ? f.words[f.words.length - 1][0] + 0.25 : a + (b - a) * 0.55, all = Math.min(w, b - 0.15); return [all, Math.max(all, b - 0.3)]; }),
+    ...flips.filter(f => f.mode === 0 && f.end > card.start && f.start < card.end).map(f => {
+      const a = Math.max(card.start,f.start), b = Math.min(card.end,f.end);
+      return [(a+b)/2,(a+b)/2];
+    }),
     ...inserts.filter(x => !x.skip && +x.dur > 0).map(x => [+x.at + Math.min(0.4, x.dur * 0.4), +x.at + x.dur - Math.min(0.3, x.dur * 0.3)])]
     .map(([a, b]) => [Math.max(a, card.start + 0.04), Math.min(b, card.end - 0.04)]).filter(([a, b]) => b >= a).sort((a, b) => a[1] - b[1]);
   const out = []; for (const [a, b] of spans) if (!out.some(t => t > a - 0.1 && t < b + 0.1)) out.push(b); // a tenth of a second away is the same picture
@@ -70,6 +74,7 @@ async function make(build, cards) {
   let shows = []; try { shows = JSON.parse(read(join(od, 'framecheck.json'))); } catch {}
   for (const f of ['shown.json', 'layout.json', 'textflags.json', 'facezone.json']) if (existsSync(join(od, f))) copyFileSync(join(od, f), join(dir, f)); // what is where, for a click on a picture (kit/studio/point-at.mjs), and the text check
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
+  if (shots.some(s => !existsSync(s.front))) throw new Error('The storyboard text layer was not captured.');
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
   const cameraStrips = writeStrips(strips, new Map(probes.map(s => [s.t,s.out])), {python:py, sheets:join(KIT,'sheets.py'), dir, sig});

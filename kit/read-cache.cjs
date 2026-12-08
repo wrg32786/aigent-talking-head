@@ -11,7 +11,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.dirname(__dirname), at = () => path.join(process.env.READ_CACHE_DIR || path.join(ROOT, 'teardown'), '.reads'), MARK = '.read-key';
 // the reader: the kit's version and the code that reads a reel. A change to any of it is another reader
-const READER = ['package.json', 'kit/teardown.mjs', 'kit/teardown.py', 'kit/teardown', 'kit/frames_log.py', 'kit/title_fonts.py', 'kit/scene_look.py', 'kit/title_roles.py'];
+const READER = ['package.json', 'kit/teardown.mjs', 'kit/teardown.py', 'kit/teardown', 'kit/frames_log.py', 'kit/title_fonts.py', 'kit/scene_look.py', 'kit/title_roles.py', 'kit/ref_text.py', 'kit/cloud/rea_stage.py', 'kit/cloud/modal_stages.py'];
 let VER = null;
 function version() {
   if (VER) return VER;

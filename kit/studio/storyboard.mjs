@@ -38,13 +38,6 @@ export function linesOf(words) {
   return out;
 }
 
-// output time -> the source file and its time, through the cut's segments
-function srcAt(segs, build, t) {
-  let off = 0;
-  for (const s of segs) { const len = (+s.out) - (+s.in || 0); if (t < off + len || s === segs[segs.length - 1]) return { file: resolve(build, s.file), t: (+s.in || 0) + Math.max(0, Math.min(len - 0.05, t - off)) }; off += len + (+s.pad || 0); }
-  return null;
-}
-
 // a still of file at t, kept in jobs/<job>/build/storyboard/ (the only place this module writes) and made once:
 // the name carries the time and the file's mtime, so an existing one is reused. null when it cannot be made.
 function thumb(root, job, key, file, t) {
@@ -122,7 +115,6 @@ function boardOf(root, s, catalog) {
   const endCard = capFlips.find(f => f.mode === 39 && f.scene === 'end-card'); // the ask as the last card (kit/end-card.cjs)
   const cards = lines.map((L, i) => {
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
-    const src = srcAt(cut.segs, build, (L.start + L.end) / 2);
     const br = inserts.filter(x => overlaps(+x.at, +x.at + (+x.dur || 0), a, b)).map(x => ({ at: r2(x.at), seconds: r2(x.dur), place: x.place || 'full', name: basename(x.file), thumb: thumb(root, s.job, `br${i + 1}`, resolve(build, x.file), (+x.in || 0) + 0.5) }));
     return {
       n: i + 1, start: r2(a), end: r2(b), said: L.words.map(w => w.word).join(' ').trim(),
@@ -130,10 +122,10 @@ function boardOf(root, s, catalog) {
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
       cameraStrips: (pv?.cameraStrips || []).filter(s => s.times[0] >= a && s.times[0] < b).map(({label,times,file}) => ({label,times,file:rel(root,file)})),
-      previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
+      previews: [],
       problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
-      thumb: src ? thumb(root, s.job, `l${i + 1}`, src.file, src.t) : null,
+      thumb: null,
       // wps: words over the time they take to say (first word to last). deadAir: pauses over 0.5 s inside the card
       // and before its first word; at is where the silence starts. beats: null when there is no beat grid.
       // wps is 0 for a card with no words or under 0.25 s of speech (a word clipped at a cut gives a silly rate)
@@ -162,7 +154,10 @@ function boardOf(root, s, catalog) {
     c.eye = here.map(d => d.say);
     c.problems.push(...here.filter(d=>d.fix).map(d=>({check:'eye',at:d.t ?? c.start,what:d.say,fix:d.fix})));
   }
-  for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
+  for (const c of cards) {
+    c.previews = (pv?.shots || []).filter(s => s.n === c.n).map(s => ({at:s.t,file:rel(root,s.file),...(s.transition ? {transition:s.transition} : {})}));
+    c.thumb = c.previews[0]?.file || null;
+  }
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;
   const bedF = bedId ? ((catalog && catalog.beds) || []).find(x => x.id === bedId) : null;

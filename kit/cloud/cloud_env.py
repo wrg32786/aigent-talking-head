@@ -17,11 +17,21 @@ _python_cache = {}
 
 def mode():
     """modal, auto, or off (the default: a cloud bill only when someone asked for it). Anything unknown is off."""
-    m = (os.environ.get("STUDIO_CLOUD") or "off").strip().lower()
-    if m in ("0", "no", "false", "local", "none", ""):
+    requested = os.environ.get("STUDIO_CLOUD")
+    if not requested:
+        import json
+        config = os.environ.get("STUDIO_STAGES_CONFIG") or os.path.join(
+            os.environ.get("STUDIO_DIR") or os.path.expanduser("~/.config/aigent-studio"), "cloud.json")
+        try:
+            with open(config, encoding="utf-8") as f:
+                requested = json.load(f).get("backend")
+        except (OSError, ValueError, AttributeError):
+            pass
+    m = (requested or "off").strip().lower()
+    if m in ("0", "no", "false", "remote", "local", "none", ""):
         return "off"
     if m not in ("modal", "off", "auto", "1", "on", "true", "yes"):
-        print(f"note: STUDIO_CLOUD={m} is not a cloud Studio knows (modal or off), so everything runs on this machine", file=sys.stderr)
+        print("note: unknown cloud selection; using this machine", file=sys.stderr)
         return "off"
     return "modal" if m in ("1", "on", "true", "yes") else m
 

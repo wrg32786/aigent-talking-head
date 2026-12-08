@@ -5,7 +5,7 @@ description: "Turn a phone clip into a styled 9:16 talking-head reel, locally: k
 
 # aigent-talking-head
 
-A local pipeline that turns one phone clip (or several takes) into a captioned, styled 9:16 reel. You drive it with `npm run` commands from the root of an aigent-talking-head checkout. Nothing is uploaded and no API key is needed. Every path below is relative to that checkout.
+A local pipeline that turns one phone clip (or several takes) into a captioned, styled 9:16 reel. You drive it with `npm run` commands from the root of an aigent-talking-head checkout. Local rendering keeps footage on your machine and works without an API key. Every path below is relative to that checkout.
 
 The machine-readable command list is `contract.json` at the checkout root ([on GitHub](https://raw.githubusercontent.com/wrg32786/aigent-talking-head/main/contract.json)): each command with its positional args, flags (type, allowed values, default), outputs, success line and failure messages. `npm run check` fails if it drifts from the code, so trust it over memory.
 
@@ -72,7 +72,10 @@ Run each as `npm run <command> -- <args>` from the repo root. Full flag list wit
 | `choices` | every pick in a drafted job per beat with its reason; apply edits from `jobs/<job>/choices.json`, or pin locks on the job | `<job>`, `--apply`, `--lock "..."`, `--json` |
 | `preset` | list, show or save presets | `--show <name>`, `--save <name> --from <job>` |
 | `reelmd` | Reel.md recipes | `check <Reel.md>`, `compile <Reel.md> [--out dir]`, `export <job> [--out Reel.md] [--name n]`, `package <Reel.md> <dir>` |
-| `teardown` | reference reel to a Reel.md | `<video>`, `--out`, `--name`, `--engine rea\|lite`, `--install`, `--model`, `--no-asr`, `--no-ocr`, `--vlm`, `--reuse` |
+| `cloud:setup` | check, smoke-test and save the media backend | `--check` for readiness only, `--remote <ssh-or-https-endpoint>` to select a worker |
+| `cloud:worker:setup` | install the worker's Python dependencies | run in the worker checkout |
+| `cloud:worker` | serve authenticated requests on loopback | SSH transport uses `--stdio <stage>` for a single request |
+| `teardown` | reference reel to a Reel.md | `<video>`, `--out`, `--name`, `--engine rea\|lite`, `--install`, `--model`, `--no-asr`, `--no-ocr`, `--vlm`, `--reuse`, `--reference-fps <rate>` for a background Modal text read (0 < rate ≤ 12) |
 | `look` | Copy the look: save a teardown's style as a reusable style look, list them | `save <teardown dir>`, `list`, `show <look>`, `remove <look>`, `--name`, `--json`; use one with `npm run reel -- --style-look <name>` |
 | `capture` | public page to a screen card | `<urls...>` or `--recipe <Reel.md> [--list]`, `--scroll 8`, `--width 780`, `--force`, `--image-only` |
 | `menu` | every option | `--json` |

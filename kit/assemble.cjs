@@ -126,7 +126,8 @@ const part = (file, a, b) => {
 const PD = out.replace(/(\.[^.\\/]+)?$/, '.pieces'), ALL = `${PD}/all.h264`, RAW = ['-r', '24', '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', '-f', 'h264'];
 const own = !BASE && !SF; // a step sample has few pieces and joins them in the one graph, which is quicker
 if (own) { fs.mkdirSync(PD, { recursive: true }); process.on('exit', () => { try { fs.rmSync(PD, { recursive: true, force: true }); } catch {} }); }
-const all = own && fs.openSync(ALL, 'w'), seen = {}, outs = [];
+const basePieces = own && BASEONLY && process.env.STUDIO_BASE_PIECES === '1' ? [] : null;
+const all = own && !basePieces && fs.openSync(ALL, 'w'), seen = {}, outs = [];
 // a clip from another camera takes the first one's colours, as it did when they shared a graph
 const colours = f => (seen[f] ??= (() => { try { return execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_range,color_space', '-of', 'csv=p=0', f]).toString().trim().split('\n')[0]; } catch { return 'unknown'; } })());
 const recolour = f => { const a = colours(segs[0].file), m = { bt709: 'bt709', smpte170m: 'smpte170m', bt470bg: 'bt470', bt2020nc: 'bt2020' }[a.split(',')[1]]; return colours(f) === a || !m || /unknown/.test(a + colours(f)) ? '' : `,scale=out_range=${a.split(',')[0]}:out_color_matrix=${m}`; };
@@ -181,7 +182,8 @@ segs.forEach((s, i) => {
     // the end the next shot blends from: the frames that blend takes over before the cut, and its handle past the cut (else its last frame)
     if (next) { g.push(`[${v}]split[m${i}][t${i}]`, `[m${i}]trim=end_frame=${total - early(next)}[o${i}]`, `[t${i}]trim=start_frame=${total - (H ? early(next) : Math.max(1, early(next)))},setpts=PTS-STARTPTS,fps=24[e${i + 1}]`); v = `o${i}`; }
     if (SF) { f.push(...g); outs.push(`[${v}]`); }
-    else execFileSync('ffmpeg', ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])], { stdio: ['ignore', all, 'inherit'] });
+    else { const args = ['-v', 'error', '-y', ...clip.open, ...(tr ? ['-r', '24', '-i', `${PD}/${i}.h264`] : []), '-filter_complex', g.join(';'), '-map', `[${v}]`, ...RAW, 'pipe:1', ...(next ? ['-map', `[e${i + 1}]`, ...RAW, `${PD}/${i + 1}.h264`] : [])];
+      if (basePieces) basePieces.push({ args, handle: !!tr }); else execFileSync('ffmpeg', args, { stdio: ['ignore', all, 'inherit'] }); }
   }
   if (MUTE) return; // a picture sample (kit/studio/board-preview.mjs) has no sound: thrown away in the same graph, it cost the picture frames
   const d = s.out - s.in;
@@ -204,7 +206,7 @@ if (BASE) {
   f.push(`[${b}:v]${V},scale=1080:1920,setsar=1${slide()},tpad=stop_duration=1:stop_mode=clone[g]`);
 } else if (SF) f.push(`${outs.join('')}concat=n=${outs.length}:v=1:a=0,${G}${Gfin}[g]`);
 else {
-  fs.closeSync(all);
+  if (basePieces) require('./cloud/base-pieces.cjs').joinPieces(PD, basePieces); else fs.closeSync(all);
   f.push(`[${inp('-r', '24', '-reinit_filter', '0', '-i', ALL)}:v]${V},${G}${Gfin}[g]`);
 }
 let vcur = 'g';
@@ -505,7 +507,7 @@ execFileSync('ffmpeg', args, { stdio: 'inherit' });
 if (pre) {
   const g = [`[0:v][1:v]overlay=format=auto:eof_action=pass${ovlEn}[o]`], v = shake(g, 'o');
   g.push(`[${v}]fps=24,trim=0:${LEN}[vo]`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', '-map', '0:a', '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pre, '-framerate', '24', '-i', C.overlay, '-filter_complex', g.join(';'), '-map', '[vo]', ...(MUTE ? [] : ['-map', '0:a']), '-fps_mode', 'cfr', '-r', '24', '-c:v', 'libx264', ...ENC, '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out], { stdio: 'inherit' });
   fs.rmSync(pre, { force: true });
 }
 console.log('wrote', out, 'len', LEN);

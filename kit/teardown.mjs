@@ -19,10 +19,11 @@
 // Only use it on content you have the rights to, and follow Instagram's terms.
 // Writes teardown/<name>/: Reel.md, teardown.md (what was detected and how sure), contact.jpg, videomd/ (rea-video's
 // package and report.html) or fallback.json.
-import { execFileSync, spawnSync, spawn } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'fs';
+import { execFile, execFileSync, spawnSync, spawn } from 'child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, rmSync } from 'fs';
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';
+import { promisify } from 'node:util';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url), RL = require('./rea-launch.cjs');
 const V = require('./videomd2reel.cjs');
@@ -34,7 +35,7 @@ const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
 const argv = process.argv.slice(2);
 const flag = k => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const VALUED = new Set(['out', 'engine', 'name', 'model', 'url', 'max-vlm-shots']);
+const VALUED = new Set(['out', 'engine', 'name', 'model', 'url', 'max-vlm-shots', 'reference-fps']);
 const pos = argv.filter((a, i) => !a.startsWith('--') && !(i && VALUED.has(argv[i - 1].replace(/^--/, ''))));
 const die = m => { console.error(m); process.exit(1); };
 // the kit's Python: PYTHON, else the kit's .venv, else the system one
@@ -79,13 +80,15 @@ const STAGE = { cuts: 'finding cuts', captions: 'reading captions', camera: 'rea
 const stage = id => console.log(`stage ${id}: ${STAGE[id]}`);
 // rea-video prints nothing while it works, so we watch what it writes: the sound picture and the first stills land
 // once the cuts are found, then the text pass, then one sheet per shot as it reads the camera.
+import { cloudTeardown, referenceExtras, remoteReader, startReferenceReads, readScreen } from './cloud/teardown.mjs';
 async function runRea(cmd, args, pkg) {
+  stage('cuts');
+  if (await cloudTeardown(args, pkg, stage)) return;
   console.log('>', basename(cmd), args.map(a => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' '));
   const t0 = Date.now() - 1000, shots = join(pkg, 'shots');
   const fresh = f => { try { return statSync(f).mtimeMs >= t0; } catch { return false; } };
   const names = () => { try { return readdirSync(shots).filter(n => fresh(join(shots, n))); } catch { return []; } };
   let at = 0;
-  stage('cuts');
   const look = () => {
     const n = names();
     if (at < 2 && (fresh(join(pkg, 'packaging')) || n.some(x => /^shot_\d+\.jpg$/.test(x)))) { at = 2; stage('camera'); }
@@ -115,10 +118,14 @@ function installRea() {
 }
 
 let engine = opt('engine', 'rea');
+const frameFile = join(out, 'frames.json');
+const { framesReady, speechReady, speechFile, textReady } = startReferenceReads(video, out, frameFile, {
+  reuse: flag('reuse'), speech: engine === 'rea' && !flag('no-asr'), model: opt('model', 'base.en'), fps: Number(opt('reference-fps'))
+});
 // --install also sets up the kit's Python tools when they are missing (kit/setup.mjs, what the Setup check installs).
 // An install that fails never stops the breakdown. Studio shows the "stage install" and "install failed" lines in its chat.
 let rea = engine === 'rea' ? findRea() : null;
-const needPy = flag('install') && !pyHas('cv2'), needRea = flag('install') && engine === 'rea' && !rea;
+const needPy = flag('install') && !pyHas('cv2'), needRea = flag('install') && engine === 'rea' && !rea && !remoteReader();
 if (needPy || needRea) {
   console.log(`stage install: Installing what we need to read a reference, the first time only: ${[needPy && 'the Python packages in requirements.txt', needRea && 'rea-video from GitHub and about 216 MB of models'].filter(Boolean).join(', and ')}. This can take a few minutes.`);
   let bad = null;
@@ -135,6 +142,7 @@ if (needPy || needRea) {
   }
   if (bad) console.log(`install failed: ${bad} did not install, so parts of this reference may not be read. We will not try again by ourselves. The Setup check can install it.`);
 }
+if (engine === 'rea' && !rea && remoteReader()) rea = 'rea-video';
 if (engine === 'rea' && !rea) {
   console.warn(`note: rea-video not found. For the full breakdown: npm run teardown -- ${input} --install\n      (or pip install "${REA_PKG}"). Using the built-in fallback for now.`);
   engine = 'lite';
@@ -168,15 +176,21 @@ if (engine !== 'rea') {
 }
 
 // speech: rea-video's optional ASR is SenseVoice; when it is off, use faster-whisper (already a kit dependency)
-if (!(b.speech && b.speech.ok && (b.speech.lines || []).length) && !flag('no-asr') && engine === 'rea' && pyHas('faster_whisper')) {
+if (!(b.speech && b.speech.ok && (b.speech.lines || []).length) && !flag('no-asr') && engine === 'rea' && (speechReady || pyHas('faster_whisper'))) {
   const f = join(out, 'speech.json');
   stage('transcribe');
   if (flag('reuse') && existsSync(f)) { const sp = JSON.parse(readFileSync(f, 'utf8')); if (sp.ok) b.speech = sp; }
   else {
-  const r = spawnSync(PY, ['-c', `import sys,json;sys.path.insert(0,${JSON.stringify(KIT)});import teardown as T;json.dump(T.speech_words(${JSON.stringify(video)},${JSON.stringify(opt('model', 'base.en'))}) or {},open(${JSON.stringify(f)},'w'))`], { stdio: 'inherit' });
+  const gpuRead = await speechReady;
+  if (gpuRead) renameSync(speechFile, f);
+  const r = gpuRead ? { status: 0 } : spawnSync(PY, ['-c', `import sys,json;sys.path.insert(0,${JSON.stringify(KIT)});import teardown as T;json.dump(T.speech_words(${JSON.stringify(video)},${JSON.stringify(opt('model', 'base.en'))}) or {},open(${JSON.stringify(f)},'w'))`], { stdio: 'inherit' });
   if (!r.status && existsSync(f)) { const sp = JSON.parse(readFileSync(f, 'utf8')); if (sp.ok) b.speech = sp; }
   }
 }
+
+const spans = (b.shots || []).map(s => ({ start: +s.start, end: +s.end }));
+const screenFile = join(out, 'screen.json');
+const screenReady = (flag('reuse') && existsSync(screenFile)) || (!flag('no-ocr') && readScreen(video, screenFile, spans));
 
 // tempo of each library bed, once, so the recipe can suggest the closest one
 const cacheF = join(ROOT, 'teardown', '.bed-bpm.json');
@@ -204,24 +218,26 @@ const exPy = existsSync(fxPy) ? fxPy : PY; // the effects venv has MediaPipe for
 const bf = engine === 'rea' ? join(out, 'videomd', 'breakdown.json') : join(out, 'fallback.json');
 let extras = {};
 stage('graphics');
-const ex = spawnSync(exPy, [join(KIT, 'teardown.py'), 'extras', video, '--breakdown', bf, '--titles', join(out, 'titles.json'), '--out', join(out, 'extras.json'), '--sheet', join(out, 'contact.jpg')], { stdio: 'inherit' });
-const got = !ex.status ? loadExtras(join(out, 'extras.json')) : null;
+const measured = await referenceExtras(video, out, JSON.parse(readFileSync(bf)), titles) || await promisify(execFile)(exPy, [join(KIT, 'teardown.py'), 'extras', video, '--breakdown', bf,
+  '--titles', join(out, 'titles.json'), '--out', join(out, 'extras.json'), '--sheet', join(out, 'contact.jpg')])
+  .then(() => true, () => false);
+const got = measured && loadExtras(join(out, 'extras.json'));
 if (got) extras = got;
 else console.warn('note: extras failed (no layer hints, vignette or contact sheet)');
 
 // what is on screen in every shot (kit/scene_look.py): exact text lines and where the boxes sit, how split shots frame the
 // speaker, and the running captions. screen.json; a remake copies from it, and compare_scene measures the same way
-{ const sf = join(out, 'screen.json'), shotsF = join(out, '.shots.json');
-  if (!(flag('reuse') && existsSync(sf))) {
-    writeFileSync(shotsF, JSON.stringify((b.shots || []).map(s => ({ start: +s.start, end: +s.end }))));
-    if (spawnSync(PY, [join(KIT, 'scene_look.py'), 'shots', video, '--shots', shotsF, '--out', sf, ...(flag('no-ocr') ? ['--no-ocr'] : [])], { stdio: 'inherit' }).status) console.warn('note: the text and boxes of each shot were not read (the rest of the breakdown is kept)');
+{ const shotsF = join(out, '.shots.json');
+  if (!(await screenReady)) {
+    writeFileSync(shotsF, JSON.stringify(spans));
+    if (spawnSync(PY, [join(KIT, 'scene_look.py'), 'shots', video, '--shots', shotsF, '--out', screenFile, ...(flag('no-ocr') ? ['--no-ocr'] : [])], { stdio: 'inherit' }).status) console.warn('note: the text and boxes of each shot were not read (the rest of the breakdown is kept)');
     rmSync(shotsF, { force: true });
   }
-  try { extras.screen = JSON.parse(readFileSync(sf, 'utf8')); } catch {} }
+  try { extras.screen = JSON.parse(readFileSync(screenFile, 'utf8')); } catch {} }
 
 // every frame, as numbers: cuts, words coming and going, moves, where the person is (kit/frames_log.py). The agent reads the
 // frames against it, and a draft waits until it has seen them all (kit/studio/ref-effects.mjs)
-if (!(flag('reuse') && existsSync(join(out, 'frames.json'))) && spawnSync(PY, [join(KIT, 'frames_log.py'), 'read', video, '--out', join(out, 'frames.json')], { stdio: 'inherit' }).status) { rmSync(join(out, 'frames.json'), { force: true }); console.warn('note: the frame by frame log was not made (it needs Python with OpenCV)'); }
+if (!(await framesReady) && spawnSync(PY, [join(KIT, 'frames_log.py'), 'read', video, '--out', frameFile], { stdio: 'inherit' }).status) { rmSync(frameFile, { force: true }); console.warn('note: the frame by frame log was not made (it needs Python with OpenCV)'); }
 
 stage('recipe');
 // titles your agent read off the sheets (titles.agent.json, kept across re-runs) win over the OCR read
@@ -288,6 +304,8 @@ try {
 const r = RM.load(join(out, 'Reel.md'));
 const { errs } = RM.validate(r);
 if (errs.length) console.warn('note: the Reel.md needs a fix before a remake:\n- ' + errs.join('\n- '));
+await Promise.all([speechReady, textReady]);
+rmSync(speechFile, { force: true });
 RCACHE.remember(video, out, HOW); // the next job with this reel copies this folder, with what is read into it later
 console.log('\n' + RM.summary(r));
 console.log(`\nTeardown: ${join(out, 'Reel.md')}\nReport:   ${join(out, 'teardown.md')} (contact sheet: contact.jpg${engine === 'rea' ? ', full rea-video report: videomd/report.html' : ''})

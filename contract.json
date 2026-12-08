@@ -563,6 +563,31 @@
       "failures": ["unknown agent \"<name>\": claude, codex, cursor or print"]
     },
     {
+      "name": "cloud:setup",
+      "script": "kit/cloud/setup.mjs",
+      "summary": "Check the selected media backend, smoke-test it and save the choice.",
+      "flags": [
+        { "name": "check", "type": "boolean", "default": false, "description": "report backend readiness without deploying or saving the choice" },
+        { "name": "remote", "type": "string", "default": null, "description": "use this SSH or HTTPS worker endpoint" },
+        { "name": "worker-deps", "type": "boolean", "default": false, "description": "install the worker's Python dependencies in this checkout" }
+      ],
+      "outputs": ["backend readiness and stage placement", "saved backend choice after a successful smoke test"],
+      "success": "exit 0",
+      "failures": ["invalid endpoint, unavailable backend, missing worker dependencies or failed smoke test"]
+    },
+    { "name": "cloud:worker:setup", "alias": "cloud:setup", "args": ["--worker-deps"], "summary": "Install Python, rea-video and Playwright dependencies on the worker." },
+    {
+      "name": "cloud:worker",
+      "script": "kit/cloud/worker.mjs",
+      "summary": "Serve media stages on authenticated loopback HTTP, or run one stage over SSH with --stdio <stage>.",
+      "flags": [
+        { "name": "stdio", "type": "string", "default": null, "description": "run this stage with binary input on stdin and its result on stdout" }
+      ],
+      "outputs": ["HTTP responses or a single stage result on stdout"],
+      "success": "listens on loopback or exits 0 after a stdio request",
+      "failures": ["missing HTTP authentication configuration or an invalid stage request"]
+    },
+    {
       "name": "setup:all",
       "script": "kit/setup.mjs",
       "summary": "Install everything the kit can use, up front: Node packages, the Python venv and requirements, yt-dlp and instaloader, ffmpeg and Chrome (with --yes, through the package manager when that needs no password), the Whisper model, the effects pass and the person mask weights, the humanizer skill and the Studio page. Safe to run again; it only does what is missing. Prints a summary and what only the user can do. --check only reports (the same list as Studio's Setup check and the MCP setup_status tool).",
@@ -628,6 +653,7 @@
         { "name": "out", "type": "path", "default": "teardown/<name>/" },
         { "name": "name", "type": "string", "default": "the video's file name" },
         { "name": "engine", "type": "enum", "values": ["rea", "lite"], "default": "rea", "description": "rea-video, or the built-in analyzer (used automatically when rea-video is missing)" },
+        { "name": "reference-fps", "type": "number", "default": null, "description": "request a background Modal reference text read at this many frames per second (greater than 0 and at most 12)" },
         { "name": "install", "type": "boolean", "default": false, "description": "pip-install rea-video into PYTHON first (about 216 MB of models on first use)" },
         { "name": "model", "type": "string", "default": "base.en", "description": "Whisper model for the built-in analyzer" },
         { "name": "no-asr", "type": "boolean", "default": false, "description": "skip speech recognition" },

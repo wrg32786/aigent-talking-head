@@ -28,3 +28,7 @@ put('build/words.json', {'take.mp4': [[0, 0.5, 'STARLINK'], [0.5, 1, 'MINI']]});
 assert.ok(check(job).diffs.some(d => d.what === 'brand-icon'));
 writeFileSync(join(job, 'build/captions.js'), 'window.CAPTIONS=' + JSON.stringify({flips: [{mode:5, start:0, end:1, brand:'Starlink', logo:'satellite.svg', standIn:true}]}));
 assert.ok(!check(job).diffs.some(d => d.what === 'brand-icon'));
+
+const BP = await import('../kit/studio/board-preview.mjs');
+const moments = BP.momentsOf({start:0,end:3},[{mode:0,start:0.1,end:0.5,text:'spoken'}],[]);
+assert.ok(moments.some(t=>t>0.1 && t<0.5),'sample the caption during its on-screen interval');

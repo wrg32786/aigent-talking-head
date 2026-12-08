@@ -8,6 +8,9 @@
     "node": ">=18"
   },
   "scripts": {
+    "cloud:setup": "node kit/cloud/setup.mjs",
+    "cloud:worker:setup": "node kit/cloud/setup.mjs --worker-deps",
+    "cloud:worker": "node kit/cloud/worker.mjs",
     "reel": "node kit/reel.cjs",
     "smoke": "node kit/smoke.mjs",
     "smoke:whisper": "node kit/smoke.mjs --whisper",
