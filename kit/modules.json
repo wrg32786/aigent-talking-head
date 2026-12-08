@@ -4,6 +4,7 @@
     "kit/book-gates/clip.mjs": "Plan and gate the individual reels in a Studio export",
     "kit/book-gates/timeline.mjs": "Enumerate the assembled edit’s seam and motion locations",
     "kit/book-gates/revise.mjs": "Retime or add elements and remeasure a draft in bounded passes",
+    "kit/book-gates/calibration.cjs": "Keep versioned gaps between predicted and rendered book scores and calibrate the next prediction",
     "kit/book-gates/cashvertising.cjs": "Applies cashvertising to the current edit",
     "kit/book-gates/designing-with-type.cjs": "Applies designing-with-type to the current edit",
     "kit/book-gates/edit-better.cjs": "Applies edit-better to the current edit",
