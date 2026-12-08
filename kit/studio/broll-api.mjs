@@ -142,8 +142,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // the render step's plan: every filled slot as an insert, and the credits. dry: only read (the storyboard), nothing is marked as used
   function plan(s, { dry = false } = {}) {
     const d = draftOf(s.job, s); if (!d) return null; const b = peek(s), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
-    const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c));
-    planLaneHolds(join(ROOT,'jobs',s.job),ins,d,byId);
+    const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c)); planLaneHolds(join(ROOT, 'jobs', s.job), ins, d, byId); // gate: every placed shot holds its floor
     // a fast run credits the clips it was cut from too
     const used = [...new Set(ins.flatMap(x => [x.clip, ...(((byId[x.clip] || {}).run || {}).clips || [])]))].map(id => byId[id]).filter(Boolean);
     if (!dry) for (const c of used) BR.update(c.id, { usedIn: s.job });
