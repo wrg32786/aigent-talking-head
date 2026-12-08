@@ -36,7 +36,7 @@ def main(app, stage, src, dst, options):
     if not cached:
         with vol.batch_upload(force=True) as batch:
             batch.put_file(src, "/" + digest)
-    opts = json.loads(Path(options[1:]).read_text() if options.startswith("@") else options)
+    opts = json.loads(Path(options[1:]).read_text(encoding="utf-8") if options.startswith("@") else options)
     def part(option, out):
         job = uuid.uuid4().hex
         args = [digest, option, job]

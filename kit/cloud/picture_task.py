@@ -16,7 +16,7 @@ KIT = Path(__file__).resolve().parents[1]
 
 def pack(job, output):
     folder = Path(job)
-    data = json.loads((folder / "job.json").read_text())
+    data = json.loads((folder / "job.json").read_text(encoding="utf-8"))
     with zipfile.ZipFile(output,"w") as z:
         for f in data["upload"]:
             if f in {"captions.js","theme.js"}:

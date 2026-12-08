@@ -99,4 +99,4 @@ def run(stage, src, dst, opts):
         raise ValueError("Empty stage result")
 
 if __name__ == "__main__":
-    run(*sys.argv[1:4], json.loads(Path(sys.argv[4][1:]).read_text() if sys.argv[4].startswith("@") else sys.argv[4]))
+    run(*sys.argv[1:4], json.loads(Path(sys.argv[4][1:]).read_text(encoding="utf-8") if sys.argv[4].startswith("@") else sys.argv[4]))

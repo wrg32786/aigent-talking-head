@@ -14,7 +14,7 @@ import zipfile
 LAYERS = ("ovl","ovlt","ovlp")
 
 def pack(manifest, dst):
-    spec = json.loads(Path(manifest).read_text())
+    spec = json.loads(Path(manifest).read_text(encoding="utf-8"))
     with zipfile.ZipFile(dst, "w") as z:
         def put(src, name):
             with open(src, "rb") as f, z.open(zipfile.ZipInfo(name), "w", force_zip64=True) as out:

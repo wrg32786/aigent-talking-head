@@ -15,7 +15,7 @@ import zipfile
 KIT = Path(__file__).resolve().parents[1]
 
 def pack(manifest, dst):
-    job = json.loads(Path(manifest).read_text())
+    job = json.loads(Path(manifest).read_text(encoding="utf-8"))
     with zipfile.ZipFile(dst, "w") as z:
         z.writestr(zipfile.ZipInfo("job.json"), json.dumps(job["spec"]))
         for src, name in job["files"]:
@@ -38,7 +38,7 @@ def assemble(stage, src, dst):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         extract(src, root, r"job\.json|media/\d+\.[a-z0-9]{2,5}")
-        job = json.loads((root / "job.json").read_text())
+        job = json.loads((root / "job.json").read_text(encoding="utf-8"))
         for key, name in [("cut","cut.json"), ("faces","facezone.json"), ("hits","sfx-hits.json"), ("fx","fx-hits.json")]:
             if key in job:
                 (root / name).write_text(json.dumps(job[key]))

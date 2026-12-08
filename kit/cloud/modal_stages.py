@@ -123,7 +123,7 @@ def whole_ocr(digest, shard=0, count=1):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "ocr.json"
         write_json(out, read_ocr("/data/" + digest, shard, count), compact=True)
-        return out.read_text()
+        return out.read_text(encoding="utf-8")
 
 @app.function(image=code(rea), **resources)
 def decompose(digest, opts, job):
@@ -300,7 +300,7 @@ def extras(stage, digest, opts, job):
               patch.object(fontmatch, "match_video", lambda *_: font.get()),
               patch.object(titlelook, "read_video", lambda *_: titles.get())):
             teardown.cmd_extras(args)
-        result = json.loads(args.out.read_text())
+        result = json.loads(args.out.read_text(encoding="utf-8"))
         if not result.get("mask") or "title_look" not in result:
             raise RuntimeError("Incomplete reference effects measurements")
         with zipfile.ZipFile("/data/" + job, "w") as archive:

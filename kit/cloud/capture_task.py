@@ -16,7 +16,7 @@ def virtual(url):
     return url.replace("file:///", "http://studio.invalid/")
 
 def pack(manifest, dst):
-    job = json.loads(Path(manifest).read_text())
+    job = json.loads(Path(manifest).read_text(encoding="utf-8"))
     with zipfile.ZipFile(dst, "w") as z:
         contents = {}
         for i, (url, src) in enumerate(job["assets"].items()):

@@ -51,5 +51,5 @@ def review(video, dst, request):
                 result["reviewImages"] = images
             if scan:
                 scan.result()
-                result["frameLog"] = json.loads(frame_file.read_text())
+                result["frameLog"] = json.loads(frame_file.read_text(encoding="utf-8"))
         Path(dst).write_text(json.dumps(result, separators=(",",":")))

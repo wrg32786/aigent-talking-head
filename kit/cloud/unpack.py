@@ -22,7 +22,7 @@ def unpack(archive, root, manifest="breakdown.json"):
             dst.parent.mkdir(parents=True, exist_ok=True)
             with z.open(i) as src, dst.open("xb") as out:
                 shutil.copyfileobj(src, out)
-    json.loads((root / manifest).read_text())
+    json.loads((root / manifest).read_text(encoding="utf-8"))
 
 if __name__ == "__main__":
     unpack(sys.argv[1], Path(sys.argv[2]), *sys.argv[3:])

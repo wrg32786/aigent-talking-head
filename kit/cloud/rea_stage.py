@@ -63,7 +63,7 @@ def decompose():
             while not file.exists() and time.monotonic() < deadline:
                 time.sleep(.2)
             if file.exists():
-                result = json.loads(file.read_text())
+                result = json.loads(file.read_text(encoding="utf-8"))
                 if result is not None:
                     return result
             return original(*args, **kwargs)
