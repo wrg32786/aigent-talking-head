@@ -15,7 +15,7 @@ import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
 import * as BP from './board-preview.mjs';
-import { newest } from './render-review.mjs';
+import { newest, review } from './render-review.mjs';
 import * as QR from './quick-render.mjs';
 import * as MEM from './memory.mjs';
 import * as MM from '../motion-match/index.mjs';
@@ -243,5 +243,9 @@ if (process.argv[1] && resolve(process.argv[1]) === ME) {
   const a = process.argv, opt = k => { const i = a.indexOf('--' + k); return i > 0 ? a[i + 1] : undefined; };
   try { const s = C.load(); if (opt('name') && opt('name') !== s.job) s.job = opt('name'); const j = await judge(s, { on: opt('on'), say: x => console.log('judge: ' + x) });
     for (const c of j.checks.filter(c => c.ok === false)) console.log(`FLAG ${c.id}: ${c.ours}${c.theirs ? ` (the reference: ${c.theirs})` : ''}${(c.at || []).slice(0, 3).map(x => `; ${x.at != null ? clock(x.at) + ' ' : ''}${x.what}`).join('')}`);
+    if (j.kind === 'render') {
+      const reviewed = await review(s, { measured: j, automatic: true });
+      console.log(reviewed.calibration.report || reviewed.calibration.reason);
+    }
     console.log(`judge: ${j.video} ${j.open ? `has ${j.open} open flags` : 'passes every check'}`); } catch (e) { console.log('judge: not checked (' + e.message + ')'); } // a render never fails because it could not be judged
 }

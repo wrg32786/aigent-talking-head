@@ -13,6 +13,7 @@ const validPair = p => p && score(p.pre) && score(p.post);
 const gap = p => p.post - p.pre;
 const key = (...parts) => JSON.stringify(parts);
 const round = n => +n.toFixed(4);
+const idOf = row => key(row.job, row.render, row.revision, Object.keys(row.books).sort().map(id => [id, row.books[id].version]));
 
 function history(dir) {
   let bytes;
@@ -26,13 +27,13 @@ function history(dir) {
     if (row?.schema !== 1 || typeof row.job !== 'string' || !row.books || Array.isArray(row.books)) continue;
     if (!Object.values(row.books).every(b => validPair(b) && typeof b.version === 'string' && b.rules &&
         Object.values(b.rules).every(validPair))) continue;
-    const id = key(row.job, row.render);
+    const id = idOf(row);
     if (!unique.has(id)) unique.set(id, row);
   }
   return { entries: [...unique.values()], partial: !!bytes && !bytes.endsWith('\n') };
 }
 
-function record(dir, { job, pre, post, render = null }) {
+function record(dir, { job, pre, post, render = null, revision = null }) {
   if (!job || pre?.stage !== 'pre' || post?.stage !== 'post') throw new Error('Calibration needs a job and paired pre/post scorecards.');
   const books = {};
   for (const [id, a] of Object.entries(pre.books)) {
@@ -50,9 +51,10 @@ function record(dir, { job, pre, post, render = null }) {
   }
   if (!Object.keys(books).length) throw new Error('No comparable book versions in these scorecards.');
   const { entries, partial } = history(dir);
-  const prior = entries.find(row => row.job === job && row.render === render);
+  const entry = { schema: 1, job, render, revision, books };
+  const id = idOf(entry);
+  const prior = entries.find(row => idOf(row) === id);
   if (prior) return prior;
-  const entry = { schema: 1, job, render, books };
   fs.mkdirSync(dir, { recursive: true });
   // One O_APPEND write per observation. Quarantine an interrupted final line.
   fs.appendFileSync(fileOf(dir), (partial ? '\n' : '') + JSON.stringify(entry) + '\n');

@@ -50,7 +50,7 @@ test('large gaps are bounded, respect the floor and cannot rescue a failed must 
   assert.equal(adjust(book, { ...rule, must: true }, 8, 'pre'), 9.5, 'a passing must rule can learn in both directions');
   assert.equal(adjust.threshold(book, book.threshold), book.threshold);
   assert.equal(adjust({ ...book, version: 'revised' }, rule, 5, 'pre'), 5);
-  observe(dir, 'negative', 10, 0, 10, 'revised');
+  observe(dir, 'positive', 10, 0, 10, 'revised');
   const revised = { ...book, version: 'revised' };
   assert.equal(adjuster(dir)(revised, rule, 5, 'pre'), 3.5);
   assert.equal(adjuster(dir)(revised, rule, 0.5, 'pre'), 0);
@@ -73,4 +73,14 @@ test('reopening a render teaches it once; a corrupt or interrupted line survives
   assert.ok(bytes.startsWith(before));
   assert.throws(() => record(dir, { job: 'x', pre: card('pre', 9), post: card('post', 9, 9, 'changed') }), /comparable/);
   assert.equal(readFileSync(file, 'utf8'), bytes);
+});
+
+test('calibration keeps numeric evidence and cannot transmit a removal instruction into the next edit', t => {
+  const dir = directory(t), pre = card('pre', 8), post = card('post', 7);
+  post.books[book.id].rules[0].fix = 'Remove the overlay.';
+  const original = JSON.stringify({ pre, post });
+  const entry = record(dir, { job: 'editor', pre, post });
+  assert.doesNotMatch(JSON.stringify(entry), /overlay|remove|fix/i);
+  assert.equal(typeof adjuster(dir)(Object.freeze(book), Object.freeze(rule), 8, 'pre'), 'number');
+  assert.equal(JSON.stringify({ pre, post }), original);
 });

@@ -28,7 +28,7 @@ function stash(dir, build, f) {
 }
 
 // save the build behind a reel: save(<job dir>, <reel file>|null, { name }) -> the snapshot folder
-function save(dir, reel, { name } = {}) {
+function save(dir, reel, { name, bookPrediction = false } = {}) {
   const build = path.join(dir, 'build'), cutF = path.join(build, 'cut.json');
   if (!fs.existsSync(cutF)) return null;
   const out = name ? path.join(dir, name) : snapDir(dir, vOf(path.basename(reel)));
@@ -48,6 +48,7 @@ function save(dir, reel, { name } = {}) {
   if (cut.bed && typeof cut.bed === 'string' && fs.existsSync(path.resolve(build, cut.bed)) && !path.resolve(build, cut.bed).startsWith(path.join(ROOT, 'kit'))) cut.bed = keep(cut.bed);
   const used = new Set((cut.segs || []).concat(cut.inserts || []).map(s => s.file));
   for (const f of fs.readdirSync(build)) {
+    if (f === 'book-prediction.json' && !bookPrediction) continue;
     const p = path.join(build, f);
     if (f === 'cut.json' || SKIP.test(f) || !fs.statSync(p).isFile() || (VID.test(f) && !used.has(f))) continue;
     fs.copyFileSync(p, path.join(out, f));
