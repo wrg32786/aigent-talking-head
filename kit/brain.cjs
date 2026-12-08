@@ -217,7 +217,9 @@ const CARRIES = new Set(['counter', 'chart', 'list', 'versus', 'mockup', 'diagra
 const interrupt = s => s.layout !== 'over';
 const fxFor = (layout, type, pace) => BS.fxOf(layout === 'takeover' ? { in: pace.takeIn, out: 'cut' } : layout === 'pip' ? { in: 'pop', out: 'fade' } : layout === 'cutaway' ? (type === 'photo' ? { in: 'fade', out: 'cut', motion: 'push' } : { in: 'cut', out: 'cut' }) : { in: 'slide-up', out: 'slide-down' });
 const KIND_OF = { panel: 'panel', split: 'split', pip: 'pip', cutaway: 'full', takeover: 'full' };
+const RouteMap = require('./route-map.cjs');
 const WHY = {
+  map: 'The line names both ends of the journey. The map shows their direction.',
   kinetic: 'The key words of this line, on screen as you say them.', counter: n => `You say "${n}". A number on screen lands harder.`,
   chart: 'You compare numbers here. A chart shows the gap.', list: 'You count through a list. Each item shows as you say it.', icon: 'A small badge marks this point.',
   mockup: 'You talk through a command. It shows as you say it.', screen: 'What you do on screen, drawn as you say it.', diagram: 'The parts of this line, joined up.', emoji: 'A reaction pops on the feeling.', versus: 'You set two things side by side.', quote: who => `You quote ${who}. Their words go on screen with the name.`,
@@ -323,6 +325,8 @@ function plan(input = {}) {
       const em = emojiFor([b.feats.emotion, ...b.text.split(' ').filter(w => !filler(w))].filter(Boolean)), gl = b.text.split(' ').map(w => GLYPH[bare(w)]).find(x => STICKERS.has(x));
       if (em) f.card = { kind: 'emoji', emoji: em, count: 'burst' };
       if (em && gl) f.over = { graphic: 'sticker-pop', spec: { glyph: gl } };
+    } else if (t === 'map') {
+      f.card = RouteMap.fromLine(b.text);
     } else if (t === 'diagram') {
       const it = b.feats.items.map(x => x.replace(/^(and|then|or)\s+/i, '')); if (it.length >= 2 && it.length <= 4) f.card = { kind: 'diagram', nodes: it, shape: 'chain' };
     } else if (t === 'quote') {

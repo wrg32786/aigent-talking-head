@@ -7,6 +7,8 @@ Read this when a draft is ready, when a video has flags, or when they say someth
 
 `studio_judge` is measured, not felt. It looks at every frame of your video and of each reference, and says pass or fail with numbers and times. Nothing from memory, nothing from how it should look.
 
+Read the camera strips from `get_storyboard_previews` before showing a draft. Inspect the subject and labels through each move. A near-black interior between visible samples has a timed finding under visual-design/attention. On a revision, `studio_plan_video` returns the previous draft’s strips to inspect before the next draft.
+
 1. **After every draft:** `studio_judge`. When the draft changed it first makes a quick render: small, rough, one to three minutes.
 2. **Fix every flag.** Each one has `at` (when), `ours`, `theirs` and `fix`. Most are fixed with `set_word_edits`:
    - **text you can read**: nothing else matters until this one passes. Each place has its own fix. Leave a word or an effect out before you let two things touch.

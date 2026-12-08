@@ -5,6 +5,8 @@ import {existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {finishReview,quickJudge} from './score-job.mjs';
+import {reviewRows} from '../studio/camera-review.mjs';
+import {checksOf} from './score-evidence.cjs';
 import {asRendered} from '../studio/as-rendered.mjs';
 import Books from './index.cjs';
 import Timeline from './timeline.mjs';
@@ -47,6 +49,8 @@ export function reviewJob(job, opts = {}) {
   for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
   const waivers = Ready.read(ROOT,job);
   const actual = plan && {...plan,timeline:Timeline.locations(dir,plan.beats || [])};
+  const strips = previews?.cameraStrips || [];
+  if (actual && strips.length) actual.timeline.cameraMoves = strips.map(({label,times}) => ({label,times}));
   const locate = f => {
     const beat = plan?.beats?.find(b => f.at === 'beat-'+b.n || String(f.at).startsWith('beat-'+b.n+'/') || String(f.at).endsWith('-'+b.n));
     const timed = [...(actual?.timeline?.seams || []),...(actual?.timeline?.motion || [])].find(t=>t.at === f.at);
@@ -65,8 +69,11 @@ export function reviewJob(job, opts = {}) {
   const judge = opts.judgeResult ?? (quick && quickJudge(dir,fileOf(job)));
   const artifact = {stage:'pre',job,plan:actual,refs:plan?.study ? [plan.study] : [],
     render:judge ? {judge,file:judge.video} : undefined,
-    storyboard:{eye,findings,readers:ran,sources,
+    storyboard:{eye,findings,checks:reviewRows(strips),readers:ran,sources,
     frames:(previews?.shots || []).map(s => s.file),inserts:existsSync(cutFile) ? asRendered(build).cut.inserts || [] : undefined}};
+  const visual = books.find(b => b.id === 'visual-design');
+  for (const row of checksOf(artifact).filter(r => r.id === 'camera move visibility' && r.ok === false)) flags.push(locate({book:visual.id,
+    version:visual.version,rule:'attention',measurement:'attention',at:row.at[0].at,what:row.ours+' '+row.at[0].what,fix:row.fix}));
   return finishReview(dir,artifact,books,flags,locate,opts);
 }
 export const evaluate = job => reviewJob(job).flags;

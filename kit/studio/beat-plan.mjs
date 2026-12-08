@@ -1,3 +1,6 @@
+import RouteMap from '../route-map.cjs';
+import {reviewRows} from './camera-review.mjs';
+import {saved as savedPreviews} from './board-preview.mjs';
 import BookTimeline from '../book-gates/timeline.mjs';
 import GateRules from '../book-gates/index.cjs';
 import Books from '../book-gates/planning.cjs';
@@ -137,7 +140,8 @@ export function suggest(s, beats, o = {}) {
     const ex = b.start - last.extra >= (i ? 6 : 0), lg = !!b.sense && b.start >= 1.2; // effects and line graphics each keep 6 s apart, none in the hook's first 1.2 s
     if ((ex && (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) || (b.sense && b.sense.fires.some(x => kindOf(x) === 'effect' && !writes(x))))) || (lg && b.sense.fires.some(x => overlay(x)))) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id) && (overlay(it.id) ? lg : ex)); if (x) { fire(b, x); if (!overlay(x.id)) last.extra = b.start; } }
     if (!copies && i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
-    if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
+    if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { const route = !copies && !s.videoPlan?.content?.repoFeature && RouteMap.fromLine(b.said);
+      b.broll = route ? 'the journey from ' + route.stops.map(p => p.label).join(' to ') : 'what you talk about'; last.broll = b.start; }
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
@@ -248,7 +252,12 @@ export function plan(s, beats, o = {}, saveSession = true) {
   catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
   const result = makePlan(s,beats,o,eyes.eyeRefs,saveSession);
   const bookRules = result.bookRules ?? GateRules.load();
-  return {bookRules, missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan,[],bookRules), ...result, ...eyes};
+  const moves = (result.plan?.beats || []).flatMap(b => (b.fires || []).filter(f => fxOf(f.id)?.camera)
+    .map(f => ({beat:b.n, on:f.say, move:nameOf(f.id)})));
+  const previous = s.drafted && savedPreviews(join(C.ROOT,'jobs',s.job,'build'))?.cameraStrips || [];
+  const review = moves.length || previous.length ? {cameraReview:{moves, previousDraft:previous.map(s => ({file:s.file,label:s.label,times:s.times,findings:reviewRows([s]).filter(r => !r.ok)})),
+    next:'Inspect the available strips before the next draft. Read the new camera strips in get_storyboard_previews before showing it.'}} : {};
+  return {...review,bookRules, missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan,[],bookRules), ...result, ...eyes};
 }
 function makePlan(s, beats, o, studies, saveSession) {
   const saved = NOTES.read(s.job).plan;

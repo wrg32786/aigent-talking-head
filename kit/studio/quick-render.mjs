@@ -83,7 +83,7 @@ export function stage(build, log = () => {}) {
   writeFileSync(join(dir, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n'); for (const f of ['theme.js', 'fonts.js']) if (existsSync(join(build, f))) copyFileSync(join(build, f), join(dir, f));
   writeFileSync(join(dir, 'fxzones.js'), 'window.FXZONES=' + JSON.stringify(PL.fxZones(ahead(build).effects)) + ';\n');
   for (const f of readdirSync(home)) if (!used.has(f)) rmSync(join(home, f), { force: true }); rmSync(tmp, { recursive: true, force: true }); rmSync(join(dir, 'head.mp4'), { force: true });
-  return { dir, picture, cut: px, real: cut2, caps, len, behind, env, notes };
+  return { dir, picture, cameraEffects: picture !== picture0 ? fx.effects : [], cut: px, real: cut2, caps, len, behind, env, notes };
 }
 
 export function make(job, log = () => {}) {

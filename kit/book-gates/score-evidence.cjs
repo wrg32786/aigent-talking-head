@@ -5,13 +5,17 @@
 const {brollHold, shotsOf} = require('./broll-hold.cjs');
 const {duration} = require('./scope.cjs');
 
+function checksOf(artifact) {
+  const rendered = artifact.render?.judge?.checks || [];
+  return [...rendered, ...(artifact.storyboard?.checks || []).filter(s => !rendered.some(r => r.id === s.id))];
+}
+
 function fromRows(byRule = {}) {
   return (rule, artifact) => {
     const [check, filters] = rule.check.split(':');
     const ids = byRule[rule.rule] || [];
-    const rows = artifact.render?.judge?.checks || [];
     const result = [];
-    for (const row of rows) {
+    for (const row of checksOf(artifact)) {
       if (typeof row.ok !== 'boolean') continue;
       const primary = row.id === check.replaceAll('-', ' ') || row.id === check;
       if (!primary && !ids.includes(row.id)) continue;
@@ -66,4 +70,4 @@ function intent(rule, artifact, decisions, judge) {
     lowest:Math.min(...assessments.map(x => x.score)),
     evidence:assessments.map(x => x.evidence + ' (' + x.score + '/10)').join(' ')};
 }
-module.exports = {fromRows, holds, intent};
+module.exports = {checksOf, fromRows, holds, intent};

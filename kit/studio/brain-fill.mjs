@@ -24,7 +24,10 @@ const withTimeout = (p, ms) => new Promise((ok, no) => { const t = setTimeout(()
 // as the offline fill. Returns { kind, query } or null.
 const FOOTAGE_CLS = new Set(['story', 'claim', 'hook', 'question']);
 export function footageFor(slot, line, nounQuery = x => x) {
-  const fill = (slot && slot.fill) || {}; if (fill.clip || !FOOTAGE_CLS.has(slot && slot.cls)) return null;
+  const fill = (slot && slot.fill) || {};
+  if (!fill.clip && fill.card?.kind === 'map' && fill.card.stops?.length === 2)
+    return {kind: 'clip', query: fill.card.stops.map(p => p.label).join(' ')};
+  if (fill.clip || !FOOTAGE_CLS.has(slot && slot.cls)) return null;
   const q = String(BF.subjectOf(line) || fill.query || nounQuery(line || '') || '').trim(), n = q.split(/\s+/).filter(Boolean);
   if (n.length < 2) return null;
   return { kind: slot.cls === 'story' && slot.layout === 'takeover' ? 'clip' : 'photo', query: n.slice(0, 3).join(' ') };
