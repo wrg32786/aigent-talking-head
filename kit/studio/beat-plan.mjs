@@ -358,7 +358,6 @@ export function waiting(s, beats) {
 export function automatic(s, beats) {
   if (!s.job) return;
   const saved = NOTES.read(s.job).plan;
-    if (o.suggest) return {suggestions:suggest(s,beats).beats};
   if (beats.length && saved?.for !== keyOf(beats)) return plan(s, beats);
   if (!beats.length && !saved) {
     const p = {at:Date.now(), beats:[], for:keyOf([])};

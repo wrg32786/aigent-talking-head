@@ -10,6 +10,7 @@ import { delimiter, dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit');
 if (process.platform === 'win32') { console.log('skip: the stand-in ffmpeg is a shell script'); process.exit(0); }
+process.env.STUDIO_MODE = 'gated'; // Snapshot of the legacy Studio preset.
 const work = mkdtempSync(join(tmpdir(), 'house-')); process.env.STUDIO_DIR = join(work, 'studio');
 const R = require('../kit/rules.cjs'), C = await import('../kit/studio/core.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 const SNAP = join(ROOT, 'tests', 'fixtures', 'house-look.json'), json = f => JSON.parse(readFileSync(f, 'utf8'));

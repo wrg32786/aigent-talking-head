@@ -42,7 +42,7 @@ const media = http.createServer((req, res) => {
 await new Promise(r => media.listen(0, '127.0.0.1', r));
 const MEDIA = `http://127.0.0.1:${media.address().port}`;
 
-const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', STUDIO_SETUP: 'tests/fixtures/fake-setup.mjs', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', YTDLP: join(STATE, 'no-yt-dlp'), PATH: (process.env.PATH || '').split(':').filter(d => !existsSync(join(d, 'yt-dlp'))).join(':') };
+const env = { ...process.env, CI: '1', STUDIO_MODE: 'gated', STUDIO_MODEL: '', STUDIO_DIR: STATE, STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', STUDIO_SETUP: 'tests/fixtures/fake-setup.mjs', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', YTDLP: join(STATE, 'no-yt-dlp'), PATH: (process.env.PATH || '').split(':').filter(d => !existsSync(join(d, 'yt-dlp'))).join(':') };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const port = +url.split(':').pop();

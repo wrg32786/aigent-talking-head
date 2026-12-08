@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+process.env.STUDIO_MODE = 'gated'; // The legacy workflow blocks cards with unreadable text.
 const require = createRequire(import.meta.url), ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'blob-')); process.env.STUDIO_DIR = join(work, 'studio');
 const LK = require('../kit/look.cjs'), RM = require('../kit/reelmd.cjs'), V = require('../kit/videomd2reel.cjs'), SB = await import('../kit/studio/sb-ready.mjs'), { findChrome } = await import('../kit/chrome.mjs');
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };

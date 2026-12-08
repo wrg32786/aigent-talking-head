@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
+process.env.STUDIO_MODE = 'gated'; // The legacy draft automatically builds a style look from the reference.
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STATE = mkdtempSync(join(tmpdir(), 'studio-stylelook-test-')), LOOKS = join(STATE, 'looks'), JOB = 'stylelook-test-' + process.pid;
 const TD = `teardown/studio-${JOB}-r1`, AUTO = `look-${JOB}`;
