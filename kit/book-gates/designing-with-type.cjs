@@ -3,6 +3,10 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  validate: {
+    'title-hierarchy': choice => /hero|accent|sub|small|large|dominant|support|companion|caption|read|size|weight|pt|px/i.test(choice),
+    'pair-contrast': choice => /contrast|weight|read|width|serif|stroke|slant|family|faces?|pair|letter|brush|texture|condensed|italic|bold|regular/i.test(choice),
+  },
   'title-hierarchy': ({role,plan}) => (plan.fonts?.roles?.[role] || role)+' for '+role+': '+({hero:'largest word',accent:'contrasting emphasis',sub:'smaller supporting line',small:'open reading text'})[role]+'.',
-  'pair-contrast': ({plan}) => (plan.fonts?.fonts || 'Display and reading faces')+'. '+(plan.fonts?.why || 'Contrast the display weight with the smaller open reading face.'),
+  'pair-contrast': ({plan}) => 'Pair '+(plan.fonts?.fonts || 'the display and reading faces')+'. '+(plan.fonts?.why || 'Contrast the display weight with the smaller open reading face.'),
 };

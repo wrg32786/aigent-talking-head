@@ -17,6 +17,8 @@ export function checkBook(id) {
       assert.equal(Gates.inspect(copy)[0].rule,d.rule);
       others.at(-1).choice = 'Looks good.';
       assert.equal(Gates.inspect(copy)[0].rule,d.rule);
+      others.at(-1).choice = 'Everything seems appropriate.';
+      assert.equal(Gates.inspect(copy)[0].rule,d.rule);
       others.at(-1).choice = d.choice;
       others.at(-1).why = 'Looks good.';
       assert.equal(Gates.inspect(copy)[0].book,id);

@@ -3,6 +3,9 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  validate: {
+    'reading-hold': choice => /hold|read|pause|seconds?|word|linger|sustain|\d/i.test(choice),
+  },
   'reading-hold': ({beat,plan,i}) => {
     const titles = (beat.fires || []).map(f => f.fields?.text || f.say || '').join(' ');
     const heard = new Set(beat.said.toLowerCase().split(/\W+/));
