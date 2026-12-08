@@ -102,8 +102,9 @@ test('short work keeps its local route at measured boundaries', async () => {
   const {default:p} = await import('../kit/cloud/placement.cjs');
   assert.match(p.short('composite',20,0),/under 24 seconds/);
   assert.equal(p.short('composite',24,0),null);
-  assert.match(p.short('capture',64,0),/under 192 frames/);
-  assert.equal(p.short('capture',192,0),null);
+  assert.match(p.short('capture',64,0),/under 144 frames/);
+  assert.match(p.short('capture',143,0),/under 144 frames/);
+  assert.equal(p.short('capture',144,0),null);
   assert.match(p.short('frames',10,1),/under 24 seconds/);
   assert.equal(p.short('frames',10,1.01),null);
   assert.equal(p.short('capture',64,2),null);

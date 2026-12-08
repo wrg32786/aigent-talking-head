@@ -10,7 +10,7 @@ const stages = {
   preview: { label: 'Preview picture', seconds: 20 },
   composite: { label: 'Quick preview composite', seconds: 24 },
   sound: { label: 'Final sound mix', seconds: 20 },
-  capture: { label: 'Title and caption capture', frames: 192 },
+  capture: { label: 'Title and caption capture', frames: 144 },
   judge: { label: 'Word, face and cut measurements', seconds: 24 },
   frames: { label: 'Every-frame log', seconds: 24 },
   review: { label: 'Review JPEGs', where: 'with the frame judge, or locally on a cache miss' },
