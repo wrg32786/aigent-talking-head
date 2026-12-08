@@ -144,6 +144,14 @@ export function status() {
   let last = null; try { last = JSON.parse(readFileSync(lastRunPath(), 'utf8')); } catch {}
   return { ready: !missing.some(x => x.need === 'core'), items, missing: missing.length, forUser: missing.filter(x => x.user).map(x => tellUser(x)), lastRun: last && { at: last.at, summary: last.summary } };
 }
+// The running server owns the environment used by its workers.
+export async function agentStatus(get, local = status) {
+  try { return await get('/api/setup?agent=1'); }
+  catch (error) {
+    if (!error.message.includes('Studio is not running')) throw error;
+    return local();
+  }
+}
 export function tellUser(x) {
   // a fix that is a sentence, not a command (ffmpegFixFor: "reinstall ffmpeg so it starts: ...", "install an ffmpeg build ..."), reads as is
   if (x.id === 'ffmpeg' && /^(re)?install /.test(x.fix)) return `${x.label}: ${x.fix}${needsPassword(x.fix) ? ' (it needs your password)' : ''}`;

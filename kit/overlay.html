@@ -681,7 +681,7 @@ function phrase(c,t,part){const o=c[4],cd=cardAt(t),pl=cd?null:OWNP(c)?o.build:p
    ctx.restore()}
   if(caret&&tt<R.tend+TYPE.hold&&(tt<R.tend||Math.floor((tt-R.tend)/.18)%2===0)){const [k,nv,col]=caret,h=k.size*.78;ctx.save();ctx.font=fnt(k.f,k.size);ctx.letterSpacing=k.track+'px';ctx.fillStyle=col;ctx.globalAlpha*=.9;ctx.fillRect(k.x+ctx.measureText(k.txt.slice(0,nv)).width+k.size*.05,k.y-h,Math.max(4,k.size*.07),h);ctx.restore()}};
  ctx.save();if(pl)placeXf(pl,R.box,c);FLAT=!!cd;if(!cd&&!set&&FOLLOWS(c))ctx.translate(...headShift(c,t));
- if(OWNP(c)&&pl){if(!set&&!R.ring)for(const k of R.toks)if(t>=k.a&&t<k.z&&(part==='all'||(part==='hero')===backK(c,k)))scrim(k.box,pc,cl((t-k.a)/.2)*cl((Math.min(end,k.z)-t)/.15))}
+ if(OWNP(c)&&pl){if(!set&&!R.ring)for(const k of R.toks)if(t>=k.a&&t<k.z&&(part==='all'||(part==='hero')===backK(c,k)))scrim(k.box||[k.x,k.y-k.asc,k.x+k.w,k.y+R.ls[k.li].desc],pc,cl((t-k.a)/.2)*cl((Math.min(end,k.z)-t)/.15))}
  else if(!set&&!cd&&part!=='partner')scrim(R.box,pc,cl((t-c[0])/.2)*cl((end-t)/.15));
  if(xe>0&&c.exit==='glitch-slice'){const keep=ctx,X=PHX||(PHX=mk().getContext('2d'));X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,1080,1920);X.setTransform(ctx.getTransform());X.globalAlpha=1;X.save();ctx=X;try{body()}finally{ctx=keep;X.restore()}
   ctx.setTransform(1,0,0,1,0,0);for(let b=0;b<14;b++){const y=Math.round(b*1920/14),h=Math.round((b+1)*1920/14)-y;ctx.drawImage(X.canvas,0,y,1080,h,sliceAt(b,xe)*1080,y,1080,h)}}

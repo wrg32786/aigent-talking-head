@@ -147,6 +147,20 @@ export async function fetchScreenshots({ name, url, github, hint, count = 9, pho
   return note(join(to, 'sources.json'), { found: true, name, sure: !guess, page: home, github: gh ? [gh.owner, gh.repo].filter(Boolean).join('/') : null, license: WEB_LICENSE.name, images: items.map(i => i.file), items, tried });
 }
 
+// An MCP client and Studio may have different environments. Let the process
+// with stock access perform the search, keeping credentials in that process.
+export function fetchStudioClip(state,{query,kind,take,frame,duration}) {
+  if (!state.job) throw new Error('Name the video first.');
+  return fetchClip({query,kind,take,frame,duration,dir:artDir('clips')});
+}
+export async function studioClip(args, post, local, hasLocalPexels) {
+  if (!hasLocalPexels) {
+    try { return await post(args,'/api/broll/fetch-clip',args); }
+    catch (err) { if (!/Studio is not running/.test(err.message)) throw err; }
+  }
+  return local(args);
+}
+
 // free footage: a clip before a photo, from every free library there is, its license checked (kit/studio/clip-search.mjs), then kept
 export async function fetchClip({ query, kind, take, frame, duration, dir }, io = {}) {
   const CL = await import('./studio/clip-search.mjs'), FL = await import('./studio/freelib.mjs'), V = await import('./studio/vault.mjs'), KEYS = await import('./studio/keys.mjs');
