@@ -144,7 +144,8 @@ if (chrome) await t('what each title does on screen: its entrance, effect, exit,
     await pg.route('**/*', r => { const name = new URL(r.request().url()).pathname.slice(1), js = body => r.fulfill({ contentType: 'text/javascript', body }), f = LIVE.file(LIVE.keyOf({}), name);
       return name === 'captions.js' ? js('window.CAPTIONS=' + JSON.stringify(job.caps) + ';') : name === 'look.js' ? js(LIVE.lookJs(job.caps, {}, job.cut)) : f ? r.fulfill({ contentType: f.type, body: f.body }) : r.fulfill({ status: 404 }); });
     for (job of JOBS) {
-      await pg.goto('https://titles.local/overlay.html'); await pg.waitForFunction(() => window.__ready === true);
+      await pg.goto('https://titles.local/overlay.html', { waitUntil: 'domcontentloaded' });
+      await pg.waitForFunction(() => window.__ready === true);
       assert.deepStrictEqual(await pg.evaluate(() => window.__titles.map(x => [x.entrance, x.effect, x.exit, x.flicker, x.layer])), job.does, job.name);
     }
   } finally { await br.close(); }
