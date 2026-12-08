@@ -1,0 +1,73 @@
+// Search the shipped editing skills and effects without a curated shortlist.
+// In: catalog query, page offset or exact resource id.
+// Out: searchable summaries or a page of the source.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './core.mjs';
+import { guide } from './ref-effects.mjs';
+import Sounds from '../sfx-plan.cjs';
+const catalog = JSON.parse(readFileSync(join(ROOT,'effects/catalog.json'),'utf8')).effects;
+
+function files(folder) {
+  return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {
+    const id = folder + '/' + entry.name;
+    if (entry.isDirectory()) return files(id);
+    return entry.isFile() && /\.(md|mjs|cjs|js|py|json)$/i.test(id) ? [id] : [];
+  });
+}
+function skillIds() {
+  return [...files('skills').filter(id => id.endsWith('.md')), ...files('video-ai-skills').filter(id => id.endsWith('.md')), 'effects/vendor/claude-video-effects/SKILL.md',
+    ...['edit','type','craft','cut','script'].flatMap(kind => files('kit/' + kind + '-sense')),
+    ...files('kit/motion'), ...files('kit/book-gates').filter(id => /\.(?:json|md)$/.test(id)), ...files('kit/motion-match'), 'kit/presets/cinematic.json', 'kit/fonts/pairings.json'].sort();
+}
+export function page(rows, {q = '', offset = 0, limit = 40} = {}) {
+  const term = q.trim().toLowerCase();
+  const matches = term ? rows.filter(row => JSON.stringify(row).toLowerCase().includes(term)) : rows;
+  const items = matches.slice(offset, offset + limit);
+  return {total: matches.length, items, next: offset + items.length < matches.length ? offset + items.length : null};
+}
+export function skillIndex(query) {
+  return page(skillIds().map(id => {
+    const text = readFileSync(join(ROOT,id),'utf8');
+    const summary = text.match(/^description:\s*(.+)/m)?.[1] || text.match(/^(?:# |\/\/ )(.+)/m)?.[1] || id;
+    return {id,summary:summary.slice(0,220)};
+  }), query);
+}
+export function skillText({id, offset = 0}) {
+  if (!skillIds().includes(id)) throw new Error('Choose a skill id from studio_skill_index.');
+  const text = readFileSync(join(ROOT,id),'utf8');
+  return {id, text:text.slice(offset,offset+12000), next:offset+12000 < text.length ? offset+12000 : null};
+}
+export function effectsIndex(query) {
+  const effects = guide({guidance:true}).map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
+  const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Align the sound peak with a spoken word using studio_plan_video.'}));
+  const ids = new Set(effects.map(e => e.id));
+  return page([...effects,...sounds.filter(s => !ids.has(s.id))],query);
+}
+export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
+export function effectDetail(id) {
+  if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Align the sound peak to a spoken anchor with studio_plan_video.'}; }
+  const effect = catalog.find(e => 'effect:'+e.name === id);
+  if (effect) return {id,...effect,tool:'studio_plan_video'};
+  if (id.startsWith('spoken:')) {
+    const entry = JSON.parse(readFileSync(join(ROOT,'kit/spoken-fx.json'),'utf8')).effects.find(e => 'spoken:'+e.id === id);
+    if (entry) return {...entry,id,tool:'set_spoken_effects'};
+  }
+  if (id.startsWith('graphic:')) {
+    const graphic = JSON.parse(readFileSync(join(ROOT,'kit/graphics.json'),'utf8')).graphics.find(g => 'graphic:'+g.id === id);
+    if (graphic) return {...guide({ids:[id]})[0],...graphic,id,tool:'studio_plan_video'};
+  }
+  const entry = guide({ids:[id]})[0];
+  if (!entry) throw new Error('Unknown effect ' + id);
+  return entry;
+}
+const string = {type:'string'}, offset = {type:'integer',minimum:0}, query = {q:string,offset,limit:{type:'integer',minimum:1,maximum:100}};
+function tool(name,description,properties,required,direct) {
+  return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},direct};
+}
+export const libraryTools = [
+  tool('studio_skill_index','Find editing skills, book chapters, motion tools and kit guides. Follow next for more.',query,[],skillIndex),
+  tool('studio_read_skill','Read a skill by exact id. Follow next for the rest of a long file.',{id:string,offset},['id'],skillText),
+  tool('studio_effect_index','Search every effect, sound, graphic and transition, including learned effects. Each row explains when and how. Follow next to browse.',query,[],effectsIndex),
+  tool('studio_get_effect','Get the full guidance for one exact effect id.',{id:string},['id'],a => effectDetail(a.id)),
+];
