@@ -129,6 +129,7 @@ function boardOf(root, s, catalog) {
       ...(senseAt(a, b, L.words.map(w => w.word).join(' ')) ? { sense: senseAt(a, b, L.words.map(w => w.word).join(' ')) } : {}),
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
+      cameraStrips: (pv?.cameraStrips || []).filter(s => s.times[0] >= a && s.times[0] < b).map(({label,times,file}) => ({label,times,file:rel(root,file)})),
       previews: pv ? pv.shots.filter(x => x.n === i + 1).map(x => ({ at: x.t, file: rel(root, x.file), ...(x.transition ? { transition: x.transition } : {}) })) : [],
       problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),

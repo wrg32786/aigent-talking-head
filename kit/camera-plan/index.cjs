@@ -59,4 +59,4 @@ const effectsFor = (build, effects, inserts = null) => {
   let lines = []; try { lines = require('../plan-fidelity/index.cjs').linesFor(build); } catch { /* no plan: no planned big word */ }
   return keepOff(effects, { inserts: ins, lines });
 };
-module.exports = { room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };
+module.exports = { camera, room, into, move, keepOff, offSplits, effectsFor, SAFE_TOP, ROOM };

@@ -9,7 +9,8 @@ function fromRows(byRule = {}) {
   return (rule, artifact) => {
     const [check, filters] = rule.check.split(':');
     const ids = byRule[rule.rule] || [];
-    const rows = artifact.render?.judge?.checks || [];
+    const rendered = artifact.render?.judge?.checks || [];
+    const rows = [...rendered,...(artifact.storyboard?.checks || []).filter(s => !rendered.some(r => r.id === s.id))];
     const result = [];
     for (const row of rows) {
       if (typeof row.ok !== 'boolean') continue;

@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageStat
 
 # the labels' font: one of ours where the system has no DejaVu (macOS, Windows)
 FONT_PATH = next(p for p in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), Path(__file__).parent / "fonts" / "ArchivoBlack-Regular.ttf") if p.exists())
@@ -56,7 +56,8 @@ def wrap(draw: ImageDraw.ImageDraw, text: str, f, max_w: int) -> list[str]:
     return [text]
 
 
-def render_sheet(spec: dict, dest: Path) -> None:
+def render_sheet(spec: dict, dest: Path) -> list:
+    light = []
     items = spec["items"]
     cols = int(spec.get("cols") or min(6, max(1, len(items))))
     rows = (len(items) + cols - 1) // cols
@@ -87,8 +88,12 @@ def render_sheet(spec: dict, dest: Path) -> None:
         if src.is_file():
             im = Image.open(src).convert("RGB")
             im = im.resize((tile_w, pic_h), Image.Resampling.LANCZOS)
+            if spec.get("measureLight"):
+                light.append(round(ImageStat.Stat(im.convert("L")).mean[0]))
             sheet.paste(im, (x, y))
         else:
+            if spec.get("measureLight"):
+                raise FileNotFoundError(src)
             draw.rectangle((x, y, x + tile_w, y + pic_h), fill=(28, 26, 32))
         # label bar
         by = y + pic_h
@@ -110,7 +115,9 @@ def render_sheet(spec: dict, dest: Path) -> None:
             ty += f.size + 2
     dest.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(dest, format="JPEG", quality=86, optimize=True, subsampling=0)
-    print(f"wrote {dest} {sheet.size[0]}x{sheet.size[1]} {dest.stat().st_size / 1024:.0f} KB")
+    if not spec.get("measureLight"):
+        print(f"wrote {dest} {sheet.size[0]}x{sheet.size[1]} {dest.stat().st_size / 1024:.0f} KB")
+    return light
 
 
 def render_pair(spec: dict, dest: Path) -> None:
@@ -197,12 +204,17 @@ def main() -> int:
         return title_sheets(json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")))
     plan = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8") if len(sys.argv) > 1 else sys.stdin.read())
     out_dir = Path(plan["outDir"])
+    measured = {}
     for spec in plan["sheets"]:
         dest = out_dir / f"{spec['id']}.jpg"
         if spec.get("type") == "pair":
             render_pair(spec, dest)
         else:
-            render_sheet(spec, dest)
+            light = render_sheet(spec, dest)
+            if light:
+                measured[spec["id"]] = light
+    if measured:
+        print(json.dumps(measured))
     return 0
 
 
