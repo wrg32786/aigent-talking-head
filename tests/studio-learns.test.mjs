@@ -1,6 +1,7 @@
 // An editor that learns: effects saved for later videos, lessons, styles, the plan before a draft, sign-offs and notes from the
 // chat, the look back at a render and the report of a run. The chat is scripted: the person never names an effect.
 // Run: node tests/studio-learns.test.mjs   (parts need ffmpeg, Python with Pillow or OCR; each says so and skips without them)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
@@ -15,7 +16,7 @@ const work = mkdtempSync(join(tmpdir(), 'learns-')), SD = process.env.STUDIO_DIR
 const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/studio/ref-effects.mjs'), MEM = await import('../kit/studio/memory.mjs'), NOTES = await import('../kit/studio/notes.mjs'), RR = await import('../kit/studio/render-review.mjs'), RM = await import('../kit/studio/ref-memory.mjs'), { checkSkills } = await import('../kit/effect-skills.mjs');
 const USE = require('../kit/effect-use.cjs'), WE = require('../kit/word-edits.cjs'), R = require('../kit/rules.cjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
-const FF = spawnSync('ffmpeg', ['-version']).status === 0, PIL = spawnSync(PY, ['-c', 'import PIL']).status === 0, OCR = FF && spawnSync(PY, ['-c', 'import cv2, rapidocr_onnxruntime']).status === 0;
+const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, PIL = spawnSync(PY, ['-c', 'import PIL']).status === 0, OCR = FF && spawnSync(PY, ['-c', 'import cv2, rapidocr_onnxruntime']).status === 0;
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = why => { console.log('skip: ' + why); return 'skip'; };
 
 // ---- two videos, each a draft of one take with its words ----

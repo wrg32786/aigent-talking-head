@@ -1,6 +1,7 @@
 // Font pairs: the library (kit/fonts/faces.json), which pair a video gets and why (kit/font-pairs.mjs, kit/studio/font-match.mjs), the question in the
 // chat with the picture of it, and the rules a draft holds to: two fonts and one accent, sizes by role, three words of script at most.
 // Run: node tests/font-pairs.test.mjs   (parts need ffmpeg, Chrome and Python with OpenCV; each says so and skips without them)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), FONTS = join(KIT, 'fonts'), work = mkdtempSync(join(tmpdir(), 'pairs-')), SD = join(work, 'studio'); Object.assign(process.env, { STUDIO_DIR: SD, STUDIO_TX_SIGNOFF: '1' });
 const C = await import('../kit/studio/core.mjs'), FM = await import('../kit/studio/font-match.mjs'), FP = await import('../kit/font-pairs.mjs'), BP = await import('../kit/studio/beat-plan.mjs'), { fetchFont, addFonts } = await import('../kit/font-fetch.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
 const require = createRequire(import.meta.url), R = require('../kit/rules.cjs'), WE = require('../kit/word-edits.cjs'), USE = require('../kit/effect-use.cjs'), L = FP.library(), F = L.faces, P = Object.entries(L.pairs);
-const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
+const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = w => { console.log('skip: ' + w); return 'skip'; };
 const lines = (...said) => said.map((s, i) => ({ n: i + 1, start: i * 3, end: i * 3 + 2.8, said: s })), JOB = `pairs-${process.pid}`, video = o => Object.assign(C.defaultState(), { job: JOB }, o);
 

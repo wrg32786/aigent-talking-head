@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
+process.env.STUDIO_MODE = 'gated';
 const TMP = mkdtempSync(join(tmpdir(), 'defaults-v2-test-'));
 process.env.STUDIO_DIR = join(TMP, 'state'); mkdirSync(process.env.STUDIO_DIR, { recursive: true }); delete process.env.STUDIO_BRAIN;
 const C = await import('../kit/studio/core.mjs'), S = await import('../kit/studio/settings.mjs');
@@ -21,9 +22,9 @@ await ok('a session saved by v1.32.0 with No Look keeps it', () => {
 await ok('STUDIO_BRAIN=0 and Settings brain.on false turn the brain off; STUDIO_BRAIN=1 wins over Settings', () => {
   const s = C.defaultState();
   assert.strictEqual(S.brainOn(s, { STUDIO_BRAIN: '0' }), false);
-  assert.deepStrictEqual(S.update({ brain: { on: false } }).errs, []); assert.strictEqual(S.brainOn(s, {}), false);
+  assert.deepStrictEqual(S.update({ brain: { on: false } }).errs, []); assert.strictEqual(S.brainOn(s, {STUDIO_MODE:"gated"}), false);
   assert.strictEqual(S.brainOn(s, { STUDIO_BRAIN: '1' }), true);
-  S.update({ brain: { on: null } }); assert.strictEqual(S.brainOn(s, {}), true);
+  S.update({ brain: { on: null } }); assert.strictEqual(S.brainOn(s, {STUDIO_MODE:"gated"}), true);
 });
 await ok('the Cinematic start is ours until you pick a Look (lookAuto)', () => {
   const s = C.defaultState(); assert.strictEqual(s.lookAuto, true);
@@ -64,8 +65,8 @@ await ok('an ad stays Very tight: the trim the energy filled is not sent as your
 await ok('a draft that copies a style (Recreate, Copy the look, a saved look) has no brain, so its pacing is the reference\'s', async () => {
   const { brainDefaults } = await import('../kit/studio/brain-defaults.mjs');
   for (const mode of ['recreate', 'look']) { const s = C.defaultState(); s.reference = { ...s.reference, mode, status: 'ready', out: 'teardown/x', extracted: {} };
-    assert.strictEqual(S.brainOn(s, {}), false, mode); brainDefaults(s); assert.strictEqual(s.pace.tighten, null, mode); assert.ok(!C.compose(s).args.some(a => /^--(brain|tighten)$/.test(a)), mode); }
-  const b = C.defaultState(); b.reference = { ...b.reference, mode: 'influence', status: 'ready', out: 'teardown/x', extracted: {} }; assert.ok(S.brainOn(b, {}), 'Borrow keeps the brain');
+    assert.strictEqual(S.brainOn(s, {STUDIO_MODE:"gated"}), false, mode); brainDefaults(s); assert.strictEqual(s.pace.tighten, null, mode); assert.ok(!C.compose(s).args.some(a => /^--(brain|tighten)$/.test(a)), mode); }
+  const b = C.defaultState(); b.reference = { ...b.reference, mode: 'influence', status: 'ready', out: 'teardown/x', extracted: {} }; assert.ok(S.brainOn(b, {STUDIO_MODE:"gated"}), 'Borrow keeps the brain');
   assert.strictEqual(S.brainOn({ ...C.defaultState(), styleLook: 'mine' }, {}), false, 'a saved look');
 });
 await ok('New video with Keep my look: No Look you chose holds video after video, your picks get no Look added, and what the energy filled is not carried as yours', async () => {

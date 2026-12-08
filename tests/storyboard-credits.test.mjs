@@ -1,0 +1,120 @@
+// Test the plan tool, exported decisions and the served card markup without starting Studio.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {runInNewContext} from 'node:vm';
+import {tools} from '../kit/studio/memory-tools.mjs';
+import {author} from '../kit/studio/authored-plan.mjs';
+import {ROOT} from '../kit/studio/core.mjs';
+import {editsOf,plan as writePlan} from '../kit/studio/beat-plan.mjs';
+import {prepareBoard, eventsOf} from '../kit/studio/storyboard-export.mjs';
+import {record} from '../kit/studio/consulted.mjs';
+
+delete process.env.STUDIO_MODE;
+const skill = 'video-ai-skills/designing-with-type/SKILL.md';
+const base = {skill,source:'transition:cut',why:'Hold on the speaker through the question.'};
+const line = {n:1,said:'Look again',start:0,end:4};
+
+test('the MCP schema and author require independent credit on beats, word cues and placements', () => {
+  const beat = tools({}).find(t => t.name === 'studio_plan_video').inputSchema.properties.beats.items;
+  const cue = {id:'titleLayer:behind',say:'again',...base};
+  const placement = {kind:'B-roll',id:'demo.mp4',...base};
+  for (const [key,schema] of [['beat',beat],['fires',beat.properties.fires.items],['placements',beat.properties.placements.items]]) {
+    for (const field of ['skill','source','why']) {
+      assert.ok(schema.required.includes(field),key+' requires '+field);
+      const b = {...line,...base,fires:[{...cue}],placements:[{...placement}]};
+      delete (key === 'beat' ? b : b[key][0])[field];
+      assert.throws(() => author([line],null,{beats:[b]},editsOf),new RegExp(field));
+    }
+  }
+  const saved = author([line],null,{beats:[{n:1,...base}]},editsOf);
+  assert.throws(() => author([line],saved,{beats:[{n:1,why:'Change the focus.'}]},editsOf),/skill/);
+  for (const invalid of [{source:'user brief'},{source:'effect:invented-nonexistent'},{source:'3@bad'},{why:'first\nsecond'}]) {
+    assert.throws(() => author([line],null,{beats:[{...line,...base,...invalid}]},editsOf),/source|one-line why/);
+  }
+});
+
+test('editing just a credit reuses the draft and changes the approval revision', t => {
+  const job = 'credit-'+randomUUID();
+  const dir = join(ROOT,'jobs',job);
+  mkdirSync(dir,{recursive:true});
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const s = {job,drafted:{at:Date.now()+1000}};
+  const write = why => writePlan(s,[line],{skills:[skill],beats:[{n:1,...base,why}]}).plan;
+  const first = write('Leave space for the question.');
+  const edits = join(dir,'word-edits.json');
+  utimesSync(edits,1,1);
+  const before = statSync(edits).mtimeMs;
+  record(dir,'studio_read_skill',{id:skill},{id:skill,text:'type'});
+  record(dir,'studio_effect_index',{},{});
+  record(dir,'find_reference_recipes',{text:'question'},{results:[]});
+  const board = {ready:true,cards:[line],changedAt:2,events:[]};
+  const original = prepareBoard(ROOT,s,board,first).cards[0].revision;
+  const revised = write('Let the listener finish reading.');
+  assert.equal(revised.drawAt,first.drawAt);
+  assert.equal(statSync(edits).mtimeMs,before);
+  assert.notEqual(prepareBoard(ROOT,s,board,revised).cards[0].revision,original);
+});
+
+test('every type of decision on one card shows its own skill, cited entry or timestamp and reason', t => {
+  const root = mkdtempSync(join(tmpdir(),'credit-'));
+  t.after(() => rmSync(root,{recursive:true,force:true}));
+  const s = {job:'demo',drafted:{at:2}};
+  const dir = join(root,'jobs',s.job);
+  mkdirSync(dir,{recursive:true});
+  const events = eventsOf({flips:[{mode:7,text:'again',start:.2,end:1},{mode:5,brand:'Starlink',start:.3,end:1},{mode:11,src:'clip.mp4',start:.4,end:1}],
+    cuts:[{transition:'cut',at:.5}],effects:[{id:'grain',at:.6,seconds:.4},{id:'grain',at:2,seconds:.5}],
+    cut:{sfxHits:[{id:'01-cinematic-hit-a',t:1}]}});
+  const placements = events.filter(e => e.kind !== 'title').map((e,i) => ({
+    kind:e.kind,id:e.id,at:e.at ?? e.start,skill,source:i%2 ? 'paris@00:02.5' : 'transition:cut',why:'Decision '+i+' for '+e.kind+' at '+e.start,
+  }));
+  const fire = {id:'titleLayer:behind',say:'again',skill,source:'titleLayer:behind',why:'Let the face overlap <again>.'};
+  const entrance = {...fire,id:'entrance:stagger-rise',why:'Let each word arrive as the speaker counts.'};
+  const beat = {...line,...base,placements,fires:[fire,entrance]};
+  const plan = {...author([line],null,{skills:[skill],beats:[beat]},editsOf),at:1};
+  const card = {...line,titles:[],graphics:[],effects:[],broll:[]};
+  const board = {ready:true,cards:[card],changedAt:2,events};
+  const prepare = () => prepareBoard(root,s,board,plan,{publish:true});
+  record(dir,'studio_read_skill',{id:skill},{id:skill,text:'Timing and type.'});
+  record(dir,'studio_effect_index',{},{});
+  record(dir,'find_reference_recipes',{text:'travel'},{results:[{id:'unrelated'}]});
+  assert.ok(prepare().missing.some(m => m.includes('cited reference paris')));
+  record(dir,'find_reference_recipes',{id:'paris'},{id:'paris'});
+  const removed = beat.placements.pop();
+  assert.ok(prepare().missing.some(m => m.includes('placement') && m.includes(removed.id)));
+  beat.placements.push(removed);
+  const unread = 'video-ai-skills/in-the-blink-of-an-eye/SKILL.md';
+  removed.skill = unread;
+  assert.ok(prepare().missing.some(m => m.includes(unread)));
+  record(dir,'studio_read_skill',{id:unread},{id:unread,text:'Choose the cut.'});
+  const shown = prepare();
+  const exported = JSON.parse(readFileSync(shown.exported.json));
+  const markdown = readFileSync(shown.exported.markdown,'utf8');
+  const ui = readFileSync(new URL('../kit/studio/public/chat.html',import.meta.url),'utf8');
+  const drawing = ui.slice(ui.indexOf('function decisionHtml'),ui.indexOf('async function drawLib'));
+  const html = runInNewContext(drawing+'\ndrawBoard()', {
+    board:shown,cmp:'',ts:String,esc:s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    fontsHtml:()=>'',motionHtml:()=>'',cardEdit:()=>'',
+  }).split('data-cardn="1"')[1];
+  const sections = [...html.matchAll(/<section class="decision">([\s\S]*?)<\/section>/g)].map(m=>m[1]);
+  assert.equal(sections.length,events.length+1);
+  assert.ok(sections[0].includes(base.why));
+  for (const e of exported.cards[0].events) {
+    const p = e.kind === 'title' ? fire : placements.find(p=>p.kind===e.kind && p.id===e.id && p.at===(e.at ?? e.start));
+    const expected = e.kind === 'title' ? [fire,entrance] : [p];
+    const credits = rows => rows.map(({skill,source,why})=>({skill,source,why}));
+    assert.deepEqual(credits(e.attributions),credits(expected));
+    const section = sections.find(part => part.includes(p.why.replace('<again>','&lt;again&gt;')));
+    for (const text of [e.kind,p.skill,p.source,'<dt>Why</dt>',p.source.includes('@')?'<dt>Reference</dt>':'<dt>Library entry</dt>']) assert.ok(section?.includes(text),p.why+' · '+text);
+    if (e.kind === 'title') {
+      assert.ok(section.includes(entrance.id) && section.includes(entrance.why));
+      assert.ok(section.includes(fire.id));
+    }
+    assert.ok(markdown.includes(p.why));
+  }
+  delete plan.beats[0].fires[0].skill;
+  assert.ok(prepare().missing.some(m=>m.includes('titleLayer:behind') && m.includes('skill')));
+});

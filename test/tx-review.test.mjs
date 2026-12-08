@@ -1,5 +1,6 @@
 // Transcript review (kit/studio/tx-review.mjs): corrections laid over Whisper's read, with a sign-off.
 // node --test test/tx-review.test.mjs   (no server; works in a temp dir)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync } from 'fs';

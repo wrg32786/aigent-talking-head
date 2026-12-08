@@ -1,6 +1,7 @@
 // The storyboard stop (kit/studio/sb-ready.mjs) and the low-memory notice (kit/studio/render-notes.mjs), chat-first Studio.
 // Unit tests need no server; the last tests start a throwaway Studio (STUDIO_TX_SIGNOFF=1) and use its real routes.
 // Run: node --test test/storyboard-stop.test.mjs
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';

@@ -168,6 +168,7 @@
         { "name": "no-sfx-map", "type": "boolean", "default": false, "description": "no sounds mapped to the moves, even when the preset maps them" },
         { "name": "draft", "type": "boolean", "default": false, "description": "stop after captions.js so it can be edited" },
         { "name": "studio-book-review", "type": "boolean", "default": false, "description": "score the finished Studio reel from its frames and encoded audio and record the gap from its saved prediction" },
+        { "name": "authored", "type": "boolean", "default": false, "description": "use the connected editor’s choices for a Studio draft, including an empty first plan" },
         { "name": "studio-book-gate", "type": "boolean", "default": false, "description": "recheck the Studio plan and assembled timeline against the installed books immediately before drawing the final reel" },
         { "name": "rebuild", "type": "boolean", "default": false, "description": "re-render and re-assemble an edited job (use with --name)" },
         { "name": "force", "type": "boolean", "default": false, "description": "re-clip and redraft over an existing job" },

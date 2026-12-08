@@ -63,6 +63,10 @@ try {
     writeFileSync(join(build,'layout.json'),JSON.stringify({elements:[title]}));
     const flags = evaluate(job);
     assert.ok(flags.some(f=>f.book==='the-visual-story' && f.rule==='reference-rhythm' && f.measurement==='title-size' && f.what.includes(direction)));
-    assert.throws(()=>requireBooks(job,flags),/reference-rhythm/);
+    delete process.env.STUDIO_MODE;
+    assert.doesNotThrow(()=>requireBooks(job,flags));
+    process.env.STUDIO_MODE = 'gated';
+    try { assert.throws(()=>requireBooks(job,flags),/reference-rhythm/); }
+    finally { delete process.env.STUDIO_MODE; }
   }
 } finally { rmSync(dir,{recursive:true,force:true}); }

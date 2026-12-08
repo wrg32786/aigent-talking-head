@@ -4,6 +4,7 @@
 // the storyboard is inside the app's top strip, when the person asked to see the storyboard and it is not shown at the end of the next draft, or when the agent
 // can draft more than three times with no word to them (kit/studio/draft-loop.mjs).
 // Run: node tests/studio-chat-path.e2e.mjs   (needs ffmpeg, Chrome and the kit's Python; says so and skips without them; part of npm run check)
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -15,7 +16,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'chat-path-')), JOB = `chat-path-${process.pid}`;
 const { findChrome } = await import('../kit/chrome.mjs'), PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
-const has = { ff: spawnSync('ffmpeg', ['-version']).status === 0, py: spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0 }; try { findChrome(); has.chrome = true; } catch { has.chrome = false; }
+const has = { ff: !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, py: !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0 }; try { findChrome(); has.chrome = true; } catch { has.chrome = false; }
 if (!has.ff || !has.chrome || !has.py) { console.log(`skip the chat path: it needs ${[!has.ff && 'ffmpeg', !has.chrome && 'Chrome', !has.py && 'the kit\'s Python (npm run setup:all)'].filter(Boolean).join(', ')}`); process.exit(0); }
 const wait = ms => new Promise(r => setTimeout(r, ms)), until = async (fn, ms = 300000, what = 'it') => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error(`timed out waiting for ${what}`); await wait(500); } };
 

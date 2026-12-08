@@ -4,6 +4,7 @@
 //  - the agent's set_card_edits, set_spoken_effects, fill_slot and motion tools are refused on a locked card or track, with the reason
 //  - a note sent from a playing card carries the card and the exact moment
 // Run: node --test test/card-pins-server.test.mjs
+process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs';

@@ -27,6 +27,7 @@ function fixture(run) {
 const clip = (at,dur,more = {}) => ({at,dur,file:'elk.png',image:true,fx:{in:'fade',motion:'push'},...more});
 const spoken = (n,start,end,extras = {}) => ({n,start,end,said:n === 1 ? 'Why three cameras?' : 'Save the camera guide.',fires:[],...extras});
 
+process.env.STUDIO_MODE = 'gated'; // These fixtures exercise the opt-in repair and veto path.
 test('ordinary and payoff floors come from sampled shots, with inclusive boundaries and output-clock timing', () => {
   assert.deepEqual(Holds.brollHold({at:2,dur:1.08}),{min:1.08,payoffMin:2.2,need:1.08,ok:true});
   assert.equal(Holds.brollHold({duration:1.079}).ok,false);
