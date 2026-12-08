@@ -13,7 +13,7 @@ import { author } from '../kit/studio/authored-plan.mjs';
 import { editsOf } from '../kit/studio/beat-plan.mjs';
 import { requireBooks } from '../kit/book-gates/studio.mjs';
 import * as SBR from '../kit/studio/sb-ready.mjs';
-import { sessionStatus } from '../kit/setup.mjs';
+import { agentStatus } from '../kit/setup.mjs';
 import Rules from '../kit/rules.cjs';
 import Words from '../kit/word-edits.cjs';
 import {excerptRanges} from '../kit/studio/approved-excerpt.mjs';
@@ -120,7 +120,7 @@ test('the renderer session owns cloud status even if the MCP child has a differe
   try { assert.equal(Cloud.status('/missing/python-for-this-test').mode,'modal'); }
   finally { if (previous === undefined) delete process.env.STUDIO_CLOUD; else process.env.STUDIO_CLOUD = previous; }
   const mode = 'modal', configured = true, on = true;
-  const result = await sessionStatus(async path => {
+  const result = await agentStatus(async path => {
     assert.equal(path,'/api/setup?agent=1');
     return {cloud:{mode,configured,on}};
   }, () => assert.fail('unexpected MCP-side probe'));
