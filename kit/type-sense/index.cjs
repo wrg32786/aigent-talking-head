@@ -21,7 +21,7 @@
 //      drew, kit/render.mjs), legibility.json (a render's contrast, kit/legibility.py) and kit/fonts/faces.json; or the parts of it for the others
 // Out: flags(dir) [{ check: 'type-sense', drift, at, end, words, what, fix, start }] with drift role, near twins, close accent, too many faces, flat
 //      title, small title, two leads, tight letters, open letters, tight small caps, loose lines, crowded lines, long line, hard to read, near colours,
-//      many colours or same lightness, one each with every place in it; row(dir) the judge's row for them: a note (ok null) that is never a flag, none
+//      many colours or same lightness, one each with every place in it; row(dir) the judge's row for them: a blocking row (ok false), none
 //      when there is nothing or when the build cannot be read; NOTE; the parts: elementsOf, capPx, pairing, hierarchy, leads, tracking, leading,
 //      lineLength, legible, palette, distance, LIMITS
 'use strict';
@@ -82,7 +82,7 @@ function flags(dir, o = {}) {
   group(P, 'same lightness', k => `${k} ${n(k, 'title sets', 'titles set')} two colours of about the same lightness side by side, and they blur and buzz where they touch`, x => `${q(x.a)} in ${x.ca} next to ${q(x.b)} in ${x.cb} at ${s1(x.at)} s (${x.ratio}:1 apart)`, 'Set one of the two much lighter or darker (white, or the key colour of the reel), or keep a plain word between them.');
   return out;
 }
-// the judge's row (kit/studio/judge.mjs): a note for the agent, never a flag. A build that cannot be read gives none, and the judge goes on
+// the judge's row (kit/studio/judge.mjs): a blocking measured finding. A build that cannot be read gives none, and the judge goes on
 function row(dir) {
   let l = []; try { l = flags(dir); } catch { return []; }
   return l.length ? [{ id: 'type sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('type-sense',drift) })) }] : [];

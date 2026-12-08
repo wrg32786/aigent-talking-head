@@ -36,6 +36,7 @@ function compose(plan, state, study, supplied, previous) {
   const {pitch,findings} = script(plan,options);
   const colors = state.reference?.colors || {};
   plan.study = study || null;
+  plan.referenceComparison = !!(state.reference?.mode && state.reference.mode !== 'off' && (state.reference.active || state.reference.extracted || state.reference.url));
   const input = {...plan,study,pitch,endCard:options.endCard,concrete:SS.stick(pitch.hook?.said),
     colourRoles:'Use '+(colors.key || study?.palette?.[0] || 'the selected key colour')+' for the lead, '+
       (colors.small || 'the supporting colour')+' for reading and '+(colors.accent || 'the chosen accent')+' for emphasis.'};

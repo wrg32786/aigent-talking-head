@@ -11,7 +11,7 @@
 //      the job's notes.json (kit/plan-fidelity linesFor); or the parts of it for the others
 // Out: snap(times, words, o), ends(words, o), scaleJumps(shots, o), shotsOf(cut, look), density(cuts, lines, o), HEAT, LIMITS; flags(dir, o)
 //      [{ check: 'cut-sense', drift, at, end, words, what, fix, start }] with drift mid-thought, scale, busy, flat or more with less; row(dir, o) the judge's
-//      row for them: a note (ok null) that is never a flag, none when there is nothing, or when the build cannot be read
+//      row for them: a blocking row (ok false), none when there is nothing, or when the build cannot be read
 'use strict';
 const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
@@ -46,7 +46,7 @@ function flags(dir, o = {}) {
   }
   return out;
 }
-// the judge's row (kit/studio/judge.mjs, with the words it heard): a note for the agent, never a flag. A build that cannot be read gives none, and the
+// the judge's row (kit/studio/judge.mjs, with the words it heard): a blocking measured finding. A build that cannot be read gives none, and the
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }

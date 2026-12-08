@@ -7,6 +7,8 @@ import * as C from '../studio/core.mjs';
 import * as Notes from '../studio/notes.mjs';
 import {createRequire} from 'node:module';
 import R from '../rules.cjs';
+import LK from '../look.cjs';
+import Edit from '../edit-sense/index.cjs';
 import B from '../beats.cjs';
 import Pins from '../card-pins.cjs';
 import Timeline from './timeline.mjs';
@@ -14,7 +16,8 @@ import Planning from './planning.cjs';
 import {evaluate} from './studio.mjs';
 
 const MAX = 3;
-const highlight = createRequire(import.meta.url)('../graphics.json').graphics.find(g => g.id === 'highlight');
+const graphics = createRequire(import.meta.url)('../graphics.json').graphics;
+const highlight = graphics.find(g => g.id === 'highlight');
 function fillLocations(state) {
   const p = Notes.read(state.job).plan;
   if (!p) return;
@@ -30,6 +33,26 @@ function fillLocations(state) {
     book.decisions = book.decisions.map(d => byLocation.get(d.rule+'@'+d.at) || d);
   }
   Notes.setPlan(state.job,next);
+}
+// A person can place a B-roll shot or an effect after drafting. Plan only the new
+// locations on that edit. An already missing or invalid decision must still block.
+export function planLaneChange(state) {
+  const p = Notes.read(state.job).plan;
+  if (!p?.timeline || !p.books) return;
+  const timeline = Timeline.locations(join(C.ROOT,'jobs',state.job),p.beats);
+  if (JSON.stringify(timeline) === JSON.stringify(p.timeline)) return;
+  const before = {...p}, after = {...p,timeline};
+  Planning.compose(before,state,p.study);
+  Planning.compose(after,state,p.study);
+  const key = d => d.rule+'@'+d.at;
+  for (const [id,book] of Object.entries(p.books)) {
+    if (book?.version !== after.books[id]?.version || !Array.isArray(book.decisions)) continue;
+    const old = new Set(before.books[id].decisions.map(key)), next = after.books[id].decisions;
+    const present = new Set(next.map(key));
+    book.decisions = [...book.decisions.filter(d => !old.has(key(d)) || present.has(key(d))),
+      ...next.filter(d => !old.has(key(d)))];
+  }
+  Notes.setPlan(state.job,{...p,timeline});
 }
 function adjust(state,flags) {
   const dir = join(C.ROOT,'jobs',state.job), build = join(dir,'build'), file = join(build,'captions.js');
@@ -60,6 +83,15 @@ function adjust(state,flags) {
       } else if (stop-start >= 0.4) {
         caps.flips.push({mode:R.TITLE_MODE,start,end:stop,text:say});
         edits.push('Added a held title on “'+say+'” at '+start+' s.');
+      }
+    } else if (measurement === 'title at cut') {
+      const seams = R.timeline(LK.open(build).cut).seams;
+      for (const t of caps.flips) {
+        const [near] = Edit.atCut([t],seams,{graphics:new Set(graphics.map(g=>g.mode))});
+        if (!near || near.cut <= t.start+0.4 || Pins.lockedIn(dir,t.start,Math.max(t.end,near.cut)).length ||
+            pins.overrides.titles.some(p => p.start<t.end && p.end>t.start)) continue;
+        t.end = near.cut;
+        edits.push('Retimed the exit of “'+t.text+'” to the cut at '+near.cut+' s.');
       }
     } else if (measurement === 'last line') {
       const title = caps.flips.find(x => x && x.mode === R.TITLE_MODE && Math.abs(x.start-at)<0.05);

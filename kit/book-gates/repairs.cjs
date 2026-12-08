@@ -48,4 +48,4 @@ function hint(check, drift) {
   if (check === 'eye' && drift === 'transitions') return 'Add a reference transition at a motivated change of shot.';
   return hints[drift] || fallback[check];
 }
-module.exports = {hint};
+module.exports = {hint,all:() => [...Object.values(hints),...Object.values(fallback),hint('eye','transitions')]};

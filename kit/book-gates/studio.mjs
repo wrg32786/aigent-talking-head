@@ -8,10 +8,12 @@ import Books from './index.cjs';
 import Timeline from './timeline.mjs';
 import Planning from './planning.cjs';
 import Repairs from './repairs.cjs';
+import Spoken from '../spoken.cjs';
 import Cut from '../cut-sense/index.cjs';
 import Edit from '../edit-sense/index.cjs';
 import Type from '../type-sense/index.cjs';
 import Craft from '../craft-sense/index.cjs';
+import {saved as savedBoard} from '../studio/board-preview.mjs';
 import {isFresh,dirOf} from '../studio/quick-render.mjs';
 import {check as eyeCheck} from '../studio/eye-check.mjs';
 import {read as notes} from '../studio/notes.mjs';
@@ -21,16 +23,25 @@ import {ROOT} from '../studio/core.mjs';
 const readers = {'cut-sense':Cut,'edit-sense':Edit,'type-sense':Type,'craft-sense':Craft};
 export function evaluate(job) {
   const plan = notes(job).plan, dir = join(ROOT,'jobs',job), build = join(dir,'build');
-  const findings = plan?.beats ? Planning.script(plan,plan.scriptOptions || {}).findings : [];
+  const cutFile = join(build,'cut.json');
+  const words = existsSync(cutFile) ? Spoken.timeline(JSON.parse(readFileSync(cutFile,'utf8')).segs || [],build) : [];
+  const findings = plan?.beats ? Planning.script(plan,{...plan.scriptOptions,words}).findings : [];
   const boardWords = join(build,'storyboard','shown.json');
-  const shown = isFresh(job) ? join(dirOf(job),'shown.json') : boardWords;
+  const quick = isFresh(job), boardDir = join(build,'storyboard');
+  const currentBoard = !existsSync(join(boardDir,'previews.json')) || !!savedBoard(build);
+  const shown = quick ? join(dirOf(job),'shown.json') : boardWords;
   for (const [check,reader] of Object.entries(readers)) {
     const rows = reader.flags(build, existsSync(shown) ? {shownFile:shown} : {});
     for (const row of rows) findings.push({...row,fix:Repairs.hint(check,row.drift)});
   }
   const savedEye = join(build,'storyboard','eye.json');
-  const eye = ['storyboard/layout.json','layout.json'].some(f => existsSync(join(build,f))) ? eyeCheck(dir)
-    : existsSync(savedEye) ? JSON.parse(readFileSync(savedEye,'utf8')) : null;
+  const source = quick && existsSync(join(dirOf(job),'layout.json')) ? dirOf(job)
+    : currentBoard && existsSync(join(boardDir,'layout.json')) ? boardDir
+    : existsSync(join(build,'layout.json')) ? build : null;
+  const eye = source ? eyeCheck(dir,{source}) : existsSync(savedEye) ? JSON.parse(readFileSync(savedEye,'utf8')) : null;
+  if (plan?.referenceComparison && existsSync(join(build,'cut.json')) && (!source || !eye?.checked))
+    findings.push({check:'eye',at:'reel',drift:'reference evidence',what:'The selected reference needs a current measured storyboard.',
+      fix:'Add a fresh measured storyboard preview and compare it with the selected reference.'});
   for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
   const waivers = Ready.read(ROOT,job);
   const actual = plan && {...plan,timeline:Timeline.locations(dir,plan.beats || [])};

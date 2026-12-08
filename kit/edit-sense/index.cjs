@@ -9,7 +9,7 @@
 // In:  a build folder for flags() and row(): cut.json, captions.js, beat-grid.json, the words (kit/spoken.cjs) and the plan in the job's notes.json
 //      (kit/plan-fidelity linesFor); o { words, lines } when the caller has them
 // Out: flags(dir, o) [{ check: 'edit-sense', drift, at, end, words, what, fix, start }] with drift even, late start, warm-up, on the beat, music level,
-//      title at cut, read over talk, caption lines, transitions, no reason or grade; row(dir, o) the judge's row for them: a note (ok null) that is never a
+//      title at cut, read over talk, caption lines, transitions, no reason or grade; row(dir, o) the judge's row for them: a blocking row (ok false) that is never a
 //      flag, none when there is nothing or when the build cannot be read; NOTE; the parts: even, opening, atCut, readOver, lines, transitions, grade,
 //      onBeat, musicLevel
 'use strict';
@@ -53,7 +53,7 @@ function flags(dir, o = {}) {
   for (const e of grade(shots, turns)) f(e.at, 'grade', `at ${s1(e.at)} s the finish changes from ${e.from} to ${e.to} in the middle of a line: it reads as a mistake, not a new scene`, 'Keep one finish through the line, and change it where the line or the scene changes.');
   return out;
 }
-// the judge's row (kit/studio/judge.mjs, with the words it heard): a note for the agent, never a flag. A build that cannot be read gives none, and the
+// the judge's row (kit/studio/judge.mjs, with the words it heard): a blocking measured finding. A build that cannot be read gives none, and the
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }

@@ -11,7 +11,7 @@
 // In:  a build folder for flags() and row(): cut.json, the words (kit/spoken.cjs, or o.words when the caller has them), captions.js (through kit/look.cjs), shown.json (what the draft drew, kit/render.mjs) and the
 //      effects plan (fx/plan.resolved.json); or the parts of it for the others
 // Out: flags(dir) [{ check: 'craft-sense', drift, at, end, words, what, fix, start }] with drift unread, last word, last line or still; row(dir) the
-//      judge's row for them: a note (ok null) that is never a flag, none when there is nothing or the build cannot be read; NOTE; the parts: holds, need,
+//      judge's row for them: a blocking row (ok false), none when there is nothing or the build cannot be read; NOTE; the parts: holds, need,
 //      stills, eventsOf, LIMITS
 'use strict';
 const repairs = require('../book-gates/repairs.cjs');

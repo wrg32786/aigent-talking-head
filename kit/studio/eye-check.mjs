@@ -53,9 +53,9 @@ function transcript(build, segs) {
   return {cuts,duration,spokenWords};
 }
 
-export function check(jobDir) {
+export function check(jobDir,{source} = {}) {
   const build = join(jobDir,'build'), board = join(build,'storyboard');
-  const artifact = f => read(join(board,f)) ?? read(join(build,f));
+  const artifact = f => source ? read(join(source,f)) : read(join(board,f)) ?? read(join(build,f));
   const layout = artifact('layout.json');
   if (!Array.isArray(layout?.elements)) throw new Error('A drafted layout is needed for the eye check.');
   const face = artifact('facezone.json'), shots = read(join(board,'previews.json'))?.shots || [];
