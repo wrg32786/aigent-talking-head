@@ -23,3 +23,8 @@ assert.deepEqual(report,JSON.parse(readFileSync(join(board,'eye.json'))));
 assert.deepEqual(report.diffs.filter(d=>d.what==='title-vs-head').map(d=>d.t),[0]);
 assert.match(report.diffs.find(d=>d.what==='title-size').say,/40% smaller/);
 console.log('Saved eye report and head placement passed');
+
+put('build/words.json', {'take.mp4': [[0, 0.5, 'STARLINK'], [0.5, 1, 'MINI']]});
+assert.ok(check(job).diffs.some(d => d.what === 'brand-icon'));
+writeFileSync(join(job, 'build/captions.js'), 'window.CAPTIONS=' + JSON.stringify({flips: [{mode:5, start:0, end:1, brand:'Starlink', logo:'satellite.svg', standIn:true}]}));
+assert.ok(!check(job).diffs.some(d => d.what === 'brand-icon'));

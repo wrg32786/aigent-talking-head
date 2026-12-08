@@ -32,7 +32,8 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { code }), clock = t 
 // ---------- what each beat is ----------
 const NUM = /[$£€]?\d[\d,.]*\s?(k|m|x|%)?|\b(percent|hundred|thousand|million|billion|doubled|tripled)\b/i, TURN = /\b(here('?s| is) (the|what|how|why)|turns? out|the (truth|secret|trick|thing|reason) (is|was)|that'?s when|and then)\b/i;
 const BUT = /^(but|no|stop|don'?t|never)\b|\b(but|don'?t|never|wrong|mistakes?|instead of|nobody|myth|versus|vs|rather than|used to|most people|everyone else)\b/i;
-const named = t => logosToFetch(String(t).split(/\s+/).map(w => [0, 0, w]))[0] || null; // a product or brand in the line
+const MARKS = require('../brand-marks/index.cjs');
+const named = t => MARKS.mentioned(t)[0] || logosToFetch(String(t).split(/\s+/).map(w => [0, 0, w]))[0] || null; // a product or brand in the line
 const SOFT = { tip: 'claim', story: 'story', list: 'list', proof: 'proof', cta: 'cta', hook: 'claim' };
 export function momentsOf(said, i, n) {
   const t = String(said || ''), cat = categoryOf({ text: t, start: 0, end: 3 }, i, n), out = [];
@@ -46,9 +47,9 @@ export function momentsOf(said, i, n) {
 const ORDER = ['cta', 'hook', 'number', 'name', 'proof', 'contrast'];
 export const typesOf = moments => ORDER.filter(id => BEATS[id].moments.some(m => moments.includes(m)));
 export const typeOf = moments => typesOf(moments)[0] || null;
-function toolsOf(b) {
+function toolsOf(b, s) {
   const who = named(b.said), T = typesOf(b.moments), out = [];
-  if (who && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
+  if (who && LG.logoFor(s.job, who, C.brandFiles(s)).missing && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
   if (T.includes('proof')) out.push(who ? { tool: 'fetch_screenshots', for: who, why: 'show the real thing while it is said' } : { tool: 'search_vault', for: phrase(b.said), why: 'something they own that shows it' });
   return out;
 }
@@ -118,7 +119,7 @@ export function suggest(s, beats, o = {}) {
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
   const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] }));
   // what each line is doing, its hero words and its treatment, with the rules across the edit (kit/script-sense)
-  senseInto(s, out, o); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b); if (x.length) b.tools = x; }
+  senseInto(s, out, o); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b, s); if (x.length) b.tools = x; }
   out.forEach((b, i) => {
     if (b.sense && b.sense.size === 'plain' && b.sense.quiet) { b.plain = b.sense.quiet; return; } // quiet before loud
     const strong = b.moments.some(m => ['hook', 'number', 'proof', 'name', 'reveal', 'objection', 'cta', 'list'].includes(m)) || !!(b.sense && b.sense.class !== 'plain');
@@ -176,7 +177,7 @@ export function check(plan, s, few = CLUSTERS.short(plan.beats, s)) {
     for (const f of b.fires) {
       const it = items.get(f.id); if (!it) { errs.push(`${at}: ${f.id} is not something you can put on a line (studio_effect_catalog has the ids)`); continue; }
       if (!WE.find(words, f.say)) errs.push(`${at}: "${f.say}" is not said in "${b.said}"`); if (!String(f.why || '').trim()) errs.push(`${at}: say why ${f.id} fires there`);
-      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say, C.brandFiles(s)); if (mk.icon) f.fields = { ...(f.fields || {}), icon: mk.icon }; else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
+      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say, C.brandFiles(s)); if (mk.icon) { f.fields = { ...(f.fields || {}), icon: mk.icon }; if (mk.standIn) f.why = mk.why; } else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
     }
     const need = b.moments.filter(m => MUST.includes(m)); if (need.length && !b.plain && !b.fires.some(f => ((items.get(f.id) || { use: {} }).use.moments || []).some(m => b.moments.includes(m)) || ((b.sense || {}).fires || []).includes(f.id) /* the line's own treatment fits it: a list as the hook */)) errs.push(`${at} is the ${need.join(' and ')}: nothing on it fits that. Choose something whose moments include it, or say plain: why it stays plain`);
   }
@@ -209,6 +210,7 @@ export function sayPlan(plan, s, changes = []) {
   const { items } = shelf(s), L = [];
   if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
   plan.beats.forEach((b, i) => {
+    L.push(...(b.notes || []).filter(note => note.startsWith('I could not get the real ')));
     if (b.plain && !b.broll) return;
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
     L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${why ? ` Why: ${why.why.replace(/\.$/, '')}.` : ''}`);
@@ -225,6 +227,11 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // ---------- the one call behind the tool ----------
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
+export async function prepareLogos(s, beats, o = {}, fetch = fetchLogo) {
+  if (BF.off() || (o.message !== undefined && !o.beats && o.whole === undefined)) return;
+  const names = beats.flatMap(b => [...MARKS.mentioned(b.said), ...logosToFetch(String(b.said).split(/\s+/).map(w => [0, 0, w])).filter(n => !MARKS.mentioned(n).length)]);
+  await BF.fetchNamed(s, names, { fetch });
+}
 export function plan(s, beats, o = {}) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
   let eyes;
@@ -256,7 +263,6 @@ function makePlan(s, beats, o, studies) {
   const errs = check(P, s, o.beats ? short : null); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
-  if (!BF.off()) BF.fetchNamed(s, P.beats.map(b => named(b.said)).filter(Boolean), { fetch: fetchLogo }).catch(() => {}); // the real logos of the products named, by itself (kit/studio/brand-fetch.mjs)
   P.say = sayPlan(P, s, changed); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
   const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);

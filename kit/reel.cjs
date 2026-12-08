@@ -657,15 +657,6 @@ if (!flag('rebuild')) {
     const said = JSON.stringify((caps.flips || []).map(f => [f.text, f.words])), kc = GL.keepCase(GLOSS).filter(w => said.includes(w));
     if (kc.length) caps.keepCase = kc;
     if (n || kc.length) { fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); console.log(`captions: ${n} lines in the words you mean (aliases, glossary, split numbers)${kc.length ? '; own casing kept: ' + kc.join(', ') : ''}`); } }
-  // brands (kit/brands.cjs): a logo plate when a listed word is said, about a second, never over a title
-  if (BRANDS.length) {
-    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), len = R.timeline({segs, tail:0}).total;
-    const busy = (caps.flips || []).filter(f => f.mode === 7 || f.mode === 5).map(f => [f.start, Math.min(f.end, len)]);
-    const bp = BR.plan(S.timeline(segs, build), BRANDS, { busy, total: len });
-    for (const [name, src] of Object.entries(bp.files)) fs.copyFileSync(src, path.join(build, name));
-    if (bp.flips.length) { caps.flips = (caps.flips || []).concat(bp.flips).sort((a, b) => a.start - b.start); fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); }
-    console.log(`brands: ${bp.flips.length ? bp.flips.map(f => `${f.brand} at ${f.start}s`).join(', ') : 'none of ' + BRANDS.map(b => b.word).join(', ') + ' said'}`);
-  }
   if (recipe && recipe.titles.length && TITLES) {
     const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
     const rt = RM.titleFlips(recipe);
@@ -1008,6 +999,7 @@ if (!flag('rebuild')) {
     FID.drop(build);
   } else { RC.dropPlan(build); FID.drop(build); }
   wordEdits(build);
+  BR.place(build, S.timeline(segs, build), BRANDS, R.timeline({ segs, tail: 0 }).total, R.readCaptions(path.join(build, 'captions.js')));
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
   coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l));

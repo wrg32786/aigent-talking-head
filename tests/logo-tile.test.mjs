@@ -29,9 +29,15 @@ try {
     // a mark of white and black halves: half of it reads on either tile, which is enough
     assert.strictEqual(LT.fit(pic(48, 48, [0, 0, 0], (x, y) => ring(x, y) && x < 24 ? false : ring(x, y)), 210).show, true);
   });
+  await t('transparent margins leave a small square of visible ink centered and legible', () => {
+    const m = pic(200, 50, [255, 255, 255], (x, y) => x >= 150 && x < 158 && y >= 20 && y < 28);
+    const f = LT.fit(m, 100); assert.ok(f.show); assert.strictEqual(f.tile, '#141414');
+    assert.ok(Math.abs(f.box[0] + f.box[2] * 154 / 200 - 50) < 0.01);
+    assert.ok(f.box[2] * 8 / 200 > 60);
+  });
   await t('it is drawn into the page, and the big page only calls it', () => {
     assert.match(readFileSync(join(KIT, 'overlay-files.mjs'), 'utf8'), /DRAWS = \[[^\]]*'logo-tile\.cjs'/);
-    const lines = readFileSync(join(KIT, 'overlay.html'), 'utf8').split('\n').filter(l => /LogoTile\./.test(l)); assert.strictEqual(lines.length, 3, 'the app label, the icon badge and the logo bug');
+    const lines = readFileSync(join(KIT, 'overlay.html'), 'utf8').split('\n').filter(l => /LogoTile\./.test(l)); assert.strictEqual(lines.length, 4, 'the keyword plate, the app label, the icon badge and the logo bug');
     assert.ok(!/fillStyle='#ffffff';ctx\.fill\(\);ctx\.save\(\);P\(\);ctx\.clip\(\);const k=Math\.max\(S\//.test(readFileSync(join(KIT, 'overlay.html'), 'utf8')), 'no logo is blown up over a white tile any more');
   });
 

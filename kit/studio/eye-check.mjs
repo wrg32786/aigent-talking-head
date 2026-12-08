@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import Marks from '../brand-marks/index.cjs';
 import HeadFront from '../head-front.cjs';
 import WordEdits from '../word-edits.cjs';
 import R from '../rules.cjs';
@@ -93,11 +94,11 @@ export function check(jobDir) {
   const insertMoves = inserts.flatMap(x => [x.cutIn,x.cutOut]).filter(x => x && R.xfadeMode(x.transition)).length;
   const flips = caps?.flips || [], brands = read(join(jobDir,'brands.json')) || [];
   const plan = read(join(jobDir,'notes.json'))?.plan;
-  const names = [...new Set([...brands.map(b=>b.word), ...(plan?.beats || []).flatMap(b =>
+  const names = [...new Set([...Marks.mentioned(spokenWords.map(w => w.word).join(' ')), ...brands.map(b=>b.word), ...(plan?.beats || []).flatMap(b =>
     (b.tools || []).filter(x=>x.tool === 'fetch_logo').map(x=>x.for))].filter(Boolean))];
   const missingMarks = names.flatMap(name => {
     const w = WordEdits.find(spokenWords,name); if (!w) return [];
-    const has = flips.some(f => (f.icon || f.logo) && clean(f.brand || f.text).includes(clean(name)) && f.start < w.end+0.25 && f.end > w.start);
+    const has = flips.some(f => (f.icon || f.logo) && (clean(f.brand || f.text).includes(clean(name)) || (Marks.lookup(name) && Marks.lookup(f.brand || f.text) === Marks.lookup(name))) && f.start < w.end+0.25 && f.end > w.start);
     return has ? [] : [{name,t:w.start}];
   });
   const session = C.load(), state = session.job === basename(jobDir) ? session : C.savedVideo(basename(jobDir)) || {};

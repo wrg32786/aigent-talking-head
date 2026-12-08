@@ -58,6 +58,7 @@
     "kit/studio/eye-check.mjs": "Measures a storyboard from the same saved layout and previews its cards show",
     "kit/library/card.mjs": "A recipe of the creator library as a short card",
     "kit/library/index.mjs": "The creator library: recipes of real top reels, and the closest ones",
+    "kit/brand-marks/index.cjs": "Recognize product aliases and find their bundled marks and concept icons",
     "kit/logo-tile.cjs": "A logo on a tile is always seen: on the tile it stands out from, whole, or the tile is left out",
     "kit/mask_cache.py": "A mask run keeps the loaded model and a finished stretch of frames, and reads them back when nothing changed",
     "kit/motion-match/index.mjs": "Measures how the text of a video moves, against its reference",

@@ -44,7 +44,13 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       }
       update(x => { out = PAL.answer(x, { pick: b.pick, message: b.message, from: ui ? 'ui' : 'agent' }); if (ui) C.applyPatch(x, { say: `${out.name} for the titles.`, from: 'ui', toAgent: true }); }); return json(res, 200, { colors: out, next: 'Saved. Draft, or go on with the next question.' });
     }
-    if (p === '/api/beat-plan' && M === 'POST') { const why = waitsFor(C.load()); if (why) throw bad(why, 409); const s = C.load(), r = BEATS.plan(s, beatsNow(s), await readBody(req)); update(() => {}); return json(res, 200, r); }
+    if (p === '/api/beat-plan' && M === 'POST') {
+      const body = await readBody(req), s = C.load(), why = waitsFor(s); if (why) throw bad(why, 409);
+      await BEATS.prepareLogos(s, beatsNow(s), body);
+      const current = C.load(); if (current.job !== s.job) throw bad('The open video changed while looking for logos.', 409);
+      const wait = waitsFor(current); if (wait) throw bad(wait, 409);
+      const r = BEATS.plan(current, beatsNow(current), body); update(() => {}); return json(res, 200, r);
+    }
     // "looks good" said in the chat: the cards the person means, with the id of their message (the page's checkboxes do the same)
     if (p === '/api/storyboard/approve' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
