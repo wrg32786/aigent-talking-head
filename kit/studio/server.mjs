@@ -1817,7 +1817,7 @@ async function api(req, res, u) {
     const r = renderSteps(s), xs = exportSteps(s, combo, fin);
     // memory for the person mask (kit/memcheck.cjs): short, the page says so and offers titles in front or the lighter mask
     const mem = MC.renderCheck(join(ROOT, 'jobs', s.job, 'build'), C.effortOf(s).mask ? { model: C.effortOf(s).mask } : {});
-    if (gated() && mem.needed && !mem.ok && !['front', 'light', 'anyway'].includes(b.memory)) return json(res, 409, { error: mem.message, memory: mem });
+    if (mem.needed && !mem.ok && !['front', 'light', 'anyway'].includes(b.memory)) return json(res, 409, { error: mem.message, memory: mem });
     const miss = needFor('render'); if (miss) return json(res, 400, miss);
     // on the reel step itself (the b-roll lane and repo steps can run before it)
     if (b.memory === 'front') r.reel[1].push('--no-mask');
