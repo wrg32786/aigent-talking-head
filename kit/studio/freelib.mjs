@@ -146,7 +146,7 @@ const ADAPT = {
     one: (id, env, key, kind) => `${apiBase('pexels', env)}/${kind === 'video' ? 'videos/videos' : 'v1/photos'}/${encodeURIComponent(id)}`,
     headers: key => ({ Authorization: key }),
     norm: (x, kind, frame) => { const f = kind === 'video' ? rendition(x.video_files || [], frame) : null;
-      return { extId: String(x.id), kind: kind === 'video' ? 'video' : 'photo', title: strip(x.alt) || String(x.url || '').split('/').filter(Boolean).pop() || '', tags: [], thumb: kind === 'video' ? x.image : (x.src || {}).medium,
+      return { extId: String(x.id), kind: kind === 'video' ? 'video' : 'photo', title: strip(x.alt) || String(x.url || '').split('/').filter(Boolean).pop() || '', tags: Array.isArray(x.tags) ? x.tags.filter(t => typeof t === 'string') : [], thumb: kind === 'video' ? x.image : (x.src || {}).medium,
         url: kind === 'video' ? f.link : (x.src || {}).large2x || (x.src || {}).original, pageUrl: x.url || null, w: kind === 'video' ? f.width : x.width, h: kind === 'video' ? f.height : x.height, seconds: x.duration || null,
         author: { name: (x.user || {}).name || x.photographer || null, url: (x.user || {}).url || x.photographer_url || null }, license: licenseOf('pexels') }; },
   },
@@ -184,6 +184,16 @@ export async function search(provider, query, { kind = 'photo', perPage = 8, sub
     if (j && j.error) throw bad(`${p.name} is busy`, 502); // Commons says so with a 200
     items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind, crop), ...(crop ? { frame: crop } : {}) })).filter(x => x.extId);
     if (items.length) try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {} // nothing found is asked again: it may only have been a bad moment
+  }
+  if (provider === 'pexels' && kind === 'video') {
+    const nouns = BF.things(subject || q);
+    const required = nouns.includes('elk') ? ['elk'] : nouns;
+    items = items.map(item => {
+      const slug = String(item.pageUrl || '').split(/[?#]/)[0].split('/').filter(Boolean).pop() || '';
+      const tags = [...(item.tags || []), slug.replace(/-/g,' ')];
+      if (/\bwapiti\b/i.test([item.title,...tags].join(' '))) tags.push('elk');
+      return {...item,tags};
+    }).filter(item => required.some(noun => matches(item,noun)));
   }
   const out = items.map(x => ({ ...x, people: peopleIn(x), ...BF.fit(x, { subject: subject || q, setting: setting || '' }) })).sort((a, b) => b.score - a.score).slice(0, perPage);
   for (const x of out) SEEN.set(`${provider}:${x.extId}`, { ...x, query: q });

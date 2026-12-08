@@ -63,6 +63,20 @@ try {
     const wide = await CL.find(subject, { frame: { w: 1920, h: 1080 }, duration: 8 }, deps(), search);
     assert.strictEqual(wide.list[0].extId, 'wide');
   });
+  await t('Pexels keeps the animal in a spoken query and rejects unrelated bull footage', async () => {
+    const asked = [];
+    const d = deps({keyOf: id => id.toLowerCase().includes('pexels') ? true : null, fetchImpl: async url => {
+      if (!url.includes('pexels.com')) return answer({});
+      asked.push(new URL(url).searchParams.get('query'));
+      return answer({videos:['bull-market','bull-wapiti-bugling'].map((slug,i) => ({
+        id:i+1,alt:'Outdoor footage',url:'https://www.pexels.com/video/'+slug+'/',
+        duration:5,video_files:[{width:1080,height:1920,file_type:'video/mp4',link:'https://videos.pexels.com/example.mp4'}]
+      }))});
+    }});
+    const result = await CL.find('I was out bow hunting elk',{},d);
+    assert.equal(asked[0],'bull elk bugling');
+    assert.deepStrictEqual(result.list.map(r => r.extId),['2']);
+  });
   await t('Pexels search and license verification use the smallest MP4 covering both dimensions of this frame', async () => {
     const subject = 'desert highway', video = { id: 6, alt: subject, duration: 6, video_files: [[2160, 3840], [1080, 1200], [1080, 1920], [720, 1280]].map(([width, height]) =>
       ({ width, height, file_type: 'video/mp4', link: `https://videos.pexels.com/${width}x${height}.mp4` })) };
