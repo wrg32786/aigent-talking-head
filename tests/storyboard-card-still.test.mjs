@@ -1,7 +1,7 @@
 // A storyboard card only presents frames composed for the current edit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,statSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,statSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {storyboard} from '../kit/studio/storyboard.mjs';
@@ -45,4 +45,24 @@ test('a composed title has visible ink over a black take',async t => {
   assert.ok(shot,'the sampled title is visible to the frame checker');
   const white = execFileSync(PY,['-c','from PIL import Image; import sys; print(sum(Image.open(sys.argv[1]).convert("L").histogram()[170:]))',shot.file]);
   assert.ok(Number(white)>100,'the delivered JPEG contains the title ink');
+});
+
+test('an authored arc that cannot fit still draws the straight title without optional cue arrays',async t => {
+  const {execFileSync} = await import('node:child_process');
+  const {findChrome} = await import('../kit/chrome.mjs');
+  try { if (!findChrome()) return t.skip('Chrome unavailable'); } catch { return t.skip('Chrome unavailable'); }
+  const build = mkdtempSync(join(tmpdir(),'arc-still-'));
+  t.after(()=>rmSync(build,{recursive:true,force:true}));
+  writeFileSync(join(build,'cut.json'),'{"segs":[]}');
+  writeFileSync(join(build,'captions.js'),'window.CAPTIONS='+JSON.stringify({
+    faceTrack:{fps:1,zones:Array(4).fill([800,300,1050,800,180])},
+    flips:[{text:'just my PHONE',mode:7,phrase:true,build:'arc',authoredBuild:true,start:.1,end:2}]
+  }));
+  execFileSync(process.execPath,[join(import.meta.dirname,'../kit/render.mjs'),'2','1.0'],{
+    cwd:build,stdio:'pipe',timeout:45000,
+    env:{...process.env,THEME:'neutral',FRAMECHECK:'1',STILLS_LAYERS:'1',TEXTCHECK:'0',FACECHECK:'0'}
+  });
+  const [frame] = JSON.parse(readFileSync(join(build,'framecheck.json')));
+  assert.ok(frame.texts.some(x=>x.text==='just my PHONE' && x.px>0));
+  assert.deepEqual(JSON.parse(readFileSync(join(build,'shown.json'))).words.map(w=>w.w.toLowerCase()).sort(),['just','my','phone']);
 });
