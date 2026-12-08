@@ -15,19 +15,15 @@ const centres = {
   Singapore: [1.35, 103.82], Sydney: [-33.87, 151.21], Tokyo: [35.68, 139.69],
   Toronto: [43.65, -79.38],
 };
-const cities = Object.keys(centres).join('|');
+const stopsByName = new Map(Object.entries(centres).map(([label, [lat, lon]]) => [label.toLowerCase(), {label, lat, lon}]));
+const cities = [...stopsByName.keys()].join('|');
 const journey = new RegExp('\\bfrom (' + cities + ') to (' + cities + ')(?=$|[.,!?;:]|\\s+(?:in|on|for|with|by|and|last|next|this|that|took|was)\\b)', 'i');
 function fromLine(line) {
   const m = journey.exec(line);
   if (!m || m[1].toLowerCase() === m[2].toLowerCase()) return null;
   // A qualified destination such as Paris, Texas needs its own coordinates.
   if (/^,\s*\p{Lu}/u.test(line.slice(m.index + m[0].length))) return null;
-  const stops = m.slice(1).map(name => {
-    const label = Object.keys(centres).find(city => city.toLowerCase() === name.toLowerCase());
-    const [lat, lon] = centres[label];
-    return {label, lat, lon};
-  });
-  return {kind: 'map', stops};
+  return {kind: 'map', stops: m.slice(1).map(name => ({...stopsByName.get(name.toLowerCase())}))};
 }
 
 function draw(stops, accent, esc) {

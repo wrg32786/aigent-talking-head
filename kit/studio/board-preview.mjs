@@ -53,14 +53,13 @@ export const movesOf = (cut, cards) => cards.flatMap(c => (c.cuts || []).filter(
 async function make(build, cards) {
   const sig = sigOf(build), dir = join(build, 'storyboard'), tmp = join(dir, 'tmp'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
   const P = stage(build), { caps, real: cut } = P, said = (c, t) => (c.effects || []).filter(e => e.placed === 'spoken' && t >= e.at - 0.1 && t < e.at + e.seconds + 0.1).map(e => `+ ${e.label || e.id}`); // an effect that goes on the finished reel
-  const shots = [...cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, mark: [...(k ? [] : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`)), ...said(c, t)].join('   ') || null }))),
-    ...movesOf(cut, cards).map((m, i) => ({ ...m, k: 'x' + i, mark: `${m.tx} ${clock(m.at)}` }))];
   const strips = cameraMoves(cut, LK.open(P.dir).look, P.cameraEffects);
-  const probeTimes = [...new Set(strips.flatMap(s => s.times))];
-  for (const [i,t] of probeTimes.entries()) {
+  const probes = [...new Set(strips.flatMap(s => s.times))].map((t, i) => {
     const n = cards.find(c => c.start <= t && t < c.end)?.n ?? cards.at(-1)?.n;
-    shots.push({n, k:'m'+i, t});
-  }
+    return {n, k:'m'+i, t};
+  });
+  const shots = [...cards.flatMap(c => momentsOf(c, caps.flips || [], cut.inserts || []).map((t, k) => ({ n: c.n, k, t, mark: [...(k ? [] : (c.cuts || []).slice(0, 2).map(x => `${x.transition} ${clock(x.at)}`)), ...said(c, t)].join('   ') || null }))),
+    ...movesOf(cut, cards).map((m, i) => ({ ...m, k: 'x' + i, mark: `${m.tx} ${clock(m.at)}` })), ...probes];
   // the picture at each of them
   const last = Math.round(P.len * 24) - 1, frame = t => Math.max(0, Math.min(last, Math.round(t * 24))), want = [...new Set(shots.map(s => frame(s.t)))].sort((a, b) => a - b);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', P.picture, '-vf', `select='${want.map(n => `eq(n,${n})`).join('+')}'`, '-fps_mode', 'passthrough', join(tmp, 'p%03d.png')]);
@@ -73,7 +72,6 @@ async function make(build, cards) {
   shots.forEach(s => { const f = `t${s.t.toFixed(2)}.png`; Object.assign(s, { front: join(od, 'stills-front', f), behind: join(od, 'stills-titles', f), panels: join(od, 'stills-panels', f), out: join(dir, `pv-${sig}-${s.n}-${s.k}.jpg`) }); });
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
-  const probes = shots.filter(s => String(s.k).startsWith('m'));
   const cameraStrips = writeStrips(strips, new Map(probes.map(s => [s.t,s.out])), {python:py, sheets:join(KIT,'sheets.py'), dir, sig});
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
   writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: hid[i] ?? null } })) }));

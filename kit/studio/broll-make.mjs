@@ -121,8 +121,6 @@ export function html(spec, paint = LK.paint(), names = []) {
       return `<div class="ln${cmd ? ' cmd' : ''}" style="--c:${Math.max(1, l.length)};animation-delay:${d.toFixed(2)}s;animation-duration:${cmd ? (per).toFixed(2) : '0.05'}s">${esc(l)}</div>`; }).join('')}</div></div>`;
     css = `.win{width:100%;background:${W.term};border:.3vmin solid ${W.line};border-radius:2vmin;overflow:hidden}.bar{padding:2vmin 3vmin;background:${W.panel};color:${W.muted};font:3vmin ui-monospace,monospace}.tx{padding:3vmin;font:${fs}vmin/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;color:${W.termText}}
       .ln{white-space:pre;overflow:hidden;width:0;animation-name:type;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.cmd{color:${own || W.accent}}@keyframes type{to{width:calc(var(--c) * 1ch)}}`;
-  } else if (s.kind === 'map') {
-    ({body, css} = RouteMap.draw(s.stops, accent, esc));
   } else if (s.kind !== 'html') {
     ({ body, css } = drawn(s, { P, accent, ink, secs, names }));
   } else {
@@ -136,6 +134,7 @@ export function html(spec, paint = LK.paint(), names = []) {
 // The animated built-ins of the B-roll brain (kit/brain.cjs): HTML and CSS only, every word escaped, no script and
 // nothing loaded from anywhere (bundled drawings go in inline or as data: URLs). Returns { body, css }.
 function drawn(s, { P, accent, ink, secs, names = [] }) {
+  if (s.kind === 'map') return RouteMap.draw(s.stops, accent, esc);
   const caps = t => N.html(t, N.list(names), esc); // words the card sets in capitals
   const { fg, muted, panel, line } = P, KF = '@keyframes in{to{opacity:1}}@keyframes pop{to{opacity:1;transform:none}}@keyframes growx{to{transform:scaleX(1)}}@keyframes wipe{to{clip-path:inset(0)}}';
   const d = x => `animation-delay:${(+x).toFixed(2)}s`;

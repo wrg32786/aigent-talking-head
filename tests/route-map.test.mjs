@@ -32,8 +32,8 @@ test('a spoken journey reaches the offline card, placed lane and ordinary or pay
   });
   const plan = Brain.plan({job:'route-test', type:'story', words, len:t, bounds:{hookEnd:2.9,ctaStart:null}});
   const slot = Slots.forBrain(plan, words).find(s => s.type === 'map');
-  assert.equal(footageFor(slot, slot.line).query, 'Boston Paris');
   const shot = {...footageFor(slot, slot.line), card:slot.fill.card};
+  assert.equal(shot.query, 'Boston Paris');
   const result = await resolve(shot, {online:false, builtin: async s => ({id:'map-clip', page:html(s.card)})});
   assert.equal(result.stage, 'builtin');
   assert.match(result.item.page, /class="travel"/);

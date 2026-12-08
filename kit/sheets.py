@@ -209,10 +209,8 @@ def main() -> int:
         dest = out_dir / f"{spec['id']}.jpg"
         if spec.get("type") == "pair":
             render_pair(spec, dest)
-        else:
-            light = render_sheet(spec, dest)
-            if light:
-                measured[spec["id"]] = light
+        elif light := render_sheet(spec, dest):
+            measured[spec["id"]] = light
     if measured:
         print(json.dumps(measured))
     return 0

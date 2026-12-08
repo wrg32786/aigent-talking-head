@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {join, basename} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {moves, reviewRows, writeStrips} from '../kit/studio/camera-review.mjs';
 import {bookPlan} from './fixtures/book-plan.mjs';
 import Score from '../kit/book-gates/score.cjs';
@@ -11,11 +10,10 @@ import Gates from '../kit/book-gates/index.cjs';
 import Calibration from '../kit/book-gates/calibration.cjs';
 import {freezeForRender, scorePre} from '../kit/book-gates/prediction.mjs';
 import Snapshots from '../kit/snapshots.cjs';
-import {defaultState} from '../kit/studio/core.mjs';
+import {defaultState, ROOT, KIT} from '../kit/studio/core.mjs';
 import {review} from '../kit/studio/render-review.mjs';
 import {PY} from '../kit/logo-fetch.mjs';
 
-const root = fileURLToPath(new URL('../',import.meta.url));
 const book = Gates.load().find(b => b.id === 'visual-design');
 test('strips stay within moving intervals on the frame grid and ignore static or skipped shots', () => {
   const cut = {segs:[{in:0,out:1},{in:1,out:2,zoom:1.2},{in:2,out:3}],tail:0,
@@ -29,7 +27,7 @@ test('strips stay within moving intervals on the frame grid and ignore static or
 });
 test('only a near-black interior between lit samples fails the existing attention rule', () => {
   const strip = {label:'Push in',times:[0,.25,.5,.75,1]};
-  const rows = light => reviewRows([strip], (_,i) => light[i]);
+  const rows = light => reviewRows([{...strip, light}]);
   for (const light of [[6,6,6,6,6],[6,12,25,50,90],[60,60,80,10,5]]) assert.equal(rows(light)[0].ok,true);
   assert.deepEqual(rows([30,null,0,25,30]),[]);
   const checks = rows([30,30,0,25,30]);
@@ -42,24 +40,23 @@ test('only a near-black interior between lit samples fails the existing attentio
 const ready = spawnSync('ffmpeg',['-version']).status === 0 && spawnSync(PY,['-c','import cv2, numpy']).status === 0;
 test('review measures a synthetic strip and the archived move on the MP4, then calibrates attention',
   {skip:ready ? false : 'needs ffmpeg and Python with OpenCV'}, async t => {
-    mkdirSync(join(root,'jobs'),{recursive:true});
-    const dir = mkdtempSync(join(root,'jobs','camera-strip-')), job = basename(dir);
+    mkdirSync(join(ROOT,'jobs'),{recursive:true});
+    const dir = mkdtempSync(join(ROOT,'jobs','camera-strip-')), job = basename(dir);
     t.after(() => rmSync(dir,{recursive:true,force:true}));
     const file = join(dir,'reel-v1.mp4'), build = join(dir,'build'), historyDir = join(dir,'history');
     mkdirSync(build);
     const cut = {segs:[{file,in:0,out:1,push:.05}],tail:0,inserts:[]};
     const cameraMoves = moves(cut,{shots:[{push:.05}],inserts:[]});
-    const times = cameraMoves[0].times;
     // The storyboard's middle frame is missing its subject. The encoded video retains it.
-    const images = new Map(times.map((at,i) => {
+    const images = new Map(cameraMoves[0].times.map((at,i) => {
       const f = join(dir,i+'.pgm');
       writeFileSync(f,Buffer.concat([Buffer.from('P5\n16 24\n255\n'),Buffer.alloc(384,i===2 ? 0 : 128)]));
       return [at,f];
     }));
-    const [sheet] = writeStrips(cameraMoves,images,{dir,python:PY,sheets:join(root,'kit','sheets.py'),sig:'draft'});
+    const [sheet] = writeStrips(cameraMoves,images,{dir,python:PY,sheets:join(KIT,'sheets.py'),sig:'draft'});
     assert.equal(readFileSync(sheet.file).readUInt16BE(0),0xffd8);
     assert.deepEqual(sheet.light,[128,128,0,128,128]);
-    const checks = reviewRows([sheet], (_,i) => sheet.light[i]);
+    const checks = reviewRows([sheet]);
     const plan = bookPlan();
     plan.timeline = {cameraMoves};
     const books = [book];

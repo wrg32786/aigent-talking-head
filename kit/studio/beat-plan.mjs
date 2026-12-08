@@ -1,7 +1,6 @@
 import RouteMap from '../route-map.cjs';
 import {reviewRows} from './camera-review.mjs';
 import {saved as savedPreviews} from './board-preview.mjs';
-import Camera from '../camera-plan/index.cjs';
 import BookTimeline from '../book-gates/timeline.mjs';
 import GateRules from '../book-gates/index.cjs';
 import Books from '../book-gates/planning.cjs';
@@ -253,10 +252,10 @@ export function plan(s, beats, o = {}, saveSession = true) {
   catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
   const result = makePlan(s,beats,o,eyes.eyeRefs,saveSession);
   const bookRules = result.bookRules ?? GateRules.load();
-  const moves = (result.plan?.beats || []).flatMap(b => (b.fires || []).filter(f => kindOf(f.id) === 'effect' && Camera.camera(nameOf(f.id)))
+  const moves = (result.plan?.beats || []).flatMap(b => (b.fires || []).filter(f => fxOf(f.id)?.camera)
     .map(f => ({beat:b.n, on:f.say, move:nameOf(f.id)})));
   const previous = s.drafted && savedPreviews(join(C.ROOT,'jobs',s.job,'build'))?.cameraStrips || [];
-  const review = moves.length || previous.length ? {cameraReview:{moves, previousDraft:previous.map(s => ({file:s.file,label:s.label,times:s.times,findings:reviewRows([s], (_,i) => s.light[i]).filter(r => !r.ok)})),
+  const review = moves.length || previous.length ? {cameraReview:{moves, previousDraft:previous.map(s => ({file:s.file,label:s.label,times:s.times,findings:reviewRows([s]).filter(r => !r.ok)})),
     next:'Inspect the available strips before the next draft. Read the new camera strips in get_storyboard_previews before showing it.'}} : {};
   return {...review,bookRules, missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan,[],bookRules), ...result, ...eyes};
 }

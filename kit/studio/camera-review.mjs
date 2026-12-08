@@ -40,7 +40,7 @@ export function moves(cut, look, effects = []) {
 // All-dark grades and fades at the bookends do not establish a dropout.
 export function reviewRows(strips, lightAt) {
   return strips.flatMap(strip => {
-    const levels = strip.times.map(lightAt);
+    const levels = strip.times.map(lightAt ?? ((_, i) => strip.light[i]));
     if (levels.length < 3 || !levels.every(Number.isFinite)) return [];
     const i = levels.findIndex((v,i) => v < 8 && levels.slice(0,i).some(x => x > 20) && levels.slice(i+1).some(x => x > 20));
     const time = strip.times[i < 0 ? 0 : i];
@@ -57,5 +57,5 @@ export function writeStrips(strips, stills, {python, sheets, dir, sig}) {
     cols:times.length, tile_w:160, measureLight:true,
     items:times.map(t => ({src:stills.get(t), caption:t.toFixed(2) + ' s'}))}));
   const measured = JSON.parse(execFileSync(python, [sheets], {input:JSON.stringify({outDir:dir,sheets:specs}),encoding:'utf8'}));
-  return strips.map((strip,i) => ({...strip,file:join(dir,specs[i].id + '.jpg'),light:measured[specs[i].id]}));
+  return specs.map(({id},i) => ({...strips[i],file:join(dir,id + '.jpg'),light:measured[id]}));
 }
