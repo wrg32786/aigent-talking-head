@@ -1,3 +1,4 @@
+import { gated } from './editor-mode.mjs';
 import * as BookGates from '../book-gates/studio.mjs';
 // The memory page's routes (kit/studio/web/src/Memory.jsx, /memory), the effect pick, the plan before a draft and the storyboard sign-off
 // given in the chat. The server passes its helpers in. Changing or deleting what is remembered is the person's, on the page:
@@ -34,7 +35,7 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
     if (p === '/api/color-pick' && M === 'POST') {
       const b = await readBody(req), ui = req.headers['x-studio-page'] === '1', beats = () => beatsNow(C.load()), card = s => { const L = beats(); return FMT.card(s, { said: L.map(x => x.said).join(' '), title: L.length ? BEATS.phrase(L[0].said).split(' ') : [] }); }; let out = null;
       if (b.fonts !== undefined) {
-        const s = C.load(), q = [...s.chat].reverse().find(m => m.fonts), r = FMT.choose(s, b.fonts, 'you'); if (r.errs.length) throw bad(r.errs.join('; ')); if (!ui) C.personSaid(s, b.message, q ? Date.parse(q.at) : 0, 'these fonts'); const now = await card(s);
+        const s = C.load(), q = [...s.chat].reverse().find(m => m.fonts), r = FMT.choose(s, b.fonts, 'you'); if (r.errs.length) throw bad(r.errs.join('; ')); if (gated() && !ui) C.personSaid(s, b.message, q ? Date.parse(q.at) : 0, 'these fonts'); const now = await card(s);
         update(x => { C.applyPatch(x, { fontPair: b.fonts, from: 'ui' }); const m = q && x.chat.find(y => y.id === q.id); if (m) m.fonts = now; if (ui) C.applyPatch(x, { say: `${now.fonts} for the titles.`, from: 'ui', toAgent: true }); }); return json(res, 200, { fonts: now, next: 'Saved. The next draft has them.' });
       }
       if (b.pick === undefined) {
@@ -47,7 +48,7 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
     }
     if (p === '/api/beat-plan' && M === 'POST') {
       const body = await readBody(req), s = C.load(), why = waitsFor(s); if (why) throw bad(why, 409);
-      await BEATS.prepareLogos(s, beatsNow(s), body);
+      if (gated()) await BEATS.prepareLogos(s, beatsNow(s), body);
       const current = C.load(); if (current.job !== s.job) throw bad('The open video changed while looking for logos.', 409);
       const wait = waitsFor(current); if (wait) throw bad(wait, 409);
       const r = BEATS.plan(current, beatsNow(current), body); const review = BookGates.reviewJob(s.job); r.bookFindings = review.flags.filter(f => !f.waived); r.scorecard = review.card; r.bookReview = review.report; update(() => {}); return json(res, 200, r);
@@ -55,11 +56,12 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
     // "looks good" said in the chat: the cards the person means, with the id of their message (the page's checkboxes do the same)
     if (p === '/api/storyboard/approve' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      if (!gated() && !board.presentedAt) throw bad('Show the current storyboard with its stills before approval.',409);
       const all = b.cards === undefined || b.cards === 'all', want = all ? board.cards : [].concat(b.cards).map(n => board.cards.find(c => c.n === +n) || (() => { throw bad(`no card ${n}`, 404); })());
-      const m = C.personSaid(s, b.message, board.changedAt, 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
-      BookGates.requireBooks(s.job);
+      const m = C.personSaid(s, b.message, Math.max(board.changedAt,board.presentedAt || 0), 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
+      if (gated()) BookGates.requireBooks(s.job);
       // text nobody can read is fixed first, unless the person saw it and wants it like that; what the reference asks for and they decline, their sign-off answers
-      if (before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
+      if (gated() && before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
       for (const c of want) SBR.setReady(C.ROOT, s.job, c, true, Date.now(), { by: 'chat', message: m.id });
       const say = all ? 'every storyboard card' : `storyboard card${want.length === 1 ? '' : 's'} ${want.map(c => c.n).join(', ')}`;
       NOTES.log(s.job, { kind: 'signoff', text: `Looks good: ${say}`, message: m.id }, { chat: s.chat });

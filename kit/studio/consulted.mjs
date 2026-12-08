@@ -1,0 +1,62 @@
+// Record successful research calls for the open video and check the editor's declared sources.
+// In: job directory, tool call and current reference ids.
+// Out: consultation history and missing research.
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { effectIds } from './editor-library.mjs';
+import { creditProblem, referenceId } from './decision-credit.mjs';
+import { join } from 'node:path';
+
+const file = dir => join(dir,'storyboard','consulted.jsonl');
+export function record(dir, tool, a, result, active) {
+  let kind, item, references;
+  if (tool === 'studio_read_skill' && !result.text?.trim()) return;
+  if (tool === 'studio_read_skill' || tool === 'studio_memory_get' && result.skill) {
+    kind = 'skill'; item = result.id || result.file || a.name;
+  } else if (tool === 'studio_effect_index' || tool === 'studio_effect_catalog' && !a.kind && !a.moment && !a.ids) {
+    kind = 'effects'; item = a.q || 'full catalog';
+  } else if (tool === 'studio_get_effect') { kind = 'effect'; item = a.id;
+  } else if (tool === 'find_reference_recipes') {
+    references = a.id ? [String(a.id)] : (result.results || []).map(r => String(r.id));
+    kind = 'recipes'; item = a.id || a.text || [].concat(a.topics || a.style || 'reference library').join(', ');
+  } else if (['studio_get_reference_teardown','studio_get_effect_inventory','studio_reference_frames','studio_reference_timeline','studio_reference_hints','studio_reference_transitions'].includes(tool)) {
+    if (tool === 'studio_get_reference_teardown' && !result.teardown?.extracted || tool === 'studio_get_effect_inventory' && (!a.ref || !result.references?.length)) return;
+    kind = 'reference'; item = String(result.teardown?.id ?? a.ref ?? a.id ?? active ?? 'active');
+  } else return;
+  mkdirSync(join(dir,'storyboard'),{recursive:true});
+  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0})+'\n');
+}
+export function consultation(dir, plan, references = []) {
+  let trail = [];
+  try { trail = readFileSync(file(dir),'utf8').trim().split('\n').filter(Boolean).map(JSON.parse); }
+  catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const missing = [];
+  if (!plan?.authored) missing.push('Write the storyboard with studio_plan_video.');
+  if (!trail.some(r => r.kind === 'effects')) missing.push('Search the full effects library with studio_effect_index.');
+  if (plan?.authored && !plan.skills?.length) missing.push('List the relevant skill ids in studio_plan_video.skills.');
+  if (!trail.some(r => r.kind === 'skill')) missing.push('Read a relevant editing skill with studio_read_skill.');
+  const skills = new Set(plan?.skills || []);
+  const citedRefs = new Set();
+  const effects = plan?.beats?.length && effectIds();
+  for (const b of plan?.beats || []) {
+    for (const pick of [b,...(b.fires || []),...(b.placements || [])]) {
+      const problem = creditProblem(pick,effects);
+      if (problem) missing.push('Beat '+b.n+' ('+(pick.id || 'beat')+'): '+problem+'.');
+      if (pick.skill) skills.add(pick.skill);
+      const ref = referenceId(pick.source);
+      if (ref) citedRefs.add(ref);
+    }
+  }
+  if (plan?.authored && plan.beats.some(b => b.fires?.length || b.broll || b.placements?.length) && skills.size &&
+      [...skills].every(id => /^skills\/aigent-studio\/(SKILL|CHAT-FIRST|SKILL-INDEX)\.md$/.test(id))) {
+    missing.push('Consult the craft skill(s) relevant to your picks and include their ids in the plan.');
+  }
+  for (const skill of skills) {
+    if (!trail.some(r => r.kind === 'skill' && r.item === skill)) missing.push('Read '+skill+' with studio_read_skill.');
+  }
+  for (const ref of citedRefs) {
+    if (!trail.some(r => r.kind === 'reference' && r.item === ref || r.kind === 'recipes' && r.references?.includes(ref))) missing.push('Consult cited reference '+ref+' with studio_get_reference_teardown or find_reference_recipes.');
+  }
+  if (!references.length && !trail.some(r => ['recipes','reference'].includes(r.kind))) missing.push('Search the reference library for this brief with find_reference_recipes.');
+  for (const ref of references) if (!trail.some(r => r.kind === 'reference' && r.item === String(ref))) missing.push('Read reference '+ref+' with studio_get_reference_teardown.');
+  return {trail,missing};
+}

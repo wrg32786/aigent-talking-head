@@ -5,8 +5,8 @@
 //     being cut), cutins: [{ clip, after }] (testimonial pieces played with their own sound, in the Combo) }
 // Spots come from the job's draft (build/cut.json and build/captions.js, kit/studio/lane.mjs spots). The API still calls
 // a spot a beat (beat: n), so agents that know fill_slot keep working. Library clips live in kit/studio/broll.mjs.
-import { createWriteStream, existsSync, readFileSync, rmSync, renameSync, copyFileSync, writeFileSync } from 'fs';
-import { spawnSync } from 'child_process';
+import { createWriteStream, mkdirSync, existsSync, readFileSync, rmSync, renameSync, copyFileSync, writeFileSync } from 'fs';
+import { spawn, spawnSync } from 'child_process';
 import { basename, join } from 'path';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
@@ -16,6 +16,7 @@ import * as V from './vault.mjs';
 import * as VM from './vault-match.mjs';
 import * as VAPI from './vault-api.mjs';
 import { check as checkArgs } from './vault-schema.mjs';
+import { gated } from './editor-mode.mjs';
 import {planLaneHolds} from '../book-gates/retime-inserts.mjs';
 import * as LANE from './lane.mjs';
 import * as GEN from './gen.mjs';
@@ -27,8 +28,6 @@ import * as FL from './freelib.mjs';
 import * as CLIP from './clip-search.mjs';
 import * as STOCK from './stock-key.mjs';
 import * as FILL from './brain-fill.mjs';
-import { spawn } from 'child_process';
-import { mkdirSync } from 'fs';
 import { createRequire } from 'module';
 import { typeOf } from './brain-type.mjs';
 import * as CN from './chat-notes.mjs';
@@ -142,7 +141,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
   // the render step's plan: every filled slot as an insert, and the credits. dry: only read (the storyboard), nothing is marked as used
   function plan(s, { dry = false } = {}) {
     const d = draftOf(s.job, s); if (!d) return null; const b = peek(s), lib = BR.load().clips, byId = Object.fromEntries(lib.map(c => [c.id, c]));
-    const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c)); planLaneHolds(join(ROOT, 'jobs', s.job), ins, d, byId); // gate: every placed shot holds its floor
+    const ins = LANE.inserts(b.slots, d.beats, id => byId[id], c => BR.pathOf(c)); if (gated()) planLaneHolds(join(ROOT, 'jobs', s.job), ins, d, byId); // gate: every placed shot holds its floor
     // a fast run credits the clips it was cut from too
     const used = [...new Set(ins.flatMap(x => [x.clip, ...(((byId[x.clip] || {}).run || {}).clips || [])]))].map(id => byId[id]).filter(Boolean);
     if (!dry) for (const c of used) BR.update(c.id, { usedIn: s.job });
