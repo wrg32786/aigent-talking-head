@@ -19,9 +19,9 @@ function describe(card, attempts) {
   const lines = [books.filter(b => b.pass).length + ' of ' + books.length + ' books pass. Overall ' +
     show(card.overall) + '/10 against a bar of ' + card.bar + '.'];
   for (const b of books) lines.push(b.book + ' scored ' + show(b.score) + '/10 (needs ' + b.threshold + ')' +
-    (b.hardFails.length ? '. Required rules still open: ' + b.hardFails.join(', ') : '') + '.');
+    (b.hardFails.length ? '. Required rules still open include ' + b.hardFails.join(', ') : '') + '.');
   for (const r of work(card)) lines.push(r.book + '/' + r.rule + ' scored ' + show(r.score) + '/10. ' + r.evidence + ' ' + r.fix);
-  if (!card.pass && attempts) lines.push(attempts.length ? 'Edits tried: ' + attempts.join(' ') : 'No automatic edit was applicable.');
+  if (!card.pass && attempts) lines.push(attempts.length ? 'The editor tried these changes. ' + attempts.join(' ') : 'No automatic edit was applicable.');
   return lines.join('\n');
 }
 module.exports = {work,describe};

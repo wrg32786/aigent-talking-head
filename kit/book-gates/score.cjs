@@ -3,7 +3,7 @@
 // Out: a per-rule evidence record, weighted book scores and the overall gate
 'use strict';
 const {DEFAULTS, clamp10} = require('./contracts.cjs');
-const {load, inspect, adapter} = require('./index.cjs');
+const {load, inspect, adapter, slots} = require('./index.cjs');
 const {script} = require('./planning.cjs');
 const {fromRows, holds, intent} = require('./score-evidence.cjs');
 const generic = fromRows();
@@ -24,40 +24,47 @@ function scoreRule(book, rule, artifact, flags, opts) {
   const open = matched.filter(f => !f.waived);
   const waived = matched.filter(f => f.waived);
   const observations = [...(adapter(book.id).score || generic)(rule,artifact), ...holds(rule,artifact,opts.brollHold)];
-  const failed = observations.filter(o => !o.ok);
+  const scoreWaiver = waived.some(f => f.measurement === 'score');
+  const failed = observations.filter(o => !o.ok && !waived.some(f => f.measurement === rule.rule && f.at === o.at));
   const cites = [book.id + '/' + rule.rule, ...choices.map(d => 'plan/' + d.at)];
-  const evidence = [...open.map(f => f.what), ...observations.map(o => o.text)];
-  const absent = choices.length === 1 && choices[0].choice?.startsWith('This plan has no ');
+  const evidence = [...open.map(f => f.location ? f.what : f.at+' — '+f.what), ...observations.map(o => o.text)];
+  const required = slots(rule,artifact.plan || {});
+  const absent = required.every(item => item.absent);
   const measured = observations.length || artifact.storyboard?.readers?.includes(reader) ||
     artifact.storyboard?.eye?.checked && reader === 'eye' || ['script-sense','pitch','stick'].includes(reader);
   const missing = new Set(open.map(f => f.location ?? f.at));
-  const opportunityCount = Math.max(1,choices.length + open.filter(f => /missing/i.test(f.what)).length);
+  const opportunityCount = required.length;
   let kind = 'measured', raw;
   if (open.length || failed.length) {
     const coverage = 1 - missing.size / opportunityCount;
-    const observed = observations.length ? 1 - failed.length / observations.length : 1;
+    const lostCredit = failed.reduce((sum,o) => sum+1-(o.credit || 0),0);
+    const observed = observations.length ? 1 - lostCredit / observations.length : 1;
     raw = 10 * Math.max(0,Math.min(coverage,observed));
-  } else if (waived.length) {
+  } else if (waived.length && !choices.length) {
     raw = 10;
-    evidence.push(...waived.map(f => 'Person kept ' + f.what));
-  } else if (absent) {
+  } else if (absent && !observations.length) {
     raw = 10;
-    evidence.push(choices[0].choice);
+    evidence.push('No applicable '+rule.scope+' location in the edit.');
   } else if (rule.judgeIntent && !observations.length && !(reader === 'eye' && artifact.storyboard?.eye?.checked)) {
     const review = intent(rule,artifact,choices,opts.judge);
     raw = review.score; kind = 'judged'; evidence.push(review.evidence);
   } else {
     raw = measured ? 10 : 8;
     evidence.push(choices.length + ' located decisions checked. ' +
-      (measured ? 'Checked ' + reader + ' against the available edit.' : 'Plan evidence only.'));
+      (measured ? reader + ' has no open finding for this rule.' : 'Plan evidence only.'));
+    const first = choices.find(d => typeof d.choice === 'string');
+    if (first) evidence.push(first.at + ' — ' + first.choice);
   }
   if (measured || open.some(f => f.measurement)) cites.push(reader);
-  if (artifact.stage === 'post' && observations.length) cites.push(artifact.render?.file || 'render/judge');
+  if (artifact.render && observations.length) cites.push(artifact.render.file || 'render/judge');
+  if (kind === 'measured' && artifact.storyboard?.sources?.[reader]) cites.push(artifact.storyboard.sources[reader]);
   const must = rule.must ?? true;
   const threshold = book.threshold ?? DEFAULTS.threshold;
   const rawScore = clamp10(raw);
-  const score = opts.adjust ? clamp10(opts.adjust(book,rule,rawScore,artifact.stage)) : rawScore;
-  const hardFail = open.some(f => !f.measurement) || must && (open.length > 0 || failed.length > 0 || Math.min(score,rawScore) < threshold);
+  evidence.push(...waived.map(f => 'Person kept ' + f.what));
+  const prediction = opts.adjust ? clamp10(opts.adjust(book,rule,rawScore,artifact.stage)) : rawScore;
+  const score = scoreWaiver && !open.length ? 10 : prediction;
+  const hardFail = open.some(f => !f.measurement) || must && !scoreWaiver && (open.length > 0 || failed.length > 0 || Math.min(score,rawScore) < threshold);
   return {rule:rule.rule,weight:rule.weight ?? 1,score,rawScore,kind,evidence:evidence.join(' '),cites,must,hardFail,fix:rule.requires};
 }
 

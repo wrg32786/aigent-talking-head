@@ -4,6 +4,8 @@
 import {existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {finishReview,quickJudge} from './score-job.mjs';
+import {asRendered} from '../studio/as-rendered.mjs';
 import Books from './index.cjs';
 import Timeline from './timeline.mjs';
 import Planning from './planning.cjs';
@@ -14,22 +16,23 @@ import Edit from '../edit-sense/index.cjs';
 import Type from '../type-sense/index.cjs';
 import Craft from '../craft-sense/index.cjs';
 import {saved as savedBoard} from '../studio/board-preview.mjs';
-import {isFresh,dirOf} from '../studio/quick-render.mjs';
+import {isFresh,dirOf,fileOf} from '../studio/quick-render.mjs';
 import {check as eyeCheck} from '../studio/eye-check.mjs';
 import {read as notes} from '../studio/notes.mjs';
 import * as Ready from '../studio/sb-ready.mjs';
 import {ROOT} from '../studio/core.mjs';
 
 const readers = {'cut-sense':Cut,'edit-sense':Edit,'type-sense':Type,'craft-sense':Craft};
-export function evaluate(job) {
+export function reviewJob(job, opts = {}) {
   const plan = notes(job).plan, dir = join(ROOT,'jobs',job), build = join(dir,'build');
   const cutFile = join(build,'cut.json');
   const words = existsSync(cutFile) ? Spoken.timeline(JSON.parse(readFileSync(cutFile,'utf8')).segs || [],build) : [];
   const findings = plan?.beats ? Planning.script(plan,{...plan.scriptOptions,words}).findings : [];
   const boardWords = join(build,'storyboard','shown.json');
   const quick = isFresh(job), boardDir = join(build,'storyboard');
-  const currentBoard = !existsSync(join(boardDir,'previews.json')) || !!savedBoard(build);
-  const shown = quick ? join(dirOf(job),'shown.json') : boardWords;
+  const previews = savedBoard(build);
+  const currentBoard = !existsSync(join(boardDir,'previews.json')) || !!previews;
+  const shown = quick ? join(dirOf(job),'shown.json') : currentBoard ? boardWords : join(build,'shown.json');
   for (const [check,reader] of Object.entries(readers)) {
     const rows = reader.flags(build, existsSync(shown) ? {shownFile:shown} : {});
     for (const row of rows) findings.push({...row,fix:Repairs.hint(check,row.drift)});
@@ -45,7 +48,7 @@ export function evaluate(job) {
   for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
   const waivers = Ready.read(ROOT,job);
   const actual = plan && {...plan,timeline:Timeline.locations(dir,plan.beats || [])};
-  return Books.inspect(actual,findings).map(f => {
+  const locate = f => {
     const beat = plan?.beats?.find(b => f.at === 'beat-'+b.n || String(f.at).startsWith('beat-'+b.n+'/') || String(f.at).endsWith('-'+b.n));
     const timed = [...(actual?.timeline?.seams || []),...(actual?.timeline?.motion || [])].find(t=>t.at === f.at);
     const at = typeof f.at === 'number' ? f.at : timed?.time ?? beat?.start ?? 0;
@@ -54,15 +57,31 @@ export function evaluate(job) {
     const signature = createHash('sha256').update(JSON.stringify([f.version,label,f.what,beat?.said])).digest('hex').slice(0,16);
     const problem = {...f,check:'book',at,location,drift:label,words:[signature],what:label+'. '+f.what};
     return {...problem,waived:Ready.waiverOf(waivers,problem)};
-  });
+  };
+  const books = Books.load();
+  const flags = Books.inspect(actual,findings,books).map(locate);
+  const ran = existsSync(cutFile) ? Object.keys(readers).filter(k => k !== 'type-sense' || existsSync(shown) || existsSync(join(build,'shown.json'))) : [];
+  const sources = Object.fromEntries(ran.map(k => [k,k === 'type-sense' && existsSync(shown) ? shown : cutFile]));
+  if (eye?.checked) sources.eye = savedEye;
+  const judge = opts.judgeResult ?? (quick && quickJudge(dir,fileOf(job)));
+  const artifact = {stage:'pre',job,plan:actual,refs:plan?.study ? [plan.study] : [],
+    render:judge ? {judge,file:judge.video} : undefined,
+    storyboard:{eye,findings,readers:ran,sources,
+    frames:(previews?.shots || []).map(s => s.file),inserts:existsSync(cutFile) ? asRendered(build).cut.inserts || [] : undefined}};
+  return finishReview(dir,artifact,books,flags,locate,opts);
 }
-export function requireBooks(job, flags = evaluate(job)) {
+export const evaluate = job => reviewJob(job).flags;
+export function requireBooks(job) {
+  const {card,flags,report} = reviewJob(job);
+  if (card.pass) return;
   const open = flags.filter(f => !f.waived);
-  if (open.length) throw Object.assign(new Error(open.map(f => f.what+' '+f.fix).join('\n')), {code:409,bookGates:open});
+  throw Object.assign(new Error([report,...open.map(f => f.what+' '+f.fix)].join('\n')), {code:409,bookGates:open,scorecard:card});
 }
 export function onBoard(job,board) {
   if (!board.ready || !board.cards.length) return board;
-  const flags = evaluate(job);
+  const {flags,card,report} = reviewJob(job);
+  board.scorecard = card;
+  board.bookReview = report;
   for (const f of flags) {
     const c = board.cards.find(c => c.start <= f.at && f.at < c.end) || board.cards[0];
     c.problems = [...(c.problems || []),f];

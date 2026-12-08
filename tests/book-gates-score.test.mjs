@@ -82,7 +82,9 @@ test('a B-roll rule scores actual hold measurements through the shared hook', ()
   const a = artifact(); a.plan.books = Gates.decide(a.plan,[book]);
   a.storyboard = {inserts:[{at:1,dur:0.5}]};
   const brollHold = s => ({min:1,payoffMin:2,need:2,ok:s.dur >= 2});
-  assert.equal(Score.scoreBook(book,a,{brollHold}).pass,false);
+  const short = Score.scoreBook(book,a,{brollHold});
+  assert.equal(short.pass,false);
+  assert.equal(short.score,2.5);
   a.storyboard.inserts[0].dur = 2;
   assert.equal(Score.scoreBook(book,a,{brollHold}).pass,true);
 });

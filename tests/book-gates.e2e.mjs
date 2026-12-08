@@ -47,6 +47,28 @@ try {
   const revised = await call('studio_plan_video',{books:{[id]:good}});
   assert.deepEqual(revised.structuredContent.missingDecisions,[]);
   assert.ok(!(await call('approve_storyboard',{message:await say('The revised storyboard looks good')})).isError);
+  // All decisions are present. An editor's cited 3/10 for motivation still stops
+  // both boundaries; a located editorial revision is measured on the next call.
+  const weak = structuredClone(good);
+  for (const d of weak.decisions) d.review = {score:3,evidence:d.at+' cuts before the answer lands.'};
+  const below = (await call('studio_plan_video',{books:{[id]:weak}})).structuredContent;
+  assert.deepEqual(below.missingDecisions,[]);
+  assert.equal(below.scorecard.books[id].score,3); assert.equal(below.scorecard.pass,false);
+  assert.match(below.bookReview,/cuts before the answer lands/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir,'scorecard.json'),'utf8')),below.scorecard);
+  const lowBoard = (await call('get_storyboard')).structuredContent;
+  assert.equal(lowBoard.scorecard.pass,false);
+  assert.ok((await call('approve_storyboard',{message:await say('Looks good to me')})).isError);
+  const lowRender = await api('/api/render',{}); assert.equal(lowRender.status,409); assert.match(lowRender.data.error,/3\/10/);
+  const better = structuredClone(good);
+  for (const d of better.decisions) {
+    d.choice += ' Reveal the second angle when the answer arrives.';
+    d.review = {score:9,evidence:d.at+' changes angle on the answer to the opening question.'};
+  }
+  const fixed = (await call('studio_plan_video',{books:{[id]:better}})).structuredContent;
+  assert.equal(fixed.scorecard.pass,true); assert.equal(fixed.scorecard.books[id].score,9);
+  assert.deepEqual(fixed.plan.beats,below.plan.beats);
+  assert.ok(!(await call('approve_storyboard',{message:await say('The revised cut looks good')})).isError);
   const damaged = Notes.read(job).plan;
   damaged.books[id].decisions = []; Notes.setPlan(job,damaged);
   const blocked = await api('/api/render',{}); assert.equal(blocked.status,409); assert.match(blocked.data.error,/grammar-of-the-edit/);

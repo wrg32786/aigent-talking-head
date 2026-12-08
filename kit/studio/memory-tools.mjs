@@ -7,6 +7,8 @@ import * as C from './core.mjs';
 import { kitPicture } from './channel.mjs';
 import * as MEM from './memory.mjs';
 import * as NOTES from './notes.mjs';
+import {reviewJob} from '../book-gates/studio.mjs';
+import BookReport from '../book-gates/score-report.cjs';
 import * as RFX from './ref-effects.mjs';
 import * as BP from './board-preview.mjs';
 import * as RR from './render-review.mjs';
@@ -75,7 +77,14 @@ async function judgeNow(a, { studioPost, studioGet }) {
   const s = C.load(), build = join(needJob(s), 'build'), reel = RR.newest(s), m = f => { try { return statSync(f).mtimeMs; } catch { return 0; } };
   const on = a.on || (reel && m(join(C.ROOT, reel)) > m(join(build, 'captions.js')) - 60e3 && m(join(C.ROOT, reel)) > m(join(needJob(s), 'word-edits.json')) ? 'render' : 'quick');
   if (on === 'quick') { const w = await quickNow(a, { studioPost, studioGet }, 'studio_judge'); if (w) return w; }
-  const v = JUDGE.subject(C.load(), on), file = v.file.slice(C.ROOT.length + 1).split('\\').join('/'); return JUDGE.forAgent(JUDGE.labelOf(s, file) ? JUDGE.saved(s, v.name) : await JUDGE.judge(C.load(), { on }));
+  const v = JUDGE.subject(C.load(), on), file = v.file.slice(C.ROOT.length + 1).split('\\').join('/'); const measured = JUDGE.labelOf(s, file) ? JUDGE.saved(s, v.name) : await JUDGE.judge(C.load(), { on });
+  const review = on === 'quick' ? reviewJob(s.job,{judgeResult:measured}) : RR.reviewOf(s,file);
+  const scorecard = review?.card ?? review?.scorecard;
+  if (!scorecard) return JUDGE.forAgent(measured);
+  const bookReview = BookReport.describe(scorecard);
+  const checks = [...measured.checks,{id:'book scorecard',ok:scorecard.pass,ours:bookReview}];
+  return {...JUDGE.forAgent({...measured,checks,open:checks.filter(c => c.ok === false).length,
+    verdict:scorecard.pass ? measured.verdict : 'fail'}),scorecard,bookReview};
 }
 
 export const tools = ({ seen, agentName, studioPost, studioGet }) => [

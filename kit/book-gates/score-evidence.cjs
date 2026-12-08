@@ -21,7 +21,13 @@ function fromRows(byRule = {}) {
           ...(row.at || []).map(at => at.drift || at.what)];
         if (!filters.split(',').some(d => drifts.includes(d))) continue;
       }
-      result.push({ok:row.ok, text:row.id + ' — ' + row.ours, at:row.at?.[0]?.at});
+      // The judge uses ours/reference for size, density and pace. Being twice
+      // the target and being half the target earn the same partial credit.
+      const ratio = row.ratio;
+      const credit = row.ok ? 1 : Number.isFinite(ratio) && ratio > 0 ? Math.min(ratio,1/ratio) : 0;
+      const at = row.at?.[0];
+      const detail = [row.ours,row.theirs && 'reference '+row.theirs,at?.what].filter(Boolean).join('. ');
+      result.push({ok:row.ok,credit, text:row.id + ' — ' + detail, at:at?.at});
     }
     return result;
   };
@@ -29,15 +35,21 @@ function fromRows(byRule = {}) {
 
 function holds(rule, artifact, hold) {
   if (!['broll-min-hold','broll-payoff-hold'].includes(rule.rule)) return [];
-  const shots = artifact.render?.inserts ?? artifact.storyboard?.inserts ?? artifact.plan?.inserts ?? [];
-  if (!hold && existsSync(join(__dirname,'precedence.cjs'))) hold = require('./precedence.cjs').brollHold;
+  const plan = artifact.plan || {};
+  const measured = artifact.render?.inserts ?? plan.timeline?.broll ?? artifact.storyboard?.inserts;
+  const provider = existsSync(join(__dirname,'broll-hold.cjs')) ? require('./broll-hold.cjs') : null;
+  const shots = measured ?? plan.inserts ?? [];
+  hold ??= provider?.brollHold;
   if (!hold) return [{ok:false,text:'The reference hold measurement is unavailable.'}];
   return shots.filter(shot => !shot.skip).flatMap(shot => {
-    const {need, min, payoffMin, ok} = hold(shot, artifact.refs);
+    const at = shot.at ?? shot.start;
+    const context = plan.beats?.find(b => b.start <= at && at < b.end);
+    const {need, min, payoffMin, ok} = hold({...context,...shot}, artifact.refs);
     const payoff = need === payoffMin && payoffMin > min;
     if ((rule.rule === 'broll-payoff-hold') !== payoff) return [];
-    return [{ok, at:shot.at ?? shot.start, text:'Shot at ' + (shot.at ?? shot.start) + ' s holds for ' +
-      (shot.dur ?? shot.seconds ?? shot.end - shot.start) + ' s. The reference minimum is ' + need + ' s.'}];
+    const seconds = shot.dur ?? shot.duration ?? shot.seconds ?? shot.end - at;
+    return [{ok,at,credit:ok ? 1 : Math.min(1,Math.max(0,seconds/need)),
+      text:'Shot at ' + at + ' s holds for ' + seconds + ' s. The reference minimum is ' + need + ' s.'}];
   });
 }
 
@@ -45,13 +57,14 @@ function holds(rule, artifact, hold) {
 // Unreviewed decisions use the same conservative, reproducible plan rubric offline.
 function intent(rule, artifact, decisions, judge) {
   const assess = (value, source) => ({
-    score:Number.isFinite(value?.score) && typeof value?.evidence === 'string' && value.evidence.trim() ? value.score : 0,
+    score:Number.isFinite(value?.score) && typeof value?.evidence === 'string' && /\S+\s+\S+/u.test(value.evidence.trim()) ? value.score : 0,
     evidence:source + ' — ' + (value?.evidence || 'A score and its supporting observation are missing.')
   });
   if (judge) return assess(judge(rule,artifact),'Editor review');
   const assessments = decisions.map(d => {
     if (d.review) return assess(d.review,d.at);
-    return {score:8,evidence:d.at + ' — ' + d.choice};
+    const grounded = /[“"][^”"]+[”"]|\b\d+(?:\.\d+)? s\b/u.test(d.choice);
+    return {score:grounded ? 8 : 7,evidence:'Offline review of ' + d.at + ' — ' + d.choice};
   });
   if (!assessments.length) return {score:0,evidence:'A located editorial choice is missing.'};
   return {score:assessments.reduce((sum,x) => sum+x.score,0)/assessments.length,

@@ -14,9 +14,9 @@ import Pins from '../card-pins.cjs';
 import Timeline from './timeline.mjs';
 import Planning from './planning.cjs';
 import Gates from './index.cjs';
-import {evaluate} from './studio.mjs';
+import {reviewJob} from './studio.mjs';
+import {selfReview} from './self-review.mjs';
 
-const MAX = 3;
 const graphics = createRequire(import.meta.url)('../graphics.json').graphics;
 const highlight = graphics.find(g => g.id === 'highlight');
 function fillLocations(state) {
@@ -35,7 +35,9 @@ function fillLocations(state) {
     const byLocation = new Map(valid.map(d => [d.rule+'@'+d.at,d]));
     book.decisions = book.decisions.map(d => byLocation.get(d.rule+'@'+d.at) || d);
   }
+  if (JSON.stringify(p.books) === JSON.stringify(next.books) && JSON.stringify(p.timeline) === JSON.stringify(timeline)) return false;
   Notes.setPlan(state.job,next);
+  return true;
 }
 // A person can place a B-roll shot or an effect after drafting. Plan only the new
 // locations on that edit. An already missing or invalid decision must still block.
@@ -106,17 +108,25 @@ function adjust(state,flags) {
   if (edits.length) { B.writeCaptions(file+'.book-tmp',caps); renameSync(file+'.book-tmp',file); }
   return edits;
 }
-export function reviseDraft(state) {
-  const changes = [];
-  let flags, attempts = 0;
-  for (; attempts < MAX; attempts++) {
-    fillLocations(state);
-    flags = evaluate(state.job).filter(f => !f.waived);
-    if (!flags.length) break;
-    const edits = adjust(state,flags);
-    if (!edits.length) break;
-    changes.push(...edits);
-  }
-  if (attempts === MAX) { fillLocations(state); flags = evaluate(state.job).filter(f => !f.waived); }
-  return {attempts:Math.min(attempts+1,MAX),changes,open:flags || []};
+export function reviseDraft(state, {max = state.bookReview?.maxRevisions} = {}) {
+  let review;
+  const result = selfReview({artifact:{job:state.job}, max,
+    score:() => { review = reviewJob(state.job); return review.card; },
+    revise:() => {
+      const ops = [];
+      for (const f of review.flags.filter(f => !f.waived)) {
+        if (!f.measurement) ops.push({op:'re-describe',flag:f});
+        if (['flat','still'].includes(f.measurement)) ops.push({op:'add',flag:f});
+        if (['title at cut','last line','broll-min-hold','broll-payoff-hold'].includes(f.measurement)) ops.push({op:'retime',flag:f});
+      }
+      return ops;
+    },
+    edit:(artifact,ops) => {
+      const revised = adjust(state,ops.filter(o => o.op !== 're-describe').map(o => o.flag));
+      if (fillLocations(state)) revised.push('Updated the located book decisions for this edit.');
+      return {artifact,revised};
+    }
+  });
+  return {...result,attempts:result.rounds.filter(r => r.revised.length).length,
+    changes:result.rounds.flatMap(r => r.revised),open:review.flags.filter(f => !f.waived)};
 }
