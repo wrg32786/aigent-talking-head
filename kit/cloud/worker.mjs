@@ -34,7 +34,8 @@ export async function task(stage, options, input, output) {
     } });
     const src = join(root, 'input.mp4'), dst = join(root, 'result');
     await pipeline(input, limit, createWriteStream(src));
-    await local(stage, src, dst, options);
+    await local(stage, src, dst, options, process.env, id => { if (stage === 'teardown') output.write('stage ' + id + '\n'); });
+    if (stage === 'teardown') output.write('result\n');
     await pipeline(createReadStream(dst), output);
   } finally { await rm(root, { recursive: true, force: true }); }
 }

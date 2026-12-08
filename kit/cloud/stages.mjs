@@ -20,7 +20,7 @@ export async function dispatch(name, choice, src, dst, options = {}, env = proce
   if (!Object.hasOwn(registry, name) && name !== 'check') throw Error('Unknown stage');
   if (choice === 'local') return local(name, src, dst, options, env, progress);
   const config = backend.saved(env);
-  if (choice === 'remote') return remote(env.STUDIO_REMOTE || config.remote, name, options, src, dst, env);
+  if (choice === 'remote') return remote(env.STUDIO_REMOTE || config.remote, name, options, src, dst, env, progress);
   if (choice !== 'modal') throw Error('Unknown backend');
   const app = env.STUDIO_STAGES_APP || config.app || 'aigent-studio-stages';
   const temp = await mkdtemp(join(dirname(dst), '.stage-options-'));

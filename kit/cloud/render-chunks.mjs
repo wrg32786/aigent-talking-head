@@ -233,7 +233,7 @@ export async function render({ build = '.', out, env = process.env, seconds, min
     renameSync(tmp, out);
     try { copyFileSync(join(job, 'sound', 'sound.sounds.json'), out.replace(/\.[^./\\]+$/, '') + '.sounds.json'); } catch { /* no record of the mix */ } // what went into the mix, beside the reel (kit/sound-rule.cjs)
     const { containerS, usd } = bill(r), wall = (Date.now() - t) / 1000, slow = Math.max(...r.chunks.map(c => c.secs));
-    const line = { at: new Date().toISOString(), reel: basename(out), seconds: P.len, frames: P.frames, chunks: P.chunks.length, wall_s: +wall.toFixed(1), upload_s: r.upload_s, upload_mb: +(r.up_bytes / 2 ** 20).toFixed(1), slowest_chunk_s: slow, container_s: containerS, usd, price: PRICE };
+    const line = { at: new Date().toISOString(), reel: basename(out), seconds: P.len, frames: P.frames, chunks: P.chunks.length, wall_s: +wall.toFixed(1), upload_s: r.upload_s, upload_mb: +(r.up_bytes / 2 ** 20).toFixed(1), slowest_chunk_s: r.backend ? null : slow, container_s: r.backend ? null : containerS, usd: r.backend ? null : usd, price: r.backend ? null : PRICE };
     note(B, line);
     return { ok: true, ...line };
   } finally { if (audio) audio.stop(); rmSync(tmp, { force: true }); rmSync(job, { recursive: true, force: true }); }
@@ -256,7 +256,8 @@ async function main() {
     const run = useStages ? (await import('./picture.mjs')).picture : cloudRun;
     const r = await render({ out, run });
     if (r.skipped) { console.log(`cloud: the final picture is made here: ${r.skipped}`); return 2; }
-    console.log(`cloud: the final picture in ${r.chunks} chunks on ${choice.name}, ${r.wall_s} s (${r.upload_mb} MB up in ${r.upload_s} s, slowest chunk ${r.slowest_chunk_s} s), about $${r.usd.toFixed(3)} for ${r.container_s} container-seconds at list price`);
+    if (r.usd === null) console.log(`Studio finished ${r.chunks} picture chunks on ${choice.name} in ${r.wall_s} s.`);
+    else console.log(`cloud: the final picture in ${r.chunks} chunks on ${choice.name}, ${r.wall_s} s (${r.upload_mb} MB up in ${r.upload_s} s, slowest chunk ${r.slowest_chunk_s} s), about $${r.usd.toFixed(3)} for ${r.container_s} container-seconds at list price`);
     return 0;
   } catch (e) {
     const why = String(e.message || e).split('\n')[0].slice(0, 300);
