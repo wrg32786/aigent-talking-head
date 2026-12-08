@@ -1,6 +1,7 @@
 import { renderEffects } from './render-effects.mjs';
 import { draftStyle, prepareBoard } from './storyboard-export.mjs';
 import { referenceSpots } from './ref-spots.mjs';
+import { renderPreflight } from './render-preflight.mjs';
 import { gated } from './editor-mode.mjs';
 import { clipSteps } from '../book-gates/clip.mjs';
 import { reviseDraft, planLaneChange } from '../book-gates/revise.mjs';
@@ -156,10 +157,10 @@ function setupForPage(st) {
 // a draft or render that cannot work: say so now, with the fix ids, instead of a failure later
 function needFor(kind) {
   if (process.env.STUDIO_REEL) return null; // a stand-in engine (the tests) needs none of the engine's tools
-  const b = setupBrief(), miss = b ? { ...b.missing } : {};
-  if (!miss.ffmpeg && !F.tools().ffmpeg) miss.ffmpeg = { label: 'ffmpeg' };
+  const miss = new Set(setupStatus().items.filter(x => x.status !== 'ready').map(x => x.id));
+  if (!miss.has('ffmpeg') && !F.tools().ffmpeg) miss.add('ffmpeg');
   const need = kind === 'render' ? ['ffmpeg', 'python', 'chrome', 'npm'] : ['ffmpeg', 'python', 'npm'];
-  const m = need.filter(k => miss[k]);
+  const m = need.filter(k => miss.has(k));
   return m.length ? { error: FX.missingLine(m, `Studio cannot ${kind} yet`), fix: m, setup: true } : null;
 }
 
@@ -535,15 +536,15 @@ function writePlanFile(s) {
 }
 // the effects the last pass of a render puts on the picture: { fx, pinned }. fx is null when there are none
 const effectsAhead = (s, comp) => renderEffects(s, comp, env().effectsReady, readChoices);
-function renderSteps(s) {
-  if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
+function renderSteps(s, memory) {
   txGateErr(s, { render: true });
   laneNow(s);
   if (gated()) BookGates.requireBooks(s.job);
   writeLookChoices(s); NAMES.save(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
   const args = ['--rebuild', '--name', s.job, '--json', ...(gated() ? ['--studio-book-gate'] : [])], EF = C.effortOf(s);
-  if (EF.mask) args.push('--mask', EF.mask);
+  const mask = memory === 'light' ? 'mediapipe' : EF.mask;
+  if (mask) args.push('--mask', mask);
   // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
   if (comp.lockString && comp.lockString !== s.lockedAtDraft) args.push('--lock', comp.lockString);
@@ -568,6 +569,8 @@ function renderSteps(s) {
   const hasRepo = () => { try { const c = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'), 'utf8')); return (c.inserts || []).some(x => x.repo) || !!c.repoTakeovers; } catch { return false; } };
   if (gated() && (s.videoPlan || hasRepo())) { writePlanFile(s); steps.push(repoStep(s)); }
   const reel = [process.env.STUDIO_REEL || 'kit/reel.cjs', args, { STUDIO_DRAFT_KEY: draftKey(s), STUDIO_FOOTAGE_KEY: C.footageKey(s), REEL_EFFORT: EF.id }];
+  if (memory === 'front') args.push('--no-mask');
+  if (memory === 'anyway') reel[2].MASK_FORCE = '1';
   steps.push(reel);
   const { fx, pinned } = effectsAhead(s, comp);
   if (!gated() && pinned.length && !fx) throw Object.assign(new Error('The storyboard uses presenter effects. Enable the effects renderer in Setup to draw them.'),{code:503});
@@ -576,7 +579,7 @@ function renderSteps(s) {
   try { if (JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')).effects.length) steps.push(['kit/spoken-fx.cjs', ['--name', s.job]]); } catch {}
   if (gated() && judges()) steps.push(['kit/studio/judge.mjs', ['--name', s.job, '--on', 'render']]); // the numbers on the finished reel
   if (gated() && judges()) steps.push(['kit/plan-fidelity/refix.mjs', ['--name', s.job, '--steps', JSON.stringify(steps.slice(steps.indexOf(reel)))]]); // a drift of the plan on the render's own frames that Studio can put right: once more, before it is handed over
-  return { steps, reel, fx, effects: [...new Set([...pinned.map(p => p.fx), ...comp.effects])] };
+  return { steps, fx, effects: [...new Set([...pinned.map(p => p.fx), ...comp.effects])] };
 }
 // every render and quick render is judged right away (kit/studio/judge.mjs); not with a stand-in engine (the tests) or when it is turned off
 const judges = () => !process.env.STUDIO_REEL && process.env.STUDIO_JUDGE !== 'off';
@@ -858,20 +861,23 @@ async function editLines(b) {
   return { s, view: await linesView(s, rel) };
 }
 // bites as Cut candidates for the batch render: a bite is a clip, the clean take follows the Output choice
-async function biteSteps(s, ids, path) {
+async function biteSelection(s, ids, path) {
   const rel = cutSource(s, path); const L = rel && await linesOf(rel); if (!L) throw bad('transcribe the footage first');
-  const ls = linesState(s, rel), pick = ls.bites.filter(b => (ids && ids.length ? ids.includes(b.id) : true));
+  const ls = linesState(s, rel), pick = ls.bites.filter(b => !ids || ids.includes(b.id));
   if (!pick.length) throw bad('make a bite first');
   const list = pick.map((b, k) => ({ id: b.id, kind: b.kind === 'full' ? 'full' : 'clip', ranges: CUT.biteRanges(b.lines, L), keep: true, order: k })).filter(x => x.ranges.length);
-  return cutSteps(s, null, { source: rel, candidates: list });
+  return { source: rel, candidates: list };
 }
 
-function cutSteps(s, ids, over) {
-  const c = over || s.cut; if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
+function selectCuts(s, c, ids) {
+  if (!s.job) throw Object.assign(new Error('name the job first'), { code: 400 });
   if (!c || !c.candidates.length) throw Object.assign(new Error('find the clips first (Find the clips on the Cut step, or get_cuts find true)'), { code: 400 });
-  const o = outputOf(s), src = c.source;
   const keep = c.candidates.filter(x => (ids ? ids.includes(x.id) : x.keep)).sort((a, b) => a.order - b.order);
   if (!keep.length) throw Object.assign(new Error('keep at least one clip'), { code: 400 });
+  return keep;
+}
+function cutSteps(s, src, keep) {
+  const o = outputOf(s);
   const comp = C.compose(s, { refPack: refPackName(s) }); if (comp.errs.length) throw Object.assign(new Error(comp.errs.join('; ')), { code: 400 });
   const base = comp.args.slice(); const e = base.indexOf('--export'); if (e >= 0) base.splice(e, 2);
   // a clip made on its own takes the same style as the reel: the reference's look in Recreate and Copy the look (a clip
@@ -990,7 +996,7 @@ function exportSteps(s, combo0, { clips, plain }) {
   const steps = [], plan = [], combo = { ...combo0, pieces: combo0.pieces.filter(x => x.kind !== 'testimonial') };
   if (!combo.pieces.length || (!clips && !plain)) return { steps, plan };
   const cand = combo.pieces.map((x, k) => ({ id: x.id, kind: x.cutKind, ranges: x.ranges, keep: true, order: k, label: x.label }));
-  const r = cutSteps(s, null, { source: combo.source, candidates: cand });
+  const r = cutSteps(s, combo.source, cand);
   if (clips) { steps.push(...r.steps); plan.push(...r.plan); }
   else steps.push(...r.steps.filter(x => x[1][0] === 'extract'));
   return { steps, plan, plain: plain ? combo.pieces.map(x => `inbox/studio/${s.job}/cuts/${x.id}.mp4`) : [] };
@@ -1576,11 +1582,17 @@ async function api(req, res, u) {
   }
   if (p === '/api/cut/edit' && M === 'POST') { const b = await readBody(req); return json(res, 200, view(await editCut(b))); }
   if (p === '/api/cut/set' && M === 'POST') { const b = await readBody(req); return json(res, 200, view(await setCuts(b))); }
-  if (p === '/api/cut/render' && M === 'POST') {
-    const b = await readBody(req), miss = needFor('render'); const s = C.load(); if (!gated() && b.only !== 'file') sbGateErr(s); const r = cutSteps(s, Array.isArray(b.ids) ? b.ids : null); if (miss) return json(res, 400, miss);
-    // only: 'file' saves each kept cut as a plain clip (the extract, no edit), like the bites below
-    const steps = b.only === 'file' ? r.steps.filter(x => x[1][0] === 'extract') : [...(gated() ? [] : renderSteps(s).steps), ...r.steps];
-    runTask('cuts', () => steps, () => ({ cuts: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: b.only === 'file' ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }));
+  if ((p === '/api/cut/render' || p === '/api/lines/render') && M === 'POST') {
+    const b = await readBody(req); answerGate(b);
+    const s = C.load(), ids = Array.isArray(b.ids) ? b.ids : null;
+    const bites = p === '/api/lines/render';
+    const selection = bites ? await biteSelection(s, ids, b.path) : s.cut;
+    const keep = selectCuts(s, selection, ids), plain = b.only === 'file', master = !gated() && !plain;
+    renderPreflight(s, master, b.memory, needFor);
+    if (master) sbGateErr(s);
+    const r = cutSteps(s, selection.source, keep), kind = bites ? 'bites' : 'cuts';
+    const steps = plain ? r.steps.filter(x => x[1][0] === 'extract') : [...(master ? renderSteps(s, b.memory).steps : []), ...r.steps];
+    runTask(kind, () => steps, () => ({ [kind]: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: plain ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }));
     return json(res, 202, { plan: r.plan, ...view(C.load()) });
   }
   if (await FOLDERS(p, M, u, req, res)) return;
@@ -1593,13 +1605,6 @@ async function api(req, res, u) {
   if (await RTI.route(p, M, u, req, res)) return;
   if (p === '/api/lines' && M === 'GET') return json(res, 200, await linesView(C.load(), u.searchParams.get('path')));
   if (p === '/api/lines' && M === 'POST') { const b = await readBody(req); const r = await editLines(b); return json(res, 200, { lines: r.view, ...view(r.s) }); }
-  if (p === '/api/lines/render' && M === 'POST') {
-    const b = await readBody(req), miss = needFor('render'), s = C.load(); if (!gated() && b.only !== 'file') sbGateErr(s); const r = await biteSteps(s, Array.isArray(b.ids) ? b.ids : null, b.path); if (miss) return json(res, 400, miss);
-    // only: 'file' joins the lines into one file (no edit), for the clean take as a plain video
-    const steps = b.only === 'file' ? r.steps.filter(x => x[1][0] === 'extract') : [...(gated() ? [] : renderSteps(s).steps), ...r.steps];
-    runTask('bites', () => steps, () => ({ bites: r.plan.map(x => ({ ...x, outputs: C.outputsOf({ job: x.job }) })), copiedTo: b.only === 'file' ? [] : copyRenders(r.plan.flatMap(x => C.outputsOf({ job: x.job }).slice(0, 1))) }));
-    return json(res, 202, { plan: r.plan, ...view(C.load()) });
-  }
   if (p === '/api/footage/move' && M === 'POST') {
     const b = await readBody(req);
     const s = update(st => {
@@ -1798,28 +1803,22 @@ async function api(req, res, u) {
     // the one Render: the reel (from the draft), and in the same run the exports you ticked in Finish: each piece as its
     // own reel (clips) or as a plain clip (plain). Body { exports: { reel, clips, plain } } overrides finish for this run.
     const b = await readBody(req).catch(() => ({})), s0 = (answerGate(b), await BRL.redrawn(), C.load());
-    sbGateErr(s0);
+    if (gated()) sbGateErr(s0);
     const fin = { ...C.defaultState().finish, ...(s0.finish || {}), ...(b.exports && typeof b.exports === 'object' ? Object.fromEntries(['reel', 'clips', 'plain'].filter(k => b.exports[k] !== undefined).map(k => [k, !!b.exports[k]])) : {}) };
     if (!fin.reel && !fin.clips && !fin.plain) return json(res, 400, { error: 'pick something to make: the reel, clips or plain clips' });
     const combo = comboOf(s0,false); // independent clips keep the selected ranges and get their own book plan
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
+    const master = fin.reel || (!gated() && fin.clips);
+    const mem = renderPreflight(s0, master, b.memory, needFor);
+    if (!gated() && master) sbGateErr(s0);
     if (!fin.reel) {
-      const miss = needFor('render'); if (miss) return json(res, 400, miss);
       txGateErr(s0, { render: true }); // clips are cut from the words too: same transcript sign-off as the reel
       const x = exportSteps(s0, combo, fin);
-      runTask('render', () => [...(!gated() && fin.clips ? renderSteps(s0).steps : []), ...x.steps], () => ({ cuts: x.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })), plain: x.plain || [], copiedTo: copyRenders(x.plan.flatMap(y => C.outputsOf({ job: y.job }).slice(0, 1))) }));
+      runTask('render', () => [...(!gated() && fin.clips ? renderSteps(s0, b.memory).steps : []), ...x.steps], () => ({ cuts: x.plan.map(y => ({ ...y, outputs: C.outputsOf({ job: y.job }) })), plain: x.plain || [], copiedTo: copyRenders(x.plan.flatMap(y => C.outputsOf({ job: y.job }).slice(0, 1))) }));
       return json(res, 202, { ...view(C.load()), exports: fin, plan: x.plan });
     }
     const s = s0; neededErr(s);
-    const r = renderSteps(s), xs = exportSteps(s, combo, fin);
-    // memory for the person mask (kit/memcheck.cjs): short, the page says so and offers titles in front or the lighter mask
-    const mem = MC.renderCheck(join(ROOT, 'jobs', s.job, 'build'), C.effortOf(s).mask ? { model: C.effortOf(s).mask } : {});
-    if (mem.needed && !mem.ok && !['front', 'light', 'anyway'].includes(b.memory)) return json(res, 409, { error: mem.message, memory: mem });
-    const miss = needFor('render'); if (miss) return json(res, 400, miss);
-    // on the reel step itself (the b-roll lane and repo steps can run before it)
-    if (b.memory === 'front') r.reel[1].push('--no-mask');
-    if (b.memory === 'light') { const a = r.reel[1], i = a.indexOf('--mask'); if (i >= 0) a[i + 1] = 'mediapipe'; else a.push('--mask', 'mediapipe'); }
-    if (b.memory === 'anyway') r.reel[2] = { ...(r.reel[2] || {}), MASK_FORCE: '1' };
+    const r = renderSteps(s, b.memory), xs = exportSteps(s, combo, fin);
     // a render with a worse cutout than the full one is told to the person first (in the chat, by Studio) and kept in the task log
     const notes = (() => { try {
       const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')), cat = JSON.parse(readFileSync(join(ROOT, 'kit', 'spoken-fx.json'), 'utf8')).effects;
@@ -1833,8 +1832,8 @@ async function api(req, res, u) {
   // The optional low-resolution video follows the same approval as other video exports.
   if (p === '/api/quick' && M === 'POST') {
     answerGate(await readBody(req).catch(() => ({})));
-    const s = (await BRL.redrawn(), C.load()); if (!gated()) sbGateErr(s); if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) return json(res, 409, { error: 'make a draft first' });
-    txGateErr(s, { render: true }); const miss = needFor('render'); if (miss) return json(res, 400, miss); laneNow(s);
+    const s = (await BRL.redrawn(), C.load()); if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) return json(res, 409, { error: 'make a draft first' });
+    txGateErr(s, { render: true }); const miss = needFor('render'); if (miss) return json(res, 400, miss); if (!gated()) sbGateErr(s); laneNow(s);
     runTask('quick render', () => [['kit/studio/quick-render.mjs', ['--name', s.job]], ...(judges() ? [['kit/studio/judge.mjs', ['--name', s.job, '--on', 'quick']]] : [])], () => { const st = C.load(), f = slash(QR.fileOf(st.job).slice(ROOT.length + 1)); judgedNote(st, f); return { quick: f, judged: JUDGE.labelOf(st, f) }; }, { end: status => update(st => { const x = PF.ended(st, status); if (x) C.applyPatch(st, { reply: x, from: 'studio', kind: 'action' }); }) });
     return json(res, 202, view(C.load()));
   }
@@ -2291,7 +2290,7 @@ const server = http.createServer(async (req, res) => {
       return serveFile(req, res, abs);
     }
     json(res, 404, { error: 'not found' });
-  } catch (e) { json(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message, ...(e.fix ? { fix: e.fix } : {}) }); }
+  } catch (e) { json(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message, ...(e.fix ? { fix: e.fix } : {}), ...(e.setup ? { setup: true } : {}), ...(e.memory ? { memory: e.memory } : {}) }); }
 });
 
 watchFile(C.statePath(), { interval: 400 }, pushState);
