@@ -11,6 +11,7 @@
 import * as C from './core.mjs';
 import * as NOTES from './notes.mjs';
 import { take as takeQueued } from './channel.mjs';
+import { answerFirst } from './chat-notes.mjs';
 import { held } from './draft-loop.mjs';
 
 export const BUDGET = 12000, LINE = 400;
@@ -29,8 +30,10 @@ function top(s, q) {
 // a tool that changes the edit while they asked to hold off: the reason it is refused, or null. edits: the tools that change it (kit/mcp.mjs EDITS);
 // a reply with a patch changes it too. What the person asks in the terminal (origin terminal) is their own go
 export function holdErr(name, a = {}, edits = /(?!)/) {
-  if (a.origin === 'terminal' || !(edits.test(name) || (name === 'studio_reply' && a.patch && Object.keys(a.patch).length))) return null;
-  try { return held(C.load()); } catch { return null; }
+  const run = ['studio_run', 'draft', 'render', 'render_cuts', 'render_bites'].includes(name);
+  if (!run && (a.origin === 'terminal' || !(edits.test(name) || (name === 'studio_reply' && a.patch && Object.keys(a.patch).length)))) return null;
+  const s = C.load();
+  return (run && answerFirst(s)) || held(s);
 }
 export function deliver(out, name) { if (name === 'studio_start') return out; /* starting Studio reads no chat: the wait after it does */ try { const { s, q } = take(), t = top(s, q); return Object.keys(t).length ? { ...t, ...(out && typeof out === 'object' && !Array.isArray(out) ? out : { result: out }) } : out; } catch { return out; } }
 export function deliverText(text) { try { const { s, q } = take(), t = top(s, q); return Object.keys(t).length ? `${JSON.stringify(t, null, 1)}\n\n${text}` : text; } catch { return text; } }

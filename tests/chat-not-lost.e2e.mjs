@@ -62,9 +62,12 @@ try {
     assert.match(r.out.holding, new RegExp(`They asked you to hold off \\(message ${b}`), 'and that they asked to hold off');
   });
   await t('"hold off on changes": no draft, preview, render or edit of the agent\'s, each refusal says why', async () => {
-    await no('studio_run', { action: 'draft' }, new RegExp(`waiting for an answer to message ${b}`));
+    const before = C.load().finish;
+    await no('studio_run', { action: 'draft', from: 'pieces' }, new RegExp(`waiting for an answer to message ${b}`));
+    assert.deepEqual(C.load().finish, before, 'a refused draft cannot change its source');
     await ok('studio_reply', { replyTo: b, text: 'Sorry, I missed your earlier message. I\'m holding off now. Here is why each of those happened.' });
     for (const action of ['draft', 'quick', 'render']) await no('studio_run', { action }, new RegExp(`They asked you to hold off \\(message ${b}`));
+    for (const name of ['render', 'render_cuts', 'render_bites']) await no(name, {}, /hold off/);
     await no('set_word_edits', { job: JOB, edits: { titles: [{ say: 'skool page', effect: ['titleBuild:word'] }] } }, /hold off/);
     await no('studio_reply', { text: 'Done.', patch: { pace: { energy: 'punchy' } } }, /hold off/);
     await ok('studio_reply', { text: 'Nothing changes until you say so.' });
