@@ -2,6 +2,7 @@
 In: stages app name, stage, input path, temporary output path, JSON options.
 Out: complete local output, with a nonzero exit on failure.
 """
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import file_digest
 import json
 import re
@@ -20,8 +21,10 @@ def main(app, stage, src, dst, options):
     func = modal.Function.from_name(app, name)
     func.hydrate()
     if stage == "check":
-        for name in ["decompose", "capture", "assembly"]:
-            modal.Function.from_name(app, name).hydrate()
+        names = ["decompose", "whole_ocr", "speech", "screen", "screen_rows", "reference_text",
+                 "text_samples", "extras", "shot_looks", "title_style", "capture", "assembly"]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(lambda item: modal.Function.from_name(app, item).hydrate(), names))
         return
     vol = modal.Volume.from_name(app + "-files")
     with open(src, "rb") as f:
@@ -59,7 +62,6 @@ def main(app, stage, src, dst, options):
                 pass
 
     if isinstance(opts, list):
-        from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=8) as pool:
             futures = [pool.submit(part, option, Path(dst) / str(i)) for i, option in enumerate(opts)]
             for future in futures:
