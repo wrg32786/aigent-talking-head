@@ -29,6 +29,8 @@ export function checkBook(id) {
       assert.ok(flags.some(f => f.book === id && f.rule === r.rule && f.at === 1.25 && f.fix));
     }
   }
+  const empty = structuredClone(p); delete empty.books[id];
+  assert.deepEqual(Gates.inspect(empty).map(f => [f.rule,f.at]),p.books[id].decisions.map(d => [d.rule,d.at]));
   p.books[id].decisions.push({rule:'unknown-rule',at:'reel',choice:'Keep it',why:'because'});
   assert.match(Gates.inspect(p)[0].what,/Unknown/);
   p.books[id].version = 'outdated';

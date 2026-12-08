@@ -35,7 +35,10 @@ function inspect(plan, findings = [], books = load()) {
     const fail = (rule,at,what,fix,detail) => failures.push({book:id,rule,at,what,fix,version,...detail});
     const first = rules[0];
     if (entry?.version !== version || !Array.isArray(entry?.decisions)) {
-      fail(first.rule,'reel',entry ? 'Book version or decision list is invalid.' : 'Book decisions are missing.', 'Add decisions from the current book rules.');
+      const what = entry ? 'Book version or decision list is invalid.' : 'Book decisions are missing.';
+      for (const rule of rules) for (const item of slots(rule,plan || {})) {
+        fail(rule.rule,item.at,what,'Add the current book decision. '+rule.requires);
+      }
     } else {
       const allowed = new Map(rules.flatMap(rule => slots(rule,plan).map(t => [rule.rule+'@'+t.at,{rule,item:t}])));
       const validate = adapter(id).validate || {};
