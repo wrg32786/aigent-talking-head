@@ -130,6 +130,7 @@ try {
     await pg.waitForSelector('#post-make-feed', { state: 'detached' }); await pg.waitForSelector('.post-ch-list li[data-id="ch-ig"] >> text=Can\'t post yet', { state: 'detached' });
     assert.match(await pg.textContent('.post-ch-list li[data-id="ch-ig"] .pc-file'), /Gets the 4:5 version/);
     assert.strictEqual(await pg.inputValue('#post-reel-pick'), `jobs/${JOB}/reel-v1.mp4`, 'the reel stays picked; the 4:5 is listed with its label');
+    await pg.locator('#post-reel-pick option', {hasText:'Version 1 (For the Instagram Feed)'}).waitFor({state:'attached'});
     assert.match(await pg.textContent('#post-reel-pick'), /Version 1 \(For the Instagram Feed\)/);
     await snap(pg, 'post-feed-note-dark.png');
     await pg.click('#post-next-send'); await pg.waitForSelector('#post-send-go');
