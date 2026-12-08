@@ -2,8 +2,8 @@
 // In: a rule, a contract artifact and the book's additional render judge row ids
 // Out: measured observations, or a cited editorial assessment for intention
 'use strict';
-const { existsSync } = require('node:fs');
-const { join } = require('node:path');
+const {brollHold, shotsOf} = require('./broll-hold.cjs');
+const {duration} = require('./scope.cjs');
 
 function fromRows(byRule = {}) {
   return (rule, artifact) => {
@@ -33,21 +33,16 @@ function fromRows(byRule = {}) {
   };
 }
 
-function holds(rule, artifact, hold) {
+function holds(rule, artifact, hold = brollHold) {
   if (!['broll-min-hold','broll-payoff-hold'].includes(rule.rule)) return [];
   const plan = artifact.plan || {};
   const measured = artifact.render?.inserts ?? plan.timeline?.broll ?? artifact.storyboard?.inserts;
-  const provider = existsSync(join(__dirname,'broll-hold.cjs')) ? require('./broll-hold.cjs') : null;
-  const shots = measured ?? plan.inserts ?? [];
-  hold ??= provider?.brollHold;
-  if (!hold) return [{ok:false,text:'The reference hold measurement is unavailable.'}];
-  return shots.filter(shot => !shot.skip).flatMap(shot => {
-    const at = shot.at ?? shot.start;
-    const context = plan.beats?.find(b => b.start <= at && at < b.end);
-    const {need, min, payoffMin, ok} = hold({...context,...shot}, artifact.refs);
+  return shotsOf(plan,measured).flatMap(shot => {
+    const {at} = shot;
+    const {need, min, payoffMin, ok} = hold(shot, artifact.refs);
     const payoff = need === payoffMin && payoffMin > min;
     if ((rule.rule === 'broll-payoff-hold') !== payoff) return [];
-    const seconds = shot.dur ?? shot.duration ?? shot.seconds ?? shot.end - at;
+    const seconds = duration(shot);
     return [{ok,at,credit:ok ? 1 : Math.min(1,Math.max(0,seconds/need)),
       text:'Shot at ' + at + ' s holds for ' + seconds + ' s. The reference minimum is ' + need + ' s.'}];
   });

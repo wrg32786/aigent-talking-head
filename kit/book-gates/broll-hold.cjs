@@ -21,9 +21,9 @@ function brollHold(shot) {
 function annotate(shot, beat) {
   return {...shot,beatType:hero(shot) || beat && hero(beat) ? 'hero-broll' : 'broll'};
 }
-function shotsOf(plan = {}) {
+function shotsOf(plan = {}, measured) {
   const beats = plan.beats || [];
-  const list = plan.timeline?.broll ?? plan.inserts ?? plan.broll;
+  const list = measured ?? plan.timeline?.broll ?? plan.inserts ?? plan.broll;
   if (Array.isArray(list)) return list
     .filter(s => !s.skip && !['skipped','needs'].includes(s.state)).map((s,i) => {
       const start = +(s.at ?? s.start);

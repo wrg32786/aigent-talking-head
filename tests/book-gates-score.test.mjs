@@ -89,6 +89,19 @@ test('a B-roll rule scores actual hold measurements through the shared hook', ()
   assert.equal(Score.scoreBook(book,a,{brollHold}).pass,true);
 });
 
+test('the scorecard measures the same placed inserts and payoff beats as the plan', () => {
+  const a = artifact();
+  const book = Gates.load().find(b => b.id === 'reel-craft');
+  a.plan.beats[1].kind = 'payoff';
+  a.plan.inserts = [{state:'needs',at:0,dur:0.4}, {kind:'video',at:1,dur:1.08}];
+  a.plan.books = Gates.decide(a.plan,[book]);
+  const holds = Score.scoreBook(book,a).rules.filter(r => r.rule.startsWith('broll-'));
+  assert.equal(holds.find(r => r.rule === 'broll-min-hold').hardFail,false);
+  const payoff = holds.find(r => r.rule === 'broll-payoff-hold');
+  assert.equal(payoff.hardFail,true);
+  assert.match(payoff.evidence,/Shot at 1 s holds for 1\.08 s\. The reference minimum is 2\.2 s/);
+});
+
 test('a required seam stays open even when the other reviewed seams pass', () => {
   const a = artifact();
   a.plan = bookPlan(Array.from({length:5},(_,i) => ({n:i+1,start:i,end:i+1,said:i ? 'One camera saves time.' : 'Why three cameras?',fires:[]})));
