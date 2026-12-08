@@ -3,7 +3,7 @@
 ## Modal in three steps
 
 1. Install the Modal SDK in a Python environment and authenticate using the Modal CLI. Set `STUDIO_CLOUD_PYTHON` if Studio needs a specific interpreter.
-2. Run `STUDIO_CLOUD=modal npm run cloud:setup`. Setup builds the separate `aigent-studio-stages` app remotely, checks connectivity and verifies 240 frames from a ten-second synthetic clip. Set `STUDIO_STAGES_APP=aigent-studio-stages-dev` to isolate development.
+2. Run `STUDIO_CLOUD=modal npm run cloud:setup`. Setup builds the separate `aigent-studio-stages` app remotely, checks connectivity, verifies 240 synthetic frames, and compares the cue counts from a three-caption clip locally and remotely. Both readers must find at least two cues and differ by at most one. Set `STUDIO_STAGES_APP=aigent-studio-stages-dev` to isolate development.
 3. Start Studio normally. Check the saved choice and stage placement with `npm run cloud:setup -- --check`. The check skips deployment and the smoke render. The local config stores the backend and app name or endpoint.
 
 ## Rented machine in three steps
@@ -16,19 +16,44 @@
 
 An explicit `STUDIO_CLOUD=modal|remote|off` overrides the saved choice. Without either, Studio probes for configured Modal and then a configured rented endpoint. A failed remote stage reports the reason for returning to the local implementation. Local fallback requires that stage’s local dependencies. The thresholds below are conservative dispatch rules measured on short inputs. Network speed, content and machine load affect the crossover.
 
-| Stage | Studio hook | Where the work runs |
-| --- | --- | --- |
-| Reference teardown | `kit/teardown.mjs` | Modal runs whole-reference OCR alongside upstream decompose. A rented machine runs the same reader. Studio restores the package before mapping it. Explicit VLM stays local. |
-| Base grade | `kit/assemble.cjs` | Worker grades independent chains of source segments, preserving transition handles, on one machine. |
-| Graded picture and samples | `kit/cloud/render-chunks.mjs` | Parallel time chunks from 20 s, keeping the requested sample size, quality and mute setting. |
-| Studio quick preview | `kit/studio/quick-render.mjs` | From 24 s, parallel overlay composites and one continuous audio mux. |
-| Overlay capture | `kit/render.mjs`, `kit/framecap.mjs` | Batched Chromium capture from 192 layer-frames. The prepared local page supplies resources and visual comparison frames. A failed comparison triggers local capture. |
-| Storyboard thumbnails | `kit/studio/storyboard.mjs` | Single local ffmpeg seek. A measured local still took 0.17 s against 4.82 s on warm Modal. |
-| Judge, frame log, book-gate inputs and review | `kit/studio/judge.mjs`, `kit/studio/render-review.mjs` | From 24 s, worker decodes the picture and returns scores, frame log and requested JPEGs. Sheet layout, cache misses and independent grade probes run locally. |
-| Final sound | `kit/cloud/render-chunks.mjs` | Worker runs the original mix alongside picture chunks from 20 s. Short mixes run here. |
-| Person mask, Whisper and test shards | `kit/mask.py`, `kit/tx.py`, `kit/studio/tx_chunks.py`, `kit/cloud/shards.mjs` | Existing Modal integrations. These stages have separate workers and setup. |
+| Stage | Studio placement | Round 2 local / Modal first / repeat (seconds) |
+| --- | --- | ---: |
+| Reference decompose with OCR, 20.1 s excerpt | Four OCR workers share the global sample grid while the main CPU worker runs rea-video. Studio restores the original package layout. Rented workers use their installed reader. | 82.79 / 89.05 / 85.49 |
+| Reference Whisper | Modal GPU runs the existing Whisper reader. The frame log and reference-memory OCR start alongside decompose. The reference bank's three transcript cross-checks run concurrently on GPU with a local fallback. | Full-reference measurements below |
+| Reference shot text, framing, camera, colour and graphics | Modal splits shot groups on original timestamps. Camera and colour groups include a neighbouring shot at either edge. The merge retains original shot order. Studio keeps the final recipe, B-roll measurements and title sheets local. | Full-reference measurements below |
+| Four-segment base, 16 s | One worker grades independent segment chains and preserves transition handles. | 24.25 / 20.18 / 19.25 |
+| Graded picture, two-second part | Parallel time chunks from 20 s of timeline. | 1.33 / 17.34 / 6.91 |
+| Muted reduced sample, 16 s | A worker receives the original sample settings. The idle cutoff is 20 s. | 16.20 / 26.15 / 20.00 |
+| Quick overlay composite, 20 s | Parallel overlay chunks from 24 s. Audio mux stays continuous. | 3.41 / 11.76 / 7.08 |
+| Browser capture, 64 layer-frames | From 144 layer-frames. The capture image includes shipped fonts and compatible host fallback faces. A representative pixel check still runs for each batch and layer. | 5.18 / 28.25 / 9.35 |
+| Single storyboard JPEG | Local seek. | 0.15 / 6.55 / 5.00 |
+| Every-frame log, 20 s | Worker from 24 s. | 16.11 / 32.09 / 27.34 |
+| Judge only, 20 s | Worker from 24 s. | 0.58 / 7.74 / 8.23 |
+| Judge, frame log and six review JPEGs, 20 s | One shared worker request. Contact-sheet layout stays local. | 32.89 / 28.22 / 23.60 |
+| Final sound, 16 s | Alongside picture from 20 s. | 4.83 / 10.94 / 13.93 |
+| Person mask, take transcription and test sharding | Existing independent integrations. | Outside the stage benchmark |
 
-Modal caches source files and the tracked render runtime by content hash in its Volume. Repeated parts reuse the same upload. Rented workers stream inputs per request. Adjustable Modal resources include `STUDIO_CLOUD_CPU`, `STUDIO_CLOUD_GPU` (default preference T4, L4, A10) and optional `STUDIO_REA_CUDA=1` at deployment. CPU is the default for teardown. The 20 s reference took 73.69 s locally, 67.85 s on the first parallel Modal call and 70.36 s on repeat. The GPU diagnostic took 73.68 s warm.
+When one-minute load average exceeds one runnable task per available CPU, configured workers also receive short jobs in the duration- and frame-limited stages. The capture benchmark matched all 64 decoded RGBA frames, including the 32 with visible content. The idle capture cutoff moved from 192 to 144 layer-frames. This is a routing heuristic. The short fixture still favours local capture.
+
+The Modal Volume caches input files and the tracked render runtime by digest. Reference uploads share input bytes across workers. Studio can read two queued references at once on a configured worker backend. On enqueue it makes one best-effort warm-up request to the selected Modal OCR pool, throttled to one per ten seconds. Stage workers use a ten-second scaledown window. Rented workers stream inputs per request.
+
+To repeat the full-reference timing, supply a fresh output directory per run. The benchmark records elapsed milestones and initial load averages in `timings.jsonl`, uses isolated Studio state and read caches, and exercises the normal-effort readers. VLM is off. It uses the stages development app for Modal.
+
+```sh
+node kit/cloud/benchmark-reference.mjs local /tmp/cloud-scratch-local ref1.mp4 ref2.mp4
+node kit/cloud/benchmark-reference.mjs modal /tmp/cloud-scratch-modal ref1.mp4 ref2.mp4
+```
+
+### Full-reference timing
+
+Both references completed in **934.99 s locally and 423.31 s with Modal**, a **2.21× speedup** including the bank, memory and all six transcript cross-checks. Both teardown packages were ready at 810.41 s locally and 404.04 s with Modal (2.01×). The 53 s reference reached teardown-ready in 440.31 s locally and 207.66 s through Modal. The 40 s reference took 370.07 s locally and 404.04 s through Modal. The queue and background-reader overlap account for much of the overall gain.
+
+| Reference | Decompose local / Modal | Whisper local / Modal | Graphics, camera and colour extras local / Modal | Memory text local / Modal |
+| --- | ---: | ---: | ---: | ---: |
+| DfcnXbpOozx | 193.88 / 237.84 | 8.25 / 13.39 | 56.45 / 76.21 | 125.24 / 59.34 |
+| DgX1p06g24W | 297.82 / 131.69 | 11.23 / 20.33 | 54.78 / 61.70 | 85.43 / 67.67 |
+
+Times are wall seconds, including worker transport. The two real sources retained identical shot boundaries and package filenames. OCR produced 123/123 and 66/67 cues locally/on Modal. The former 27/39-cue excerpt returned 27/27. Synthetic setup returned 3/3. GPU OCR alone produced zero cues in the optional diagnostic. Use CPU OCR and GPU Whisper for the measured configuration.
 
 ## Runner choices
 
