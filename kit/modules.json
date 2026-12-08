@@ -74,6 +74,7 @@
     "kit/still_check.py": "Finds play buttons and faces in a picture",
     "kit/studio/broll-anchor.mjs": "A B-roll shot stays on the words it was put on when the cut changes",
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
+    "kit/studio/clip-frame.mjs": "Compare native resolution to the crop and choose a Pexels rendition",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
     "kit/studio/color-taste.mjs": "The colors somebody does not want, remembered for every video",
     "kit/studio/plan-use.mjs": "What a yes to the plan switches on from the references, and the plain cuts the person asks for in the chat",

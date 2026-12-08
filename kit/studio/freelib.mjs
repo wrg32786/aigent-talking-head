@@ -3,6 +3,8 @@
 // API. verify() asks the provider again for that one id and reads the license from its answer; an agent's word about
 // a license is never trusted. fetchAsset() downloads only from the provider's own file hosts into the Vault.
 // What leaves the machine: the search words, to the provider chosen. Keys go only to their own host.
+import { setTimeout as pause } from 'timers/promises';
+import { frameOf, rendition } from './clip-frame.mjs';
 import { createHash, randomBytes } from 'crypto';
 import { createWriteStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
@@ -80,7 +82,7 @@ const keyOf = (deps, id) => (deps.keyOf ? deps.keyOf(id) : null);
 const apiBase = (provider, env) => String(env['STUDIO_API_BASE_' + provider.toUpperCase()] || SRC.providers[provider].api).replace(/\/$/, '');
 async function getJson(url, deps, headers = {}, again = true) {
   const r = await (deps.fetchImpl || fetch)(url, { headers: { 'User-Agent': 'aigent-talking-head (free library search)', ...headers }, signal: deps.signal });
-  if (again && (r.status === 429 || r.status >= 500)) { await new Promise(ok => setTimeout(ok, deps.pause ?? 1500)); return getJson(url, deps, headers, false); } // busy: once more, a moment later
+  if (again && (r.status === 429 || r.status >= 500)) { await pause(deps.pause ?? 1500, undefined, { signal: deps.signal }); return getJson(url, deps, headers, false); } // busy: once more, a moment later
   if (!r.ok) throw bad(`${hostOf(url)} answered ${r.status}`, 502);
   return r.json();
 }
@@ -142,7 +144,7 @@ const ADAPT = {
     list: (j, kind) => (kind === 'video' ? j.videos : j.photos) || [],
     one: (id, env, key, kind) => `${apiBase('pexels', env)}/${kind === 'video' ? 'videos/videos' : 'v1/photos'}/${encodeURIComponent(id)}`,
     headers: key => ({ Authorization: key }),
-    norm: (x, kind) => { const f = kind === 'video' ? (x.video_files || []).filter(v => /mp4/.test(v.file_type || 'mp4')).sort((a, b) => Math.abs(Math.min(a.width, a.height) - 1080) - Math.abs(Math.min(b.width, b.height) - 1080))[0] || {} : null;
+    norm: (x, kind, frame) => { const f = kind === 'video' ? rendition(x.video_files || [], frame) : null;
       return { extId: String(x.id), kind: kind === 'video' ? 'video' : 'photo', title: strip(x.alt) || String(x.url || '').split('/').filter(Boolean).pop() || '', tags: [], thumb: kind === 'video' ? x.image : (x.src || {}).medium,
         url: kind === 'video' ? f.link : (x.src || {}).large2x || (x.src || {}).original, pageUrl: x.url || null, w: kind === 'video' ? f.width : x.width, h: kind === 'video' ? f.height : x.height, seconds: x.duration || null,
         author: { name: (x.user || {}).name || x.photographer || null, url: (x.user || {}).url || x.photographer_url || null }, license: licenseOf('pexels') }; },
@@ -165,20 +167,21 @@ export const forget = () => SEEN.clear();
 // search one provider. Answers are cached on disk 24 h (Pixabay asks for it; a restart keeps them). The best match comes
 // first (kit/broll-fit.cjs): subject is exactly what to show ("bull elk bugling", the query when left out), setting the
 // place of the take ("forest at night"). A result that shows the wrong thing or the wrong place says so in clash.
-export async function search(provider, query, { kind = 'photo', perPage = 8, subject = null, setting = null } = {}, deps = {}) {
+export async function search(provider, query, { kind = 'photo', perPage = 8, subject = null, setting = null, frame } = {}, deps = {}) {
   const env = deps.env || process.env, p = SRC.providers[provider], A = ADAPT[provider];
   if (!p || !A) throw bad(`provider: ${PROVIDERS.join(', ')}`);
   if (!p.media.includes(kind === 'video' ? 'video' : 'photo')) return [];
   const q = String(query || '').trim().slice(0, 100); if (!q) throw bad('say what to search for');
   if (provider === 'nasa' && !nasaTopic(q)) return []; // NASA only for space, earth, flight and science words
   const key = p.key ? keyOf(deps, p.key) : null; if (p.key && !key) throw bad(`Add your ${p.name} key in Settings to search it.`);
-  const ck = createHash('sha1').update(JSON.stringify([provider, q, kind])).digest('hex'), cf = join(deps.cacheDir || cacheDir(env), ck + '.json'), now = (deps.now || Date.now)();
+  const crop = provider === 'pexels' && kind === 'video' ? frameOf(frame) : null;
+  const ck = createHash('sha1').update(JSON.stringify(crop ? [provider, q, kind, crop] : [provider, q, kind])).digest('hex'), cf = join(deps.cacheDir || cacheDir(env), ck + '.json'), now = (deps.now || Date.now)();
   let items = null;
   try { const c = JSON.parse(readFileSync(cf, 'utf8')); if (now - c.at < DAY) items = c.items; } catch {}
   if (!items) {
     const j = await getJson(A.url(q, kind, Math.max(perPage, 20), env, key), deps, A.headers ? A.headers(key) : {});
     if (j && j.error) throw bad(`${p.name} is busy`, 502); // Commons says so with a 200
-    items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind) })).filter(x => x.extId);
+    items = A.list(j, kind).map(x => ({ provider, ...A.norm(x, kind, crop), ...(crop ? { frame: crop } : {}) })).filter(x => x.extId);
     if (items.length) try { mkdirSync(dirname(cf), { recursive: true }); writeFileSync(cf, JSON.stringify({ at: now, items })); } catch {} // nothing found is asked again: it may only have been a bad moment
   }
   const out = items.map(x => ({ ...x, people: peopleIn(x), ...BF.fit(x, { subject: subject || q, setting: setting || '' }) })).sort((a, b) => b.score - a.score).slice(0, perPage);
@@ -194,7 +197,7 @@ export async function verify(result, deps = {}) {
   let fresh;
   try { const j = await getJson(A.one(result.extId, env, key, result.kind === 'video' ? 'video' : 'photo'), deps, A.headers ? A.headers(key) : {});
     const x = provider === 'openverse' || provider === 'pexels' ? j : A.list(j, result.kind === 'video' ? 'video' : 'photo')[0];
-    fresh = x ? { provider, ...A.norm(x, result.kind === 'video' ? 'video' : 'photo') } : null; }
+    fresh = x ? { provider, ...A.norm(x, result.kind === 'video' ? 'video' : 'photo', frameOf(result.frame)) } : null; }
   catch (e) { return { ok: false, why: `could not check the license (${e.message})` }; }
   if (!fresh || fresh.extId !== String(result.extId)) return { ok: false, why: 'the library no longer has it' };
   if (!allowed(fresh.license.id)) return { ok: false, license: fresh.license, why: `license ${fresh.license.name || fresh.license.id} is not one Studio may use (CC0, public domain, CC BY, NASA, Pixabay or Pexels only)` };

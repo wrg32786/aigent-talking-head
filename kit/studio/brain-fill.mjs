@@ -32,7 +32,7 @@ export function footageFor(slot, line, nounQuery = x => x) {
 // Studio's own search (stage 2b), when no agent looks: a clip before a photo (kit/studio/clip-search.mjs). Returns { item, result, provider } or null
 export async function studioSearch(shot, ctx) {
   if (!shot.query) return null;
-  const r = await CLIP.get(shot.query, { setting: (shot.brief && shot.brief.setting) || '', alone: true, used: ctx.used }, ctx.deps, ctx);
+  const r = await CLIP.get(shot.query, { setting: (shot.brief && shot.brief.setting) || '', alone: true, frame: shot.frame, duration: shot.seconds, used: ctx.used }, ctx.deps, ctx);
   if (!r.item) (ctx.tried || []).push({ stage: '2b', why: [CLIP.says(r.asked, ctx.deps), ...r.no.map(x => `${x.title}: ${x.why}`)].join(' ') });
   return r.item ? { item: r.item, result: r.result, provider: r.result.provider } : null;
 }

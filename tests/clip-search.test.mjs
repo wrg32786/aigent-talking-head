@@ -3,7 +3,7 @@
 // No network: every request goes to a fake fetch. Run: node tests/clip-search.test.mjs   (npm run check runs it too; the download needs ffmpeg, and says so without)
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -46,6 +46,65 @@ try {
     const seen = [], search = async (p, q, o) => { seen.push(o.kind); return o.kind === 'photo' ? [{ provider: p, extId: p, kind: 'photo', title: 'Old mill', tags: [], license: { id: 'cc0' } }] : []; }, io = { search, verify: async x => ({ ok: true, result: x }), fetchAsset: async x => ({ id: x.extId }) };
     const r = await CL.get('old mill', {}, deps(), io); assert.deepStrictEqual([r.kind, r.item.id], ['photo', 'openverse']); assert.ok(seen.indexOf('photo') > seen.lastIndexOf('video') && seen.includes('video'));
     const none = await CL.get('old mill', { kind: 'video' }, deps(), io); assert.ok(!none.item && none.asked.length);
+  });
+  await t('exact action first, then native crop coverage, aspect and enough seconds, with unknown NPS metadata last in its group', async () => {
+    const subject = 'bull elk bugling';
+    const clip = (extId, w, h, seconds, title = subject) => ({ provider: 'commons', kind: 'video', license: { id: 'pd' }, extId, title, w, h, seconds });
+    const items = [clip('partial-4k', 2160, 3840, 8, 'Bull elk'), clip('unknown', null, null, null),
+      clip('720', 720, 1280, 8), clip('wide', 3840, 2160, 8), clip('short', 1080, 1920, 2), clip('vertical', 1080, 1920, 4)];
+    items[1].provider = 'nps';
+    const search = async p => items.filter(r => r.provider === p);
+    const r = await CL.find(subject, {}, deps(), search);
+    assert.deepStrictEqual(r.list.map(x => x.extId), ['vertical', 'short', 'wide', '720', 'unknown', 'partial-4k']);
+    assert.deepStrictEqual([...new Set(r.asked.map(a => a.words))], [subject]);
+    const fallback = await CL.find(subject, {}, deps(), async p => ['partial-4k', '720'].map(id => items.find(x => x.extId === id)).filter(x => x.provider === p));
+    assert.deepStrictEqual(fallback.list.map(x => x.extId), ['720', 'partial-4k']);
+    assert.ok(fallback.asked.some(a => a.words === 'elk bugling'));
+    const wide = await CL.find(subject, { frame: { w: 1920, h: 1080 }, duration: 8 }, deps(), search);
+    assert.strictEqual(wide.list[0].extId, 'wide');
+  });
+  await t('Pexels search and license verification use the smallest MP4 covering both dimensions of this frame', async () => {
+    const subject = 'desert highway', video = { id: 6, alt: subject, duration: 6, video_files: [[2160, 3840], [1080, 1200], [1080, 1920], [720, 1280]].map(([width, height]) =>
+      ({ width, height, file_type: 'video/mp4', link: `https://videos.pexels.com/${width}x${height}.mp4` })) };
+    const d = deps({ keyOf: () => 'fixture', fetchImpl: async url => answer(url.includes('/search') ? { videos: [video] } : video) });
+    for (const [frame, size] of [[undefined, '1080x1920'], [{ w: 720, h: 1280 }, '720x1280'], [{ w: 4320, h: 7680 }, '2160x3840']]) {
+      const { results: [r] } = await CL.libraries({ query: subject, kind: 'video', frame }, d);
+      assert.ok(r.url.endsWith(size + '.mp4'));
+      assert.strictEqual((await FL.verify(r, d)).result.url, r.url);
+    }
+  });
+  await t('a selected library and id survive a broader query and a higher-ranked alternative', async () => {
+    const subject = 'bull elk bugling', hit = { extId: 'one', kind: 'video', license: { id: 'pd' }, title: subject, w: 1080, h: 1920, seconds: 6 };
+    const search = async (p, q) => p === 'commons' ? [{ ...hit, provider: p }] : p === 'nps' && q === 'elk bugling' ? [{ ...hit, provider: p, title: 'Elk Bugle One' }] : [];
+    const io = { search, verify: async r => ({ ok: true, result: r }), fetchAsset: async r => ({ id: r.provider + ':' + r.extId }) };
+    const r = await CL.get(subject, { kind: 'video', take: 'nps:one' }, deps(), io);
+    assert.strictEqual(r.item.id, 'nps:one');
+    assert.strictEqual((await CL.get(subject, { kind: 'video', take: 'nps:missing' }, deps(), io)).item, null);
+  });
+  await t('approving a specific clip puts its id and source interval in the edit', async () => {
+    const { mount } = await import('../kit/studio/broll-api.mjs'), C = await import('../kit/studio/core.mjs');
+    const s = { ...C.defaultState(), job: 'elk' }, build = join(TMP, 'jobs', s.job, 'build');
+    mkdirSync(build, { recursive: true });
+    writeFileSync(join(build, 'cut.json'), JSON.stringify({ segs: [{ in: 0, out: 8 }] }));
+    const items = ['Elk in Autumn', 'Elk Bugle One'].map((name, i) => ({ id: 'elk' + i, name, file: i + '.mp4', kind: 'video', seconds: 45, source: 'nps' }));
+    writeFileSync(join(V.dir(), 'vault.json'), JSON.stringify({ items }));
+    const api = mount({ ROOT: TMP, C: { ...C, load: () => s, draftIsCurrent: () => true }, update: fn => { fn(s); return s; },
+      readBody: async req => req.body, json: () => true, chromeOk: () => false });
+    const post = (path, body) => api.route('/api/broll/' + path, 'POST', new URL('http://localhost/'), { headers: {}, body }, {});
+    await post('ideas', { ideas: [{ beat: 1, idea: 'The bugling elk', clip: 'elk1', in: 3, dur: 1, query: 'elk' }] });
+    await post('suggest', { fill: true });
+    await post('idea', { beat: 1 });
+    const [insert] = api.plan(s, { dry: true }).inserts;
+    assert.deepStrictEqual([insert.clip, insert.in, insert.dur], ['elk1', 3, 1]);
+    await post('ideas', { ideas: [{ beat: 1, clip: 'elk1', query: 'elk' }] });
+    writeFileSync(join(V.dir(), 'vault.json'), JSON.stringify({ items: items.slice(0, 1) }));
+    await assert.rejects(post('idea', { beat: 1 }), /chosen for this spot is unavailable/);
+  });
+  await t('failed searches report distinct safe reasons', async () => {
+    const search = async p => { throw new Error(p === 'nps' ? 'provider answered 429 at https://example.invalid/private' : 'request timed out'); };
+    const r = await CL.find('elk', {}, deps(), search);
+    assert.deepStrictEqual([...new Set(r.asked.map(a => a.why))], ['Search timed out', 'HTTP 429']);
+    assert.ok(CL.says(r.asked).includes('HTTP 429'));
   });
   if (!ff) console.log('skipped: no ffmpeg for the download test');
   else await t('fetch_clip hands over the clip, a sheet of its frames with times, more finds, and where it looked', async () => {
