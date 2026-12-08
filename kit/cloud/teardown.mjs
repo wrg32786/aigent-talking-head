@@ -3,7 +3,7 @@
 // Out: true when the complete package is available.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, rename, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rename, rm, stat, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import backend from './backend.cjs';
@@ -28,5 +28,25 @@ export async function cloudTeardown(args, pkg, report) {
     stage('captions'); stage('camera');
     return true;
   } catch { console.warn('The reference package could not be opened. Studio is reading the reference here.'); return false; }
+  finally { await rm(tmp, { recursive: true, force: true }); }
+}
+
+export async function referenceExtras(video, out, breakdown, titles) {
+  if (backend.pick('extras').name !== 'modal') return false;
+  const tmp = await mkdtemp(join(out, '.extras-'));
+  try {
+    const archive = join(tmp, 'extras.zip'), next = join(tmp, 'next');
+    const options = { breakdown: { shots: breakdown.shots, packaging: { text_cues: breakdown.packaging?.text_cues } }, titles };
+    if (!await attempt('extras', video, archive, options)) return false;
+    await exec(process.env.PYTHON || 'python3', [fileURLToPath(new URL('./unpack.py', import.meta.url)), archive, next, 'extras.json']);
+    const data = JSON.parse(await readFile(join(next, 'extras.json'), 'utf8'));
+    if (data.shots.length !== breakdown.shots.length) return false;
+    if (data.sheet) {
+      data.sheet = join(out, 'contact.jpg');
+      await rename(join(next, 'contact.jpg'), data.sheet);
+    }
+    await writeFile(join(out, 'extras.json'), JSON.stringify(data));
+    return true;
+  } catch { return false; }
   finally { await rm(tmp, { recursive: true, force: true }); }
 }

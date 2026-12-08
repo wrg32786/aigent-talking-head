@@ -199,15 +199,16 @@ def caption_reads(video, rows, cap, step=0.2):
     return out
 
 
-def shots(video, spans):
+def shot_rows(video, spans, offset=0):
     out, plates = [], {}
-    for i, s in enumerate(spans):
+    for i, s in enumerate(spans, offset):
         a, b = float(s["start"]), float(s["end"])
         at = round(a + (b - a) * 0.75, 2)  # things have come in by then, and the next cut is not near
         img = TD.frame_at(video, at, W)
         row = {"n": i + 1, "start": a, "end": b, "at": at}
         if img is not None:
             sp = speaker(video, a, b)
+            cv2.setRNGSeed(row["n"])  # identical k-means centres whichever worker owns the shot
             row.update(look(img, sp and sp["seam"]))
             row["lines"] = row["lines"] or []
             if sp:
@@ -216,11 +217,19 @@ def shots(video, spans):
                 if is_caption(l):
                     plates[row["n"]] = plate_at(img, l["box"])
         out.append(row)
+    return out, plates
+
+
+def finish_shots(video, out, plates):
     cap = caption_style(out, plates)
     if cap:
         cap["reads"] = caption_reads(video, out, cap)
         cap.update({k: min(0.9, max(0.1, cap[k])) for k in ("y", "splitY") if k in cap})  # what caption-at takes
     return {"ocr": ocr_engine() is not None, "shots": out, **({"captions": cap} if cap else {})}
+
+
+def shots(video, spans):
+    return finish_shots(video, *shot_rows(video, spans))
 
 
 pct = lambda v: round(100 * v, 1)

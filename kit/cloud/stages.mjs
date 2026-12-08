@@ -14,7 +14,18 @@ import { remote } from './remote.mjs';
 const exec = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
 export const registry = Object.freeze({ picture: 'Graded picture chunks', composite: 'Chunked quick preview composite', judge: 'Rendered word, face and cut measurements', capture: 'Title and caption frames', base: 'Base grade', sound: 'Final sound mix', preview: 'Preview picture', smoke: 'Ten seconds of synthetic frames', frames: 'Every-frame measurements',
-  teardown: 'Reference shots, captions, camera and colour', still: 'One storyboard or review JPEG' });
+  extras: 'Reference graphics, camera and colour', reference_text: 'Reference text timeline', screen: 'Reference shot text, framing and colours', speech: 'Reference Whisper transcript', teardown: 'Reference shots, captions, camera and colour', still: 'One storyboard or review JPEG' });
+
+// Warm one reference worker while the queue prepares the file. Do not delay Studio's request.
+let lastWarm = -Infinity;
+export function warmReference(env = process.env) {
+  const config = backend.saved(env);
+  if (Date.now() - lastWarm < 10000 || backend.pick('setup', env, config).name !== 'modal') return;
+  lastWarm = Date.now();
+  const app = env.STUDIO_STAGES_APP || config.app || 'aigent-studio-stages';
+  void exec(backend.python(env), [join(here, 'modal_client.py'), app, 'warm', '', '', '{}'],
+    { env, timeout: 8000 }).catch(() => {});
+}
 
 export async function dispatch(name, choice, src, dst, options = {}, env = process.env, progress) {
   if (!Object.hasOwn(registry, name) && name !== 'check') throw Error('Unknown stage');

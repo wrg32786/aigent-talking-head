@@ -16,6 +16,22 @@ import zipfile
 KIT = Path(__file__).resolve().parents[1]
 
 def run(stage, src, dst, opts):
+    if stage == "speech":
+        import re
+        model = opts.get("model", "base.en")
+        if not re.fullmatch(r"(tiny|base|small|medium)(\.en)?|large(-v[123])?|turbo", model):
+            raise ValueError("Unsupported Whisper model")
+        if opts.get("bank"):
+            subprocess.run([sys.executable, KIT / "studio/tx_chunks.py", src, dst, "--chunk", "120"],
+                           env={**os.environ, "TX_MODEL": model, "STUDIO_CLOUD": "off"}, check=True)
+            return
+        sys.path.insert(0, str(KIT))
+        import teardown
+        result = teardown.speech_words(src, model)
+        if not result or not result.get("ok"):
+            raise RuntimeError("Whisper unavailable")
+        Path(dst).write_text(json.dumps(result))
+        return
     if stage == "picture":
         from picture_task import draw
         return draw(src, dst, opts)

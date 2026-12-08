@@ -83,6 +83,9 @@ import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
 import * as KEPT from './kept-lines.mjs';
 import * as BEATS from './beat-plan.mjs';
+import cloudBackend from '../cloud/backend.cjs';
+import { bankReads } from '../cloud/bank-reads.mjs';
+import { warmReference } from '../cloud/stages.mjs';
 import * as REFMEM from './ref-memory.mjs';
 import { mount as mountMemory } from './memory-api.mjs';
 import * as MCPH from './mcp-http.mjs';
@@ -221,18 +224,19 @@ const matchOf = s => (s && s.job && C.draftIsCurrent(s) ? SLK.matchOf(join(ROOT,
 // what a finished draft says (a draft is a plan: no video until Render)
 const DRAFT_DONE = 'Plan ready, no video yet. Press Render.';
 // ---------- tasks (one at a time) ----------
-// Two lanes, one process each: `task` is the work you asked for (draft, render, cuts, install, a file teardown) and
-// `refTask` is the reference queue (one download and teardown at a time, hooks.lane 'reference'). A link that is still
+// Two independent lanes: `task` is the work you asked for (draft, render, cuts, install, a file teardown) and
+// The reference queue tracks each running item by ID. A link that is still
 // downloading never refuses a Draft or a Render. The reference lane stays off the task pill and the task log: its
 // progress lives on the queue items.
-let task = null, refTask = null, seq = 0, activeRequests = 0;
+const refTasks = new Map();
+let task = null, seq = 0, activeRequests = 0;
 function runTask(kind, steps, done, hooks = {}) {
-  const lane = hooks.lane === 'reference', cur = lane ? refTask : task;
+  const lane = hooks.lane === 'reference', cur = lane ? refTasks.get(hooks.item) : task;
   if (cur && cur.status === 'running') throw Object.assign(new Error(`busy: ${cur.kind} is running`), { code: 409 });
   if (!lane) BP.stop(); // a draft or render needs the machine
   const me = { id: ++seq, kind, status: 'running', startedAt: Date.now(), lines: [], proc: null, notes: Array.isArray(hooks.notes) ? hooks.notes : [] };
   for (const n of me.notes) me.lines.push('NOTE: ' + n);
-  if (lane) refTask = me; else task = me;
+  if (lane) refTasks.set(hooks.item, me); else task = me;
   // an engine note that names a command (for someone at a terminal) stays out of the page's "What ran": we never show
   // users commands. Hooks still see every line.
   const log = l => { for (const x of String(l).split(/\r?\n/)) if (x.trim()) { if (TERMINAL_LINE.test(x)) { if (hooks.line) try { hooks.line(x); } catch {} continue; } const ui = uiLine(x).slice(0, 400); me.lines.push(ui); if (me.lines.length > 400) me.lines.shift(); if (!lane) send('log', { id: me.id, line: ui }); if (hooks.line) try { hooks.line(x); } catch {} } };
@@ -263,7 +267,7 @@ function runTask(kind, steps, done, hooks = {}) {
       if (code !== 0) { me.status = 'failed'; me.result = { code }; break; }
     }
     if (me.status === 'running') { me.status = 'done'; try { me.result = (await done(out)) || {}; } catch (e) { me.status = 'failed'; log('error: ' + e.message); }  if (me.status === 'done' && kind === 'draft') log(DRAFT_DONE); }
-  })().finally(() => { me.endedAt = Date.now(); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); const n = CH.failNotice(me, S.load().chat.backend); if (n) C.applyPatch(s, n); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
+  })().finally(() => { me.endedAt = Date.now(); if (lane) refTasks.delete(hooks.item); if (hooks.end) try { hooks.end(me.status, me.lines); } catch (e) { log('error: ' + e.message); } if (!lane && !me.gone) { update(s => { s.task = { id: me.id, kind, status: me.status }; s.outputs = C.outputsOf(s); const n = CH.failNotice(me, S.load().chat.backend); if (n) C.applyPatch(s, n); }); send('task', { id: me.id, status: me.status }); if (kind === 'draft' && me.status === 'done') keepVersion('draft'); } setImmediate(pump); setImmediate(readOnLand); });
   return me;
 }
 
@@ -272,7 +276,7 @@ function runTask(kind, steps, done, hooks = {}) {
 function busyWith(s, t = task, { refOk = false } = {}) {
   if (activeRequests) return 'Studio is still saving a change';
   if (t && t.status === 'running') return `${t.kind === 'draft' ? 'A draft' : t.kind === 'render' ? 'A render' : 'A ' + t.kind} is running`;
-  if (!refOk && refTask && refTask.status === 'running') return C.REF_BUSY;
+  if (!refOk && refTasks.size) return C.REF_BUSY;
   return C.videoBusy({ ...s, tx: null, ...(t ? {} : { task: null }) }, { refOk }); // a read of the words never blocks: switchVideo stops it (t null: nor does the saved task)
 }
 // { name, keepLook } starts a new video; { open: job } opens a past one (kit/studio/core.mjs switchVideo). The current
@@ -1135,16 +1139,12 @@ function bankListen(slug, base, tdw, { tries = 3 } = {}) {
   const py = AGT.python() || 'python3';
   const reads = tdw && tdw.length ? [{ from: 'teardown', words: tdw }] : [];
   bankJobs.set(slug, true);
-  const one = i => new Promise(ok => {
-    const out = join(STATE_TMP(), `bank-${slug}-${Date.now()}-${i}.json`);
-    const p = spawn(py, [join(STUDIO, 'tx_chunks.py'), resolve(ROOT, rf), out, '--chunk', '120'], { cwd: ROOT, env: process.env, stdio: 'ignore' });
-    p.on('error', () => ok(null)); p.on('close', () => { let w = null; try { w = JSON.parse(readFileSync(out, 'utf8')).words; } catch {} try { rmSync(out, { force: true }); } catch {} ok(w); });
-  });
   (async () => {
-    for (let i = 0; i < tries; i++) { const w = await one(i); if (w && w.length) reads.push({ from: 'studio', words: w }); }
+    const heard = await bankReads(resolve(ROOT, rf), STATE_TMP(), py, tries);
+    for (const words of heard) if (words?.length) reads.push({ from: 'studio', words });
     const best = reads.reduce((a, r) => (TB.better(a && a.words, r.words) === r.words ? r : a), null);
     try { TB.saveReads(slug, reads); if (best) await TB.recordAsync({ ...base, slug, words: best.words, wordsFrom: best.from }); update(x => { x.bankAt = Date.now(); }); } catch (e) { console.error('bank:', e.message); }
-  })().finally(() => bankJobs.delete(slug));
+  })().catch(() => console.warn('The reference transcript cross-check could not finish.')).finally(() => bankJobs.delete(slug));
   return { status: 'running' };
 }
 function pullScript(s) {
@@ -1191,7 +1191,7 @@ function teardownSteps(s) {
 // they name the effects and transitions the measurements cannot (a spin, a light leak), made as REF scenes.
 // STUDIO_VLM=off turns it off. The teardown falls back to the measured read when the model call fails.
 function vlmOf() { if (/^(0|off|no)$/i.test(process.env.STUDIO_VLM || '')) return null; const env = KEYS.vlmEnv(); return env ? { args: ['--vlm', '--max-vlm-shots', '24'], env } : null; }
-// ---------- reference links: a queue, one download and teardown at a time ----------
+// ---------- reference links and uploads ----------
 const TEARDOWN = process.env.STUDIO_TEARDOWN || 'kit/teardown.mjs';
 // a breakdown installs the Python tools it misses itself (kit/teardown.mjs --install). Not with a stand-in teardown or set args (tests)
 const tdInstall = () => (process.env.STUDIO_TEARDOWN || process.env.STUDIO_TEARDOWN_ARGS || existsSync(toolsFailed()) ? [] : ['--install']);
@@ -1209,9 +1209,7 @@ function useItem(st, it) {
   st.reference = { ...st.reference, active: it.id, file: it.file, url: it.url, status: 'ready', out: it.out, extracted: it.extracted, contact: it.contact || null, applied: false, auto: null, stages: it.stages || null };
   C.setReferenceLook(st); // Recreate or Influence: the Look is set from it now, so nobody has to pick it again
 }
-// A teardown started on the Teardowns tab ({ alone: true }) must not change the open video. When it is ready and the
-// video has no reference in use or on its way, it is shown as the newest breakdown: the mode goes to Just my footage (set directly,
-// so the Undo stays) and the item says so in one line. With a reference in use it just waits in the list.
+// Standalone teardowns stay in the list when a reference is already in use. Otherwise show the newest breakdown with Undo.
 function showAlone(st, x) {
   const r = st.reference; if (r.mode === 'off') return true;
   const waiting = (r.queue || []).some(q => q.id !== x.id && !q.alone && ['queued', 'downloading', 'tearing'].includes(q.status)) || ['running', 'uploaded'].includes(r.status);
@@ -1219,7 +1217,7 @@ function showAlone(st, x) {
   r.mode = 'off'; x.note = 'Kept apart from your open video, so its reference is set to Just my footage. Pick Use this reference to use it.'; return true;
 }
 // one way into the queue: the next id, the newest 30 kept
-function enqueue(st, item) { const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
+function enqueue(st, item) { if (item.status === 'queued') warmReference(); const it = { id: (st.refSeq = (st.refSeq || 0) + 1), ...item, progress: 0, at: new Date().toISOString() }; st.reference.queue = [...(st.reference.queue || []), it].slice(-30); return it; }
 // an uploaded file joins the same queue as a link, with nothing to download. From Teardowns (alone) the open video keeps
 // its reference; else the newest file is the video's reference, and the one before stays in the queue
 function addLocalRef(relp, name, { alone = false, style = null } = {}) {
@@ -1257,7 +1255,7 @@ async function styleFrom(it) {
 const stylesView = s => ({ styles: MEM.list('styles').map(e => ({ name: e.name, title: e.title, when: e.when, summary: e.summary || [], needs: e.needs || [], from: e.from || null, updated: e.updated, pictures: MEM.get('styles', e.name).files.filter(f => /\.jpg$/i.test(f)).map(f => `/api/memory/file/styles/${e.name}/${basename(f)}`).sort((a, b) => /sheet/.test(b) - /sheet/.test(a)) })),
   making: (s.reference.queue || []).filter(q => q.style && !q.style.saved).map(q => ({ id: q.id, name: q.style.name, url: q.url, status: q.style.error ? 'failed' : q.status === 'ready' ? 'reading' : q.status, doing: q.style.doing || (q.stages && q.stages.line) || null, error: q.style.error || q.error || null })), using: s.myStyle || null });
 function pump() {
-  if (refTask && refTask.status === 'running') return;
+  if (refTasks.size >= 2 || (refTasks.size && cloudBackend.pick('teardown').name === 'local')) return;
   const s = C.load(), it = (s.reference.queue || []).find(x => x.status === 'queued');
   if (!it) return;
   const dir = refDir(s), file = it.local ? resolve(ROOT, it.file) : join(dir, `ref-${it.id}.mp4`), out = join('teardown', `studio-${tdJob(s)}-r${it.id}`);
@@ -1269,7 +1267,7 @@ function pump() {
   setItem(it.id, x => { x.status = it.local ? 'tearing' : 'downloading'; x.progress = 0; x.error = null; if (!it.local) x.file = file; x.out = out.split(sep).join('/'); x.stages = stages(it.local ? undefined : 0); });
   try {
     runTask('reference', () => [...(it.local ? [] : [['kit/studio/fetch.mjs', [it.url, '--out', file, '--max-seconds', max, '--json']]]),
-      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
+      (v => [TEARDOWN, [file, '--out', out, '--name', `studio-${tdJob(s)}-r${it.id}`, ...tdInstall(), '--reference-fps', String(C.effortOf(s).text), ...(process.env.STUDIO_TEARDOWN_ARGS ? process.env.STUDIO_TEARDOWN_ARGS.split(' ') : []), ...(v ? v.args : [])], v && v.env])(vlmOf())], () => {
       const recipe = join(ROOT, out, 'Reel.md');
       if (!existsSync(recipe)) throw new Error('teardown wrote no Reel.md');
       const ex = C.extract(recipe);
@@ -1289,9 +1287,10 @@ function pump() {
         else if (!m && STG.feed(run, l, Date.now())) setItem(it.id, x => { x.stages = stages(run.stage === 'download' ? Math.max(0, lastP) / 100 : undefined); });
         if (l.startsWith('{"file"')) { try { const j = JSON.parse(l); title = j.title; setItem(it.id, x => { x.title = j.title; x.seconds = j.seconds; x.trimmed = j.trimmed; }); } catch {} }
       },
-      lane: 'reference',
+      lane: 'reference', item: it.id,
       end: (status, lines) => { if (status === 'failed') recheckSetup(); if (status !== 'done') setItem(it.id, (x, st) => { if (x.status !== 'ready') { x.status = status === 'cancelled' ? 'cancelled' : 'failed'; if (st.reference.active === x.id && !st.reference.extracted) st.reference.status = x.status; if (status === 'cancelled') delete x.stages; else { STG.fail(run, Date.now()); x.stages = stages(); } const f = refFailure(lines); x.fix = f.fix; x.error = f.error; } }); },
     });
+    setImmediate(pump);
   } catch (e) { setItem(it.id, x => { x.status = 'failed'; x.error = e.message; }); }
 }
 function copyRenders(outputs) {
@@ -1700,7 +1699,8 @@ async function api(req, res, u) {
     if (b.action === 'use') { if (it.status !== 'ready') return json(res, 400, { error: 'that reference is not broken down yet' }); update(st => { const x = st.reference.queue.find(q => q.id === id); delete x.note; useItem(st, x); RFX.carry(st); }); }
     else if (b.action === 'retry') { if (['downloading', 'tearing'].includes(it.status)) return json(res, 409, { error: 'it is running' }); setItem(id, x => { x.status = 'queued'; x.error = null; x.progress = 0; delete x.stages; if (x.local) return; const c = F.classify(x.url); const miss = c.ok ? F.missingFor(c, F.tools({ fresh: true })) : c.error; if (miss) { x.status = 'failed'; x.error = miss; } }); setImmediate(pump); }
     else if (b.action === 'remove') {
-      if (['downloading', 'tearing'].includes(it.status) && refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }
+      const refTask = refTasks.get(id);
+      if (refTask && refTask.status === 'running') { refTask.cancel = true; refTask.proc && refTask.proc.kill('SIGTERM'); }
       if (it.file && b.deleteFile !== false) rmSync(resolve(ROOT, it.file), { force: true });
       update(st => { st.reference.queue = st.reference.queue.filter(x => x.id !== id); if (st.reference.active === id) { C.undoReferenceLook(st); } if (st.reference.active === id) { st.reference = { ...st.reference, active: null, file: null, url: null, status: 'none', out: null, extracted: null, applied: false, contact: null, stages: null }; } C.syncRefFont(st); });
     } else return json(res, 400, { error: 'action: use, retry or remove' });

@@ -36,14 +36,33 @@ def place_of(box, face):
     return "left of the head" if x + w <= face["x0"] + 0.02 else "right of the head" if x >= face["x1"] - 0.02 else "over the face"
 
 
-def read(video, fps, until):
+def sample_filter(fps):
+    return f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+
+
+def sample_lines(video, fps, until, first, stop):
+    # Trim after fps so all workers share the original timeline's sampling grid.
+    graph = sample_filter(fps) + f",trim=start_frame={first}:end_frame={stop},setpts=PTS-STARTPTS"
+    cmd = ["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", graph,
+           "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    result = []
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE) as proc:
+        for buf in iter(lambda: proc.stdout.read(W * H * 3), b""):
+            img = np.frombuffer(buf, np.uint8).reshape(H, W, 3)
+            result.append(SL.lines(img, 0.6) or [])
+        if proc.wait():
+            raise RuntimeError("Reference sample decode failed")
+    return result
+
+
+def read(video, fps, until, observed=None):
     if SL.ocr_engine() is None:
         return {"ocr": False, "texts": []}
     try:
         det = framing.detector()
     except Exception:
         det = None
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", f"fps={fps},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-t", str(until), "-i", video, "-vf", sample_filter(fps), "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
     rows, i, face = [], 0, None
     while True:
         buf = p.stdout.read(W * H * 3)
@@ -53,7 +72,7 @@ def read(video, fps, until):
         i += 1
         if det is not None:
             face = framing.face_of(det, cv2.resize(img, (framing.AW, framing.AH))) or face
-        for l in SL.lines(img, 0.6) or []:
+        for l in (SL.lines(img, 0.6) or [] if observed is None else observed[i - 1]):
             if len(norm(l["text"])) < 2 and not any(c.isdigit() for c in l["text"]):
                 continue
             near = lambda r: abs(r["box"][1] - l["box"][1]) < 0.06 and abs(r["box"][0] + r["box"][2] / 2 - l["box"][0] - l["box"][2] / 2) < 0.2

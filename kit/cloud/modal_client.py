@@ -13,7 +13,10 @@ import modal
 def main(app, stage, src, dst, options):
     if not re.fullmatch(r"aigent-studio-stages(?:-[a-z0-9-]+)?", app):
         raise ValueError("Invalid stages app")
-    name = "assembly" if stage in {"base", "sound", "preview", "picture"} else "capture" if stage == "capture" else "decompose" if stage == "teardown" else "media"
+    if stage == "warm":
+        modal.Function.from_name(app, "whole_ocr").spawn("warm")
+        return
+    name = "assembly" if stage in {"base", "sound", "preview", "picture"} else stage if stage in {"extras", "reference_text", "screen", "speech", "capture"} else "decompose" if stage == "teardown" else "media"
     func = modal.Function.from_name(app, name)
     func.hydrate()
     if stage == "check":
