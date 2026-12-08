@@ -34,7 +34,8 @@ export function consultation(dir, plan, references = []) {
   if (!plan?.authored) missing.push('Write the storyboard with studio_plan_video.');
   const pages = trail.filter(r => r.kind === 'effects' && r.item === 'full catalog');
   if (!trail.some(r => r.kind === 'effects')) missing.push('Search the full effects library with studio_effect_index.');
-  else if (pages.some(r => r.total)) {
+  else if (!pages.some(r => r.total)) missing.push('Page through the whole effects library: studio_effect_index with no q from offset 0 until next is null.');
+  else {
     // Will wants the whole library looked through every video: every unfiltered page from 0 to total must have been read.
     const total = Math.max(...pages.map(r => r.total || 0)), read = new Set();
     for (const r of pages) for (let i = r.offset; i < r.offset + (r.seen || 0); i++) read.add(i);
