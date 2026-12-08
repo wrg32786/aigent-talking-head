@@ -3,6 +3,7 @@
 // line wins; with no model the rules make the whole plan. The Skool ad is a reference example in the library (library/recipes/aigent/skool-ad-v4.json), and the
 // rules agree with what was done there. The reasons reach the storyboard cards.
 // Run: node tests/script-sense.test.mjs   (part of npm run check; no network, no model)
+process.env.STUDIO_MODE = 'gated'; // Automatic beat classification and planning.
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';

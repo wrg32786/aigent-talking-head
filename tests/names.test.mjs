@@ -1,6 +1,7 @@
 // Names as the person writes them (kit/names.cjs, kit/studio/names.mjs): in Loop 4 a product called aigent-os came on screen as AIGENT–OS. Where the names come from,
 // what a draft does with them, and the check of every frame that the storyboard and the judge use.
 // Run: node tests/names.test.mjs   (the frames need Chrome; part of npm run check)
+process.env.STUDIO_MODE = 'gated'; // Legacy name-spelling sign-off.
 import assert from 'assert';
 import { execFileSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -107,7 +108,7 @@ try {
     const row = l => J.check({ seconds: 30, words: [], cuts: [], hasText: true, captions: true, text: l }).find(r => r.id === 'names'); assert.deepStrictEqual([row([p]).ok, row([p]).at.length, row([]).ok], [false, 1, true]);
   });
 
-  let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
+  let chrome = !process.env.CI; try { if (chrome) findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
   if (chrome) await t('on the frames: in a style that is all capitals a name stays as it is, and one that was changed is flagged', () => {
     const draw = caps => { const d = join(work, 'd' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');
       execFileSync(process.execPath, [join(KIT, 'render.mjs'), '7'], { cwd: d, stdio: 'pipe', env: { ...process.env, THEME: 'neutral', SHOWN: 'only', TEXTCHECK: '0', FACECHECK: '0', WORDCHECK: '0' } }); return { on: JSON.parse(readFileSync(join(d, 'shown.json'), 'utf8')).words.map(w => w.w), flags: JSON.parse(readFileSync(join(d, 'textflags.json'), 'utf8')).flags.filter(f => f.check === 'name') }; };

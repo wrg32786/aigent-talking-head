@@ -1,3 +1,4 @@
+process.env.STUDIO_MODE = 'gated'; // Legacy per-flag waiver and sign-off.
 import { bookPlan } from './fixtures/book-plan.mjs';
 // A drift from the plan the person chose on purpose is waived, one flag at a time (lap4a/lap4d, 2026-12-05: "go with small letters for now", "keep AWAY as
 // is" and a dropped title kept every card unready and refused the render, so no lap could render). The agent waives it with their message and why

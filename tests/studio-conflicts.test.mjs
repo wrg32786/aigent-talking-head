@@ -8,6 +8,7 @@
 // - compose never sends a ruled out pick to the reel and says so; Sound map reaches the reel (--sfx-map)
 // - the page and the server read the same file; the agent (MCP studio_set_selections) gets the same rules
 // Run: node tests/studio-conflicts.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Legacy automatic selection conflict resolution.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, readdirSync } from 'fs';
 import { tmpdir } from 'os';

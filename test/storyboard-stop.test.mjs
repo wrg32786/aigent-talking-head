@@ -5,11 +5,15 @@ process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import * as SBR from '../kit/studio/sb-ready.mjs';
+import { tools as memoryTools } from '../kit/studio/memory-tools.mjs';
+import { mount } from '../kit/studio/memory-api.mjs';
+import * as C from '../kit/studio/core.mjs';
 import * as RN from '../kit/studio/render-notes.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -66,8 +70,49 @@ test('the agent has no tool that checks a box', () => {
   const mcp = readFileSync(join(ROOT, 'kit', 'mcp.mjs'), 'utf8');
   assert.ok(!/storyboard\/ready/.test(mcp), 'no MCP tool reaches the checkbox route');
   assert.ok(!/storyboard\/note/.test(mcp), 'and none writes the person\'s card notes');
-  assert.match(mcp, /You cannot check a box for them/);
+  const approve = memoryTools({}).find(t => t.name === 'approve_storyboard');
+  assert.ok(approve.inputSchema.required.includes('message'));
   assert.match(mcp, /storyboard \(\{ allReady, readyCount, total, open/);   // get_task_log says which cards are open
+});
+
+test('chat approval requires the person’s own message about the presented board', async t => {
+  const job = 'approval-' + randomUUID();
+  const stateDir = mk(), jobDir = join(ROOT, 'jobs', job);
+  const oldDir = process.env.STUDIO_DIR, oldMode = process.env.STUDIO_MODE;
+  process.env.STUDIO_DIR = stateDir;
+  delete process.env.STUDIO_MODE;
+  t.after(() => {
+    if (oldDir === undefined) delete process.env.STUDIO_DIR; else process.env.STUDIO_DIR = oldDir;
+    process.env.STUDIO_MODE = oldMode;
+    rmSync(stateDir, { recursive: true, force: true });
+    rmSync(jobDir, { recursive: true, force: true });
+  });
+  const at = Date.now(), cards = [card(1, { revision: 'current' })];
+  const message = (id, role, from, time) => ({ id, role, from, at: new Date(time).toISOString(), text: 'Looks good' });
+  C.save({ ...C.defaultState(), job, chat: [
+    message(1, 'user', 'ui', at - 1),
+    message(2, 'assistant', 'agent', at + 1),
+    message(3, 'user', 'ui', at + 1),
+    message(4, 'user', 'assistant', at + 1),
+    { id: 5, role: 'user', from: 'ui', text: 'Looks good' },
+  ] });
+  const board = { ready: true, changedAt: at - 2, presentedAt: at, cards };
+  const route = mount({ boardNow: () => board, readBody: req => req.body, update() {}, json: (_res, status) => status });
+  const approve = memoryTools({
+    seen() {},
+    studioPost: (_args, path, body) => route({ method: 'POST', body }, {}, new URL(path, 'http://localhost')),
+  }).find(tool => tool.name === 'approve_storyboard').direct;
+
+  for (const [body, status] of [[{}, 400], [{ message: 99 }, 400], [{ message: 2 }, 400],
+    [{ message: 4 }, 400], [{ message: 1 }, 409], [{ message: 5 }, 409]]) {
+    await assert.rejects(approve(body), err => err.code === status);
+    assert.equal(SBR.summary(ROOT, job, cards).allReady, false);
+  }
+  delete board.presentedAt;
+  await assert.rejects(approve({ message: 3 }), err => err.code === 409);
+  board.presentedAt = at;
+  assert.equal(await approve({ message: 3 }), 200);
+  assert.equal(SBR.read(ROOT, job).ready[1].message, 3);
 });
 
 test('the page: a box and a Send button under each card, and typing alone sends nothing', () => {
@@ -101,17 +146,17 @@ test('server: render is 409 until every card is checked, get_task_log names the 
   writeFileSync(join(JD, 'spoken-fx.json'), JSON.stringify({ effects: [{ id: 'halo-ring', start: 1, end: 2 }], intro: { start: 0, end: 1, text: 'Hello' } }));
   writeFileSync(join(JD, 'build', 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [{ mode: 7, text: 'Save time', start: 2, end: 4.5 }] }) + ';');
   writeFileSync(join(JD, 'build', 'words.json'), JSON.stringify({ 'x.mp4': [[0,.3,'Why'],[.4,.7,'three'],[.8,1,'cameras?'],[3,3.4,'Save'],[3.5,4,'time.']] }));
-  const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', MEMCHECK_FREE_GB: '3', STUDIO_TX_SIGNOFF: '1', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', CHROME_PATH: join(STATE, 'no-chrome') };
+  const env = { ...process.env, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', MEMCHECK_FREE_GB: '3', STUDIO_TX_SIGNOFF: '1', STUDIO_PREVIEWS: 'off', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', CHROME_PATH: join(STATE, 'no-chrome') };
   const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
   try {
-    const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server stopped: ' + out.slice(-400)))); setTimeout(() => bad(new Error('no server')), 30000); });
+    const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server stopped: ' + out.slice(-400)))); setTimeout(() => bad(new Error('no server')), 30000).unref(); });
     const req = async (p, body) => { const r = await fetch(url + p, { method: body !== undefined ? 'POST' : 'GET', headers: body !== undefined ? { 'content-type': 'application/json' } : {}, body: body !== undefined ? JSON.stringify(body) : undefined }); let j = null; try { j = await r.json(); } catch {} return { status: r.status, j }; };
     await req('/api/state', { job: JOB });
     const planned = await req('/api/beat-plan', {});
     assert.equal(planned.status, 200, JSON.stringify(planned.j));
     assert.deepEqual(planned.j.bookFindings, []);
-    // the board once its pictures are through (here they cannot be made): until then the text on them is not checked, and nothing is ready
-    const board = async () => { for (let i = 0; ; i++) { const b = (await req('/api/storyboard')).j; if (!b.previews || b.previews.status !== 'building' || i > 200) return b; await new Promise(ok => setTimeout(ok, 150)); } };
+    // This fixture has transcript and edit metadata. Preview images are covered in the card-preview suite.
+    const board = async () => (await req('/api/storyboard')).j;
     const b0 = await board();
     assert.equal(b0.ready, true); assert.ok(b0.cards.length >= 1); assert.equal(b0.signoff.allReady, false); assert.ok(b0.cards.every(c => c.ready === false));
     assert.ok(b0.cards[0].extras.some(x => x.kind === 'intro title'), 'the intro rides on the card it starts in');

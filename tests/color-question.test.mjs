@@ -5,6 +5,7 @@
 //   2. a pick is taken there too, and the next draft has those title colours
 //   3. until they pick, the agent is told the question asks them; once they have, that they are picked
 // Run: node tests/color-question.test.mjs
+process.env.STUDIO_MODE = 'gated'; // Legacy palette confirmation.
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';

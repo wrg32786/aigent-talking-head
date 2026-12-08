@@ -11,6 +11,7 @@
 // - item 13: extract says which titles need a check and why; fixTitleText and POST /api/reference/title rewrite one
 //   title's text in the reference's Reel.md, take off its check field and leave every other byte alone
 // No Chrome, no keys, no network. Run: node tests/studio-reflook.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Reference-derived locks, migrations and recreation.
 import assert from 'assert';
 import { spawn } from 'child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';

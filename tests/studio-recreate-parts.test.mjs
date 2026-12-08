@@ -3,6 +3,7 @@
 // - a bad parts patch is refused; the default leaves pace and sound yours
 // - ranOf says which parts of the breakdown ran, each missing one with a fix id (never a command)
 // Run: node tests/studio-recreate-parts.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Legacy recreation from the selected reference layers.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';

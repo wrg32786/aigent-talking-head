@@ -18,8 +18,8 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + 
 // the CI check job has no ffmpeg, Chrome or Python packages (only the smoke job installs them): those tests say so and skip
 const { findChrome } = await import('../kit/chrome.mjs');
 const HAS_FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0;
-let HAS_CHROME = false; try { HAS_CHROME = !!findChrome(); } catch { /* no Chrome here */ }
-const HAS_PIL = spawnSync(PY, ['-c', 'import PIL'], { encoding: 'utf8' }).status === 0;
+let HAS_CHROME = false; try { HAS_CHROME = !process.env.CI && !!findChrome(); } catch { /* no Chrome here */ }
+const HAS_PIL = !process.env.CI && spawnSync(PY, ['-c', 'import PIL'], { encoding: 'utf8' }).status === 0;
 const skip = why => { console.log('skip: ' + why); };
 const KEY = '#cffc00', SMALL = '#ffffff';
 try {
@@ -81,8 +81,9 @@ try {
     const r = s.reference, ask = x => C.needsColorOk({ ...r, ...x });
     assert.strictEqual(ask({ out: 'teardown/other' }), true, 'another reference asks again');
     assert.strictEqual(ask({ extracted: { ...r.extracted, colors: [{ hex: '#00aaff', role: 'key words' }] } }), true, 'other colours in the same folder ask again');
-    const html = readFileSync(join(KIT, 'studio/web/static/chat.html'), 'utf8'), banner = new Function('V', 'esc', 'richText', html.match(/^function colBanner[\s\S]*?^ return.*$/m)[0] + ';return colBanner()');
-    const shown = x => !!banner({ state: { reference: { ...r, ...x } } }, String, String);
+    const html = readFileSync(join(KIT, 'studio/web/static/chat.html'), 'utf8'), banner = new Function('V', 'board', 'esc', 'richText', html.match(/^function colBanner[\s\S]*?^ return.*$/m)[0] + ';return colBanner()');
+    const shown = (x, editorMode = 'gated') => !!banner({ state: { reference: { ...r, ...x } } }, {editorMode}, String, String);
+    assert.equal(shown({out:'teardown/other'},'ai-first'),false,'AI-first never asks for legacy palette sign-off');
     assert.deepStrictEqual([shown({}), shown({ out: 'teardown/other' })], [false, true], 'the page follows the same rule');
   });
   await t('switched colours are in the saved look', () => {

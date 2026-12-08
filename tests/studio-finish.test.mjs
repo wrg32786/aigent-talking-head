@@ -19,7 +19,7 @@ const src = f => readFileSync(join(ROOT, 'kit', 'studio', 'web', 'src', f), 'utf
 let client;
 try {
   await t('finish: defaults, from auto, pieces or take, reel, clips and plain; at least one thing to make', async () => {
-    const s = C.defaultState(); assert.deepStrictEqual(s.finish, { from: 'auto', reel: true, clips: false, plain: false }); assert.strictEqual(s.drafted, null);
+    const s = C.defaultState(); assert.deepStrictEqual(s.finish, { from: 'take', reel: true, clips: false, plain: false }); assert.strictEqual(s.drafted, null);
     let r = C.applyPatch(s, { finish: { from: 'pieces', clips: true } }); assert.deepStrictEqual(r.errs, []); assert.deepStrictEqual(s.finish, { from: 'pieces', reel: true, clips: true, plain: false });
     assert.ok(/finish pieces, reel, clips/.test(r.log.join(' ')), r.log.join(' '));
     r = C.applyPatch(s, { finish: { from: 'everything' } }); assert.ok(/finish.from/.test(r.errs.join(' '))); assert.strictEqual(s.finish.from, 'pieces');

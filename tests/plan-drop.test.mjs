@@ -3,6 +3,7 @@
 // away: the yes alone was recorded. Through the agent's own tool (kit/studio/beat-plan.mjs plan), a dropped title must leave the plan, the word edits
 // and the planned lines of kit/plan-fidelity, so its flag clears.
 // Run: node tests/plan-drop.test.mjs   (part of npm run check; needs nothing but Node)
+process.env.STUDIO_MODE = 'gated'; // Legacy beat-plan retention and repair.
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';

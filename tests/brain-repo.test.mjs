@@ -2,6 +2,7 @@
 // so the brain gives no slots, no graphics and no full-screen card, only pacing and punch-ins, and Studio does not
 // even pass --brain to the reel. With the flag off nothing is passed at all.
 // Run: node tests/brain-repo.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // The legacy automatic B-roll brain and its repo exception.
 import assert from 'assert';
 import { readFileSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';

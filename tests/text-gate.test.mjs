@@ -1,3 +1,4 @@
+process.env.STUDIO_MODE = 'gated'; // Legacy legibility sign-off.
 import { bookPlan } from './fixtures/book-plan.mjs';
 import Timeline from '../kit/book-gates/timeline.mjs';
 import Planning from '../kit/book-gates/planning.cjs';

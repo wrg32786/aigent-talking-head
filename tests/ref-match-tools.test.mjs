@@ -1,5 +1,6 @@
 // What the chat agent uses to match a reference: curved titles, titles behind the person, fonts, transitions, words, previews.
 // Run: node tests/ref-match-tools.test.mjs   (parts need ffmpeg, Chrome and Python with OpenCV; each says so and skips without them)
+process.env.STUDIO_MODE = 'gated'; // Legacy reference effect selection and automatic title mix.
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -12,7 +13,7 @@ const work = mkdtempSync(join(tmpdir(), 'refmatch-')); process.env.STUDIO_DIR = 
 const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/studio/ref-effects.mjs'), BP = await import('../kit/studio/board-preview.mjs'), PL = require('../kit/placing.cjs'), WE = require('../kit/word-edits.cjs'), CE = require('../kit/card-edits.cjs'), R = require('../kit/rules.cjs'), XFX = require('../kit/xfx.cjs'), TM = require('../kit/title-mix.cjs');
 const { findChrome } = await import('../kit/chrome.mjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
-const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
+const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = !process.env.CI && !!findChrome(); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
 const skip = why => { console.log('skip: ' + why); return 'skip'; };
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]), py = (...a) => execFileSync(PY, a, { encoding: 'utf8', cwd: KIT });

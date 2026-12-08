@@ -11,6 +11,7 @@
 // - a board saved before this rule is set from the reference alone the first time it is read
 // - a new video and new footage do not bring the old B-roll ideas along
 // No server, no Chrome, no network. Run: node tests/studio-leak.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Legacy reference-board isolation and restore.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';

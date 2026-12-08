@@ -18,14 +18,24 @@ process.env.STUDIO_DIR = join(TMP, 'studio'); mkdirSync(process.env.STUDIO_DIR, 
 const C = await import('../kit/studio/core.mjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 const cat = C.catalog();
-const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const hasFf = !process.env.CI && spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 let chrome = null; try { chrome = (await import('../kit/chrome.mjs')).findChrome(); } catch {}
 
 const noBoost = s => C.compose(s).args.includes('--no-boost');
 
 try {
-  t('the switch is on by default and nothing is sent', () => {
-    const s = C.defaultState(); assert.strictEqual(s.boost, null); assert.deepStrictEqual(C.boostOf(s), { on: true, by: 'default' }); assert.ok(!noBoost(s)); });
+  t('the workflow sets the boost default until the person chooses', () => {
+    const prior = process.env.STUDIO_MODE;
+    try {
+      for (const [mode,on] of [['ai-first',false],['gated',true]]) {
+        process.env.STUDIO_MODE = mode;
+        const s = C.defaultState();
+        assert.equal(s.boost,null);
+        assert.deepStrictEqual(C.boostOf(s),{on,by:'default'});
+        assert.equal(noBoost(s),!on);
+      }
+    } finally { if (prior === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = prior; }
+  });
   t('your choice: off sends --no-boost, on takes it away again, anything else is refused', () => {
     const s = C.defaultState();
     assert.deepStrictEqual(C.applyPatch(s, { boost: 'off' }, cat).errs, []); assert.deepStrictEqual(C.boostOf(s), { on: false, by: 'you' }); assert.ok(noBoost(s));

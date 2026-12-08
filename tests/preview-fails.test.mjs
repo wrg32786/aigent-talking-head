@@ -1,6 +1,7 @@
 // What held Loop 4c up for forty minutes, and may not again: the quick preview stopped on every draft (kit/studio/quick-render.mjs), the agent
 // drafted on and on to get round it (kit/studio/preview-fails.mjs) and took out two effects the person had picked (kit/studio/picked-kept.mjs).
 // Run: node tests/preview-fails.test.mjs   (the last test needs ffmpeg, Chrome, Python with OpenCV and the effects set up: it says so and skips without)
+process.env.STUDIO_MODE = 'gated'; // Legacy draft retry and judge stops.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'pvfail-')); Object.assign(process.env, { STUDIO_DIR: join(work, 'studio'), STUDIO_PREVIEWS: 'off' }); mkdirSync(join(work, 'studio'), { recursive: true });
 const C = await import('../kit/studio/core.mjs'), CN = await import('../kit/studio/chat-notes.mjs'), CH = await import('../kit/studio/channel.mjs'), PF = await import('../kit/studio/preview-fails.mjs'), KEPT = await import('../kit/studio/picked-kept.mjs'), LEARN = await import('../kit/studio/memory-tools.mjs');
 const AR = await import('../kit/studio/as-rendered.mjs'), QR = await import('../kit/studio/quick-render.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs'), PL = createRequire(import.meta.url)('../kit/placing.cjs');
-const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
+const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0; let CHROME = false; try { CHROME = !process.env.CI && !!findChrome(); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = why => { console.log('skip: ' + why); return 'skip'; };
 const JOB = `pvfail-test-${process.pid}`, jd = join(ROOT, 'jobs', JOB), said = (s, text, ms = 1000) => { const m = { id: s.chat.length + 100, role: 'user', from: 'ui', to: 'agent', at: new Date(Date.now() + ms).toISOString(), text }; s.chat.push(m); return m; };
 

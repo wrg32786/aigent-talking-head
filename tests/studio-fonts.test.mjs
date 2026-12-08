@@ -6,6 +6,7 @@
 // - a new reference, a new video, new footage on a board with an edit and a saved look each clear the pick and the lock
 // - the teardown's font goes into the recipe, the look and build/match.json, and Review shows Font: Matched, Close or Guess
 // No server, no Chrome, no network. Run: node tests/studio-fonts.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Legacy reference-driven font pairing.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';

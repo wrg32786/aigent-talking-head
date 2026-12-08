@@ -2,6 +2,7 @@
 // reference: no music" on Copy the look, and the draft still picked a track). Recreate and Copy the look both set
 // No music; a track you picked yourself stays; a reference with music changes nothing on Copy the look.
 // No Chrome, no network. Run: node tests/studio-ref-nomusic.test.mjs
+process.env.STUDIO_MODE = 'gated'; // Legacy reference audio carry-over.
 import assert from 'assert';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';

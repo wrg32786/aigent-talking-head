@@ -153,7 +153,7 @@ export function defaultState() {
     // lookAuto: the Look is the one we picked, until you pick one (reference.mjs earlierLook does not count it as yours)
     pack: gated() ? 'cinematic' : null, lookAuto: gated(), picks: {}, music: { bed: gated() ? 'auto' : 'none', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: gated() ? 'on' : 'off' }, pace: { tighten: gated() ? null : 'off', punch: gated() ? 'on' : 'off' },
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
-    finish: { from: gated() ? 'auto' : 'take', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: gated() ? null : 'off' };
+    finish: { from: gated() ? 'auto' : 'take', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: null };
 }
 export function load() {
   try { const s = JSON.parse(readFileSync(statePath(), 'utf8')), o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
@@ -192,7 +192,8 @@ export function save(s) {
 export function personSaid(s, id, since = 0, what = 'what they are saying yes to') {
   const m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui');
   if (!m) throw Object.assign(new Error("message: the id of the person's own chat message that says so"), { code: 400 });
-  if (Date.parse(m.at) < since) throw Object.assign(new Error(`message ${m.id} is from before ${what}: show it to the person and wait for their answer`), { code: 409 });
+  const sentAt = Date.parse(m.at);
+  if (!Number.isFinite(sentAt) || sentAt < since) throw Object.assign(new Error(`message ${m.id} is from before ${what}: show it to the person and wait for their answer`), { code: 409 });
   return m;
 }
 

@@ -8,6 +8,7 @@
 //   Recreate changes nothing yet
 // - brainDefaults: fills only what you have not set, follows a new energy, and is off unless asked for
 // Run: node tests/brain-pacing.test.mjs   (npm run check runs it too)
+process.env.STUDIO_MODE = 'gated'; // Automatic draft pacing from the B-roll brain.
 import assert from 'assert';
 import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';

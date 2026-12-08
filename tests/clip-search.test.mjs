@@ -14,7 +14,7 @@ let n = 0; const t = async (m, f) => { await f(); n++; console.log('ok ' + m); }
 // what the libraries have. The park service finds titles by the root of a word, Commons finds words
 const NPS = ['Elk Bugle Two', 'Bull elk ramming a car', 'Caldera Chats: Elk', 'Old Faithful Webcam: Elk'].map((title, i) => ({ identifier: `nps-video-yell-${i}`, title: `${title} (Yellowstone National Park, NPS video)`, creator: 'NPS/Sam', subject: ['Yellowstone National Park', 'National Park Service'], licenseurl: 'https://creativecommons.org/publicdomain/mark/1.0/' }));
 const COMMONS = [['Grazing bull elk', 0.04, 'Public domain'], ['Elk herd film', 148, 'Public domain'], ['Elk close', 9, 'CC BY-SA 4.0']].map(([ObjectName, duration, lic], i) => ({ pageid: 100 + i, index: i, title: `File:${ObjectName}.webm`, imageinfo: [{ mime: 'video/webm', duration, width: 1920, height: 1080, url: `https://upload.wikimedia.org/${i}.webm`, extmetadata: { ObjectName: { value: ObjectName }, LicenseShortName: { value: lic } } }] }));
-const ff = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0; if (ff) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=640x360:r=24:d=6', '-pix_fmt', 'yuv420p', join(TMP, 'elk.mp4')]);
+const ff = !process.env.CI && spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0; if (ff) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=640x360:r=24:d=6', '-pix_fmt', 'yuv420p', join(TMP, 'elk.mp4')]);
 const asked = []; let busy = 0, down = false;
 const answer = o => ({ ok: true, status: 200, json: async () => o });
 async function net(u) {
@@ -108,8 +108,14 @@ try {
     await post('ideas', { ideas: [{ beat: 1, idea: 'The bugling elk', clip: 'elk1', in: 3, dur: 1, query: 'elk' }] });
     await post('suggest', { fill: true });
     await post('idea', { beat: 1 });
-    const [insert] = api.plan(s, { dry: true }).inserts;
-    assert.deepStrictEqual([insert.clip, insert.in, insert.dur], ['elk1', 3, 1.08], 'keep the selected source offset and extend the insert to the ordinary hold floor');
+    const previous = process.env.STUDIO_MODE;
+    try {
+      for (const [mode,duration] of [['ai-first',1],['gated',1.08]]) {
+        process.env.STUDIO_MODE = mode;
+        const [insert] = api.plan(s,{dry:true}).inserts;
+        assert.deepStrictEqual([insert.clip,insert.in,insert.dur],['elk1',3,duration],mode);
+      }
+    } finally { if (previous === undefined) delete process.env.STUDIO_MODE; else process.env.STUDIO_MODE = previous; }
     await post('ideas', { ideas: [{ beat: 1, clip: 'elk1', query: 'elk' }] });
     writeFileSync(join(V.dir(), 'vault.json'), JSON.stringify({ items: items.slice(0, 1) }));
     await assert.rejects(post('idea', { beat: 1 }), /chosen for this spot is unavailable/);

@@ -3,6 +3,7 @@
 // back into the plan with its plan-only choices kept, no big titles and no filters reaching the reel's locks, the
 // plan riding into the next video with Keep my look, a saved look as a plan, and the page route and MCP tools.
 // Run: node tests/wizard-plan.test.mjs   (npm run check runs it)
+process.env.STUDIO_MODE = 'gated'; // Classic wizard defaults and the equivalent legacy picks.
 import assert from 'assert';
 import { spawn } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';

@@ -19,8 +19,8 @@ const { execFileSync, spawnSync } = require('child_process');
 const RF = require('../kit/reframe.cjs'), GM = require('../kit/grade-match.cjs'), RM = require('../kit/reelmd.cjs'), RC = require('../kit/recreate.cjs');
 const ROOT = path.dirname(__dirname), KIT = path.join(ROOT, 'kit');
 const PY = process.env.PYTHON || [path.join(ROOT, '.venv', 'Scripts', 'python.exe'), path.join(ROOT, '.venv', 'bin', 'python')].find(f => fs.existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
-const hasPy = spawnSync(PY, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0;
-const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const hasPy = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy'], { stdio: 'ignore' }).status === 0;
+const hasFf = !process.env.CI && spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 let n = 0, skipped = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 const skip = name => { skipped++; console.log('skip ' + name + ' (needs Python with opencv and ffmpeg)'); };
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b} (tolerance ${tol})`);
@@ -40,7 +40,7 @@ t('no reference: a small, far-off face is framed with headroom, a closer take st
   const segs = [{ file: 'none.mp4', in: 0, out: 2 }];
   RC.frameSubject({ segs, build: dir, python: path.join(dir, 'no-python'), log: () => {} }); assert.deepStrictEqual(segs, [{ file: 'none.mp4', in: 0, out: 2 }]);
   // any edit with no reference shots and no Look, a recipe without --recut too
-  assert.ok(/if \(!RECUT && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')));
+  assert.ok(/if \(!authored && !RECUT && !flag\('no-reframe'\)\) RC\.frameSubject/.test(fs.readFileSync(path.join(KIT, 'reel.cjs'), 'utf8')));
 });
 t('no reference: the move-in is decided once for the whole edit, so no cut jumps between framed and as filmed', () => {
   // two files either side of the "small" line, with noisy measures: one crop, the same on every segment

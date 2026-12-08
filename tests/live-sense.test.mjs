@@ -8,6 +8,7 @@
 // - h: a reel with a brush word over a bold one gives the plan its pair of fonts, also when it only guides the video (kit/studio/font-match.mjs reels)
 // - the first plan with a brush-over-bold style is saved: a brush title on one word takes the next word that says something (lap1's was refused)
 // Run: node tests/live-sense.test.mjs   (part of npm run check; needs nothing but Node)
+process.env.STUDIO_MODE = 'gated'; // Script-sense guard and repair passes.
 import assert from 'assert';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';

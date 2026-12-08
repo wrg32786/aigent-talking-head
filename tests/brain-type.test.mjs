@@ -1,6 +1,7 @@
 // The kind of video as a choice of its own (kit/studio/brain-type.mjs, kit/studio/core.mjs): the guess per fixture, your
 // pick over the guess, repo mode, the plan's mix by kind, and what a pick does to the session. No server, no Chrome.
 //   node tests/brain-type.test.mjs
+process.env.STUDIO_MODE = 'gated'; // Automatic draft allocation by content type.
 import assert from 'assert';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
