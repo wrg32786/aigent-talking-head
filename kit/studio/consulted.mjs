@@ -8,12 +8,13 @@ import { join } from 'node:path';
 
 const file = dir => join(dir,'storyboard','consulted.jsonl');
 export function record(dir, tool, a, result, active) {
-  let kind, item, references;
+  let kind, item, references, seen, total;
   if (tool === 'studio_read_skill' && !result.text?.trim()) return;
   if (tool === 'studio_read_skill' || tool === 'studio_memory_get' && result.skill) {
     kind = 'skill'; item = result.id || result.file || a.name;
   } else if (tool === 'studio_effect_index' || tool === 'studio_effect_catalog' && !a.kind && !a.moment && !a.ids) {
     kind = 'effects'; item = a.q || 'full catalog';
+    if (!a.q) { seen = result.items?.length || 0; total = result.total; }
   } else if (tool === 'studio_get_effect') { kind = 'effect'; item = a.id;
   } else if (tool === 'find_reference_recipes') {
     references = a.id ? [String(a.id)] : (result.results || []).map(r => String(r.id));
@@ -23,7 +24,7 @@ export function record(dir, tool, a, result, active) {
     kind = 'reference'; item = String(result.teardown?.id ?? a.ref ?? a.id ?? active ?? 'active');
   } else return;
   mkdirSync(join(dir,'storyboard'),{recursive:true});
-  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0})+'\n');
+  appendFileSync(file(dir),JSON.stringify({at:Date.now(),kind,tool,item,references,offset:a.offset || 0,seen,total})+'\n');
 }
 export function consultation(dir, plan, references = []) {
   let trail = [];
@@ -31,7 +32,15 @@ export function consultation(dir, plan, references = []) {
   catch (e) { if (e.code !== 'ENOENT') throw e; }
   const missing = [];
   if (!plan?.authored) missing.push('Write the storyboard with studio_plan_video.');
+  const pages = trail.filter(r => r.kind === 'effects' && r.item === 'full catalog');
   if (!trail.some(r => r.kind === 'effects')) missing.push('Search the full effects library with studio_effect_index.');
+  else if (pages.some(r => r.total)) {
+    // Will wants the whole library looked through every video: every unfiltered page from 0 to total must have been read.
+    const total = Math.max(...pages.map(r => r.total || 0)), read = new Set();
+    for (const r of pages) for (let i = r.offset; i < r.offset + (r.seen || 0); i++) read.add(i);
+    let next = 0; while (read.has(next)) next++;
+    if (next < total) missing.push('Page through the whole effects library: studio_effect_index with no q and offset '+next+' (you have seen '+read.size+' of '+total+').');
+  }
   if (plan?.authored && !plan.skills?.length) missing.push('List the relevant skill ids in studio_plan_video.skills.');
   if (!trail.some(r => r.kind === 'skill')) missing.push('Read a relevant editing skill with studio_read_skill.');
   const skills = new Set(plan?.skills || []);
