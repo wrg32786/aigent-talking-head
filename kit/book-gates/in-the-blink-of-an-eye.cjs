@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"thought-end": ["cuts look right"]}),
   validate: {
     'thought-end': choice => /thought|phrase|sentence|emotion|reaction|breath|story|idea|pause|spoken|word|beat/i.test(choice),
   },

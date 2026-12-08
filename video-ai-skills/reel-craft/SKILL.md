@@ -44,5 +44,6 @@ The ledger and its rules are in [broll.md](broll.md): one scene once, no footage
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"reading-hold":{"weight":3,"must":true}}}
 reading-hold | beat | craft-sense | Retime the reading hold or add a change on the strongest word. | Allow reading time for unspoken text and a hold after the final word lands.
 ```

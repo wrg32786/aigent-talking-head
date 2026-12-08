@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"pace": ["pace", "word timing", "sounds"]}),
   validate: {
     'pace': choice => /hold|pause|beat|pace|cut|stress|rhythm|sustain|linger|timing|seconds?|\d/i.test(choice),
   },

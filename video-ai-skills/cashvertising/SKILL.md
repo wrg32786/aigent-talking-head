@@ -83,6 +83,7 @@ Tell them what they will see or hear ("the reel now starts on the question", "th
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"desire-hook":{"weight":3,"must":true},"one-ask":{"weight":2,"must":true},"backed-claim":{"weight":3,"must":true}}}
 desire-hook | hook | pitch:hook word | Move a specific benefit, question or number to the opening 1.5 seconds. | The first words must give the viewer a reason to stay.
 one-ask | close | pitch:no ask,two asks,vague ask,comment what,no benefit | Re-describe the close as one specific action and its stated benefit. | A single concrete action gives the viewer a next step.
 backed-claim | beat | script-sense | Re-describe on-screen claims with the words actually spoken. | An offer needs evidence in the take.

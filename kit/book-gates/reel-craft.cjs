@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"reading-hold": ["key words", "text you can read"]}),
   validate: {
     'reading-hold': choice => /hold|read|pause|seconds?|word|linger|sustain|\d/i.test(choice),
   },

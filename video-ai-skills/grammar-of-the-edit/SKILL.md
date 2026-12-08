@@ -103,5 +103,6 @@ When something in the draft is off, fix the reason in the next pass: give the cu
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"motivate-cut":{"weight":3,"must":true,"judgeIntent":true}}}
 motivate-cut | seam | edit-sense:no reason | Move the seam to the arrival of new information and state its motivation. | A cut earns attention when it reveals new information.
 ```

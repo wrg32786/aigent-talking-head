@@ -73,6 +73,7 @@ Psychedelic lettering that fills a shape, a ransom note of cut-out letters, op-a
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"poster-lead":{"weight":3,"must":true},"colour-system":{"weight":2,"must":true}}}
 poster-lead | beat | type-sense:two leads,small title | Resize or stagger competing elements around one dominant word or picture. | One dominant image or word gives the frame stopping power.
 colour-system | reel | type-sense:many colours,same lightness,near colours | Re-pair the colour roles by lightness within the chosen palette. | Consistent colours make the look recognizable.
 ```

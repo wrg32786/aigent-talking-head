@@ -67,4 +67,4 @@ function inspect(plan, findings = [], books = load()) {
   }
   return failures;
 }
-module.exports = {load,decide,inspect};
+module.exports = {load,decide,inspect,adapter};

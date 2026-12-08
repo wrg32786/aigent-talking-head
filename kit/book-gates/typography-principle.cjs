@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"voice-by-role": ["title size", "text on text"]}),
   validate: {
     'voice-by-role': choice => /voice|hero|accent|sub|small|legible|dominant|support|read|quiet|type|display|caption/i.test(choice),
     'consistent-pair': choice => /repeat|role|pair|consistent|family|faces?|weight|serif|sans|font|condensed|italic|display/i.test(choice),

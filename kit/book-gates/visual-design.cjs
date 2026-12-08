@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"attention": ["text on the face", "text on text"], "colour-contrast": ["text you can read", "colors"]}),
   validate: {
     'attention': choice => /attention|first|lead|foc(us|al)|dominant|foreground|hierarchy|eye|emphas|support/i.test(choice),
     'colour-contrast': choice => /contrast|light|dark|separat|read|ink|foreground|background|luminance|#[a-f0-9]/i.test(choice),

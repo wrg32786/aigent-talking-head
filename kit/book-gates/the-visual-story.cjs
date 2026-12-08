@@ -3,6 +3,7 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  score: require('./score-evidence.cjs').fromRows({"intensity": ["pace"], "reference-rhythm": ["cuts like the reference", "transitions"]}),
   validate: {'reference-rhythm': s => /rhythm|pace|scale|beat|intensity|contrast|cut|hold|timing|turn/i.test(s),
     'intensity': s => /\b(contrast|affinity|similar|repeat|match|oppos)/i.test(s) && /\d|\b(low|mid|medium|moderate|high|climax|rise|peak|calm|quiet|intense|steady|cool|build|subdued)/i.test(s)},
   'intensity': ({beat,i,plan}) => {

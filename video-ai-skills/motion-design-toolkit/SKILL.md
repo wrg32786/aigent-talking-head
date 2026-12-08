@@ -99,5 +99,6 @@ What the person asked for wins, unless it would flatten every move to linear, hi
 ## Gate rules
 
 ```gates
+@score {"threshold":7,"rules":{"ease-depth":{"weight":3,"must":true,"judgeIntent":true}}}
 ease-depth | motion | eye:kinetic,behind,transitions | Retime the entrance and move its layer in depth to match the reference. | Easing conveys weight and overlapping planes establish depth.
 ```
