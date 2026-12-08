@@ -13,6 +13,7 @@ import { randomBytes } from 'crypto';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import * as KEYS from './keys.mjs';
+import * as STOCK from './stock-key.mjs';
 import * as V from './vault.mjs';
 
 export const { SOURCES, LICENSES, TYPES, VIDEO, IMAGE, words, frameTags, pathOf, add, update, remove, replace } = V;
@@ -76,7 +77,7 @@ export function creditsJson(clips, job, { at = {} } = {}) {
 const CACHE = new Map(), DAY = 24 * 3600e3; // Pixabay asks for 24 h caching; Pexels results are cached the same
 export async function searchStock(provider, { query, orientation, min, max, page = 1, perPage = 24 } = {}, { env = process.env, fetchImpl = fetch } = {}) {
   const p = KEYS.byId(provider); if (!p || p.group !== 'stock') throw Object.assign(new Error('provider: pexels or pixabay'), { code: 400 });
-  const key = KEYS.get(provider, env); if (!key) throw Object.assign(new Error(`Add your ${p.name} key in Settings, API keys and providers (free at ${p.get}).`), { code: 400, needKey: provider });
+  const key = KEYS.get(provider, env); if (!key) throw Object.assign(new Error(STOCK.warning({ env })), { code: 400, needKey: provider, setup: true });
   const q = String(query || '').trim().slice(0, 100); if (!q) throw Object.assign(new Error('say what to search for'), { code: 400 });
   const o = ['portrait', 'landscape', 'square'].includes(orientation) ? orientation : null;
   const ck = JSON.stringify([provider, q, o, page, perPage]); const hit = CACHE.get(ck);

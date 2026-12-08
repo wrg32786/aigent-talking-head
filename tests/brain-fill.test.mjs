@@ -101,7 +101,12 @@ await ok('get_broll_research lists only footage shots, the libraries usable now,
   assert.deepStrictEqual(r.beats.map(b => [b.beat, b.kind]), [[3, undefined], [5, undefined]], 'a clip comes first for each');
   assert.strictEqual(r.rules.length, 2); assert.strictEqual(r.contentType, 'story');
   assert.deepStrictEqual(r.providers.photo, ['openverse', 'commons', 'nasa', 'pixabay']); assert.deepStrictEqual(r.providers.video, ['pixabay', 'commons', 'nps', 'nasa']);
-  assert.ok(r.beats.every(b => b.avoid.includes('people')));
+  assert.deepStrictEqual(r.stock.set, ['pixabay']); assert.strictEqual(r.stock.warning, null);
+  assert.ok(!JSON.stringify(r).includes('"k"'));
+  const none = FILL.research([shot()], { deps: { keyOf: () => null } });
+  assert.deepStrictEqual(none.stock.set, []);
+  assert.match(none.stock.warning, /720p/);
+  assert.match(none.stock.setup, /pexels\.com\/api/);
 });
 
 await ok('the provider order follows the spec: no-key first; Pixabay leads video only with a key', () => {

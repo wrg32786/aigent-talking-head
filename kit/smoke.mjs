@@ -395,7 +395,9 @@ try {
     const md = RM.exportJob({ segs: [{ file: 'a.mp4', in: 0, out: 27 }] }, caps, { name: 'smoke-gfx2' }), rr = RM.parse(md, join(d, 'x.Reel.md'));
     if (RM.validate(rr).errs.length) fail('new graphics Reel.md invalid: ' + RM.validate(rr).errs.join('; '));
     const sig = fl => JSON.stringify(fl.map(f => Object.keys(f).sort().map(k => [k, f[k]])));
-    if (sig(RM.graphicFlips(rr)) !== sig(caps.flips)) fail('graphics round trip:\n' + sig(RM.graphicFlips(rr)) + '\n' + sig(caps.flips));
+    // a card with its own x, y, w, h, size or corner is parsed as authored geometry (authoredBox), so the layout leaves it where it was written
+    const authored = caps.flips.map(f => ['x', 'y', 'w', 'h', 'size', 'corner'].some(k => f[k] != null) ? { ...f, authoredBox: true } : f);
+    if (sig(RM.graphicFlips(rr)) !== sig(authored)) fail('graphics round trip:\n' + sig(RM.graphicFlips(rr)) + '\n' + sig(authored));
     if (!RM.validate(RM.parse(md.replace('shape arrow', 'shape blob'), 'bad.md')).errs.length || !RM.validate(RM.parse(md.replace('glyph bolt', 'glyph logo'), 'bad.md')).errs.length) fail('a bad shape or glyph should fail the check');
   });
   step('scenes (mode 39): a label made from a reference draws your word in its box, in front, only while it is up; a full-frame effect draws too', () => {
