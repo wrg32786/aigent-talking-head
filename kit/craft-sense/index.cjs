@@ -47,7 +47,7 @@ function flags(dir, o = {}) {
 }
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return repairs.judgeRow('craft-sense',l,NOTE);
+  return repairs.judgeRow('craft sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, holds, need, stills, eventsOf, LIMITS: { holds: HL, still: SL } };
