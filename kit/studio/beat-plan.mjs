@@ -47,6 +47,12 @@ export function momentsOf(said, i, n) {
 const ORDER = ['cta', 'hook', 'number', 'name', 'proof', 'contrast'];
 export const typesOf = moments => ORDER.filter(id => BEATS[id].moments.some(m => moments.includes(m)));
 export const typeOf = moments => typesOf(moments)[0] || null;
+// These single treatments implement their class description in full.
+const describedBy = { 'graphic:typed-chat': 'screen-action', 'titleBuild:built-list': 'list', 'graphic:end-card': 'cta' };
+function senseReason(id, sense) {
+  const entry = SS.TABLE.find(c => c.id === sense.class);
+  return describedBy[id] === entry.id ? entry.does + '. ' + entry.why : entry.why;
+}
 function toolsOf(b, s) {
   const who = named(b.said), T = typesOf(b.moments), out = [];
   if (who && LG.logoFor(s.job, who, C.brandFiles(s)).missing && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
@@ -115,7 +121,7 @@ export function suggest(s, beats, o = {}) {
     if (STACKED.test(it.id) && !say.includes(' ')) say = pair(b.said, say); // a brush word needs a word to lie on: lap1's first plan was refused for one
     if (g === 'app-label' && name) say = name; if (g === 'typed-chat') say = LG.typedOf(b.said) || say; const st = it.id === 'titleBuild:built-list' && b.sense && b.sense.class === 'list' && LG.stickyOf(b.said); if (st) say = st.say; const num = say.split(' '), mk = LOGO.test(it.id) && markOf(b); // the box types what the line says is typed
     const at = say2(b.said).toLowerCase().split(' ').indexOf(say2(say).toLowerCase().split(' ')[0]); // the word of the line it is on: it fires on that word's onset (kit/line-graphics onsetAt)
-    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : it.from ? it.from.why : sn ? SS.TABLE.find(c => c.id === sn.class).why : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
+    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : it.from ? it.from.why : sn ? senseReason(it.id, sn) : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
   const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] }));
   // what each line is doing, its hero words and its treatment, with the rules across the edit (kit/script-sense)
@@ -132,7 +138,7 @@ export function suggest(s, beats, o = {}) {
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
-  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: WHY.cta }); delete z.plain; }
+  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: senseReason('graphic:end-card', z.sense) }); delete z.plain; }
   return { beats: out, refs };
 }
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards
@@ -249,16 +255,17 @@ function makePlan(s, beats, o, studies) {
   for (const b of on ? on.beats : []) { const x = b.sense || {}; if (x.how === 'the agent read it so') read.classes[b.n] = x.class; if (x.kind === 'agent') read.heroes[b.n] = x.hero; }
   for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero).flatMap(h => String(h).split(/\s+/)).filter(Boolean); } // "ask it" is two words
   const base = suggest(s, beats, { ...read, studies }), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
+  const { items } = shelf(s), moved = !on && C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [];
+  const pile = CLUSTERS.coverage(s); if (!on && pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
     const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
     for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too
-  const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
+  const gone = tidy(P.beats);
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
   const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' '), (studies || []).flatMap(card => card.fonts?.pair || [])); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
-  const pile = CLUSTERS.coverage(s); if (pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
   const short = CLUSTERS.short(P.beats, s);
   const errs = check(P, s, o.beats ? short : null); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
