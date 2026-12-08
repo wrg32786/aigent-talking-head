@@ -33,6 +33,8 @@ function shows(caps, f, w) {
 }
 const missing = (caps, words, off) => wanted(caps, words, off).filter(w => !(caps.flips || []).some(f => shows(caps, f, w)));
 function fill(caps, words, off) {
+  // With a transcript and no running captions, the titles carry the spoken onsets.
+  if (caps.runningCaptions === false && words.length) caps.everyWord ??= true;
   const miss = missing(caps, words, off), at = w => [r2(w.start), r2(w.end), String(w.word).replace(/[,;:]+$/, '')], added = [];
   for (const w of miss) {
     const up = (caps.flips || []).find(f => f.mode === 0 && (caps.runningCaptions !== false || f.fill) && !f.cardEdit && !f.pinned && Array.isArray(f.words) && w.start >= f.start && w.start < f.end);
@@ -84,9 +86,9 @@ function finish(build) {
   const added = require('./word-clusters.cjs').cover(build, caps, words, off);
   if (added.length) caps.flips = CB.regroup(caps.flips, {style:caps.captionStyle, said:words,
     together:WE.read(path.dirname(build))?.together || [], running:caps.runningCaptions !== false}).flips;
-  const repaired = fill(caps, words, off);
-  if (!repaired.length && !added.length) return [];
+  const everyWord = caps.everyWord, repaired = fill(caps, words, off);
+  if (!repaired.length && !added.length && caps.everyWord === everyWord) return [];
   fs.writeFileSync(file, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
-  return [...added, `captions: restored ${repaired.length} spoken words after title timing was set`];
+  return repaired.length ? [...added, `captions: restored ${repaired.length} spoken words after title timing was set`] : added;
 }
 module.exports = { finish, NEVER, stay, wanted, shows, missing, fill, plan, applyToBuild };
