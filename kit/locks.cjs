@@ -31,8 +31,8 @@ const TITLE_MODE = 7, CARD_MODE = 8;
 function transitionNames() { return Object.keys(JSON.parse(fs.readFileSync(path.join(KIT, 'transitions.json'), 'utf8')).names || {}); }
 function graphics() { return JSON.parse(fs.readFileSync(path.join(KIT, 'graphics.json'), 'utf8')).graphics; }
 function captionEntrances() { return require('./reelmd.cjs').CAPTION_LOOK['caption-entrance'][1]; }
-const KEYS = ['transitions', 'titles', 'maxTitles', 'titleWords', 'captionEntrance', 'graphics', 'finishes', 'cards', 'sfx', 'punch'];
-const FLAG_KEY = { transitions: 'transitions', titles: 'titles', 'max-titles': 'maxTitles', 'title-words': 'titleWords', 'caption-entrance': 'captionEntrance', graphics: 'graphics.allow', 'no-graphics': 'graphics.deny', finishes: 'finishes', cards: 'cards', sfx: 'sfx', punch: 'punch' };
+const KEYS = ['noTitleExits', 'transitions', 'titles', 'maxTitles', 'titleWords', 'captionEntrance', 'graphics', 'finishes', 'cards', 'sfx', 'punch'];
+const FLAG_KEY = { 'no-title-exits': 'noTitleExits', transitions: 'transitions', titles: 'titles', 'max-titles': 'maxTitles', 'title-words': 'titleWords', 'caption-entrance': 'captionEntrance', graphics: 'graphics.allow', 'no-graphics': 'graphics.deny', finishes: 'finishes', cards: 'cards', sfx: 'sfx', punch: 'punch' };
 const list = v => String(v).split(',').map(s => s.trim()).filter(Boolean);
 const offish = v => ['off', 'false', 'no', 'none', '0'].includes(String(v).trim().toLowerCase());
 
@@ -80,6 +80,7 @@ function validate(l) {
   for (const t of l.transitions || []) if (!T.includes(t)) errs.push(`locks.transitions: unknown transition "${t}"`);
   if (l.transitions && !l.transitions.length) errs.push('locks.transitions is empty; leave it out to let the kit pick');
   for (const e of l.titles || []) if (!R.ENTRANCES.includes(e)) errs.push(`locks.titles: unknown title entrance "${e}" (${R.ENTRANCES.join(', ')})`);
+  if (l.noTitleExits && (!Array.isArray(l.noTitleExits) || !l.noTitleExits.every(e => R.TITLE_EXITS.includes(e) || e === 'none'))) errs.push('locks.noTitleExits must list known title exits');
   if (l.maxTitles != null && !(Number.isInteger(+l.maxTitles) && +l.maxTitles >= 0 && +l.maxTitles <= 12)) errs.push('locks.maxTitles must be a whole number from 0 to 12');
   if (l.titleWords != null && !['one', 'phrase'].includes(l.titleWords)) errs.push('locks.titleWords must be one or phrase');
   if (l.captionEntrance != null && !CE.includes(l.captionEntrance)) errs.push(`locks.captionEntrance: unknown caption entrance "${l.captionEntrance}" (${CE.join(', ')})`);

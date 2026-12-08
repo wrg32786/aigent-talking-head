@@ -99,7 +99,7 @@ function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => nu
   }
   // every cut planned plain, as the render drew it: a title's exit of the whole reel in its place, or the picture moving round it on the frames. A title's own exit is planned
   const T7 = ((caps && caps.flips) || []).filter(f => f.mode === 7);
-  for (const c of (cuts || []).filter(c => c.kind === 'scene' && HARD.includes(c.planned || c.transition))) {
+  for (const c of (cuts || []).filter(c => c.kind === 'scene' && c.explicitCut !== false && HARD.includes(c.planned || c.transition))) {
     const t = c.planned && c.transition !== c.planned ? T7.find(f => Math.abs(+f.end - c.at) <= 0.2 && String(f.text || '').replace(/\|/g, ' ') === c.title) : null;
     if (t && t.exit == null) flag('cut-swap', c.at - (c.lead || 0), c.at, [c.title], `the cut at ${r2(c.at)} s was planned as a plain cut, and the render drew the title ${quote([c.title])} leaving by ${c.transition} there instead: ${EXITS[c.transition] || 'the picture moves'}`,
       'Studio takes that title\'s exit off, so the cut is plain as planned, and makes the render again.', { title: r2(t.start), cut: r2(c.at), exit: c.transition });

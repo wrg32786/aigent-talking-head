@@ -113,7 +113,7 @@ export function suggest(s, beats, o = {}) {
     if (STACKED.test(it.id) && !say.includes(' ')) say = pair(b.said, say); // a brush word needs a word to lie on: lap1's first plan was refused for one
     if (g === 'app-label' && name) say = name; if (g === 'typed-chat') say = LG.typedOf(b.said) || say; const st = it.id === 'titleBuild:built-list' && b.sense && b.sense.class === 'list' && LG.stickyOf(b.said); if (st) say = st.say; const num = say.split(' '), mk = LOGO.test(it.id) && markOf(b); // the box types what the line says is typed
     const at = say2(b.said).toLowerCase().split(' ').indexOf(say2(say).toLowerCase().split(' ')[0]); // the word of the line it is on: it fires on that word's onset (kit/line-graphics onsetAt)
-    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : sn ? sn.why : it.from ? it.from.why : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
+    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : it.from ? it.from.why : sn ? SS.TABLE.find(c => c.id === sn.class).why : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
   const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] }));
   // what each line is doing, its hero words and its treatment, with the rules across the edit (kit/script-sense)
@@ -130,7 +130,7 @@ export function suggest(s, beats, o = {}) {
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
-  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: z.sense.why }); delete z.plain; }
+  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: WHY.cta }); delete z.plain; }
   return { beats: out, refs };
 }
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards
@@ -206,17 +206,17 @@ export function editsOf(plan) {
 }
 
 // ---------- in plain words ----------
-export function sayPlan(plan, s) {
+export function sayPlan(plan, s, changes = []) {
   const { items } = shelf(s), L = [];
   if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
   plan.beats.forEach((b, i) => {
     if (b.plain && !b.broll) return;
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
-    L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${b.sense ? ` ${b.sense.why}` : why ? ` Why: ${why.why}.` : ''}`);
+    L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${why ? ` Why: ${why.why.replace(/\.$/, '')}.` : ''}`);
   });
-  for (const x of [...new Set(plan.beats.flatMap(b => b.notes || []))]) L.push(x);
   const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(C.copiesLook(s) ? 'Every other line has captions only, in the style you are copying: no title that is not in this plan comes up.' : `${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
   if (plan.missing.length) L.push('', `Your references also do this, and I can't yet: ${plan.missing.map(m => m.description).join('; ')}.`);
+  if (changes.length) L.push('', ...changes);
   L.push('', 'Anything you want different?');
   return L.join('\n');
 }
@@ -256,7 +256,7 @@ function makePlan(s, beats, o) {
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
   if (!BF.off()) BF.fetchNamed(s, P.beats.map(b => named(b.said)).filter(Boolean), { fetch: fetchLogo }).catch(() => {}); // the real logos of the products named, by itself (kit/studio/brand-fetch.mjs)
-  P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
+  P.say = sayPlan(P, s, changed); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
   const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
@@ -271,7 +271,7 @@ const warnsOf = beats => beats.flatMap(b => ((b.sense || {}).rules || []).filter
 // what the whole video looks like, in one line
 function wholeOf(s) {
   const r = s.reference || {}, style = MEM.list('styles').find(x => MEM.alike(`${x.title} ${x.when} ${x.tags.join(' ')}`, s.point || '') >= 0.5);
-  if (C.copiesStyle(r)) return 'The colors, fonts, pace, cuts and captions come from your reference.';
+  if (C.copiesStyle(r)) return 'The references guide the cuts, how the words enter, and which titles go behind your head.';
   return style ? `I would use your saved style "${style.title}".` : '';
 }
 // the plan's edits on the words: they take the place of the last plan's. What the agent or the person set apart from a plan stays, and so does a locked card

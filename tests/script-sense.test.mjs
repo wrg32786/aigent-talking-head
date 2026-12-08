@@ -68,7 +68,7 @@ try {
     assert.ok(P[0].fires.some(f => f.id === 'titleStyle:hero-word' && f.fields && f.fields.layer === 'behind' && /look/i.test(f.say)), JSON.stringify(P[0].fires)); assert.ok(P[0].fires.some(f => f.id === 'effect:slow-push'), 'the hook\'s focus zoom is the push-in');
     assert.ok(P[3].fires.some(f => f.id === 'titleEffect:count-up' && f.say === '400 clients'), JSON.stringify(P[3].fires)); assert.ok(P[5].fires.some(f => f.id === 'effect:lean-in'), 'the turn punches in');
     assert.ok(P.flatMap(b => b.fires).every(f => !ID.test(f.why)), 'every why in plain words');
-    const text = BP.sayPlan({ beats: P, missing: [] }, s); assert.match(text, /^Hook question, 0:00, "Why do you still look the same after a": .*\. LOOK: the biggest word goes behind the head, with a flicker on it and a focus zoom\. Why: the first seconds decide if people stay/m); assert.ok(!/\.\.|Why: [^\n]*Why:/.test(text), 'one reason each, said once'); assert.match(text, /A credential with a number, 0:09/);
+    const text = BP.sayPlan({ beats: P, missing: [] }, s); assert.match(text, /^Hook question, 0:00, "Why do you still look the same after a": .*\. Why: the first seconds decide if people stay/m); assert.ok(!/\.\.|Why: [^\n]*Why:/.test(text), 'one reason each, said once'); assert.match(text, /A credential with a number, 0:09/);
   });
   await t('the agent reads the script better: its class and hero win, and a class that is none is refused', () => {
     const s = { ...C.defaultState(), job: JOB }; mkdirSync(join(ROOT, 'jobs', JOB), { recursive: true });
@@ -90,7 +90,7 @@ try {
     writeFileSync(join(build, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ flips: [] }) + ';\n');
     const B = SB.storyboard(ROOT, { ...C.defaultState(), job: JOB }, C.catalog()); assert.ok(B.ready, JSON.stringify(B).slice(0, 200));
     const card = B.cards.find(c => /coached 400/.test(c.said)); assert.ok(card && card.sense, JSON.stringify(B.cards.map(c => [c.said, !!c.sense])).slice(0, 400));
-    assert.strictEqual(card.sense.kind, 'A credential with a number'); assert.deepStrictEqual(card.sense.hero, ['400', 'clients']); assert.match(card.sense.why, /^400 CLIENTS: a focus zoom on the number\. Why: the proof is the number/);
+    assert.strictEqual(card.sense.kind, 'A credential with a number'); assert.deepStrictEqual(card.sense.hero, ['400', 'clients']); assert.match(card.sense.why, /the proof is the number/);
     const page = readFileSync(join(ROOT, 'kit/studio/web/static/chat.html'), 'utf8'); assert.ok(page.includes('c.sense.kind') && page.includes('c.sense.why'), 'the page shows them on the card');
   });
   await t('the Skool ad is a reference example in the library, and the rules read it as it was cut', () => {

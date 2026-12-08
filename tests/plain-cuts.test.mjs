@@ -25,11 +25,11 @@ const e = (id, studio_effect, status = 'has') => ({ id, studio_effect, status, t
 const lead = { ref: 'calm-studio', lead: true, effects: [e('word-top', 'titleBuild:word'), e('sand-captions', 'captionStyle:classic'), e('warm-grade', 'finish:warm'), e('serif', 'fontFace:fraunces'), e('fade-out', 'titleExit:dip-black', 'partial'), e('punch-ins', 'editing:punch')] };
 const loud = { ref: 'loud-wheel', lead: false, effects: [e('pile', 'titleBuild:pile'), e('print-out', 'titleExit:polaroid', 'partial'), e('bw', 'finish:mono'), e('rise', 'entrance:blur-rise'), e('typed', 'entrance:typewriter'), e('whip', 'transition:whip-pan'), e('card', 'editing:colour-card'), e('chips', 'graphic:sparkle', 'missing')] };
 
-await ok('a yes to the plan switches on only what its lines fire and the lead reference\'s fonts, grade and captions', () => {
+await ok('a yes to the plan includes measured moves from both references', () => {
   const use = PU.useOf([lead, loud], new Set(['titleBuild:word', 'titleBuild:pile', 'transition:whip-pan']));
   const ids = use.map(u => u.id).sort();
-  assert.deepStrictEqual(ids, ['pile', 'sand-captions', 'serif', 'warm-grade', 'whip', 'word-top'].sort(), 'fired on a line, or the lead\'s fonts, grade and captions: ' + ids.join());
-  for (const no of ['print-out', 'fade-out', 'bw', 'rise', 'typed', 'card', 'punch-ins', 'chips']) assert.ok(!ids.includes(no), `${no} goes on only when a line fires it or the person picks it`);
+  assert.deepStrictEqual(ids, ['print-out', 'fade-out', 'rise', 'typed', 'pile', 'sand-captions', 'serif', 'warm-grade', 'whip', 'word-top'].sort(), 'fired on a line, or the lead\'s fonts, grade and captions: ' + ids.join());
+  for (const no of ['bw', 'card', 'punch-ins', 'chips']) assert.ok(!ids.includes(no), `${no} goes on only when a line fires it or the person picks it`);
 });
 await ok('with plain cuts nothing that plays at a cut is switched on, even where a line fires it', () => {
   const use = PU.useOf([lead, loud], new Set(['titleBuild:word', 'transition:whip-pan', 'titleExit:polaroid']), { plain: true }).map(u => u.id);
@@ -51,8 +51,11 @@ await ok('any effect switches off with nothing in its place: a title\'s exit too
   const r = C.applyPatch(s, { picks: { 'titleExit:polaroid': 'deny' } }, cat);
   assert.deepStrictEqual(r.errs, [], 'no "pick another one instead"');
   assert.deepStrictEqual(s.picks.titleExit, { allow: [], deny: ['polaroid'] });
-  const a = C.compose(s).args, i = a.indexOf('--title-exit');
-  assert.ok(i >= 0 && a[i + 1] === 'none', 'the reel takes the exit off the titles, the reference\'s own one too: ' + a.join(' '));
+  const { args, locks } = C.compose(s);
+  assert.ok(!args.includes('--title-exit'));
+  assert.deepEqual(locks.noTitleExits, ['polaroid']);
+  const flips = ['polaroid','dip-black'].map((exit,start) => ({mode:7, start, end:start+1, text:'Wheel', exit}));
+  assert.deepEqual(R.resolveTitles({flips}, {locks}).map(t=>t.exit), [null,'dip-black']);
   assert.deepStrictEqual(C.applyPatch(s, { picks: { 'titleEffect:decode': 'deny' } }, cat).errs, [], 'a title effect too');
 });
 await ok('an effect switched off stays off when the references\' effects are chosen again (a yes to a plan, another lead)', async () => {

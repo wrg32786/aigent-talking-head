@@ -390,7 +390,7 @@ if (REF) {
 // the transitions you picked: the reference's are placed from its log (planCuts), and a lock would put one on every cut.
 // In a Recreate Studio also sends the reference's own types as a lock: those are no pick of yours
 const HELD = REF || (flag('rebuild') ? LOOKS.kept(build) : null), TXPICK = LOCKS.transitions && !(HELD && LOCKS.transitions.every(x => (HELD.own || []).includes(x))) ? LOCKS.transitions : null;
-if (HELD) delete LOCKS.transitions;
+if (HELD && !R.plainCuts({ locks: LOCKS })) delete LOCKS.transitions;
 const { name: look, captionStyle: STYLE, titles: TITLES, fonts: FONTS, captionWords: CAPWORDS } = RES;
 if (RES.matched) console.log(opt('fonts') ? `fonts: ${opt('fonts')} (your pick; the reference reads as ${recipe.style.font || 'unknown'}, our ${RES.matched})` : `fonts: ${RES.matched} from the reference (${recipe.style.font || 'kind not read'}, ${recipe.style['font-match']})`);
 

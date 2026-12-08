@@ -1,15 +1,9 @@
-// What a yes to the plan switches on from the references, and the plain cuts the person asks for (lap5d item 1: the yes switched on every effect both reels
-// had, and the first reel's shrink-to-card exit took the place of the plain cuts the person had asked for, at 0:03 and 0:07).
-// A yes switches on what the plan's lines fire, and what sets the look of the whole video from the lead reference: its fonts, its grade and its captions.
-// Nothing else of a reference goes on by itself (a title's exit, a transition, an entrance, a card between shots, B-roll): the person picks those, or a line
-// of the plan fires them. With plain cuts, nothing that plays at a cut goes on, even where a line fires it.
-// "plain cuts", "just hard cuts", "no transitions" in the chat are heard as the person's pick: the plain cut is the one transition of this video.
+// Select the supported measured moves of both references and the lead reference’s overall look.
 // In:  refs [{ ref, lead, effects: [{ id, studio_effect, status }] }] (kit/studio/beat-plan.mjs refsOf), fired: the ids the plan's lines fire;
 //      a session (its transition pick); a line the person wrote
 // Out: useOf(refs, fired, { plain }) [{ ref, id }]; plainCuts(s) true when every transition picked is a hard cut; hearsPlainCuts(text); hearCuts(s, text)
 //      the plain cut picked from a chat line, with a line for the log, or null
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url), R = require('../rules.cjs');
+import R from '../rules.cjs';
 
 // the kinds that set the whole video's look: fonts, grade, captions
 export const WHOLE = ['fontFace', 'finish', 'captionStyle', 'captionEntrance', 'look'];
@@ -21,11 +15,12 @@ export function useOf(refs, fired, { plain = false } = {}) {
   const lead = (refs || []).find(r => r.lead) || (refs || [])[0];
   return (refs || []).flatMap(r => (r.effects || []).filter(e => {
     const k = kindOf(e.studio_effect); if (e.status === 'missing' || !e.studio_effect || (plain && AT_CUT.includes(k))) return false;
-    return fired.has(e.studio_effect) || (r === lead && WHOLE.includes(k));
+    if (e.studio_effect === 'transition:cut') return false; // an ordinary seam in a reference cannot lock the entire reel
+    return fired.has(e.studio_effect) || ['entrance', 'titleEffect', 'titleExit', 'transition', 'titleBuild'].includes(k) || e.studio_effect === 'titleLayer:behind' || (r === lead && WHOLE.includes(k));
   }).map(e => ({ ref: r.ref, id: e.id })));
 }
 
-export const plainCuts = s => { const a = ((s && s.picks && s.picks.transition) || {}).allow || []; return a.length > 0 && a.every(t => R.xfadeMode(t) === null); };
+export const plainCuts = s => { const a = ((s && s.picks && s.picks.transition) || {}).allow || []; return a.length > 0 && R.plainCuts({ locks: { transitions: a } }); };
 
 // an ask for plain cuts: a clause of what they wrote that is the ask itself ("plain cuts", "just hard cuts please", "no transitions"). A no, a complaint or a
 // remark about some cuts ("the hard cuts at 0:05 feel jumpy") is no ask
