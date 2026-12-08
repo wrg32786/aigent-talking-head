@@ -113,6 +113,7 @@
     "kit/studio/chat-notes.mjs": "The notes in the chat that nobody typed: few, plain, and only when something changed",
     "kit/studio/clip-frame.mjs": "Compare native resolution to the crop and choose a Pexels rendition",
     "kit/studio/clip-search.mjs": "Real footage of what a line says, from every free library",
+    "kit/studio/stock-key.mjs": "Whether a Pexels or Pixabay stock key is set (never the value), the warning when none is, and the setup walkthrough a new user gets after install",
     "kit/studio/color-taste.mjs": "The colors somebody does not want, remembered for every video",
     "kit/studio/plan-use.mjs": "What a yes to the plan switches on from the references, and the plain cuts the person asks for in the chat",
     "kit/studio/draft-loop.mjs": "The storyboard is shown when the person asks, and three drafts with no word to them wait for one",

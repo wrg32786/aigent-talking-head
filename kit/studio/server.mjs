@@ -143,8 +143,9 @@ function setupBrief() {
 }
 // the setup list for the page: the same items, with the command fix swapped for the fix id
 function setupForPage(st) {
+  // items.fix is the fix id the page posts; forUser uses the original text (walkthroughs have no FX.describe)
   const items = st.items.map(x => ({ ...x, fix: x.status === 'ready' ? null : x.id }));
-  return { ...st, items, forUser: items.filter(x => x.status !== 'ready' && x.user).map(x => { const d = FX.describe(x.id); return d ? `${d.label}: ${d.why}` : x.label; }) };
+  return { ...st, items, forUser: st.items.filter(x => x.status !== 'ready' && x.user).map(x => { const d = FX.describe(x.id); return d ? `${d.label}: ${d.why}` : (x.fix || x.label); }) };
 }
 // a draft or render that cannot work: say so now, with the fix ids, instead of a failure later
 function needFor(kind) {

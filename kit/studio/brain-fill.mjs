@@ -11,6 +11,7 @@
 import * as VM from './vault-match.mjs';
 import * as FL from './freelib.mjs';
 import * as CLIP from './clip-search.mjs';
+import * as STOCK from './stock-key.mjs';
 import { createRequire } from 'module';
 const BF = createRequire(import.meta.url)('../broll-fit.cjs');
 
@@ -87,5 +88,6 @@ export function research(shots, { type = null, deps = {} } = {}) {
     rules: ['Studio checks every license itself with the provider: only CC0, public domain, CC BY, NASA, Pixabay and Pexels are placed; CC BY gets a credit line.',
       'Search for the exact subject and what it does (bull elk bugling, not elk), in the place of the take (setting). Real clips come first, so leave provider and kind out. Prefer no people and no logos. Pick nothing rather than a weak match: a built-in that fits beats footage that does not.'],
     budget: FL.SRC.budget,
+    stock: STOCK.notice(deps),
   };
 }

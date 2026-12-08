@@ -445,6 +445,7 @@ if (target) {
       try { execFileSync(process.execPath, [join(ROOT, 'tests', 'setup-all.test.mjs')], { cwd: ROOT, stdio: 'pipe' }); }
       catch (e) { se.push(String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 8).join(' | ')); }
       results.push({ label: 'Setup tests (tests/setup-all.test.mjs: setup:all does not pass args with shell:true, and ends with a line to restart Studio if it is already running)', errs: se, warns: [] }); }
+    runTest('stock-key.test.mjs', 'Stock key setup (tests/stock-key.test.mjs: a warning when no Pexels or Pixabay key is set, the post-install walkthrough, and never a key value)');
     runTest('studio-recreate-parts.test.mjs', 'Studio reference parts tests (tests/studio-recreate-parts.test.mjs: Influence takes the parts switched on, Recreate all, what the breakdown read with a fix for each part that did not)', { CI: '1' });
     runTest('studio-look.test.mjs', 'Studio Look tests (tests/studio-look.test.mjs: 9 layers with every option in exactly one, no duplicates, the badges, Clear reference as one undo, Save as a Look with the reference, MCP clear_reference and save_look)', { CI: '1' });
     runTest('studio-conflicts.test.mjs', 'Studio settings that rule out others (tests/studio-conflicts.test.mjs: the rules match the engine, a pick that rules something out turns it off with one line and Undo, a ruled out pick refused with the reason, the one click switch, compose drops ruled out picks, the page bundles the same rules, MCP studio_set_selections)', { CI: '1' });

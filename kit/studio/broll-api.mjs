@@ -25,6 +25,7 @@ import * as CUT from './cut.mjs';
 import * as SHOTS from './shots.mjs';
 import * as FL from './freelib.mjs';
 import * as CLIP from './clip-search.mjs';
+import * as STOCK from './stock-key.mjs';
 import * as FILL from './brain-fill.mjs';
 import { spawn } from 'child_process';
 import { mkdirSync } from 'fs';
@@ -70,11 +71,11 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     const st = S.load(), k = Object.fromEntries(KEYS.status(env).map(x => [x.id, x.set])), gen = GEN.PROVIDERS.filter(id => k[id]);
     return [
       { id: 'upload', name: 'Upload', on: true }, { id: 'library', name: 'Library', on: true, note: BR.libDir() },
-      { id: 'pexels', name: 'Pexels', on: !!k.pexels, note: k.pexels ? 'your key' : 'optional, add a free key' }, { id: 'pixabay', name: 'Pixabay', on: !!k.pixabay, note: k.pixabay ? 'your key' : 'optional, add a free key' },
+      { id: 'pexels', name: 'Pexels', on: !!k.pexels, note: k.pexels ? 'your key' : 'add a free key at pexels.com/api for sharp stock clips (without it, only lower-quality public-domain videos)' }, { id: 'pixabay', name: 'Pixabay', on: !!k.pixabay, note: k.pixabay ? 'your key' : 'optional, same Settings page' },
       { id: 'agent', name: 'Made in Studio', on: chromeOk(), note: chromeOk() ? 'charts, counters, quotes, code, terminal, HTML scenes' : 'needs Chrome' },
       { id: 'screen', name: 'Screen recording', on: true, note: 'in this browser' }, { id: 'capture', name: 'Web capture', on: chromeOk(), note: 'public pages' },
       // only with the brain on: without it Studio never searches them, and the page should not say it does
-      ...(S.brainOn(C.load()) ? [{ id: 'freelib', name: 'Free libraries', on: st.brain.autoSearch !== false, note: 'Openverse, Wikimedia Commons, NASA; licenses checked with each library' }] : []),
+      ...(S.brainOn(C.load()) ? [{ id: 'freelib', name: 'Free libraries', on: st.brain.autoSearch !== false, note: STOCK.hasStock() ? 'Openverse, Wikimedia Commons, NASA; licenses checked with each library' : 'Openverse, Wikimedia Commons, NASA; licenses checked with each library. ' + STOCK.WARNING }] : []),
       { id: 'generate', name: 'Generate', on: !!(st.broll.generate && gen.length), note: !st.broll.generate ? 'off (Settings)' : gen.length ? gen.map(id => KEYS.byId(id).name).join(', ') : 'add a provider key' },
     ];
   }
@@ -274,7 +275,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       for (const x of ideas) { try { await approveIdea(C.load(), x.beat, 'Studio', { quiet: true, auto: true }); placed++; } catch {} }
       // one chat task for your agent when shots wait for footage (SPEC 6.2 step 2); the built-ins stand meanwhile
       const asked = Object.values(peek(C.load()).slots).filter(x => x.research === 'asked').length;
-      if (asked) { try { await askAgent(`Find free footage for ${asked} B-roll shot${asked === 1 ? '' : 's'}. Read get_broll_research, search with search_free_library and place picks with use_found_asset. Pick nothing rather than a weak match.`, { kind: 'broll-research', shots: asked }); } catch {} }
+      if (asked) { try { const miss = STOCK.warning(); await askAgent(`Find free footage for ${asked} B-roll shot${asked === 1 ? '' : 's'}. Read get_broll_research, search with search_free_library and place picks with use_found_asset. Pick nothing rather than a weak match.` + (miss ? ' ' + miss : ''), { kind: 'broll-research', shots: asked }); } catch {} }
       // one count that matches the step: what was placed, what waits for a yes, and the slots that need a clip from you
       const vw = view(C.load()), needs = vw.beats.filter(x => x.need && !x.need.skipped).length, waits = ideas.length - placed;
       // said the first time, and again only when something new is there (kit/studio/chat-notes.mjs picked)
@@ -572,7 +573,7 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
       if (b.action === 'skip' || b.action === 'unskip') { const v = update(st => { const j = jobState(st); if (b.action === 'skip') { j.skips[rs.n] = true; delete j.ideas[bt.n]; } else delete j.skips[rs.n]; }); return json(res, 200, { broll: view(v), state: v }); }
       const nd = (view(s).beats.find(x => x.n === bt.n) || {}).need; if (!nd) throw bad('that slot already has a clip');
       if (b.action === 'stock') {
-        const prov = ['pexels', 'pixabay'].find(k => KEYS.isSet(k)); if (!prov) throw bad('Add a free Pexels or Pixabay key first. It stays on this computer.', 400, { needKey: 'pexels' });
+        const prov = ['pexels', 'pixabay'].find(k => KEYS.isSet(k)); if (!prov) throw bad(STOCK.WARNING, 400, { needKey: 'pexels', setup: true });
         const r = await BR.searchStock(prov, { query: nd.stock || 'screen', orientation: rs.kind === 'full' ? 'portrait' : 'landscape' }); if (!r.length) throw bad(`${KEYS.byId(prov).name} found nothing for "${nd.stock}". Upload a clip, or ask your agent to capture it.`, 404);
         const c = await BR.downloadStock(prov, r[0]), v = fill(C.load(), bt.n, c.id, { by: 'you', why: `Stock for "${nd.stock}".` }); return json(res, 200, { clip: clipBrief(c), broll: view(v), state: v });
       }
