@@ -14,6 +14,8 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as RFX from './ref-effects.mjs';
+import {reviewRows as cameraRows} from './camera-review.mjs';
+import {predictionFor} from '../book-gates/render-assessment.mjs';
 import * as BP from './board-preview.mjs';
 import { newest, review, reviewMoments } from './render-review.mjs';
 import * as QR from './quick-render.mjs';
@@ -201,14 +203,16 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const times = v.kind === 'render' ? reviewMoments(spoken, caps, cut, total).times : [];
   let P = null; try { P = await cloudMeasure(v.file, ask, { times, cache: join(dir, basename(v.file, '.mp4') + '-review-images.json'), frames: join(dir, `frames-${v.name}.json`) }) || JSON.parse((await run(PY, [join(C.KIT, 'judge_frames.py'), v.file, ask], { maxBuffer: 1 << 26, timeout: 10 * 60e3 })).stdout.trim().split('\n').pop()); } catch { throw bad('The frames could not be read: this needs Python with OpenCV (Setup check installs it).'); } finally { rmSync(ask, { force: true }); }
   const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir)); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
-  say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
+  say('reading every frame of the video'); const frames = await record(v.file, join(dir, `frames-${v.name}.json`)), m = measures(frames), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
   const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
   for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
   const pile = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(v.words || v.dir));
   const target = cut.gradePick?.target;
   const safe = read(join(v.dir, 'layout.json'))?.safe || {x0: 0, x1: 1080};
   const bookPlan = BookJudge.planFor(v.dir);
+  const strips = v.kind === 'render' ? predictionFor(v.file)?.plan?.timeline?.cameraMoves : BP.saved(v.words)?.cameraStrips;
   const checks = [
+    ...cameraRows(strips || [], t => frames.per?.light?.[Math.round(t * frames.fps)]),
     ...BookJudge.rows(check(ours, on2),Holds.onTimeline(cut,caps,bookPlan?.beats || [],total),LIMITS.pace),
     ...(pile ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     ...(target ? [require('../reference-luma.cjs').row(m.luma, target.luma ?? on2.find(r => r.lead)?.m?.luma)] : []),

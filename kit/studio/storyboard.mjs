@@ -121,6 +121,7 @@ function boardOf(root, s, catalog) {
       ...(senseAt(a, b, L.words.map(w => w.word).join(' ')) ? { sense: senseAt(a, b, L.words.map(w => w.word).join(' ')) } : {}),
       section: (arr(ch.beats).find(x => overlaps(x.start, x.end, a, b)) || {}).section || null,
       // previews: frames of this card as the render will draw them (kit/studio/board-preview.mjs); the thumb is the first
+      cameraStrips: (pv?.cameraStrips || []).filter(s => s.times[0] >= a && s.times[0] < b).map(({label,times,file}) => ({label,times,file:rel(root,file)})),
       previews: [],
       problems: SBR.marked(waived, flags.filter(f => f.at >= a - 0.01 && (f.at < b - 0.01 || i === lines.length - 1)).map(({ check, drift, at, end, words, what, fix }) => ({ check, ...(drift ? { drift } : {}), at, end, words, what, fix }))), // a drift they chose is kept, with why (kit/studio/sb-ready.mjs waive) ...(unchecked ? { unchecked } : {}),
       cuts: allCuts.filter(x => x.at >= a - 0.05 && x.at < b - 0.05),
@@ -146,7 +147,7 @@ function boardOf(root, s, catalog) {
         .concat(spoken.filter(x => overlaps(+x.start, +x.end, a, b)).map(x => ({ id: x.id, at: r2(x.start), seconds: r2(x.end - x.start), label: x.name || null, placed: 'spoken' }))),
     };
   });
-  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
+  if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [], cameraStrips: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
   const eyeDiffs = rd(join(build, 'storyboard', 'eye.json'))?.diffs || [];
   for (const c of cards) {
     const here = eyeDiffs.filter(d => d.t == null || d.t < cards[0].start ? c === cards[0] : d.t >= c.start && d.t < c.end);

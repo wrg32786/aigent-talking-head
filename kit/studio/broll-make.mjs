@@ -28,9 +28,10 @@ import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
 import { pageWords } from '../scene-words.mjs';
 import LK from '../look.cjs';
+import RouteMap from '../route-map.cjs';
 
 const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs');
-export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
+export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still', 'map'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +69,7 @@ export function stillClip(file, out, { seconds = 4, move = 'push', aspect = '9:1
 
 export function titleOf(spec) {
   const s = spec || {};
+  if (s.kind === 'map') return 'Route: ' + (s.stops || []).map(p => p.label).join(' to ');
   if (s.kind === 'chart') return `Chart: ${s.title || (s.bars || []).map(b => b.label).join(', ')}`.slice(0, 70);
   if (s.kind === 'counter') return `Counter: ${s.prefix || ''}${s.to}${s.suffix || ''} ${s.label || ''}`.trim().slice(0, 70);
   if (s.kind === 'quote') return `Quote: ${String(s.text || '').slice(0, 50)}`;
@@ -132,6 +134,7 @@ export function html(spec, paint = LK.paint(), names = []) {
 // The animated built-ins of the B-roll brain (kit/brain.cjs): HTML and CSS only, every word escaped, no script and
 // nothing loaded from anywhere (bundled drawings go in inline or as data: URLs). Returns { body, css }.
 function drawn(s, { P, accent, ink, secs, names = [] }) {
+  if (s.kind === 'map') return RouteMap.draw(s.stops, accent, esc);
   const caps = t => N.html(t, N.list(names), esc); // words the card sets in capitals
   const { fg, muted, panel, line } = P, KF = '@keyframes in{to{opacity:1}}@keyframes pop{to{opacity:1;transform:none}}@keyframes growx{to{transform:scaleX(1)}}@keyframes wipe{to{clip-path:inset(0)}}';
   const d = x => `animation-delay:${(+x).toFixed(2)}s`;
