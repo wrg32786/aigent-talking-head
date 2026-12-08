@@ -209,6 +209,10 @@ Chrome is found automatically in the usual Mac, Linux and Windows install paths 
 
 Optional: a HeyGen account with Cinematic Avatar if you generate takes, and `FREESOUND_API_KEY` if you search for new sounds.
 
+## Cloud and rented GPU
+
+Run `npm run cloud:setup` to connect Studio to Modal, or `npm run cloud:setup -- --remote ssh://editor@host/absolute/kit` for a rented machine. Studio verifies a ten-second synthetic clip and remembers the choice. Short previews and single storyboard stills stay local. [Setup, stage placement and worker requirements](kit/cloud/README.md)
+
 ## Features
 
 | What | How many | Where to look |

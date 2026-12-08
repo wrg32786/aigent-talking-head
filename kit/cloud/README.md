@@ -1,75 +1,42 @@
-# Cloud boost (kit/cloud/)
+# Cloud and rented GPU
 
-The heavy steps of a render can run on the user's own [Modal](https://modal.com) account instead of this machine:
-the person cut-out (BiRefNet keyframes for `kit/mask.py`), Whisper word timings (`kit/tx.py`,
-`kit/studio/tx_chunks.py`), the final picture of a render in time chunks (`kit/assemble.cjs`'s last passes, see
-"Final render" below), and, for builders, the test files spread over many containers. Everything else stays local,
-and every cloud step falls back to running here on any error. Off by default, so nothing is billed unless someone
-asks for it.
+## Modal in three steps
 
-## How
+1. Install the Modal SDK in a Python environment and authenticate using the Modal CLI. Set `STUDIO_CLOUD_PYTHON` if Studio needs a specific interpreter.
+2. Run `STUDIO_CLOUD=modal npm run cloud:setup`. Setup builds the separate `aigent-studio-stages` app remotely, checks connectivity and verifies 240 frames from a ten-second synthetic clip. Set `STUDIO_STAGES_APP=aigent-studio-stages-dev` to isolate development.
+3. Start Studio normally. Check the saved choice and stage placement with `npm run cloud:setup -- --check`. The check skips deployment and the smoke render. The local config stores the backend and app name or endpoint.
 
-1. `pip install modal` (any Python; Studio finds it, or set `STUDIO_CLOUD_PYTHON` to that Python).
-2. `modal token new` (or `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`). A malformed token in the environment is ignored
-   in favour of `~/.modal.toml`.
-3. `STUDIO_CLOUD=modal` in the environment Studio, `npm run reel` or the agent runs in. `STUDIO_CLOUD=off` (the
-   default) runs everything here; `auto` uses Modal whenever it is set up.
-4. The first cloud call deploys the app `aigent-studio-cloud` (`kit/cloud/modal_app.py`; a few minutes the very first
-   time, seconds after). It deploys again by itself when `modal_app.py`, `kit/mask_refine.py` or
-   `kit/studio/tx_chunks.py` change.
+## Rented machine in three steps
 
-Studio's setup page shows the state (`kit/setup.mjs`, check `cloud`); `node -e "console.log(require('./kit/cloud/index.cjs').status())"` prints it.
+1. Check out the same revision on the worker. Install Node, Python, ffmpeg/ffprobe and Chromium, then run `npm install` and `npm run cloud:worker:setup` in that checkout.
+2. Enable key-authenticated SSH and verify the host key, or start `npm run cloud:worker` with a shared bearer secret supplied by your secret manager as `STUDIO_REMOTE_TOKEN` on both machines. The HTTP worker listens on loopback port 4758. Expose it through an HTTPS reverse proxy or an SSH tunnel.
+3. On the editing machine run `npm run cloud:setup -- --remote ssh://editor@host:22/absolute/kit` or `npm run cloud:setup -- --remote https://worker.example`. Setup checks worker software, CPU availability and NVIDIA tooling, verifies the synthetic clip, then saves the endpoint. SSH uses the installed OpenSSH client and the same worker over standard input/output.
 
-## When
+## Placement
 
-- The person mask: titles or captions behind the head, split screens with the head in front, HEAD IN FRONT spans.
-  On this 8-core box a BiRefNet keyframe takes 6.6 to 8.8 s and needs about 7 GB free; on an L4 it is under a second,
-  four GPUs at once, and this machine needs under 1 GB for the whole mask step. With the cloud on, **the default quality is
-  best** (birefnet-portrait on every frame, about 0.66 s a frame on an L4, so a 12 s title window is about 300 frames, 3 minutes of
-  GPU split over up to 4 containers, a few cents); on a plain CPU it stays fast (lite, every 7th frame). `--mask`, `MASK_MODEL` and
-  `"maskModel"` still win. The 928 MB portrait file is put in the `aigent-studio-weights` Volume once, by `modal_app.ensure_weights`
-  on a CPU container before the GPUs start, so no job downloads it again and four containers never fetch it at once. If the
-  cloud call fails and best was only the default, `kit/mask.py` starts over as fast on this machine.
-- Transcripts of takes longer than about 30 s, or while the machine is busy (a 68 s take: 2 min 20 s here under load,
-  12 s on Modal with a cold start).
-- The final picture of a reel of 20 s or more (every `npm run reel` render and Studio render that starts from the
-  graded picture, `base.mp4`), when this machine is busy or slow. Numbers under "Final render".
-- `STUDIO_CLOUD=modal node kit/cloud/shards.mjs --retry-local` for a fast lap over `tests/` while building.
+An explicit `STUDIO_CLOUD=modal|remote|off` overrides the saved choice. Without either, Studio probes for configured Modal and then a configured rented endpoint. A failed remote stage reports the reason for returning to the local implementation. Local fallback requires that stage’s local dependencies. The thresholds below are conservative dispatch rules measured on short inputs. Network speed, content and machine load affect the crossover.
 
-## Where
-
-| Step | Hook (thin) | Cloud part |
+| Stage | Studio hook | Where the work runs |
 | --- | --- | --- |
-| person mask | `kit/mask.py`: `CLOUD.prefetch()` before the frame loop, `CLOUD.session()` for single frames | `cloud_matte.py` -> `modal_app.matte` (L4/A10, max 4) |
-| word timings | `kit/tx.py` (`CW.plain`), `kit/studio/tx_chunks.py` (`cloud_chunks`) | `cloud_whisper.py` -> `modal_app.whisper` (L4/A10, max 4) |
-| test shards | `kit/cloud/shards.mjs` | `modal_app.shard` (4 CPU, 8 GB, max 16) |
-| final picture | `kit/assemble.cjs`: one line, `renderChunks(out)` in `index.cjs` | `render-chunks.mjs` -> `modal_bridge.run_render` -> `modal_app.render_chunk` (4 CPU, 4 GiB, max 20) |
-| setup page | `kit/setup.mjs` | `index.cjs` -> `cloud_env.py` |
+| Reference teardown | `kit/teardown.mjs` | Modal runs whole-reference OCR alongside upstream decompose. A rented machine runs the same reader. Studio restores the package before mapping it. Explicit VLM stays local. |
+| Base grade | `kit/assemble.cjs` | Worker grades independent chains of source segments, preserving transition handles, on one machine. |
+| Graded picture and samples | `kit/cloud/render-chunks.mjs` | Parallel time chunks from 20 s, keeping the requested sample size, quality and mute setting. |
+| Studio quick preview | `kit/studio/quick-render.mjs` | From 24 s, parallel overlay composites and one continuous audio mux. |
+| Overlay capture | `kit/render.mjs`, `kit/framecap.mjs` | Batched Chromium capture from 192 layer-frames. The prepared local page supplies resources and visual comparison frames. A failed comparison triggers local capture. |
+| Storyboard thumbnails | `kit/studio/storyboard.mjs` | Single local ffmpeg seek. A measured local still took 0.17 s against 4.82 s on warm Modal. |
+| Judge, frame log, book-gate inputs and review | `kit/studio/judge.mjs`, `kit/studio/render-review.mjs` | From 24 s, worker decodes the picture and returns scores, frame log and requested JPEGs. Sheet layout, cache misses and independent grade probes run locally. |
+| Final sound | `kit/cloud/render-chunks.mjs` | Worker runs the original mix alongside picture chunks from 20 s. Short mixes run here. |
+| Person mask, Whisper and test shards | `kit/mask.py`, `kit/tx.py`, `kit/studio/tx_chunks.py`, `kit/cloud/shards.mjs` | Existing Modal integrations. These stages have separate workers and setup. |
 
-`providers.py` is the backend interface (`Provider.run(task, job_dir)`); Modal is one entry in `REGISTRY`, so RunPod
-or a home GPU box is one more class. `modal_bridge.py` is the only file that imports `modal`; it runs in whatever
-Python has it, so the effects venv needs nothing new.
+Modal caches source files and the tracked render runtime by content hash in its Volume. Repeated parts reuse the same upload. Rented workers stream inputs per request. Adjustable Modal resources include `STUDIO_CLOUD_CPU`, `STUDIO_CLOUD_GPU` (default preference T4, L4, A10) and optional `STUDIO_REA_CUDA=1` at deployment. CPU is the default for teardown. The 20 s reference took 73.69 s locally, 67.85 s on the first parallel Modal call and 70.36 s on repeat. The GPU diagnostic took 73.68 s warm.
 
-The cut-out on the cloud is the same BiRefNet ONNX the kit uses locally (MIT), run by the same `kit/mask_refine.py`, so
-cloud mattes land in the same cache (`maskcache/<model>/`) and the optical flow, cleanup and person layer after them
-are unchanged. Whisper on the cloud runs `tx_chunks.read_chunk()`, the same VAD, second listen and dense re-read.
+## Runner choices
 
-## Avoid
+OpenSSH supplies authentication, host verification and transport for a single rented machine. The optional Node worker shares its fixed set of media commands with SSH. Ray and Dask provide cluster scheduling and SkyPilot adds infrastructure provisioning. The Studio integration targets an already rented host or a managed Modal app and needs neither an additional scheduler nor a cluster control plane. [OpenSSH](https://www.openssh.org/) · [Ray](https://docs.ray.io/en/latest/cluster/key-concepts.html) · [Dask](https://distributed.dask.org/en/stable/) · [SkyPilot](https://docs.skypilot.ai/en/latest/overview.html)
 
-- Robust Video Matting. It is GPL-3.0 and the kit is Apache-2.0, which is why `kit/mask.py` never used it; BiRefNet on
-  a GPU is fast enough that it is not needed.
-- A GPU for the final picture. x264 and ffmpeg's filters run on the processor; a GPU encoder (NVENC) would make a
-  different picture from a local render, and the chunks already finish in seconds on CPUs.
-- Changing what `kit/assemble.cjs` reads of `cut.json` or of its environment without saying in `KEYS` or `ENV` of
-  `render-chunks.mjs` what a chunk does with it: `tests/cloud-render.test.mjs` fails until it is said, because a time a
-  chunk does not move would land in the wrong place.
-- Long scale-down windows or `min_containers`: every function stops 15 s after its last call, with short timeouts and
-  container caps, so an idle Studio never bills.
-- Turning it on in CI or in tests: tests set `STUDIO_CLOUD=off`, and the shard containers do too.
-- Sending footage you may not upload: the frames (JPEG, quality 95) and 16 kHz audio go to Modal while a job runs, and
-  for the final render the whole graded picture, its masks, B-roll and overlay frames do too (taken off the Volume
-  when the render ends). Say so when you offer the cloud boost to someone.
-- Printing tokens. Nothing here prints one; `cloud_env.py` only checks their shape.
+## Earlier Modal render benchmarks
+
+The following historical measurements describe the original Modal render app. Use the placement table above for the current pipeline.
 
 ## Cost (Modal list prices, December 2026; L4 about $0.80 an hour)
 
@@ -139,12 +106,3 @@ too (by -47 dB at most).
   as they were checked.
 - Returning each chunk as a function result: 10 chunks of 14 MB came back one by one in about two minutes. They go
   through the render Volume instead and come down in parallel.
-
-## Not on the cloud yet (and why)
-
-- The graded picture (`base.mp4`): it is made before the face track, the mask and the overlay, which read it here,
-  so it stays here; chunking it would mean cutting the segments, whose punch, fade and colour follow their place in
-  the reel. A background upload of it while `render.mjs` runs would save the 2 to 4 s it takes to send.
-- The overlay render (`kit/render.mjs`) and the legibility check: their results are read here (see above).
-- The flow and cleanup half of the mask (local, about 0.5 s a frame): the next step is running the whole of
-  `kit/mask.py` in a CPU+GPU container on the uploaded `base.mp4`, returning `mask.mkv`.
