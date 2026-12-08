@@ -28,6 +28,7 @@
 // (Studio: Render again); the report says which fixes wait for it.
 // Writes build/plan-check.json { round, rounds, checks: [{ id, selection, ok, measured, time, frame, note, fix }],
 // points, fixed, needsRender, looked, at }. --video pulls a small still per checked moment into build/plan-check/.
+import Finish from './finish-value.cjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -107,7 +108,7 @@ export function checkpoints(cut, caps, build) {
   if (b.ctaStart != null) add('cta', b.ctaStart + 0.4, 'the call to action');
   flips.filter(f => f.mode === 7).forEach((f, k) => { add(`title-${k + 1}-in`, f.start + 0.15, `title "${String(f.text).slice(0, 40)}" coming in`); add(`title-${k + 1}`, Math.min(f.end, f.start + 0.8), `title "${String(f.text).slice(0, 40)}" settled`); });
   (cut.segs || []).forEach((s, i) => { if (i && s.transition && s.transition !== 'cut') add(`seam-${i}`, tt[i].start, `the ${s.transition} transition`); });
-  (cut.segs || []).forEach((s, i) => { if (i && (s.finish || null) !== (cut.segs[i - 1].finish || null)) add(`filter-${i}`, tt[i].start + 0.2, `the filter ${s.finish ? 'starting' : 'ending'}`); });
+  (cut.segs || []).forEach((s, i) => { if (i && !Finish.same(s.finish || cut.finish,cut.segs[i - 1].finish || cut.finish)) add(`filter-${i}`, tt[i].start + 0.2, `the filter ${s.finish ? 'starting' : 'ending'}`); });
   (cut.inserts || []).filter(x => x.repo).forEach((x, k) => add(`repo-${k + 1}`, +x.at + 0.3, 'the repo card'));
   (cut.repoTakeovers || []).filter(x => x.who === 'you' && x.why === 'punch line').forEach((x, k) => add(`you-${k + 1}`, +x.at + 0.3, 'you full screen on a punch line'));
   return pts.sort((p, q) => p.time - q.time);

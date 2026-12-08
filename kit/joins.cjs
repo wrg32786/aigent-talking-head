@@ -7,6 +7,7 @@
 //   drift  the colour jumps across a cut though both shots have the same finish and grade
 // idea from mojomast/open-higgsfield-skills skills/continuity-check (MIT; method from fagemx/ZeroField, MIT)
 'use strict';
+const Finish = require('./finish-value.cjs');
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -35,7 +36,7 @@ function declared(C, CAP, i, TL) {
   const s = C.segs[i], p = C.segs[i - 1], t = TL.segs[i].start, x = LK.cutsOf(C, CAP)[i];
   if (x && x.exit) return 'a title exit';
   if (x && x.m) return 'transition ' + s.transition;
-  if ((s.finish || C.finish || '') !== (p.finish || C.finish || '') || (s.lut || '') !== (p.lut || '')) return 'a change of finish or grade';
+  if (!Finish.same(s.finish || C.finish,p.finish || C.finish) || (s.lut || '') !== (p.lut || '')) return 'a change of finish or grade';
   if ((C.inserts || []).some(x => Math.abs((+x.at || 0) - t) < 0.2 || Math.abs((+x.at || 0) + (+x.dur || 0) - t) < 0.2)) return 'an insert';
   if (((CAP && CAP.flips) || []).some(f => [4, 8].includes(f.mode) && t >= f.start - 0.1 && t <= f.end + 0.1)) return 'a card';
   return null;

@@ -11,6 +11,7 @@
 // by --apply), "kit default", or "engine picks at render" (the next unused title entrance, in a fixed order). A title can also come in by
 // its effect, like every other title, or be there when it is said.
 'use strict';
+const Finish = require('./finish-value.cjs');
 const fs = require('fs');
 const path = require('path');
 const R = require('./rules.cjs');
@@ -109,7 +110,7 @@ function printTable(x) {
   L2.push(`locks: ${x.locksText}`);
   L2.push(`captions: ${x.captions.style}, entrance ${x.captions.entrance || 'pop'} (${x.captions.entranceWhy}), fonts ${x.captions.fonts}`);
   L2.push('', 'beats');
-  for (const r of x.beats) L2.push(`  ${pad(r.n, 3)} ${pad(r.start.toFixed(2) + '-' + r.end.toFixed(2) + 's', 14)} ${pad(r.n === 1 ? '' : (r.transition || 'glitch'), 12)} ${pad(r.transitionWhy, 44)} finish ${r.finish || '-'}${r.bigPunch ? '  big punch' : ''}`);
+  for (const r of x.beats) L2.push(`  ${pad(r.n, 3)} ${pad(r.start.toFixed(2) + '-' + r.end.toFixed(2) + 's', 14)} ${pad(r.n === 1 ? '' : (r.transition || 'glitch'), 12)} ${pad(r.transitionWhy, 44)} finish ${r.finish ? Finish.describe(r.finish) : '-'}${r.bigPunch ? '  big punch' : ''}`);
   if (x.titles.length) { L2.push('', 'titles'); for (const r of x.titles) L2.push(`  ${pad(r.n, 3)} ${pad(r.start.toFixed(2) + 's', 8)} ${pad('"' + r.text + '"', 28)} ${pad(r.entrance || '(auto)', 13)} ${pad(r.entranceWhy, 44)} ${r.place}, ${r.layer}`); }
   if (x.graphics.length) { L2.push('', 'graphics'); for (const r of x.graphics) L2.push(`  ${pad(r.n, 3)} ${pad(r.start.toFixed(2) + 's', 8)} ${pad(r.id, 18)} ${pad('"' + r.text + '"', 28)} ${r.why}`); }
   if (x.pauses && x.pauses.length) { L2.push('', 'pauses cut (keep one: --keep-pauses <clip>@<at>)'); for (const r of x.pauses) L2.push(`  ${pad(r.clip, 10)} ${pad(r.at + '-' + r.resume + ' s', 14)} ${r.gap} s after "${r.after}"`); }
@@ -136,8 +137,8 @@ function apply(b, edited) {
         if (locks.transitions && !locks.transitions.includes(want || 'glitch')) log.push(`  note: outside your transitions lock (${locks.transitions.join(', ')}); your edit wins`);
       }
     }
-    if ('finish' in row && (s.finish || null) !== (row.finish || null)) {
-      if (row.finish) { try { B.parseFinish(row.finish); s.finish = row.finish; mark('finishes', i); log.push(`beat ${row.n}: finish ${row.finish}`); } catch (e) { errs.push(`beat ${row.n}: ${e.message}`); } }
+    if ('finish' in row && !Finish.same(s.finish,row.finish)) {
+      if (row.finish) { try { B.parseFinish(row.finish); s.finish = row.finish; mark('finishes', i); log.push(`beat ${row.n}: finish ${Finish.describe(row.finish)}`); } catch (e) { errs.push(`beat ${row.n}: ${e.message}`); } }
       else { delete s.finish; mark('finishes', i); log.push(`beat ${row.n}: no finish`); }
     }
     if ('bigPunch' in row && !!s.bigPunch !== !!row.bigPunch) { if (row.bigPunch) s.bigPunch = true; else delete s.bigPunch; log.push(`beat ${row.n}: big punch ${row.bigPunch ? 'on' : 'off'}`); }

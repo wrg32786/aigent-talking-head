@@ -8,6 +8,7 @@
 //      LIMITS
 'use strict';
 // share: more than one cut in ten with a transition, from 2 of them. near: a cut this close to a turn is on it
+const Finish = require('../finish-value.cjs');
 const LIMITS = { share: 0.1, from: 2, near: 0.5 };
 const r2 = x => +(+x).toFixed(2), onTurn = (t, turns, near) => (turns || []).some(x => Math.abs(+x - t) <= near);
 
@@ -21,7 +22,7 @@ function transitions(shots, turns, { near = LIMITS.near } = {}) {
 
 function grade(shots, turns, { near = LIMITS.near } = {}) {
   const S = shots || [], out = [];
-  for (let i = 1; i < S.length; i++) { const a = S[i - 1].finish || 'none', b = S[i].finish || 'none'; if (a !== b && !onTurn(S[i].at, turns, near)) out.push({ kind: 'grade', at: r2(S[i].at), from: a, to: b }); }
+  for (let i = 1; i < S.length; i++) { const a = S[i - 1].finish || 'none', b = S[i].finish || 'none'; if (!Finish.same(a,b) && !onTurn(S[i].at, turns, near)) out.push({ kind: 'grade', at: r2(S[i].at), from: Finish.describe(a), to: Finish.describe(b) }); }
   return out;
 }
 
