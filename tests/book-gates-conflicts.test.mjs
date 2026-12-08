@@ -74,6 +74,14 @@ test('equal-rank title placements follow the two studies on this beat, independe
     }
   }
   assert.deepEqual(ids(activeRules({beatType:'cta'},candidates,[refs[0]])).slice(0,1),['ref-title-beside']);
+
+  const plan = bookPlan([{n:1, start:0, end:1.5, moments:['hook'], said:'Why three cameras?',
+    fires:[{id:'titleBuild:word', say:'three cameras'}]}]);
+  Planning.compose(plan,{}, {placement:'mixed'});
+  const [motion] = plan.books['motion-design-toolkit'].decisions;
+  assert.match(motion.choice,/ease out into the hold on the front plane/);
+  assert.match(motion.choice,/above the head/);
+  assert.deepEqual(Books.inspect(plan).filter(f => f.rule === 'ease-depth'),[]);
 });
 
 test('automatic decisions, a real competing transition count and repairs read the shared policy', () => {

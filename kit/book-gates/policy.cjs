@@ -48,7 +48,7 @@ function choice(rule,item,plan,original) {
   }
   if (name === 'ease-depth' && plan.study?.placement === 'mixed' && item.beat && /^(?:title|entrance)/.test(item.fire?.id) && !item.fire?.fields?.layer) {
     const winner = activeRules(beat,[id('ref-title-above'),id('ref-title-beside')])[0];
-    if (winner) return original.replace('on the mixed plane',catalog.system[winner.rule].demands['title-side']+' the head');
+    if (winner) return original+' Place the title '+catalog.system[winner.rule].demands['title-side']+' the head.';
   }
   const fix = pair && solution(beat,...pair)?.fix;
   return fix ? original+' '+fix : original;
