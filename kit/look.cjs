@@ -222,4 +222,18 @@ function open(dir = '.', none = false) {
   });
   return { look, caps: omit(caps, WORDS), cut: { ...omit(cut, PICTURE), segs: segs.map((s, i) => ({ ...omit(s, SHOT), look: look.shots[i] })), ...(cut.inserts ? { inserts: inserts.map((s, i) => s && { ...omit(s, INSERT), look: look.inserts[i] }) } : {}) } };
 }
-module.exports = { PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };
+// Raw assembly inputs for a second machine running this same resolver. Only LUT paths change.
+function portableAssembly(dir, moveFile) {
+  const { cut: resolved } = open(dir);
+  const cut = JSON.parse(fs.readFileSync(path.join(dir, 'cut.json'), 'utf8'));
+  for (const [i, shot] of resolved.segs.entries()) {
+    const lut = shot.look.lut;
+    if (lut && fs.existsSync(path.resolve(dir, lut))) cut.segs[i].lut = moveFile(lut);
+  }
+  return { cut, ...assemblyStyles(dir) };
+}
+function assemblyStyles(dir) {
+  const c = path.join(dir, 'captions.js'), t = path.join(dir, 'theme.js');
+  return { ...(fs.existsSync(c) ? { captions: R.readCaptions(c) } : {}), ...(fs.existsSync(t) ? { theme: themeOf(fs.readFileSync(t, 'utf8')) } : {}) };
+}
+module.exports = { portableAssembly, assemblyStyles, PICTURE, SHOT, INSERT, WORDS, resolve, writeTheme, kept, keep, adopt, seal, cutsOf, wordsOf, setWords, serifInto, themeOf, themeColors, themeInto, paint, frameOf, inkOn, effectsIn, open };

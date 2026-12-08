@@ -249,8 +249,9 @@ const name = (k) => `${only ? ('t' + list[k].toFixed(2)) : String(k).padStart(4,
 // uses page screenshots; any error on the fast path falls back to screenshots from that frame on.
 const MODE = String(process.env.RENDER_CAPTURE || 'auto').toLowerCase(), FAIL_AT = +(process.env.RENDER_CAPTURE_FAIL_AT || -1);
 const t0 = Date.now(), frames = list.length * passes.length;
+const captured = MODE === 'auto' && await FC.cloudCapture({ page: p, times: list, passes, name, root: ROOT, only, warm: () => FC.warm(p, only ? list : FC.warmTimes(DUR)) });
 const pages = [{ p, fast: false }];
-if (MODE !== 'screenshot') {
+if (!captured && MODE !== 'screenshot') {
   const want = only ? 1 : process.env.RENDER_PAGES ? FC.pickPages() : Math.min(FC.pickPages(), Math.max(1, Math.floor(list.length / 48)));
   for (let k = 1; k < want; k++) {
     try {
@@ -264,11 +265,11 @@ if (MODE !== 'screenshot') {
   const why = await Promise.all(pages.map(x => FC.install(x.p, W)));
   why.forEach((w, k) => { pages[k].fast = !w; if (w) console.warn('note: fast frame capture is off (' + w + '); using screenshots'); });
 }
-await Promise.all(pages.map(x => FC.warm(x.p, only ? list : FC.warmTimes(DUR))));
+if (!captured) await Promise.all(pages.map(x => FC.warm(x.p, only ? list : FC.warmTimes(DUR))));
 const startedFast = pages.some(x => x.fast), fellBack = new Set();
 const shot = async (pg, dir, ts, ks, layer) => { for (let j = 0; j < ts.length; j++) { await pg.p.evaluate(([t, l]) => window.seek(t, l), [ts[j], layer]); await pg.p.screenshot({ path: join(dir, name(ks[j])), omitBackground: true }); } };
-let i = 0;
-for (const [d, layer] of passes) {
+let i = captured ? list.length : 0;
+for (const [d, layer] of captured ? [] : passes) {
   const dir = join(ROOT, d); if (!only) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   // a queue of short runs of frames; each page takes the next run when it is free
   const runs = []; for (let k = 0; k < list.length; k += FC.BATCH) runs.push([...Array(Math.min(FC.BATCH, list.length - k)).keys()].map(j => k + j));
@@ -295,7 +296,7 @@ for (const [d, layer] of passes) {
   i = list.length;
 }
 const secs = (Date.now() - t0) / 1000;
-console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}`);
+console.log(`capture: ${frames} frames in ${secs.toFixed(1)} s (${(frames / Math.max(secs, 0.001)).toFixed(0)} fps), ${captured ? 'cloud Chromium' : startedFast ? (fellBack.size ? 'in-page PNG, then screenshots' : 'in-page PNG') : 'screenshots'}, ${pages.length} page${pages.length === 1 ? '' : 's'}`);
 // Chrome saves a fully opaque frame (a colour card) as an RGB PNG inside an otherwise RGBA sequence, and ffmpeg can drop
 // those frames when the pixel format changes mid-sequence (the card vanished from some renders). Rewrite them as RGBA.
 if (!only) {

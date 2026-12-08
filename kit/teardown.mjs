@@ -79,13 +79,15 @@ const STAGE = { cuts: 'finding cuts', captions: 'reading captions', camera: 'rea
 const stage = id => console.log(`stage ${id}: ${STAGE[id]}`);
 // rea-video prints nothing while it works, so we watch what it writes: the sound picture and the first stills land
 // once the cuts are found, then the text pass, then one sheet per shot as it reads the camera.
+import { cloudTeardown, remoteReader } from './cloud/teardown.mjs';
 async function runRea(cmd, args, pkg) {
+  stage('cuts');
+  if (await cloudTeardown(args, pkg, stage)) return;
   console.log('>', basename(cmd), args.map(a => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' '));
   const t0 = Date.now() - 1000, shots = join(pkg, 'shots');
   const fresh = f => { try { return statSync(f).mtimeMs >= t0; } catch { return false; } };
   const names = () => { try { return readdirSync(shots).filter(n => fresh(join(shots, n))); } catch { return []; } };
   let at = 0;
-  stage('cuts');
   const look = () => {
     const n = names();
     if (at < 2 && (fresh(join(pkg, 'packaging')) || n.some(x => /^shot_\d+\.jpg$/.test(x)))) { at = 2; stage('camera'); }
@@ -118,7 +120,7 @@ let engine = opt('engine', 'rea');
 // --install also sets up the kit's Python tools when they are missing (kit/setup.mjs, what the Setup check installs).
 // An install that fails never stops the breakdown. Studio shows the "stage install" and "install failed" lines in its chat.
 let rea = engine === 'rea' ? findRea() : null;
-const needPy = flag('install') && !pyHas('cv2'), needRea = flag('install') && engine === 'rea' && !rea;
+const needPy = flag('install') && !pyHas('cv2'), needRea = flag('install') && engine === 'rea' && !rea && !remoteReader();
 if (needPy || needRea) {
   console.log(`stage install: Installing what we need to read a reference, the first time only: ${[needPy && 'the Python packages in requirements.txt', needRea && 'rea-video from GitHub and about 216 MB of models'].filter(Boolean).join(', and ')}. This can take a few minutes.`);
   let bad = null;
@@ -135,6 +137,7 @@ if (needPy || needRea) {
   }
   if (bad) console.log(`install failed: ${bad} did not install, so parts of this reference may not be read. We will not try again by ourselves. The Setup check can install it.`);
 }
+if (engine === 'rea' && !rea && remoteReader()) rea = 'rea-video';
 if (engine === 'rea' && !rea) {
   console.warn(`note: rea-video not found. For the full breakdown: npm run teardown -- ${input} --install\n      (or pip install "${REA_PKG}"). Using the built-in fallback for now.`);
   engine = 'lite';

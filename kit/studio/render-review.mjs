@@ -54,10 +54,11 @@ export function findings(caps, cut, words, { face = null, text = null, empty = L
 }
 
 // ---------- our reel next to each reference ----------
-function jpg(video, t, file) {
+function jpg(video, t, file, cached) {
   const tmp = file + '.' + randomUUID() + '.jpg';
   try {
-    execFileSync('ffmpeg', ['-v', 'error', '-ss', String(Math.max(0, t)), '-i', video, '-frames:v', '1',
+    if (cached) writeFileSync(tmp, Buffer.from(cached, 'base64'));
+    else execFileSync('ffmpeg', ['-v', 'error', '-ss', String(Math.max(0, t)), '-i', video, '-frames:v', '1',
       '-vf', 'scale=320:-2', '-q:v', '4', '-threads', '1', tmp], { stdio: 'pipe' });
     if (!existsSync(tmp)) return false;
     renameSync(tmp, file);
@@ -69,6 +70,11 @@ function beatsOf(words) {
   const L = linesOf(words).map((l, i, a) => { const said = l.words.map(w => w.word).join(' '); return { start: l.start, end: l.end, said, moments: momentsOf(said, i, a.length) }; }), want = ['hook', 'number', 'proof', 'reveal', 'list', 'objection', 'claim', 'cta'], beats = [];
   for (const m of want) { const l = (m === 'cta' ? [...L].reverse() : L).find(x => x.moments.includes(m) && !beats.includes(x)); if (l && beats.length < 6) beats.push(l); } beats.sort((a, b) => a.start - b.start);
   return beats;
+}
+export function reviewMoments(words, caps, cut, total) {
+  const beats = beatsOf(words);
+  if (!beats.length) for (const fraction of [0.1, 0.5, 0.9]) beats.push({ start: total * fraction, end: total * fraction, moments: ['picture'] });
+  return { beats, times: beats.map(b => BP.momentsOf(b, caps.flips || [], cut.inserts || [])[0]) };
 }
 // the references as Studio remembers them: [{ ref, title, frames: [{ t, src, moments, shows }], texts }]
 const remembered = s => refsOf(s).map(r => ({ r, e: MEM.get('references', MEM.slug(r.ref)) })).map(({ r, e }) => ({ ref: r.ref, title: e ? e.title : r.name, frames: e ? (e.frames || []).map(f => ({ ...f, src: e.files.find(x => basename(x) === f.file) })) : [], texts: (e && read(e.files.find(f => /text\.json$/.test(f)) || '')) || [] }));
@@ -141,12 +147,13 @@ export async function review(s, { measured, scoreCard, historyDir, automatic = f
   const caps = R.readCaptions(join(build, 'captions.js')), words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start); mkdirSync(dir, { recursive: true });
   const total = R.timeline(cut).total, name = basename(reel, '.mp4'), framesDir = join(dir, name + '-frames');
   mkdirSync(framesDir, { recursive: true });
-  const beats = beatsOf(words);
-  if (!beats.length) for (const fraction of [0.1, 0.5, 0.9]) beats.push({ start: total * fraction, end: total * fraction, moments: ['picture'] });
+  const { beats, times } = reviewMoments(words, caps, cut, total);
+  const cache = read(join(dir, name + '-review-images.json'));
+  const images = cache?.size === source.size && cache?.mtimeMs === source.mtimeMs && cache.images;
   const frames = [];
   const S = sheets(name, beats, caps, dir, remembered(s), (b, i) => {
-    const t = BP.momentsOf(b, caps.flips || [], cut.inserts || [])[0], src = join(framesDir, `frame-${i + 1}.jpg`);
-    if (!jpg(file, t, src)) return { src: '', t };
+    const t = times[i], src = join(framesDir, `frame-${i + 1}.jpg`);
+    if (!jpg(file, t, src, images?.[t])) return { src: '', t };
     frames.push(src);
     return { src, t };
   });

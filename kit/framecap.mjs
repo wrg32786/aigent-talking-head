@@ -10,6 +10,7 @@
 // CPU count, free memory, and installed memory). Any error on the fast path (an image from a file tainting the canvas,
 // no workers) falls back to screenshots for that page from that frame on, and render.mjs says so.
 import os from 'os';
+export { capture as cloudCapture } from './cloud/capture.mjs';
 
 export const BATCH = 12;
 
