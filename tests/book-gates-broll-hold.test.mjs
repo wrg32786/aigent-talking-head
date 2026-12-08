@@ -36,7 +36,9 @@ test('ordinary and payoff floors come from sampled shots, with inclusive boundar
   }
   assert.equal(Holds.brollHold({type:'talking-point',sense:{hero:['elk']},dur:1.08}).ok,true,'a hero word is not a hero shot');
   const timed = Holds.onTimeline({inserts:[clip(2,4),clip(3,1),clip(5.6,2)]},{flips:[]},[],6);
-  assert.deepEqual(timed.map(s => s.dur),[1,1,0.4]);
+  assert.deepEqual(timed.map(s => s.dur),[1.6,1,0.4]);
+  const hidden = Holds.onTimeline({inserts:[clip(2,1),clip(1,3)]},null,[],5);
+  assert.deepEqual(hidden.map(s => s.dur),[0,3]);
 });
 
 test('the planner retimes a short reveal, protects its insert and still blocks a conflicting authored duration', () => {

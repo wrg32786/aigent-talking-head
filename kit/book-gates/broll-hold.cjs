@@ -95,11 +95,18 @@ function onTimeline(cut,caps,beats,total) {
   return shots.map((s,i) => {
     const at = +(s.at ?? s.start);
     const beat = beats.find(b => b.start <= at && b.end > at);
-    const cover = i < inserts.length ? inserts.slice(i+1).filter(n => (!n.place || n.place === 'full') && +n.at >= at) : [];
-    const dur = r3(Math.max(0,Math.min(duration(s),total-at,Math.min(Infinity,...cover.map(n => +n.at))-at)));
+    const stop = Math.min(total,at+duration(s));
+    const covers = i < inserts.length ? inserts.slice(i+1).filter(n => (!n.place || n.place === 'full') && +n.at < stop && +n.at+duration(n) > at) : [];
+    let cursor = at, visibleAt = at, longest = 0;
+    for (const n of covers.sort((a,b) => a.at-b.at)) {
+      if (n.at-cursor > longest) { longest = n.at-cursor; visibleAt = cursor; }
+      cursor = Math.max(cursor,+n.at+duration(n));
+    }
+    if (stop-cursor > longest) { longest = stop-cursor; visibleAt = cursor; }
+    const dur = r3(longest);
     const key = 'insert/'+at, repeat = counts.get(key) || 0;
     counts.set(key,repeat+1);
-    return {at,dur,key:repeat ? key+'/'+repeat : key,beatType:annotate(s,beat).beatType};
+    return {at,dur,...(visibleAt !== at ? {visibleAt:r3(visibleAt)} : {}),key:repeat ? key+'/'+repeat : key,beatType:annotate(s,beat).beatType};
   });
 }
 module.exports = {brollHold,annotate,shotsOf,findings,retime,planHolds,onTimeline};

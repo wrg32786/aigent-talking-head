@@ -32,8 +32,9 @@ function rows(checks,shots,paceBand) {
       const protectedHold = interval => shots.some(shot => {
         const floor = Holds.brollHold(shot), rule = floor.need === floor.payoffMin ? 'broll-payoff-hold' : 'broll-min-hold';
         // Times in this row are rounded to hundredths. A longer editable hold retains the pace finding.
-        return floor.ok && shot.dur <= floor.need+1e-8 && Math.abs(interval.at-shot.at) <= 0.005001 &&
-          Math.abs(interval.end-shot.at-shot.dur) <= 0.005001 &&
+        const start = shot.visibleAt ?? shot.at;
+        return floor.ok && shot.dur <= floor.need+1e-8 && Math.abs(interval.at-start) <= 0.005001 &&
+          Math.abs(interval.end-start-shot.dur) <= 0.005001 &&
           activeRules(shot,[{rule},{rule:'judge-cut-faster'}]).every(r => r.rule === rule);
       });
       // A row with eight locations may be truncated. An independent global density miss still blocks.

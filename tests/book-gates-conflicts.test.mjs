@@ -84,6 +84,8 @@ test('automatic decisions, a real competing transition count and repairs read th
   p.study = refs[0];
   assert.deepEqual(Books.inspect(p,[transitions]),[]);
   assert.equal(Books.inspect(p,[{...transitions,drift:'no reason'}]).some(f => f.rule === 'motivate-cut'),true);
+  const density = Books.inspect(p,[{check:'cut-sense',drift:'busy',at:4,end:6,what:'A quiet point has too many changes.'}]);
+  assert.deepEqual(density.map(f => f.rule),['intensity']);
   p.study = refs[1];
   assert.ok(Books.inspect(p,[transitions]).some(f => f.rule === 'pace'));
   const [flag] = Books.inspect(p,[{check:'type-sense',drift:'two leads',at:0,what:'Crowded opening',fix:'Remove the planned graphic.'}]);

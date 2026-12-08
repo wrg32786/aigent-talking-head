@@ -58,7 +58,17 @@ const intersects = (a,b) => {
   return a.at === b.at || a.at < (b.end ?? b.at) && b.at < (a.end ?? a.at);
 };
 function finding(rule,f,plan,all) {
-  const b = {...plan.beats?.find(b => b.start <= f.at && f.at < b.end),referenceId:plan.study?.id};
+  const beats = plan.beats || [];
+  const located = beats.find(b => f.at === 'beat-'+b.n || b.start <= f.at && f.at < b.end);
+  const b = {...located,referenceId:plan.study?.id};
+  // Some older readers aggregate several concerns in one check. A whole-beat
+  // density measurement cannot fail Murch's seam decision merely by sharing the reader.
+  if (rule.scope === 'seam' && f.check === 'cut-sense' && ['flat','busy','more with less'].includes(f.drift))
+    return {applies:false};
+  if (located && rule.scope === 'beat' && !applies(b,rule)) return {applies:false};
+  if (located && typeof f.at === 'string' &&
+      (rule.scope === 'hook' && located !== beats[0] || rule.scope === 'close' && located !== beats.at(-1)))
+    return {applies:false};
   const shot = Holds.shotsOf(plan).find(s => intersects(f,{at:s.at,end:s.at+duration(s)}));
   let pair, beat = b;
   if (removesElement(f.fix || '')) {
