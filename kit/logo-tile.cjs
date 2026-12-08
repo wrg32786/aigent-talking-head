@@ -46,11 +46,30 @@
   function drawPlate(ctx, img, size, plate) {
     const layout = fit(measure(img), size, plate ? [plate, ...TILES] : TILES, 0);
     if (!layout.show) return;
+    ctx.save();
     ctx.translate(-size / 2, -size / 2);
+    const radius = size * .22;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, size, size, radius);
     ctx.fillStyle = layout.tile;
-    ctx.fillRect(0, 0, size, size);
-    ctx.beginPath(); ctx.rect(0, 0, size, size); ctx.clip();
+    ctx.shadowColor = 'rgba(0,0,0,.38)';
+    ctx.shadowBlur = size * .085;
+    ctx.shadowOffsetY = size * .045;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.clip();
     ctx.drawImage(img, ...layout.box);
+    const light = ctx.createLinearGradient(0, 0, size * .7, size);
+    light.addColorStop(0, 'rgba(255,255,255,.38)');
+    light.addColorStop(.38, 'rgba(255,255,255,.02)');
+    light.addColorStop(.85, 'rgba(0,0,0,.04)');
+    light.addColorStop(1, 'rgba(0,0,0,.32)');
+    ctx.fillStyle = light;
+    ctx.fill();
+    ctx.lineWidth = size * .024;
+    ctx.strokeStyle = light;
+    ctx.stroke();
+    ctx.restore();
   }
   return { drawPlate, LIMIT, TILES, measureData, measure, fit };
 });

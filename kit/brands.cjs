@@ -12,10 +12,11 @@ const marks = require('./brand-marks/index.cjs');
 const { logoIn } = require('./line-graphics/index.cjs');
 
 const IMG = /\.(svg|png|webp|jpe?g)$/i;
+const placement = b => Object.fromEntries(['x','y','size','angle'].filter(k => Number.isFinite(b[k])).map(k => [k,b[k]]));
 function parse(x, base = process.cwd()) {
   if (!x) return [];
   const list = Array.isArray(x) ? x : typeof x === 'object' ? Object.entries(x).map(([word, logo]) => ({ word, logo })) : [];
-  return list.filter(b => b && b.word && b.logo).map(b => ({ word: String(b.word), logo: path.resolve(base, String(b.logo)), heard: [].concat(b.heard || []).map(String), ...(b.seconds ? { seconds: +b.seconds } : {}) }));
+  return list.filter(b => b && b.word && b.logo).map(b => ({ ...placement(b), word: String(b.word), logo: path.resolve(base, String(b.logo)), heard: [].concat(b.heard || []).map(String), ...(b.seconds ? { seconds: +b.seconds } : {}) }));
 }
 function validate(x, base) {
   const errs = [];
@@ -31,8 +32,8 @@ function validate(x, base) {
 }
 function read(file) { const f = path.resolve(String(file)); return parse(JSON.parse(fs.readFileSync(f, 'utf8')), path.dirname(f)); }
 // said: [{ start, end, word }] on the reel clock. busy: intervals occupied by other plates. Returns flips to add and the logo files to copy: { flips, files: { name in build: source path } }
-function plan(said, brands, { busy = [], titles = [], gap = 4, max = 8, total = Infinity, dir = process.cwd() } = {}) {
-  const known = new Set(marks.mentioned(said.map(w => w.word).join(' ')).map(marks.lookup));
+function plan(said, brands, { busy = [], titles = [], authored = false, gap = 4, max = 8, total = Infinity, dir = process.cwd() } = {}) {
+  const known = new Set(authored ? [] : marks.mentioned(said.map(w => w.word).join(' ')).map(marks.lookup));
   const catalog = [...known].map(mark => {
     const own = brands.find(b => marks.lookup(b.word) === mark), asset = logoIn(dir, mark.word, brands);
     return { ...own, word: mark.word, heard: [...mark.heard, ...(own?.heard || [])], logo: asset.icon, standIn: asset.standIn };
@@ -53,11 +54,11 @@ function plan(said, brands, { busy = [], titles = [], gap = 4, max = 8, total = 
       if (taken.some(([a, b]) => t0 < b && a < t1)) break;
       const overlap = titles.filter(f => t0 < f.end && f.start < t1);
       const ownTitle = f => [p.b.word, ...p.b.heard].some(n => (' ' + tok(f.text).join(' ') + ' ').includes(' ' + tok(n).join(' ') + ' '));
-      if (overlap.some(f => !ownTitle(f))) break;
-      const beside = overlap.length ? { x: overlap[0].place === 'left' ? 0.78 : 0.20, y: 0.31, size: 150 } : {};
+      if (!authored && overlap.some(f => !ownTitle(f))) break;
+      const beside = overlap.length ? { size: 150 } : {};
       const name = `brand-${p.bi + 1}-${path.basename(p.b.logo).replace(/[^A-Za-z0-9._-]+/g, '-')}`;
       files[name] = p.b.logo;
-      flips.push({ start: +t0.toFixed(2), end: +t1.toFixed(2), text: '', mode: 5, logo: name, brand: p.b.word, ...(p.b.standIn ? { standIn: true } : {}), ...beside });
+      flips.push({ start: +t0.toFixed(2), end: +t1.toFixed(2), text: '', mode: 5, logo: name, brand: p.b.word, ...(p.b.standIn ? { standIn: true } : {}), ...beside, ...placement(p.b) });
       taken.push([t0, t1]); last[p.bi] = t0; i = k - 1; break;
     }
   }
@@ -67,7 +68,7 @@ function place(build, said, brands, total, caps) {
   const dir = path.dirname(build), list = path.join(dir, 'brands.json');
   if (fs.existsSync(list)) brands = brands.concat(read(list));
   const flips = caps.flips || [], busy = flips.filter(f => f.mode === 5 || ([10, 26].includes(f.mode) && f.icon)).map(f => [f.start, f.end]);
-  const plates = plan(said, brands, { dir, busy, titles: flips.filter(f => f.mode === 7), total });
+  const plates = plan(said, brands, { dir, busy, ...(caps.authoredPlan ? {authored:true,max:Infinity,gap:0} : {}), titles: flips.filter(f => f.mode === 7), total });
   if (!plates.flips.length) return;
   for (const [name, src] of Object.entries(plates.files)) fs.copyFileSync(src, path.join(build, name));
   caps.flips = flips.concat(plates.flips).sort((a, b) => a.start - b.start);

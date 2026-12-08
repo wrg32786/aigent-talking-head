@@ -167,7 +167,7 @@ ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);ctx.translate(-cx,-cy);spray((CAP
 // the mark keeps its own colours ("plate", "size" and "y" (0 to 1) change it).
 const DU=u=>(window.DATAURLS&&window.DATAURLS[u])||u; // logos as data URLs (render.mjs): a file image taints the canvas
 const LOGO=LOOK.logo;const SK=new Image();if(LOGO)SK.src=DU(LOGO);
-function logoPlate(dt,c){const o=c?.[4]||{},im=o.logo?gimg(o.logo):SK;if(!im?.naturalWidth)return;const s=.4+.6*backOut(cl(dt/.2)),w=o.size||(o.logo?320:620),h=w*im.naturalHeight/im.naturalWidth;ctx.save();ctx.translate((o.x??.5)*1080,o.logo?(o.y??.2)*1920:Y);ctx.rotate(.035+Math.exp(-7*dt)*Math.sin(dt*26)*.05);ctx.scale(s,s);if(o.logo)LogoTile.drawPlate(ctx,im,w,o.plate);else{shadow(ctx,70);ctx.fillStyle=TH.colors.plate;ctx.fillRect(-w/2-46,-h/2-46,w+92,h+92);ctx.shadowColor='transparent';ctx.drawImage(im,-w/2,-h/2,w,h)}ctx.restore()}
+function logoPlate(dt,c){const o=c?.[4]||{},im=o.logo?gimg(o.logo):SK;if(!im?.naturalWidth)return;const s=.4+.6*backOut(cl(dt/.2)),w=o.size||(o.logo?320:620),h=w*im.naturalHeight/im.naturalWidth;ctx.save();ctx.translate((o.x??.5)*1080,o.logo?(o.y??.2)*1920:Y);ctx.rotate((o.angle||0)*Math.PI/180+Math.exp(-7*dt)*Math.sin(dt*26)*.05);ctx.scale(s,s);if(o.logo)LogoTile.drawPlate(ctx,im,w,o.plate);else{shadow(ctx,70);ctx.fillStyle=TH.colors.plate;ctx.fillRect(-w/2-46,-h/2-46,w+92,h+92);ctx.shadowColor='transparent';ctx.drawImage(im,-w/2,-h/2,w,h)}ctx.restore()}
 // Kinetic title. Our own code; entrance ideas (stagger, slam with overshoot, blur rise, elastic, flip, pop zoom) follow
 // common kinetic-type recipes such as nexu-io/motion-anything (Apache-2.0, reference only; see THIRD_PARTY.md).
 const elastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1;const overshoot=(x,o)=>Entrance.over(cl(x)); // Higgsfield's overshoot (0.22, 1.22, 0.36, 1) for every entrance that had a bounce of its own (kit/entrance.cjs)
@@ -1694,7 +1694,7 @@ function fitInto(b,R,lo=0){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,w=b.x1-b.x0,h
  return(Math.abs(dx)<.5&&Math.abs(dy)<.5&&s===1)?null:{cx,cy,dx:Math.round(dx),dy:Math.round(dy),s:+s.toFixed(3)}}
 const REPORT=[];
 // "lock" on a title ({ at: [x, y], width }, shares of the frame): it stays there, at that size. Every step of the layout works round it
-const LOCKED=authored,lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
+const LOCKED=c=>authored(c)||!!(CAP.authoredPlan&&c[4].wordEdit),lockXf=(l,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,[ax,ay]=l.at||[cx/1080,cy/1920];return{cx,cy,dx:Math.round(ax*1080-cx),dy:Math.round(ay*1920-cy),s:+(l.width?l.width*1080/(b.x1-b.x0):1).toFixed(3)}};
 // the boxes of a text element at t: one, or one per word for a cluster (a sticker may stand between its words)
 let ONLYW=null;
 // the words of a title where they stand once they are all up (k: how the layout moved it), and the face at every moment it is on screen
@@ -1730,15 +1730,16 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
   const s2=+((k0.s||1)*s).toFixed(3),rh=x.raw.y1-x.raw.y0,k={cx:k0.cx,cy:k0.cy,dx:k0.dx||0,s:s2,dy:Math.round(top+rh*s2/2-k0.cy)},B=xfBox(x.raw,k);
   if(B.y1>R.y1+1)continue;x.xf=k;x.box=B;x.action=x.action==='none'?'face':x.action+'+face'}
  // 2. titles clear of graphics, then captions clear of graphics and titles
- const G=els.filter(x=>x.kind==='graphic'&&x.c[3]!==8&&!DECO(x.c)&&!BACKSC(x.c)&&x.action!=='face-veto'); // a colour card carries the words on it, so it is not something to move clear of, and a scene behind the person is under them
+ const brand=x=>x.c[3]===5&&x.c[4].logo;
+ const G=els.filter(x=>x.kind==='graphic'&&!brand(x)&&x.c[3]!==8&&!DECO(x.c)&&!BACKSC(x.c)&&x.action!=='face-veto'); // a colour card carries the words on it, so it is not something to move clear of, and a scene behind the person is under them
  // a title or sticker is not drawn while a text card is up (cardOn), so nothing moves or hides for it there
  const both=(o,x)=>{const a=Math.max(o.s,x.s),z=Math.min(o.e,x.e);return o.split?(x.kind!=='caption'&&SplitCards.holds(o.split,x.c[0])?[]:[[a,z]]):OFFCARD.has(o.c[3])?offCard(o.c[0],a,z):[[a,z]]};
  // Words that are said stay on screen. The words of a graphic, and whether it shows every word of a text element:
  const wordsIn=c=>String([c[2],c[4].sub,c[4].title,...[].concat(c[4].items||[]),String(c[4].html||'').replace(/<[^>]*>/g,' ')].filter(Boolean).join(' ')).split(/[\s|;\/]+/).map(wnorm).filter(Boolean),says=(o,x)=>{const g=wordsIn(o.c),w=wordsIn(x.c);return w.length>0&&w.every(q=>g.includes(q))};
  // with no room by its own place, the nearest free one in the frame, smaller when it has to be. ok(move, box): may it go there
- const spot=(x,ok)=>{const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1},h=x.raw.y1-x.raw.y0,w=x.raw.x1-x.raw.x0;let best=null;
-  for(const q of[1,.85,.7,.6,.5,.45]){const s=+((k0.s||1)*q).toFixed(3);if(s<x.smin-1e-3)continue;const cx=Math.min(R.x1-w*s/2,Math.max(R.x0+w*s/2,k0.cx+(k0.dx||0)));
-   for(let y=R.y0+h*s/2;y<=R.y1-h*s/2;y+=24){const k={cx:k0.cx,cy:k0.cy,dx:Math.round(cx-k0.cx),dy:Math.round(y-k0.cy),s},cost=Math.abs(k.dy-(k0.dy||0))+(1-q)*900;if((!best||cost<best.cost)&&ok(k,xfBox(x.raw,k)))best={k,cost}}}
+ const spot=(x,ok,across=false)=>{const k0=x.xf||{cx:(x.raw.x0+x.raw.x1)/2,cy:(x.raw.y0+x.raw.y1)/2,dx:0,dy:0,s:1},h=x.raw.y1-x.raw.y0,w=x.raw.x1-x.raw.x0;let best=null;
+  for(const q of[1,.85,.7,.6,.5,.45]){const s=+((k0.s||1)*q).toFixed(3);if(s<x.smin-1e-3)continue;const left=R.x0+w*s/2,right=R.x1-w*s/2,center=Math.min(right,Math.max(left,k0.cx+(k0.dx||0)));
+   for(const cx of across?[center,left,right]:[center])for(let y=R.y0+h*s/2;y<=R.y1-h*s/2;y+=24){const k={cx:k0.cx,cy:k0.cy,dx:Math.round(cx-k0.cx),dy:Math.round(y-k0.cy),s},cost=Math.hypot(k.dx-(k0.dx||0),k.dy-(k0.dy||0))+(1-q)*900;if((!best||cost<best.cost)&&ok(k,xfBox(x.raw,k)))best={k,cost}}}
   if(best){x.xf=best.k;x.box=xfBox(x.raw,best.k)}return!!best};
  const place=(x,obs)=>{const hit=obs.filter(o=>live(o,x)&&inter(o.box,x.box,M)&&both(o,x).length);if(!hit.length)return;
   {const full=hit.filter(o=>o.fills),same=full.filter(o=>says(o,x));if(full.length&&ASK(x.c))return;if(same.length){x.hide=same.flatMap(o=>both(o,x));x.action='hide';return}if(full.length){x.over=true;x.action='over';return}}
@@ -1832,9 +1833,14 @@ function layoutPass(){LAYOUT.clear();REPORT.length=0;const R=safeRect(),M=18;
  {const up=new Set(els.filter(x=>x.over).map(x=>x.c));for(const c of up)if(c[3]===7)c.layer='front';const top=c=>ASK(c)?2:up.has(c)?1:0;ORDER.sort((a,b)=>top(a)-top(b))}
  LAYOUT.clear();
  if(EXPF&&(EXPF.column||EXPF.gridCrop))for(const x of els)safeExtra(x,R); // and once more for a word step 4 stacked down into the column
+ // Place icons against the final headline ink, including when a saved job supplies its old coordinates.
+ for(const x of els.filter(brand)){
+  const titles=T.filter(t=>live(t,x)), clear=B=>!titles.some(t=>inter(t.box,B,M));
+  if(!clear(x.box)){if(spot(x,(_k,B)=>clear(B)&&!inter(B,FACEZ,M),true))x.action='clear-title';else x.hide=[[x.s,x.e]]}
+ }
  for(const x of els){const land=x.kind==='title'&&x.c.entr==='slam'?SafeFit.land(x.box,R,TSY-TY):null;if(x.xf||x.hide.length||land!=null&&land<TSY-TY)LAYOUT.set(x.c,{xf:x.xf,hide:x.hide,land});if(x.texts)x.rep={texts:x.texts};
   // HEAD IN FRONT: the words of a title that lie on the head where it ended up go under the person. A line with a brush word goes as one, a title whose words stand apart word by word
-  if(HFON&&HFOK(x)&&x.kind==='title'&&!(LOCKED(x.c)&&x.c[4].layer==='front')){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
+  if(!CAP.authoredPlan&&HFON&&HFOK(x)&&x.kind==='title'&&!(LOCKED(x.c)&&x.c[4].layer==='front')){const c=x.c,W=headWords(x,x.xf),Z=headZones(x),on=W.filter(w=>HeadFront.plan([w],Z).on);
    if(on.length){const P=HeadFront.plan(W,Z,LOOK.behindMax);c.hfo=c.layer!=='behind';c.hf=new Set((OWNP(c)?on:W).map(w=>w.i));c.layer='behind';x.rep={...(x.rep||{}),head:{share:P.share,...(P.why?{why:P.why,word:P.word}:{})}}}}
   REPORT.push({kind:x.kind,mode:x.c[3],start:x.s,end:x.c[1],text:String(x.c[2]||'').slice(0,40),action:x.action,takeover:x.takeover,box:x.raw,final:x.box,hide:x.hide,...(x.xf?{move:{dx:x.xf.dx,dy:x.xf.dy,s:x.xf.s}}:{}),...(x.c.gone?{gone:x.c.gone}:{}),...(x.c.side?{place:x.c.side}:{}),...(x.rep||{})})}}
 window.__layout=()=>({export:EXPF?EXPF.name||'custom':null,safe:safeRect(),face:FACEZ,faceTrack:!!FTRK,faceSafe:FACESAFE,elements:REPORT});
