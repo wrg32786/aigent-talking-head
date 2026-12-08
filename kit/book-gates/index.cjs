@@ -58,7 +58,7 @@ function inspect(plan, findings = [], books = load()) {
             fail(d.rule,d.at,'The choice does not describe the required edit.',rule.requires);
         }
       }
-      for (const [key,{rule:r}] of allowed) fail(r.rule,key.slice(r.rule.length+1),'Missing decision.',r.requires);
+      for (const {rule,item} of allowed.values()) fail(rule.rule,String(item.at),'Missing decision.',rule.requires);
     }
     for (const f of findings) {
       const matching = rules.filter(r => {

@@ -47,7 +47,7 @@ function flags(dir, o = {}) {
 }
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'craft sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('craft-sense',drift) })) }] : [];
+  return repairs.judgeRow('craft-sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, holds, need, stills, eventsOf, LIMITS: { holds: HL, still: SL } };

@@ -28,21 +28,20 @@ export function reviewJob(job, opts = {}) {
   const cutFile = join(build,'cut.json');
   const words = existsSync(cutFile) ? Spoken.timeline(JSON.parse(readFileSync(cutFile,'utf8')).segs || [],build) : [];
   const findings = plan?.beats ? Planning.script(plan,{...plan.scriptOptions,words}).findings : [];
-  const boardWords = join(build,'storyboard','shown.json');
   const quick = isFresh(job), boardDir = join(build,'storyboard');
   const previews = savedBoard(build);
   const currentBoard = !existsSync(join(boardDir,'previews.json')) || !!previews;
-  const shown = quick ? join(dirOf(job),'shown.json') : currentBoard ? boardWords : join(build,'shown.json');
+  const shown = quick ? join(dirOf(job),'shown.json') : currentBoard ? join(boardDir,'shown.json') : join(build,'shown.json');
   for (const [check,reader] of Object.entries(readers)) {
     const rows = reader.flags(build, existsSync(shown) ? {shownFile:shown} : {});
     for (const row of rows) findings.push({...row,fix:Repairs.hint(check,row.drift)});
   }
-  const savedEye = join(build,'storyboard','eye.json');
+  const savedEye = join(boardDir,'eye.json');
   const source = quick && existsSync(join(dirOf(job),'layout.json')) ? dirOf(job)
     : currentBoard && existsSync(join(boardDir,'layout.json')) ? boardDir
     : existsSync(join(build,'layout.json')) ? build : null;
   const eye = source ? eyeCheck(dir,{source}) : existsSync(savedEye) ? JSON.parse(readFileSync(savedEye,'utf8')) : null;
-  if (plan?.referenceComparison && existsSync(join(build,'cut.json')) && (!source || !eye?.checked))
+  if (plan?.referenceComparison && existsSync(cutFile) && (!source || !eye?.checked))
     findings.push({check:'eye',at:'reel',drift:'reference evidence',what:'The selected reference needs a current measured storyboard.',
       fix:'Add a fresh measured storyboard preview and compare it with the selected reference.'});
   for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
@@ -87,11 +86,4 @@ export function onBoard(job,board) {
     c.problems = [...(c.problems || []),f];
   }
   return board;
-}
-
-// The task result carries every finding. The chat names the first issue from each book.
-export function summary(flags) {
-  const first = new Map();
-  for (const f of flags) if (!first.has(f.book)) first.set(f.book,f);
-  return [...first.values()].map(f => f.what+' '+f.fix).join('\n').slice(0,11000);
 }

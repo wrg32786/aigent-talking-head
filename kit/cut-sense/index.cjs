@@ -50,7 +50,7 @@ function flags(dir, o = {}) {
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'cut sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('cut-sense',drift) })) }] : [];
+  return repairs.judgeRow('cut-sense',l,NOTE);
 }
 
 module.exports = { snap, ends, scaleJumps, shotsOf, density, HEAT, LIMITS, flags, row, NOTE };

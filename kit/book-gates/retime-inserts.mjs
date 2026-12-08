@@ -14,7 +14,6 @@ import {laneFile} from '../studio/as-rendered.mjs';
 const read = file => existsSync(file) ? JSON.parse(readFileSync(file,'utf8')) : null;
 const image = s => s.image || /\.(jpe?g|png|webp)$/i.test(s.file || s.src);
 const at = s => +(s.at ?? s.start);
-const cards = caps => (caps?.flips || []).filter(f => f?.slot != null && f.src);
 function options(job,plan) {
   const pins = Pins.read(job);
   return {
@@ -41,7 +40,7 @@ export function planLaneHolds(job,inserts,draft,clips) {
       s.beatType = 'hero-broll';
   }
   const occupied = [...(draft.cut.inserts || []).filter(s => !s.studio && !inserts.some(i => i.slot != null && i.slot === s.slot)),
-    ...cards(draft.caps).filter(c => !inserts.some(i => i.slot === c.slot || 100+i.beat === c.slot))];
+    ...Holds.panelCards(draft.caps).filter(c => !inserts.some(i => i.slot === c.slot || 100+i.beat === c.slot))];
   return Holds.retime(inserts,draft.len,{...opts,obstacles:occupied,
     limit:s => image(s) ? Infinity : Math.max(0,(clips[s.clip]?.seconds || 0)-s.in)});
 }
@@ -55,7 +54,7 @@ export function repairHolds(job,plan,flags) {
   const placed = lane?.inserts || [];
   const own = s => !(lane && (s.studio || placed.some(p => p.slot != null && p.slot === s.slot)));
   const groups = [[cutFile,cut,(cut.inserts || []).filter(own)], [lanePath,lane,placed],
-    [capFile,caps,cards(caps).filter(c => own(c) && !placed.some(p => c.slot === 100+p.beat))]];
+    [capFile,caps,Holds.panelCards(caps).filter(c => own(c) && !placed.some(p => c.slot === 100+p.beat))]];
   const shots = groups.flatMap(([, ,list]) => list), total = Rules.timeline(cut).total;
   const touched = new Set(), edits = [];
   const opts = options(job,plan);

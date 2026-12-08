@@ -21,22 +21,23 @@ function locations(job, beats) {
   const {cut,caps} = asRendered(dir);
   const clock = R.timeline(cut), words = SP.timeline(cut.segs,dir), boundaries = CutSense.ends(words);
   const beatAt = t => beats.find(b => t < b.end) || beats.at(-1);
+  const counts = new Map();
+  function location(key) {
+    const index = counts.get(key) || 0;
+    counts.set(key,index+1);
+    return index ? key+'/'+index : key;
+  }
   function seam(t, kind) {
     const at = Number(t.toFixed(3)), b = beatAt(t);
     const before = words.filter(w => w.start < t).slice(-4).map(w => w.word).join(' ');
     const after = words.filter(w => w.end > t).slice(0,4).map(w => w.word).join(' ');
     const end = boundaries.reduce((a,x) => !a || Math.abs(x.at-t)<Math.abs(a.at-t) ? x : a,null);
-    const key = 'cut/'+kind+'/'+at, index = counts.get(key) || 0;
-    counts.set(key,index+1);
-    seams.push({at:key+(index ? '/'+index : ''),time:at, before:before || b?.said || 'the outgoing picture',
+    seams.push({at:location('cut/'+kind+'/'+at),time:at, before:before || b?.said || 'the outgoing picture',
       after:after || b?.said || 'the incoming picture',thought:end?.at ?? at,kind});
   }
-  const counts = new Map();
   function move(t, id, say, layer) {
     const at = Number((+t || 0).toFixed(3));
-    const key = 'move/'+at+'/'+id, index = counts.get(key) || 0;
-    counts.set(key,index+1);
-    motion.push({at:key+(index ? '/'+index : ''),time:at,move:id,fire:{say:say || beatAt(at)?.said || 'the picture',fields:{layer}}});
+    motion.push({at:location('move/'+at+'/'+id),time:at,move:id,fire:{say:say || beatAt(at)?.said || 'the picture',fields:{layer}}});
   }
   for (const shot of clock.segs) {
     if (shot.i) seam(shot.start,'shot');

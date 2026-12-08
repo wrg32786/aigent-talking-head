@@ -48,4 +48,11 @@ function hint(check, drift) {
   if (check === 'eye' && drift === 'transitions') return 'Add a reference transition at a motivated change of shot.';
   return hints[drift] || fallback[check];
 }
-module.exports = {hint,all:() => [...Object.values(hints),...Object.values(fallback),hint('eye','transitions')]};
+function judgeRow(check, findings, note) {
+  if (!findings.length) return [];
+  const drifts = [...new Set(findings.map(f => f.drift))].join(', ');
+  const ours = `${findings.length} warning${findings.length === 1 ? '' : 's'}: ${drifts}`;
+  const at = findings.slice(0,12).map(({at,end,what,drift}) => ({at,end,what,fix:hint(check,drift)}));
+  return [{id:check.replace('-', ' '),ok:false,ours,note,at}];
+}
+module.exports = {hint,judgeRow,all:() => [...Object.values(hints),...Object.values(fallback),hint('eye','transitions')]};

@@ -1,9 +1,10 @@
 // In: an installed book id
 // Out: exercises the default decision, missing and invalid coverage and each measured failure
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookPlan} from './book-plan.mjs';
-import Gates from '../../kit/book-gates/index.cjs';
-export function checkBook(id) {
+import {bookPlan} from './fixtures/book-plan.mjs';
+import Gates from '../kit/book-gates/index.cjs';
+function checkBook(id) {
   const p = bookPlan(), book = Gates.load().find(x => x.id === id);
   assert.deepEqual(Gates.inspect(p),[]);
   for (const r of book.rules) {
@@ -13,14 +14,12 @@ export function checkBook(id) {
       const copy = structuredClone(p), others = copy.books[id].decisions;
       others.splice(others.findIndex(x => x.rule === d.rule && x.at === d.at),1);
       assert.deepEqual(Gates.inspect(copy).map(x => [x.book,x.rule,x.at]),[[id,d.rule,d.at]]);
-      others.push({...d,choice:' '});
-      assert.equal(Gates.inspect(copy)[0].rule,d.rule);
-      others.at(-1).choice = 'Looks good.';
-      assert.equal(Gates.inspect(copy)[0].rule,d.rule);
-      others.at(-1).choice = 'Everything seems appropriate.';
-      assert.equal(Gates.inspect(copy)[0].rule,d.rule);
-      others.at(-1).choice = d.choice;
-      others.at(-1).why = 'Looks good.';
+      for (const choice of [' ', 'Looks good.', 'Everything seems appropriate.']) {
+        others.push({...d,choice});
+        assert.equal(Gates.inspect(copy)[0].rule,d.rule);
+        others.pop();
+      }
+      others.push({...d,why:'Looks good.'});
       assert.equal(Gates.inspect(copy)[0].book,id);
     }
     const [check,drifts] = r.check.split(':');
@@ -36,3 +35,11 @@ export function checkBook(id) {
   p.books[id].version = 'outdated';
   assert.match(Gates.inspect(p)[0].what,/version/);
 }
+
+// Keep each shipped book named so a missing skill fails its own case.
+for (const id of [
+  'cashvertising', 'designing-with-type', 'edit-better',
+  'grammar-of-the-edit', 'graphic-design-bible', 'in-the-blink-of-an-eye',
+  'made-to-stick', 'motion-design-toolkit', 'reel-craft',
+  'the-visual-story', 'typography-principle', 'visual-design',
+]) test(id, () => checkBook(id));

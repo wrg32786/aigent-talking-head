@@ -85,7 +85,7 @@ function flags(dir, o = {}) {
 // the judge's row (kit/studio/judge.mjs): a blocking measured finding. A build that cannot be read gives none, and the judge goes on
 function row(dir) {
   let l = []; try { l = flags(dir); } catch { return []; }
-  return l.length ? [{ id: 'type sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('type-sense',drift) })) }] : [];
+  return repairs.judgeRow('type-sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, elementsOf, capPx, pairing, hierarchy, leads, tracking, leading, lineLength, legible, palette, distance, LIMITS: { hierarchy: HL, spacing: SL, measure: ML, palette: PL } };

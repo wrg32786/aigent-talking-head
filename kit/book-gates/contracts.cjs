@@ -1,6 +1,5 @@
-// Shared interfaces for the book scorecard (a), precedence/conflicts + B-roll hold (b) and calibration (c).
-// Each piece lives in its own module; this file only fixes their shapes so the three can be built in parallel.
-// In: nothing at load. Out: the shape docs below plus tiny helpers every module can use.
+// Shared book scorecard, precedence and calibration interfaces.
+// In: the beat types defined by precedence. Out: book API contracts, scoring defaults and bounds.
 'use strict';
 /**
  * Artifact: what a scorecard is measured from.
@@ -29,6 +28,6 @@
  *   adjuster(dir) -> opts.adjust for scoreCard (bounded per-rule bias from history)
  *   gaps(dir) -> { [book]: { mean, n, rules:{[rule]:{mean,n}} } }
  */
-const BEAT_TYPES = ['hook', 'talking-point', 'list', 'proof', 'name-drop', 'payoff', 'hero-broll', 'broll', 'seam', 'cta', 'reel'];
+const BEAT_TYPES = require('./precedence.json').scopes.all.slice();
 const clamp10 = x => Math.max(0, Math.min(10, Number.isFinite(+x) ? +x : 0));
 module.exports = { BEAT_TYPES, clamp10, DEFAULTS: { threshold: 7, bar: 7.5, maxRevisions: 3 } };

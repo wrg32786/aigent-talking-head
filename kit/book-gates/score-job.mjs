@@ -3,11 +3,8 @@
 // Out: a fresh scorecard.json, blocking flags and the editor's plain-language review
 import {existsSync,readFileSync,renameSync,statSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import Score from './score.cjs';
+import {scorePre} from './prediction.mjs';
 import Report from './score-report.cjs';
-// The calibration module freezes the exact same prediction when installed.
-const predictor = new URL('./prediction.mjs',import.meta.url);
-const scorePre = existsSync(predictor) ? (await import(predictor.href)).scorePre : Score.scoreCard;
 
 export function quickJudge(dir,file) {
   const quickReport = join(dir,'review','judge-quick.json');

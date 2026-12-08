@@ -3,13 +3,12 @@
 // Out: the post scorecard, current per-book gaps and the durable calibration entry.
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { createRequire } from 'node:module';
+import Score from './score.cjs';
 import { stateDir } from '../studio/core.mjs';
 import { predictionFile } from './prediction.mjs';
 import calibration from './calibration.cjs';
 import audioReader from './render-audio.cjs';
 
-const require = createRequire(import.meta.url);
 export function predictionFor(file) {
   const version = /^reel(?:-fx)?-v(\d+)\.mp4$/.exec(basename(file));
   if (!version) return null;
@@ -40,7 +39,7 @@ export function assessRender({ job, file, prediction, frames, sheets, judge, ins
   const checks = [...judge.checks, audioRow(audio)];
   const render = { file, frames, sheets, audio, inserts, judge: { ...judge, checks } };
   const artifact = { stage: 'post', job, plan: prediction.plan, refs: prediction.refs, render };
-  const score = scoreCard ?? require('./score.cjs').scoreCard;
+  const score = scoreCard ?? Score.scoreCard;
   const post = score(artifact, prediction.books);
   const entry = calibration.record(historyDir, { job, render: basename(file), revision, pre: prediction.pre, post });
   const books = Object.fromEntries(Object.entries(entry.books).map(([id, b]) => [id, { version: b.version, pre: b.pre, post: b.post, gap: b.gap }]));

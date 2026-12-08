@@ -16,10 +16,10 @@ const round = n => +n.toFixed(4);
 const idOf = row => key(row.job, row.render, row.revision, Object.keys(row.books).sort().map(id => [id, row.books[id].version]));
 
 function history(dir) {
+  const entries = new Map();
   let bytes;
   try { bytes = fs.readFileSync(fileOf(dir), 'utf8'); }
-  catch (e) { if (e.code === 'ENOENT') return { entries: [], partial: false }; throw e; }
-  const unique = new Map();
+  catch (e) { if (e.code === 'ENOENT') return { entries, partial: false }; throw e; }
   for (const line of bytes.split('\n')) {
     let row;
     try { row = JSON.parse(line); } catch { continue; }
@@ -28,9 +28,9 @@ function history(dir) {
     if (!Object.values(row.books).every(b => validPair(b) && typeof b.version === 'string' && b.rules &&
         Object.values(b.rules).every(validPair))) continue;
     const id = idOf(row);
-    if (!unique.has(id)) unique.set(id, row);
+    if (!entries.has(id)) entries.set(id, row);
   }
-  return { entries: [...unique.values()], partial: !!bytes && !bytes.endsWith('\n') };
+  return { entries, partial: !!bytes && !bytes.endsWith('\n') };
 }
 
 function record(dir, { job, pre, post, render = null, revision = null }) {
@@ -52,8 +52,7 @@ function record(dir, { job, pre, post, render = null, revision = null }) {
   if (!Object.keys(books).length) throw new Error('No comparable book versions in these scorecards.');
   const { entries, partial } = history(dir);
   const entry = { schema: 1, job, render, revision, books };
-  const id = idOf(entry);
-  const prior = entries.find(row => idOf(row) === id);
+  const prior = entries.get(idOf(entry));
   if (prior) return prior;
   fs.mkdirSync(dir, { recursive: true });
   // One O_APPEND write per observation. Quarantine an interrupted final line.
@@ -63,7 +62,7 @@ function record(dir, { job, pre, post, render = null, revision = null }) {
 
 function stats(entries) {
   const versions = new Map(), latest = new Map();
-  for (const row of entries) for (const [id, b] of Object.entries(row.books)) {
+  for (const row of entries.values()) for (const [id, b] of Object.entries(row.books)) {
     const k = key(id, b.version);
     const book = versions.get(k) || { sum: 0, n: 0, rules: new Map() };
     book.sum += gap(b);

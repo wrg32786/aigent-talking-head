@@ -247,7 +247,8 @@ export function plan(s, beats, o = {}, saveSession = true) {
   try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
   catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
   const result = makePlan(s,beats,o,eyes.eyeRefs,saveSession);
-  return {bookRules:GateRules.load(), missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan), ...result, ...eyes};
+  const bookRules = result.bookRules ?? GateRules.load();
+  return {bookRules, missingDecisions:result.missingDecisions ?? GateRules.inspect(NOTES.read(s.job).plan,[],bookRules), ...result, ...eyes};
 }
 function makePlan(s, beats, o, studies, saveSession) {
   const saved = NOTES.read(s.job).plan;

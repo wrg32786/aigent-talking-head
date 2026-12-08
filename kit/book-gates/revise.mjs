@@ -63,9 +63,9 @@ export function planLaneChange(state) {
 }
 function adjust(state,flags) {
   const dir = join(C.ROOT,'jobs',state.job), build = join(dir,'build'), file = join(build,'captions.js');
-  const holdEdits = repairHolds(dir,Notes.read(state.job).plan,flags);
+  const p = Notes.read(state.job).plan, holdEdits = repairHolds(dir,p,flags);
   if (!existsSync(file)) return holdEdits;
-  const p = Notes.read(state.job).plan, caps = R.readCaptions(file), edits = [];
+  const caps = R.readCaptions(file), edits = [];
   const pins = Pins.read(dir);
   for (const f of flags) {
     const {at,end,measurement} = f;

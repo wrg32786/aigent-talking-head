@@ -33,10 +33,9 @@ function scoreRule(book, rule, artifact, flags, opts) {
   const measured = observations.length || artifact.storyboard?.readers?.includes(reader) ||
     artifact.storyboard?.eye?.checked && reader === 'eye' || ['script-sense','pitch','stick'].includes(reader);
   const missing = new Set(open.map(f => f.location ?? f.at));
-  const opportunityCount = required.length;
   let kind = 'measured', raw, lowest = 10;
   if (open.length || failed.length) {
-    const coverage = 1 - missing.size / opportunityCount;
+    const coverage = 1 - missing.size / required.length;
     const lostCredit = failed.reduce((sum,o) => sum+1-(o.credit || 0),0);
     const observed = observations.length ? 1 - lostCredit / observations.length : 1;
     raw = 10 * Math.max(0,Math.min(coverage,observed));
@@ -68,7 +67,8 @@ function scoreRule(book, rule, artifact, flags, opts) {
   return {rule:rule.rule,weight:rule.weight ?? 1,score,rawScore,kind,evidence:evidence.join(' '),cites,must,hardFail,fix:rule.requires};
 }
 
-function evaluateBook(book, artifact, flags, opts) {
+function evaluateBook(book, artifact, opts, allFlags = opts.flags ?? inspect(artifact.plan,findings(artifact),[book])) {
+  const flags = allFlags.filter(f => f.book === book.id);
   const rules = book.rules.map(rule => scoreRule(book,rule,artifact,flags,opts));
   const totalWeight = rules.reduce((sum,r) => sum+r.weight,0);
   const score = totalWeight ? rules.reduce((sum,r) => sum+r.weight*r.score,0)/totalWeight : 0;
@@ -78,13 +78,10 @@ function evaluateBook(book, artifact, flags, opts) {
   for (const f of flags) if (!f.waived && !rules.some(r => r.rule === f.rule) && !hardFails.includes(f.rule)) hardFails.push(f.rule);
   return {book:book.id,version:book.version,stage:artifact.stage,score,threshold,pass:rules.length > 0 && score >= threshold && !hardFails.length,hardFails,rules};
 }
-function scoreBook(book, artifact, opts = {}) {
-  const flags = opts.flags ?? inspect(artifact.plan,findings(artifact),[book]);
-  return evaluateBook(book,artifact,flags.filter(f => f.book === book.id),opts);
-}
+const scoreBook = (book, artifact, opts = {}) => evaluateBook(book,artifact,opts);
 function scoreCard(artifact, books = load(), opts = {}) {
   const flags = opts.flags ?? inspect(artifact.plan,findings(artifact),books);
-  const scores = books.map(book => evaluateBook(book,artifact,flags.filter(f => f.book === book.id),opts));
+  const scores = books.map(book => evaluateBook(book,artifact,opts,flags));
   const failing = scores.filter(b => !b.pass).map(b => b.book);
   for (const f of flags) if (!f.waived && !scores.some(b => b.book === f.book) && !failing.includes(f.book)) failing.push(f.book);
   const overall = scores.length ? scores.reduce((sum,b) => sum+b.score,0)/scores.length : 0;

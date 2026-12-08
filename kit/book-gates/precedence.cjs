@@ -14,8 +14,8 @@ const compareId = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 const specOf = r => data.book[idOf(r)] || data.system[idOf(r)] || {};
 const demands = r => r.demands || (r.target && r.demand ? {[r.target]:r.demand} : specOf(r).demands);
 const tier = r => data.order.indexOf(r.tier || specOf(r).tier);
-const systemRules = Object.keys(data.system).map(rule => ({rule,...data.system[rule]}));
-const byId = new Map(systemRules.map(r => [r.rule,r]));
+const systemRules = Object.entries(data.system).map(([rule,spec]) => ({rule,...spec}));
+const invariant = systemRules.find(r => r.rule === 'preserve-richness');
 function overlap(a,b) {
   const A = scopeOf(a), B = scopeOf(b), beatTypes = A.beatTypes.filter(t => B.beatTypes.includes(t));
   const length = [Math.max(A.length[0],B.length[0]),Math.min(A.length[1],B.length[1])];
@@ -57,7 +57,6 @@ function support(rule, beat, target, metric, refs) {
   return count;
 }
 function activeRules(beat, rules, refs = studies) {
-  const invariant = byId.get('preserve-richness');
   const scoped = rules.filter(r => applies(beat,r) && (!beat.target || demands(r)?.[beat.target] != null));
   // Even a lone removal proposal is subject to the gate's permanent invariant.
   const candidates = scoped.some(r => demands(r)?.inventory === 'subtract') && !scoped.some(r => idOf(r) === invariant.rule)

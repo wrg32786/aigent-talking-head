@@ -14,6 +14,8 @@ function hero(b) {
     /\b(?:hero[ -]?(?:shot|insert|b-?roll)|payoff)\b/i.test(label));
 }
 const r3 = x => +x.toFixed(3);
+const panelCards = caps => (caps?.flips || []).filter(f => f?.slot != null && f.src);
+const placed = s => !s.skip && !['skipped','needs'].includes(s.state);
 function brollHold(shot) {
   const need = hero(shot) ? payoffMin : min;
   return {min,payoffMin,need,ok:duration(shot)+1e-8 >= need};
@@ -25,7 +27,7 @@ function shotsOf(plan = {}, measured) {
   const beats = plan.beats || [];
   const list = measured ?? plan.timeline?.broll ?? plan.inserts ?? plan.broll;
   if (Array.isArray(list)) return list
-    .filter(s => !s.skip && !['skipped','needs'].includes(s.state)).map((s,i) => {
+    .filter(placed).map((s,i) => {
       const start = +(s.at ?? s.start);
       return {...annotate(s,beats.find(b => b.start <= start && b.end > start)),key:s.key || 'insert-'+(i+1),at:start};
     });
@@ -77,7 +79,7 @@ function planHolds(plan) {
   const shots = [], owners = new Map();
   const inserts = plan.inserts || (Array.isArray(plan.broll) ? plan.broll : null);
   if (inserts) {
-    shots.push(...inserts.filter(s => !s.skip && !['needs','skipped'].includes(s.state)));
+    shots.push(...inserts.filter(placed));
   } else {
     for (const b of beats.filter(b => b.broll)) {
       const s = typeof b.broll === 'object' ? b.broll : (b.brollTiming ??= {at:b.start,dur:b.end-b.start});
@@ -90,8 +92,7 @@ function planHolds(plan) {
 // Normalize both filmed cutaways and the filled panel cards that render via captions.
 function onTimeline(cut,caps,beats,total) {
   const inserts = (cut.inserts || []).filter(s => !s.skip);
-  const panels = (caps?.flips || []).filter(f => f?.slot != null && f.src);
-  const shots = [...inserts,...panels], counts = new Map();
+  const shots = [...inserts,...panelCards(caps)], counts = new Map();
   return shots.map((s,i) => {
     const at = +(s.at ?? s.start);
     const beat = beats.find(b => b.start <= at && b.end > at);
@@ -109,4 +110,4 @@ function onTimeline(cut,caps,beats,total) {
     return {at,dur,...(visibleAt !== at ? {visibleAt:r3(visibleAt)} : {}),key:repeat ? key+'/'+repeat : key,beatType:annotate(s,beat).beatType};
   });
 }
-module.exports = {brollHold,annotate,shotsOf,findings,retime,planHolds,onTimeline};
+module.exports = {brollHold,annotate,shotsOf,findings,retime,planHolds,onTimeline,panelCards};

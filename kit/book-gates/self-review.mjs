@@ -36,7 +36,7 @@ function inventory(plan = {}) {
 }
 export function selfReview({artifact,edit,score=Scores.scoreCard,revise,max=Contract.DEFAULTS.maxRevisions}) {
   if (!Number.isSafeInteger(max) || max < 0) throw new Error('The revision limit must be a nonnegative integer.');
-  const rounds = [], tried = [];
+  const rounds = [];
   let reason;
   for (let i=0; i<=max; i++) {
     const card = score(artifact);
@@ -54,9 +54,9 @@ export function selfReview({artifact,edit,score=Scores.scoreCard,revise,max=Cont
     const lost = [...inventory(artifact.plan)].find(([key,n]) => (after.get(key) || 0) < n);
     if (lost) { reason = 'The proposed edit would lose '+lost[0]+'.'; break; }
     artifact = next.artifact;
-    round.revised = [...next.revised]; tried.push(...round.revised);
+    round.revised = [...next.revised];
   }
   const card = rounds.at(-1).card;
   const detail = reason || (!card.pass && rounds.length === max+1 ? 'Stopped at the limit of '+max+' revisions.' : '');
-  return {pass:card.pass,rounds,report:[Report.describe(card,tried),detail].filter(Boolean).join('\n')};
+  return {pass:card.pass,rounds,report:[Report.describe(card,rounds.flatMap(round => round.revised)),detail].filter(Boolean).join('\n')};
 }

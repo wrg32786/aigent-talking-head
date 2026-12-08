@@ -61,7 +61,7 @@ function row(dir, o = {}) {
     const plan = o.plan || require('../book-gates/judge-policy.cjs').planFor(dir);
     if (plan) l = l.filter(f => require('../book-gates/policy.cjs').finding({rule:'pace'},f,plan,l).applies);
   }
-  return l.length ? [{ id: 'edit sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('edit-sense',drift) })) }] : [];
+  return repairs.judgeRow('edit-sense',l,NOTE);
 }
 
 module.exports = { flags, row, NOTE, even, opening, atCut, readOver, lines: capLines, transitions, grade, onBeat, musicLevel };
