@@ -36,10 +36,9 @@ function renderChunks(out, env = process.env) {
       if (why) { console.info(why); return false; }
     } catch { return false; }
   }
-  if (env.BASEONLY || stage === 'sound' || (!env.BASE && (env.SAMPLE_FAST || env.SAMPLE_SCALE || env.SAMPLE_MUTE))) {
+  if (stage !== 'preview' || !env.BASE) {
     return spawnSync(process.execPath, [path.join(__dirname, 'assembly.mjs'), stage, out], { stdio: 'inherit', env }).status === 0;
   }
-  if (!env.BASE) return false;
   return spawnSync(process.execPath, [path.join(__dirname, 'render-chunks.mjs'), out], { stdio: 'inherit', env: { ...env, STUDIO_CLOUD: choice.name } }).status === 0;
 }
 

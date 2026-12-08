@@ -34,10 +34,8 @@ function pick(stage, env = process.env, config = saved(env), detected = {}) {
   if (mode === 'auto' && !modal && remote && !Object.hasOwn(detected, 'remote') && !Object.hasOwn(detected, 'modal') && stage !== 'setup') {
     detected = { ...detected, remote: reachable('remote', env, config) };
   }
-  if ((mode === 'remote' || (mode === 'auto' && !modal && remote)) && detected.remote === false) {
-    return { name: 'local', why: 'The rented box did not answer in 5 seconds' };
-  }
   if (mode === 'remote' || (mode === 'auto' && !modal && remote)) {
+    if (detected.remote === false) return { name: 'local', why: 'The rented box did not answer in 5 seconds' };
     return remote ? { name: 'remote', why: 'Studio uses the rented box' } : { name: 'local', why: 'Set up the rented box with npm run cloud:setup' };
   }
   if (['modal', 'auto', 'on', 'true', '1', 'yes'].includes(mode)) {

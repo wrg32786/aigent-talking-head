@@ -83,7 +83,7 @@ import * as TB from './td-bank.mjs';
 import * as NOTES from './notes.mjs';
 import * as KEPT from './kept-lines.mjs';
 import * as BEATS from './beat-plan.mjs';
-import cloudBackend from '../cloud/backend.cjs';
+import { remoteReader } from '../cloud/teardown.mjs';
 import { bankReads } from '../cloud/bank-reads.mjs';
 import { warmReference } from '../cloud/stages.mjs';
 import * as REFMEM from './ref-memory.mjs';
@@ -1255,7 +1255,7 @@ async function styleFrom(it) {
 const stylesView = s => ({ styles: MEM.list('styles').map(e => ({ name: e.name, title: e.title, when: e.when, summary: e.summary || [], needs: e.needs || [], from: e.from || null, updated: e.updated, pictures: MEM.get('styles', e.name).files.filter(f => /\.jpg$/i.test(f)).map(f => `/api/memory/file/styles/${e.name}/${basename(f)}`).sort((a, b) => /sheet/.test(b) - /sheet/.test(a)) })),
   making: (s.reference.queue || []).filter(q => q.style && !q.style.saved).map(q => ({ id: q.id, name: q.style.name, url: q.url, status: q.style.error ? 'failed' : q.status === 'ready' ? 'reading' : q.status, doing: q.style.doing || (q.stages && q.stages.line) || null, error: q.style.error || q.error || null })), using: s.myStyle || null });
 function pump() {
-  if (refTasks.size >= 2 || (refTasks.size && cloudBackend.pick('teardown').name === 'local')) return;
+  if (refTasks.size >= 2 || (refTasks.size && !remoteReader())) return;
   const s = C.load(), it = (s.reference.queue || []).find(x => x.status === 'queued');
   if (!it) return;
   const dir = refDir(s), file = it.local ? resolve(ROOT, it.file) : join(dir, `ref-${it.id}.mp4`), out = join('teardown', `studio-${tdJob(s)}-r${it.id}`);

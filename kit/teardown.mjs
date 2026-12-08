@@ -80,9 +80,7 @@ const STAGE = { cuts: 'finding cuts', captions: 'reading captions', camera: 'rea
 const stage = id => console.log(`stage ${id}: ${STAGE[id]}`);
 // rea-video prints nothing while it works, so we watch what it writes: the sound picture and the first stills land
 // once the cuts are found, then the text pass, then one sheet per shot as it reads the camera.
-import backend from './cloud/backend.cjs';
-import { attempt } from './cloud/stages.mjs';
-import { cloudTeardown, referenceExtras, remoteReader } from './cloud/teardown.mjs';
+import { cloudTeardown, referenceExtras, remoteReader, startReferenceReads, readScreen } from './cloud/teardown.mjs';
 async function runRea(cmd, args, pkg) {
   stage('cuts');
   if (await cloudTeardown(args, pkg, stage)) return;
@@ -121,17 +119,9 @@ function installRea() {
 
 let engine = opt('engine', 'rea');
 const frameFile = join(out, 'frames.json');
-const framesReady = (flag('reuse') && existsSync(frameFile)) ||
-  attempt('frames', video, frameFile, {});
-const cloudReference = backend.pick('teardown').name === 'modal';
-const speechFile = join(out, '.whisper-' + process.pid + '.json');
-const speechReady = cloudReference && !(flag('reuse') && existsSync(join(out, 'speech.json'))) && !flag('no-asr') && engine === 'rea' &&
-  attempt('speech', video, speechFile, { model: opt('model', 'base.en') });
-const referenceFps = Number(opt('reference-fps'));
-const rawTextFile = join(out, 'screen-text.raw.json');
-if (!flag('reuse')) rmSync(rawTextFile, { force: true });
-const textReady = cloudReference && !flag('reuse') && referenceFps > 0 && referenceFps <= 12 &&
-  attempt('reference_text', video, rawTextFile, { fps: referenceFps });
+const { framesReady, speechReady, speechFile, textReady } = startReferenceReads(video, out, frameFile, {
+  reuse: flag('reuse'), speech: engine === 'rea' && !flag('no-asr'), model: opt('model', 'base.en'), fps: Number(opt('reference-fps'))
+});
 // --install also sets up the kit's Python tools when they are missing (kit/setup.mjs, what the Setup check installs).
 // An install that fails never stops the breakdown. Studio shows the "stage install" and "install failed" lines in its chat.
 let rea = engine === 'rea' ? findRea() : null;
@@ -200,9 +190,7 @@ if (!(b.speech && b.speech.ok && (b.speech.lines || []).length) && !flag('no-asr
 
 const spans = (b.shots || []).map(s => ({ start: +s.start, end: +s.end }));
 const screenFile = join(out, 'screen.json');
-const screenReady = (flag('reuse') && existsSync(screenFile)) ||
-  (!flag('no-ocr') && backend.pick('screen').name === 'modal' &&
-    attempt('screen', video, screenFile, { shots: spans }));
+const screenReady = (flag('reuse') && existsSync(screenFile)) || (!flag('no-ocr') && readScreen(video, screenFile, spans));
 
 // tempo of each library bed, once, so the recipe can suggest the closest one
 const cacheF = join(ROOT, 'teardown', '.bed-bpm.json');
@@ -239,17 +227,17 @@ else console.warn('note: extras failed (no layer hints, vignette or contact shee
 
 // what is on screen in every shot (kit/scene_look.py): exact text lines and where the boxes sit, how split shots frame the
 // speaker, and the running captions. screen.json; a remake copies from it, and compare_scene measures the same way
-{ const sf = join(out, 'screen.json'), shotsF = join(out, '.shots.json');
+{ const shotsF = join(out, '.shots.json');
   if (!(await screenReady)) {
     writeFileSync(shotsF, JSON.stringify(spans));
-    if (spawnSync(PY, [join(KIT, 'scene_look.py'), 'shots', video, '--shots', shotsF, '--out', sf, ...(flag('no-ocr') ? ['--no-ocr'] : [])], { stdio: 'inherit' }).status) console.warn('note: the text and boxes of each shot were not read (the rest of the breakdown is kept)');
+    if (spawnSync(PY, [join(KIT, 'scene_look.py'), 'shots', video, '--shots', shotsF, '--out', screenFile, ...(flag('no-ocr') ? ['--no-ocr'] : [])], { stdio: 'inherit' }).status) console.warn('note: the text and boxes of each shot were not read (the rest of the breakdown is kept)');
     rmSync(shotsF, { force: true });
   }
-  try { extras.screen = JSON.parse(readFileSync(sf, 'utf8')); } catch {} }
+  try { extras.screen = JSON.parse(readFileSync(screenFile, 'utf8')); } catch {} }
 
 // every frame, as numbers: cuts, words coming and going, moves, where the person is (kit/frames_log.py). The agent reads the
 // frames against it, and a draft waits until it has seen them all (kit/studio/ref-effects.mjs)
-if (!(await framesReady) && spawnSync(PY, [join(KIT, 'frames_log.py'), 'read', video, '--out', join(out, 'frames.json')], { stdio: 'inherit' }).status) { rmSync(join(out, 'frames.json'), { force: true }); console.warn('note: the frame by frame log was not made (it needs Python with OpenCV)'); }
+if (!(await framesReady) && spawnSync(PY, [join(KIT, 'frames_log.py'), 'read', video, '--out', frameFile], { stdio: 'inherit' }).status) { rmSync(frameFile, { force: true }); console.warn('note: the frame by frame log was not made (it needs Python with OpenCV)'); }
 
 stage('recipe');
 // titles your agent read off the sheets (titles.agent.json, kept across re-runs) win over the OCR read

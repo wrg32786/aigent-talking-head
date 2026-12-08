@@ -6,10 +6,22 @@ import { promisify } from 'node:util';
 import { mkdtemp, rename, rm, stat, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync, rmSync } from 'node:fs';
 import backend from './backend.cjs';
 export const remoteReader = () => backend.pick('teardown').name !== 'local';
 import { attempt } from './stages.mjs';
 const exec = promisify(execFile);
+export function startReferenceReads(video, out, frameFile, { reuse, speech, model, fps }) {
+  const framesReady = (reuse && existsSync(frameFile)) || attempt('frames', video, frameFile);
+  const modal = backend.pick('teardown').name === 'modal';
+  const speechFile = join(out, '.whisper-' + process.pid + '.json');
+  const speechReady = modal && !(reuse && existsSync(join(out, 'speech.json'))) && speech &&
+    attempt('speech', video, speechFile, { model });
+  const raw = join(out, 'screen-text.raw.json');
+  if (!reuse) rmSync(raw, { force: true });
+  const textReady = modal && !reuse && fps > 0 && fps <= 12 && attempt('reference_text', video, raw, { fps });
+  return { framesReady, speechReady, speechFile, textReady };
+}
 export async function cloudTeardown(args, pkg, report) {
   if (args.includes('--vlm')) return false;
   const tmp = await mkdtemp(join(dirname(pkg), '.reference-'));
@@ -29,6 +41,10 @@ export async function cloudTeardown(args, pkg, report) {
     return true;
   } catch { console.warn('The reference package could not be opened. Studio is reading the reference here.'); return false; }
   finally { await rm(tmp, { recursive: true, force: true }); }
+}
+
+export function readScreen(video, file, shots) {
+  return backend.pick('screen').name === 'modal' && attempt('screen', video, file, { shots });
 }
 
 export async function referenceExtras(video, out, breakdown, titles) {

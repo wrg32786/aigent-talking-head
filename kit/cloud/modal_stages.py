@@ -2,6 +2,8 @@
 In: content-addressed media in this app's Volume and a named operation.
 Out: an output file in the Volume and the container identity for timing.
 """
+import json
+import sys
 import os
 import re
 import subprocess
@@ -42,7 +44,6 @@ def assembly_image():
     if not modal.is_local():
         return image
     import atexit
-    import sys
     sys.path.insert(0, str(kit / "cloud"))
     from runtime import pack
     temp = tempfile.TemporaryDirectory()
@@ -55,10 +56,16 @@ def assembly_image():
 
 BOX = uuid.uuid4().hex
 
-def execute(stage, digest, opts, job, progress=None, extra_env=None):
+def _check_digest(digest):
+    if not re.fullmatch("[a-f0-9]{64}", digest):
+        raise ValueError("Invalid media digest")
+
+def _check_job(digest, job):
     if not re.fullmatch("[a-f0-9]{64}", digest) or not re.fullmatch("[a-f0-9]{32}", job):
         raise ValueError("Invalid stage inputs")
-    import json
+
+def execute(stage, digest, opts, job, progress=None, extra_env=None):
+    _check_job(digest, job)
     volume.reload()
     with tempfile.TemporaryDirectory() as temp:
         result = Path(temp) / "result"
@@ -66,7 +73,6 @@ def execute(stage, digest, opts, job, progress=None, extra_env=None):
         options.write_text(json.dumps(opts))
         root = Path("/studio")
         if stage in {"base","sound","picture","preview"}:
-            import sys
             sys.path.insert(0, "/opt")
             from studio_runtime import open_kit
             root = open_kit(os.environ["STUDIO_KIT_DIGEST"], volume)
@@ -109,9 +115,7 @@ def whole_ocr(digest, shard=0, count=1):
         from rea_video.packaging import get_ocr
         get_ocr()
         return ""
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise ValueError("Invalid media digest")
-    import sys
+    _check_digest(digest)
     sys.path.insert(0, "/studio/kit/cloud")
     from rea_stage import read_ocr
     volume.reload()
@@ -123,7 +127,6 @@ def whole_ocr(digest, shard=0, count=1):
 
 @app.function(image=code(rea), **resources)
 def decompose(digest, opts, job):
-    import json
     import queue
     from concurrent.futures import ThreadPoolExecutor
     events = queue.Queue()
@@ -167,22 +170,17 @@ for path in ["scene_look.py", "framing.py", "teardown.py", "ref_text.py", "title
 
 @app.function(image=screen_image, **resources)
 def screen_rows(digest, spans, offset):
-    import sys
     sys.path.insert(0, "/studio/kit")
     from scene_look import shot_rows
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise ValueError("Invalid media digest")
+    _check_digest(digest)
     volume.reload()
     return shot_rows("/data/" + digest, spans, offset)
 
 @app.function(image=screen_image, **resources)
 def screen(stage, digest, opts, job):
-    import json
-    import sys
     sys.path.insert(0, "/studio/kit")
     from scene_look import finish_shots
-    if not re.fullmatch("[a-f0-9]{64}", digest) or not re.fullmatch("[a-f0-9]{32}", job):
-        raise ValueError("Invalid stage inputs")
+    _check_job(digest, job)
     spans = opts["shots"]
     size = max(1, (len(spans) + 3) // 4)
     parts = screen_rows.starmap([(digest, spans[i:i+size], i) for i in range(0, len(spans), size)])
@@ -198,24 +196,19 @@ def screen(stage, digest, opts, job):
 
 @app.function(image=screen_image, **resources)
 def text_samples(digest, fps, first, stop):
-    import sys
     sys.path.insert(0, "/studio/kit")
     from ref_text import sample_lines
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise ValueError("Invalid media digest")
+    _check_digest(digest)
     volume.reload()
     return sample_lines("/data/" + digest, fps, 180, first, stop)
 
 
 @app.function(image=screen_image, **resources)
 def reference_text(stage, digest, opts, job):
-    import json
     import math
-    import sys
     sys.path.insert(0, "/studio/kit")
     from ref_text import read
-    if not re.fullmatch("[a-f0-9]{64}", digest) or not re.fullmatch("[a-f0-9]{32}", job):
-        raise ValueError("Invalid stage inputs")
+    _check_job(digest, job)
     fps = float(opts["fps"])
     if not 0 < fps <= 12:
         raise ValueError("Invalid sample rate")
@@ -247,11 +240,9 @@ for model in ["selfie_segmenter.tflite", "yunet.onnx"]:
 
 @app.function(image=effects_image, **resources)
 def shot_looks(digest, shots, graphics, start, stop):
-    import sys
     sys.path.insert(0, "/studio/kit")
     import teardown
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise ValueError("Invalid media digest")
+    _check_digest(digest)
     volume.reload()
     rows = [{} for shot in shots]
     teardown.shot_looks("/data/" + digest, shots, rows, graphics)
@@ -260,13 +251,11 @@ def shot_looks(digest, shots, graphics, start, stop):
 
 @app.function(image=effects_image, **resources)
 def title_style(digest, kind, shots, titles, cues):
-    import sys
     sys.path.insert(0, "/studio/kit")
     import fontmatch
     import teardown
     import titlelook
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise ValueError("Invalid media digest")
+    _check_digest(digest)
     volume.reload()
     video = "/data/" + digest
     if kind == "font":
@@ -276,8 +265,6 @@ def title_style(digest, kind, shots, titles, cues):
 
 @app.function(image=effects_image, **resources)
 def extras(stage, digest, opts, job):
-    import json
-    import sys
     import zipfile
     from types import SimpleNamespace
     sys.path.insert(0, "/studio/kit")
@@ -285,8 +272,7 @@ def extras(stage, digest, opts, job):
     from unittest.mock import patch
     import fontmatch
     import titlelook
-    if not re.fullmatch("[a-f0-9]{64}", digest) or not re.fullmatch("[a-f0-9]{32}", job):
-        raise ValueError("Invalid stage inputs")
+    _check_job(digest, job)
     def parallel_looks(video, shots, rows, graphics):
         size = max(1, (len(shots) + 3) // 4)
         work = []
