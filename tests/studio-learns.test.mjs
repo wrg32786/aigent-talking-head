@@ -133,6 +133,10 @@ try {
   await t('"looks good" in the chat signs off the cards, with the message that says so', async () => {
     rmSync(join(jobDir(A), 'build'), { recursive: true, force: true }); draft(A); open(A); const sb = async () => (await call('get_storyboard')).signoff; assert.strictEqual((await sb()).allReady, false);
     const old = C.load().chat.filter(m => m.role === 'user')[0].id, bot = C.load().chat.find(m => m.role === 'assistant').id; for (const message of [old, bot, 9999]) await assert.rejects(call('approve_storyboard', { message }), /message/);
+    const card = (await call('get_storyboard')).cards.find(c => c.problems.some(f=>f.measurement==='reference evidence'));
+    const refFlag = card.problems.find(f=>f.measurement==='reference evidence');
+    const approved = await say('waive '+refFlag.drift);
+    await call('waive_flag',{message:approved,card:card.n,drift:refFlag.drift,why:'Keep the approved layout while the reference footage is unavailable.'});
     await new Promise(r => setTimeout(r, 30)); const some = await say('cards 1 and 2 are good'); assert.deepStrictEqual((await call('approve_storyboard', { message: some, cards: [1, 2] })).signed, [1, 2]); assert.strictEqual((await sb()).readyCount, 2); await assert.rejects(call('approve_storyboard', { message: some, cards: [77] }), /no card 77/);
     assert.strictEqual((await call('approve_storyboard', { message: await say('all good now') })).signoff.allReady, true); const notes = (await call('studio_job_notes')).notes; assert.ok(/Looks good: storyboard cards 1, 2 \(their message \d+: "cards 1 and 2 are good"\)/.test(notes), notes); assert.ok(existsSync(join(jobDir(A), 'NOTES.md')));
   });

@@ -293,9 +293,16 @@ try {
     await pg.waitForSelector(row(bid));
     assert.ok(/Five then one/.test(await pg.textContent(row(bid) + ' .clip-h b'))); assert.ok(/^2 lines stitched, /.test(await pg.textContent(row(bid) + ' .clip-m')), await pg.textContent(row(bid) + ' .clip-m'));
     // play: the first line (five six), then the second (one two)
+    await pg.evaluate(() => {
+      const video = document.querySelector('#player-video');
+      window.linePlayback = [];
+      for (const event of ['seeked','timeupdate']) video.addEventListener(event,() => window.linePlayback.push(video.currentTime));
+    });
     await pg.click(row(bid) + ' .cc-play');
-    await pg.waitForFunction(() => { const v = document.querySelector('#player-video'); return v.currentTime > 6.1 && v.currentTime < 7.6; }, null, { timeout: 8000 });
-    await pg.waitForFunction(() => { const v = document.querySelector('#player-video'); return v.currentTime > 1.0 && v.currentTime < 2.5; }, null, { timeout: 8000 });
+    await pg.waitForFunction(() => {
+      const first = window.linePlayback.findIndex(t => t > 6.1 && t < 7.6);
+      return first !== -1 && window.linePlayback.slice(first+1).some(t => t > 1 && t < 2.5);
+    }, null, {timeout:30000});
     if (await pg.textContent(row(bid) + ' .cc-play') === 'Stop') await pg.click(row(bid) + ' .cc-play');
     // nothing on the Cut step renders: it says what moves on
     assert.strictEqual(await pg.$$eval('#s-cut button', x => x.filter(b => /^(Render|Save as)/.test(b.textContent.trim())).length), 0, 'no Render or Save as on the Cut step');

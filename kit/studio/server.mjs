@@ -2327,6 +2327,8 @@ process.on('unhandledRejection', e => keepRunning('a failed promise', e));
 { const s0 = C.load(); if (s0.draftWaiting || C.settleStale(s0)) update(st => { unread(st); delete st.draftWaiting; C.settleStale(st); }); }
 // a take still marked recording or converting was cut off when Studio last stopped
 { const s0 = C.load(); if ((s0.takes || []).some(t => t.status === 'recording' || t.status === 'converting')) update(st => { for (const t of st.takes) if (t.status === 'recording' || t.status === 'converting') Object.assign(t, { status: 'failed', error: 'Studio stopped while this take was being saved' }); }); }
+// A full setup probe can outlast Node’s default five-second keep-alive window.
+server.keepAliveTimeout = 65_000;
 server.listen(PORT, HOST, () => {
   setImmediate(pump); // a reference link still queued from the last run
   booted = true; setImmediate(readOnLand); // a take whose words were not read yet
