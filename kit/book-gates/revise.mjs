@@ -13,6 +13,7 @@ import B from '../beats.cjs';
 import Pins from '../card-pins.cjs';
 import Timeline from './timeline.mjs';
 import Planning from './planning.cjs';
+import Gates from './index.cjs';
 import {evaluate} from './studio.mjs';
 
 const MAX = 3;
@@ -25,11 +26,13 @@ function fillLocations(state) {
   const timeline = Timeline.locations(dir,p.beats);
   const next = {...p,timeline};
   Planning.compose(next,state,p.study);
+  const invalid = new Set(Gates.inspect({...next,books:p.books}).map(f => [f.book,f.rule,f.at].join('@')));
   // Keep the agent's choices on surviving locations, including all authored fires.
   for (const [id,book] of Object.entries(next.books)) {
     const old = p.books?.[id];
     if (old?.version !== book.version || !Array.isArray(old.decisions)) continue;
-    const byLocation = new Map(old.decisions.map(d => [d.rule+'@'+d.at,d]));
+    const valid = old.decisions.filter(d => d && !invalid.has([id,d.rule,d.at].join('@')));
+    const byLocation = new Map(valid.map(d => [d.rule+'@'+d.at,d]));
     book.decisions = book.decisions.map(d => byLocation.get(d.rule+'@'+d.at) || d);
   }
   Notes.setPlan(state.job,next);
@@ -44,7 +47,7 @@ export function planLaneChange(state) {
   const before = {...p}, after = {...p,timeline};
   Planning.compose(before,state,p.study);
   Planning.compose(after,state,p.study);
-  const key = d => d.rule+'@'+d.at;
+  const key = d => d?.rule+'@'+d?.at;
   for (const [id,book] of Object.entries(p.books)) {
     if (book?.version !== after.books[id]?.version || !Array.isArray(book.decisions)) continue;
     const old = new Set(before.books[id].decisions.map(key)), next = after.books[id].decisions;

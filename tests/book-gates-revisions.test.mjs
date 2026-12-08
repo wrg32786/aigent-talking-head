@@ -22,6 +22,10 @@ const job = basename(dir), build = join(dir,'build');
 mkdirSync(build,{recursive:true});
 try {
   const p = bookPlan([{n:1,start:0,end:5,said:'Why two cameras?',fires:[{id:'entrance:rise',say:'two cameras'}]}]);
+  // The agent supplied an invalid record on an actual moving element.
+  const authored = p.books['edit-better'].decisions[0];
+  authored.choice = 'Hold on the speaker through the two-camera question.';
+  p.books['motion-design-toolkit'].decisions[0].choice = 'Looks good.';
   Notes.setPlan(job,p);
   writeFileSync(join(build,'cut.json'),JSON.stringify({segs:[{file:'proof.mp4',in:0,out:5}],tail:0}));
   const original = {mode:7,start:0,end:1,text:'two cameras',entrance:'rise',layer:'behind'};
@@ -36,6 +40,8 @@ try {
   for (const [name,value] of Object.entries(assets)) assert.deepEqual(JSON.parse(readFileSync(join(dir,name))),value);
   assert.deepEqual(Notes.read(job).plan.beats[0].fires,p.beats[0].fires);
   const saved = Notes.read(job).plan;
+  assert.deepEqual(saved.books['edit-better'].decisions[0],authored);
+  assert.ok(saved.books['motion-design-toolkit'].decisions.every(d=>d.choice!=='Looks good.'));
   saved.books['edit-better'].decisions = [];
   Notes.setPlan(job,saved);
   const cutFile = join(build,'cut.json'), cut = JSON.parse(readFileSync(cutFile));
