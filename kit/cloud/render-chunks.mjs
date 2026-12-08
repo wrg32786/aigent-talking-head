@@ -122,7 +122,7 @@ export function makeChunk(S) {
   if (S.faces) writeFileSync(join(dir, 'facezone.json'), JSON.stringify(S.faces));
   const env = { ...process.env }; // what assemble.cjs reads comes from the spec alone
   for (const k of Object.values(ENV).flat()) delete env[k];
-  Object.assign(env, S.env, { BASE: 'base.mkv', NOSFX: '1', NOBED: '1', MASK_WARNED: '1', STUDIO_CLOUD: 'off' });
+  Object.assign(env, S.env, { BASE: 'base.mkv', SAMPLE_MUTE: '1', NOSFX: '1', NOBED: '1', MASK_WARNED: '1', STUDIO_CLOUD: 'off' });
   execFileSync(process.execPath, [join(KIT, 'assemble.cjs'), 'whole.mp4'], { cwd: dir, env, stdio: ['ignore', 'ignore', 'pipe'] });
   // the picture alone: the silence's AAC starts 21 ms early (the encoder's priming), and the concat demuxer would start
   // the whole chunk that much late
