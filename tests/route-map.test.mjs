@@ -11,12 +11,13 @@ import {inserts} from '../kit/studio/lane.mjs';
 test('route labels, direction, dateline and rejection of missing geography', () => {
   const spec = MapCard.fromLine('We flew from Boston to Paris.');
   assert.equal(titleOf(spec), 'Route: Boston to Paris');
-  for (const line of ['I live in Paris.', 'from unknown to Paris', 'from Paris to Paris', 'from Boston to Paris Township'])
+  for (const line of ['I live in Paris.', 'from unknown to Paris', 'from Paris to Paris', 'from Boston to Paris Township', 'from Boston to Paris, Texas'])
     assert.equal(MapCard.fromLine(line), null);
   assert.throws(() => html({kind:'map', stops:[]}), /two named stops/);
   const stops = [{label:'<A>',lat:0,lon:179}, {label:'B',lat:0,lon:-179}];
   const markup = html({kind:'map', stops});
   assert.match(markup, /&lt;A&gt;/);
+  assert.match(markup, /179.00°W/);
   assert.match(markup, /M19 36 Q50 [\d.]+ 81 36/);
   for (const lon of [181, NaN, '0']) assert.throws(() => html({kind:'map', stops:[stops[0], {...stops[1],lon}]}));
   assert.throws(() => html({kind:'map',stops:[stops[0],stops[0]]}), /coincide/);
