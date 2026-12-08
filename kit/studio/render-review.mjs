@@ -4,9 +4,10 @@
 // score names a moment it was seen at, and the gaps become lessons. Saved in jobs/<job>/review/<reel>.json.
 // Before a render there is the look at a draft (reviewDraft): the storyboard previews next to each reference's frames, and what is
 // wrong on them, so the agent fixes it before the person sees the storyboard. Saved in jobs/<job>/review/draft.json.
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { basename, join } from 'path';
+import { randomUUID } from 'node:crypto';
 import { createRequire } from 'module';
 import * as C from './core.mjs';
 import * as MEM from './memory.mjs';
@@ -17,6 +18,7 @@ import { linesOf } from './storyboard.mjs';
 import { momentsOf, refsOf } from './beat-plan.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as JUDGE from './judge.mjs';
+import { assessRender, predictionFor } from '../book-gates/render-assessment.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs');
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2);
@@ -52,7 +54,16 @@ export function findings(caps, cut, words, { face = null, text = null, empty = L
 }
 
 // ---------- our reel next to each reference ----------
-const jpg = (video, t, file) => { try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.max(0, t)), '-i', video, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', file]); return existsSync(file); } catch { return false; } };
+function jpg(video, t, file) {
+  const tmp = file + '.' + randomUUID() + '.jpg';
+  try {
+    execFileSync('ffmpeg', ['-v', 'error', '-ss', String(Math.max(0, t)), '-i', video, '-frames:v', '1',
+      '-vf', 'scale=320:-2', '-q:v', '4', '-threads', '1', tmp], { stdio: 'pipe' });
+    if (!existsSync(tmp)) return false;
+    renameSync(tmp, file);
+    return true;
+  } catch { return false; } finally { rmSync(tmp, { force: true }); }
+}
 // the moments of the script worth a look, six at most: { start, end, said, moments }
 function beatsOf(words) {
   const L = linesOf(words).map((l, i, a) => { const said = l.words.map(w => w.word).join(' '); return { start: l.start, end: l.end, said, moments: momentsOf(said, i, a.length) }; }), want = ['hook', 'number', 'proof', 'reveal', 'list', 'objection', 'claim', 'cta'], beats = [];
@@ -63,7 +74,7 @@ function beatsOf(words) {
 const remembered = s => refsOf(s).map(r => ({ r, e: MEM.get('references', MEM.slug(r.ref)) })).map(({ r, e }) => ({ ref: r.ref, title: e ? e.title : r.name, frames: e ? (e.frames || []).map(f => ({ ...f, src: e.files.find(x => basename(x) === f.file) })) : [], texts: (e && read(e.files.find(f => /text\.json$/.test(f)) || '')) || [] }));
 // ours above theirs, one sheet a reference. pic(beat, i, tmp): our frame of that beat, { src, t }
 function sheets(base, beats, caps, dir, refs, pic) {
-  const tmp = join(dir, 'tmp'), out = []; if (!beats.length) return out; mkdirSync(tmp, { recursive: true });
+  const out = []; if (!beats.length) return out; const tmp = mkdtempSync(join(dir, 'sheets-'));
   const ours = beats.map((b, i) => { const p = pic(b, i, tmp); return { ...p, caption: `ours ${clock(p.t)} ${b.moments[0]}` }; }), plan = { outDir: dir, sheets: [] }; refs = refs.filter(r => r.frames.length);
   refs.forEach((r, k) => {
     const theirs = beats.map((b, i) => { const fr = r.frames, f = fr.find(x => x.moments[0] === b.moments[0]) || fr.find(x => x.moments.some(m => b.moments.includes(m))) || fr[Math.min(fr.length - 1, Math.round(i * (fr.length - 1) / Math.max(1, beats.length - 1)))]; return { src: f.src, caption: `theirs ${clock(f.t)} ${f.moments[0]}`, f }; });
@@ -113,23 +124,53 @@ export async function reviewDraft(s) {
 // a draft with references nobody looked over yet, for a reminder
 export const draftNotSeen = s => { const P = s.job && BP.saved(join(C.ROOT, 'jobs', s.job, 'build')); return !!(P && refsOf(s).length && (read(draftFile(s)) || {}).sig !== P.sig); };
 
-export function review(s) {
+export async function review(s, { measured, scoreCard, historyDir, automatic = false } = {}) {
   const reel = s.job && newest(s); if (!reel) throw bad('there is no render to look at yet', 409);
-  const build = join(C.ROOT, 'jobs', s.job, 'build'), dir = join(C.ROOT, 'jobs', s.job, 'review'), cut = read(join(build, 'cut.json')); if (!cut) throw bad('the draft behind this reel is gone (reopen_reel brings it back)', 409);
+  const subject = JUDGE.subject(s, 'render'), file = subject.file, build = subject.dir, dir = join(C.ROOT, 'jobs', s.job, 'review'), cut = read(join(build, 'cut.json')); if (!cut) throw bad('the draft behind this reel is gone (reopen_reel brings it back)', 409);
+  const source = statSync(file), prior = reviewOf(s, reel);
+  const next = 'Look at the rendered frames and sheets. Review the book scores and their prediction gaps, then call studio_judge_render.';
+  if (prior?.calibration?.recorded && prior.source?.size === source.size && prior.source.mtimeMs === source.mtimeMs &&
+      (!measured || measured.at === prior.frameJudgeAt) && prior.frames?.length && prior.frames.every(existsSync) &&
+      prior.sheets.every(x => x.file && existsSync(x.file))) {
+    if (!automatic && prior.automatic) {
+      prior.automatic = false;
+      writeFileSync(fileOf(s, reel), JSON.stringify(prior, null, 1));
+    }
+    return { ...prior, next };
+  }
   const caps = R.readCaptions(join(build, 'captions.js')), words = SP.timeline(cut.segs, build).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start); mkdirSync(dir, { recursive: true });
-  const F = findings(caps, cut, words, { face: read(join(build, 'facecheck.json')), text: read(join(build, 'textcheck.json')) }), S = sheets(basename(reel, '.mp4'), beatsOf(words), caps, dir, remembered(s), (b, i, tmp) => { const t = BP.momentsOf({ start: b.start, end: b.end }, caps.flips || [], cut.inserts || [])[0], f = join(tmp, `o${i}.jpg`); jpg(join(C.ROOT, reel), t, f); return { src: f, t }; }), total = R.timeline(cut).total;
+  const total = R.timeline(cut).total, name = basename(reel, '.mp4'), framesDir = join(dir, name + '-frames');
+  mkdirSync(framesDir, { recursive: true });
+  const beats = beatsOf(words);
+  if (!beats.length) for (const fraction of [0.1, 0.5, 0.9]) beats.push({ start: total * fraction, end: total * fraction, moments: ['picture'] });
+  const frames = [];
+  const S = sheets(name, beats, caps, dir, remembered(s), (b, i) => {
+    const t = BP.momentsOf(b, caps.flips || [], cut.inserts || [])[0], src = join(framesDir, `frame-${i + 1}.jpg`);
+    if (!jpg(file, t, src)) return { src: '', t };
+    frames.push(src);
+    return { src, t };
+  });
+  const F = findings(caps, cut, words, { face: read(join(build, 'facecheck.json')), text: read(join(build, 'textcheck.json')) });
+  const prediction = predictionFor(file);
+  let assessment;
+  if (prediction && !measured) {
+    try { measured = JUDGE.labelOf(s, reel) ? JUDGE.saved(s, name) : await JUDGE.judge(s, { on: 'render' }); }
+    catch (e) { assessment = { scorecard: null, calibration: { recorded: false, required: true, reason: e.message } }; }
+  }
+  assessment ??= assessRender({ job: s.job, file, prediction, frames, sheets: S.map(x => x.file).filter(Boolean),
+    judge: measured, inserts: cut.inserts || [], revision: [source.size, source.mtimeMs].join('/'), historyDir, scoreCard });
   const titles = (caps.flips || []).filter(f => f.mode === R.TITLE_MODE).length, ours = { shotSeconds: r2(total / cut.segs.length), wordsPerSecond: r2(words.length / total), titlesPerMinute: Math.round(titles / total * 60) };
   const compare = refsOf(s).map(r => ({ r, e: MEM.get('references', MEM.slug(r.ref)) })).filter(x => x.e).map(({ r, e }) => ({ reference: r.ref, title: e.title, shotSeconds: [ours.shotSeconds, (e.look || {}).shotSeconds], wordsPerSecond: [ours.wordsPerSecond, (e.look || {}).wordsPerSecond], bigTextPerMinute: [ours.titlesPerMinute, (e.text || {}).bigPerMinute], textColors: e.text && e.text.colors, textPlaces: e.text && e.text.places }));
   let changed = false; try { changed = statSync(join(build, 'captions.js')).mtimeMs > statSync(join(C.ROOT, reel)).mtimeMs + 60e3; } catch {}
-  const out = { reel: basename(reel), at: new Date().toISOString(), seconds: r2(total), findings: F, sheets: S, compare: compare.length ? { note: 'each pair is [ours, theirs]', rows: compare } : null, ...(changed ? { note: 'The draft changed after this render, so some findings may be about the new one.' } : {}), judge: null };
-  writeFileSync(fileOf(s, reel), JSON.stringify(out, null, 1)); return { ...out, next: 'Read every sheet. Then studio_judge_render, before you tell the person it is done.' };
+  const out = { reel: basename(reel), at: new Date().toISOString(), seconds: r2(total), findings: F, frames, sheets: S, ...assessment, automatic, frameJudgeAt: measured?.at, source: { size: source.size, mtimeMs: source.mtimeMs }, compare: compare.length ? { note: 'each pair is [ours, theirs]', rows: compare } : null, ...(changed ? { note: 'The draft changed after this render, so some findings may be about the new one.' } : {}), judge: null };
+  writeFileSync(fileOf(s, reel), JSON.stringify(out, null, 1)); return { ...out, next };
 }
 
 // ---------- the judge ----------
 export const AREAS = { hook: 'the first 2 seconds', text: 'titles and captions', pace: 'cuts and pauses', effects: 'what fires and whether it fits', cuts: 'how one shot goes into the next', ending: 'the closing line and how long it holds' };
 // a: { scores: [{ area, score, at, saw, reference }], gaps: [{ what, next, tags }] }
 export function judge(s, a = {}) {
-  const reel = s.job && newest(s), v = reviewOf(s); if (!v) throw bad(reel ? `run studio_review_render on ${basename(reel)} first, and read its sheets` : 'there is no render to judge yet', 409);
+  const reel = s.job && newest(s), v = reviewOf(s); if (!v || v.automatic) throw bad(reel ? `run studio_review_render on ${basename(reel)} first, and read its sheets` : 'there is no render to judge yet', 409);
   const errs = [], by = Object.fromEntries((a.scores || []).map(x => [x.area, x])), refs = (v.sheets || []).filter(x => x.reference);
   for (const [k, what] of Object.entries(AREAS)) { const x = by[k]; if (!x) { errs.push(`${k}: score it (${what})`); continue; }
     if (!(x.score >= 1 && x.score <= 10)) errs.push(`${k}: a score from 1 to 10`); if (!(x.at >= 0 && x.at <= v.seconds + 3)) errs.push(`${k}: at, the second of our reel you saw it`); if (String(x.saw || '').trim().length < 20) errs.push(`${k}: saw, what the frames show, in a sentence`);
@@ -137,7 +178,10 @@ export function judge(s, a = {}) {
     if (x.score < 7 && !(a.gaps || []).some(g => (g.tags || []).includes(k))) errs.push(`${k} is a ${x.score}: say the gap in gaps, tagged ${k}`); }
   if ((a.scores || []).filter(x => x.score >= 9).length > 2) errs.push('more than two nines or tens is a red flag: look at the sheets again, and score what you see');
   for (const g of a.gaps || []) if (String(g.next || '').trim().length < 8) errs.push('each gap needs next: what to do next time'); if (errs.length) throw bad('Not judged yet: ' + errs.join('; ') + '.');
-  const num = JUDGE.labelOf(s, reel), must = [...v.findings.filter(f => f.must), ...(num && num.open ? [{ check: 'open flags', must: true, what: JUDGE.inWords(num) + ' (studio_judge)' }] : [])], low = a.scores.filter(x => x.score < 7), verdict = must.length || low.length ? 'needs work' : 'ready', score = r2(a.scores.reduce((n, x) => n + x.score, 0) / a.scores.length);
+  const bookIssues = [];
+  if (v.calibration?.required && !v.scorecard) bookIssues.push({ check: 'book scores', must: true, what: v.calibration.reason });
+  if (v.scorecard && !v.scorecard.pass) bookIssues.push({ check: 'book scores', must: true, what: v.calibration.report });
+  const num = JUDGE.labelOf(s, reel), must = [...v.findings.filter(f => f.must), ...bookIssues, ...(num && num.open ? [{ check: 'open flags', must: true, what: JUDGE.inWords(num) + ' (studio_judge)' }] : [])], low = a.scores.filter(x => x.score < 7), verdict = must.length || low.length ? 'needs work' : 'ready', score = r2(a.scores.reduce((n, x) => n + x.score, 0) / a.scores.length);
   const lessons = (a.gaps || []).map(g => MEM.lesson({ lesson: g.next, what: g.what, tags: g.tags || ['render'], job: s.job })).map(x => ({ name: x.entry.name, merged: x.merged }));
   v.judge = { at: new Date().toISOString(), verdict, score, scores: a.scores, gaps: a.gaps || [] }; writeFileSync(fileOf(s, reel), JSON.stringify(v, null, 1));
   NOTES.add(s.job, [{ kind: 'render', text: `${v.reel} judged: ${verdict}, ${score} of 10. ${a.scores.map(x => `${x.area} ${x.score}`).join(', ')}` }, ...(a.gaps || []).map(g => ({ kind: 'gap', text: `${v.reel}: ${g.what || g.next}` }))]);

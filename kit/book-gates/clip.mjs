@@ -11,12 +11,13 @@ import {plan} from '../studio/beat-plan.mjs';
 import Planning from './planning.cjs';
 import {reviseDraft} from './revise.mjs';
 import {requireBooks} from './studio.mjs';
+import {freezeForRender} from './prediction.mjs';
 
 export function clipSteps(engine, file, name, args, output, cta) {
   const step = 'kit/book-gates/clip.mjs';
   return [[step,['plan',name,file,...(cta ? [cta] : [])]], [engine,[file,'--as-is','--name',name,'--force','--draft','--json',...args]],
     ...(cta ? [['kit/studio/cut-run.mjs',['cta','--name',name,'--text',cta]]] : []),
-    [step,['review',name]], [engine,['--rebuild','--name',name,'--json','--studio-book-gate',...(output ? ['--export',output] : [])]]];
+    [step,['review',name]], [engine,['--rebuild','--name',name,'--json','--studio-book-gate','--studio-book-review',...(output ? ['--export',output] : [])]]];
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [action,job,file,cta] = process.argv.slice(2), s = {...C.load(),job};
@@ -31,7 +32,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (beats.length) plan(s,beats,{},false);
       else { const p = {beats:[]}; Planning.compose(p,s); Notes.setPlan(job,p); }
     } else if (action === 'review') { reviseDraft(s); requireBooks(job); }
-    else if (action === 'check') requireBooks(job);
+    else if (action === 'check') freezeForRender(job,requireBooks);
     else throw new Error('Unknown book gate step.');
   } catch (e) { console.error(e.message);process.exitCode=1; }
 }

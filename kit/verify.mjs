@@ -56,7 +56,6 @@ const XBUILD = EXN && X.isReframed(EXN) && existsSync(join(job, 'build-' + EXN, 
 const build = XBUILD ? join(job, 'build-' + EXN) : join(job, 'build');
 if (!existsSync(join(build, 'cut.json'))) { console.error('No ' + join(build, 'cut.json')); process.exit(1); }
 const sh = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }).toString();
-const stderrOf = (c, a) => String(spawnSync(c, a, { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr || '');
 
 let file = opt('file');
 if (!file) {
@@ -85,13 +84,11 @@ ok(a && +a.sample_rate === 48000, `audio ${a ? a.sample_rate : '-'} Hz (48000; s
 ok(Math.abs(dur - TOTAL) < 0.15, `duration ${dur.toFixed(2)} s (cut.json says ${TL.total.toFixed(2)} s${EXP && TL.total > EXP.maxSec ? ', capped at ' + EXP.maxSec + ' s' : ''})`);
 
 // 2. loudness
-const ebOut = stderrOf('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-filter_complex', 'ebur128=peak=true', '-f', 'null', '-']);
-const summ = (ebOut.split('Summary:')[1] || '');
-const I = +(summ.match(/I:\s+(-?[0-9.]+) LUFS/) || [])[1], TP = +(summ.match(/Peak:\s+(-?[0-9.]+) dBFS/) || [])[1];
-if (Number.isNaN(I)) notes.push('loudness: could not read ebur128 output');
+const { integratedLufs: I, truePeakDbtp: TP } = createRequire(import.meta.url)('./book-gates/render-audio.cjs').loudness(file);
+if (I == null) notes.push('loudness: could not read ebur128 output');
 else {
   ok(I > -15.5 && I < -12.5, `loudness ${I.toFixed(1)} LUFS integrated (target -14)`);
-  ok(Number.isNaN(TP) || TP <= -0.5, `true peak ${Number.isNaN(TP) ? '?' : TP.toFixed(1)} dBTP (<= -1 target)`);
+  ok(TP == null || TP <= -0.5, `true peak ${TP == null ? '?' : TP.toFixed(1)} dBTP (<= -1 target)`);
 }
 
 // 2b. Flash counts cover the whole reel. Freeze and black have planned exceptions.

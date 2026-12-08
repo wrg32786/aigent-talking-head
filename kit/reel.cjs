@@ -1321,9 +1321,10 @@ try { const hf = n => { try { return require('crypto').createHash('sha1').update
 try { const srt = require('./phrase-group.cjs').toSrt(R.readCaptions(path.join(build, 'captions.js')), LEN, S.timeline(cut.segs, build)); if (srt) { fs.writeFileSync(out.replace(/\.mp4$/, '.srt'), srt); console.log(`subtitles: ${path.basename(out).replace(/\.mp4$/, '.srt')}`); } } catch (e) { console.warn('note: no subtitle file (' + e.message + ')'); }
 // everything this reel was made from, kept beside it (jobs/<job>/reel-vN.build/), so a later Draft cannot erase it
 // and the reel can be reopened (kit/snapshots.cjs, Studio "Edit this reel", the reopen_reel tool)
-let snapshot = null; try { snapshot = require('./snapshots.cjs').save(job, out); if (snapshot) console.log(`saved the build behind this reel: ${path.relative(job, snapshot)} (reopen: npm run reopen -- ${name} v${v})`); } catch (e) { console.warn('note: could not save the build behind this reel: ' + e.message); }
+let snapshot = null; try { snapshot = require('./snapshots.cjs').save(job, out, { bookPrediction: flag('studio-book-gate') }); if (snapshot) console.log(`saved the build behind this reel: ${path.relative(job, snapshot)} (reopen: npm run reopen -- ${name} v${v})`); } catch (e) { console.warn('note: could not save the build behind this reel: ' + e.message); }
 // the sizes of this run (cut.json "export", a list): a capped copy for each 9:16 preset, and for 4:5 and 1:1 a version of
 // its own, the frame following your face and everything laid out again inside it (kit/export-frame.cjs)
+if (flag('studio-book-review')) sh(process.execPath, [path.join(KIT, 'studio', 'judge.mjs'), '--name', name, '--on', 'render'], ROOT);
 let exported = null; const exportsMade = [];
 const EXN = cut.export ? X.parseList(cut.export) : null;
 if (EXN && EXN.names.length) {
