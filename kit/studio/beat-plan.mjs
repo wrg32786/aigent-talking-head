@@ -1,3 +1,4 @@
+import RouteMap from '../route-map.cjs';
 import BookTimeline from '../book-gates/timeline.mjs';
 import GateRules from '../book-gates/index.cjs';
 import Books from '../book-gates/planning.cjs';
@@ -137,7 +138,8 @@ export function suggest(s, beats, o = {}) {
     const ex = b.start - last.extra >= (i ? 6 : 0), lg = !!b.sense && b.start >= 1.2; // effects and line graphics each keep 6 s apart, none in the hook's first 1.2 s
     if ((ex && (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) || (b.sense && b.sense.fires.some(x => kindOf(x) === 'effect' && !writes(x))))) || (lg && b.sense.fires.some(x => overlay(x)))) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id) && (overlay(it.id) ? lg : ex)); if (x) { fire(b, x); if (!overlay(x.id)) last.extra = b.start; } }
     if (!copies && i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
-    if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
+    if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { const route = !copies && !s.videoPlan?.content?.repoFeature && RouteMap.fromLine(b.said);
+      b.broll = route ? 'the journey from ' + route.stops.map(p => p.label).join(' to ') : 'what you talk about'; last.broll = b.start; }
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
