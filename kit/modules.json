@@ -1,6 +1,7 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/smoke-mcp.mjs": "Smoke-test the MCP server on stdio in both Studio workflows",
     "kit/finish-value.cjs": "Compare and describe parameterized finishes without changing the edit",
     "kit/transition-sounds.cjs": "Align reference cut sounds to the final transition times",
     "kit/studio/render-tools.mjs": "Route MCP render through the current storyboard approval",
