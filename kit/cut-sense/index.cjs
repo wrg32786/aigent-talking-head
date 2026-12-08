@@ -13,13 +13,14 @@
 //      [{ check: 'cut-sense', drift, at, end, words, what, fix, start }] with drift mid-thought, scale, busy, flat or more with less; row(dir, o) the judge's
 //      row for them: a note (ok null) that is never a flag, none when there is nothing, or when the build cannot be read
 'use strict';
+const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
 const LK = require('../look.cjs'), R = require('../rules.cjs'), SP = require('../spoken.cjs'), BW = require('../boost-windows.cjs'), PF = require('../plan-fidelity/index.cjs');
 const { ends, snap } = require('./snap.cjs'), { scaleJumps, shotsOf, CLEAR } = require('./scale.cjs'), { density, HEAT, LIMITS } = require('./density.cjs');
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1);
 const said = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). Never a flag: nothing waits on them. Fix the ones that make a line better in your next draft, and tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules (video-ai-skills/in-the-blink-of-an-eye/SKILL.md, after Walter Murch). These findings block storyboard approval and final render. Fix the ones that make a line better in your next draft, and tell the person only what you change, in plain words.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];
@@ -49,7 +50,7 @@ function flags(dir, o = {}) {
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'cut sense', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
+  return l.length ? [{ id: 'cut sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('cut-sense',drift) })) }] : [];
 }
 
 module.exports = { snap, ends, scaleJumps, shotsOf, density, HEAT, LIMITS, flags, row, NOTE };

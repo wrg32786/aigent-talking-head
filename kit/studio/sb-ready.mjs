@@ -37,11 +37,11 @@ export function cardFp(c) {
 
 const idOf = p => [p.check, ...(p.words || [])].join(' ').toLowerCase();
 // what nobody can read on a card, without what the person said is fine as it is
-const unreadable = (d, c) => (c.problems || []).filter(p => !(d.textOk || {})[idOf(p)] && !waiverOf(d, p));
+const unreadable = (d, c) => (c.problems || []).filter(p => (p.check === 'book' || !(d.textOk || {})[idOf(p)]) && !waiverOf(d, p));
 // a drift from the plan the person chose on purpose ("keep it", "small letters for now", "drop it", lap4a): that one flag is waived with their message and
 // why, written down, shown on its card, and blocks neither the sign-off nor the render. Kept by what drifted on which words, so a later draft keeps it.
 // Only plan drifts: text nobody can read is fixed, never waived
-export const WAIVE = ['plan'];
+export const WAIVE = ['plan','book'];
 const waiveId = p => [p.check, p.drift, ...(p.words || [])].join(' ').toLowerCase(), err = (m, code) => Object.assign(new Error(m), { code });
 export const waiverOf = (d, p) => (WAIVE.includes(p.check) && (d.waived || {})[waiveId(p)]) || null;
 export const marked = (d, problems) => (problems || []).map(p => (waiverOf(d, p) ? { ...p, waived: waiverOf(d, p) } : p));
@@ -50,8 +50,10 @@ export function waive(root, job, card, how = {}, now = Date.now()) {
   const p = (card.problems || []).find(x => (x.drift || x.check) === how.drift || (!how.drift && WAIVE.includes(x.check))), why = String(how.why || '').trim();
   if (!p) throw err(`card ${card.n} has no "${how.drift || 'plan'}" flag now`, 404);
   if (!WAIVE.includes(p.check)) throw err(`card ${card.n}: ${p.what}. That is text nobody can read: it is fixed, not waived`, 409);
+  if (p.check === 'book' && (!how.message || String(how.said).trim().replace(/[.!]$/,'').toLowerCase() !== ('waive '+p.drift).toLowerCase()))
+    throw err('This rule needs an explicit person waiver. Ask them to write "waive '+p.drift+'" if they choose to keep this finding.',409);
   if (!why) throw err('why: what they chose, in plain words', 400);
-  const d = read(root, job), w = { n: card.n, drift: p.drift, what: p.what, why: why.slice(0, 300), at: now, by: how.by || 'chat', ...(how.message ? { message: how.message, said: String(how.said || '').slice(0, 200) } : {}) };
+  const d = read(root, job), w = { n: card.n, drift: p.drift, what: p.what, why: why.slice(0, 300), at: now, by: how.by || 'chat', ...(how.message ? { message: how.message, said: p.check === 'book' ? String(how.said) : String(how.said || '').slice(0, 200) } : {}) };
   d.waived = { ...(d.waived || {}), [waiveId(p)]: w }; save(root, job, d); return w;
 }
 // the person looked at it and wants it like that

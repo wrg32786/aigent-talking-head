@@ -76,11 +76,11 @@ try {
     assert.deepStrictEqual(CS.flags(join(work, 'none')), [], 'no draft, nothing to say');
   });
 
-  await t('the judge passes them on as a note, never a flag: its verdict, the storyboard and the render do not wait on them', async () => {
+  await t('the judge reports measured book failures with locations and revision instructions', async () => {
     const rows = CS.row(b), J = await import('../kit/studio/judge.mjs');
-    assert.ok(rows.length === 1 && rows[0].id === 'cut sense' && rows[0].ok === null && rows[0].ours === '4 warnings: mid-thought, scale, flat, busy' && /video-ai-skills\/in-the-blink-of-an-eye\/SKILL\.md/.test(rows[0].note), JSON.stringify(rows));
-    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
-    assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].at.length === 4 && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
+    assert.ok(rows.length === 1 && rows[0].id === 'cut sense' && rows[0].ok === false && rows[0].ours === '4 warnings: mid-thought, scale, flat, busy' && /video-ai-skills\/in-the-blink-of-an-eye\/SKILL\.md/.test(rows[0].note), JSON.stringify(rows));
+    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'fail', open: 1, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
+    assert.ok(f.flags.length === 1 && f.notes.length === 0 && f.flags[0].at.length === 4 && f.flags[0].at.every(a => a.what && a.fix), JSON.stringify(f.flags));
     assert.ok(/\.\.\.CS\.row\(v\.dir, \{ words: spoken \}\)[^\]]*\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
     assert.deepStrictEqual(CS.row(join(work, 'none')), []); assert.deepStrictEqual(CS.row(null), [], 'a folder it cannot read: no row, and the judge goes on');
     // the storyboard is held only by textflags.json, which the render writes (kit/render.mjs, kit/studio/sb-ready.mjs): cut sense is never in it

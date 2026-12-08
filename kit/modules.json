@@ -1,6 +1,9 @@
 {
   "about": "The modules of the kit that are open to the others, one line each. Every module added after this list is in it, and so are the files of a folder that others may use. The rule is in AGENTS.md (Changing the kit), and npm run check tests it.",
   "modules": {
+    "kit/book-gates/clip.mjs": "Plan and gate the individual reels in a Studio export",
+    "kit/book-gates/timeline.mjs": "Enumerate the assembled edit’s seam and motion locations",
+    "kit/book-gates/revise.mjs": "Retime or add elements and remeasure a draft in bounded passes",
     "kit/book-gates/cashvertising.cjs": "Applies cashvertising to the current edit",
     "kit/book-gates/designing-with-type.cjs": "Applies designing-with-type to the current edit",
     "kit/book-gates/edit-better.cjs": "Applies edit-better to the current edit",

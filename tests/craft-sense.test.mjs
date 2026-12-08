@@ -54,7 +54,7 @@ try {
     assert.ok(!ev.some(e => Math.abs(e - 2.5) < 0.01), 'a running caption is not a change');
   });
 
-  t('the judge: a note that is never a flag, none for a folder it cannot read; wired beside cut sense and edit sense', () => {
+  t('the judge: a blocking craft finding, none for a folder it cannot read; wired beside cut sense and edit sense', () => {
     assert.deepStrictEqual(CR.row(work), []); assert.deepStrictEqual(CR.row(join(work, 'nope')), []);
     const j = read('kit/studio/judge.mjs');
     assert.ok(/CR = require\('\.\.\/craft-sense\/index\.cjs'\)/.test(j) && /\.\.\.CR\.row\(v\.dir/.test(j));

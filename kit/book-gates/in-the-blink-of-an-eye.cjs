@@ -3,5 +3,5 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
-  'thought-end': ({beat,previous}) => 'Hold through “'+previous.said+'” ('+previous.end+' s), then cut into “'+beat.said+'” at '+beat.start+' s for the change in thought.',
+  'thought-end': t => t.time != null ? 'Align the '+t.kind+' seam at '+t.time+' s with the thought boundary at '+t.thought+' s after “'+t.before+'”.' : 'Hold through “'+t.previous.said+'” ('+t.previous.end+' s), then cut into “'+t.beat.said+'” at '+t.beat.start+' s for the change in thought.',
 };

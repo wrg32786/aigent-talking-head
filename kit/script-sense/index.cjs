@@ -66,4 +66,4 @@ function sense(lines, o = {}) {
   for (const L of out) L.why = whyOf(L);
   return { lines: out, log: [...out.map(L => `${clock(L.start)} "${L.said.slice(0, 60)}": ${L.label.toLowerCase()}, as ${L.how}. ${L.why}`), ...P.warnings.map(w => `warning on line ${w.n}, ${w.rule}: ${w.why}.`)], pitch: P };
 }
-module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, PITCH: PT.RULES, DESIRES: PT.DESIRES, claims: PT.claims, desiresOf: PT.desiresOf, numbers: PT.numbers, stick: PT.stick, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };
+module.exports = { sense, guard, GUARD: { MOST, COMPANY }, TABLE, RULES, pitch: PT.pitch, PITCH: PT.RULES, DESIRES: PT.DESIRES, claims: PT.claims, desiresOf: PT.desiresOf, numbers: PT.numbers, stick: PT.stick, heroes: (ws, cls, name) => heroes(ws, cls, name), classes: TABLE.map(c => c.id), captionHero, captionHeroes, words: W };

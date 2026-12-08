@@ -1205,6 +1205,7 @@ behindMask(build, cut);
 { const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
 [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
+if (flag('studio-book-gate')) sh(process.execPath, [path.join(KIT, 'book-gates', 'clip.mjs'), 'check', name], ROOT);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)
 { let lj = {}; try { lj = JSON.parse(fs.readFileSync(path.join(build, 'layers.json'), 'utf8')); } catch {}

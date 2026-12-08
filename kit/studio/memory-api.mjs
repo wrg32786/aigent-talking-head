@@ -1,3 +1,4 @@
+import * as BookGates from '../book-gates/studio.mjs';
 // The memory page's routes (kit/studio/web/src/Memory.jsx, /memory), the effect pick, the plan before a draft and the storyboard sign-off
 // given in the chat. The server passes its helpers in. Changing or deleting what is remembered is the person's, on the page:
 // those calls carry the page header and no agent tool makes them.
@@ -49,13 +50,14 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
       await BEATS.prepareLogos(s, beatsNow(s), body);
       const current = C.load(); if (current.job !== s.job) throw bad('The open video changed while looking for logos.', 409);
       const wait = waitsFor(current); if (wait) throw bad(wait, 409);
-      const r = BEATS.plan(current, beatsNow(current), body); update(() => {}); return json(res, 200, r);
+      const r = BEATS.plan(current, beatsNow(current), body); r.bookFindings = BookGates.evaluate(s.job).filter(f => !f.waived); update(() => {}); return json(res, 200, r);
     }
     // "looks good" said in the chat: the cards the person means, with the id of their message (the page's checkboxes do the same)
     if (p === '/api/storyboard/approve' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
       const all = b.cards === undefined || b.cards === 'all', want = all ? board.cards : [].concat(b.cards).map(n => board.cards.find(c => c.n === +n) || (() => { throw bad(`no card ${n}`, 404); })());
       const m = C.personSaid(s, b.message, board.changedAt, 'the last change to the storyboard'), before = SBR.summary(C.ROOT, s.job, want);
+      BookGates.requireBooks(s.job);
       // text nobody can read is fixed first, unless the person saw it and wants it like that; what the reference asks for and they decline, their sign-off answers
       if (before.text.length) { if (SBR.hard(before.text).length && b.textOk !== true) throw bad(SBR.textMessage(before), 409); SBR.textOk(C.ROOT, s.job, want, { by: 'chat', message: m.id }); }
       for (const c of want) SBR.setReady(C.ROOT, s.job, c, true, Date.now(), { by: 'chat', message: m.id });
@@ -67,8 +69,9 @@ export function mount({ json, readBody, update, boardNow, beatsNow, waitsFor = (
     // a drift from the plan the person chose on purpose: that one flag is waived with their message and why (kit/studio/sb-ready.mjs waive)
     if (p === '/api/storyboard/waive' && M === 'POST') {
       const b = await readBody(req), s = C.load(), board = boardNow(s); if (!board.ready) throw bad('there is no storyboard yet: draft first', 409);
+      BookGates.onBoard(s.job,board);
       const card = board.cards.find(c => c.n === +b.card); if (!card) throw bad(`no card ${b.card}`, 404);
-      const m = C.personSaid(s, b.message), w = SBR.waive(C.ROOT, s.job, card, { drift: b.drift, why: b.why, message: m.id, said: m.text, by: 'chat' });
+      const m = C.personSaid(s, b.message, card.problems?.some(p => p.check === 'book' && p.drift === b.drift) ? NOTES.read(s.job).plan?.at : 0), w = SBR.waive(C.ROOT, s.job, card, { drift: b.drift, why: b.why, message: m.id, said: m.text, by: 'chat' });
       NOTES.log(s.job, { kind: 'decision', text: `Kept as they chose, card ${card.n}: ${w.what} (${w.why})`, message: m.id }, { chat: s.chat });
       return json(res, 200, { ok: true, waived: w, signoff: SBR.summary(C.ROOT, s.job, boardNow(C.load()).cards) });
     }

@@ -1,0 +1,87 @@
+// Revises the working draft in place using conservative timing and additive edits.
+// In: the current Studio session, its draft and the open findings
+// Out: the edits and any remaining per-book reasons after at most three passes
+import {existsSync,renameSync} from 'node:fs';
+import {join} from 'node:path';
+import * as C from '../studio/core.mjs';
+import * as Notes from '../studio/notes.mjs';
+import {createRequire} from 'node:module';
+import R from '../rules.cjs';
+import B from '../beats.cjs';
+import Pins from '../card-pins.cjs';
+import Timeline from './timeline.mjs';
+import Planning from './planning.cjs';
+import {evaluate} from './studio.mjs';
+
+const MAX = 3;
+const highlight = createRequire(import.meta.url)('../graphics.json').graphics.find(g => g.id === 'highlight');
+function fillLocations(state) {
+  const p = Notes.read(state.job).plan;
+  if (!p) return;
+  const dir = join(C.ROOT,'jobs',state.job);
+  const timeline = Timeline.locations(dir,p.beats);
+  const next = {...p,timeline};
+  Planning.compose(next,state,p.study);
+  // Keep the agent's choices on surviving locations, including all authored fires.
+  for (const [id,book] of Object.entries(next.books)) {
+    const old = p.books?.[id];
+    if (old?.version !== book.version || !Array.isArray(old.decisions)) continue;
+    const byLocation = new Map(old.decisions.map(d => [d.rule+'@'+d.at,d]));
+    book.decisions = book.decisions.map(d => byLocation.get(d.rule+'@'+d.at) || d);
+  }
+  Notes.setPlan(state.job,next);
+}
+function adjust(state,flags) {
+  const dir = join(C.ROOT,'jobs',state.job), build = join(dir,'build'), file = join(build,'captions.js');
+  if (!existsSync(file)) return [];
+  const p = Notes.read(state.job).plan, caps = R.readCaptions(file), edits = [];
+  const pins = Pins.read(dir);
+  for (const f of flags) {
+    const {at,end,measurement} = f;
+    if (!Number.isFinite(end) || Pins.lockedIn(dir,at,end).length ||
+        pins.overrides.titles.some(t => t.start < end && t.end > at)) continue;
+    if ((measurement === 'still' || measurement === 'flat') && state.titles !== 'off' && !C.copiesStyle(state.reference)) {
+      const b = p.beats.find(b => b.end > at && b.start < end && b.said);
+      const say = b?.sense?.hero?.join(' ') || b?.said;
+      if (!say) continue;
+      const middle = (at+end)/2, start = Math.max(at,b.start), stop = Math.min(end,start+2);
+      const held = caps.flips.some(x => x && x.mode === R.TITLE_MODE && x.start < middle && x.end > middle);
+      if (measurement === 'flat' || held) {
+        const picks = state.picks?.graphic;
+        if (picks?.deny?.includes(highlight.id) || (picks?.allow?.length && !picks.allow.includes(highlight.id))) continue;
+        const prior = caps.flips.filter(x => x?.bookAccent && x.start >= at && x.start < end);
+        const slots = measurement === 'flat' ? Math.ceil((end-at)/3) : 1;
+        for (let i=0; i<slots; i++) {
+          const t = at+(i+0.5)*(end-at)/slots;
+          if (prior.some(x => Math.abs(x.start-t)<0.1)) continue;
+          caps.flips.push({mode:highlight.mode,shape:'underline',start:t,end:Math.min(end,t+0.8),text:say,bookAccent:true});
+          edits.push('Added a drawn emphasis on “'+say+'” at '+t.toFixed(2)+' s.');
+        }
+      } else if (stop-start >= 0.4) {
+        caps.flips.push({mode:R.TITLE_MODE,start,end:stop,text:say});
+        edits.push('Added a held title on “'+say+'” at '+start+' s.');
+      }
+    } else if (measurement === 'last line') {
+      const title = caps.flips.find(x => x && x.mode === R.TITLE_MODE && Math.abs(x.start-at)<0.05);
+      if (!title || title.end-title.start >= 2 || title.end < 2 || Pins.lockedIn(dir,title.end-2,title.end).length) continue;
+      title.start = title.end-2;
+      edits.push('Moved the final title earlier for a two-second hold.');
+    }
+  }
+  if (edits.length) { B.writeCaptions(file+'.book-tmp',caps); renameSync(file+'.book-tmp',file); }
+  return edits;
+}
+export function reviseDraft(state) {
+  const changes = [];
+  let flags, attempts = 0;
+  for (; attempts < MAX; attempts++) {
+    fillLocations(state);
+    flags = evaluate(state.job).filter(f => !f.waived);
+    if (!flags.length) break;
+    const edits = adjust(state,flags);
+    if (!edits.length) break;
+    changes.push(...edits);
+  }
+  if (attempts === MAX) { fillLocations(state); flags = evaluate(state.job).filter(f => !f.waived); }
+  return {attempts:Math.min(attempts+1,MAX),changes,open:flags || []};
+}

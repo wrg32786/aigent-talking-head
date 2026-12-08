@@ -1,0 +1,67 @@
+// Evaluates the saved Studio plan and the current draft at both sign-off boundaries.
+// In: the job name, current draft artifacts and recorded person waivers
+// Out: located flags for the storyboard, or a blocking error for the caller
+import {existsSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import Books from './index.cjs';
+import Timeline from './timeline.mjs';
+import Planning from './planning.cjs';
+import Repairs from './repairs.cjs';
+import Cut from '../cut-sense/index.cjs';
+import Edit from '../edit-sense/index.cjs';
+import Type from '../type-sense/index.cjs';
+import Craft from '../craft-sense/index.cjs';
+import {isFresh,dirOf} from '../studio/quick-render.mjs';
+import {check as eyeCheck} from '../studio/eye-check.mjs';
+import {read as notes} from '../studio/notes.mjs';
+import * as Ready from '../studio/sb-ready.mjs';
+import {ROOT} from '../studio/core.mjs';
+
+const readers = {'cut-sense':Cut,'edit-sense':Edit,'type-sense':Type,'craft-sense':Craft};
+export function evaluate(job) {
+  const plan = notes(job).plan, dir = join(ROOT,'jobs',job), build = join(dir,'build');
+  const findings = plan?.beats ? Planning.script(plan,plan.scriptOptions || {}).findings : [];
+  const boardWords = join(build,'storyboard','shown.json');
+  const shown = isFresh(job) ? join(dirOf(job),'shown.json') : boardWords;
+  for (const [check,reader] of Object.entries(readers)) {
+    const rows = reader.flags(build, existsSync(shown) ? {shownFile:shown} : {});
+    for (const row of rows) findings.push({...row,fix:Repairs.hint(check,row.drift)});
+  }
+  const savedEye = join(build,'storyboard','eye.json');
+  const eye = ['storyboard/layout.json','layout.json'].some(f => existsSync(join(build,f))) ? eyeCheck(dir)
+    : existsSync(savedEye) ? JSON.parse(readFileSync(savedEye,'utf8')) : null;
+  for (const d of eye?.diffs || []) findings.push({check:'eye',at:d.t ?? 'reel',drift:d.what,what:d.say,fix:Repairs.hint('eye',d.what)});
+  const waivers = Ready.read(ROOT,job);
+  const actual = plan && {...plan,timeline:Timeline.locations(dir,plan.beats || [])};
+  return Books.inspect(actual,findings).map(f => {
+    const beat = plan?.beats?.find(b => f.at === 'beat-'+b.n || String(f.at).startsWith('beat-'+b.n+'/') || String(f.at).endsWith('-'+b.n));
+    const timed = [...(actual?.timeline?.seams || []),...(actual?.timeline?.motion || [])].find(t=>t.at === f.at);
+    const at = typeof f.at === 'number' ? f.at : timed?.time ?? beat?.start ?? 0;
+    const location = typeof f.at === 'number' ? f.at+'s' : f.at;
+    const label = f.book+'/'+f.rule+' at '+location+(f.measurement ? ' ('+f.measurement+')' : '');
+    const signature = createHash('sha256').update(JSON.stringify([f.version,label,f.what,beat?.said])).digest('hex').slice(0,16);
+    const problem = {...f,check:'book',at,location,drift:label,words:[signature],what:label+'. '+f.what};
+    return {...problem,waived:Ready.waiverOf(waivers,problem)};
+  });
+}
+export function requireBooks(job, flags = evaluate(job)) {
+  const open = flags.filter(f => !f.waived);
+  if (open.length) throw Object.assign(new Error(open.map(f => f.what+' '+f.fix).join('\n')), {code:409,bookGates:open});
+}
+export function onBoard(job,board) {
+  if (!board.ready || !board.cards.length) return board;
+  const flags = evaluate(job);
+  for (const f of flags) {
+    const c = board.cards.find(c => c.start <= f.at && f.at < c.end) || board.cards[0];
+    c.problems = [...(c.problems || []),f];
+  }
+  return board;
+}
+
+// The task result carries every finding. The chat names the first issue from each book.
+export function summary(flags) {
+  const first = new Map();
+  for (const f of flags) if (!first.has(f.book)) first.set(f.book,f);
+  return [...first.values()].map(f => f.what+' '+f.fix).join('\n').slice(0,11000);
+}

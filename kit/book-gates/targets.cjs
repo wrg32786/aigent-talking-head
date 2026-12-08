@@ -11,12 +11,12 @@ function targets(scope, plan) {
     case 'hook': return rows.slice(0,1);
     case 'close': return rows.slice(-1);
     case 'beat': return rows;
-    case 'seam': return rows.slice(1).map(r => ({...r,at:'seam-'+r.previous.n+'-'+r.beat.n}));
+    case 'seam': return [...(plan.timeline?.seams || []), ...rows.slice(1).map(r => ({...r,at:'seam-'+r.previous.n+'-'+r.beat.n}))];
     case 'role': return roles.map(role => ({at:'title-'+role,role,plan}));
-    case 'motion': return rows.flatMap(r => (r.beat.fires || []).flatMap((fire,i) => {
+    case 'motion': return [...(plan.timeline?.motion || []).map(m => ({...m,plan})), ...rows.flatMap(r => (r.beat.fires || []).flatMap((fire,i) => {
       const moves = [fire.id,...['entrance','build','effect','exit'].flatMap(k => fire.fields?.[k] ? [k+'-'+fire.fields[k]] : [])];
       return moves.map(move => ({...r,fire,move,at:r.at+'/'+(i+1)+'/'+move}));
-    }));
+    }))];
   }
 }
 module.exports = {targets};

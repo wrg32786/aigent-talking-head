@@ -13,12 +13,13 @@
 //      flag, none when there is nothing or when the build cannot be read; NOTE; the parts: even, opening, atCut, readOver, lines, transitions, grade,
 //      onBeat, musicLevel
 'use strict';
+const repairs = require('../book-gates/repairs.cjs');
 const fs = require('fs'), path = require('path');
 const LK = require('../look.cjs'), R = require('../rules.cjs'), SP = require('../spoken.cjs'), BW = require('../boost-windows.cjs'), B = require('../beats.cjs'), PF = require('../plan-fidelity/index.cjs'), CS = require('../cut-sense/index.cjs');
 const { even, opening } = require('./pace.cjs'), { atCut, readOver, lines: capLines } = require('./text.cjs'), { transitions, grade } = require('./picture.cjs'), { onBeat, musicLevel } = require('./sound.cjs');
 const GRAPHICS = new Set(require('../graphics.json').graphics.map(g => g.mode));
 const r2 = x => +(+x).toFixed(2), s1 = x => (+x).toFixed(1), q = s => { const w = String(s || '').split(/\s+/).filter(Boolean); return `"${w.slice(0, 7).join(' ')}${w.length > 7 ? ' ...' : ''}"`; };
-const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). Never a flag: nothing waits on them. Fix the ones that make the reel better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
+const NOTE = 'Warnings from the editing rules of Edit Better (video-ai-skills/edit-better/SKILL.md, after Jeff Bartsch). These findings block storyboard approval and final render. Fix the ones that make the reel better in your next draft; what the person asked for, or a reference they copy, wins. Tell the person only what you change, in plain words.';
 
 function flags(dir, o = {}) {
   if (!fs.existsSync(path.join(dir, 'cut.json'))) return [];
@@ -56,7 +57,7 @@ function flags(dir, o = {}) {
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
-  return l.length ? [{ id: 'edit sense', ok: null, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, fix }) => ({ at, end, what, fix })) }] : [];
+  return l.length ? [{ id: 'edit sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('edit-sense',drift) })) }] : [];
 }
 
 module.exports = { flags, row, NOTE, even, opening, atCut, readOver, lines: capLines, transitions, grade, onBeat, musicLevel };

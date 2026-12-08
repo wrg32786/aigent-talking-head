@@ -1,3 +1,6 @@
+import { clipSteps } from '../book-gates/clip.mjs';
+import { reviseDraft } from '../book-gates/revise.mjs';
+import * as BookGates from '../book-gates/studio.mjs';
 // Studio: a local web page over the kit. Drop in footage and a reference, click effects from a visual menu, set the
 // music and pace, chat the vibe, read what was picked and why, render and download. Everything runs on this computer;
 // the page only talks to this server, and this server only runs the kit's own commands (reel, teardown, choices, fx).
@@ -476,8 +479,9 @@ function draftSteps0(s) {
 }
 // a draft starts: remember its locks, drop a saved look that is gone, and say in the task log which look it uses
 function startDraft(d, done) {
+  const current = C.load(); BEATS.automatic(current, beatsNow(current));
   const sl = d.styleLook;
-  const tk = runTask('draft', () => d.steps, async out => { const r = await done(out), st = C.load(); if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
+  const tk = runTask('draft', () => d.steps, async out => { const r = await done(out), st = C.load(); if (st.job) { if (!NOTES.read(st.job).plan?.beats?.length) BEATS.automatic(st,beatsNow(st)); r.books = reviseDraft(st); const note = BookGates.summary(r.books.open); if (note) update(x=>C.applyPatch(x,{reply:note,from:'studio',kind:'action'})); } if (st.job) NOTES.log(st.job, { kind: 'draft', text: `Draft made from ${d.from === 'pieces' ? 'the picked lines' : 'the whole take'}. ${RFX.warnings(st).join('; ')}`.trim() }); update(x => { const n = DA.note(x, boardNow(x)); if (n) C.applyPatch(x, { reply: n, from: 'studio', kind: 'action' }); const sb = DL.ended(x); if (sb) C.applyPatch(x, { reply: sb, from: 'studio', kind: 'action' }); }); /* pauses of a second or more, and the offer to trim them; the storyboard they asked to see (kit/studio/draft-loop.mjs) */ return r; }); // first: it refuses while something else runs, and a refused draft changes nothing
   update(st => { st.lockedAtDraft = d.lockString || ''; st.drafted = null; if (sl && sl.clear) st.styleLook = null; C.dropAutoIdeas(st); /* ideas we made for the older draft go: their search words came from its cut */ });
   writePlanFile(C.load());
   if (sl && sl.note) { tk.lines.push(sl.note); send('log', { id: tk.id, line: sl.note }); }
@@ -514,10 +518,11 @@ function effectsAhead(s, comp) {
 function renderSteps(s) {
   if (!s.job || !existsSync(join(ROOT, 'jobs', s.job, 'build', 'cut.json'))) throw Object.assign(new Error('make a draft first'), { code: 400 });
   txGateErr(s, { render: true });
+  BookGates.requireBooks(s.job);
   sbGateErr(s);
   writeLookChoices(s); NAMES.save(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
-  const args = ['--rebuild', '--name', s.job, '--json'], EF = C.effortOf(s);
+  const args = ['--rebuild', '--name', s.job, '--json','--studio-book-gate'], EF = C.effortOf(s);
   if (EF.mask) args.push('--mask', EF.mask);
   // a reel with spoken effects opens on its own intro title: no glitch hit on frame 0 (kit/reel.cjs --no-open-glitch)
   try { const sp = JSON.parse(readFileSync(join(ROOT, 'jobs', s.job, 'spoken-fx.json'), 'utf8')); if ((sp.effects || []).length || sp.intro) args.push('--no-open-glitch', '--no-vignette'); } catch {}
@@ -872,11 +877,7 @@ function cutSteps(s, ids, over) {
     const aspect = asClip ? (o.format === 'square' ? '1:1' : '9:16') : CUT.aspectOf(o), exp = asClip ? CUT.exportOf(o, 'clip') : CUT.exportOf(o);
     steps.push(['kit/studio/cut-run.mjs', ['extract', '--src', src, '--ranges', CUT.renderRanges(x).map(r => r.join('-')).join(','), '--out', file]]);
     if (aspect === '16:9') steps.push(['kit/studio/cut-run.mjs', ['long', '--src', file, '--name', sub]]);
-    else if (o.goal === 'ad') {
-      steps.push([REEL, [file, '--as-is', '--name', sub, '--force', '--draft', '--json', ...base, ...tight]]);
-      steps.push(['kit/studio/cut-run.mjs', ['cta', '--name', sub, '--text', o.cta || 'Learn more']]);
-      steps.push([REEL, ['--rebuild', '--name', sub, '--json', ...(exp ? ['--export', exp] : [])]]);
-    } else steps.push([REEL, [file, '--as-is', '--name', sub, '--force', '--json', ...base, ...(exp ? ['--export', exp] : [])]]);
+    else steps.push(...clipSteps(REEL,file,sub,[...base,...tight],exp,o.goal === 'ad' ? o.cta || 'Learn more' : null));
     plan.push({ id: x.id, job: sub, aspect, export: exp });
   }
   return { steps, plan };
@@ -2123,6 +2124,7 @@ async function api(req, res, u) {
   if (p === '/api/storyboard' && M === 'GET') {
     const s = C.load(); laneNow(s); const b = storyboardOf(ROOT, s, C.catalog());
     if (!b || !b.ready) return json(res, 200, b);
+    BookGates.onBoard(s.job,b);
     keepVersion(null, s, b); { const v = VER.list(s.job); b.versions = { at: v.at, count: v.versions.length, undo: v.undo, redo: v.redo }; }
     b.estimate = estimateNow(s, b); if (b.preview) { const l = JUDGE.labelOf(s, b.preview.file); b.preview.checked = /sample/.test(b.preview.kind) ? null : { open: l ? l.open : null, text: JUDGE.inWords(l) }; }
     b.previews = previewsNow(s, b); if (b.previews.status === 'building') b.thumbsPending++; b.fonts = FMT.board(s);
@@ -2164,7 +2166,7 @@ async function api(req, res, u) {
     try {
       const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
-      if (p.endsWith('/ready')) { const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
+      if (p.endsWith('/ready')) { if (b.ready !== false) BookGates.requireBooks(s.job); const bad = b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
         SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
       const text = String(b.text || '').trim(), long = C.chatTooLong(text); if (long) throw Object.assign(new Error(long), { code: 400 });
       SBR.addNote(ROOT, s.job, card, text);

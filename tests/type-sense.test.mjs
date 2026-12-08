@@ -130,11 +130,11 @@ try {
     assert.deepStrictEqual(TS.flags(join(work, 'none')), [], 'no draft, nothing to say');
   });
 
-  await t('the judge passes them on as a note beside cut sense and edit sense, never a flag: its verdict, the storyboard and the render do not wait on them', async () => {
+  await t('the judge reports measured book failures with locations and revision instructions', async () => {
     const rows = TS.row(b), J = await import('../kit/studio/judge.mjs');
-    assert.ok(rows.length === 1 && rows[0].id === 'type sense' && rows[0].ok === null && rows[0].ours === `13 warnings: ${DRIFTS.join(', ')}` && /video-ai-skills\/designing-with-type\/SKILL\.md/.test(rows[0].note) && rows[0].at.length === 12, JSON.stringify(rows));
-    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'pass', open: 0, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
-    assert.ok(f.flags.length === 0 && f.notes.length === 1 && f.notes[0].id === 'type sense' && f.notes[0].at.every(a => a.what && a.fix), JSON.stringify(f.notes));
+    assert.ok(rows.length === 1 && rows[0].id === 'type sense' && rows[0].ok === false && rows[0].ours === `13 warnings: ${DRIFTS.join(', ')}` && /video-ai-skills\/designing-with-type\/SKILL\.md/.test(rows[0].note) && rows[0].at.length === 12, JSON.stringify(rows));
+    const f = J.forAgent({ video: 'quick.mp4', job: 'x', kind: 'quick', verdict: 'fail', open: 1, checks: [{ id: 'pace', ok: true, ours: 'fine' }, ...rows], against: [] });
+    assert.ok(f.flags.length === 1 && f.notes.length === 0 && f.flags[0].id === 'type sense' && f.flags[0].at.every(a => a.what && a.fix), JSON.stringify(f.flags));
     assert.ok(/\.\.\.TS\.row\(v\.dir\)[^\]]*\], flags = checks\.filter\(c => c\.ok === false\)/.test(read('kit/studio/judge.mjs')), 'the judge adds the row to its checks, and only ok false counts as a flag');
     assert.deepStrictEqual(TS.row(join(work, 'none')), []); assert.deepStrictEqual(TS.row(null), [], 'a folder it cannot read: no row, and the judge goes on');
     // the storyboard is held only by textflags.json, which the render writes (kit/render.mjs, kit/studio/sb-ready.mjs): type sense is never in it
@@ -150,7 +150,7 @@ try {
     for (const d of DRIFTS) assert.ok(new RegExp(`\`type sense\`[^|]*\\b${d}\\b`).test(s), `the skill names the check ${d}`);
     assert.ok(s.includes('[on-a-phone.md](on-a-phone.md)') && /^# Designing with Type: the numbers on a phone/.test(more) && /1080 x 1920/.test(more), 'its other file is linked');
     for (const f of ['skills/aigent-studio/SKILL-INDEX.md', 'skills/aigent-studio/topics/judge.md', 'skills/aigent-studio/topics/font-pairing.md', 'video-ai-skills/README.md']) assert.ok(read(f).includes('designing-with-type/SKILL.md'), `${f} points at the skill`);
-    assert.ok(/edit sense note from studio_judge is their warning, never a flag, and so is a type sense note\./.test(read('skills/aigent-studio/chat-agent-prompt.md')) && /`type sense`/.test(read('skills/aigent-studio/topics/judge.md')));
+    assert.ok(/mandatory book gates/.test(read('skills/aigent-studio/chat-agent-prompt.md')) && /`type sense`/.test(read('skills/aigent-studio/topics/judge.md')));
     for (const f of ['AGENTS.md', 'README.md']) assert.ok(read(f).includes("James Craig and Irene Korol Scala's Designing with Type"), `${f} names the book`);
     const M = JSON.parse(read('kit/modules.json')).modules; assert.ok(M['kit/type-sense/index.cjs'] && M['kit/face-contrast.cjs'], 'type sense and the face rule are modules of the kit');
     const FP = await import('../kit/font-pairs.mjs'), FC = require('../kit/face-contrast.cjs'); assert.ok(FP.differ === FC.differ && FP.whyOf === FC.whyOf, 'one rule for picking a pair and for checking one');

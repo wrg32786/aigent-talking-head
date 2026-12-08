@@ -19,12 +19,12 @@ function compile(id, file) {
   if (!block) throw new Error(id + ' needs a Gate rules section in SKILL.md');
   const seen = new Set();
   const rules = block[1].trim().split('\n').map(line => {
-    const [rule, scope, check, requires, reason, extra] = line.split(' | ');
+    const [rule, scope, check, requires, reason, choice, extra] = line.split(' | ');
     if (!/^[a-z][a-z0-9-]*$/.test(rule) || seen.has(rule) || !scopes.includes(scope) ||
         !measures.includes(check?.split(':')[0]) || !requires || !reason || extra !== undefined)
       throw new Error(id + ' has an invalid gate rule: ' + line);
     seen.add(rule);
-    return Object.freeze({rule, scope, check, requires, reason});
+    return Object.freeze({rule, scope, check, requires, reason,...(choice ? {choice} : {})});
   });
   const book = Object.freeze({id, version, rules: Object.freeze(rules)});
   cache.set(file, book);

@@ -3,8 +3,10 @@
 // Out: concrete choices for this book's compiled rules
 'use strict';
 module.exports = {
+  validate: {'ease-depth': s => /ease|easing|accelerat|slow|spring|smooth|linear|bezier|decelerat|hold|settle/i.test(s) && /plane|depth|foreground|background|behind|flat|front|parallax|perspective|layer/i.test(s)},
   'ease-depth': ({fire,move,plan}) => {
     const ease = /camera|push|pull/i.test(move) ? 'ease in and out' : /exit|transition/i.test(move) ? 'accelerate into the seam' : 'ease out into the hold';
-    return move+' on “'+fire.say+'”: '+ease+' on the '+(fire.fields?.layer || plan.study?.placement || 'front')+' plane.';
+    const depth = fire.fields?.layer || plan.study?.placement || 'front';
+    return move+' on “'+fire.say+'”: '+ease+' on the '+depth+' plane.'+(plan.study?.easing ? ' Reference timing: '+plan.study.easing : '');
   },
 };
