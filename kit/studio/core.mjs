@@ -13,6 +13,7 @@ import { cleanPoint } from './point.mjs';
 import { PICKABLE, pickedType } from './brain-type.mjs';
 import { failView } from './stages.mjs';
 import * as SZ from './sizes.mjs';
+import { gated } from './editor-mode.mjs';
 import { brainOn } from './settings.mjs';
 import { dropFilled } from './brain-defaults.mjs';
 import * as RFX from './ref-effects.mjs';
@@ -147,12 +148,12 @@ export const stateDir = () => resolve(process.env.STUDIO_DIR || join(ROOT, 'jobs
 export const statePath = () => join(stateDir(), 'state.json');
 export function defaultState() {
   return { format: 'aigent-studio', version: 1, rev: 0, job: null, footage: [], clips: null,
-    reference: { file: null, url: null, mode: 'influence', status: 'none', out: null, extracted: null, applied: false, queue: [], active: null },
+    reference: { file: null, url: null, mode: gated() ? 'influence' : 'off', status: 'none', out: null, extracted: null, applied: false, queue: [], active: null },
     // v2.0: a new video starts on Cinematic; a saved session keeps its own pack, null too (load() reads cinematicNewOnly)
     // lookAuto: the Look is the one we picked, until you pick one (reference.mjs earlierLook does not count it as yours)
-    pack: 'cinematic', lookAuto: true, picks: {}, music: { bed: 'auto', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: 'on' }, pace: { tighten: null, punch: 'on' },
+    pack: gated() ? 'cinematic' : null, lookAuto: gated(), picks: {}, music: { bed: gated() ? 'auto' : 'none', energy: 'auto', upload: null }, sound: { sfx: 'on', cap: gated() ? 'on' : 'off' }, pace: { tighten: gated() ? null : 'off', punch: gated() ? 'on' : 'off' },
     export: 'reels', sizes: [], chat: [], task: null, outputs: [], takes: [], output: null, cut: null, tx: {}, lines: {}, broll: {},
-    finish: { from: 'auto', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: null };
+    finish: { from: gated() ? 'auto' : 'take', reel: true, clips: false, plain: false }, drafted: null, styleLook: null, point: '', contentType: null, fontLock: false, boost: gated() ? null : 'off' };
 }
 export function load() {
   try { const s = JSON.parse(readFileSync(statePath(), 'utf8')), o = refOnly(oneBed({ ...defaultState(), ...s, reference: { ...defaultState().reference, ...(s.reference || {}) } }));
@@ -221,7 +222,7 @@ export const effortOf = s => ({ id: EFFORT[s && s.effort] ? s.effort : 'normal',
 export const brandsDir = () => join(stateDir(), 'brands');
 export const KIT_BRANDS = ['kit/example/skool-logo.svg'];
 // their brand list with the full path of each logo: what the render and the planner read (kit/brands.cjs, kit/line-graphics logoFor)
-export const brandFiles = s => (Array.isArray(s && s.brands) ? s.brands : []).map(b => ({ word: b.word, logo: KIT_BRANDS.includes(b.logo) ? join(ROOT, b.logo) : join(brandsDir(), b.logo) }));
+export const brandFiles = s => (Array.isArray(s && s.brands) ? s.brands : []).map(b => ({ ...b, logo: KIT_BRANDS.includes(b.logo) ? join(ROOT, b.logo) : join(brandsDir(), b.logo) }));
 // Settings that rule out others (kit/studio/conflicts.mjs): after the change, a pick it ruled out is turned off and
 // s.lastChange says so ("Single word captions turned off the Typewriter caption entrance.") with { undoChange: true }
 // to put it back; a ruled out pick the same patch asked for is refused with the reason. switchFor: "kind:id" picks it
@@ -376,9 +377,9 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
     const id = p.reference.message, m = (s.chat || []).find(x => x.id === +id && x.role === 'user' && x.from === 'ui'), seen = (s.reference.colorsSeen || {}).at || 0;
     const key = !bad && (c.key || found['key words']), small = !bad && (c.small || found['small words']), accent = !bad && (p.reference.colors === 'keep' ? found.accent : c.accent);
     if (bad) errs.push('reference.colors: "keep", or { key: "#rrggbb", small: "#rrggbb" }, with accent: "#rrggbb" when they want a third color');
-    else if (!(copiesStyle(s.reference) || s.reference.mode === 'influence') || !key) errs.push('reference.colors: no reference look with title colors is in use');
-    else if (p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they click a swatch in the chat)");
-    else if (p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
+    else if (gated() && !(copiesStyle(s.reference) || s.reference.mode === 'influence') || !key) errs.push('reference.colors: no reference look with title colors is in use');
+    else if (gated() && p.from !== 'ui' && !m) errs.push("reference.colors needs message: the id of the person's chat message that says keep or switch (or they click a swatch in the chat)");
+    else if (gated() && p.from !== 'ui' && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before these colors were found: show the person the colors and wait for their answer`);
     else { s.reference.colors = { for: colorSig(s.reference), key: key.toLowerCase(), small: (small || '#ffffff').toLowerCase(), ...(accent ? { accent: accent.toLowerCase() } : {}), ...(m ? { message: m.id } : {}) }; log.push(`title colors: ${NOTES.colorWords(s.reference.colors)}`); }
   }
   // the effects to use from any reference, chosen by the person (kit/studio/ref-effects.mjs)
@@ -457,7 +458,12 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
         const ok = KIT_BRANDS.includes(logo) || (!!logo && !logo.includes('..') && existsSync(join(brandsDir(), basename(logo))));
         if (!b || !b.word || !String(b.word).trim()) { errs.push('brands: each needs a word'); continue; }
         if (!ok) { errs.push(`brands: logo "${logo}" is not one you added in Studio (or ${KIT_BRANDS.join(', ')})`); continue; }
-        out.push({ word: String(b.word).trim(), logo: KIT_BRANDS.includes(logo) ? logo : basename(logo) });
+        const placement = {};
+        for (const [key,min,max] of [['x',0,1],['y',0,1],['size',1,1080],['angle',-360,360],['seconds',0.04,60]]) if (b[key] != null) {
+          if (Number.isFinite(b[key]) && b[key] >= min && b[key] <= max) placement[key] = b[key];
+          else errs.push('brands: '+key+' must be between '+min+' and '+max);
+        }
+        out.push({ ...placement, word: String(b.word).trim(), logo: KIT_BRANDS.includes(logo) ? logo : basename(logo) });
       }
       if (!errs.some(e => e.startsWith('brands')) && JSON.stringify(out) !== JSON.stringify(s.brands || [])) { s.brands = out; log.push(`brands ${out.map(b => b.word).join(', ') || 'none'}`); }
     }
@@ -465,13 +471,13 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   const at = new Date().toISOString();
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
-  if (p.say) TASTE.learn(p.say); // "I'm over lime": never offered again (kit/studio/color-taste.mjs)
-  { const cuts = p.say && (!p.from || p.from === 'ui') && hearCuts(s, p.say); if (cuts) log.push(cuts); } // "plain cuts": the plain cut is the one transition (kit/studio/plan-use.mjs)
+  if (gated() && p.say) TASTE.learn(p.say); // "I'm over lime": never offered again (kit/studio/color-taste.mjs)
+  { const cuts = gated() && p.say && (!p.from || p.from === 'ui') && hearCuts(s, p.say); if (cuts) log.push(cuts); } // "plain cuts": the plain cut is the one transition (kit/studio/plan-use.mjs)
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
   const told = p.reply && p.kind === 'action' ? CN.note(s, p.reply) : p.reply; // a note is said once, in plain words (kit/studio/chat-notes.mjs)
   if (told) line({ role: 'assistant', text: String(told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
   let off = [];
-  if (touches) {
+  if (gated() && touches) {
     const st = CF.settle(s, p, cat, { before, effectsReady: effectsReady() });
     errs.push(...st.errs); off = st.off;
     for (const o of st.off) log.push(`turned off ${o.ref} (${o.by})`);
@@ -497,18 +503,20 @@ export const serifArgs = s => (s.serifI ? ['--serif-i', s.serifI] : []);
 export function compose(s, { refPack = null } = {}) {
   const args = [], notes = [], locks = {};
   // a pick another setting rules out is never sent to the reel (kit/studio/conflicts.mjs); the notes say which and why
-  const conflicts = CF.conflictsOf(s, catalog());
+  const conflicts = gated() ? CF.conflictsOf(s, catalog()) : [];
   if (conflicts.length) {
     const out = new Set(conflicts.map(c => c.ref));
     s = { ...s, picks: Object.fromEntries(Object.entries(s.picks || {}).map(([k, v]) => [k, { ...v, allow: ((v && v.allow) || []).filter(id => !out.has(`${k}:${id}`)) }])) };
     for (const c of conflicts) notes.push(`not used: ${c.label} (${c.reason})`);
   }
   const pack = refPack || s.pack;
+  const fallback = !gated() && !pack && !copiesLook(s) && !s.picks.theme?.allow?.length && !s.picks.look?.allow?.length;
   if (pack) args.push('--pack', pack);
+  if (fallback) args.push('--theme','neutral','--no-open-glitch','--no-vignette');
   const tr = allowed(s, 'transition'); if (tr && tr.length) locks.transitions = tr;
   // title entrances: only the ones you picked yourself are a lock. A reference's are a preference (its recipe, or the
   // reference pack's entranceOrder), so a rebuild can use any entrance.
-  const ti = refEntrancesOnly(s) ? null : allowed(s, 'entrance'); if (ti && ti.length) locks.titles = ti;
+  const ti = gated() && refEntrancesOnly(s) ? null : allowed(s, 'entrance'); if (ti && ti.length) locks.titles = ti;
   // graphics: the kit's in the lock; scenes (ref-..., made from a reference or by your agent) placed by --scenes
   const g0 = s.picks.graphic, isScene = id => /^ref-/.test(id), g = g0 && { allow: g0.allow.filter(id => !isScene(id)), deny: g0.deny.filter(id => !isScene(id)) };
   if (g && (g.allow.length || g.deny.length)) locks.graphics = { ...(g.allow.length ? { allow: g.allow.slice() } : {}), ...(g.deny.length ? { deny: g.deny.slice() } : {}) };
@@ -523,21 +531,23 @@ export function compose(s, { refPack = null } = {}) {
   if (one('captionStyle')) args.push('--style', one('captionStyle'));
   if (one('look')) args.push('--look', one('look'));
   if (one('theme')) args.push('--theme', one('theme'));
-  if (one('titleLayer')) args.push('--title-layer', one('titleLayer'));
-  { const c = titleColors(s.reference); if (c) args.push('--title-colors', c); }
+  if (one('titleLayer') || fallback) args.push('--title-layer', one('titleLayer') || 'behind');
+  { const c = titleColors(s.reference) || (fallback && require('../look.cjs').editorDefaults.colors); if (c) args.push('--title-colors', c); }
   { const r = FMT.rolesArg(s); if (r) args.push('--title-roles', r); }
-  { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
+  { const m = gated() && RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
   if (!one('titleEffect') && s.picks.titleEffect?.deny?.length) args.push('--title-effect', 'none');
   if (s.picks.titleExit?.deny?.length) locks.noTitleExits = s.picks.titleExit.deny;
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
   if (fontRolesArg(s) !== 'none') args.push('--font-roles', fontRolesArg(s));
-  if ((s.transitionsWhen || whenOf(s)) !== 'every-cut') args.push('--transitions-when', s.transitionsWhen || whenOf(s));
+  else if (fallback && !one('font')) args.push('--font-roles',require('../look.cjs').editorDefaults.fontRoles);
+  const timing = s.transitionsWhen || (gated() ? whenOf(s) : null);
+  if (timing && timing !== 'every-cut') args.push('--transitions-when',timing);
   if (s.finishWhen && s.finishWhen !== 'none') args.push('--finish-when', s.finishWhen, '--finish-ids', ((s.picks.finish && s.picks.finish.allow) || []).join(',') || 'none');
   // fonts: yours, unless a reference's style is being copied (Recreate, Copy the look, a saved look) and you have not
   // picked a font since. Then the font the teardown matched is used and an older pick is never sent.
-  { const mine = (s.picks.font && s.picks.font.allow) || [], fonts = mine.filter(f => f !== 'theme'), copied = copiesLook(s);
+  { const mine = (s.picks.font && s.picks.font.allow) || [], fonts = mine.filter(f => f !== 'theme'), copied = gated() && copiesLook(s);
     if (copied && !s.fontLock) { if (mine.length) notes.push('fonts: the reference sets them; pick a font on Text and graphics to use yours instead'); }
     else if (fonts.length) args.push('--fonts', fonts[fonts.length - 1]); // one pair: the newest pick (a video saved with several cycled them per title)
     else if (copied && mine.includes('theme')) args.push('--fonts', 'theme'); }
@@ -552,7 +562,7 @@ export function compose(s, { refPack = null } = {}) {
   if (s.point) args.push('--goal', s.point);
   args.push(...safeArgs(s));
   // the B-roll brain (kit/brain.cjs): on by default (settings.mjs brainOn), never in repo mode, which plans its own B-roll
-  if (brainOn(s)) args.push('--brain');
+  if (gated() && brainOn(s)) args.push('--brain');
   if (pickedType(s)) args.push('--content-type', pickedType(s)); // read by the brain; not set, it guesses
   if (s.pace.energy) args.push('--energy', s.pace.energy); // read by the brain; without it, it only marks the draft as changed
   // an ad with no pacing of your own stays Very tight (server.mjs pacingFor): a trim the energy filled is not your choice

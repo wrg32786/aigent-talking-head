@@ -27,9 +27,9 @@ export function saved(build) { try { const p = JSON.parse(read(join(build, 'stor
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)
 export function cutsOf(cut, words, caps = null) {
   const word = t => { const w = (words || []).reduce((a, x) => (!a || Math.abs(x.start - t) < Math.abs(a.start - t) ? x : a), null); return w && Math.abs(w.start - t) < 0.6 ? String(w.word).trim() : null; };
-  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t });
+  const ends = x => (x.keepGap ? [] : [['broll out', +x.at + +x.dur, x.cutOut, (x.fx || {}).out]]), mv = caps ? LK.cutsOf(cut, caps) : [], own = (x, t) => (mv[x.i] && mv[x.i].exit ? { transition: mv[x.i].exit, planned: t, lead: mv[x.i].lead, dur: mv[x.i].d, title: mv[x.i].text } : { transition: t, dur: t === 'cut' ? 0 : (mv[x.i]?.d || x.s.transitionDur || 0), lead: mv[x.i]?.lead || 0 });
   return [...R.timeline(cut).segs.slice(1).map(x => ({ kind: 'scene', at: r3(x.start), explicitCut: R.plainCuts(cut) || x.s.transition === 'cut', ...own(x, x.s.transition || (cut.glitch === false ? 'cut' : (cut.hits || []).some(h => Math.abs(h[0] - x.start) < 0.06) ? 'glitch' : 'cut')) })),
-    ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut' }))]
+    ...(cut.inserts || []).filter(x => !x.skip && +x.dur > 0).flatMap(x => [['broll in', +x.at, x.cutIn, (x.fx || {}).in], ...ends(x)]).map(([kind, at, c, fx]) => ({ kind, at: r3(at), transition: (c && c.transition) || fx || 'cut', ...(c?.seconds ? {dur:c.seconds} : {}) }))]
     .sort((a, b) => a.at - b.at).map(c => ({ ...c, word: word(c.at) }));
 }
 

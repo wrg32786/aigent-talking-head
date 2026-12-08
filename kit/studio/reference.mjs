@@ -7,6 +7,7 @@ import { dirname, join, basename } from 'path';
 import { createRequire } from 'module';
 import { catalog, applyPatch, ROOT } from './core.mjs';
 import { layersView } from './teardown-layers.mjs';
+import { gated } from './editor-mode.mjs';
 import { dropFilled } from './brain-defaults.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,7 +48,7 @@ export const colorSig = r => [r.out || '', ...((r.extracted || {}).colors || [])
 export function sawColors(r) { const sig = colorSig(r); if (!r.colorsSeen || r.colorsSeen.for !== sig) r.colorsSeen = { for: sig, at: Date.now() }; }
 // the confirmed colours { key, small, accent } of the reference in use, or null. No accent: the person left it out
 // the colors the person picked hold when the reference is copied, and when a few of its parts are borrowed (lap5e)
-export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && (copiesStyle(r) || r.mode === 'influence') ? r.colors : null);
+export const confirmedColors = r => (r && r.colors && r.colors.for === colorSig(r) && (!gated() || copiesStyle(r) || r.mode === 'influence') ? r.colors : null);
 export const titleColors = r => { const c = confirmedColors(r); return c && [c.key, c.small, c.accent].filter(Boolean).join(','); }; // kit/reel.cjs --title-colors
 // a reference whose style is copied has colours the person has not said yes to yet
 export const needsColorOk = r => copiesStyle(r) && !!((r.extracted || {}).colors || []).length && !confirmedColors(r);
@@ -407,7 +408,7 @@ export function useReferenceLook(s, cat = catalog()) {
   const r = s.reference; if (!r || !r.extracted) return null;
   if (!['recreate', 'look'].includes(r.mode)) { r.mode = ['recreate', 'look'].includes(r.copyMode) ? r.copyMode : 'look'; for (const q of r.queue || []) delete q.note; }
   r.lookFor = null; r.fontFor = null; r.auto = null;
-  return setReferenceLook(s, cat);
+  return setReferenceLook(s, cat, true);
 }
 // what the page says on the Fonts layer: whose font the next draft uses when a reference's style is being copied
 export function refFontOf(s, lookFont = null) {
@@ -428,7 +429,7 @@ export function refEntrancesOnly(s) {
   return a.length > 0 && a.length === b.length && a.every(x => b.includes(x));
 }
 export function dropRefEntrances(s) {
-  if (!refEntrancesOnly(s)) return false;
+  if (!gated() || !refEntrancesOnly(s)) return false;
   delete s.picks.entrance; if (s.reference.added) s.reference.added = s.reference.added.filter(x => !x.startsWith('entrance:'));
   return true;
 }
@@ -440,7 +441,8 @@ export const boostArgs = s => (boostOf(s).on ? [] : ['--no-boost']);
 
 // sets the Look from the reference for its mode, after taking out what an earlier mode or reference set.
 // Returns { mode, n, pack, bed, at } (reference.auto, what the page's notice reads) or null when nothing was set.
-export function setReferenceLook(s, cat = catalog()) {
+export function setReferenceLook(s, cat = catalog(), requested = false) {
+  if (!gated() && !requested) return null;
   const r = s.reference; if (!r) return null;
   if (r.extracted) sawColors(r);
   if ((r.added && r.added.length) || r.prev || r.auto) undoReferenceLook(s);

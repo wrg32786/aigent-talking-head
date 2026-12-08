@@ -1,0 +1,123 @@
+// Build the portable storyboard from the same draft, word times and lane used for preview.
+// In: Studio session, authored plan, consultation history and drawn cards.
+// Out: plan.json, plan.md and local stills.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import Sounds from '../sfx-plan.cjs';
+import Rules from '../rules.cjs';
+const graphics = JSON.parse(readFileSync(new URL('../graphics.json',import.meta.url))).graphics;
+import { creditOf, referenceId } from './decision-credit.mjs';
+import { consultation } from './consulted.mjs';
+
+// These selections are baked into draft pixels. Media lane and timed effect changes have their own preview signature.
+export function draftStyle(s) {
+  const keys = ['pack','picks','pace','sound','music','fontRoles','fontPair','boost','safe','brands','titles','keyWords','serifI','transitionsWhen','finishWhen','styleLook','grade','export','point','asIs'];
+  return createHash('sha256').update(JSON.stringify([keys.map(k => s[k]),s.reference?.colors])).digest('hex');
+}
+
+export function eventsOf({flips,cut,cuts,effects}) {
+  const events = [], add = (kind,id,start,end,data = {}) => events.push({kind,id,start,end,...data});
+  for (const f of flips.filter(f => f.mode > 1)) {
+    if (f.mode === 11 && f.src) {
+      add('B-roll',basename(f.src),f.start,f.end,{place:'card'});
+      continue;
+    }
+    const kind = f.mode === 7 ? 'title' : f.brand || f.logo || f.icon ? 'brand card' : 'graphic';
+    add(kind,f.brand || f.scene || f.graphic || graphics.find(g => g.mode === f.mode)?.id || String(f.mode),f.start,f.end,{text:f.text,entrance:f.entrance,layer:f.layer});
+  }
+  for (const c of cuts) add('transition',c.transition,Math.max(0,c.at-(c.lead || 0)),c.at-(c.lead || 0)+(c.dur || 0),{at:c.at});
+  for (const b of cut.inserts || []) if (!b.skip) add('B-roll',basename(b.file || 'insert'),b.at,b.at+b.dur,{place:b.place});
+  for (const e of effects) add('effect',e.id,e.at,e.at+e.seconds);
+  const sounds = Sounds.loadManifest();
+  const samples = {...Rules.SFX,...cut.sounds};
+  for (const h of cut.sfxHits || []) {
+    const s = Sounds.lookup(h.id,sounds);
+    const start = Math.max(0,h.t-(s?.hit || 0));
+    add('SFX',h.id,start,start+(s?.duration || 0),{at:h.t});
+  }
+  for (const [id,hits] of Object.entries(cut.sfx || {})) {
+    for (const h of Rules.sfxHits(hits)) {
+      const start = Math.max(0,h.t-(samples[id]?.peak || 0));
+      add('SFX',id,start,start+(samples[id]?.duration ?? Math.max(0,h.t-start)),{at:h.t,...(samples[id]?.duration == null ? {timing:'onset to hit; sample length unavailable'} : {})});
+    }
+  }
+  return events.sort((a,b) => a.start-b.start);
+}
+// External tools can place two unrelated items on one spoken line. Match them individually.
+function creditsFor(event, beat, placements, used) {
+  const at = event.at ?? event.start;
+  const timed = placements.filter(p => p.kind === event.kind && p.id === event.id && p.at != null && Math.abs(p.at-at) < 0.006);
+  if (timed.length) { timed.forEach(p => used.add(p)); return timed.map(creditOf); }
+  const placed = (beat?.placements || []).filter(p => p.kind === event.kind && p.id === event.id && p.at == null);
+  if (placed.length === 1 && !used.has(placed[0])) { used.add(placed[0]); return placed.map(creditOf); }
+  const text = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const matches = (beat?.fires || []).filter(f => {
+    if (event.kind === 'title') return /^(title|entrance)/.test(f.id) && (' '+text(event.text)+' ').includes(' '+text(f.fields?.text || f.say)+' ');
+    const kind = {'brand card':'graphic', SFX:'sfx'}[event.kind] || event.kind;
+    return f.id === kind+':'+event.id;
+  });
+  // Multiple treatments of the same title are legitimate. Distinct anchors need a timed placement.
+  const anchors = new Set(matches.map(f => JSON.stringify([f.say,f.nth])));
+  if (anchors.size !== 1 || matches.some(f => used.has(f))) return [];
+  matches.forEach(f => used.add(f));
+  return matches.map(f => ({...creditOf(f),id:f.id,say:f.say}));
+}
+const describeCredit = c => 'Skill · '+c.skill+' | '+(referenceId(c.source) ? 'Reference' : 'Library entry')+' · '+c.source+' | Why · '+c.why;
+function write(file,text) {
+  if (existsSync(file) && readFileSync(file,'utf8') === text) return;
+  const tmp = file + '.'+process.pid+'.tmp';
+  writeFileSync(tmp,text); renameSync(tmp,file);
+}
+export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
+  if (!board.ready) return board;
+  const dir = join(root,'jobs',s.job), out = join(dir,'storyboard');
+  const refs = (s.reference?.queue || []).filter(r => !r.alone && r.status !== 'failed').map(r => r.id);
+  if (!refs.length && !s.reference?.queue?.length && s.reference?.extracted) refs.push(s.reference.active ?? 'active');
+  const {trail,missing} = consultation(dir,plan,refs);
+  if (missing.length) return {editorMode:"ai-first",ready:false,job:s.job,why:missing.join(' '),missing,consulted:trail};
+  if (s.draftStale || (s.drafted?.style && s.drafted.style !== draftStyle(s)) || (plan.drawAt ?? plan.at) > (s.drafted?.at || 0) || ['word-edits.json','card-edits.json'].some(name => { const f = join(dir,name); return existsSync(f) && statSync(f).mtimeMs > (s.drafted?.at || 0)+1; })) return {editorMode:"ai-first",ready:false,why:'Draft the current storyboard edits.'};
+  const revision = createHash('sha256').update(JSON.stringify([board.signature,board.changedAt,plan.at,plan.beats,plan.whole,plan.skills,s.footage,s.clips,s.drafted,draftStyle(s),refs,board.music,board.motion,board.events])).digest('hex');
+  const used = new Set();
+  const placements = plan.beats.flatMap(b => b.placements || []);
+  const cards = board.cards.map((c,i) => {
+    const beat = plan.beats.find(b => b.said === c.said && b.n === c.n) || plan.beats.find(b => b.start < c.end && c.start < b.end) || plan.beats.filter(b => b.start <= c.start).at(-1);
+    if (!beat) missing.push('Credit the spoken beat on card '+c.n+'.');
+    const events = board.events.filter(e => (i === 0 || e.start >= c.start) && (i === board.cards.length-1 || e.start < board.cards[i+1].start)).map(e => {
+      const at = e.at ?? e.start;
+      const origin = plan.beats.find(b => b.start <= at && at < b.end) || beat;
+      const attributions = creditsFor(e,origin,placements,used);
+      if (!attributions.length) missing.push('On beat '+(origin?.n || c.n)+', add a placement for '+e.kind+' "'+e.id+'" at '+at+' s with skill, source and why.');
+      return {...e,attributions};
+    });
+    return {...c,...(beat && creditOf(beat)),plain:beat?.plain,choices:beat?.fires || [],placements:beat?.placements || [],events,revision};
+  });
+  if (missing.length) return {editorMode:'ai-first',ready:false,why:missing.join(' '),missing,consulted:trail};
+  for (const c of cards) c.unmatchedPlacements = c.placements.filter(p => !used.has(p));
+  const result = {...board,editorMode:"ai-first",changedAt:Math.max(board.changedAt,plan.at),cards,events:cards.flatMap(c => c.events),consulted:trail};
+  const manifestFile = join(out,'plan.json');
+  let prior;
+  try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  if (prior?.revision === revision) result.presentedAt = prior.presentedAt;
+  if (!publish) return result;
+  mkdirSync(join(out,'stills'),{recursive:true});
+  const saved = cards.map(c => {
+    const files = c.previews || [];
+    const stills = files.filter(p => existsSync(join(root,p.file))).map((p,i) => {
+      const file = 'stills/card-'+c.n+'-'+(i+1)+'.jpg', src = join(root,p.file), dest = join(out,file);
+      if (prior?.revision !== revision || !existsSync(dest) || statSync(src).mtimeMs > statSync(dest).mtimeMs || statSync(src).size !== statSync(dest).size) copyFileSync(src,dest);
+      return {at:p.at,file};
+    });
+    return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,stills};
+  });
+  if (saved.length && saved.every(c => c.stills.length)) result.presentedAt ||= Date.now();
+  const manifest = {presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
+  write(manifestFile,JSON.stringify(manifest,null,2)+'\n');
+  const md = ['# Storyboard',plan.whole,'## What I consulted',...trail.map(r => '- '+r.tool+' · '+r.item),
+    ...saved.flatMap(c => ['## '+c.start+'–'+c.end+' s',c.said,...[c.plain,describeCredit(c)].filter(Boolean),...c.stills.map(p => '![Card '+c.n+']('+p.file+')'),
+      ...c.choices.map(f => '- '+f.id+' on “'+f.say+'” · '+describeCredit(f)),
+      ...c.unmatchedPlacements.map(p => '- Planned '+p.kind+' · '+p.id+' (no matching draft event) · '+describeCredit(p)),
+      ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
+  write(join(out,'plan.md'),md.join('\n\n')+'\n');
+  return {...result,exported:{json:join(out,'plan.json'),markdown:join(out,'plan.md')}};
+}

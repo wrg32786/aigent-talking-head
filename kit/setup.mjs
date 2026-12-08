@@ -129,6 +129,7 @@ export function checks() {
   add('media-stages', 'Cloud media stages', 'feature', 'reference teardown and frame measurements', stageBackend.name !== 'local', placements.map(s => s.label + ' runs ' + s.where).join('. '), 'npm run cloud:setup', true);
   const cl = createRequire(import.meta.url)('./cloud/index.cjs').status(py);
   add('cloud', 'Cloud boost (Modal, optional)', 'feature', 'a faster person mask and transcripts on a rented GPU', cl.configured, cl.configured ? (cl.on ? 'on' : 'set up, off (STUDIO_CLOUD=modal turns it on)') : cl.why, 'Optional: pip install modal, then modal token new, then STUDIO_CLOUD=modal (kit/cloud/README.md)', true);
+  out[out.length-1].cloud = {mode:cl.mode, provider:cl.provider, configured:cl.configured, on:cl.on, why:cl.why};
   const stock = STOCK.check();
   add('stock', stock.label, stock.need, stock.feature, stock.status === 'ready', stock.detail, stock.fix, stock.user);
   add('humanizer', 'Humanizer skill', 'feature', 'scripts your agent writes', existsSync(join(ROOT, 'skills', 'humanizer', 'SKILL.md')), 'skills/humanizer/SKILL.md', 'git checkout skills/humanizer (it ships with the kit)');
@@ -142,7 +143,7 @@ export function checks() {
 export function status() {
   const items = checks(), missing = items.filter(x => x.status !== 'ready');
   let last = null; try { last = JSON.parse(readFileSync(lastRunPath(), 'utf8')); } catch {}
-  return { ready: !missing.some(x => x.need === 'core'), items, missing: missing.length, forUser: missing.filter(x => x.user).map(x => tellUser(x)), lastRun: last && { at: last.at, summary: last.summary } };
+  return { cloud: items.find(item => item.id === 'cloud').cloud, ready: !missing.some(x => x.need === 'core'), items, missing: missing.length, forUser: missing.filter(x => x.user).map(x => tellUser(x)), lastRun: last && { at: last.at, summary: last.summary } };
 }
 // The running server owns the environment used by its workers.
 export async function agentStatus(get, local = status) {

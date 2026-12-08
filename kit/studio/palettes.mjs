@@ -14,6 +14,7 @@ import { refsOf } from './ref-effects.mjs';
 import { sayCard, toDo } from './font-match.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as TASTE from './color-taste.mjs';
+import { gated } from './editor-mode.mjs';
 import { footageColors } from './footage-colors.mjs';
 
 const RM = createRequire(import.meta.url)('../reelmd.cjs'), bad = (m, code = 400) => Object.assign(new Error(m), { code }), json = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -56,7 +57,7 @@ export function list(s) {
 // Posted in the chat: the one question about how the titles look. The text an agent or a plain client reads, with the swatches for the page. fonts: their
 // title fonts, shown above the colors (kit/studio/font-match.mjs card). noFonts: the words of a reel could not be matched
 export function ask(s, { fonts = null, noFonts } = {}) {
-  const todo = noFonts ? [] : toDo(s); if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
+  const todo = !gated() || noFonts ? [] : toDo(s); if (todo.length) throw bad(`the fonts and the colors are one question, so match the fonts first. studio_match_font: ${todo.map(x => x.for).join('; ')}. Only when a reel's title words cannot be matched, call this again with noFonts: true`, 409);
   // colors to choose from in every mode of the reference: a reel they only borrow a few parts from has its colors too (lap5d, lap5e: the question went out
   // with the fonts alone, twice)
   const L = list(s); if (!L.length && !fonts) throw bad('there are no title colors to show yet');
@@ -65,9 +66,9 @@ export function ask(s, { fonts = null, noFonts } = {}) {
 }
 // pick: the number of a palette, or their own colors { key, small, accent, sub }. The page is the person; an agent brings the id of their message
 export function answer(s, { pick, message, from }) {
-  const q = s.reference.palettes; if (!q) throw bad('show them the swatches first: call studio_color_pick with nothing', 409);
+  const q = s.reference.palettes || (!gated() && typeof pick === 'object' ? {list:[]} : null); if (!q) throw bad('show them the swatches first: call studio_color_pick with nothing', 409);
   const own = pick && typeof pick === 'object' ? pick : null, p = own ? { name: 'Your own', sub: own.small, fills: {}, ...own } : q.list.find(x => x.n === +pick); if (!p) throw bad(`no palette ${pick} (1 to ${q.list.length})`);
-  if (from !== 'ui') C.personSaid(s, message, q.at, 'these colors');
+  if (gated() && from !== 'ui') C.personSaid(s, message, q.at, 'these colors');
   const r = C.applyPatch(s, { reference: { colors: { key: p.key, small: p.small, ...(p.accent ? { accent: p.accent } : {}) }, message }, from }); if (r.errs.length) throw bad(r.errs.join('; '));
   Object.assign(s.reference.colors, { name: p.name, sub: p.sub, ...(Object.keys(p.fills || {}).length ? { fills: p.fills } : {}) }); return s.reference.colors;
 }
