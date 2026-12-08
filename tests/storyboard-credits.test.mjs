@@ -49,7 +49,7 @@ test('editing just a credit reuses the draft and changes the approval revision',
   utimesSync(edits,1,1);
   const before = statSync(edits).mtimeMs;
   record(dir,'studio_read_skill',{id:skill},{id:skill,text:'type'});
-  record(dir,'studio_effect_index',{},{});
+  record(dir,'studio_effect_index',{},{total:1,items:[{}]});
   record(dir,'find_reference_recipes',{text:'question'},{results:[]});
   const board = {ready:true,cards:[line],changedAt:2,events:[]};
   const original = prepareBoard(ROOT,s,board,first).cards[0].revision;
@@ -79,7 +79,7 @@ test('every type of decision on one card shows its own skill, cited entry or tim
   const board = {ready:true,cards:[card],changedAt:2,events};
   const prepare = () => prepareBoard(root,s,board,plan,{publish:true});
   record(dir,'studio_read_skill',{id:skill},{id:skill,text:'Timing and type.'});
-  record(dir,'studio_effect_index',{},{});
+  record(dir,'studio_effect_index',{},{total:1,items:[{}]});
   record(dir,'find_reference_recipes',{text:'travel'},{results:[{id:'unrelated'}]});
   assert.ok(prepare().missing.some(m => m.includes('cited reference paris')));
   record(dir,'find_reference_recipes',{id:'paris'},{id:'paris'});

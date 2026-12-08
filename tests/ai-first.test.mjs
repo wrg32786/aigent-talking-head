@@ -83,6 +83,7 @@ test('research nudges, exported stills, advisory findings and current-board appr
   assert.ok(consultation(dir,{...plan,skills:[workflow],beats:[{...card,...credit,skill:workflow,fires:[{...credit,skill:workflow}]}]}).missing.some(x => x.includes('craft skill')));
   record(dir,'studio_read_skill',{id:skill},{id:skill,text:'Editing.'});
   record(dir,'studio_effect_index',{q:'behind'},{});
+  record(dir,'studio_effect_index',{},{total:1,items:[{}]});
   record(dir,'studio_get_reference_teardown',{id:3},{teardown:null});
   assert.ok(prepare().missing.some(r=>r.includes('reference 3')));
   record(dir,'studio_get_reference_teardown',{id:3},{teardown:{extracted:{shots:1}}});
@@ -92,7 +93,7 @@ test('research nudges, exported stills, advisory findings and current-board appr
   assert.ok(b.presentedAt);
   assert.equal(prepare().presentedAt,b.presentedAt);
   const manifest = JSON.parse(readFileSync(b.exported.json));
-  assert.deepEqual(manifest.consulted.map(x=>x.kind),['skill','effects','reference']);
+  assert.deepEqual(manifest.consulted.map(x=>x.kind),['skill','effects','effects','reference']);
   assert.deepEqual(manifest.cards[0].events[0].attributions,[plan.beats[0].fires[0]]);
   assert.match(readFileSync(b.exported.markdown,'utf8'),/What I consulted/);
   assert.deepEqual(readFileSync(join(dir,'storyboard',manifest.cards[0].stills[0].file)),readFileSync(join(root,'frame.jpg')));
