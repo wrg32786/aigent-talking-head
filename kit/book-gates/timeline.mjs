@@ -45,6 +45,10 @@ function locations(job, beats) {
   }
   for (const x of cut.inserts || []) if (!x.skip) {
     seam(+x.at,'insert-in'); seam(+x.at + +x.dur,'insert-out');
+    for (const [part,value] of Object.entries(x.fx || {})) {
+      if (!value || ['still','cut','none'].includes(value) || !['in','out','motion','shake','glitch'].includes(part)) continue;
+      move(+x.at + (part === 'out' ? +x.dur : 0),'insert-'+part+':'+value,undefined,x.place);
+    }
     if (x.cutIn?.transition) move(x.at,'transition:'+x.cutIn.transition);
     if (x.cutOut?.transition) move(+x.at + +x.dur,'transition:'+x.cutOut.transition);
   }

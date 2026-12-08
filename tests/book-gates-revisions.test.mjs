@@ -39,12 +39,14 @@ try {
   saved.books['edit-better'].decisions = [];
   Notes.setPlan(job,saved);
   const cutFile = join(build,'cut.json'), cut = JSON.parse(readFileSync(cutFile));
-  cut.inserts = [{file:'detail.png',at:2,dur:1,place:'top',brand:'Camera',cutIn:{transition:'whip-pan'}}];
+  cut.inserts = [{file:'detail.png',at:2,dur:1,place:'top',brand:'Camera',fx:{in:'pop',motion:'push',out:'fade'},cutIn:{transition:'whip-pan'}}];
   writeFileSync(cutFile,JSON.stringify(cut));
   planLaneChange({job});
   const next = Notes.read(job).plan;
   assert.equal(next.books['edit-better'].decisions.length,0);
   assert.ok(next.books['grammar-of-the-edit'].decisions.some(d => d.at === 'cut/insert-in/2'));
+  for (const at of ['move/2/insert-in:pop','move/2/insert-motion:push','move/3/insert-out:fade'])
+    assert.ok(next.books['motion-design-toolkit'].decisions.some(d => d.at === at));
   assert.deepEqual(JSON.parse(readFileSync(cutFile)),cut);
   next.referenceComparison = true;
   Notes.setPlan(job,next);
