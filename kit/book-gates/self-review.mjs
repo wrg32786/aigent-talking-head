@@ -22,8 +22,14 @@ function inventory(plan = {}) {
       if (!value) continue;
       if (lane === 'fonts' && value.roles) {
         for (const role of Object.keys(value.roles)) count(lane,role);
-      } else for (const x of [].concat(value)) if (x && !x.skip && x.enabled !== false)
+      } else for (const x of [].concat(value)) if (x && !x.skip && x.enabled !== false) {
         count(lane,typeof x === 'string' ? (lane === 'fonts' ? 'face' : x) : x.id || x.fx || x.file || x.mode || 'item');
+        const fields = x.fields || x;
+        for (const property of ['entrance','effect','exit','build','icon','transition','motion','font']) {
+          const treatment = fields[property];
+          if (treatment && treatment !== 'none') count(property,property === 'font' ? 'face' : treatment);
+        }
+      }
     }
   }
   return counts;

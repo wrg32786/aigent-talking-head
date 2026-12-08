@@ -88,3 +88,15 @@ test('a B-roll rule scores actual hold measurements through the shared hook', ()
   a.storyboard.inserts[0].dur = 2;
   assert.equal(Score.scoreBook(book,a,{brollHold}).pass,true);
 });
+
+test('a required seam stays open even when the other reviewed seams pass', () => {
+  const a = artifact();
+  a.plan = bookPlan(Array.from({length:5},(_,i) => ({n:i+1,start:i,end:i+1,said:i ? 'One camera saves time.' : 'Why three cameras?',fires:[]})));
+  const book = Gates.load().find(b => b.id === 'grammar-of-the-edit');
+  const seams = a.plan.books[book.id].decisions;
+  for (const d of seams) d.review = {score:10,evidence:'The cut lands on the spoken answer.'};
+  seams[0].review = {score:2,evidence:'The first cut precedes the answer.'};
+  const b = Score.scoreBook(book,a);
+  assert.equal(b.score,8); assert.equal(b.pass,false);
+  assert.match(b.rules[0].evidence,/first cut precedes.*2\/10/);
+});

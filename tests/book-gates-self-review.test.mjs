@@ -48,3 +48,14 @@ test('removal proposals and a disguised removal never become a scored revision',
   assert.match(hidden.report,/would lose fires\/entrance:rise/);
   assert.equal(a.plan.beats[0].fires.length,1); assert.equal(hidden.rounds.length,1);
 });
+
+test('a repair retains the entrance and icon attached to a surviving title', () => {
+  const a = artifact();
+  a.plan.beats[0].fires[0].fields = {entrance:'brush',icon:'camera'};
+  const review = selfReview({artifact:a,revise:() => [{op:'resize'}],edit:candidate => {
+    delete candidate.plan.beats[0].fires[0].fields.icon;
+    return {artifact:candidate,revised:['Resized the title.']};
+  }});
+  assert.equal(review.pass,false); assert.match(review.report,/would lose icon\/camera/);
+  assert.deepEqual(a.plan.beats[0].fires[0].fields,{entrance:'brush',icon:'camera'});
+});

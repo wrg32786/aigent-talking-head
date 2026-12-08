@@ -68,6 +68,7 @@ function intent(rule, artifact, decisions, judge) {
   });
   if (!assessments.length) return {score:0,evidence:'A located editorial choice is missing.'};
   return {score:assessments.reduce((sum,x) => sum+x.score,0)/assessments.length,
-    evidence:assessments.map(x => x.evidence).join(' ')};
+    lowest:Math.min(...assessments.map(x => x.score)),
+    evidence:assessments.map(x => x.evidence + ' (' + x.score + '/10)').join(' ')};
 }
 module.exports = {fromRows, holds, intent};

@@ -21,6 +21,7 @@ function compile(id, file) {
   const seen = new Set();
   const lines = block[1].trim().split('\n');
   const scoring = lines[0].startsWith('@score ') ? JSON.parse(lines.shift().slice(7)) : {};
+  if (!lines.length) throw new Error(id + ' needs at least one gate rule.');
   const threshold = scoring.threshold ?? DEFAULTS.threshold;
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 10) throw new Error(id + ' has an invalid score threshold');
   const rules = lines.map(line => {
