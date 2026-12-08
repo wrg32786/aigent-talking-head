@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { clamp10 } = require('./contracts.cjs');
+const { clamp10, DEFAULTS } = require('./contracts.cjs');
 
 const CAP = 1.5;
 const fileOf = dir => path.join(dir, 'calibration.jsonl');
@@ -95,7 +95,8 @@ function adjuster(dir) {
     if (stage !== 'pre') return predicted;
     const r = forBook(book)?.rules.get(rule.rule);
     if (!r) return predicted;
-    const bias = Math.max(-CAP, Math.min(rule.must ? 0 : CAP, r.bias / r.n));
+    const bias = Math.max(-CAP, Math.min(CAP, r.bias / r.n));
+    if (rule.must && predicted < (book.threshold ?? DEFAULTS.threshold) && bias > 0) return predicted;
     return round(clamp10(predicted + bias));
   }
   // A book whose predictions remain overoptimistic gets up to one point of extra

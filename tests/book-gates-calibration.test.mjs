@@ -47,6 +47,7 @@ test('large gaps are bounded, respect the floor and cannot rescue a failed must 
   assert.equal(adjust(book, rule, 5, 'pre'), 6.5);
   assert.equal(adjust(book, rule, 9.5, 'pre'), 10);
   assert.equal(adjust(book, { ...rule, must: true }, 0, 'pre'), 0);
+  assert.equal(adjust(book, { ...rule, must: true }, 8, 'pre'), 9.5, 'a passing must rule can learn in both directions');
   assert.equal(adjust.threshold(book, book.threshold), book.threshold);
   assert.equal(adjust({ ...book, version: 'revised' }, rule, 5, 'pre'), 5);
   observe(dir, 'negative', 10, 0, 10, 'revised');
