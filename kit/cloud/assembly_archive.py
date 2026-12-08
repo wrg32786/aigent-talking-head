@@ -41,10 +41,10 @@ def assemble(stage, src, dst):
         job = json.loads((root / "job.json").read_text(encoding="utf-8"))
         for key, name in [("cut","cut.json"), ("faces","facezone.json"), ("hits","sfx-hits.json"), ("fx","fx-hits.json")]:
             if key in job:
-                (root / name).write_text(json.dumps(job[key]))
+                (root / name).write_text(json.dumps(job[key]), encoding="utf-8")
         for key in ["captions", "theme"]:
             if key in job:
-                (root / (key + ".js")).write_text("window." + key.upper() + "=" + json.dumps(job[key]) + ";")
+                (root / (key + ".js")).write_text("window." + key.upper() + "=" + json.dumps(job[key]) + ";", encoding="utf-8")
         keys = {"BASE", "BASEONLY", "SAMPLE_FAST", "SAMPLE_MUTE", "SAMPLE_SCALE", "SPLIT_NO_MASK",
                 "SPLIT_AS_MASKED", "REEL_EFFORT", "NOSFX", "NOBED", "BEDVOL", "BEDNOFADE", "MASK_MODEL", "OVL_OFF"}
         opts = {k: str(v) for k,v in job["opts"].items() if k in keys}

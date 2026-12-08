@@ -70,7 +70,7 @@ def execute(stage, digest, opts, job, progress=None, extra_env=None):
     with tempfile.TemporaryDirectory() as temp:
         result = Path(temp) / "result"
         options = Path(temp) / "options.json"
-        options.write_text(json.dumps(opts))
+        options.write_text(json.dumps(opts), encoding="utf-8")
         root = Path("/studio")
         if stage in {"base","sound","picture","preview"}:
             sys.path.insert(0, "/opt")
@@ -141,7 +141,7 @@ def decompose(digest, opts, job):
             except Exception:
                 result = "null"  # the intact upstream reader retries on this CPU
             tmp = ready.with_suffix(".part")
-            tmp.write_text(result)
+            tmp.write_text(result, encoding="utf-8")
             tmp.replace(ready)
         env = {}
         if "--no-ocr" not in opts.get("flags", []):
@@ -190,7 +190,7 @@ def screen(stage, digest, opts, job):
         plates.update(samples)
     volume.reload()
     result = finish_shots("/data/" + digest, rows, plates)
-    Path("/data/" + job).write_text(json.dumps(result))
+    Path("/data/" + job).write_text(json.dumps(result), encoding="utf-8")
     volume.commit()
     return BOX
 
@@ -222,7 +222,7 @@ def reference_text(stage, digest, opts, job):
                                   for first in range(0, count, step)])
     result = read(video, fps, 180, [row for batch in parts for row in batch])
     result["fps"] = fps
-    Path("/data/" + job).write_text(json.dumps(result))
+    Path("/data/" + job).write_text(json.dumps(result), encoding="utf-8")
     volume.commit()
     return BOX
 
@@ -289,7 +289,7 @@ def extras(stage, digest, opts, job):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         for key in ["breakdown", "titles"]:
-            (root / key).write_text(json.dumps(opts[key]))
+            (root / key).write_text(json.dumps(opts[key]), encoding="utf-8")
         args = SimpleNamespace(video="/data/" + digest, breakdown=root/"breakdown", titles=root/"titles",
                                out=root/"extras.json", sheet=str(root/"contact.jpg"))
         shots = opts["breakdown"]["shots"]

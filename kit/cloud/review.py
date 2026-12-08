@@ -30,7 +30,7 @@ def review(video, dst, request):
                 raise ValueError("Unknown comparison card")
             panel["card"] = str(root / f"card-{index}")
         ask = root / "ask.json"
-        ask.write_text(json.dumps(data))
+        ask.write_text(json.dumps(data), encoding="utf-8")
         with ThreadPoolExecutor(max_workers=2) as pool:
             scan = None
             if complete:
@@ -52,4 +52,4 @@ def review(video, dst, request):
             if scan:
                 scan.result()
                 result["frameLog"] = json.loads(frame_file.read_text(encoding="utf-8"))
-        Path(dst).write_text(json.dumps(result, separators=(",",":")))
+        Path(dst).write_text(json.dumps(result, separators=(",",":")), encoding="utf-8")

@@ -47,13 +47,13 @@ def draw(src, dst, opts):
                 raise ValueError("Unknown overlay entry")
         for name, data in json.loads(z.read("styles.json")).items():
             if name in {"captions","theme"} and data is not None:
-                (root/(name+".js")).write_text("window."+name.upper()+"="+json.dumps(data)+";")
+                (root/(name+".js")).write_text("window."+name.upper()+"="+json.dumps(data)+";", encoding="utf-8")
         # makeChunk derives all paths from this job and only passes the render settings used by Studio.
         allowed={"SAMPLE_FAST","SAMPLE_SCALE","SAMPLE_MUTE","REEL_EFFORT","SPLIT_NO_MASK","SPLIT_AS_MASKED","MASK_MODEL","OVL_OFF"}
         spec["env"]={k:v for k,v in spec["env"].items() if k in allowed}
         spec.update(root=tmp,dir=str(root/"work"))
         specfile=root/"spec.json"
-        specfile.write_text(json.dumps(spec))
+        specfile.write_text(json.dumps(spec), encoding="utf-8")
         subprocess.run(["node",KIT/"cloud/render-chunks.mjs","--chunk",specfile],cwd=root,check=True,
                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         shutil.copyfile(root/"work/out.mp4",dst)

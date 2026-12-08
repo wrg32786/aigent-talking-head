@@ -30,7 +30,7 @@ def run(stage, src, dst, opts):
         result = teardown.speech_words(src, model)
         if not result or not result.get("ok"):
             raise RuntimeError("Whisper unavailable")
-        Path(dst).write_text(json.dumps(result))
+        Path(dst).write_text(json.dumps(result), encoding="utf-8")
         return
     if stage == "picture":
         from picture_task import draw
