@@ -26,3 +26,9 @@ assert.deepEqual(run({captions:[{t:1,cap_height_share:0.06}]}),[]);
 const many = compare({...draft,titles:[{...title,cap_height_share:0.05},{...title,t:7,cap_height_share:0.05}]},[ref]);
 assert.equal(many.summary.length,1); assert.match(many.summary[0],/0:03.*The same at 0:07\./);
 console.log('Bigger captions pass, and the summary groups repeats');
+
+const rich = {...ref, targets:{...ref.targets,transitions_per_10s:3,kinetic_per_10s:4,behind_per_10s:1,font_families:2}};
+const flat = {transitions:0,kinetic:0,behind:0,families:1,missingMarks:[{name:'Pottery Co',t:3}]};
+assert.deepEqual(run(flat,[rich]).filter(d=>d.fix).map(d=>d.what), ['transitions','kinetic','behind','families','brand-icon']);
+assert.deepEqual(run({transitions:3,kinetic:4,behind:1,families:2},[rich]),[]);
+assert.ok(!run({...flat,transitions:null},[rich]).some(d=>d.what==='transitions'));

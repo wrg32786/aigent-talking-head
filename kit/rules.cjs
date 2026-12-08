@@ -122,7 +122,7 @@ function readCaptions(file) {
 }
 
 // Only plain cuts: the cut's transition lock holds nothing but hard cuts. Then nothing moves the picture at a cut, a title's exit neither (lap5d)
-const plainCuts = cut => { const t = cut && cut.locks && cut.locks.transitions; return Array.isArray(t) && t.length > 0 && t.every(x => xfadeMode(x) === null); };
+const plainCuts = cut => { const t = cut && cut.locks && cut.locks.transitions; return Array.isArray(t) && t.length > 0 && t.every(x => x === 'cut'); };
 // Titles in order of their start, with the entrance, effect, exit, flicker and layer of each. They are decided here and nowhere else: the page and
 // every preview are told (look.js, kit/look.cjs wordsOf).
 // layer is always 'front' or 'behind' after this (auto is resolved). Job default: CAP.titleLayer or cut.titleLayer, else front.
@@ -132,7 +132,7 @@ function resolveTitles(CAP, cut) {
   const free = ENTRANCES.filter(e => !used.has(e));
   // An effect ("effect", else "swap" or "count", else the job's titleEffect) is the title's entrance: it is reported as
   // the entrance, takes none from the pool and has no flicker. "exit": false on a title leaves the job's titleExit out.
-  const plain = plainCuts(cut), moves = x => plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
+  const plain = plainCuts(cut), moves = x => cut?.locks?.noTitleExits?.includes(x) || plain && x && (titleRow(x).needs || []).includes('cut') ? null : x; // plain cuts: an exit that moves the picture at the cut is none
   const out = ts.map((t, i) => { const effect = TITLE_EFFECTS.includes(t.effect) ? t.effect : t.swap ? 'slot-roll' : t.count ? 'count-up' : t.effect == null && TITLE_EFFECTS.includes(CAP.titleEffect) ? CAP.titleEffect : null, exit = moves(TITLE_EXITS.includes(t.exit) ? t.exit : t.exit == null && TITLE_EXITS.includes(CAP.titleExit) ? CAP.titleExit : null);
     const entrance = t.entrance || effect || (ENTRANCES.includes(CAP.titleEntrance) || CAP.titleEntrance === 'none' ? CAP.titleEntrance : null) || free.shift() || ENTRANCES[i % ENTRANCES.length]; return { ...t, entrance, effect, exit, flicker: (i === 0 || i === ts.length - 1) && !effect && !FREE_BUILDS.includes(t.build) && entrance !== 'typewriter' ? (t.flicker ?? CAP.titleFlicker) !== false : false, role: i === 0 ? 'hook' : i === ts.length - 1 ? 'payoff' : 'beat' }; });
   const job = normalizeLayer((CAP && CAP.titleLayer) != null ? CAP.titleLayer : (cut && cut.titleLayer), 'front') || 'front';
@@ -150,9 +150,9 @@ function resolveTitles(CAP, cut) {
       if (t.flicker) s += 1;
       return { i, s };
     }).sort((a, b) => b.s - a.s || a.i - b.i);
+    const target = Math.ceil(out.length * Math.max(0.3, CAP.behindShare ?? 0.4));
     for (const { i } of scored) {
-      if (behind.size >= 2) break;
-      if (behind.has(i - 1) || behind.has(i + 1)) continue;
+      if (behind.size >= target) break;
       behind.add(i);
     }
   }
@@ -196,7 +196,7 @@ function placeBehind(CAP, cut) {
   for (const t of resolveTitles(CAP, cut)) {
     if (t.layer !== 'behind' || t.place !== 'chest') continue;
     const f = CAP.flips.find(x => x.mode === TITLE_MODE && x.start === t.start && x.text === t.text);
-    if (f && !f.lock) { f.place = 'above'; out.push(f); }
+    if (f && !require('./authored-layout.cjs').fixed(f)) { f.place = 'above'; out.push(f); }
   }
   return out;
 }
@@ -234,7 +234,9 @@ function heroCta(CAP, words) {
     CAP.flips = CAP.flips.filter(q => !(q.mode === 0 && q.start >= f.start - 0.1 && q.start < f.end && flat(q.text).every(w => says.includes(bare(w)))) && !(q.mode === TITLE_MODE && q.start < f.end && q.end > f.start && q.start >= f.start - 0.05)).map(q => (q.mode === TITLE_MODE && q.start < f.start && q.end > f.start ? { ...q, end: f.start } : q)).concat(f).sort((a, b) => a.start - b.start);
   }
   const k = at(f); f.text = heroBare(f.text, k); const tk = flat(f.text), set = f.phrase || f.build;
-  Object.assign(f, { cta: true, ask: x.start, layer: 'front' }); if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
+  Object.assign(f, { cta: true, ask: x.start });
+  if (f.wordEdit || f.cardEdit || f.pinned || require('./authored-layout.cjs').fixed(f)) { f.layer ??= 'front'; return f; }
+  f.layer = 'front'; if (set) f.key = tk[k]; else f.hero = [k]; if (!f.wordEdit) delete f.color; if (f.each) f.each.forEach(e => { if (k >= e.i && k < e.i + (e.n || 1)) delete e.layer; });
   if (set && !FREE_BUILDS.includes(f.build) && !f.stack) f.text = heroLine(tk, k);
   return f;
 }
@@ -293,6 +295,7 @@ function titleExitSeams(CAP, cut) {
     let best = null;
     for (const g of segs) { const gap = Math.abs(g.start - t.end); if (g.i && gap <= 0.2 && (!best || gap < best.gap)) best = { i: g.i, gap }; }
     const mv = TITLE_EXIT_MOVES[t.exit];
+    if (best && (segs[best.i].s.wordCut || segs[best.i].s.wordWas)) continue; // the named transition on this word owns the seam
     if (best && segs[best.i - 1].end - segs[best.i - 1].start > mv.lead) out[best.i] = { exit: t.exit, text: String(t.text || '').replace(/\|/g, ' '), ...mv };
   }
   return out;

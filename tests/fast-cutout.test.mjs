@@ -137,7 +137,7 @@ const lite = existsSync(PY) && spawnSync(PY, ['-c', 'import sys; sys.path.insert
 if (hasFf && lite && !process.env.CI) t('a fast mask runs BiRefNet on the keyframes and fills the rest with flow', () => {
   const b = mkdtempSync(join(tmpdir(), 'fastmask-'));
   try {
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=c=0x808080:s=1080x1920:r=24:d=1,drawbox=x='300+96*t':y=500:w=420:h=1100:c=0x203040:t=fill", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', join(b, 'clip.mp4')]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', "color=c=0x808080:s=1080x1920:r=24:d=1[bg];color=c=0x203040:s=420x1100:r=24:d=1[box];[bg][box]overlay=x='300+96*t':y=500", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', join(b, 'clip.mp4')]);
     execFileSync(PY, [join(ROOT, 'kit', 'mask.py'), 'clip.mp4', 'mask.mkv', '--model', 'fast', '--windows', '0-1', '--cache', '', '--no-download'], { cwd: b, stdio: 'pipe', env: { ...process.env, MASK_KEY_EVERY: '', MASK_FORCE: '1' } });
     const m = JSON.parse(readFileSync(join(b, 'mask.json'), 'utf8'));
     assert.strictEqual(m.quality, 'fast'); assert.strictEqual(m.key_every, 7); assert.strictEqual(m.model, 'birefnet-lite');

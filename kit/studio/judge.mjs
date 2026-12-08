@@ -65,7 +65,7 @@ export function wordsOnScreen(spoken, shown, seen = null, hidden = []) {
 export function measures(F) {
   const T = F.texts, N = F.frames, up = new Array(N).fill(0); for (const x of T) for (let f = x.f0; f <= Math.min(N - 1, x.f1); f++) up[f]++;
   let empty = 0, run = 0; for (const n of up) { run = n ? 0 : run + 1; empty = Math.max(empty, run); } const big = T.filter(x => x.size === 'big');
-  return { seconds: F.seconds, onScreen: r2(mean(up)), newPerSecond: r2(T.length / F.seconds), withText: r2(up.filter(Boolean).length / N), longestEmpty: r2(empty / F.fps), bigHeight: big.length ? mid(big.map(x => x.box[3])) : null, bigHold: big.length ? r2(mid(big.map(x => (x.f1 - x.f0 + 1) / F.fps))) : null,
+  return { seconds: F.seconds, luma:F.per?.light?.length?mean(F.per.light):null, onScreen: r2(mean(up)), newPerSecond: r2(T.length / F.seconds), withText: r2(up.filter(Boolean).length / N), longestEmpty: r2(empty / F.fps), bigHeight: big.length ? mid(big.map(x => x.box[3])) : null, bigHold: big.length ? r2(mid(big.map(x => (x.f1 - x.f0 + 1) / F.fps))) : null,
     cuts: F.events.filter(e => e.type === 'cut' || e.type === 'transition').map(e => e.t), captions: CL.band(F) };
 }
 // which cut of ours answers which of theirs: in order, as close as can be. Returns { pairs: [[ours, theirs]], missed, extra }
@@ -193,15 +193,32 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const v = subject(s, on), cut = read(join(v.dir, 'cut.json')), caps = R.readCaptions(join(v.dir, 'captions.js')), spoken = SP.timeline(cut.segs, v.words || v.dir).filter(w => w.end >= w.start).sort((a, b) => a.start - b.start), total = R.timeline(cut).total, dir = join(C.ROOT, 'jobs', s.job, 'review'); mkdirSync(dir, { recursive: true });
   const shown = read(join(v.dir, 'shown.json')); if (!shown) throw bad('this video was made before Studio kept a record of its words: render it again, or make a quick render', 409);
   const cuts = BP.cutsOf(cut, spoken, caps), ask = join(dir, `ask-${process.pid}.json`), looks = shown.words.map(w => { const f = w.full || [w.a, w.b]; return [...new Set([0.3, 0.6, 0.9].map(q => Math.min(f[1] - 1, Math.floor(f[0] + (f[1] - f[0]) * q))))]; });
-  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ words: shown.words.map((w, i) => ({ f: looks[i], color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), faces: PFR.asks(cut, shown.fps).faces }));
+  say('looking at every word and every cut'); writeFileSync(ask, JSON.stringify({ words: shown.words.map((w, i) => ({ f: looks[i], color: /^#[0-9a-f]{6}$/i.test(w.color || '') ? w.color : '#000000', box: w.box })), cuts: cuts.map(c => Math.round(c.at * shown.fps)), ...PFR.asks(cut, shown.fps, PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build'))) }));
   let P = null; try { P = JSON.parse((await run(PY, [join(C.KIT, 'judge_frames.py'), v.file, ask], { maxBuffer: 1 << 26, timeout: 10 * 60e3 })).stdout.trim().split('\n').pop()); } catch { throw bad('The frames could not be read: this needs Python with OpenCV (Setup check installs it).'); } finally { rmSync(ask, { force: true }); }
   const W = wordsOnScreen(spoken, shown, shown.words.map((w, i) => (w.color && /^#/.test(w.color) ? P.words[i][0] : null)), hiddenIn(v.dir)); for (const w of W) if (w.i != null && P.words[w.i][1]) w.real = P.words[w.i][1];
   say('reading every frame of the video'); const m = measures(await record(v.file, join(dir, `frames-${v.name}.json`))), refs = await references(s, say), on2 = refs.filter(r => r.m), picked = RFX.pickedCuts(s); if (picked && on2[0]) on2[0].types = picked; // an effect they did not pick is never asked for
   const ours = { seconds: total, ended: !!cut.ended, words: W, on: { up: shown.on, fps: shown.fps }, hasText: caps.runningCaptions !== false || (caps.flips || []).some(f => f.mode === R.TITLE_MODE), captions: caps.runningCaptions !== false, everyWord: caps.everyWord, m, cuts: cuts.map((c, i) => ({ at: c.at, transition: c.transition, ...P.cuts[i], f: undefined })), text: (read(join(v.dir, 'textflags.json')) || {}).flags || null, face: (read(join(v.dir, 'facecheck.json')) || {}).elements || null, overlap: (read(join(v.dir, 'textcheck.json')) || {}).pairs || null, colors: C.confirmedColors(s.reference) };
-  for (const r of on2) if (!r.scale) r.scale = total / r.seconds; const checks = [...check(ours, on2), ...GP.rows({ python: PY, video: v.file, cut }), ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })), ...PFR.rows(PFR.flags({ cut, shown, faces: P.faces || {}, inks: P.words, fz: read(join(v.dir, 'facezone.json')), note: PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build')), caps, cuts: cuts.map((c, i) => ({ ...c, ...P.cuts[i] })) })), ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken }), ...CR.row(v.dir, { words: spoken }), ...BL.row(v.dir)], flags = checks.filter(c => c.ok === false);
+  for (const r of on2) if (!r.scale) r.scale = total / r.seconds;
+  const pile = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(v.words || v.dir));
+  const target = cut.gradePick?.target;
+  const safe = read(join(v.dir, 'layout.json'))?.safe || {x0: 0, x1: 1080};
+  const checks = [
+    ...check(ours, on2),
+    ...(pile ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
+    ...(target ? [require('../reference-luma.cjs').row(m.luma, target.luma ?? on2.find(r => r.lead)?.m?.luma)] : []),
+    ...require('../opening-headline.cjs').firstFrames(caps.flips, shown, cut.frame?.h || 1920, safe),
+    require('../authored-layout.cjs').row(shown),
+    ...GP.rows({ python: PY, video: v.file, cut }),
+    ...(await MM.rows({ file: v.file, refs: on2, dir, name: v.name, say })),
+    ...PFR.rows(PFR.flags({ cut, shown, faces: P.faces || {}, panels: P.panels, inks: P.words, fz: read(join(v.dir, 'facezone.json')),
+      note: PFR.noteIn(v.dir, join(C.ROOT, 'jobs', s.job, 'build')), caps, cuts: cuts.map((c, i) => ({ ...c, ...P.cuts[i] })) })),
+    ...CS.row(v.dir, { words: spoken }), ...TS.row(v.dir), ...ES.row(v.dir, { words: spoken }), ...CR.row(v.dir, { words: spoken }), ...BL.row(v.dir)], flags = checks.filter(c => c.ok === false);
   { const sr = SR.rows({ video: v.file, cut, ask: s.sound }); checks.push(...sr); flags.push(...sr.filter(c => c.ok === false)); } // every added sound the person's sound ask allows, from the mix of this video (lap5f)
   const eye = read(join(C.ROOT, 'jobs', s.job, 'build', 'storyboard', 'eye.json'));
-  checks.push({ id: 'eye', ok: null, ours: eye?.checked ? eye.diffs.length + ' warnings' : 'no measured comparison', note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [] });
+  const missing = (eye?.diffs || []).filter(d => d.fix);
+  const eyeCheck = { id: 'eye', ok: missing.length ? false : null, ours: eye?.checked ? eye.diffs.length + ' findings' : 'no measured comparison',
+    note: (eye?.diffs || []).map(d => d.say), at: eye?.diffs || [], ...(missing.length ? {fix:missing.map(d=>d.fix).join(' ')} : {}) };
+  checks.push(eyeCheck); if (missing.length) flags.push(eyeCheck);
   const out = { video: basename(v.file), kind: v.kind, job: s.job, at: new Date().toISOString(), verdict: flags.length ? 'fail' : 'pass', open: flags.length, checks, against: refs.map(r => (r.gone ? { reference: r.ref, title: r.title, note: 'its video is not on this computer any more, so it was not compared' } : { reference: r.ref, title: r.title, lead: !!r.lead, seconds: r.seconds, cutsPer10s: r2(r.cuts.length / r.seconds * 10), ...r.m, cuts: r.cuts.length })), ours: { seconds: total, ...m, cuts: cuts.length }, words: W.map(({ word, start, on, off, hold, px, why }) => ({ word, at: r2(start), on, off, hold, px, why })) };
   writeFileSync(fileOf(s, v.name), JSON.stringify(out, null, 1)); return out;
 }

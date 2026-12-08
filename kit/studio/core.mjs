@@ -466,7 +466,7 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
   // the Studio chat is its own channel: only lines typed in the page, answers to them, and short action notes
   const line = m => { m.id = s.chatSeq = (s.chatSeq || 0) + 1; m.channel = 'studio'; s.chat.push(m); return m; };
   if (p.say) TASTE.learn(p.say); // "I'm over lime": never offered again (kit/studio/color-taste.mjs)
-  { const cuts = p.say && hearCuts(s, p.say); if (cuts) log.push(cuts); } // "plain cuts": the plain cut is the one transition (kit/studio/plan-use.mjs)
+  { const cuts = p.say && (!p.from || p.from === 'ui') && hearCuts(s, p.say); if (cuts) log.push(cuts); } // "plain cuts": the plain cut is the one transition (kit/studio/plan-use.mjs)
   if (p.say) line({ role: 'user', text: String(p.say).slice(0, CHAT_MAX + 400), at, from: p.from || 'ui', ...(p.toAgent ? { to: 'agent', status: 'queued' } : {}), ...(p.attach && typeof p.attach === 'object' ? { attach: p.attach } : {}) });
   const told = p.reply && p.kind === 'action' ? CN.note(s, p.reply) : p.reply; // a note is said once, in plain words (kit/studio/chat-notes.mjs)
   if (told) line({ role: 'assistant', text: String(told).slice(0, 12000), at, from: p.from || 'assistant', ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
@@ -529,8 +529,8 @@ export function compose(s, { refPack = null } = {}) {
   { const m = RFX.titleMix(s); if (m) args.push('--title-mix', m); notes.push(...RFX.warnings(s)); }
   if (one('titleEffect')) args.push('--title-effect', one('titleEffect'));
   if (one('titleExit')) args.push('--title-exit', one('titleExit'));
-  // switched off with nothing in its place: none, so a reference's own exit or effect goes too
-  for (const [k, flag] of [['titleEffect', '--title-effect'], ['titleExit', '--title-exit']]) if (!one(k) && ((s.picks[k] || {}).deny || []).length) args.push(flag, 'none');
+  if (!one('titleEffect') && s.picks.titleEffect?.deny?.length) args.push('--title-effect', 'none');
+  if (s.picks.titleExit?.deny?.length) locks.noTitleExits = s.picks.titleExit.deny;
   if (s.keyWords && s.keyWords !== 'off') args.push('--key-words', s.keyWords);
   if (fontRolesArg(s) !== 'none') args.push('--font-roles', fontRolesArg(s));
   if ((s.transitionsWhen || whenOf(s)) !== 'every-cut') args.push('--transitions-when', s.transitionsWhen || whenOf(s));
@@ -586,7 +586,7 @@ export function compose(s, { refPack = null } = {}) {
   if (lockString) args.push('--lock', lockString);
   return { args, locks, lockString, notes, conflicts, effects: fx, errs, bed: s.music.bed === 'upload' ? (s.music.upload ? basename(s.music.upload) : null) : s.music.bed };
 }
-const KEBAB = { maxTitles: 'max-titles', titleWords: 'title-words', captionEntrance: 'caption-entrance' };
+const KEBAB = { noTitleExits: 'no-title-exits', maxTitles: 'max-titles', titleWords: 'title-words', captionEntrance: 'caption-entrance' };
 export function lockStringOf(l) {
   const parts = [];
   for (const [k, v] of Object.entries(l || {})) {

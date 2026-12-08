@@ -28,18 +28,34 @@ function shots(cut) {
   for (const s of xs) { const l = out[out.length - 1]; if (l && l.x.file === s.x.file && s.at - l.end < 0.1) l.end = Math.max(l.end, s.end); else out.push({ ...s }); }
   return out;
 }
+// A title naming the page or clip belongs to that shot. Timing alone cannot establish ownership.
+function shotTitle(f, shot) {
+  if (f?.lock || f?.hold || f?.pinned) return false;
+  const tokens = t => String(t || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const name = tokens(shot.page?.name || shot.label || path.parse(shot.file || '').name);
+  const title = tokens(f?.text);
+  return title.length > 0 && name.length > 0 && (title.join(' ') === name.join(' ') ||
+    name.length >= 2 && title.length >= 2 && title[0] === name[0] && title[1] === name[1]);
+}
 // a page on the split: its panel, the panel's lower edge, and the page's own picture in it (where the card's note says, else the whole panel)
 function pageOf(s, cut, note) {
   const g = SPL.layout(s.x, null, { mask: !!cut.mask, frame: cut.frame || null }), p = g.panel, n = (note && note(s.x.file)) || {};
   const q = n.picture || (n.card === 'page' && Array.isArray(n.content) && s.x.place === 'top' ? [0, n.content[1], p.w, p.h] : null); // a note from before it kept the picture: the page starts where its content does
-  return { ...s, name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
+  return { ...s, card: s.x.page && n.card !== 'name' && (n.panelFile || (s.x.card && path.isAbsolute(s.x.file || '') && s.x.file)), name: nameOf(s.x), edge: p.y + p.h, panel: [p.x, p.y, p.x + p.w, p.y + p.h], pic: Array.isArray(q) ? [p.x + q[0], p.y + q[1], p.x + q[2], p.y + q[3]] : [p.x, p.y, p.x + p.w, p.y + p.h] };
 }
 const pages = (cut, note) => shots(cut).filter(s => SPL.SPLIT.includes(s.x.place) && (s.x.page || s.x.card)).map(s => pageOf(s, cut, note));
 // the note of a page card (kit/page-card.mjs) beside its picture, or in a build's pages folder for a render's copy of it (name-<size>-<time>.jpg)
-const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return n; } return null; };
+const noteIn = (...dirs) => f => { for (const d of dirs) for (const c of [path.resolve(d, String(f)), path.join(d, 'pages', path.basename(String(f)).replace(/-\d+-\d+(\.\w+)$/, '$1'))]) { const n = json(c.replace(/\.\w+$/, '.json')); if (n && n.card) return { ...n, panelFile: c }; } return null; };
 // the frames of each page on the split whose face is read: a few across its span, past its first and before its last moment
 const framesOf = (s, fps) => { const n = Math.max(3, Math.min(8, Math.round((s.end - s.at) / 0.5))), a = s.at + 0.25, b = s.end - 0.15; return [...new Set(Array.from({ length: n }, (_, k) => Math.round((a + (b - a) * k / (n - 1)) * fps)))]; };
-const asks = (cut, fps = 24) => ({ faces: [...new Set(pages(cut).flatMap(s => framesOf(s, fps)))].sort((a, b) => a - b) });
+function asks(cut, fps = 24, note) {
+  const panels = {}, faces = new Set();
+  for (const page of pages(cut, note)) for (const frame of framesOf(page, fps)) {
+    faces.add(frame);
+    if (page.card && frame >= page.at * fps && frame < page.end * fps) panels[frame] = { panel: page.panel, card: page.card };
+  }
+  return { faces: [...faces].sort((a, b) => a - b), panels };
+}
 
 // the titles as the render drew them: one for each title of captions.js (its start), the frames it is up and the box of all its words, in pixels
 function titles(shown) {
@@ -59,11 +75,12 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 
 // a cut that is planned plain, the frames round it that may move before it is no plain cut, and what a title's exit does to the picture, in plain words
 const HARD = ['cut', 'match-cut'], MOVING = 4, EXITS = { polaroid: 'the picture shrinks into a tilted card and slides off', 'glitch-slice': 'the picture tears apart in bands', 'dip-black': 'the picture dips to black', 'blow-up': 'the word blows up into a white flash' };
-function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
+function flags({ cut, shown, faces = {}, panels = {}, fz = null, note = () => null, inks = null, caps = null, cuts = [] }) {
   const fps = (shown && shown.fps) || 24, out = [], T = titles(shown), face = f => (faces[f] !== undefined ? faces[f] : faces[String(f)]);
   const flag = (drift, at, end, words, what, fix, more) => out.push({ check: 'plan', drift, at: r2(at), end: r2(end), words, what, fix, start: r2(at), ...more });
   const there = t => !fz || !Array.isArray(fz.zones) || !fz.fps || !!fz.zones[Math.min(fz.zones.length - 1, Math.round(t * fz.fps))]; // the take has a face then
   for (const s of pages(cut, note)) {
+    if (framesOf(s, fps).some(f => panels[f]?.smear)) flag('page-smear', s.at, s.end, [s.name], 'a visible blurred box covers part of the page background on the render', 'Keep the caption and its backing on the presenter’s side of the split.');
     // the face on the render's own frames: it stays under the panel's lower edge, as Studio placed it
     const F = framesOf(s, fps).filter(f => there(f / fps)), hit = F.filter(f => { const z = face(f); return !z || z[1] < s.edge - TOL; });
     if (F.length && hit.length >= Math.max(2, Math.ceil(0.3 * F.length))) {
@@ -85,6 +102,8 @@ function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = nu
   }
   // a title that came with a shot ends at that shot's cut
   for (const s of shots(cut)) for (const x of T.filter(x => x.a / fps >= s.at - LEAD && x.a / fps < s.end - TIE && x.b / fps > s.end + AFTER)) {
+    const flip = caps?.flips?.find(f => f.mode === 7 && Math.abs(f.start-x.at)<0.02);
+    if (!shotTitle(flip || {text:x.words.join(' ')}, s.x)) continue;
     const what = s.x.page ? `the page${nameOf(s.x) ? ` "${nameOf(s.x)}"` : ''}` : 'the B-roll shot';
     flag('linger', s.end, x.b / fps, x.words, `the title ${quote(x.words)} came with ${what} and stays on after its cut at ${r2(s.end)} s, into the next shot, until ${(x.b / fps).toFixed(1)} s`,
       'Studio ends it at the cut of its shot and makes the render again.', { title: x.at, shot: { at: r2(s.at), end: r2(s.end) } });
@@ -93,7 +112,7 @@ function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = nu
   const T7 = ((caps && caps.flips) || []).filter(f => f.mode === 7);
   for (const c of (cuts || []).filter(c => c.kind === 'scene' && HARD.includes(c.planned || c.transition))) {
     const t = c.planned && c.transition !== c.planned ? T7.find(f => Math.abs(+f.end - c.at) <= 0.2 && String(f.text || '').replace(/\|/g, ' ') === c.title) : null;
-    if (t && t.exit == null) flag('cut-swap', c.at - (c.lead || 0), c.at, [c.title], `the cut at ${r2(c.at)} s was planned as a plain cut, and the render drew the title ${quote([c.title])} leaving by ${c.transition} there instead: ${EXITS[c.transition] || 'the picture moves'}`,
+    if (t && t.exit == null && c.explicitCut !== false) flag('cut-swap', c.at - (c.lead || 0), c.at, [c.title], `the cut at ${r2(c.at)} s was planned as a plain cut, and the render drew the title ${quote([c.title])} leaving by ${c.transition} there instead: ${EXITS[c.transition] || 'the picture moves'}`,
       'Studio takes that title\'s exit off, so the cut is plain as planned, and makes the render again.', { title: r2(t.start), cut: r2(c.at), exit: c.transition });
     else if (!t && c.moving >= MOVING) flag('cut-moves', c.at - 0.5, c.at + 0.35, ['cut'], `the cut at ${r2(c.at)} s was planned as a plain cut, and on the render the whole picture moves on ${c.moving} frames round it`,
       'Look at the frames round it and take off what moves the picture there (a title\'s exit, a transition, an effect), then render again.', { cut: r2(c.at) });
@@ -104,7 +123,7 @@ function flags({ cut, shown, faces = {}, fz = null, note = () => null, inks = nu
 // every render, and the storyboard's picture of the draft, kit/studio/as-rendered.mjs). caps: captions.js (changed in place); cut: with its inserts. -> plain lines
 function endAtCut(caps, cut) {
   const log = [];
-  for (const s of shots(cut)) for (const f of ((caps && caps.flips) || []).filter(f => f.mode === 7 && +f.start >= s.at - LEAD && +f.start < s.end - TIE && +f.end > s.end + AFTER && !(f.words || []).some(w => +w[0] >= s.end - 0.1))) {
+  for (const s of shots(cut)) for (const f of ((caps && caps.flips) || []).filter(f => f.mode === 7 && shotTitle(f,s.x) && +f.start >= s.at - LEAD && +f.start < s.end - TIE && +f.end > s.end + AFTER && !(f.words || []).some(w => +w[0] >= s.end - 0.1))) {
     f.end = r2(s.end); log.push(`titles: "${String(f.text || '').replace(/\|/g, ' ')}" ends at the cut of its ${s.x.page ? 'page' : 'B-roll shot'} at ${f.end} s, not on into the next shot`);
   }
   return log;
@@ -116,7 +135,7 @@ const rows = fl => [{ id: 'plan on the render', ok: !fl.length, ours: fl.length 
 function fix(build, fl) {
   const log = [], capf = path.join(build, 'captions.js'), cap = (() => { try { return require('../rules.cjs').readCaptions(capf); } catch { return null; } })();
   if (cap) { let n = 0;
-    for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && +t.end > f.shot.end + 0.05)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
+    for (const f of fl.filter(x => x.drift === 'linger')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && !t.lock && !t.hold && !t.pinned && Math.abs(+t.start - f.title) < 0.02 && +t.end > f.shot.end + 0.05)) { t.end = f.shot.end; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" ends at the cut of its shot at ${f.shot.end} s`); }
     for (const f of fl.filter(x => x.drift === 'cut-swap')) for (const t of (cap.flips || []).filter(t => t.mode === 7 && Math.abs(+t.start - f.title) < 0.02 && t.exit == null)) { t.exit = false; n++; log.push(`titles: "${String(t.text || '').replace(/\|/g, ' ')}" leaves without its ${f.exit}, so the cut at ${f.cut} s is plain as planned`); }
     if (n) fs.writeFileSync(capf, 'window.CAPTIONS=' + JSON.stringify(cap, null, 1) + ';\n'); }
   const fxf = path.join(path.dirname(build), 'fx.json'), fx = json(fxf), spans = fl.filter(x => x.drift === 'page-face').map(x => ({ at: x.shot.at, dur: x.shot.end - x.shot.at, place: 'top' }));

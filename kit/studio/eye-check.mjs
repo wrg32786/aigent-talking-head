@@ -4,8 +4,11 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import Marks from '../brand-marks/index.cjs';
 import HeadFront from '../head-front.cjs';
 import WordEdits from '../word-edits.cjs';
+import R from '../rules.cjs';
+import LK from '../look.cjs';
 import SP from '../spoken.cjs';
 import { compare, eyeOf } from '../library/index.mjs';
 import { selectEyes } from './eye-plan.mjs';
@@ -78,14 +81,41 @@ export function check(jobDir) {
   const duration_s = duration + (cut.tail ?? 0.3);
   let pinned = []; try { pinned = WordEdits.fxOf(WordEdits.read(jobDir),spokenWords,duration_s); } catch {} // a word edit this build cannot read counts no effects
   const extra = pinned.filter(p => !effects.some(e => e.fx===p.fx && Math.abs(e.start-p.start)<0.1));
-  const draft = {cuts,duration_s,titles,captions,effects:effects.length+spoken.length+extra.length,
+  const capFile = join(build,'captions.js');
+  const caps = existsSync(capFile) ? R.readCaptions(capFile) : null;
+  const visible = shown?.words?.filter(w => w.kind === 'title' || w.kind === 'caption');
+  const families = visible?.map(w => w.font?.replace(/["']/g,'').trim().toLowerCase()).filter(Boolean);
+  const onTitle = t => visible ? visible.some(w => w.kind === 'title' && Math.abs(w.at-t.start)<0.01)
+    : titles.some(w => Math.abs(w.t-t.start)<0.02);
+  const actual = caps ? R.resolveTitles(caps,cut).filter(onTitle) : null;
+  const kinetic = actual?.filter(t => t.entrance && t.entrance !== 'none' || t.build && t.build !== 'word' || t.effect || t.flicker).length;
+  const segMoves = LK.cutsOf(cut,caps || {}).filter(Boolean).length;
+  const inserts = (cut.inserts || []).filter(x => !x.skip && (!x.place || x.place === 'full') && !x.frame);
+  const insertMoves = inserts.flatMap(x => [x.cutIn,x.cutOut]).filter(x => x && R.xfadeMode(x.transition)).length;
+  const flips = caps?.flips || [], brands = read(join(jobDir,'brands.json')) || [];
+  const plan = read(join(jobDir,'notes.json'))?.plan;
+  const names = [...new Set([...Marks.mentioned(spokenWords.map(w => w.word).join(' ')), ...brands.map(b=>b.word), ...(plan?.beats || []).flatMap(b =>
+    (b.tools || []).filter(x=>x.tool === 'fetch_logo').map(x=>x.for))].filter(Boolean))];
+  const missingMarks = names.flatMap(name => {
+    const w = WordEdits.find(spokenWords,name); if (!w) return [];
+    const has = flips.some(f => (f.icon || f.logo) && (clean(f.brand || f.text).includes(clean(name)) || (Marks.lookup(name) && Marks.lookup(f.brand || f.text) === Marks.lookup(name))) && f.start < w.end+0.25 && f.end > w.start);
+    return has ? [] : [{name,t:w.start}];
+  });
+  const session = C.load(), state = session.job === basename(jobDir) ? session : C.savedVideo(basename(jobDir)) || {};
+  const frontOnly = state.picks?.titleLayer?.allow?.includes('front');
+  const draft = {cuts,duration_s,titles,captions, missingMarks,
+    transitions:R.plainCuts(cut) ? null : segMoves + insertMoves,
+    kinetic:caps?.flips && cut.locks?.maxTitles !== 0 ? kinetic : null,
+    behind:caps && caps.personMask !== false && !frontOnly && cut.locks?.maxTitles !== 0
+      ? (visible ? new Set(visible.filter(w=>w.kind === 'title' && w.behind).map(w=>w.at)).size : titles.filter(t=>t.vs_head === 'behind').length) : null,
+    families:families?.length ? new Set(families).size : null,
+    effects:effects.length+spoken.length+extra.length,
     titleColors:(shown?.words || []).filter(w=>w.kind==='title').map(w=>w.color).filter(Boolean),
     first_text_s:firstFrame >= 0 && shown.fps > 0 ? firstFrame / shown.fps : times.length ? Math.min(...times) : null};
   const saved = read(join(jobDir,'eye-refs.json'));
   let entries;
   if (saved) entries = saved.ids.map(eyeOf).filter(Boolean);
   else {
-    const session = C.load(), state = session.job===basename(jobDir) ? session : C.savedVideo(basename(jobDir)) || {};
     const script = spokenWords.length ? spokenWords.map(w=>w.word) : layout.elements.map(e=>e.text);
     const beats = read(join(jobDir,'notes.json'))?.plan?.beats || [{said:script.join(' ')}];
     entries = selectEyes(state,beats).map(r=>r.eye);

@@ -122,6 +122,12 @@ function numberTokens(toks) {
   flush();
   return out;
 }
+// A timed token can stand for the spoken spelling or its printed number.
+function sameWord(spoken, printed) {
+  const bare = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const a = bare(spoken), b = bare(printed);
+  return !!a && (a === b || (/^\d+$/.test(b) && numberTokens([a]).includes(b)));
+}
 // the words said between start - pad and end + pad, as a token set: each word, spoken numbers as digits, and runs of two
 // or three words joined ("the aigent" also counts as theaigent, for a handle)
 function heard(words, start, end, pad) {
@@ -291,4 +297,4 @@ function meantFlips(flips) {
     if (JSON.stringify([f.text, f.words]) !== before) n++; }
   return n;
 }
-module.exports = { wordsReader, setAliases, meantText, meantFlips, matchKind, phon, fuzzyLog, REQUIRED, cueTimes, cueFlips, listOf, norm, tokens, timeline, said, heard, numberTokens, whenSaid, ordinalsSaid, fitGraphics, audit, ORD, SPOKEN };
+module.exports = { sameWord, wordsReader, setAliases, meantText, meantFlips, matchKind, phon, fuzzyLog, REQUIRED, cueTimes, cueFlips, listOf, norm, tokens, timeline, said, heard, numberTokens, whenSaid, ordinalsSaid, fitGraphics, audit, ORD, SPOKEN };

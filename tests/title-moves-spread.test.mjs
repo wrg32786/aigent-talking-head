@@ -11,6 +11,6 @@ const c = caps(), before = JSON.stringify(c);
 assert.deepStrictEqual(TM.give(c, { moves: 0.5, low: 0 }), [], 'nothing given');
 assert.strictEqual(JSON.stringify(c), before, 'titles as they were');
 // room for one title only, asked for two: one moves, no NaN index
-const one = caps(); delete one.flips[1].entrance;
-assert.deepStrictEqual(TM.give(one, { moves: 0.5, low: 0 }).map(f => f.text), ['two']);
+const one = caps(); one.flips[3].entrance = 'drop'; delete one.flips[1].entrance;
+assert.deepStrictEqual(TM.give(one, { moves: 1, low: 0 }).map(f => f.text), ['two']);
 console.log('ok title-moves: no candidate title, or room for one, never throws');

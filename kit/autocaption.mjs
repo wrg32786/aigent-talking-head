@@ -80,15 +80,15 @@ let flips = phrases.map((p, i) => {
   const ws = p.map(x => [+x.s.toFixed(2), +x.e.toFixed(2), x.w.replace(/[,;:]+$/, '')]);
   // kinetic: the phrase is set as a font lockup; "hero" = the word(s) in the display face (the longest non-filler
   // word, or a number), the rest in the pairing's partner face (script or secondary). Edit "hero" to change it.
-  const kin = {};
-  return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: segOf(p) } : {}), words: ws, ...kin };
+  return { start: +p[0].s.toFixed(2), end: +end.toFixed(2), text: hero ? text.replace(/[.?!]+$/, '').toUpperCase() : text, mode: hero ? 1 : 0, ...(last ? { _beatEnd: segOf(p) } : {}), words: ws };
 });
 // the bold word of each kinetic line, and a line of only small words joined to the one before (kit/script-sense caption-hero)
 if (STYLE === 'kinetic' || STYLE === 'oneword') flips = SS.captionHeroes(flips, { goal: isGoal });
 // a short lockup (a price, an ask, a quoted phrase) lands at once on its hero and holds (kit/land-together.cjs)
 if (STYLE === 'kinetic' || STYLE === 'oneword') { const L = LT.land(flips); flips = L.flips; for (const x of L.log) console.log('land: ' + x); }
 // key words only: on a kinetic reel with fast speech (over 3.3 words a second), unless the look says otherwise (captionWords key or all; kit/key-words-only.cjs)
-{ const CW = opt('caption-words', null) || LK.open('.', true).look.words.captionWords, rate = KW.fast(words.map(w => [w.s, w.e])); if (CW === 'key' || (CW !== 'all' && STYLE === 'kinetic' && rate > KW.FAST)) { const K = KW.keyWords(flips); flips = K.flips; console.log(`key words only: ${rate.toFixed(1)} words a second`); for (const x of K.log) console.log(x); } }
+let omitted = [];
+{ const CW = opt('caption-words', null) || LK.open('.', true).look.words.captionWords, rate = KW.fast(words.map(w => [w.s, w.e])); if (CW === 'key' || (CW !== 'all' && STYLE === 'kinetic' && rate > KW.FAST)) { const K = KW.keyWords(flips); flips = K.flips; omitted = K.omitted; console.log(`key words only: ${rate.toFixed(1)} words a second`); for (const x of K.log) console.log(x); } }
 // --titles: one kinetic title per beat (segment), from the beat's last phrase, held to the cut. Up to 7 (the first
 // six beats plus the payoff), so no entrance repeats. That phrase leaves the caption track (the title says it).
 if (opt('titles', false)) {
@@ -123,7 +123,7 @@ if (opt('cards', false)) {
   flips.sort((a, b) => a.start - b.start || a.mode - b.mode);
 }
 flips.forEach(f => delete f._beatEnd);
-const caps = { note: `Auto-drafted by kit/autocaption.mjs from Whisper word times. Hand-tweak before shipping: modes 0 caption, 1 spray hero word, 2 sticker, 3 count-up, 4 takeover card, 5 logo plate, 6 CTA sticker, 7 kinetic title (entrance: stagger-rise|slam|blur-rise|slide-left|elastic|flip|pop-zoom, each once; flicker only on the first and last title; layer: front|behind|auto, default front). end 99 = hold to the end. captionStyle: kinetic|classic|pill|hormozi|karaoke|one-word; hero = word indices set big in the display face (titles and kinetic captions are two-font lockups; \"lockup\": false for one font).`, captionStyle: STYLE, ...(opt('fonts', null) && opt('fonts') !== true ? { fonts: opt('fonts') } : {}), flips, glitchAt: opt('no-glitch', false) ? [] : [0.02, ...seams], bursts: [], captionY: 1300 };
+const caps = { note: `Auto-drafted by kit/autocaption.mjs from Whisper word times. Hand-tweak before shipping: modes 0 caption, 1 spray hero word, 2 sticker, 3 count-up, 4 takeover card, 5 logo plate, 6 CTA sticker, 7 kinetic title (entrance: stagger-rise|slam|blur-rise|slide-left|elastic|flip|pop-zoom, each once; flicker only on the first and last title; layer: front|behind|auto, default front). end 99 = hold to the end. captionStyle: kinetic|classic|pill|hormozi|karaoke|one-word; hero = word indices set big in the display face (titles and kinetic captions are two-font lockups; \"lockup\": false for one font).`, captionStyle: STYLE, ...(omitted.length ? { omitted } : {}), ...(opt('fonts', null) && opt('fonts') !== true ? { fonts: opt('fonts') } : {}), flips, glitchAt: opt('no-glitch', false) ? [] : [0.02, ...seams], bursts: [], captionY: 1300 };
 const logo = opt('logo', null); if (logo && logo !== true) caps.logo = logo;
 writeFileSync(OUT, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
 console.log(`${flips.length} captions from ${words.length} words -> ${OUT}  (seams ${JSON.stringify(seams)}, total ${total}s)`);

@@ -32,7 +32,8 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { code }), clock = t 
 // ---------- what each beat is ----------
 const NUM = /[$£€]?\d[\d,.]*\s?(k|m|x|%)?|\b(percent|hundred|thousand|million|billion|doubled|tripled)\b/i, TURN = /\b(here('?s| is) (the|what|how|why)|turns? out|the (truth|secret|trick|thing|reason) (is|was)|that'?s when|and then)\b/i;
 const BUT = /^(but|no|stop|don'?t|never)\b|\b(but|don'?t|never|wrong|mistakes?|instead of|nobody|myth|versus|vs|rather than|used to|most people|everyone else)\b/i;
-const named = t => logosToFetch(String(t).split(/\s+/).map(w => [0, 0, w]))[0] || null; // a product or brand in the line
+const MARKS = require('../brand-marks/index.cjs');
+const named = t => MARKS.mentioned(t)[0] || logosToFetch(String(t).split(/\s+/).map(w => [0, 0, w]))[0] || null; // a product or brand in the line
 const SOFT = { tip: 'claim', story: 'story', list: 'list', proof: 'proof', cta: 'cta', hook: 'claim' };
 export function momentsOf(said, i, n) {
   const t = String(said || ''), cat = categoryOf({ text: t, start: 0, end: 3 }, i, n), out = [];
@@ -46,9 +47,15 @@ export function momentsOf(said, i, n) {
 const ORDER = ['cta', 'hook', 'number', 'name', 'proof', 'contrast'];
 export const typesOf = moments => ORDER.filter(id => BEATS[id].moments.some(m => moments.includes(m)));
 export const typeOf = moments => typesOf(moments)[0] || null;
-function toolsOf(b) {
+// These single treatments implement their class description in full.
+const describedBy = { 'graphic:typed-chat': 'screen-action', 'titleBuild:built-list': 'list', 'graphic:end-card': 'cta' };
+function senseReason(id, sense) {
+  const entry = SS.TABLE.find(c => c.id === sense.class);
+  return describedBy[id] === entry.id ? entry.does + '. ' + entry.why : entry.why;
+}
+function toolsOf(b, s) {
   const who = named(b.said), T = typesOf(b.moments), out = [];
-  if (who && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
+  if (who && LG.logoFor(s.job, who, C.brandFiles(s)).missing && (T.includes('name') || T.includes('proof'))) out.push({ tool: 'fetch_logo', for: who, why: `${who} is named here` });
   if (T.includes('proof')) out.push(who ? { tool: 'fetch_screenshots', for: who, why: 'show the real thing while it is said' } : { tool: 'search_vault', for: phrase(b.said), why: 'something they own that shows it' });
   return out;
 }
@@ -70,7 +77,7 @@ const isTitle = id => /^title/.test(kindOf(id)) || kindOf(id) === 'entrance';
 // what it needs to be put on a word without more from anyone: only words that are said there
 const overlay = id => kindOf(id) === 'graphic' && !!SCN.BUILT[nameOf(id)]; // an overlay of ours: no words of its own
 const simple = id => (overlay(id) ? true : kindOf(id) === 'graphic' ? !((GFX.find(g => g.id === nameOf(id)) || { required: ['?'] }).required || []).some(k => k !== 'text') : kindOf(id) === 'effect' ? (f => f && !f.fromProfile && !f.requiredIf && f.required.every(k => k === 'text') && !f.needs.includes('images'))(FXC.find(f => f.name === nameOf(id))) : true);
-const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => !overlay(id) && (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
+const fxOf = id => (kindOf(id) === 'effect' ? FXC.find(f => f.name === nameOf(id)) : null), writes = id => kindOf(id) !== 'transition' && !overlay(id) && (f => !f || f.required.includes('text'))(fxOf(id)); // does it put words on screen
 const low = t => (/^[A-Z][a-z' ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 // a catalog line as one would say it: without what is in brackets, the name in front and the second half
 const plainWhat = t => { let x = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\)+/g, '').replace(/^exit: /, '').trim(); const k = x.indexOf(': '); if (k > 0 && x.slice(0, k).split(' ').length < 5) x = x.slice(k + 2); const c = x.slice(18).search(/[,;.]/); return low((c >= 0 ? x.slice(0, 18 + c) : x).trim()); };
@@ -95,42 +102,43 @@ function shelf(s) {
 }
 export function refsOf(s) {
   const r = s.reference || {}, lib = RFX.library(), on = r.mode && r.mode !== 'off' ? (r.queue || []).filter(q => q.status === 'ready' && !q.alone && q.out) : [];
-  return on.flatMap((q, i) => { let t; try { t = RFX.target(s, q.id); } catch { return []; } const L = lib[t.key]; const p = RFX.pickOf(s), mine = L && L.effects.filter(e => !p || p.all || p.use.some(u => u.ref === t.key && u.id === e.id)); /* only what they picked */ return L ? [{ ref: t.key, name: on.length > 1 ? `reference ${i + 1}` : 'your reference', lead: q.id === r.active, effects: mine }] : []; }).sort((a, b) => b.lead - a.lead);
+  return on.flatMap((q, i) => { let t; try { t = RFX.target(s, q.id); } catch { return []; } const L = lib[t.key]; const p = RFX.pickOf(s), mine = L && L.effects.filter(e => !p || p.all || p.use.some(u => u.ref === t.key && u.id === e.id)); /* only what they picked */ return L ? [{ ref: t.key, name: on.length > 1 ? `reference ${i + 1}` : 'your reference', lead: q.id === r.active, seconds: RFX.hints(t).seconds, effects: mine }] : []; }).sort((a, b) => b.lead - a.lead);
 }
 // the planner's own choice: a title treatment on every strong beat, one more thing on hook, proof and the ask, a drawn cut where a part ends
 export function suggest(s, beats, o = {}) {
-  const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && (it.from.ref || it.from.style)) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, line: -9, cut: 0, broll: 0 }, n = beats.length;
+  const { items, refs } = shelf(s), copies = C.copiesLook(s), own = it => (copies ? (it.from && (it.from.ref || it.from.style)) || PLAIN.includes(it.id) : it.from || ALONE.includes(it.id)), used = {}, last = { high: -9, extra: -9, cut: 0, broll: 0 }, n = beats.length;
+  const studied = new Set((o.studies || []).flatMap(card => card.moves || []));
   const marks = {}, markOf = b => { const n = named(b.said); return n ? marks[n] || (marks[n] = LG.logoFor(s.job, n, C.brandFiles(s))) : null; }; // a name's real mark, or why there is none (kit/line-graphics)
   const pick = (b, ok, must = null) => { let best = null; const sf = (b.sense || {}).fires || [], first = [...sf, ...typesOf(b.moments).slice(0, 2).flatMap(x => BEATS[x].first)]; // what the line is doing comes first (kit/script-sense) // what the hints say to try first on this kind of line. Under a copied reference they only order what the reference does
     for (const it of items.values()) {
-      const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !/\d/.test(b.said)) || !(own(it) || (!copies && f >= 0))) continue;
+      const m = it.use.moments, hit = sf.includes(it.id) ? 0 : b.moments.findIndex(x => m.includes(x)), f = first.indexOf(it.id); if (hit < 0 || (must && !m.includes(must)) || !ok(it) || !simple(it.id) || (COUNTS.test(it.id) && !b.moments.includes('number') && b.sense?.kind !== 'number') || !(own(it) || (!copies && (f >= 0 || studied.has(it.id))))) continue;
       if (it.id === 'graphic:end-card') continue; // only an ad that ends on its ask gets it (the end card rule below)
       if (it.id === 'graphic:typed-chat' && !LG.typedOf(b.said)) { const w = LG.tooLong(b.said); if (w && !(b.notes || []).includes(w)) b.notes = [...(b.notes || []), w]; continue; } // a chat line needs the words that are typed
       if (LOGO.test(it.id) && !(markOf(b) || {}).icon) { const mk = markOf(b); if (mk && !(b.notes || []).includes(mk.missing)) b.notes = [...(b.notes || []), mk.missing]; continue; } // never a letter on a tile for a logo
-      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (sf.includes(it.id) ? 2.4 - sf.indexOf(it.id) * 0.4 : 0) /* the line's own treatment, under what the person's style or reference does (bonus 4 to 6) */ + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - (sf.includes(it.id) ? 1.5 : 4) * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
+      const score = 4 - Math.min(hit, 3) + 1 / m.length + it.bonus + (studied.has(it.id) ? 3 : 0) + (f >= 0 ? Math.max(0.4, 1.6 - f * 0.3) : 0) + (sf.includes(it.id) ? 2.4 - sf.indexOf(it.id) * 0.4 : 0) /* the line's own treatment, under what the person's style or reference does (bonus 4 to 6) */ + (kindOf(it.id) === 'graphic' || it.id === 'titleEffect:count-up' ? 1 : 0) + (it.opens && b.moments[0] === 'hook' || it.closes && b.moments[0] === 'cta' ? 2 : 0) - (sf.includes(it.id) ? 1.5 : 4) * (used[it.id] || 0); if (!best || score > best.score) best = { it, score };
     } return best && best.it; };
   const fire = (b, it, say = heroSay(b) || phrase(b.said)) => { used[it.id] = (used[it.id] || 0) + 1; const sn = b.sense && b.sense.fires.includes(it.id) ? b.sense : null; const f = fxOf(it.id), g = nameOf(it.id), m = b.moments.find(x => it.use.moments.includes(x)), name = named(b.said);
     if (STACKED.test(it.id) && !say.includes(' ')) say = pair(b.said, say); // a brush word needs a word to lie on: lap1's first plan was refused for one
     if (g === 'app-label' && name) say = name; if (g === 'typed-chat') say = LG.typedOf(b.said) || say; const st = it.id === 'titleBuild:built-list' && b.sense && b.sense.class === 'list' && LG.stickyOf(b.said); if (st) say = st.say; const num = say.split(' '), mk = LOGO.test(it.id) && markOf(b); // the box types what the line says is typed
     const at = say2(b.said).toLowerCase().split(' ').indexOf(say2(say).toLowerCase().split(' ')[0]); // the word of the line it is on: it fires on that word's onset (kit/line-graphics onsetAt)
-    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : sn ? sn.why : it.from ? it.from.why : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
+    b.fires.push({ id: it.id, say, ...(at >= 0 ? { at, snap: 'onset' } : {}), why: mk ? mk.why : it.from ? it.from.why : sn ? senseReason(it.id, sn) : WHY[m] || WHY.story, ...(st ? { fields: { text: st.text }, seconds: +(Math.max(1, b.end - b.start) + LG.STICKY_HOLD).toFixed(2) } : sn && sn.fields && sn.fires[0] === it.id ? { fields: { ...sn.fields, ...(it.id === 'graphic:icon-badge' ? { glyph: sn.glyph } : {}) } } : it.id === 'graphic:icon-badge' && sn ? { fields: { glyph: sn.glyph || 'spark', text: sn.hero[0] } } : mk ? { fields: { icon: mk.icon } } : f && f.required.includes('text') ? { fields: { text: strongest(say) } } : g === 'stat-callout' && num[1] ? { fields: { text: num[0], sub: num[1] } } : {}) }); if (f && f.energy === 'high') last.high = b.start; };
   const calm = (b, it) => { const f = fxOf(it.id); return !f || f.energy !== 'high' || b.start - last.high >= 5; }, type = it => (it.learned || {}).type;
   const out = beats.map((b, i) => ({ n: b.n ?? i + 1, start: b.start, end: b.end, said: b.said, moments: b.moments || momentsOf(b.said, i, n), fires: [] }));
   // what each line is doing, its hero words and its treatment, with the rules across the edit (kit/script-sense)
-  senseInto(s, out, o); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b); if (x.length) b.tools = x; }
+  senseInto(s, out, o); for (const b of out) { b.type = typeOf(b.moments); const x = toolsOf(b, s); if (x.length) b.tools = x; }
   out.forEach((b, i) => {
     if (b.sense && b.sense.size === 'plain' && b.sense.quiet) { b.plain = b.sense.quiet; return; } // quiet before loud
     const strong = b.moments.some(m => ['hook', 'number', 'proof', 'name', 'reveal', 'objection', 'cta', 'list'].includes(m)) || !!(b.sense && b.sense.class !== 'plain');
     // one thing that puts words on screen, so no word is there twice; then maybe a move that puts none
     const t = strong && say2(b.said).includes(' ') && pick(b, it => calm(b, it) && kindOf(it.id) !== 'transition' && !['transition', 'technique'].includes(type(it)) && writes(it.id)); if (t) fire(b, t);
-    const ex = b.start - last.extra >= (i ? 6 : 0), lg = !!b.sense && b.start - last.line >= 6 && b.start >= 1.2; // effects and line graphics each keep 6 s apart, none in the hook's first 1.2 s
-    if ((ex && (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) || (b.sense && b.sense.fires.some(x => kindOf(x) === 'effect' && !writes(x))))) || (lg && b.sense.fires.some(x => overlay(x)))) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id) && (overlay(it.id) ? lg : ex)); if (x) { fire(b, x); if (overlay(x.id)) last.line = b.start; else last.extra = b.start; } }
+    const ex = b.start - last.extra >= (i ? 6 : 0), lg = !!b.sense && b.start >= 1.2; // effects and line graphics each keep 6 s apart, none in the hook's first 1.2 s
+    if ((ex && (b.moments.some(m => ['hook', 'reveal', 'proof', 'cta'].includes(m)) || (b.sense && b.sense.fires.some(x => kindOf(x) === 'effect' && !writes(x))))) || (lg && b.sense.fires.some(x => overlay(x)))) { const x = pick(b, it => calm(b, it) && (fxOf(it.id) || overlay(it.id)) && !writes(it.id) && (overlay(it.id) ? lg : ex)); if (x) { fire(b, x); if (!overlay(x.id)) last.extra = b.start; } }
     if (!copies && i && b.moments[0] !== out[i - 1].moments[0] && strong && b.start - last.cut >= 6) { const c = pick(b, it => kindOf(it.id) === 'transition' || type(it) === 'transition', 'transition'); if (c) { fire(b, c, say2(b.said).split(' ')[0]); last.cut = b.start; } }
     if (!s.noBroll && i && !b.moments.includes('cta') && b.start - last.broll >= 6 && contentWords(b.said).length > 1) { b.broll = 'what you talk about'; last.broll = b.start; }
     if (!b.fires.length) b.plain = copies ? 'captions only, like the style it copies' : 'just you, so the parts around it stand out';
   });
   // the end card: an ad that ends on its ask ends on the card, in on the ask and its button on the last word (kit/end-card.cjs); the person can say no
-  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: z.sense.why }); delete z.plain; }
+  const z = out[out.length - 1]; if (z && z.sense && z.sense.piece === 'end-card' && (s.output || {}).goal === 'ad' && items.has('graphic:end-card') && !z.fires.some(f => f.id === 'graphic:end-card')) { z.fires = z.fires.filter(f => kindOf(f.id) !== 'graphic'); /* the card is the ask's one graphic: a CTA card under it was a second ask */ z.fires.push({ id: 'graphic:end-card', say: say2(z.said), at: 0, snap: 'onset', why: senseReason('graphic:end-card', z.sense) }); delete z.plain; }
   return { beats: out, refs };
 }
 // the lines as script sense reads them, kept on each beat for the plan, its text and the storyboard cards
@@ -159,8 +167,7 @@ function senseGuard(b) {
 }
 const WORD = { hook: 'opening', claim: 'bold line', proof: 'line that proves it', number: 'number', name: 'name', list: 'list', reveal: 'turn in the story', objection: '"but" line', story: 'story line', cta: 'closing ask', transition: 'change of part' };
 
-// Fewer, cleaner effects: where the words of a title take the room round the person, nothing else on that line writes words. It is left out, never put
-// on top. Returns what went: [{ beat, id }]
+// A cluster occupies the writing space on a beat. Keep picture transitions and other non-writing effects.
 const FILLS = /^titleBuild:(pile|ring|card|cluster|arc)$/;
 export function tidy(beats) {
   const gone = []; for (const b of beats) if (b.fires.some(f => FILLS.test(f.id))) b.fires = b.fires.filter(f => isTitle(f.id) || !writes(f.id) || (gone.push({ beat: b.n, id: f.id }), false));
@@ -169,18 +176,17 @@ export function tidy(beats) {
 
 // ---------- the agent's version, checked ----------
 const MUST = ['hook', 'proof', 'number', 'cta'];
-export function check(plan, s) {
+export function check(plan, s, few = CLUSTERS.short(plan.beats, s)) {
   const errs = [], { items } = shelf(s);
   for (const b of plan.beats) {
     const at = `beat ${b.n}`, words = say2(b.said).split(' ').map((w, i) => ({ start: i, end: i + 1, word: w }));
     for (const f of b.fires) {
       const it = items.get(f.id); if (!it) { errs.push(`${at}: ${f.id} is not something you can put on a line (studio_effect_catalog has the ids)`); continue; }
       if (!WE.find(words, f.say)) errs.push(`${at}: "${f.say}" is not said in "${b.said}"`); if (!String(f.why || '').trim()) errs.push(`${at}: say why ${f.id} fires there`);
-      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say, C.brandFiles(s)); if (mk.icon) f.fields = { ...(f.fields || {}), icon: mk.icon }; else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
+      if (LOGO.test(f.id) && !(f.fields || {}).icon) { const mk = LG.logoFor(s.job, named(f.say) || f.say, C.brandFiles(s)); if (mk.icon) { f.fields = { ...(f.fields || {}), icon: mk.icon }; if (mk.standIn) f.why = mk.why; } else errs.push(`${at}: there is no real logo of "${named(f.say) || f.say}" yet, and a name label without one draws its first letter, not the logo. Call fetch_logo first, or tell them plainly you could not get it`); }
     }
     const need = b.moments.filter(m => MUST.includes(m)); if (need.length && !b.plain && !b.fires.some(f => ((items.get(f.id) || { use: {} }).use.moments || []).some(m => b.moments.includes(m)) || ((b.sense || {}).fires || []).includes(f.id) /* the line's own treatment fits it: a list as the hook */)) errs.push(`${at} is the ${need.join(' and ')}: nothing on it fits that. Choose something whose moments include it, or say plain: why it stays plain`);
   }
-  const few = CLUSTERS.short(plan.beats, s); // a kinetic reel has its word clusters on several lines, not on one (kit/studio/ref-clusters.mjs)
   return [...errs, ...(few ? [few] : []), ...WE.validate(editsOf(plan)).errs];
 }
 // the plan as word edits: each marked "plan"
@@ -206,17 +212,18 @@ export function editsOf(plan) {
 }
 
 // ---------- in plain words ----------
-export function sayPlan(plan, s) {
+export function sayPlan(plan, s, changes = []) {
   const { items } = shelf(s), L = [];
   if (plan.whole) L.push(plan.whole); if (plan.fonts) L.push(`Titles in ${plan.fonts.fonts}. ${plan.fonts.why}`); if (L.length) L.push('');
   plan.beats.forEach((b, i) => {
+    L.push(...(b.notes || []).filter(note => note.startsWith('I could not get the real ')));
     if (b.plain && !b.broll) return;
     const what = b.fires.map(f => { const it = items.get(f.id); return it ? plainWhat(it.learned ? it.what.replace(/^[^:]+: /, '') : it.what) : null; }).filter(Boolean), why = b.fires.find(f => f.why);
-    L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${b.sense ? ` ${b.sense.why}` : why ? ` Why: ${why.why}.` : ''}`);
+    L.push(`${b.sense ? b.sense.label : cap(WORD[b.moments[0]])}, ${clock(b.start)}, "${say2(b.said).split(' ').slice(0, 9).join(' ')}": ${[...what, ...(b.broll ? [`pictures of ${b.broll}`] : [])].join('; then ')}.${why ? ` Why: ${why.why.replace(/\.$/, '')}.` : ''}`);
   });
-  for (const x of [...new Set(plan.beats.flatMap(b => b.notes || []))]) L.push(x);
   const plain = plan.beats.filter(b => b.plain && !b.broll).length; if (plain) L.push(C.copiesLook(s) ? 'Every other line has captions only, in the style you are copying: no title that is not in this plan comes up.' : `${plain === 1 ? 'One line stays' : `${plain} lines stay`} just you, so the rest stands out.`);
   if (plan.missing.length) L.push('', `Your references also do this, and I can't yet: ${plan.missing.map(m => m.description).join('; ')}.`);
+  if (changes.length) L.push('', ...changes);
   L.push('', 'Anything you want different?');
   return L.join('\n');
 }
@@ -226,13 +233,19 @@ const keyOf = beats => createHash('sha1').update(beats.map(b => say2(b.said).toL
 // ---------- the one call behind the tool ----------
 // beats: the script as it is now (server.mjs beatsNow). o.beats: the agent's own choices per beat number, o.whole: one line
 // on the look, o.message: the person's yes
-export function plan(s, beats, o = {}) {
-  const result = makePlan(s, beats, o);
-  let eyes = {}; try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); } catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; } // kit/studio/eye-plan.mjs
-  return { ...result, ...eyes };
+export async function prepareLogos(s, beats, o = {}, fetch = fetchLogo) {
+  if (BF.off() || (o.message !== undefined && !o.beats && o.whole === undefined)) return;
+  const names = beats.flatMap(b => [...MARKS.mentioned(b.said), ...logosToFetch(String(b.said).split(/\s+/).map(w => [0, 0, w])).filter(n => !MARKS.mentioned(n).length)]);
+  await BF.fetchNamed(s, names, { fetch });
 }
-function makePlan(s, beats, o) {
+export function plan(s, beats, o = {}) {
   if (!s.job) throw bad('name the job first'); if (!beats.length) throw bad('There are no words yet: add a take and wait until it is transcribed.', 409);
+  let eyes;
+  try { eyes = planEyes(join(C.ROOT, 'jobs', s.job), s, beats); }
+  catch (e) { eyes = { eyeRefs: [], eyeNote: 'the trained eye was not loaded: ' + e.message }; }
+  return { ...makePlan(s, beats, o, eyes.eyeRefs), ...eyes };
+}
+function makePlan(s, beats, o, studies) {
   const saved = NOTES.read(s.job).plan;
   // their yes alone; with a change it is a yes to that change (lap4a: "yes drop the big name" sent with the drop lost the drop), checked before anything is saved
   if (o.message !== undefined) { if (!o.beats && o.whole === undefined) return agree(s, saved, o.message); if (!saved) throw bad('there is no plan yet'); C.personSaid(s, o.message, saved.at, 'this plan'); }
@@ -241,26 +254,29 @@ function makePlan(s, beats, o) {
   const key = keyOf(beats), on = o.beats && saved && saved.for === key ? saved : null, read = { classes: {}, heroes: {} };
   for (const b of on ? on.beats : []) { const x = b.sense || {}; if (x.how === 'the agent read it so') read.classes[b.n] = x.class; if (x.kind === 'agent') read.heroes[b.n] = x.hero; }
   for (const c of o.beats || []) { if (c.class !== undefined) { if (!SS.classes.includes(c.class)) throw bad(`beat ${c.n}: class "${c.class}" is none of ${SS.classes.join(', ')}`); read.classes[+c.n] = c.class; } if (c.hero !== undefined) read.heroes[+c.n] = [].concat(c.hero).flatMap(h => String(h).split(/\s+/)).filter(Boolean); } // "ask it" is two words
-  const base = suggest(s, beats, read), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
+  const base = suggest(s, beats, { ...read, studies }), P = { at: Date.now(), for: key, whole: o.whole || (on && on.whole) || wholeOf(s), beats: on ? on.beats : base.beats };
+  const { items } = shelf(s), moved = !on && C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [];
+  const pile = CLUSTERS.coverage(s); if (!on && pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
   for (const c of o.beats || []) { const b = P.beats.find(x => x.n === +c.n); if (!b) throw bad(`no beat ${c.n}`);
     const nb = on && (c.class !== undefined || c.hero !== undefined) && base.beats.find(x => x.n === b.n); if (nb) { b.sense = nb.sense; if (c.fires === undefined && c.plain === undefined) { b.fires = nb.fires; if (nb.plain) b.plain = nb.plain; else delete b.plain; } } // a new reading of a line brings its treatment
     for (const k of ['fires', 'broll', 'plain']) if (c[k] !== undefined) b[k] = c[k]; if (c.fires && c.fires.length) delete b.plain; else if (c.plain && c.fires === undefined) b.fires = []; b.fires = b.fires || []; } // plain is plain: its titles go too
-  const { items } = shelf(s), moved = C.copiesStyle(s.reference) ? [...MOTION.carry(P.beats, base.refs, id => (items.get(id) ? items.get(id).use.moments : null), phrase), ...CLUSTERS.carry(P.beats, s)] : [], gone = tidy(P.beats); // what their references do that moves is in it too, and the word clusters of a kinetic one on several lines
+  const gone = tidy(P.beats);
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
-  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
+  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' '), (studies || []).flatMap(card => card.fonts?.pair || [])); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
-  const errs = check(P, s); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
+  const short = CLUSTERS.short(P.beats, s);
+  const errs = check(P, s, o.beats ? short : null); if (errs.length) throw bad('The plan was not saved: ' + errs.join('; ') + '.');
   // the references' own effects it uses: what its lines fire, and the lead reference's fonts, grade and captions (kit/studio/plan-use.mjs; lap5d)
   P.use = PU.useOf(base.refs, new Set(P.beats.flatMap(b => b.fires.map(f => f.id))), { plain: PU.plainCuts(s) });
-  if (!BF.off()) BF.fetchNamed(s, P.beats.map(b => named(b.said)).filter(Boolean), { fetch: fetchLogo }).catch(() => {}); // the real logos of the products named, by itself (kit/studio/brand-fetch.mjs)
-  P.say = sayPlan(P, s); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
+  P.say = sayPlan(P, s, changed); P.put = apply(s.job, P); NOTES.setPlan(s.job, P); CLUSTERS.save(s, P.beats);
   const yes = o.message !== undefined ? agree(s, P, o.message, saved.at) : {}; // saved as it is now, before the to-do below rides on it
   const want = [...new Set(P.beats.flatMap(b => b.moments))], lessons = MEM.list('lessons').slice(0, 12).map(e => e.title);
   if (P.beats[0]) P.beats[0] = { ...P.beats[0], tools: [...FMT.toDo(s), ...(P.beats[0].tools || [])] }; // the fonts of their reels come first
   const toDo = P.beats.flatMap(b => (b.tools || []).map(x => ({ beat: b.n, ...x }))).filter((x, i, l) => l.findIndex(y => y.tool === x.tool && y.for === x.for) === i);
   const warnings = warnsOf(P.beats);
+  if (short) warnings.push({rule:'reference clusters', why:short, fix:'Choose which occupied lines can carry clusters.'});
   return { plan: { beats: P.beats }, tellThem: P.say, ...(changed.length ? { changed } : {}), ...(moved.length ? { carried: moved.map(m => `${m.id} on beat ${m.beat}: their reference does this, so the plan has it once. To leave it out, the person unpicks it (studio_effect_pick)`) } : {}), ...(gone.length ? { leftOut: gone.map(g => `${g.id} on beat ${g.beat}: the title there fills the room round the person, so nothing else writes words on that line`) } : {}), ...(P.fonts ? { fonts: P.fonts } : {}), ...(warnings.length ? { warnings } : {}), ...(toDo.length ? { toDo } : {}), read: ['skills/aigent-studio/topics/font-pairing.md', 'skills/aigent-studio/topics/script-sense.md', ...(toDo.length ? [...new Set(P.beats.map(b => b.type).filter(Boolean))].map(t => `skills/aigent-studio/beats/${t}.md`) : [])], ...(P.missing.length ? { canYouBuild: P.missing } : {}), ...(lessons.length ? { lessons } : {}), put: P.put,
     others: Object.fromEntries(want.map(m => [m, ['learned', 'title', 'graphic', 'effect', 'transition'].flatMap(k => [...shelf(s).items.values()].filter(x => x.use.moments.includes(m) && kindOf(x.id).startsWith(k)).slice(0, 5).map(x => x.id))])),
     next: 'Read the lessons. Do what toDo lists, without asking. Each beat has sense: what the line is doing, its hero words and why; read the script yourself with topics/script-sense.md and send your own class and hero per beat where you read it better. Change what you know better (beats), then show tellThem to the person in your own words, with no tool or effect names, keeping for each line what it is doing, its big word and why (lap1 showed none), and wait. changed lists the titles Studio changed to keep what their line does: do not move them back. warnings lists what the Cashvertising and Made to Stick rules (video-ai-skills/cashvertising, video-ai-skills/made-to-stick) found in the hook, the ask and the words on screen: fix what Studio draws, and give the person the rest as advice (a retake, a line to pick); never change what they said. Their yes: call this again with message. A pushback: note it, save the lesson, plan again.', ...yes };
@@ -270,7 +286,7 @@ const warnsOf = beats => beats.flatMap(b => ((b.sense || {}).rules || []).filter
 // what the whole video looks like, in one line
 function wholeOf(s) {
   const r = s.reference || {}, style = MEM.list('styles').find(x => MEM.alike(`${x.title} ${x.when} ${x.tags.join(' ')}`, s.point || '') >= 0.5);
-  if (C.copiesStyle(r)) return 'The colors, fonts, pace, cuts and captions come from your reference.';
+  if (C.copiesStyle(r)) return 'The references guide the cuts, how the words enter, and which titles go behind your head.';
   return style ? `I would use your saved style "${style.title}".` : '';
 }
 // the plan's edits on the words: they take the place of the last plan's. What the agent or the person set apart from a plan stays, and so does a locked card

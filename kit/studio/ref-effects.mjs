@@ -180,6 +180,15 @@ export function guide({ kind, moment, ids } = {}) {
 const PLACED = new Set(['titleStyle:hero-word', 'titleBuild:ring', 'titleBuild:card', 'titleDensity:dense', 'cutaway:phone-page', ...Object.keys(SCN.BUILT).map(x => 'graphic:' + x)]);
 const MIX = id => (PLACED.has(id) ? null : /^titleStyle:/.test(id || '') ? id.slice(11) : /^titleShadow:/.test(id || '') ? 'shadow-' + id.slice(12) : id === 'titleLayer:behind' ? 'behind' : /^titleBuild:/.test(id || '') && R.TITLE_BUILDS.includes(id.slice(11)) ? id.slice(11) : null);
 
+// A global title control holds one value. Borrowed alternatives go on individual titles.
+function mixedMoves(effects) {
+  const ids = [...new Set(effects.filter(e => e.status !== 'missing').map(e => e.studio_effect))];
+  return ['titleExit:', 'titleEffect:'].flatMap(prefix => {
+    const moves = ids.filter(id => id?.startsWith(prefix));
+    return moves.length > 1 ? moves : [];
+  });
+}
+
 // ---------- the lists ----------
 export function check(effects) {
   const errs = [], ids = new Set(), known = new Set(effectCatalog().map(x => x.id)), str = v => typeof v === 'string' && v.trim();
@@ -224,7 +233,7 @@ const sigOf = s => { const u = inUse(s); return u ? keyOf(u) : 'none'; };
 // the choice that holds now: an answer is about the reference in use, like the colors
 export const chosen = s => { const c = ((s && s.reference) || {}).effects; return c && c.for === sigOf(s) ? c : null; };
 // the kinds of cuts they picked, from all their references, as often as each is there. Null while nothing was picked. One that is drawn as a graphic is no cut
-export const pickedCuts = s => { const c = chosen(s); return c && ['hard cut', ...c.use.filter(e => e.kind === 'transition' && /^transition:/.test(e.studio_effect || '')).flatMap(e => e.times.map(() => e.type))]; };
+export const pickedCuts = s => { const cuts = chosen(s)?.use.filter(e => e.kind === 'transition' && /^transition:/.test(e.studio_effect || '')); return cuts?.length ? ['hard cut', ...cuts.flatMap(e => e.times.map(() => e.type))] : null; };
 const listOfUse = s => { const u = inUse(s); return u ? get({ key: keyOf(u), dir: resolve(ROOT, u.out) }) : null; };
 // { use: [{ ref, id }] (an empty list for none of them), message }. Returns { errs, log, notes }
 export function choose(s, p, { from, message } = {}) {
@@ -244,7 +253,8 @@ export function choose(s, p, { from, message } = {}) {
   // what the menu has is switched on there, and off again when it is no longer chosen
   // a caption style borrowed from a reel is the one its frames show: small plain lines stay plain captions (kit/caption-look.cjs borrowed; lap5e)
   const shown = e => { const m = /^captionStyle:(.+)$/.exec(e.studio_effect); if (!m) return e.studio_effect; let dir = null; try { dir = target(s, e.ref).dir; } catch { /* no breakdown here: as it was saved */ } return 'captionStyle:' + require('../caption-look.cjs').borrowed(dir, m[1]); };
-  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(shown))], picks = [], notes = [];
+  const mixed = mixedMoves(picked);
+  const cat = catalog(), old = (s.reference.effects || {}).picks || [], want = [...new Set(picked.filter(e => e.status !== 'missing' && e.studio_effect && !mixed.includes(e.studio_effect) && !MIX(e.studio_effect) && !PLACED.has(e.studio_effect) && !/^(fontFace|learned):/.test(e.studio_effect)).map(shown))], picks = [], notes = [];
   const on = r => { const [kind, id] = r.split(':'); return kind === 'bed' ? s.music.bed === id : (((s.picks[kind] || {}).allow) || []).includes(id); };
   // one they switched off stays off: a yes to a plan, or another reference taking the lead, never switches it on again (lap5d); allowing it brings it back
   const off = r => { const [kind, id] = r.split(':'); return kind !== 'bed' && (((s.picks[kind] || {}).deny) || []).includes(id); };
@@ -330,6 +340,28 @@ export const warnings = s => { const c = chosen(s); return c ? [...notPlaced(s, 
 export function titleMix(s) {
   const c = chosen(s); if (!c) return null;
   const on = [...new Set(c.use.filter(e => e.status !== 'missing').map(e => MIX(e.studio_effect)).filter(Boolean))]; // the colours come from the look (kit/ref-look.cjs), which knows the ones left out
+  const mixed = mixedMoves(c.use);
+  for (const ref of new Set(c.use.filter(e => mixed.includes(e.studio_effect)).map(e => e.ref))) {
+    const effects = c.use.filter(e => e.ref === ref);
+    let seconds;
+    try { seconds = hints(target(s, ref)).seconds; } catch { /* older saved inventory */ }
+    seconds ||= Math.max(1, ...effects.flatMap(e => e.times.map(t => t.end)));
+    for (const e of effects.filter(e => mixed.includes(e.studio_effect))) {
+      const [kind, id] = e.studio_effect.split(':'), pick = s.picks?.[kind];
+      if (pick?.allow?.length || pick?.deny?.includes(id)) continue;
+      for (const t of e.times) on.push(e.studio_effect + '@' + Math.min(1, t.start / seconds).toFixed(4));
+    }
+  }
+  if (on.includes('behind')) {
+    const shares = c.use.filter(e => e.studio_effect === 'titleLayer:behind' && e.status !== 'missing').flatMap(e => {
+      let titles;
+      try { titles = hints(target(s, e.ref)).titles; } catch { return []; }
+      if (!titles.length) return [];
+      const behind = titles.filter(t => e.times.some(w => w.start < t.end && t.start < w.end)).length;
+      return [behind / titles.length];
+    });
+    if (shares.length) on[on.indexOf('behind')] = 'behind=' + Math.max(...shares);
+  }
   if (c.off && !on.includes('cluster')) on.push('no-cluster');
   return on.length ? on.join(',') : null;
 }

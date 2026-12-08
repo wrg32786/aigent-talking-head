@@ -1,3 +1,4 @@
+import { asCurrentDraft } from './fixtures/current-draft.mjs';
 // Point-and-note review, waveform select, Ask my agent and Apply (1.17.0) in a real Chrome, with no keys and
 // no network:
 // - drag on the waveform: the stretch snaps to whole words, Play it, Note for my agent sends it with from and to
@@ -52,24 +53,7 @@ const shot = async (pg, sel, name) => {
 };
 const lastUser = async () => (await api('/api/state')).state.chat.filter(x => x.role === 'user').pop();
 
-const asCurrentDraft = async (job, version = 1) => {
-  const cur = await api('/api/state');
-  const key = (cur.combo && cur.combo.from === 'pieces' && cur.combo.key)
-    ? 'pieces:' + cur.combo.key
-    : 'take:' + JSON.stringify([cur.state.footage || [], cur.state.clips || null]);
-  writeFileSync(join(ROOT, 'jobs', job, `reel-v${version}.settings.json`), JSON.stringify({
-    version, at: new Date().toISOString(), job, key,
-    footage: JSON.stringify([cur.state.footage || [], cur.state.clips || null]),
-    takes: (cur.state.footage || []).map(f => String(f).split('/').pop()),
-    from: (cur.edit && cur.edit.from && cur.edit.from.text) || (cur.combo && cur.combo.from === 'pieces' ? 'your pieces' : 'the whole take'),
-  }));
-  if (!cur.edit || !cur.edit.drafted) {
-    const st = JSON.parse(readFileSync(join(STATE, 'state.json'), 'utf8'));
-    st.drafted = { key, from: (cur.combo && cur.combo.from) || 'take', at: Date.now() };
-    delete st.draftStale;
-    writeFileSync(join(STATE, 'state.json'), JSON.stringify(st, null, 2));
-  }
-};
+
 
 const browser = patient(await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox'] }));
 let client;
@@ -129,7 +113,7 @@ try {
 
   await t('a note on a stretch of the reel on Render: Mark the end here', async () => {
     mkdirSync(join(ROOT, 'jobs', JOB), { recursive: true }); copyFileSync(TAKE, join(ROOT, 'jobs', JOB, 'reel-v1.mp4'));
-    await asCurrentDraft(JOB);
+    await asCurrentDraft(api, ROOT, STATE, JOB);
     await open(pg, '#step=render'); await pg.waitForSelector('#s-render:not([hidden])');
     await pg.click('#compare-fold > summary'); await pg.waitForSelector('#comment-start');
     // the seek slider's max is 0 until the reel's metadata loads, so seeking too early leaves the playhead at 0 and Mark the end does nothing

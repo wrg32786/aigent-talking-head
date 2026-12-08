@@ -32,7 +32,17 @@
       52.09
     ],
     "by": "gpt-6.2-astra read of gridded frame sheets with the measured face zone; head, words and cuts measured by script (kit/facezone.py, faster-whisper); fonts measured by kit/title_fonts.py",
-    "date": "2026-12-06"
+    "date": "2026-12-06",
+    "frame_pass": {
+      "tool": "kit/frames_log.py read",
+      "first": 0,
+      "last": 1266,
+      "step": 1,
+      "fps": 23.976,
+      "width": 324,
+      "candidate_transitions": 7,
+      "classification": "Automatic change candidates reconciled with timestamped every-frame study notes; a continuous build or compound transition counts once."
+    }
   },
   "measured": {
     "duration_s": 52.84,
@@ -67,6 +77,10 @@
         "at": "in-pause",
         "word": "stuff."
       }
+    ],
+    "brand_emphasis": "Hollyland",
+    "behind_title_starts_s": [
+      20.4
     ]
   },
   "titles": [
@@ -288,23 +302,70 @@
   "motion": {
     "effects": [
       {
-        "name": "Word swaps in place",
-        "count": 4,
-        "when": "Four visible changes take OKAY through IF, YOU'RE and NEW to CONTENT @0.25s, @0.50s, @0.75s, @1.00s and @1.25s."
+        "name": "Silhouette flash",
+        "studio_effect": "transition:flash",
+        "count": 2,
+        "when": "0s, 51.43s",
+        "times_s": [
+          0,
+          51.43
+        ]
       },
       {
-        "name": "Brush word added over a held title",
-        "count": 1,
-        "when": "CONTENT is on its own @1.25s, then CREATION sits across its lower half @1.50s and @1.75s."
+        "name": "Punch-in and return",
+        "studio_effect": "transition:zoom-punch",
+        "count": 2,
+        "when": "29.03s, 29.9s",
+        "times_s": [
+          29.03,
+          29.9
+        ]
       },
       {
-        "name": "Closing word swap",
+        "name": "Flash and torn-paper reveal",
+        "studio_effect": "transition:torn-paper",
+        "count": 2,
+        "when": "36.54s, 46.8s",
+        "times_s": [
+          36.54,
+          46.8
+        ]
+      },
+      {
+        "name": "Word swaps",
+        "studio_effect": "titleBuild:word",
+        "count": 2,
+        "when": "0.42s, 48.84s",
+        "times_s": [
+          0.42,
+          48.84
+        ]
+      },
+      {
+        "name": "Brush strikes the headline",
+        "studio_effect": "titleStyle:slash",
         "count": 1,
-        "when": "FOLLOW @49.84s gives way to STUFF by @50.59s."
+        "when": "6.84s",
+        "times_s": [
+          6.84
+        ]
+      },
+      {
+        "name": "Title groups fade",
+        "studio_effect": "entrance:fade",
+        "count": 5,
+        "when": "4.9s, 10.9s, 22.1s, 25.2s, 26.6s",
+        "times_s": [
+          4.9,
+          10.9,
+          22.1,
+          25.2,
+          26.6
+        ]
       }
     ],
-    "sparing": "The six counted changes are visible headline changes, while the product offer @17.61s and speech caption @35.23s use plain lettering; the second speaker is visible @36.84s, but the wipe itself is not visible.",
-    "easing": "OKAY @0.25s and IF @0.50s occupy the same centered band, and STUFF holds its position from @50.59s to @51.34s. Easing between samples is not visible."
+    "sparing": "6 picture transitions and 8 animated title groups across the full reel.",
+    "easing": "Headline swaps land on the words. Fades linger and the flash/tear plays within a few frames."
   },
   "hook": {
     "first_1_5s": "“Okay” starts over an empty chair @0.00s. OKAY is visible above the chair @0.25s, and the seated speaker is visible under IF @0.50s. He says “if you're new to content creation” from @0.54s to the start of “creation” @1.38s. The titles pick out YOU'RE @0.75s, NEW @1.00s and CONTENT @1.25s, then add red CREATION @1.50s.",
@@ -372,8 +433,12 @@
       0.29
     ],
     "max_title_colors": 2,
-    "effects_per_10s": 1.14,
+    "effects_per_10s": 2.65,
     "first_text_s": 0.25,
-    "caption_cap_height_share": 0.016
+    "caption_cap_height_share": 0.016,
+    "transitions_per_10s": 1.135,
+    "kinetic_per_10s": 1.514,
+    "behind_per_10s": 0.189,
+    "font_families": 2
   }
 }

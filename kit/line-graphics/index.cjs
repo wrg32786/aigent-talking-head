@@ -4,8 +4,8 @@
 // In:  the job, the names said and their brand list; a line as it is said
 // Out: logoFor(job, name, brands) { icon, from, why } or { missing }; typedOf(said) the words typed, or null; onsetAt(words, line, at) { i, start, word } or null; stickyOf(said) { say, text, items } or null
 'use strict';
-const { logoFor } = require('./brand-logo.cjs');
+const { logoIn, logoFor } = require('./brand-logo.cjs');
 const { typedOf, tooLong } = require('./typed-line.cjs');
 const { onsetAt } = require('./onset-at.cjs');
 const { stickyOf, HOLD } = require('./sticky-stack.cjs');
-module.exports = { logoFor, typedOf, tooLong, onsetAt, stickyOf, STICKY_HOLD: HOLD };
+module.exports = { logoIn, logoFor, typedOf, tooLong, onsetAt, stickyOf, STICKY_HOLD: HOLD };

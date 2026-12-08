@@ -323,7 +323,9 @@ function titleFlips(r) {
     const f = { start: +t.start, end: +t.end, text: t.text || '', mode: 7 };
     if (t.entrance) f.entrance = t.entrance;
     if (t.layer) f.layer = t.layer;
-    if (t.place && t.place !== 'center') f.place = t.place;
+    if (t.place) f.place = t.place;
+    for (const k of ['size','y']) if (t[k]!=null && t[k]!=='' && Number.isFinite(+t[k])) f[k]=+t[k];
+    if (t.build) f.authoredBuild = true;
     if (t.accent != null) f.accent = isNaN(+t.accent) ? undefined : +t.accent;
     if (t.accent != null && f.accent === undefined) { delete f.accent; f.lockup = { accent: 'script' }; }
     if (t.hero != null) f.hero = String(t.hero).split(',').map(Number);
@@ -355,6 +357,7 @@ function graphicFlips(r) {
     const text = v(g, 'text'); if (text != null && !none(text)) f.text = f.mode === 23 || f.mode === 28 ? String(text) : String(text).replace(/\s*\/\s*/g, ' ');
     for (const k of ['layer', 'color', 'ink', 'border', 'tile', 'sub', 'left', 'right', 'shape', 'glyph', 'title', 'values', 'labels', 'kind', 'tag', 'keyword', 'corner', 'live', 'clock', 'cues', 'cam', 'cursor', 'style', 'case', 'bg', 'scene']) { const x = v(g, k); if (x != null && !none(x)) f[k] = String(x); }
     for (const k of ['x', 'y', 'w', 'h', 'in', 'size', 'step', 'of', 'count', 'speed', 'opacity', 'spikes']) { const x = v(g, k); if (x != null && x !== '' && !isNaN(+x)) f[k] = +x; }
+    if (['x','y','w','h','size','corner'].some(k=>g[k]!=null && f[k]!=null)) f.authoredBox=true;
     { const x = g.check; if (x != null && !none(x)) f.check = String(x) || 'text'; } // the teardown is not sure it read this right
     { const x = v(g, 'items'); if (x != null && !none(x)) f.items = String(x).split(';').map(s => s.trim()).filter(Boolean); }
     { const x = v(g, 'details'); if (x != null && !none(x)) f.details = String(x).split(';').map(s => s.trim()); }

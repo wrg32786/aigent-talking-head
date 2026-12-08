@@ -47,15 +47,15 @@ try {
   await t('the plan asks for one line of three words at most, leading up to its big word; a pottery and a bakery script', () => {
     const k = RC.kinetic([{ title: 'the wheel reel', moves: 0.8, picked: picks, all: fx }]); assert.strictEqual(k.words, 3);
     for (const [plan, say, hero] of [[POTTERY(), 'trust the process', 'process'], [BAKERY(), 'fold the dough', 'dough']]) {
-      assert.strictEqual(RC.need(k, plan).n, 1, 'one line, as they asked for a few words at a time');
-      assert.match(RC.short(plan, k), /put titleBuild:cluster on one line at least, a short phrase each of 3 words at most, as they asked/);
-      const added = RC.carry(plan, k); assert.strictEqual(added.length, 1); const f = plan.find(has).fires.find(x => x.id === 'titleBuild:cluster');
+      assert.strictEqual(RC.need(k, plan).n, 3, 'words per line and lines per reel are independent');
+      assert.match(RC.short(plan, k), /put titleBuild:cluster on 3 lines at least, a short phrase each of 3 words at most, as they asked/);
+      const added = RC.carry(plan, k); assert.strictEqual(added.length, 3); assert.ok(plan.filter(has).every(b => b.fires[0].say.split(' ').length <= 3)); const f = plan[2].fires.find(x => x.id === 'titleBuild:cluster');
       assert.deepStrictEqual([f.say, f.fields.hero], [say, hero], 'the words that lead up to the big word');
       assert.strictEqual(RC.short(plan, k), null, 'saved with one');
     }
     // picked with nothing said: a third of the reel's rate, one line at least (it was two at least)
     const busy = RC.kinetic([{ title: 'the wheel reel', moves: 0.8, picked: picks.map(({ words, said, ...e }) => e), all: fx }]);
-    assert.strictEqual(busy.words, undefined); assert.strictEqual(RC.need(busy, POTTERY()).n, 1);
+    assert.strictEqual(busy.words, undefined); assert.strictEqual(RC.need(busy, POTTERY()).n, 3);
   });
   let chrome = true; try { (await import('../kit/chrome.mjs')).findChrome(); } catch { chrome = false; }
   if (!chrome) console.log('note: no Chrome to draw frames with: the piles on the frame are not checked');

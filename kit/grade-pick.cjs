@@ -17,6 +17,7 @@
 'use strict';
 const path = require('path'), { execFileSync } = require('child_process'), B = require('./beats.cjs'), R = require('./rules.cjs');
 
+const reference=require('./reference-luma.cjs');
 const STRENGTHS = [0.5, 0.75, 1, 1.5, 2]; // of the teal finish: 0.5 is its own default, 2 four times that
 const SOFT = [0.25, 0.35], ALL = [...SOFT, ...STRENGTHS]; // softer than its default: only when they ask for it
 // how near the reference a grade is: lightness within LIGHT of its own, its spread (the contrast) within SPREAD of it. TEAL: shadows that lean blue
@@ -86,22 +87,23 @@ const pool = l => { const W = l.reduce((a, [, w]) => a + w, 0); return W ? Objec
 
 // each version of the shots' finish (a function of it) on a few frames of each take, as each shot is graded: through its LUT, then the finish
 function tries(python, build, on, versions) {
-  const groups = new Map(); for (const s of on) { const k = `${s.file}|${s.lut || ''}|${JSON.stringify(s.finish)}`; if (!groups.has(k)) groups.set(k, { s, times: [] }); groups.get(k).times.push(+((s.in + s.out) / 2).toFixed(2)); }
+  const groups = new Map(); for (const s of on) { const k = `${s.file}|${s.zoom}|${s.punchX}|${s.punchY}|${s.lut || ''}|${JSON.stringify(s.finish)}`; if (!groups.has(k)) groups.set(k, { s, times: [], duration:0 }); groups.get(k).duration+=s.out-s.in; groups.get(k).times.push(+((s.in + s.out) / 2).toFixed(2)); }
   const out = versions.map(() => []);
-  for (const { s, times: all } of groups.values()) {
-    const times = all.slice(0, 6), vfs = versions.map(v => [lutOf(build, s.lut), B.finishChain(v(s.finish))].filter(Boolean).join(','));
-    py(python, ['tune', path.resolve(build, s.file), '--times', times.join(','), '--vfs', JSON.stringify(vfs)]).tries.forEach((x, i) => { if (x) out[i].push([x, times.length]); });
+  for (const { s, times: all, duration } of groups.values()) {
+    const times = all.slice(0, 6), vfs = versions.map(v => [s.zoom>1 ? `crop=trunc(iw/${s.zoom}/2)*2:trunc(ih/${s.zoom}/2)*2:(iw-ow)*${s.punchX??.5}:(ih-oh)*${s.punchY??.5},scale=270:480` : '',lutOf(build, s.lut), B.finishChain(v(s.finish))].filter(Boolean).join(','));
+    py(python, ['tune', path.resolve(build, s.file), '--times', times.join(','), '--vfs', JSON.stringify(vfs)]).tries.forEach((x, i) => { if (x) out[i].push([x, duration]); });
   }
   return out.map(pool);
 }
 // the first default strength with teal shadows under orange skin, else the one with least off (the first of those)
 const bestTeal = T => { const off = T.map(g => misses(g, null)), from = SOFT.length, i0 = off.findIndex((m, k) => k >= from && !m.length); return i0 >= 0 ? i0 : off.reduce((b, m, k) => (k >= from && m.length < off[b].length ? k : b), from); };
 // the darkness nearest the lightness L (or the shots' own, dark steps lower), keeping teal shadows under orange skin when teal says so; down: never lighter
-function ladder(python, build, on, { L = null, dark = 0, teal = false, down = false }) {
+function ladder(python, build, on, { L = null, luma = null, dark = 0, teal = false, down = false }) {
   const T = tries(python, build, on, DARKS.map(d => f => setOn(f, { dark: d || undefined }))), z = DARKS.indexOf(0);
-  const goal = L != null ? L : T[z] ? T[z].mean_l - STEP * dark : null; if (goal == null) return { d: 0, g: T[z] || null };
+  const metric=luma!=null?'luma':'mean_l';
+  const goal = luma ?? (L != null ? L : T[z] ? T[z].mean_l - STEP * dark : null); if (goal == null) return { d: 0, g: T[z] || null };
   const ks = DARKS.map((d, k) => k).filter(k => T[k] && (!down || DARKS[k] >= 0)), ok = ks.filter(k => !teal || !misses(T[k], null).length);
-  const k = (ok.length ? ok : ks).reduce((b, k) => (b < 0 || Math.abs(T[k].mean_l - goal) < Math.abs(T[b].mean_l - goal) ? k : b), -1);
+  const k = (ok.length ? ok : ks).reduce((b, k) => (b < 0 || Math.abs(T[k][metric] - goal) < Math.abs(T[b][metric] - goal) ? k : b), -1);
   return k < 0 ? { d: 0, g: T[z] || null } : { d: DARKS[k], g: T[k] };
 }
 
@@ -110,7 +112,7 @@ function ladder(python, build, on, { L = null, dark = 0, teal = false, down = fa
 // to say what held it; push: the steps they asked for ({ dark, strength }); fixed: no new colour match (a render). Returns log lines
 function tune({ python, build, cut, picked = [], target = null, match = null, push = null, fixed = false }) {
   const P = { dark: 0, strength: 0, ...(push || {}) }, segs = (cut && cut.segs) || [], on = segs.filter(s => isTeal(s.finish));
-  if (!on.length || !python || !(picked || []).some(f => same(f, 'teal'))) return [];
+  if (!on.length || !python || (!target?.luma && !(picked || []).some(f => same(f, 'teal')))) return [];
   const goal = aim(target, P), of = P.dark ? 'what they asked for' : 'the reference'; let T, M = match, i, g, d = 0;
   try {
     const strengths = () => tries(python, build, on, ALL.map(k => f => setOn(f, { strength: k, dark: undefined })));
@@ -122,20 +124,23 @@ function tune({ python, build, cut, picked = [], target = null, match = null, pu
       const was = on.map(s => s.lut), m2 = GM.match({ python, build, segs: on, shotStart: [0], targets: [target], strength: 1 });
       if (m2.ok) { const T2 = strengths(); if (misses(T2[bestTeal(T2)], target).length <= misses(T[bestTeal(T)], target).length) { T = T2; M = m2; } else on.forEach((s, k) => { s.lut = was[k]; }); }
     }
-    i = Math.max(0, Math.min(ALL.length - 1, bestTeal(T) + P.strength)); g = T[i];
+    i = Math.max(0, Math.min(ALL.length - 1, (target?.luma ? reference.strength(T,SOFT.length,target,misses) : bestTeal(T)) + P.strength)); g = T[i];
     for (const s of on) s.finish = setOn(s.finish, { strength: ALL[i], dark: undefined });
     // as dark as the reference (or as they asked): the teal's strength only moves colour, so the darkness is a step of its own
     const L = goal && Array.isArray(goal.mean) ? goal.mean[0] : null;
-    if (g && (P.dark || (L != null && g.mean_l > L + NEAR))) { const r = ladder(python, build, on, { L, dark: P.dark, teal: true, down: !P.dark }); if (r.g) { d = r.d; g = r.g; } }
+    const luma=target?.luma ? target.luma*(1-.08*P.dark) : null;
+    if (g && (luma!=null || P.dark || (L != null && g.mean_l > L + NEAR))) { const r = ladder(python, build, on, { L, luma, dark: P.dark, teal: true, down: luma==null && !P.dark }); if (r.g) { d = r.d; g = r.g; } }
   } catch (e) { cut.gradePick = { finish: 'teal', strength: 0.5, target, reached: null }; return [`grade: teal on ${on.length} shots at its usual strength; its look could not be measured (${String(e.message).slice(0, 120)})`]; }
   const off = misses(g, goal, true, of), k = ALL[i];
+  if(g && target?.luma && Math.abs(g.luma-target.luma*(1-.08*P.dark))>target.luma*.10)
+    off.push({what:'luma',say:'the measured mean luma is outside the reference tolerance'});
   for (const s of on) s.finish = setOn(s.finish, { strength: k, dark: d || undefined });
   const sh = ((M && M.shots) || []).filter(Boolean), held = sh.filter(x => x.limit), full = sh.length && sh.every(x => x.strength >= 1);
   const why = held.length ? ` The colour match is held at ${Math.round(Math.min(...held.map(x => x.strength)) * 100)}% ${held[0].limit === 'black' ? 'so no more of the picture goes black than in the reference' : 'so the bright parts do not blow out'}.` : full ? ' That is with the reference\'s colour matched in full: the shots are far brighter than the reference.' : '';
   const asked = P.dark || P.strength ? ` (${say(P)}, as they asked)` : '';
   const line = off.length ? `The teal and orange grade they picked is on all ${on.length} shots${asked} and does not reach the look: ${off.map(m => m.say).join('; ')}.${why} Tell them in plain words, and offer to push it further or to keep it.`
     : `grade: teal and orange on all ${on.length} shots at strength ${k}${d ? `, darkened ${d}` : ''}: teal shadows under orange skin${target ? (P.dark ? ', as dark as they asked' : ', as dark as the reference') : ''}${full ? ' (the reference\'s colour matched in full)' : ''}${asked}`;
-  cut.gradePick = { finish: 'teal', strength: k, ...(d ? { dark: d } : {}), ...(P.dark || P.strength ? { push: { dark: P.dark, strength: P.strength } } : {}), target, reached: !off.length, predicted: Object.fromEntries(Object.entries(g).map(([a, v]) => [a, r1(v)])), misses: off.map(m => m.what), line };
+  cut.gradePick = { finish: 'teal', strength: k, ...(d ? { dark: d } : {}), ...(P.dark || P.strength ? { push: { dark: P.dark, strength: P.strength } } : {}), target, reached: !off.length, predicted: Object.fromEntries(Object.entries(g||{}).map(([a, v]) => [a, r1(v)])), misses: off.map(m => m.what), line };
   return [off.length ? `grade: ${line}` : line];
 }
 
@@ -159,8 +164,16 @@ function grade(o) { const l = tune(o); return l.length ? l : deepen(o); }
 // a grade asked for after the draft, on a render (--grade): the shots are tuned again; the draft's own ask changes nothing and measures nothing
 function retune({ python, build, cut, push }) {
   const g = cut && cut.gradePick, was = (g && g.push) || { dark: 0, strength: 0 };
-  if (!push || ((push.dark || 0) === (was.dark || 0) && (push.strength || 0) === (was.strength || 0))) return [];
-  return g && g.finish === 'teal' ? tune({ python, build, cut, picked: ['teal'], target: g.target || null, push, fixed: true }) : deepen({ python, build, cut, push });
+  let upgraded;
+  if(g?.finish==='teal' && g.target && !g.target.luma){
+    const fs=require('node:fs'), plan=path.join(build,'plan.json');
+    if(fs.existsSync(plan)) {
+      const recipe=JSON.parse(fs.readFileSync(plan,'utf8')).recipe;
+      if(recipe)upgraded=require('./stylelook.cjs').load(recipe)?.grade?.target;
+    }
+  }
+  if (!upgraded?.luma && (!push || ((push.dark || 0) === (was.dark || 0) && (push.strength || 0) === (was.strength || 0)))) return [];
+  return g && g.finish === 'teal' ? tune({ python, build, cut, picked: ['teal'], target: upgraded || g.target || null, push: push || was, fixed: true }) : deepen({ python, build, cut, push });
 }
 
 // the judge's row: the same numbers on the frames of the video that was made. video: its file; cut: its cut.json

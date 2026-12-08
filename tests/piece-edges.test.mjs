@@ -16,7 +16,7 @@ import { createRequire } from 'module';
 try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); } catch { console.log('skip the piece edge tests (needs ffmpeg)'); process.exit(0); }
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), require = createRequire(import.meta.url);
-const PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python')].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
+const PY = process.env.PYTHON || [join(ROOT, '.venv', 'Scripts', 'python.exe'), join(ROOT, '.venv', 'bin', 'python'), require('../kit/placing.cjs').FXPY].find(f => existsSync(f)) || (process.platform === 'win32' ? 'py' : 'python3');
 const PE = require('../kit/piece-edges.cjs'), CP = require('../kit/cutpoints.cjs');
 const TMP = mkdtempSync(join(tmpdir(), 'piece-edges-test-'));
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };

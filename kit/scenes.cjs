@@ -51,10 +51,11 @@ function normal(sc) {
 const hash = s => crypto.createHash('sha1').update(JSON.stringify([s.kind, s.html || '', s.css || '', +s.seconds || 0])).digest('hex');
 
 // the page: the scene alone on a clear frame of the box's size, its text slot filled
-function page(sc, text) {
+function page(sc, text, look) {
   const s = sc || {}, t = esc(text != null && String(text).trim() ? text : s.text || '');
   const html = String(s.html || '').replace(/\{\{\s*text\s*\}\}/g, t);
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${SF.css(`${s.css || ''}${html}`)}${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
+  const defaults = look && require('./scene-title-look.cjs').css(s,look) || '';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${SF.css(defaults + (s.css || '') + html)}${INK.css}html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif}*{box-sizing:border-box}${defaults}${String(s.css || '').replace(/<\/style/gi, '')}</style></head><body>${html}</body></html>`;
 }
 
 // Overlays that ship with the kit, drawn by kit/overlay.html itself (DRAWS), so the iris can follow your face. They go on a word

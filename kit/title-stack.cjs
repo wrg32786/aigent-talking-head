@@ -37,7 +37,7 @@
   // wide(text): how wide a line is at 100 px, room: how wide the title may be, most: the biggest letters a title may have
   function even(lines, wide, room, most = 300) {
     const W = lines.map(r => Math.max(1, wide(r.map(k => k.txt).join(' ')))), top = Math.max(...W), base = Math.min(most / LIMIT.tall, 100 * room / top);
-    lines.forEach((r, li) => { const size = Math.round(base * Math.min(LIMIT.tall, top / W[li])); for (const k of r) k.e = { ...k.e, size }; });
+    lines.forEach((r, li) => { const size = Math.round(base * Math.min(LIMIT.tall, top / W[li])); for (const k of r) k.e = { size, ...k.e }; });
   }
 
   // the check of every frame: the big lines of one title that stand close over each other

@@ -15,8 +15,18 @@ export const CHECKS = { CaptionFloor: 'caption-floor.cjs', TextCheck: 'text-chec
 
 export async function checkWords(page, { seconds, fps, said = [], plan = [] }) {
   for (const [name, file] of Object.entries(CHECKS)) if (!(await page.evaluate(n => !!window[n], name))) await page.addScriptTag({ path: join(KIT, file) });
+  await page.addScriptTag({ path: join(KIT, 'opening-headline.cjs') });
   return page.evaluate(([seconds, fps, said, plan, all]) => {
-    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools })), shown = window.__shown(seconds, fps, (...a) => on.forEach(c => c.frame(...a)));
-    return { shown, flags: on.flatMap(c => c.end()) };
+    const on = all.map(n => window[n].start({ fps, said, plan, names: window.CAPTIONS.names, flips: window.CAPTIONS.flips, sizes: (window.LOOK || {}).titleSizes, accent: ((window.FONTS || {}).accent || {}).family || null, ...window.__textTools }));
+    const deadline = window.OpeningHeadline.deadline(window.CAPTIONS.flips, fps);
+    let openingFrame;
+    const shown = window.__shown(seconds, fps, (frame, time, words, face) => {
+      on.forEach(c => c.frame(frame, time, words, face));
+      if (frame === deadline?.frame) openingFrame = window.OpeningHeadline.sample(words, deadline.start);
+    });
+    if (openingFrame) shown.openingFrame = openingFrame;
+    const flags = on.flatMap(c => c.end());
+    shown.authoredWarnings = window.AuthoredLayout.warnings(window.CAPTIONS.flips, plan, flags, shown, window.__layout().safe);
+    return { shown, flags };
   }, [seconds, fps, said, plan, Object.keys(CHECKS)]);
 }

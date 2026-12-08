@@ -118,7 +118,7 @@ function boardOf(root, s, catalog) {
   let lines = linesOf(words);
   if (!lines.length) lines = [{ start: 0, end: seconds, words: [] }];
   // what each line is doing and why it got its treatment (kit/script-sense, kept in the plan): the plan's line that covers most of the card
-  const sensed = (((() => { try { return NOTES.read(s.job).plan; } catch { return null; } })() || {}).beats || []).filter(x => x.sense), senseAt = (a, b, said) => { const o = x => Math.min(b, x.end) - Math.max(a, x.start), x = sensed.find(y => same(y.said) === same(said)) || sensed.filter(y => o(y) > 0).sort((p, q) => o(q) - o(p))[0]; return x ? { kind: x.sense.label, hero: x.sense.hero, why: x.sense.why, rules: x.sense.rules } : null; }, same = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); // its own line first: a plan made before a trim has other times (lap1)
+  const sensed = (((() => { try { return NOTES.read(s.job).plan; } catch { return null; } })() || {}).beats || []).filter(x => x.sense), senseAt = (a, b, said) => { const o = x => Math.min(b, x.end) - Math.max(a, x.start), x = sensed.find(y => same(y.said) === same(said)) || sensed.filter(y => o(y) > 0).sort((p, q) => o(q) - o(p))[0]; return x ? { kind: x.sense.label, hero: x.sense.hero, why: [x.sense.hero?.length ? 'The words this line turns on are “' + x.sense.hero.join(' ') + '”.' : x.sense.label, (x.fires || []).map(f => f.why).filter(w => w && w !== x.sense.why).filter((w, i, a) => a.indexOf(w) === i).join('. ') || x.plain].filter(Boolean).join(' '), rules: x.sense.rules } : null; }, same = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); // its own line first: a plan made before a trim has other times (lap1)
   const endCard = capFlips.find(f => f.mode === 39 && f.scene === 'end-card'); // the ask as the last card (kit/end-card.cjs)
   const cards = lines.map((L, i) => {
     const a = i ? L.start : 0, b = i < lines.length - 1 ? lines[i + 1].start : seconds;
@@ -156,7 +156,11 @@ function boardOf(root, s, catalog) {
   });
   if (endCard) cards.push({ n: cards.length + 1, start: r2(endCard.start), end: r2(Math.max(+endCard.end, seconds)), said: String(endCard.text || ''), endCard: { button: endCard.button || null, at: endCard.at ?? null }, previews: [], problems: [], cuts: [], thumb: null, wps: 0, deadAir: [], beats: null, cutIn: null, titles: [], captions: [], graphics: [{ kind: 'end card', text: String(endCard.text || ''), at: r2(endCard.start) }], broll: [], extras: [], effects: [] }); // the end card is the last card, with every list a card has (the page and the render estimate loop over them)
   const eyeDiffs = rd(join(build, 'storyboard', 'eye.json'))?.diffs || [];
-  for (const c of cards) c.eye = eyeDiffs.filter(d => d.t != null && d.t >= c.start && d.t < c.end).map(d => d.say);
+  for (const c of cards) {
+    const here = eyeDiffs.filter(d => d.t == null || d.t < cards[0].start ? c === cards[0] : d.t >= c.start && d.t < c.end);
+    c.eye = here.map(d => d.say);
+    c.problems.push(...here.filter(d=>d.fix).map(d=>({check:'eye',at:d.t ?? c.start,what:d.say,fix:d.fix})));
+  }
   for (const c of cards) if (c.previews[0]) c.thumb = c.previews[0].file;
   // music: what the draft plays, with a file the page can play
   const bedId = cut.bed || (ch.music || {}).bed || null;

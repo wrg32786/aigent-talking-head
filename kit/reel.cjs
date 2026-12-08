@@ -390,7 +390,7 @@ if (REF) {
 // the transitions you picked: the reference's are placed from its log (planCuts), and a lock would put one on every cut.
 // In a Recreate Studio also sends the reference's own types as a lock: those are no pick of yours
 const HELD = REF || (flag('rebuild') ? LOOKS.kept(build) : null), TXPICK = LOCKS.transitions && !(HELD && LOCKS.transitions.every(x => (HELD.own || []).includes(x))) ? LOCKS.transitions : null;
-if (HELD) delete LOCKS.transitions;
+if (HELD && !R.plainCuts({ locks: LOCKS })) delete LOCKS.transitions;
 const { name: look, captionStyle: STYLE, titles: TITLES, fonts: FONTS, captionWords: CAPWORDS } = RES;
 if (RES.matched) console.log(opt('fonts') ? `fonts: ${opt('fonts')} (your pick; the reference reads as ${recipe.style.font || 'unknown'}, our ${RES.matched})` : `fonts: ${RES.matched} from the reference (${recipe.style.font || 'kind not read'}, ${recipe.style['font-match']})`);
 
@@ -657,15 +657,6 @@ if (!flag('rebuild')) {
     const said = JSON.stringify((caps.flips || []).map(f => [f.text, f.words])), kc = GL.keepCase(GLOSS).filter(w => said.includes(w));
     if (kc.length) caps.keepCase = kc;
     if (n || kc.length) { fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); console.log(`captions: ${n} lines in the words you mean (aliases, glossary, split numbers)${kc.length ? '; own casing kept: ' + kc.join(', ') : ''}`); } }
-  // brands (kit/brands.cjs): a logo plate when a listed word is said, about a second, never over a title
-  if (BRANDS.length) {
-    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), len = segs.reduce((a, s) => a + (s.out - s.in), 0);
-    const busy = (caps.flips || []).filter(f => f.mode === 7 || f.mode === 5).map(f => [f.start, Math.min(f.end, len)]);
-    const bp = BR.plan(S.timeline(segs, build), BRANDS, { busy, total: len });
-    for (const [name, src] of Object.entries(bp.files)) fs.copyFileSync(src, path.join(build, name));
-    if (bp.flips.length) { caps.flips = (caps.flips || []).concat(bp.flips).sort((a, b) => a.start - b.start); fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); }
-    console.log(`brands: ${bp.flips.length ? bp.flips.map(f => `${f.brand} at ${f.start}s`).join(', ') : 'none of ' + BRANDS.map(b => b.word).join(', ') + ' said'}`);
-  }
   if (recipe && recipe.titles.length && TITLES) {
     const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
     const rt = RM.titleFlips(recipe);
@@ -1008,9 +999,10 @@ if (!flag('rebuild')) {
     FID.drop(build);
   } else { RC.dropPlan(build); FID.drop(build); }
   wordEdits(build);
+  BR.place(build, S.timeline(segs, build), BRANDS, R.timeline({ segs, tail: 0 }).total, R.readCaptions(path.join(build, 'captions.js')));
   // the reference's look is settled here: from now on cut.json, captions.js and theme.js follow build/look.json
   LOOKS.keep(build, RES, REFSHAKES);
-  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build)].forEach(l => console.log(l));
+  coverWords(build); [...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build), ...PFI.fix(build), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l));
   // what was picked, per beat, and why: jobs/<name>/choices.json to edit (kit/choices.cjs)
   try {
     const x = CH.explain(build);
@@ -1045,7 +1037,8 @@ if (flag('no-vignette')) { try {
 if (flag('rebuild') && !L.isEmpty(LOCKS)) { try { CH.lockJob(build, LOCKS).forEach(l => console.log(l)); PINS.applyToBuild(build).forEach(l => console.log(l)); /* the person's own changes stay the last word over the locks */ } catch (e) { die('--lock: ' + e.message); } }
 if (flag('rebuild')) { safeInto(build); LOOKS.serifInto(build, opt('serif-i')); } // a job from before the rule gets it, and a new --platform (or --serif-i) reaches the render
 // a grade asked darker or stronger after the draft (Studio's set_grade) reaches the render: the shots are tuned again to it, before the cut is read
-if (flag('rebuild') && opt('grade')) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
+const savedGradePlan = flag('rebuild') && fs.existsSync(path.join(build, 'plan.json'));
+if (flag('rebuild') && opt('grade') || savedGradePlan) { const cf = path.join(build, 'cut.json'), c = JSON.parse(fs.readFileSync(cf, 'utf8')), l = GP.retune({ python: PY, build, cut: c, push: GP.parsePush(opt('grade')) }); if (l.length) { fs.writeFileSync(cf, JSON.stringify(c, null, 1)); l.forEach(x => console.log(x)); } }
 // 5. beat-sync (optional), then render + assemble
 let cut = JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8'));
 // The motion track chosen for this video (jobs/<job>/motion.json, written by use_motion_in_video) into cut.inserts.
@@ -1210,7 +1203,7 @@ behindMask(build, cut);
 // the moments an earlier build marked for the legibility shadow (captions.js "boost") go before anything is drawn: this render measures its own
 // (kit/boost-windows.cjs). With --no-boost, a choice about the look (report 4 item 19), it measures none
 { const l = BW.clear(build, flag('no-boost')); if (l) console.log(l); }
-[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build)].forEach(l => console.log(l)); titlesInto(build);
+[...WCL.into(build), ...CF.into(build), ...NAMES.into(build), ...CCASE.into(build), ...TM.into(build), ...CC.into(build), ...CAMP.into(build, cut), ...PFI.fix(build, cut), ...WO.into(build), ...WC.finish(build)].forEach(l => console.log(l)); titlesInto(build);
 arcsInto(build);
 sh(process.execPath, [path.join(KIT, 'render.mjs'), LEN.toFixed(2)], build);
 // screen cards behind the head render to ovlp/; assemble.cjs needs to know (with the head mask below, else in front)
@@ -1230,8 +1223,8 @@ if ((cut.titles || splitIns().length) && cut.mask) { const mc = require('./memch
 // person mask only for titles that sit behind the head (needs npm run effects:setup)
 if ((cut.titles || splitIns().length) && cut.mask) {
   let capsNow = {}; try { capsNow = R.readCaptions(path.join(build, 'captions.js')); } catch {}
-  const behind = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind')
-    .concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').concat(R.scenesBehind(capsNow)).map(f => ({ start: f.start, end: Math.min(f.end, LEN) })));
+  const tb = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind');
+  const behind = tb.concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').concat(R.scenesBehind(capsNow)).map(f => ({ start: f.start, end: Math.min(f.end, LEN) })));
   // captions behind the person (caption-layer behind, or auto at the top): mask every caption span
   if (R.captionLayer(capsNow) === 'behind') {
     const spans = (capsNow.flips || []).filter(f => f.mode === 0).map(f => [f.start, Math.min(f.end, LEN)]).sort((a, b) => a[0] - b[0]), merged = [];
@@ -1266,7 +1259,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       // a title behind the head stays readable: measure from the mask how much of its letters the head covers
       // (kit/cover.py); over cut.json "behindMax" (default 0.55, kit/head-front.cjs MOST) or behind the face from the eyes down it moves in front, a face title to the slot above
       // the head, and the overlay is drawn again
-      { const tb = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind');
+      {
         if (tb.length) {
           let cov = []; try { cov = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'cover.py'), build, JSON.stringify(tb.map(t => [t.start, Math.min(t.end, LEN)]))], { cwd: build }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: behind-the-head cover check skipped: ' + String(e.message).split('\n')[0]); }
           const max = typeof cut.behindMax === 'number' ? cut.behindMax : require('./head-front.cjs').MOST, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
@@ -1274,7 +1267,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
           tb.forEach((t, k) => {
             // a ring is half behind you on purpose, and over an overlay behind you the letters cannot be told apart
             // a pair is [covered, behind the face from the eyes down] (kit/cover.py with a face track): a title behind the face moves too, above the head
-            const r = Array.isArray(cov[k]) ? cov[k][0] : cov[k], eyes = Array.isArray(cov[k]) && cov[k][1] > 0.02; if (r == null || t.build === 'ring' || R.scenesBehind(capsNow).some(s => s.start < t.end && s.end > t.start)) return;
+            const r = Array.isArray(cov[k]) ? cov[k][0] : cov[k], eyes = Array.isArray(cov[k]) && cov[k][1] > 0.02; if (r == null || t.build === 'ring' || behind.some(s => s !== t && !heads.includes(s) && s.start < t.end && s.end > t.start)) return;
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
             if (r <= max && !eyes) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }

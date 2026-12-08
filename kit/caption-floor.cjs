@@ -38,15 +38,18 @@
   }
 
   // Each layout belongs to one flip and its resolved font pairing.
-  function lines(c, style, { ctx, font, width, themeSize, captionSize, light, words }) {
+  function lines(c, style, { ctx, font, width, room: page, themeSize, captionSize, light, words }) {
     if (c.capLayout) return c.capLayout;
     const pill = style === 'pill', plate = pill && light;
     const caps = style === 'hormozi' || style === 'karaoke';
     const factor = caps ? 1.25 : plate ? .95 : pill ? .86 : ({small: .66, medium: .85}[captionSize] || 1);
-    const room = Math.min(caps ? 960 : plate ? 940 : pill ? 900 : 980, width - (pill ? 90 : 12));
+    const room = Math.min(caps ? 960 : plate ? 940 : pill ? 900 : 980, (page ? page.right - page.left : width) - (pill ? 90 : 12));
     const tokens = style === 'classic' ? c[2].split(/\s+/).filter(Boolean).map(w => [0, 0, w]) : words(c);
     const measured = layout({words: tokens, font, ctx, width: room, preferred: themeSize * factor, caps});
-    c.capLayout = { ...measured, rows: measured.rows.map((ws, i) => ({
+    const half = measured.rows.length * measured.size * (pill ? 1.65 : 1.25) / 2;
+    const at = page && { x: (page.left + page.right) / 2,
+      y: Math.max(page.top + half, Math.min(page.bottom - half, page.preferred)) };
+    c.capLayout = { ...measured, at, rows: measured.rows.map((ws, i) => ({
       flip: [c[0], c[1], ws.map(w => w[2]).join(' '), 0, {...c[4], words: ws}],
       dy: (i - (measured.rows.length - 1) / 2) * measured.size * (pill ? 1.65 : 1.25)
     })) };

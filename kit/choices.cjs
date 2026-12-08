@@ -150,7 +150,7 @@ function apply(b, edited) {
       if (row.entrance && !R.ENTRANCES.includes(row.entrance)) errs.push(`title at ${row.start}s: unknown entrance "${row.entrance}" (${R.ENTRANCES.join(', ')})`);
       else { if (row.entrance) f.entrance = row.entrance; else delete f.entrance; mark('titles', r3(f.start)); log.push(`title at ${row.start}s: entrance ${row.entrance || '(engine picks)'}`); }
     }
-    if (row.place && row.place !== (f.place || 'center')) { if (!['left', 'right', 'above', 'chest', 'face', 'center'].includes(row.place)) errs.push(`title at ${row.start}s: place "${row.place}"`); else { if (row.place === 'center') delete f.place; else f.place = row.place; log.push(`title at ${row.start}s: place ${row.place}`); } }
+    if (row.place && row.place !== (f.place || 'center')) { if (!['left', 'right', 'above', 'chest', 'face', 'center'].includes(row.place)) errs.push(`title at ${row.start}s: place "${row.place}"`); else { f.place = row.place; delete f.moved; log.push(`title at ${row.start}s: place ${row.place}`); } }
     if (row.layer && row.layer !== (row.drawn || f.layer || caps.titleLayer || 'front')) { if (!R.TITLE_LAYERS.includes(row.layer)) errs.push(`title at ${row.start}s: layer "${row.layer}"`); else { f.layer = row.layer; log.push(`title at ${row.start}s: layer ${row.layer}`); } }
   }
   const G = new Map(L.graphics().map(g => [g.id, g]));

@@ -182,6 +182,8 @@ Plain: the words in a column beside the head, or the bold word behind it.
 
 ## Across the whole edit
 
+Use the following as editorial advice when choosing between treatments. The reference and each line’s visual purpose determine the executable plan.
+
 - **each set piece once:** Panels, B-roll in full, a colour takeover, the brand moment and the end card each happen once, and no two work the same way.
 - **one takeover a chapter:** A chapter ends at a turn or a bridge; a colour takeover marks that break, once.
 - **quiet before loud:** The line before a set piece stays plain, so the set piece lands.
