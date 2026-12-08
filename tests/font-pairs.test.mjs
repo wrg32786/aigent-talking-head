@@ -27,6 +27,11 @@ try {
     for (const [id, f] of Object.entries(F)) for (const k of ['weight', 'width', 'slant']) assert.ok(Math.abs(T[id][k] - f.traits[k]) < 0.04, `${id} ${k}: ${f.traits[k]} in the library, ${T[id][k]} measured (npm run fonts:library)`);
   });
 
+  await t('with equal topic scores the selected study supplies a companion family', () => {
+    const id = FP.forVideo('', { studyFonts: ['Permanent Marker'] })[0];
+    assert.ok(Object.values(FP.rolesOf(FP.library().pairs[id])).some(face => F[face].family === 'Permanent Marker'));
+  });
+
   await t('every named pair: two fonts and one accent that differ in two things at least, and the reason in one plain line', () => {
     for (const [id, p] of P) {
       const fam = k => F[p[k]].family; assert.ok(new Set([fam('hero'), fam('sub'), fam('small')]).size <= 2, id); assert.deepStrictEqual(R.fontRules(FP.rolesOf(p)).log, [], id); for (const k of R.FONT_ROLES) assert.ok(F[p[k]].roles.includes(k), `${id}: ${p[k]} is no ${k}`);

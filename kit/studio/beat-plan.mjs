@@ -249,7 +249,7 @@ function makePlan(s, beats, o, studies) {
   const changed = P.beats.flatMap(senseGuard); // what each line is doing wins over a title put on it (kit/script-sense guard, lap1)
   SS.claims(P.beats); // words on screen that claim what the person never said: a warning on the beat (kit/script-sense pitch.cjs), nothing changed
   // the fonts of the titles: the reel's, the person's, or a pair that fits what is said (kit/font-pairs.mjs)
-  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' ')); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
+  const was = s.fontPair; P.fonts = FMT.fit(s, beats.map(b => b.said).join(' '), (studies || []).flatMap(card => card.fonts?.pair || [])); if (s.fontPair !== was) C.save(s); if (P.fonts) P.fonts = { pair: P.fonts.id, fonts: P.fonts.fonts, why: P.fonts.why };
   P.missing = base.refs.flatMap(r => r.effects.filter(e => e.status === 'missing').map(e => ({ ref: r.ref, id: e.id, description: e.description, detail: e.missing_detail })));
   const pile = CLUSTERS.coverage(s); if (pile) require('../pile-coverage.cjs').plan(P.beats, pile.maxWords);
   const short = CLUSTERS.short(P.beats, s);

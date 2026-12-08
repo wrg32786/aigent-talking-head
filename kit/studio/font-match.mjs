@@ -57,13 +57,17 @@ export async function match(t, words = [], pick = {}) {
 }
 
 // ---------- the pair of this video ----------
-const meet = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], famOf = id => (R.fontFaces()[id] || {}).family, names = r => [...new Set([r.hero, r.accent, r.sub].filter(Boolean).map(id => FP.nameOf(R.fontFaces()[id])))].join(' + ');
+const meet = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], famOf = id => (R.fontFaces()[id] || {}).family, names = r => [...new Set([r.hero, r.accent, r.sub, r.small].filter(Boolean).map(id => FP.nameOf(R.fontFaces()[id])))].join(' + ');
 const of = (id, p, o = {}) => { const roles = R.fontRules(FP.rolesOf(p)).roles; return { id, name: p.name, roles, caps: p.caps || [], why: p.why, fonts: names(roles), ...o }; };
 // the pair of one reel: its own faces, by the name of ours when they are one
 function reelPair(t, f) {
   const r = (f && f.roles) || {}, F = R.fontFaces(), get = k => r[k] && F[r[k].font] && r[k].font, hero = get('hero'), accent = get('accent'); if (!hero) return null;
-  const L = Object.values(FP.library().pairs).find(p => p.hero === hero && p.accent === accent) || { why: accent ? FP.whyOf(F[hero], F[accent]) : 'One loud font for the big word and one calm font for the rest, so nobody has to look for what to read first.' };
-  return of('reel:' + t.key, { ...L, name: 'The reel\'s own', hero, accent, sub: get('sub') || L.sub || hero, small: get('small') || L.small, caps: ['hero', 'accent', 'sub'].filter(k => (r[k] || r.hero).caps) }, { reel: t, f: r, words: f.words, near: f.near || Object.keys(FP.library().pairs) });
+  const pairs = FP.library().pairs;
+  const L = Object.values(pairs).find(p => p.hero === hero && p.accent === accent) ||
+    (f.near || []).map(id => pairs[id]).find(Boolean) || Object.values(pairs).find(p => p.hero === hero) || { why: accent ? FP.whyOf(F[hero], F[accent]) : 'One loud font for the big word and one calm font for the rest, so nobody has to look for what to read first.' };
+  const companion = accent || L.accent;
+  const why = companion && (L.hero !== hero || L.accent !== companion) ? FP.whyOf(F[hero], F[companion]) : L.why;
+  return of('reel:' + t.key, { ...L, why, name: 'The reel\'s own', hero, accent: companion, sub: get('sub') || L.sub || hero, small: get('small') || L.small, caps: ['hero', 'accent', 'sub'].filter(k => (r[k] || r.hero).caps) }, { fonts: names({ hero, accent: companion, sub: get('sub'), small: get('small') }), reel: t, f: r, words: f.words, near: f.near || Object.keys(FP.library().pairs) });
 }
 // the reels in use that were matched: one that lays its brush word on the big one shows a pair best, then the lead. A reel that only guides the video
 // gives its pair too when it lays a brush word over a bold one: that pairing is the look people pick it for (lap1: the menu led with Anton + Playfair)
@@ -77,11 +81,11 @@ export function pairOf(s) {
   return own || (s.fontLock ? null : reels(s)[0] || (p && s.lookAuto && !copiesLook(s) && get(p.id)) || null);
 }
 // the planner's call (kit/studio/beat-plan.mjs): no reel and no Look of their own to take the fonts from, so it picks a pair by the words, the kind of video and its energy
-export function fit(s, said) {
-  if (!s.fontPair && !s.fontLock && s.lookAuto && !copiesLook(s) && !Object.keys(s.fontRoles || {}).length) s.fontPair = { id: rank(s, said)[0], by: 'studio' };
+export function fit(s, said, studyFonts = []) {
+  if (!s.fontPair && !s.fontLock && s.lookAuto && !copiesLook(s) && !Object.keys(s.fontRoles || {}).length) s.fontPair = { id: rank(s, said, studyFonts)[0], by: 'studio' };
   return pairOf(s);
 }
-const rank = (s, said) => FP.forVideo(said, { point: s.point || '', type: pickedType(s) || B.guessType(said.split(/\s+/).map(word => ({ word })), s.point || '').type, energy: (s.pace || {}).energy });
+const rank = (s, said, studyFonts) => FP.forVideo(said, { studyFonts, point: s.point || '', type: pickedType(s) || B.guessType(said.split(/\s+/).map(word => ({ word })), s.point || '').type, energy: (s.pace || {}).energy });
 // what a pair is called in the chat: the reel it is from, or its own name. Never its id
 const called = p => (p.reel ? `from ${p.reel.title}` : p.name), plain = v => String(v || '').toLowerCase().replace(/^from\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // id: the id of a pair, or what the chat calls it (the name of the reel, the name of the pair, or its fonts)

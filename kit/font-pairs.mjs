@@ -17,10 +17,11 @@ export const { differ, whyOf } = createRequire(import.meta.url)('./face-contrast
 
 // ---------- which pair ----------
 // for what is said: the words of the video and its point, the kind of video (kit/brain.cjs) and its energy. Ids, the best first
-export function forVideo(text, { point = '', type = null, energy = null } = {}) {
-  const P = Object.entries(library().pairs), MOOD = { punchy: ['energetic', 'sporty', 'bold'], calm: ['calm', 'elegant', 'minimal', 'personal'] }[energy] || [];
+export function forVideo(text, { point = '', type = null, energy = null, studyFonts = [] } = {}) {
+  const { pairs, faces } = library(), P = Object.entries(pairs), MOOD = { punchy: ['energetic', 'sporty', 'bold'], calm: ['calm', 'elegant', 'minimal', 'personal'] }[energy] || [];
   const hits = (p, t) => p.words.filter(w => new RegExp(`\\b(${w})\\b`, 'i').test(t)).length;
-  return P.map(([id, p], i) => ({ id, i, n: Math.min(3, hits(p, text)) + 3 * Math.min(1, hits(p, point)) + (p.types.includes(type) ? 1.5 : 0) + (p.moods.some(m => MOOD.includes(m)) ? 0.5 : 0) })).sort((a, b) => b.n - a.n || a.i - b.i).map(x => x.id);
+  const shared = p => new Set(Object.values(rolesOf(p)).map(id => faces[id]?.family).filter(family => studyFonts.includes(family))).size;
+  return P.map(([id, p], i) => ({ id, i, shared: shared(p), n: Math.min(3, hits(p, text)) + 3 * Math.min(1, hits(p, point)) + (p.types.includes(type) ? 1.5 : 0) + (p.moods.some(m => MOOD.includes(m)) ? 0.5 : 0) })).sort((a, b) => b.n - a.n || b.shared - a.shared || a.i - b.i).map(x => x.id);
 }
 // for the letters of a reel: far is { role: { face: how far its letters are } } (kit/title_fonts.py). Ids, the nearest first. A reel with a word by hand is
 // nearer to a pair that has one too, however alike the letters of a serif are
