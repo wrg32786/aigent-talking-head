@@ -4,6 +4,7 @@
 // a license is never trusted. fetchAsset() downloads only from the provider's own file hosts into the Vault.
 // What leaves the machine: the search words, to the provider chosen. Keys go only to their own host.
 import { setTimeout as pause } from 'timers/promises';
+import { get as providerKey } from './keys.mjs';
 import { frameOf, rendition } from './clip-frame.mjs';
 import { createHash, randomBytes } from 'crypto';
 import { createWriteStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -78,7 +79,7 @@ export function matches(r, query) {
 export const nasaTopic = q => words(q).some(w => SRC.providers.nasa.topics.includes(w) || SRC.providers.nasa.topics.includes(stem(w)));
 
 // ---------- the providers ----------
-const keyOf = (deps, id) => (deps.keyOf ? deps.keyOf(id) : null);
+const keyOf = (deps, id) => (deps.keyOf ? deps.keyOf(id) : providerKey(id,deps.env));
 const apiBase = (provider, env) => String(env['STUDIO_API_BASE_' + provider.toUpperCase()] || SRC.providers[provider].api).replace(/\/$/, '');
 async function getJson(url, deps, headers = {}, again = true) {
   const r = await (deps.fetchImpl || fetch)(url, { headers: { 'User-Agent': 'aigent-talking-head (free library search)', ...headers }, signal: deps.signal });

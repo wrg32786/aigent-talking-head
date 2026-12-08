@@ -432,7 +432,7 @@ TOOLS.push(
   ...RefLib.tools(), // recipes of real top reels, before a storyboard (kit/studio/library-tools.mjs)
   ...Names.tools(), // the names of a video: read them, take back one that was learned wrongly, add one (kit/studio/names.mjs)
   ...GradeAsk.tools({ seen, load: Studio.load, save: Studio.save }), // the grade darker, lighter, stronger or softer in their words (kit/studio/grade-ask.mjs)
-  ...WebMedia.TOOLS, // real media from the internet (kit/web-media.mjs): web_search, fetch_image, capture_page, fetch_screenshots, fetch_clip
+  ...WebMedia.TOOLS.map(t => t.name === 'fetch_clip' ? {...t,direct:async a => WebMedia.studioClip(a,studioPost,t.direct,(await import('./studio/keys.mjs')).isSet('pexels'))} : t), // real media from the internet (kit/web-media.mjs): web_search, fetch_image, capture_page, fetch_screenshots, fetch_clip
   ...MotionTools.TOOLS, // the animation step (kit/motion): motion_library, motion_new_track, build_scene, preview_scene, render_motion, build_3d, build_mf_scene, use_motion_in_video
   { name: 'list_scripts', description: 'Scripts the user reads on camera, kept per job in Studio (jobs/.studio/scripts/<job>/): id, title, words, estimated seconds at its WPM, sections and who wrote it. job defaults to the Studio session job.',
     inputSchema: { type: 'object', properties: { job: { type: 'string' } }, additionalProperties: false },

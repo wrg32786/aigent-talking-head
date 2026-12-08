@@ -452,8 +452,8 @@ export function mount({ ROOT, C, update, json, readBody, serveFile, CH, captureP
     // a fixed file for a clip that keeps its id, so every spot that shows it shows the new one: ?id=<clip>&name=<file name>, the bytes as the body
     if (p === '/api/broll/replace' && M === 'POST') { const f = await rawToFile(req, 2e9), c = BR.replace(String(q('id') || ''), f, { move: true, name: String(q('name') || 'clip.mp4') }); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
     if (p === '/api/broll/library' && M === 'POST') { const b = await readBody(req); if (b.action === 'remove' && req.headers['x-studio-page'] !== '1') throw bad('Only the page can delete from the Vault. Deleting is the user\'s.', 403); const c = b.action === 'remove' ? BR.remove(b.id) : BR.update(b.id, { name: b.name, tags: b.tags, type: b.type }); if (b.action === 'remove') dropSlots(b.id); return json(res, 200, { clip: clipBrief(c), broll: view(C.load()) }); }
-    // free-library research for your agent (SPEC 6.2): what wants footage, a search, and placing a pick
     if (p === '/api/broll/research' && M === 'GET') return json(res, 200, FILL.research(researchShots(s), { type: (s.videoPlan && s.videoPlan.content && s.videoPlan.content.type) || s.contentType || null, deps: flDeps() }));
+    if (p === '/api/broll/fetch-clip' && M === 'POST') return json(res,200,await (await import('../web-media.mjs')).fetchStudioClip(s,await readBody(req)));
     if (p === '/api/broll/freelib/search' && M === 'POST') return json(res, 200, await CLIP.libraries(await readBody(req), flDeps()));
     if (p === '/api/broll/freelib/use' && M === 'POST') { const b = await readBody(req), bt = beatOk(s, b.beat); lockGuard(req, s, bt);
       // a late pick never undoes your own choice: a clip you put there yourself, or a slot you chose to leave empty
