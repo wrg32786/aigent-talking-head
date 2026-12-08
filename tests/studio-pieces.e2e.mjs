@@ -31,12 +31,12 @@ const ff = args => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdi
 const clip = (f, secs, words, color) => ff(['-f', 'lavfi', '-i', `color=c=${color}:s=360x640:r=12:d=${secs}`, '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*200*t)*(${words.map(([a, b]) => `between(t,${a},${b})`).join('+')})+0.006*(random(1)-0.5)':s=48000:d=${secs}`,
   '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', f]);
 // six sentences, each word 0.35 s with 0.1 s between, 0.9 s of quiet between sentences
-const SENT = ['Nobody tells you this about agents.', 'My first client paid me before I had a product.', 'Sorry, my dog is barking.', 'Three months later we doubled our leads.', 'Open the dashboard and type your prompt.', 'Follow for part two.'];
+const SENT = ['Nobody tells you this about agents.', 'My first client paid me before I had a product.', 'Sorry, my dog is barking.', 'Three months later we doubled our leads.', 'Open the dashboard and type your prompt.', 'Follow for the free guide.'];
 const TW = []; { let at = 0.6; for (const s of SENT) { for (const w of s.split(' ')) { TW.push([+at.toFixed(2), +(at + 0.35).toFixed(2), w]); at += 0.45; } at += 0.9; } }
 const SECS = Math.ceil(TW[TW.length - 1][1] + 1);
 const TAKE = join(STATE, 'pieces-take.mp4'); clip(TAKE, SECS, TW, '0x303840');
 const TXW = join(STATE, 'words.json'); writeFileSync(TXW, JSON.stringify({ 'pieces-take': { duration: SECS, words: TW } }));
-const env = { ...process.env, FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
+const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_BROLL_LIBRARY: LIB, STUDIO_BROLL_AUTO: '', STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', PEXELS_API_KEY: '', PIXABAY_API_KEY: '',
   STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '50', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
@@ -125,7 +125,8 @@ try {
   });
   await t('Render writes the settings beside the reel; Outputs lists each version with them; Compare marks what changed', async () => {
     await pg.click('#stepper button[data-step="render"]'); await pg.waitForSelector('#s-render:not([hidden])'); await pg.waitForFunction(() => document.querySelector('#render') && document.querySelector('#render').getAttribute('aria-disabled') !== 'true');
-    await pg.click('#render'); assert.strictEqual((await waitTask()).task.status, 'done');
+    const [response] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')),pg.click('#render')]);
+    assert.ok(response.ok(),await response.text()); assert.strictEqual((await waitTask()).task.status, 'done');
     const st = JSON.parse(readFileSync(join(ROOT, 'jobs', JOB, 'reel-v1.settings.json'), 'utf8'));
     assert.strictEqual(st.version, 1); assert.ok(st.look && st.pieces.length >= 2 && st.files.includes(`jobs/${JOB}/reel-v1.mp4`), JSON.stringify(st));
     await api('/api/pieces', { remove: (await ids())[1] }); await api('/api/draft', {}); await waitTask(); await api('/api/render', {}); await waitTask();

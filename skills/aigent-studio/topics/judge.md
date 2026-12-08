@@ -1,5 +1,8 @@
 # The judge: every draft shown, with what is still off
 
+**Current approval rule.** The historical warning descriptions below are superseded for every rule in an installed book’s Gate rules section. Studio blocks approval and final render on its located findings.
+
+
 Read this when a draft is ready, when a video has flags, or when they say something looks off.
 
 `studio_judge` is measured, not felt. It looks at every frame of your video and of each reference, and says pass or fail with numbers and times. Nothing from memory, nothing from how it should look.
@@ -92,3 +95,5 @@ For a teal grade selected directly or supplied by a saved reference look, the lo
 Use a native title for a replacement on a card. A replacement inherits matching word treatments, including the accent face and hero size. A card title can supply `size` in pixels and `lock: {at: [x, y], width}` in frame fractions. Per-word placements and sizes in a word edit follow the same precedence. An HTML title can use `data-role="hero"` or `data-role="brush"` to inherit the current look. Explicit CSS takes precedence.
 
 The layout reserves authored lettering before placing other words. The **authored placement disagreements** row reports conflicts with the face, another title or a posting margin. Change the saved placement when the editor requests a move.
+
+Studio enforces mandatory book gates. Use the compiled rules in studio_plan_video and fill missingDecisions with per-book choices. Storyboard approval and final render both stop on an open book finding. Follow its located revision, preserving the elements. Only the person can explicitly waive the specific finding through waive_flag.

@@ -34,7 +34,7 @@ ff(['-f', 'lavfi', '-i', 'color=c=0x303840:s=360x640:r=12:d=9', '-f', 'lavfi', '
   '-vf', 'hue=h=t*20', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', SYN]);
 const TXW = join(STATE, 'words.json');
 writeFileSync(TXW, JSON.stringify({ 'finish-take': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.4, 'two.'], [3.3, 4.0, 'Three'], [4.1, 4.8, 'four.'], [6.0, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
-const env = { ...process.env, FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '100', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
+const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '100', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const port = +url.split(':').pop();
@@ -138,9 +138,9 @@ try {
     await pg.click('#size-feed45'); await pg.waitForFunction(() => document.querySelector('#size-feed45').checked);
     assert.deepStrictEqual((await api('/api/state')).state.sizes, ['feed45']);
     if (shots) { await pg.locator('#sizes').scrollIntoViewIfNeeded(); await pg.screenshot({ path: join(shots, 'render-sizes-dark.png') }); }
-    const r0 = await taskId(); await pg.click('#render'); const v = await waitTask(r0); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800)); assert.strictEqual(v.task.kind, 'render');
+    const r0 = await taskId(); const [response] = await Promise.all([pg.waitForResponse(r=>r.url().endsWith('/api/render')),pg.click('#render')]); assert.ok(response.ok(),await response.text()); const v = await waitTask(r0); assert.strictEqual(v.task.status, 'done', JSON.stringify(v.task).slice(0, 800)); assert.strictEqual(v.task.kind, 'render');
     assert.ok(/--rebuild.*--export reels,feed45/.test(log(JOB)), 'one run, both sizes: ' + log(JOB).split('\n').pop());
-    await pg.waitForSelector('#outputs .out-use'); assert.strictEqual(await pg.textContent('#outputs .out-use'), 'For Reels and Stories');
+    await pg.waitForSelector('#outputs .out-use'); assert.equal(await pg.locator('#outputs .out-use').first().textContent(), existsSync(join(ROOT, 'jobs', JOB, 'reel-fx-v1.mp4')) ? 'With effects' : 'For Reels and Stories');
     await pg.click('#size-feed45'); await pg.waitForFunction(() => !document.querySelector('#size-feed45').checked);
     assert.ok(existsSync(join(ROOT, 'jobs', JOB, 'reel-v1.mp4')), 'the reel');
     for (const id of ['c1', 'c2']) { assert.ok(existsSync(join(ROOT, 'jobs', `${JOB}-${id}`, 'reel-v1.mp4')), id + ' as its own reel'); assert.ok(/--as-is/.test(log(`${JOB}-${id}`))); }

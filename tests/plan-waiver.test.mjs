@@ -1,3 +1,4 @@
+import { bookPlan } from './fixtures/book-plan.mjs';
 // A drift from the plan the person chose on purpose is waived, one flag at a time (lap4a/lap4d, 2026-12-05: "go with small letters for now", "keep AWAY as
 // is" and a dropped title kept every card unready and refused the render, so no lap could render). The agent waives it with their message and why
 // (waive_flag: POST /api/storyboard/waive, kit/studio/sb-ready.mjs waive); it is written down in the notes, shown on its card, blocks neither the sign-off
@@ -25,6 +26,7 @@ const open = () => SBR.summary(C.ROOT, JOB, B.cards).text.map(p => `${p.n} ${p.d
 
 try {
   const s = C.load(); s.job = JOB; C.save(s);
+  NOTES.setPlan(JOB, bookPlan());
   await t('every flag blocks the board at first', () => assert.deepStrictEqual(open(), ['1 hero-case', '2 hero-small', '2 text']));
   await t('lap4a: "go with small letters for now" waives that one flag, with their words and why, in the notes too', async () => {
     const m = say('yes, go with small letters for now'), r = await post('/api/storyboard/waive', { card: 1, drift: 'hero-case', why: 'they want small letters for now, until capitals work', message: m });

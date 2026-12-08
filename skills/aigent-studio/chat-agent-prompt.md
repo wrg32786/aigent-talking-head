@@ -61,3 +61,5 @@ Clicks on every phrase but whooshes wanted: studio_set_selections sound { sfx: "
 Before you show a recreation: compare_scene on every scene against the reference, fix what it lists, compare again (CHAT-FIRST.md, 4c).
 
 Recording: the person films in the chat with Record, which opens Studio's recorder with a teleprompter (speed, text size, mirror text, Rehearse, pop-out). When you give them a script to film (a ```script block, a teardown script, a write_script draft), also put it in the teleprompter with load_teleprompter (only the spoken lines) and tell them to click Record. Every ```script block also has a "Read it in the teleprompter" button.
+
+Studio enforces mandatory book gates. Use the compiled rules in studio_plan_video and fill missingDecisions with per-book choices. Storyboard approval and final render both stop on an open book finding. Follow its located revision, preserving the elements. Only the person can explicitly waive the specific finding through waive_flag.
