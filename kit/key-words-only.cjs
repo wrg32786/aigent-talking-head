@@ -10,7 +10,7 @@ const W = require('./script-sense/index.cjs').words;
 const PER = 0.6, FAST = 3.3;
 const fast = words => { const w = (words || []).filter(x => x && +x[1] > +x[0]); return w.length < 4 ? 0 : w.length / Math.max(0.5, +w[w.length - 1][1] - +w[0][0]); };
 function keyWords(flips, { names = [] } = {}) {
-  const NAMES = new Set(names.map(n => W.norm(n))), log = [];
+  const NAMES = new Set(names.map(n => W.norm(n))), log = [], omitted = [];
   const out = flips.map(f => {
     if (f.mode !== 0 || !Array.isArray(f.words) || f.words.length < 2) return f;
     const ws = f.words.map(w => String(w[2])), x = ws.map(W.norm), hero = new Set([].concat(f.hero || []));
@@ -20,10 +20,11 @@ function keyWords(flips, { names = [] } = {}) {
     for (const i of ws.map((w, k) => k).filter(k => !keep.has(k)).sort((a, b) => x[b].length - x[a].length)) { if (keep.size >= Math.min(least, ws.length)) break; keep.add(i); }
     if (keep.size === ws.length) return f;
     const idx = [...keep].sort((a, b) => a - b), dropped = ws.filter((w, i) => !keep.has(i));
+    omitted.push(...f.words.filter((_, i) => !keep.has(i)));
     log.push(`dropped: ${dropped.join(' ')} (from "${f.text}")`);
     const h = [].concat(f.hero || []).map(i => idx.indexOf(i)).filter(i => i >= 0);
     return { ...f, full: f.text, text: idx.map(i => ws[i]).join(' '), words: idx.map(i => f.words[i]), ...(h.length ? { hero: h } : {}) };
   });
-  return { flips: out, log };
+  return { flips: out, log, omitted };
 }
 module.exports = { keyWords, fast, FAST, PER };

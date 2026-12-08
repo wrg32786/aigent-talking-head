@@ -8,10 +8,18 @@ const R = require('./rules.cjs'), S = require('./spoken.cjs'), CE = require('./c
 const bare = w => String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), r2 = x => +(+x).toFixed(2), r3 = x => +(+x).toFixed(3);
 const textOf = f => [f.text, f.sub, f.title, f.label, f.kicker, ...[].concat(f.items || []), f.html && String(f.html).replace(/<[^>]*>/g, ' ')].filter(v => typeof v === 'string').join(' ');
 
+// Older key-word captions stored only their full phrase and the words that survived.
+function selected(caps, words) {
+  const old = (caps.flips || []).filter(f => typeof f.full === 'string' && Array.isArray(f.words));
+  const omitted = caps.omitted || [];
+  return words.filter(w => !omitted.some(([at,,word]) => Math.abs(at-w.start)<0.02 && S.sameWord(word,w.word)) &&
+    !old.some(f => w.start >= f.start-0.01 && w.start < f.end && f.full.split(/\s+/).some(t=>S.sameWord(t,w.word)) &&
+      !f.words.some(([at,,word]) => Math.abs(at-w.start)<0.02 && S.sameWord(word,w.word))));
+}
 // the words that belong on screen. words: [{ start, end, word }] on the reel's clock; off: ranges the person hid
 const wanted = (caps, words, off = []) => {
   const titles = caps.captionStyle === 'one-word' ? (caps.flips || []).filter(f => f.mode === R.TITLE_MODE) : [];
-  return caps.everyWord === false ? [] : words.filter(w => bare(w.word) && !off.some(r => w.end > r.start && w.start < r.end) && !titles.some(f => w.start >= f.start - 0.35 && w.start < f.end + 0.25));
+  return caps.everyWord === false ? [] : selected(caps, words).filter(w => bare(w.word) && !off.some(r => w.end > r.start && w.start < r.end) && !titles.some(f => w.start >= f.start - 0.35 && w.start < f.end + 0.25));
 };
 // does this flip say that word when it is said
 function shows(caps, f, w) {
@@ -54,7 +62,8 @@ function stay(caps) {
 }
 const read = build => {
   const job = path.dirname(build), ed = CE.read(job);
-  return { caps: R.readCaptions(path.join(build, 'captions.js')), words: S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
+  const caps = R.readCaptions(path.join(build, 'captions.js'));
+  return { caps, words: selected(caps, S.timeline(JSON.parse(fs.readFileSync(path.join(build, 'cut.json'), 'utf8')).segs || [], build)), off: ed && !CE.stale(job) ? ed.captionsOff : [] };
 };
 // every word that belongs on screen with the flips that say it, for the check on the drawn page (kit/render.mjs)
 const plan = build => { const { caps, words, off } = read(build); return wanted(caps, words, off).map(w => ({ ...w, in: (caps.flips || []).flatMap((f, i) => (shows(caps, f, w) ? [i] : [])) })); };

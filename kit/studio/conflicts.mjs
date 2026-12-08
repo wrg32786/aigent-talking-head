@@ -32,8 +32,8 @@ export function contextOf(s, cat, env = {}) {
   const lookPick = one(s, 'look'), stylePick = one(s, 'captionStyle');
   const look = lookPick || sets.look || 'kinetic';
   const style = stylePick || (!lookPick && sets.captionStyle) || LOOK_STYLE[look] || 'kinetic';
-  const titles = !lookPick && sets.titles !== undefined ? !!sets.titles : look !== 'classic';
-  const titlesFrom = lookPick ? `the ${nameOf(look)} look` : sets.titles !== undefined ? from : 'the Classic look';
+  const titles = s.titles !== 'off' && (!lookPick && sets.titles !== undefined ? !!sets.titles : look !== 'classic');
+  const titlesFrom = s.titles === 'off' ? 'your title settings' : lookPick ? `the ${nameOf(look)} look` : sets.titles !== undefined ? from : 'the Classic look';
   const m = s.music || {}, so = s.sound || {}, pa = s.pace || {};
   // who set the caption style when you did not: the pack, the reference or the look you picked
   const styleFrom = stylePick ? null : !lookPick && sets.captionStyle ? from : lookPick ? `the ${nameOf(look)} look` : from;
@@ -48,7 +48,7 @@ export const RULES = [
   { id: 'titles-off', applies: it => it.kind === 'entrance' || it.kind === 'titleLayer' || it.kind === 'titleEffect' || it.kind === 'titleExit', ok: c => c.titles,
     by: c => c.titlesFrom, reason: c => `Titles are off in ${c.titlesFrom}`, why: 'Title entrances and the title layer need titles.',
     // titles on, captions kept as they are
-    fix: c => ({ picks: { 'look:kinetic': 'allow', [`captionStyle:${c.style}`]: 'allow' } }), done: () => 'Turned titles on', act: () => 'Turn titles on' },
+    fix: c => ({ titles: 'auto', picks: { 'look:kinetic': 'allow', [`captionStyle:${c.style}`]: 'allow' } }), done: () => 'Turned titles on', act: () => 'Turn titles on' },
   { id: 'beat-sync', applies: it => it.kind === 'beatSync' && it.id === 'beat-sync', ok: c => c.bed !== 'none' && !(c.bed === 'upload' && !c.upload),
     by: () => 'No music', reason: () => 'Not with No music', why: 'Beat sync follows the music bed.',
     fix: () => ({ music: { bed: 'auto' } }), done: () => 'Turned music back on', act: () => 'Turn music on' },

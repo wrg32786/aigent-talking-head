@@ -485,45 +485,9 @@ async function main() {
   const html = writeHtml(menu, stills);
   writeFileSync(join(OUT, 'index.html'), html);
   writeFileSync(join(OUT, '.nojekyll'), '');
-  writeFileSync(join(OUT, 'README.md'), `# Showcase
-
-Labelled contact sheets of every effect, graphic, film finish, title entrance, caption style, font pairing and preset. The root README shows these too.
-
-![Effects](sheets/effects.jpg)
-
-![Graphics](sheets/graphics.jpg)
-
-![Film finishes](sheets/finishes.jpg)
-
-![In front versus behind the head](sheets/title-layer.jpg)
-
-![Title entrances, animated and labelled](../docs/menu/sheets/titles.webp)
-
-![Caption entrances, animated and labelled](../docs/menu/sheets/caption-entrances.webp)
-
-![Caption styles, animated and labelled](../docs/menu/sheets/caption-styles.webp)
-
-![Transitions, animated and labelled](../docs/menu/sheets/transitions.webp)
-
-The animated grids come from the [effects menu](../docs/effects.md) (\`npm run menu:render\`), which lists each one with its exact name.
-
-![Font pairings](sheets/fonts.jpg)
-
-![Presets](sheets/presets.jpg)
-
-Every option, one tile at a time, is in the [full gallery](GALLERY.md).
-
-Open [index.html](index.html) from a full clone or zip of the repo, or serve this folder. If you download only that HTML file, the images will not load. Rebuild with \`npm run showcase\` from the repo root (needs ffmpeg, Chrome, Pillow, and \`npm run effects:setup\` for the 51 effect stills and the person mask). Stills use \`source/presenter.jpg\`, an AI-generated fictional person made for this project, licensed Apache-2.0 with the repo. No private footage and no third-party portraits.
-
-This folder is GitHub Pages-ready (\`.nojekyll\`). Repo settings and workflows are not changed by the generator.
-`);
+  writeReadme();
   writeSheetsAndGallery(menu);
-  const ids = sourceCatalogIds();
-  const cov = showcaseHas(html, ids);
-  if (!cov.ok) {
-    console.error('showcase html missing labels: ' + cov.missing.join(', '));
-    process.exitCode = 1;
-  }
+  checkLabels(html);
   let bytes = 0, files = 0;
   const walk = d => { for (const f of readdirSync(d, { withFileTypes: true })) {
     const p = join(d, f.name);
@@ -807,6 +771,14 @@ async function rebuildFromStills() {
   writeFileSync(join(OUT, '.nojekyll'), '');
   // README is written by the same template as main(); rebuild sheets first so images exist
   writeSheetsAndGallery(menu);
+  writeReadme();
+  checkLabels(html);
+  rmSync(work, { recursive: true, force: true });
+  console.log('rebuilt gallery from stills');
+}
+
+// run only as a script: kit/demos.mjs imports fxRow and fxImages
+function writeReadme() {
   writeFileSync(join(OUT, 'README.md'), `# Showcase
 
 Labelled contact sheets of every effect, graphic, film finish, title entrance, caption style, font pairing and preset. The root README shows these too.
@@ -839,17 +811,16 @@ Open [index.html](index.html) from a full clone or zip of the repo, or serve thi
 
 This folder is GitHub Pages-ready (\`.nojekyll\`). Repo settings and workflows are not changed by the generator.
 `);
+}
+function checkLabels(html) {
   const ids = sourceCatalogIds();
   const cov = showcaseHas(html, ids);
   if (!cov.ok) {
     console.error('showcase html missing labels: ' + cov.missing.join(', '));
     process.exitCode = 1;
   }
-  rmSync(work, { recursive: true, force: true });
-  console.log('rebuilt gallery from stills');
 }
 
-// run only as a script: kit/demos.mjs imports fxRow and fxImages
 const isMain = () => { try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1])); } catch { return false; } };
 if (process.argv[1] && isMain()) {
   if (process.argv.includes('--from-stills') || process.argv.includes('--graphics-only')) rebuildFromStills();

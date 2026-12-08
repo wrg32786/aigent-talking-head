@@ -1,3 +1,4 @@
+import { asCurrentDraft } from './fixtures/current-draft.mjs';
 // The Studio review tools in a real Chrome, on synthetic media only (tests/fixtures/studio-media.mjs):
 // - what to swap (Picture, the reference view): the reference's parts with times; a time button seeks the
 //   reference, Use picks its look
@@ -45,24 +46,7 @@ const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), 
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 const waitTask = async (ms = 10 * 60e3) => { const t0 = Date.now(); let v; do { await new Promise(r => setTimeout(r, 1000)); v = await api('/api/state'); } while ((!v.task || v.task.status === 'running') && Date.now() - t0 < ms); return v; };
-const asCurrentDraft = async (job, version = 1) => {
-  const cur = await api('/api/state');
-  const key = (cur.combo && cur.combo.from === 'pieces' && cur.combo.key)
-    ? 'pieces:' + cur.combo.key
-    : 'take:' + JSON.stringify([cur.state.footage || [], cur.state.clips || null]);
-  writeFileSync(join(ROOT, 'jobs', job, `reel-v${version}.settings.json`), JSON.stringify({
-    version, at: new Date().toISOString(), job, key,
-    footage: JSON.stringify([cur.state.footage || [], cur.state.clips || null]),
-    takes: (cur.state.footage || []).map(f => String(f).split('/').pop()),
-    from: (cur.edit && cur.edit.from && cur.edit.from.text) || (cur.combo && cur.combo.from === 'pieces' ? 'your pieces' : 'the whole take'),
-  }));
-  if (!cur.edit || !cur.edit.drafted) {
-    const st = JSON.parse(readFileSync(join(STATE, 'state.json'), 'utf8'));
-    st.drafted = { key, from: (cur.combo && cur.combo.from) || 'take', at: Date.now() };
-    delete st.draftStale;
-    writeFileSync(join(STATE, 'state.json'), JSON.stringify(st, null, 2));
-  }
-};
+
 // a fresh load of a link: via about:blank, because a new hash alone does not reload the page
 const open = async (page, hash) => { await page.goto('about:blank'); await page.goto(url + '/classic' + hash, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#areas'); };
 const c3 = c => c.segs.filter(s => /clip-003/.test(s.file));
@@ -109,7 +93,7 @@ try {
     // the reel Studio compares against: the clips joined (a stand-in for a render, which this test does not wait for)
     writeFileSync(join(STATE, 'list.txt'), ['001', '002', '003', '004', '006'].map(k => `file '${join(CL, `clip-${k}.mp4`)}'`).join('\n'));
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(STATE, 'list.txt'), '-vf', 'scale=540:960', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', join(JOBDIR, 'reel-v1.mp4')]);
-    await asCurrentDraft(JOB);
+    await asCurrentDraft(api, ROOT, STATE, JOB);
     await open(pg, '#step=review'); await pg.waitForSelector('#s-review:not([hidden])');
     await pg.waitForSelector('#cl-list li');
     const kinds = await pg.$$eval('#cl-list li', x => x.map(e => e.querySelector('.badge, [class*="badge"], span').textContent));
@@ -127,7 +111,7 @@ try {
     assert.ok(segLen(before) - segLen(after) > 0.9, `${segLen(before)} -> ${segLen(after)}`);
     assert.ok(!after.segs.some(s => /clip-005/.test(s.file)));
     assert.ok(existsSync(join(JOBDIR, 'cleanup.json')));
-    await asCurrentDraft(JOB);
+    await asCurrentDraft(api, ROOT, STATE, JOB);
   });
 
   await t('edit receipt: the draft in plain lines, with the clean-up', async () => {

@@ -68,7 +68,8 @@ function fix(build, held = null) {
   try { // the words of a planned line that nothing shows get captions (kit/word-cover.cjs), also where the look shows only some words
     const WC = require('../word-cover.cjs'), words = timeline(build), miss = [];
     for (const L of lines.filter(l => l.captions && l.want.length >= 2)) { const lw = words.filter(w => w.start >= L.a - 0.05 && w.start < L.b && L.want.includes(DR.norm(w.word))), shown = lw.filter(w => (caps.flips || []).some(fl => WC.shows(caps, fl, w))); if (shown.length < DR.LIMITS.CAPS * lw.length) miss.push(...lw.filter(w => !shown.includes(w))); }
-    if (miss.length) { const c2 = { ...caps, everyWord: true }, got = WC.fill(c2, miss, []); caps.flips = c2.flips; if (got.length) log.push(`captions: ${got.length} word${got.length === 1 ? '' : 's'} of planned lines had nothing on screen and got a caption`); }
+    if (miss.length) { const planned = { ...caps, everyWord: true }; // fill this planned line with its selected words
+      const got = WC.fill(planned, miss, []); caps.flips = planned.flips; if (got.length) log.push(`captions: ${got.length} word${got.length === 1 ? '' : 's'} of planned lines had nothing on screen and got a caption`); }
   } catch (e) { log.push(`captions: could not fill the lines with nothing on screen (${e.message})`); }
   if (JSON.stringify(caps) !== was) fs.writeFileSync(capf, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n');
   return log;

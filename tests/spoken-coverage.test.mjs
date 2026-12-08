@@ -12,6 +12,8 @@ try {
   const caps = {flips:[{mode:0,text:'we',start:0,end:.42,words:[said[0]]},title]};
   const words = said.map(([start,end,word])=>({start,end,word}));
   assert.deepEqual(WC.missing(caps,words),[words[1]]);
+  const omitted = [[words[1].start, words[1].end, words[1].word]];
+  assert.deepEqual(WC.missing({...caps, omitted}, words), []);
   assert.equal(CB.liftedBy([title])(words[1]),false);
   writeFileSync(join(build,'cut.json'),JSON.stringify({segs:[{file:'take.mp4',in:0,out:1}]}));
   writeFileSync(join(build,'words.json'),JSON.stringify({'take.mp4':said}));

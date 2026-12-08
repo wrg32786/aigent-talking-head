@@ -43,6 +43,7 @@ function plan(said, brands, { busy = [], gap = 4, max = 8, total = Infinity } = 
       while (ti < p.t.length) { if (k >= said.length || !st[k].length) { ok = false; break; } for (const x of st[k]) { if (ti >= p.t.length || x !== p.t[ti]) { ok = false; break; } ti++; } if (!ok) break; k++; }
       if (!ok || ti !== p.t.length) continue;
       const t0 = said[i].start, t1 = Math.min(total, t0 + (p.b.seconds || 1.0));
+      if (+t1.toFixed(2) <= +t0.toFixed(2)) continue;
       if (last[p.bi] != null && t0 - last[p.bi] < gap) break;
       if (taken.some(([a, b]) => t0 < b && a < t1)) break;
       const name = `brand-${p.bi + 1}-${path.basename(p.b.logo).replace(/[^A-Za-z0-9._-]+/g, '-')}`;

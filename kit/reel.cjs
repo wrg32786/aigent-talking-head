@@ -659,7 +659,7 @@ if (!flag('rebuild')) {
     if (n || kc.length) { fs.writeFileSync(capF, 'window.CAPTIONS=' + JSON.stringify(caps, null, 1) + ';\n'); console.log(`captions: ${n} lines in the words you mean (aliases, glossary, split numbers)${kc.length ? '; own casing kept: ' + kc.join(', ') : ''}`); } }
   // brands (kit/brands.cjs): a logo plate when a listed word is said, about a second, never over a title
   if (BRANDS.length) {
-    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), len = segs.reduce((a, s) => a + (s.out - s.in), 0);
+    const capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF), len = R.timeline({segs, tail:0}).total;
     const busy = (caps.flips || []).filter(f => f.mode === 7 || f.mode === 5).map(f => [f.start, Math.min(f.end, len)]);
     const bp = BR.plan(S.timeline(segs, build), BRANDS, { busy, total: len });
     for (const [name, src] of Object.entries(bp.files)) fs.copyFileSync(src, path.join(build, name));
@@ -1231,8 +1231,8 @@ if ((cut.titles || splitIns().length) && cut.mask) { const mc = require('./memch
 // person mask only for titles that sit behind the head (needs npm run effects:setup)
 if ((cut.titles || splitIns().length) && cut.mask) {
   let capsNow = {}; try { capsNow = R.readCaptions(path.join(build, 'captions.js')); } catch {}
-  const behind = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind')
-    .concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').concat(R.scenesBehind(capsNow)).map(f => ({ start: f.start, end: Math.min(f.end, LEN) })));
+  const tb = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind');
+  const behind = tb.concat((capsNow.flips || []).filter(f => f.mode === 9 && f.layer === 'behind').concat(R.scenesBehind(capsNow)).map(f => ({ start: f.start, end: Math.min(f.end, LEN) })));
   // captions behind the person (caption-layer behind, or auto at the top): mask every caption span
   if (R.captionLayer(capsNow) === 'behind') {
     const spans = (capsNow.flips || []).filter(f => f.mode === 0).map(f => [f.start, Math.min(f.end, LEN)]).sort((a, b) => a[0] - b[0]), merged = [];
@@ -1267,7 +1267,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
       // a title behind the head stays readable: measure from the mask how much of its letters the head covers
       // (kit/cover.py); over cut.json "behindMax" (default 0.55, kit/head-front.cjs MOST) or behind the face from the eyes down it moves in front, a face title to the slot above
       // the head, and the overlay is drawn again
-      { const tb = R.resolveTitles(capsNow, cut).filter(t => t.layer === 'behind');
+      {
         if (tb.length) {
           let cov = []; try { cov = JSON.parse(execFileSync(fxPy, [path.join(KIT, 'cover.py'), build, JSON.stringify(tb.map(t => [t.start, Math.min(t.end, LEN)]))], { cwd: build }).toString().trim().split('\n').pop()); } catch (e) { console.warn('note: behind-the-head cover check skipped: ' + String(e.message).split('\n')[0]); }
           const max = typeof cut.behindMax === 'number' ? cut.behindMax : require('./head-front.cjs').MOST, capF = path.join(build, 'captions.js'), caps = R.readCaptions(capF);
@@ -1275,7 +1275,7 @@ if ((cut.titles || splitIns().length) && cut.mask) {
           tb.forEach((t, k) => {
             // a ring is half behind you on purpose, and over an overlay behind you the letters cannot be told apart
             // a pair is [covered, behind the face from the eyes down] (kit/cover.py with a face track): a title behind the face moves too, above the head
-            const r = Array.isArray(cov[k]) ? cov[k][0] : cov[k], eyes = Array.isArray(cov[k]) && cov[k][1] > 0.02; if (r == null || t.build === 'ring' || R.scenesBehind(capsNow).some(s => s.start < t.end && s.end > t.start)) return;
+            const r = Array.isArray(cov[k]) ? cov[k][0] : cov[k], eyes = Array.isArray(cov[k]) && cov[k][1] > 0.02; if (r == null || t.build === 'ring' || behind.some(s => s !== t && !heads.includes(s) && s.start < t.end && s.end > t.start)) return;
             const f = (caps.flips || []).find(x => x.mode === 7 && Math.abs(x.start - t.start) < 0.005 && x.text === t.text);
             if (!f) return;
             if (r <= max && !eyes) { console.log(`behind the head: "${t.text}" ${Math.round(r * 100)}% covered, stays behind`); return; }
