@@ -37,6 +37,7 @@
     "list": { "over": ["checklist", "step-counter"], "card": "list" },
     "icon": { "over": ["icon-badge"], "card": "icon" },
     "diagram": { "card": "diagram" },
+    "map": { "card": "map" },
     "mockup": { "over": ["terminal-session"], "card": "mockup" },
     "versus": { "over": ["versus"], "card": "versus" },
     "emoji": { "over": ["sticker-pop"], "card": "emoji" },
@@ -80,7 +81,7 @@
     "story": {
       "hook": "none .65, kinetic(o) .35", "claim": "none .55, kinetic(o) .20, photo(c) .15, clip(c) .10",
       "number": "counter(o) .65, map(p) .20, none .15", "list": "list(o) .65, none .35",
-      "story": "none .50, photo(c) .25, clip(c) .15, map(p) .10", "howto": "none .40, list(o) .35, mockup(s) .25",
+      "story": "none .50, photo(c) .25, clip(c) .15, map(p) .80", "howto": "none .40, list(o) .35, mockup(s) .25",
       "contrast": "none .40, kinetic(o) .35, versus(p) .25", "emotion": "none .90, kinetic(o) .10",
       "question": "none .60, kinetic(o) .40", "cta": "ctaCard(o) .55, none .45"
     },
@@ -101,7 +102,7 @@
     "news": {
       "hook": "headline(t) .40, kinetic(o) .30, none .30", "claim": "headline(s) .35, label(o) .25, clip(c) .20, kinetic(o) .20",
       "number": "counter(o) .40, chart(p) .35, counter(t) .25", "list": "list(p) .55, headline(s) .25, label(o) .20",
-      "story": "clip(c) .35, photo(c) .30, map(p) .20, headline(s) .15", "howto": "mockup(s) .45, diagram(p) .30, list(p) .25",
+      "story": "clip(c) .35, photo(c) .30, map(p) .80, headline(s) .15", "howto": "mockup(s) .45, diagram(p) .30, list(p) .25",
       "contrast": "versus(p) .50, chart(p) .30, kinetic(o) .20", "emotion": "none .60, kinetic(o) .40",
       "question": "kinetic(o) .50, headline(s) .25, none .25", "cta": "ctaCard(o) .60, label(o) .40"
     },

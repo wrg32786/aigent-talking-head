@@ -28,9 +28,10 @@ import { createRequire } from 'module';
 import { findChrome } from '../chrome.mjs';
 import { pageWords } from '../scene-words.mjs';
 import LK from '../look.cjs';
+import RouteMap from '../route-map.cjs';
 
 const require = createRequire(import.meta.url), INK = require('../text-ink.cjs'), N = require('../names.cjs');
-export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still'];
+export const KINDS = ['chart', 'counter', 'quote', 'code', 'terminal', 'html', 'kinetic', 'list', 'icon', 'diagram', 'versus', 'mockup', 'emoji', 'headline', 'still', 'map'];
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = m => Object.assign(new Error(m), { code: 400 });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +69,7 @@ export function stillClip(file, out, { seconds = 4, move = 'push', aspect = '9:1
 
 export function titleOf(spec) {
   const s = spec || {};
+  if (s.kind === 'map') return 'Route: ' + (s.stops || []).map(p => p.label).join(' to ');
   if (s.kind === 'chart') return `Chart: ${s.title || (s.bars || []).map(b => b.label).join(', ')}`.slice(0, 70);
   if (s.kind === 'counter') return `Counter: ${s.prefix || ''}${s.to}${s.suffix || ''} ${s.label || ''}`.trim().slice(0, 70);
   if (s.kind === 'quote') return `Quote: ${String(s.text || '').slice(0, 50)}`;
@@ -119,6 +121,8 @@ export function html(spec, paint = LK.paint(), names = []) {
       return `<div class="ln${cmd ? ' cmd' : ''}" style="--c:${Math.max(1, l.length)};animation-delay:${d.toFixed(2)}s;animation-duration:${cmd ? (per).toFixed(2) : '0.05'}s">${esc(l)}</div>`; }).join('')}</div></div>`;
     css = `.win{width:100%;background:${W.term};border:.3vmin solid ${W.line};border-radius:2vmin;overflow:hidden}.bar{padding:2vmin 3vmin;background:${W.panel};color:${W.muted};font:3vmin ui-monospace,monospace}.tx{padding:3vmin;font:${fs}vmin/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;color:${W.termText}}
       .ln{white-space:pre;overflow:hidden;width:0;animation-name:type;animation-fill-mode:forwards;animation-timing-function:steps(var(--c))}.cmd{color:${own || W.accent}}@keyframes type{to{width:calc(var(--c) * 1ch)}}`;
+  } else if (s.kind === 'map') {
+    ({body, css} = RouteMap.draw(s.stops, accent, esc));
   } else if (s.kind !== 'html') {
     ({ body, css } = drawn(s, { P, accent, ink, secs, names }));
   } else {
