@@ -1,13 +1,14 @@
 // Follow a synthetic encoded reel through prediction, snapshot and the same review used by Studio's MCP tool.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { basename, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import snapshots from '../kit/snapshots.cjs';
 import { freezeForRender, scorePre } from '../kit/book-gates/prediction.mjs';
 import calibration from '../kit/book-gates/calibration.cjs';
+import { PY } from '../kit/logo-fetch.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const effectsPython = join(ROOT, 'effects', '.venv', 'bin', 'python');
@@ -17,7 +18,10 @@ const { review, judge } = await import('../kit/studio/render-review.mjs');
 
 const book = { id: 'edit-better', version: 'v1', threshold: 7, rules: [{ rule: 'pace', must: false }] };
 
-test('the editor gets retained MP4 images, a frame judge and encoded audio beside the paired scores', async t => {
+// This one draws a real MP4 and reads its frames, so it needs ffmpeg and the kit's Python (OpenCV). The check job on GitHub has neither
+// and says so as skipped, like the other tests that draw; where both exist it runs and fails as usual.
+const ready = spawnSync('ffmpeg', ['-version']).status === 0 && spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0;
+test('the editor gets retained MP4 images, a frame judge and encoded audio beside the paired scores', { skip: ready ? false : 'needs ffmpeg and Python with OpenCV (npm run setup:all)' }, async t => {
   mkdirSync(join(ROOT, 'jobs'), { recursive: true });
   const dir = mkdtempSync(join(ROOT, 'jobs', 'calibration-review-')), job = basename(dir), state = { ...defaultState(), job };
   t.after(() => rmSync(dir, { recursive: true, force: true }));
