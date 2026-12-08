@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { basename, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
+import Policy from '../book-gates/policy.cjs';
 import Marks from '../brand-marks/index.cjs';
 import HeadFront from '../head-front.cjs';
 import WordEdits from '../word-edits.cjs';
@@ -120,7 +121,7 @@ export function check(jobDir,{source} = {}) {
     const beats = read(join(jobDir,'notes.json'))?.plan?.beats || [{said:script.join(' ')}];
     entries = selectEyes(state,beats).map(r=>r.eye);
   }
-  const result = compare(draft,entries);
+  const result = compare(draft,Policy.eyeTargets(draft,entries));
   mkdirSync(board,{recursive:true});
   const file = join(board,'eye.json'), temp = file+'.'+process.pid+'.tmp';
   writeFileSync(temp,JSON.stringify(result,null,2));

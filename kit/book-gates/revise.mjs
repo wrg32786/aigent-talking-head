@@ -11,6 +11,8 @@ import LK from '../look.cjs';
 import Edit from '../edit-sense/index.cjs';
 import B from '../beats.cjs';
 import Pins from '../card-pins.cjs';
+import Policy from './policy.cjs';
+import {repairHolds} from './retime-inserts.mjs';
 import Timeline from './timeline.mjs';
 import Planning from './planning.cjs';
 import Gates from './index.cjs';
@@ -61,7 +63,8 @@ export function planLaneChange(state) {
 }
 function adjust(state,flags) {
   const dir = join(C.ROOT,'jobs',state.job), build = join(dir,'build'), file = join(build,'captions.js');
-  if (!existsSync(file)) return [];
+  const holdEdits = repairHolds(dir,Notes.read(state.job).plan,flags);
+  if (!existsSync(file)) return holdEdits;
   const p = Notes.read(state.job).plan, caps = R.readCaptions(file), edits = [];
   const pins = Pins.read(dir);
   for (const f of flags) {
@@ -93,7 +96,8 @@ function adjust(state,flags) {
       const seams = R.timeline(LK.open(build).cut).seams;
       for (const t of caps.flips) {
         const [near] = Edit.atCut([t],seams,{graphics:new Set(graphics.map(g=>g.mode))});
-        if (!near || near.cut <= t.start+0.4 || Pins.lockedIn(dir,t.start,Math.max(t.end,near.cut)).length ||
+        const final = !caps.flips.some(x => x && x.mode === R.TITLE_MODE && x.start > t.start);
+        if (!near || !Policy.readableExit(t,near.cut,p,final) || near.cut <= t.start+0.4 || Pins.lockedIn(dir,t.start,Math.max(t.end,near.cut)).length ||
             pins.overrides.titles.some(p => p.start<t.end && p.end>t.start)) continue;
         t.end = near.cut;
         edits.push('Retimed the exit of “'+t.text+'” to the cut at '+near.cut+' s.');
@@ -106,7 +110,7 @@ function adjust(state,flags) {
     }
   }
   if (edits.length) { B.writeCaptions(file+'.book-tmp',caps); renameSync(file+'.book-tmp',file); }
-  return edits;
+  return [...holdEdits,...edits];
 }
 export function reviseDraft(state, {max = state.bookReview?.maxRevisions} = {}) {
   let review;

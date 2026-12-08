@@ -8,8 +8,8 @@ const { createHash } = require('node:crypto');
 const { ROOT } = require('../video-skills.cjs');
 const { DEFAULTS } = require('./contracts.cjs');
 const cache = new Map();
-const scopes = ['beat', 'seam', 'role', 'motion', 'hook', 'close', 'reel'];
-const measures = ['type-sense', 'edit-sense', 'craft-sense', 'cut-sense', 'script-sense', 'stick', 'pitch', 'eye'];
+const scopes = ['beat', 'seam', 'role', 'motion', 'hook', 'close', 'reel', 'insert'];
+const measures = ['type-sense', 'edit-sense', 'craft-sense', 'cut-sense', 'script-sense', 'stick', 'pitch', 'eye', 'broll-hold'];
 
 function compile(id, file) {
   const bytes = fs.readFileSync(file);

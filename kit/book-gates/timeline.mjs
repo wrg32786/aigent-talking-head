@@ -10,6 +10,7 @@ import CutSense from '../cut-sense/index.cjs';
 import SP from '../spoken.cjs';
 import WE from '../word-edits.cjs';
 import {asRendered,ahead} from '../studio/as-rendered.mjs';
+import Holds from './broll-hold.cjs';
 const graphics = new Map(createRequire(import.meta.url)('../graphics.json').graphics.map(g => [g.mode,g]));
 const read = f => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f,'utf8')) : null;
 
@@ -70,6 +71,6 @@ function locations(job, beats) {
   }
   const track = read(path.join(job,'motion.json'));
   if (track?.track && track.track !== 'none') move(0,'motion track '+track.track);
-  return {seams,motion};
+  return {seams,motion,broll:Holds.onTimeline(cut,caps,beats,clock.total)};
 }
 export default {locations};

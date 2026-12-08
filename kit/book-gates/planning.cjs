@@ -31,6 +31,7 @@ function script(plan, opts) {
 }
 function compose(plan, state, study, supplied, previous) {
   const books = load();
+  require('./broll-hold.cjs').planHolds(plan);
   const options = {endCard:state.endCard || plan.scriptOptions?.endCard,ad:state.output?.goal === 'ad',names:plan.beats.filter(b => b.sense?.kind === 'name').flatMap(b => b.sense.hero),
     brand:(state.brands || []).map(b => b.word || b.name).filter(Boolean)};
   const {pitch,findings} = script(plan,options);

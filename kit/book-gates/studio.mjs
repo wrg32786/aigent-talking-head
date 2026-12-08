@@ -51,7 +51,7 @@ export function reviewJob(job, opts = {}) {
   const locate = f => {
     const beat = plan?.beats?.find(b => f.at === 'beat-'+b.n || String(f.at).startsWith('beat-'+b.n+'/') || String(f.at).endsWith('-'+b.n));
     const timed = [...(actual?.timeline?.seams || []),...(actual?.timeline?.motion || [])].find(t=>t.at === f.at);
-    const at = typeof f.at === 'number' ? f.at : timed?.time ?? beat?.start ?? 0;
+    const at = typeof f.at === 'number' ? f.at : timed?.time ?? actual?.timeline?.broll?.find(s => s.key === f.at)?.at ?? beat?.start ?? 0;
     const location = typeof f.at === 'number' ? f.at+'s' : f.at;
     const label = f.book+'/'+f.rule+' at '+location+(f.measurement ? ' ('+f.measurement+')' : '');
     const signature = createHash('sha256').update(JSON.stringify([f.version,label,f.what,beat?.said])).digest('hex').slice(0,16);

@@ -22,6 +22,7 @@ import * as MM from '../motion-match/index.mjs';
 import { PY } from '../logo-fetch.mjs';
 
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SP = require('../spoken.cjs'), WC = require('../word-cover.cjs'), CL = require('../caption-look.cjs'), PFR = require('../plan-fidelity/rendered.cjs'), CS = require('../cut-sense/index.cjs'), ES = require('../edit-sense/index.cjs'), TS = require('../type-sense/index.cjs'), CR = require('../craft-sense/index.cjs'), BL = require('../broll-ledger.cjs'), run = promisify(execFile), ME = fileURLToPath(import.meta.url);
+const BookJudge = require('../book-gates/judge-policy.cjs'), Holds = require('../book-gates/broll-hold.cjs');
 const GP = require('../grade-pick.cjs'); // the grade they picked, measured on the video's own frames (lap5e)
 const SR = require('../sound-rule.cjs'); // the sound ask, on the record of the video's own mix (lap5f)
 const bad = (m, code = 400) => Object.assign(new Error(m), { code }), read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -202,8 +203,9 @@ export async function judge(s, { on, say = () => {} } = {}) {
   const pile = cut.locks?.maxTitles == null && (caps.pileCoverage ?? require('../word-clusters.cjs').setting(v.words || v.dir));
   const target = cut.gradePick?.target;
   const safe = read(join(v.dir, 'layout.json'))?.safe || {x0: 0, x1: 1080};
+  const bookPlan = BookJudge.planFor(v.dir);
   const checks = [
-    ...check(ours, on2),
+    ...BookJudge.rows(check(ours, on2),Holds.onTimeline(cut,caps,bookPlan?.beats || [],total),LIMITS.pace),
     ...(pile ? [require('../pile-coverage.cjs').judge(spoken, shown)] : []),
     ...(target ? [require('../reference-luma.cjs').row(m.luma, target.luma ?? on2.find(r => r.lead)?.m?.luma)] : []),
     ...require('../opening-headline.cjs').firstFrames(caps.flips, shown, cut.frame?.h || 1920, safe),

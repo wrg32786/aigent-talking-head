@@ -57,6 +57,10 @@ function flags(dir, o = {}) {
 // judge goes on
 function row(dir, o = {}) {
   let l = []; try { l = flags(dir, o); } catch { return []; }
+  if (l.some(f => f.drift === 'transitions')) {
+    const plan = o.plan || require('../book-gates/judge-policy.cjs').planFor(dir);
+    if (plan) l = l.filter(f => require('../book-gates/policy.cjs').finding({rule:'pace'},f,plan,l).applies);
+  }
   return l.length ? [{ id: 'edit sense', ok: false, ours: `${l.length} warning${l.length === 1 ? '' : 's'}: ${[...new Set(l.map(x => x.drift))].join(', ')}`, note: NOTE, at: l.slice(0, 12).map(({ at, end, what, drift }) => ({ at, end, what, fix: repairs.hint('edit-sense',drift) })) }] : [];
 }
 

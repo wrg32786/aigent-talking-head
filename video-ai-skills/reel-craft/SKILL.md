@@ -46,4 +46,6 @@ The ledger and its rules are in [broll.md](broll.md): one scene once, no footage
 ```gates
 @score {"threshold":7,"rules":{"reading-hold":{"weight":3,"must":true}}}
 reading-hold | beat | craft-sense | Retime the reading hold or add a change on the strongest word. | Allow reading time for unspoken text and a hold after the final word lands.
+broll-min-hold | insert | broll-hold:broll-min-hold | Retime each supporting insert to the measured minimum hold. | Each detail needs long enough to register on screen.
+broll-payoff-hold | insert | broll-hold:broll-payoff-hold | Retime the hero or payoff shot to the longer measured hold. | Give the visual reveal time to land before the next cut.
 ```
