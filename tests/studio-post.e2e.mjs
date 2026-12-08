@@ -1,3 +1,5 @@
+import {bookPlan} from './fixtures/book-plan.mjs';
+import {setPlan} from '../kit/studio/notes.mjs';
 // Post (the second view of the Render step) in a real Chrome, against a local mock of Buffer, R2 and the public link check (no network, no real keys):
 // - Connect: Next stays off until the Buffer key is saved and a host is saved; R2 fields and the key pair; Check host
 // - Channels: the reel, your Buffer channels, Facebook Reels marked "Can't post this one" for a 100 s reel, the caption count
@@ -22,6 +24,7 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 mkdirSync(jobDir, { recursive: true });
+setPlan(JOB,bookPlan());
 spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=24:duration=100', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=100', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-pix_fmt', 'yuv420p', '-shortest', join(jobDir, 'reel-v1.mp4')]);
 
 const BUF = 'buf-e2e-key-0123456789', posts = [], objects = new Set();
