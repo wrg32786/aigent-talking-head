@@ -12,6 +12,7 @@ import { slugOf, get as bankGet } from './td-bank.mjs';
 import { PY } from '../logo-fetch.mjs';
 import * as MEM from './memory.mjs';
 import { listOf, MORE } from './effect-list.mjs';
+import { gated } from './editor-mode.mjs';
 import { saidOf } from './pick-said.mjs';
 const require = createRequire(import.meta.url), R = require('../rules.cjs'), SCN = require('../scenes.cjs'), WE = require('../word-edits.cjs'), USE = require('../effect-use.cjs'), RC = require('../read-cache.cjs'), run = promisify(execFile);
 
@@ -36,6 +37,18 @@ export function target(s, ref) {
   const dir = it && it.out ? resolve(ROOT, it.out) : null;
   if (!dir || !existsSync(join(dir, 'Reel.md'))) throw bad(none ? 'No reference is broken down yet.' : `There is no reference ${ref} that is broken down.`);
   return { key: keyOf(it), dir, video: it.file ? resolve(ROOT, it.file) : null, url: it.url || null, title: it.title || null };
+}
+
+// The timed observations already present in the teardown, even before an editor adds an inventory.
+export function inventory(t) {
+  const recipe = require('../reelmd.cjs').load(join(t.dir,'Reel.md'));
+  const log = readJson(join(t.dir,'frames.json'));
+  const transitions = (log?.events || []).filter(e => e.type === 'cut' || e.type === 'transition')
+    .map(({t,from,to,looks}) => ({at:t,start:from ?? t,end:to ?? t,looks}));
+  const observed = get(t)?.effects || [];
+  return {ref:t.key,video:t.video,shots:recipe.shots,transitions,titles:recipe.titles,cards:recipe.cards,
+    broll:recipe.broll,graphics:recipe.graphics,sounds:recipe.sfx,observed,
+    note:'Times are in reference seconds. An empty list means the teardown has no observation for that category.'};
 }
 
 // ---------- frames ----------
@@ -169,12 +182,12 @@ const OWN = [
 const learned = () => MEM.learned().map(e => ({ id: MEM.id(e), what: `${e.title}: ${e.what}`, learned: { type: e.type, from: e.from ? [e.from.title || e.from.ref, e.from.t != null ? `at ${e.from.t} s` : null].filter(Boolean).join(' ') || null : null }, use: e.use }));
 export const effectCatalog = kind => [...learned().filter(x => !kind || kind === 'learned' || x.learned.type === kind).map(({ use, ...x }) => x), ...OWN.map(([id, what]) => ({ id, what })), ...Object.entries(R.fontFaces()).map(([id, f]) => ({ id: 'fontFace:' + id, what: `${f.family} (${f.kind}), for one title role (fontRoles)` })), ...Object.values(catalog().items).filter(i => !OWN.some(([id]) => id === i.ref)).map(i => ({ id: i.ref, what: i.label }))].filter(x => !kind || x.learned || x.id.startsWith(kind + ':'));
 // the catalog with how to use each: all of it names the moments only (it is long); a kind, a moment or ids bring the whole "use" block
-export function guide({ kind, moment, ids } = {}) {
-  const mine = Object.fromEntries(learned().map(x => [x.id, x.use])), useOf = id => mine[id] || USE.useOf(id), full = !!(kind || moment || ids);
-  const spoken = full ? Object.values(require('../spoken-fx.json').effects).map(e => ({ id: 'spoken:' + e.id, what: e.does })) : [];
+export function guide({ kind, moment, ids, guidance = false } = {}) {
+  const mine = Object.fromEntries(learned().map(x => [x.id, x.use])), useOf = id => mine[id] || USE.useOf(id), full = !!(guidance || kind || moment || ids);
+  const spoken = Object.values(require('../spoken-fx.json').effects).map(e => ({ id: 'spoken:' + e.id, what: e.does }));
   const out = [...effectCatalog(kind === 'spoken' ? undefined : kind), ...spoken].filter(x => (kind !== 'spoken' || x.id.startsWith('spoken:')) && (!kind || kind === 'spoken' || !x.id.startsWith('spoken:')) && (!ids || ids.includes(x.id)))
     .map(x => { const u = useOf(x.id); return { ...x, ...(u ? (full ? { use: u } : { moments: u.moments.join(', ') }) : {}) }; }).filter(x => !moment || ((x.use || {}).moments || []).includes(moment));
-  return full && out.length > 90 ? out.map(x => (x.use ? { ...x, use: { moments: x.use.moments, when: x.use.when } } : x)) : out; // an answer has room for about 90 whole blocks: narrow it down for the rest
+  return !guidance && full && out.length > 90 ? out.map(x => (x.use ? { ...x, use: { moments: x.use.moments, when: x.use.when } } : x)) : out; // an answer has room for about 90 whole blocks: narrow it down for the rest
 }
 // these sit on the words (or the clip) they are for, so choosing one switches nothing on in the menu: the agent places it
 const PLACED = new Set(['titleStyle:hero-word', 'titleBuild:ring', 'titleBuild:card', 'titleDensity:dense', 'cutaway:phone-page', ...Object.keys(SCN.BUILT).map(x => 'graphic:' + x)]);
@@ -239,16 +252,16 @@ const listOfUse = s => { const u = inUse(s); return u ? get({ key: keyOf(u), dir
 export function choose(s, p, { from, message } = {}) {
   const use = p && p.use, lib = library(), errs = [], list = listOfUse(s);
   if (!Array.isArray(use)) return { errs: ['reference.effects: { use: [{ ref, id }] }, or use: [] for none'] };
-  if (copiesStyle(s.reference) && !list) return { errs: ['reference.effects: go through this reference first and save its effects with studio_save_effect_inventory'] };
+  if (gated() && copiesStyle(s.reference) && !list) return { errs: ['reference.effects: go through this reference first and save its effects with studio_save_effect_inventory'] };
   const m = (s.chat || []).find(x => x.id === +message && x.role === 'user' && x.from === 'ui');
-  if (from !== 'ui' && !m) return { errs: ["reference.effects needs message: the id of the person's chat message that says which effects to use"] };
+  if (gated() && from !== 'ui' && !m) return { errs: ["reference.effects needs message: the id of the person's chat message that says which effects to use"] };
   const picked = use.map(u => {
     let k = u && u.ref; if (k != null && !lib[k]) { try { k = target(s, k).key; } catch {} }
     const L = lib[k], e = L && L.effects.find(x => x.id === u.id);
     if (!e) errs.push(`reference.effects: no effect ${u && u.id} in the list of reference ${u && u.ref}`); return e && { ...e, savedAt: L.savedAt };
   });
   const seen = Math.max(0, (list && list.savedAt) || 0, ...picked.filter(Boolean).map(x => x.savedAt));
-  if (from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
+  if (gated() && from !== 'ui' && !errs.length && Date.parse(m.at) < seen) errs.push(`message ${m.id} is from before this list was saved: show the person the list and wait for their answer`);
   if (errs.length) return { errs };
   // what the menu has is switched on there, and off again when it is no longer chosen
   // a caption style borrowed from a reel is the one its frames show: small plain lines stay plain captions (kit/caption-look.cjs borrowed; lap5e)
