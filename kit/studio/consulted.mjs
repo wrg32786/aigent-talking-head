@@ -81,6 +81,9 @@ export function consultation(dir, plan, references = []) {
     if (page.source && (!latest.has(page.source) || page.fetched >= latest.get(page.source).fetched)) latest.set(page.source,page);
   }
   for (const page of latest.values()) if (page.warning) nudges.push(page.warning);
+  if (plan?.beats?.some(b => b.fires?.some(f => /^title/.test(f.id))) &&
+      !trail.some(r => /script-accent|cursive/i.test(r.item)))
+    nudges.push('Compare the reference’s script-accent runs or title sheets with the script-accent faces in studio_effect_index. Choose whether one word needs that contrast.');
   const typeSkill = /^(video-ai-skills\/(designing-with-type|typography-principle|graphic-design-bible|visual-design|motion-design-toolkit)\/|kit\/type-sense\/|kit\/studio\/ref-(clusters|titles)\.mjs$)/;
   if (!trail.some(r => r.kind === 'skill' && typeSkill.test(r.item))) nudges.push('Read a type or layout skill with studio_read_skill before presenting the board.');
   for (const ref of references) {

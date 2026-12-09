@@ -50,6 +50,14 @@ def library():
     return _lib
 
 
+def accent_faces():
+    """Script candidates for reference run measurement; headline pairing selection stays independent."""
+    with open(os.path.join(FONTS, "faces.json"), encoding="utf8") as f:
+        faces = json.load(f)["faces"]
+    return [{**face, "category":"script", "file":os.path.join(FONTS,face["file"])}
+            for face in faces.values() if face["kind"] == "script"]
+
+
 def font_at(face, size):
     from PIL import ImageFont
     f = ImageFont.truetype(face["file"], size)

@@ -219,3 +219,5 @@ Plus Jakarta Sans with Plus Jakarta Sans over it, and Plus Jakarta Sans for the 
 A reel with its own fonts needs none of these. Studio says why that pair works too, from what its letters measure.
 
 For a behind title, inspect each word’s occlusion in the storyboard event. The report estimates cap or hair, face and body regions inside the sampled matte, including partner words drawn in front. Decide which overlaps read well.
+
+A short cursive accent can give a secondary word its own voice. Search `studio_effect_index` for `script-accent` and compare the connected strokes, word height and placement with the reference’s timed title runs. Confirm an OCR guess on its frame. An explicit title word font applies the chosen face only to that word.

@@ -223,6 +223,7 @@ export function titlesInstruction(sheets, { ref = null, reply = 'tool' } = {}) {
     '- key: the key word, the one set apart by its colour, size or face, written as it is in the lines. Leave it out when no word stands out.',
     'How it is set (the finished title, on the tile where it is complete):',
     `- font: the look of the key word, one of: ${list(PH.KEY_FONTS)}.`,
+    '- accents: any visibly cursive word, including a small partner. Record {text, fontClass:"script-accent", box:[left,top,width,height]} in frame fractions. Check the letters in the picture. Slant alone also occurs in italic type.',
     '- over: true when the key word lies across another word (a script word over a bold one), else leave it out.',
     '- glow: true when the key word glows, else false.',
     'How it moves (compare the first tile that shows it, a tile in the middle, the tile where it is complete, the last tile with it and the one after):',

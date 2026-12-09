@@ -34,3 +34,17 @@ test('reference runs keep their own sizes and positions and homework is tracked 
   record(dir,'studio_get_reference_teardown',{id:4,layoutOffset:16},{teardown:{id:4,extracted:{}},titleLayout:{...layout,offset:16}});
   assert.deepEqual(check().nudges,[]);
 });
+
+test('a separately observed cursive partner survives a teardown and names a usable face',async()=>{
+  const {default:phrases}=await import('../kit/teardown/phrases.cjs');
+  const {effectDetail,effectsIndex}=await import('../kit/studio/editor-library.mjs');
+  const accent={text:'away',fontClass:'script-accent',box:[.3,.4,.21,.06]};
+  const entry={start:1,end:2,lines:['Travel away'],key:'Travel',accents:[accent]};
+  const read=phrases.validateAgentTitles([entry]);
+  assert.equal(read.ok,true);
+  const title=phrases.withAgent([],read.titles,[])[0];
+  assert.deepEqual(title.accents,[{...accent,size:.06,evidence:'visual read'}]);
+  assert.equal(phrases.validateAgentTitles([{...entry,accents:[{...accent,box:[.9,.9,.5,.5]}]}]).ok,false);
+  for(const face of effectsIndex({q:'script-accent:'}).items) assert.ok(effectDetail(face.id).how.includes('font'));
+  assert.equal(effectDetail('script-accent:allura').family,'Allura');
+});

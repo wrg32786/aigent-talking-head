@@ -9,6 +9,12 @@ import Rules from '../rules.cjs';
 import Sounds from '../sfx-plan.cjs';
 const catalog = JSON.parse(readFileSync(join(ROOT,'effects/catalog.json'),'utf8')).effects;
 
+const faces = JSON.parse(readFileSync(join(ROOT,'kit/fonts/faces.json'),'utf8')).faces;
+const scriptBrushes = Object.entries(faces).filter(([,f]) => f.kind === 'script').map(([name,f]) => ({
+  id:'script-accent:'+name, family:f.family, license:f.license, when:'A short cursive accent in a '+f.moods.join(' or ')+' phrase.',
+  how:'In a title word edit, set words:[{word:"your word",font:"'+name+'"}]. Compare the accent height and position to the reference run.'
+}));
+
 function files(folder) {
   return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {
     const id = folder + '/' + entry.name;
@@ -19,7 +25,7 @@ function files(folder) {
 function skillIds() {
   return [...files('skills').filter(id => id.endsWith('.md')), ...files('video-ai-skills').filter(id => id.endsWith('.md')), 'effects/vendor/claude-video-effects/SKILL.md',
     ...['edit','type','craft','cut','script'].flatMap(kind => files('kit/' + kind + '-sense')),
-    'kit/studio/ref-clusters.mjs', 'kit/studio/ref-titles.mjs', ...files('kit/motion'), ...files('kit/book-gates').filter(id => /\.(?:json|md)$/.test(id)), ...files('kit/motion-match'), 'kit/presets/cinematic.json', 'kit/fonts/pairings.json'].sort();
+    'kit/studio/ref-clusters.mjs', 'kit/studio/ref-titles.mjs', ...files('kit/motion'), ...files('kit/book-gates').filter(id => /\.(?:json|md)$/.test(id)), ...files('kit/motion-match'), 'kit/presets/cinematic.json', 'kit/fonts/pairings.json','kit/fonts/faces.json'].sort();
 }
 export function page(rows, {q = '', offset = 0, limit = 40} = {}) {
   const term = q.trim().toLowerCase();
@@ -46,7 +52,7 @@ export function effectsIndex(query) {
   if (behind) behind.how += ' Inspect the storyboard event for per-word hidden ink and estimated body parts.';
   const ids = new Set(effects.map(e => e.id));
   const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
-  return page([...effects,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
+  return page([...effects,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
 }
 function transitionDetail(name) {
   const alias = Object.keys(Rules.TRANSITIONS.names).find(k => Rules.TRANSITIONS.names[k] === name);
@@ -56,6 +62,8 @@ function transitionDetail(name) {
 }
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
+  const brush = scriptBrushes.find(b => b.id === id);
+  if (brush) return brush;
   if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Anchor a sound fire to a spoken word, set fields.sfx on a transition, or supply a timed SFX placement.'}; }
   const effect = catalog.find(e => 'effect:'+e.name === id);
   if (effect) return {id,...effect,tool:'studio_plan_video'};
