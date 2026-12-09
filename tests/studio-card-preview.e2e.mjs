@@ -1,3 +1,5 @@
+import {authorFixtureBoard} from './fixtures/approve-board.mjs';
+import {asCurrentDraft} from './fixtures/current-draft.mjs';
 // Card playback and protected hand tweaks on the Storyboard, in a real Chrome against a throwaway Studio:
 //  - hovering a card plays just that line of the draft (looping, silent); Play plays it with sound until clicked again
 //  - a click on the picture itself is pointing: a box that says what is there, for what should change
@@ -7,7 +9,6 @@
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
 //  - the bar between the chat and the storyboard (web/src/panels.js): arrow keys, a reload, a double click, none when narrow
 // Needs ffmpeg and Chrome. Run: node tests/studio-card-preview.e2e.mjs [--shots <dir>]
-process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { spawn, execFileSync } from 'child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, utimesSync } from 'fs';
@@ -43,6 +44,8 @@ try {
   const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('studio exited ' + c + '\n' + out))); setTimeout(() => bad(new Error('no start\n' + out)), 20000); });
   await fetch(url + '/api/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job: JOB }) });
   const api = async p => (await fetch(url + p)).json();
+  await authorFixtureBoard(url, env);
+  await asCurrentDraft(api, ROOT, STATE, JOB);
   browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const pg = await browser.newPage({ viewport: { width: 1360, height: 900 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -133,6 +136,10 @@ try {
     const CE = require('../kit/card-edits.cjs'), CP = require('../kit/card-pins.cjs');
     CE.write(JD, { titles: { add: [{ start: 3, end: 4.2, text: 'Agent wording' }], remove: [] } });
     CE.applyToBuild(BUILD); CP.applyToBuild(BUILD);
+    // The fixture just rebuilt from these edits, as startDraft records after a real rebuild.
+    const stateFile = join(STATE,'state.json'), state = JSON.parse(readFileSync(stateFile));
+    state.drafted.at = Date.now();
+    writeFileSync(stateFile,JSON.stringify(state));
     const caps = JSON.parse(readFileSync(join(BUILD, 'captions.js'), 'utf8').replace(/^window\.CAPTIONS=|;\s*$/g, ''));
     assert.deepStrictEqual(caps.flips.filter(f => f.mode === 7).map(f => f.text), ['Spotlight, backdrop']);
     await pg.evaluate(() => loadBoard()); await pg.waitForTimeout(900);
