@@ -31,24 +31,29 @@ export async function approveBoard(url, env) {
     let offset = 0;
     do { offset = (await call('studio_effect_index',{offset,limit:100})).next; } while (offset != null);
     await call('find_reference_recipes',{topics:['talking head']});
-    const {state} = await api('/api/state');
-    const {events} = storyboard(ROOT,state,catalog());
-    const {lines} = await call('studio_plan_video');
-    const credit = {skill,source:'transition:cut',why:'Keep each selected line with its spoken timing.'};
-    const beats = lines.map(({n}) => ({n,...credit,placements:[]}));
-    for (const e of events || []) {
-      const at = e.at ?? e.start;
-      const line = lines.findLast(l => l.start <= at) || lines[0];
-      beats.find(b => b.n === line.n).placements.push({kind:e.kind,id:e.id,at,...credit});
+    async function creditDraft() {
+      await api('/api/storyboard'); // Refresh the lane after uploads and placement changes.
+      const {state} = await api('/api/state');
+      const {events} = storyboard(ROOT,state,catalog());
+      const {lines} = await call('studio_plan_video');
+      const credit = {skill,source:'transition:cut',why:'Keep each selected line with its spoken timing.'};
+      const beats = lines.map(({n}) => ({n,...credit,placements:[]}));
+      for (const e of events || []) {
+        const at = e.at ?? e.start;
+        const line = lines.findLast(l => l.start <= at) || lines[0];
+        beats.find(b => b.n === line.n).placements.push({kind:e.kind,id:e.id,at,...credit});
+      }
+      await call('studio_plan_video',{skills:[skill],beats});
     }
-    await call('studio_plan_video',{skills:[skill],beats});
+    await creditDraft();
     await api('/api/draft',{});
     const deadline = Date.now()+180000;
-    let board;
+    let board, credited = false;
     while (Date.now() < deadline) {
       const {task} = await api('/api/state');
       if (task?.status === 'running') { await delay(200); continue; }
       assert.equal(task?.status,'done',task?.lines?.at(-1));
+      if (!credited) { await creditDraft(); credited = true; }
       board = await api('/api/storyboard');
       if (board.presentedAt) break;
       assert.ok(!board.missing?.length && board.previews?.status !== 'failed', board.why || board.previews?.why);
