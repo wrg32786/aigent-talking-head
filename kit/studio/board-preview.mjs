@@ -6,7 +6,7 @@
 import { check as checkEye } from './eye-check.mjs';
 import { createHash } from 'crypto';
 import { execFileSync, spawn } from 'child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { basename, dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -22,7 +22,17 @@ const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scri
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
-export const sigOf = (build,version = '7') => createHash('sha1').update([...['captions.js', 'cut.json', 'theme.js'].map(f => join(build, f)), laneFile(build), aheadFile(build)].map(read).join('\0') + version).digest('hex').slice(0, 16);
+export function sigOf(build, version = '8') {
+  const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
+  const cut = inputs[1] ? JSON.parse(inputs[1]) : {};
+  const lane = inputs[3] ? JSON.parse(inputs[3]) : {};
+  const media = [...new Set([...(cut.segs || []), ...(cut.inserts || []), ...(lane?.inserts || [])].map(x => x.file).filter(Boolean))];
+  const stamps = media.map(file => {
+    const st = statSync(resolve(build,file), {throwIfNoEntry:false});
+    return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
+  });
+  return createHash('sha1').update(JSON.stringify([version,inputs,stamps])).digest('hex').slice(0,16);
+}
 export function saved(build, version) { try { const p = JSON.parse(read(join(build, 'storyboard', 'previews.json'))); return p.sig === sigOf(build, version) ? p : null; } catch { return null; } }
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
@@ -85,9 +95,9 @@ async function make(build, cards) {
   for (const s of shots) {
     const titles = shows.find(f => f.t === s.t)?.titleInk;
     const track = caps.faceTrack, zone = track?.zones[Math.round(s.t*track.fps)];
-    if (titles?.length && zone) {
+    if (titles?.length) {
       s.titleInk = titles;
-      s.headBox = Head.head(zone);
+      if (zone) s.headBox = Head.head(zone);
     }
   }
   for (const frame of shows) delete frame.titleInk;

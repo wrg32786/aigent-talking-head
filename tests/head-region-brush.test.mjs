@@ -78,13 +78,15 @@ test('Chrome places the ink over the tracked head at the explicit y and scales i
   assert.equal(titleInk.length,1);
   const shot={titleInk,picture:resolve('showcase/source/presenter.jpg'),behind:join(build,'stills-titles','t0.90.png'),out:join(build,'composed.jpg')};
   writeFileSync(join(build,'samples.json'),JSON.stringify({shots:[{...shot,headBox:{x0:320,x1:720,y0:400,y1:890}},
-    {...shot,headBox:{x0:320,x1:720,y0:10,y1:100}}]}));
+    {...shot,headBox:{x0:320,x1:720,y0:10,y1:100}},shot]}));
   const sampled=spawnSync(Placing.FXPY,['-c',[
     'import json,numpy as np,sys','sys.path.insert(0,sys.argv[1])','import outline',
     'outline.person=lambda: lambda frame: np.ones(frame.shape[:2],bool)',
     'outline.compose(json.load(open(sys.argv[2])))'].join('\n'),resolve('kit'),join(build,'samples.json')],{encoding:'utf8'});
   assert.equal(sampled.status,0,'could not measure fixture title pixels');
-  assert.deepEqual(JSON.parse(sampled.stdout).map(s=>s.titles[0].overlap),[true,false]);
+  const [over, clear, untracked] = JSON.parse(sampled.stdout);
+  assert.deepEqual([over.titles[0].overlap,clear.titles[0].overlap],[true,false]);
+  assert.equal(typeof untracked.titles[0].overlap,'boolean','the current still supplies a missing tracked head');
 });
 test('the local mask stage measures a head and shoulders on a fixture photograph',async t=>{
   if(!Placing.ready())return t.skip('mask reader unavailable');
@@ -94,4 +96,40 @@ test('the local mask stage measures a head and shoulders on a fixture photograph
   assert.ok(r.samples?.[0]?.head,r.why || 'presenter not found');
   const {head,shoulders}=r.samples[0];
   assert.ok(shoulders && shoulders[2]-shoulders[0]>head[2]-head[0]);
+});
+
+test('redrawing after replacing the take invalidates the sampled overlap even with identical edits', async t => {
+  const {build} = fixture(t);
+  const {sigOf,saved} = await import('../kit/studio/board-preview.mjs');
+  const take = join(build,'take.mp4'), cache = join(build,'storyboard');
+  mkdirSync(cache);
+  writeFileSync(join(build,'cut.json'),JSON.stringify({segs:[{file:'take.mp4',in:0,out:1}]}));
+  writeFileSync(take,'first take');
+  writeFileSync(join(cache,'previews.json'),JSON.stringify({sig:sigOf(build),shots:[{shows:{titleOverlaps:[{overlap:true}]}}]}));
+  assert.ok(saved(build));
+  writeFileSync(take,'replacement take');
+  assert.equal(saved(build),null);
+});
+
+test('both versions of a redrawn behind-head title report measured overlap',async t=>{
+  if (!Placing.ready() || spawnSync('ffmpeg',['-version']).status!==0) return t.skip('presenter mask and ffmpeg required');
+  try { findChrome(); } catch { return t.skip('Chrome required'); }
+  const {execFileSync}=await import('node:child_process');
+  const {saved}=await import('../kit/studio/board-preview.mjs');
+  const {build}=fixture(t), board=join(build,'storyboard');
+  mkdirSync(board);
+  execFileSync('ffmpeg',['-loglevel','error','-loop','1','-i',resolve('showcase/source/presenter.jpg'),'-vf','scale=270:480','-t','2','-threads','1',join(build,'take.mp4')]);
+  writeFileSync(join(build,'cut.json'),JSON.stringify({segs:[{file:'take.mp4',in:0,out:2}],tail:0}));
+  writeFileSync(join(board,'cards.json'),JSON.stringify([{n:1,start:0,end:2}]));
+  const caps=title(), signatures=[];
+  for (const text of ['FIRST','REVISED']) {
+    Object.assign(caps.flips[0],{start:0,end:2,text});
+    writeFileSync(join(build,'captions.js'),'window.CAPTIONS='+JSON.stringify(caps));
+    assert.equal(saved(build),null);
+    execFileSync(process.execPath,[resolve('kit/studio/board-preview.mjs'),build],{timeout:115000,stdio:'pipe'});
+    const preview=saved(build);
+    signatures.push(preview.sig);
+    assert.ok(preview.shots.some(s=>s.shows.titleOverlaps?.some(x=>x.text===text && typeof x.overlap==='boolean')),text);
+  }
+  assert.notEqual(...signatures);
 });
