@@ -8,7 +8,10 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { ROOT, catalog } from '../../kit/studio/core.mjs';
 import { storyboard } from '../../kit/studio/storyboard.mjs';
 
-export async function approveBoard(url, env) {
+export const approveBoard = (url, env) => editBoard(url, env, true);
+export const authorFixtureBoard = (url, env) => editBoard(url, env, false);
+
+async function editBoard(url, env, render) {
   const api = async (path, body) => {
     const res = await fetch(url + path, body === undefined ? {} : {
       method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(body),
@@ -46,6 +49,7 @@ export async function approveBoard(url, env) {
       await call('studio_plan_video',{skills:[skill],beats});
     }
     await creditDraft();
+    if (!render) return;
     await api('/api/draft',{});
     const deadline = Date.now()+180000;
     let board, credited = false;

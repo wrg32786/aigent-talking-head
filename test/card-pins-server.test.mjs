@@ -1,10 +1,11 @@
+import {authorFixtureBoard} from '../tests/fixtures/approve-board.mjs';
+import {asCurrentDraft} from '../tests/fixtures/current-draft.mjs';
 // Card playback data and protected hand tweaks through a real throwaway Studio and its real MCP tools:
 //  - only the page (page header) can lock, unlock or tweak; the agent's route and tools cannot
 //  - get_storyboard carries locked / changed state, the draft's age, and the card's titles with their end times
 //  - the agent's set_card_edits, set_spoken_effects, fill_slot and motion tools are refused on a locked card or track, with the reason
 //  - a note sent from a playing card carries the card and the exact moment
 // Run: node --test test/card-pins-server.test.mjs
-process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs';
@@ -19,6 +20,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 test('server + MCP: page-only locks, refusals with a reason, state in get_storyboard, note with the exact moment', async () => {
   const STATE = mkdtempSync(join(tmpdir(), 'pins-srv-')), JOB = 'pins-test-' + process.pid, JD = join(ROOT, 'jobs', JOB), BUILD = join(JD, 'build');
   mkdirSync(BUILD, { recursive: true });
+  writeFileSync(join(BUILD, 'words.json'), JSON.stringify({'x.mp4': [[0,0.4,'hello'],[0.4,1,'there']]}));
   writeFileSync(join(BUILD, 'cut.json'), JSON.stringify({ segs: [{ file: 'x.mp4', in: 0, out: 6 }], titles: 'ovlt/%04d.png' }));
   writeFileSync(join(BUILD, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify({ captionStyle: 'kinetic', flips: [{ start: 0.2, end: 1.5, text: 'hello there', mode: 0 }, { start: 2, end: 3, text: 'HEY', mode: 7 }] }) + ';\n');
   writeFileSync(join(JD, 'choices.json'), JSON.stringify({ titles: [{ text: 'HEY', start: 2, end: 3 }] }));
@@ -34,6 +36,11 @@ test('server + MCP: page-only locks, refusals with a reason, state in get_storyb
     const req = async (p, body, hdr = {}) => { const r = await fetch(url + p, { method: body !== undefined ? 'POST' : 'GET', headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...hdr }, body: body !== undefined ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch {} return { status: r.status, j }; };
     const PAGE = { 'x-studio-page': '1' };
     await req('/api/state', { job: JOB });
+    await authorFixtureBoard(url, env);
+    // This saved draft was generated from its authored word edits.
+    const drawn = new Date();
+    for (const file of ['cut.json','captions.js']) utimesSync(join(BUILD,file),drawn,drawn);
+    await asCurrentDraft(async p => (await req(p)).j, ROOT, STATE, JOB);
     const b0 = (await req('/api/storyboard')).j;
     assert.equal(b0.ready, true);
     assert.equal(b0.preview.current, false); assert.match(b0.preview.olderThan, /^(the cut|the captions)$/); assert.ok(b0.preview.file.endsWith('reel-v1.mp4'));

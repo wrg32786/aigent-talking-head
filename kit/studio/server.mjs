@@ -2166,7 +2166,7 @@ async function api(req, res, u) {
     // the person's page only: these two are the checkbox and the text box under a card. No MCP tool calls the first one.
     const b = await readBody(req).catch(() => ({})), s = C.load();
     try {
-      const board = boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
+      const board = p.endsWith('/note') ? draftBoard(s) : boardNow(s); if (!board.ready) throw Object.assign(new Error('there is no storyboard yet: draft first'), { code: 409 });
       const card = board.cards.find(c => c.n === +b.n); if (!card) throw Object.assign(new Error(`no card ${b.n}`), { code: 404 });
       if (p.endsWith('/ready')) { if (!gated() && b.ready !== false && (b.revision !== card.revision || !board.presentedAt)) throw Object.assign(new Error('Show the storyboard with its stills before approval.'),{code:409}); if (gated() && b.ready !== false) BookGates.requireBooks(s.job); const bad = gated() && b.ready !== false && SBR.summary(ROOT, s.job, [card]).text; if (bad && bad.length) { if (SBR.hard(bad).length && b.textOk !== true) return json(res, 409, { error: `${bad[0].what[0].toUpperCase()}${bad[0].what.slice(1)}. Your agent is asked to fix it.`, text: bad }); SBR.textOk(ROOT, s.job, [card], { by: 'page' }); }
         SBR.setReady(ROOT, s.job, card, b.ready !== false); if (b.ready !== false) NOTES.log(s.job, { kind: 'signoff', text: `Looks good: storyboard card ${card.n} (checked on the page)` }); const sum = SBR.summary(ROOT, s.job, boardNow(C.load()).cards); return json(res, 200, { ok: true, signoff: sum }); }
