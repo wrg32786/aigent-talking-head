@@ -21,28 +21,36 @@ const KIT = dirname(dirname(fileURLToPath(import.meta.url))), ROOT = dirname(KIT
 const FXPY = join(ROOT, 'effects', '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 export function sigOf(build, version = '8') {
   const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
-  const cut = inputs[1] ? JSON.parse(inputs[1]) : {};
-  const lane = inputs[3] ? JSON.parse(inputs[3]) : {};
-  const media = [...new Set([...(cut.segs || []), ...(cut.inserts || []), ...(lane?.inserts || [])].map(x => x.file).filter(Boolean))];
+  const cut = parse(inputs[1]), lane = parse(inputs[3]);
+  const files = [cut?.segs, cut?.inserts, lane?.inserts].filter(Array.isArray).flat()
+    .map(entry => entry?.file).filter(file => typeof file === 'string' && file.length);
+  const media = [...new Set(files)];
   const stamps = media.map(file => {
-    const st = statSync(resolve(build,file), {throwIfNoEntry:false});
+    let st;
+    try { st = statSync(resolve(build,file), {throwIfNoEntry:false}); } catch { /* Unreadable media has no stamp. */ }
     return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
   });
   return createHash('sha1').update(JSON.stringify([version,inputs,stamps])).digest('hex').slice(0,16);
 }
-export function saved(build, version) {
+// Text findings belong to the matching manifest even while its picture files are unavailable.
+export function previewState(build, version) {
+  const sig = sigOf(build, version);
+  const manifest = parse(read(join(build, 'storyboard', 'previews.json')));
+  const current = manifest?.sig === sig && Array.isArray(manifest.shots);
+  let pictures = null;
   try {
-    const p = JSON.parse(read(join(build,'storyboard','previews.json')));
-    if (p.sig !== sigOf(build,version) || !p.shots?.length) return null;
-    return p.shots.every(s => {
+    if (current && manifest.shots.length && manifest.shots.every(s => {
       const st = s.file && statSync(s.file,{throwIfNoEntry:false});
       return st?.isFile() && st.size > 0;
-    }) ? p : null;
-  } catch { return null; }
+    })) pictures = manifest;
+  } catch { /* An unreadable still needs to be drawn again. */ }
+  return { sig, current, pictures };
 }
+export const saved = (build, version) => previewState(build, version).pictures;
 
 // every cut of a draft with the word it lands on: scene cuts, and B-roll coming in or going. caps: a cut that a title's exit owns is named as the render draws it
 // (planned: what the cut itself says, lead and dur: the move plays that much before the cut, for so long; lap5d: a shrink-to-card was called a cut)

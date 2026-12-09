@@ -102,9 +102,10 @@ function boardOf(root, s, catalog) {
   const items = (catalog && catalog.items) || {};
   // seams: where one segment ends and the next starts, with the cut chosen for it
   const seams = []; { let off = 0; for (const x of cut.segs) { if (off > 0) seams.push({ at: r2(off), transition: x.transition || 'cut' }); off += (+x.out - (+x.in || 0)) + (+x.pad || 0); } }
-  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || {}, file => Handles.lengthOf(resolve(build,file))), pv = BP.saved(build);
+  const allCuts = BP.cutsOf({ ...cut, inserts }, words, caps0 || {}, file => Handles.lengthOf(resolve(build,file)));
+  const { sig, current, pictures: pv } = BP.previewState(build);
   // text nobody can read, from the text check of the pictures (kit/text-check.cjs): the board is not ready while there is any
-  const flags = pv ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
+  const flags = current ? arr((rd(join(build, 'storyboard', 'textflags.json')) || {}).flags) : [], bad = !pv && process.env.STUDIO_PREVIEWS !== 'off' ? BP.failedWhy(build) : null, unchecked = pv || process.env.STUDIO_PREVIEWS === 'off' ? null : bad ? { why: `its text could not be checked (${bad})`, failed: true } : { why: 'its text is still being checked' };
   const capFlips = arr((caps0 || {}).flips), waived = SBR.read(root, s.job);
   // how a title is drawn, when it is more than its entrance: its style, build, effect, layer and shadow, as the title has them. drawn is the effect and
   // layer the render gives it (kit/rules.cjs). A render can change those by itself, so they are no part of what the person checked
@@ -193,5 +194,5 @@ function boardOf(root, s, catalog) {
   const events = eventsOf({flips:capFlips.map(f => f.mode === 7 && !f.layer ? {...f,layer:titleLayers.find(t=>t.start===f.start && t.text===f.text)?.layer} : f),cut:{...cut,inserts},cuts:allCuts,effects,shots:pv?.shots});
   for (const x of cards.flatMap(c => c.extras || [])) if (!events.some(e => e.id === x.kind && e.start === x.at)) events.push({kind:'effect',id:x.kind,text:x.text,start:x.at,end:x.at+x.seconds});
   events.sort((a,b)=>a.start-b.start);
-  return { ready: true, signature: pv?.sig || BP.sigOf(build), events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
+  return { ready: true, signature: sig, events, changedAt: cutM, job: s.job, seconds, words: words.length, pace, cards, music, preview, motion, effectsPicked: picked, effectsPlaced: fxPlan.length + spoken.length + onWord.filter(x => !fxPlan.some(q => q.fx === x.id && Math.abs(q.start - x.start) < 0.1)).length, seams, thumbsPending: stillsPending() };
 }
