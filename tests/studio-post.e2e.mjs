@@ -52,7 +52,8 @@ const STUB = join(TMP, 'export-stub.mjs');
 writeFileSync(STUB, `import { spawnSync } from 'child_process'; import { createRequire } from 'module';
 const X = createRequire(import.meta.url)(${JSON.stringify(join(ROOT, 'kit', 'exports.cjs'))}), a = process.argv.slice(2), ex = a[a.indexOf('--export') + 1], file = a[a.indexOf('--file') + 1], out = X.outName(file, ex);
 spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', file, '-t', '6', '-vf', 'crop=360:450:0:60', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-pix_fmt', 'yuv420p', out]); console.log(JSON.stringify({ ok: true, export: ex, file: out }));\n`);
-const env = { ...process.env, CI: '1', STUDIO_EXPORT: relative(ROOT, STUB), STUDIO_DIR: join(TMP, 'studio'), STUDIO_CHAT: '', BUFFER_API_KEY: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
+// Making the Feed version in this posting fixture renders without storyboard approval.
+const env = { ...process.env, STUDIO_MODE: 'gated', CI: '1', STUDIO_EXPORT: relative(ROOT, STUB), STUDIO_DIR: join(TMP, 'studio'), STUDIO_CHAT: '', BUFFER_API_KEY: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
   STUDIO_API_BASE_BUFFER: M + '/gql', STUDIO_API_BASE_R2: M + '/r2', STUDIO_API_BASE_PUBLIC: M + '/pub' };
 const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
 const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out.slice(-400)))); });
