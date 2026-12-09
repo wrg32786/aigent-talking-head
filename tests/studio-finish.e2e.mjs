@@ -62,10 +62,7 @@ const browser = patient(await chromium.launch({ executablePath: findChrome(), ar
 let client;
 try {
   await api('/api/settings', { chat: { backend: 'keywords' } });
-  // The stand-in reel tests export bookkeeping. Keep the optional real effects pass out of this fixture.
-  const effects = Object.values((await api('/api/catalog')).items).filter(item => item.kind === 'effect');
-  const picks = Object.fromEntries(effects.map(item => [item.ref, 'deny']));
-  await api('/api/state', { job: JOB, picks, sound: { sfx: 'off' }, music: { bed: 'none' } });
+  await api('/api/state', { job: JOB, sound: { sfx: 'off' }, music: { bed: 'none' } });
   const take = (await upload('footage', SYN, 'finish take.mp4')).path; assert.ok(/finish-take/.test(take), take);
   await api('/api/cut/output', { format: 'short', kind: 'clips', clips: 2, seconds: null, length: 'short', goal: 'organic', cta: null });
   await api('/api/cut/find', { path: take, scorer: 'rules' });
