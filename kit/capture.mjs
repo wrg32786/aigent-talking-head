@@ -76,16 +76,18 @@ export function publicProxy(lookup) {
 // { browser, ctx, page, final }; close the browser when done. lookup: tests only (IPv4 first: not every network has IPv6)
 // phone: as a phone loads it, 360 x 640 points at 3 pixels each, so the picture is 1080 x 1920 and fills an upright video
 export const PHONE = { w: 360, h: 640, scale: 3 }, PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
-export async function openPublic(u, { phone = false, w = phone ? PHONE.w : 780, h = phone ? PHONE.h : Math.round(w * 0.66), scale = phone ? PHONE.scale : 2, dark = true, lookup = safeLookup((host, o, cb) => dnsLookup(host, { ...o, verbatim: false }, cb)) } = {}) {
+export async function openPublic(u, { readOnly = false, phone = false, w = phone ? PHONE.w : 780, h = phone ? PHONE.h : Math.round(w * 0.66), scale = phone ? PHONE.scale : 2, dark = true, lookup = safeLookup((host, o, cb) => dnsLookup(host, { ...o, verbatim: false }, cb)) } = {}) {
   const proxy = await publicProxy(lookup);
   // <-loopback>: local addresses go through the proxy too, where they are refused
   const browser = await chromium.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-extensions'], proxy: { server: `http://127.0.0.1:${proxy.address().port}`, bypass: '<-loopback>' } }).catch(e => { proxy.close(); throw e; });
   browser.on('disconnected', () => proxy.close());
   try {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true, userAgent: PHONE_UA } : {}) });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block', ...(phone ? { isMobile: !readOnly, hasTouch: true, userAgent: PHONE_UA } : {}) });
+    if (readOnly) await ctx.route('**/*', route => ['GET','HEAD'].includes(route.request().method()) ? route.continue() : route.abort());
     const page = await ctx.newPage();
     let response;
-    try { response = await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { response = await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
+    if (readOnly) response = await page.goto(u, {waitUntil:'domcontentloaded',timeout:30000});
+    else try { response = await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { response = await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
     const final = page.url(), why = await publicUrl(final); if (why) throw new Error(`${u} went to ${final}: ${why}`);
     return { browser, ctx, page, final, status: response?.status() };
   } catch (e) { await browser.close(); throw e; }

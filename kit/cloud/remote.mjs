@@ -42,7 +42,7 @@ export async function remote(value, stage, options, src, dst, env, progress) {
   const signal = AbortSignal.timeout(timeout);
   try {
     if (u.protocol === 'ssh:') {
-      if (!/^[a-z]+$/.test(stage)) throw Error('Invalid stage');
+      if (!/^[a-z]+(?:_[a-z]+)*$/.test(stage)) throw Error('Invalid stage');
       const p = spawn('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', '-p', u.port || '22', '--',
         (u.username ? u.username + '@' : '') + u.hostname, 'node', u.pathname + '/kit/cloud/worker.mjs',
         '--stdio', stage], { env, signal, stdio: ['pipe','pipe','ignore'] });

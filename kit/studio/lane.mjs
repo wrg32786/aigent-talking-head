@@ -65,7 +65,7 @@ export function inserts(slots, bts, clipOf, pathOf) {
     const rs = b.ref && b.ref.slot ? b.ref.slot : null;
     out.push({ file: pathOf(c), at: t.at, dur: t.dur, in: c.kind === 'image' ? 0 : t.in, place: placeFor(c, PLACES.includes(sl.place) ? sl.place : rs?.kind === 'split' ? BS.placeOf(rs) : 'full'), ...(sl.box ? { box: sl.box } : {}), ...(sl.region ? { region: sl.region } : {}), ...(c.kind === 'image' ? { image: true } : {}), beat: b.n, clip: c.id, studio: true, ...(c.source === 'agent' ? { card: true } : {}), // a made card has its own text: titles stay off it (kit/overlay.html)
       ...(OWN.has(c.source) ? { own: true } : {}), // a file they put in themselves: the people in it are theirs to show (kit/clean-still.mjs)
-      ...(isPage(c) && (c.from.exact || !gated()) ? { fit: 'whole' } : isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
+      ...(c.from?.what === 'page' && c.from.exact || isPage(c) && !gated() ? { fit: 'whole' } : isPage(c) ? { page: { name: c.name, url: c.sourceUrl } } : {}), // a captured page, not a picture by its own address: it is shown as a page card (kit/page-card.mjs)
       // a fast run goes to the render as its own clips: kit/reel.cjs cuts them again on the real beats of the bed
       // (kit/fastrun.cjs), starting on the beat nearest this spot. The library clip is the preview, and what plays if
       // one of its clips is gone. It is shown whole.

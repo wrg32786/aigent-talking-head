@@ -21,12 +21,18 @@ def render(src, dst, opts):
         x, y, z = (opts[k] for k in ("x", "y", "zoom"))
         if not all(math.isfinite(n) for n in (x, y, z)) or not (0 <= x <= 1 and 0 <= y <= 1 and 1 <= z <= 4):
             raise ValueError("Invalid zoom target")
+        height = opts["sourceHeight"]
+        if not isinstance(height, int) or not 1920 <= height <= 2880:
+            raise ValueError("Invalid page height")
         t = f"(on/{frames - 1})"
         ease = f"({t}*{t}*(3-2*{t}))"
         # Translate in source pixels as the window shrinks. Both corners are
         # reachable without letting the crop extend beyond the source image.
         filters.append(f"zoompan=z='1+{z-1}*{ease}':x='(iw-iw/zoom)*{x}':"
-                       f"y='(ih-ih/zoom)*{y}':d={frames}:s=1080x1920:fps={FPS}")
+                       f"y='(ih-ih/zoom)*{y}':d={frames}:s=1080x{height}:fps={FPS}")
+        # The same vertical fraction controls the crop within the tall source.
+        t = f"(n/{frames - 1})"
+        filters.append(f"crop=1080:1920:0:'(ih-oh)*{y}*{t}*{t}*(3-2*{t})'")
     elif mode != "scroll":
         raise ValueError("Unknown page motion")
     if hold:

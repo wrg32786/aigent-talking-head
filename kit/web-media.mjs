@@ -5,13 +5,14 @@
 // Downloads go through safeGet (kit/repo-broll.mjs) and pages through openPublic (kit/capture.mjs): public hosts only, no
 // cookies, no sign in. Free footage has its license checked with the library itself (kit/studio/freelib.mjs).
 // io (tests) replaces the network and the tools: { get(url, kind), snap(url, out, o), clean(src, out), vault(file, meta) }.
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { closeSync, openSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { extname, join } from 'path';
 import { safeGet, readmeAssets, usable, sizeOf, magicOk, animatedWebp } from './repo-broll.mjs';
 import { art, findRepo, siteOfRepo, readGithub, slugOf } from './logo-fetch.mjs';
 import { artDir } from './motion/tools.mjs';
 import { gated } from './studio/editor-mode.mjs';
+import { captureSection } from './page-section.mjs';
 import * as STILL from './clean-still.mjs';
 
 const WEB_LICENSE = { name: 'Found on the web: it belongs to its owner. Show it to talk about what it shows.', url: null };
@@ -56,17 +57,36 @@ async function screenshotMasks(page, regions) {
 // one page as a picture. full: the whole page (up to 6000 px); selector: only that element. Also its links, for a showcase.
 // phone: as a phone shows it, 1080 x 1920 ("frame": in a phone, on a blurred copy of itself). find: scrolled to those words
 // without: words whose lines are left out. Videos and strangers' faces go (kit/clean-still.mjs), unless asIs
-export async function snap(url, out, { w = 1440, h = 900, full = false, selector = null, dark = false, phone = false, find = null, without, asIs, crop, masks, lookup } = {}) {
+export async function snap(url, out, { w = 1440, h = 900, full = false, selector = null, dark = false, phone = false, find = null, without, asIs, crop, masks, blur, lookup, mode, anchors, target_box, duration, hold } = {}) {
   const { openPublic, publicUrl, aim } = await import('./capture.mjs'), why = await publicUrl(url); if (why) throw new Error(`${url}: ${why}; only public pages`);
-  const { browser, ctx, page, final, status } = await openPublic(url, { ...(phone ? { phone: true, ...(phone === 'frame' ? { h: 740 } : {}) } : { w, h, scale: 1 }), dark, ...(lookup ? { lookup } : {}) });
+  if (mode) {
+    const address = new URL(url);
+    if (address.username || address.password) throw Error('Use a public address without credentials.');
+    if (full || crop || phone === 'frame' || without?.length || asIs === false)
+      throw Error('For a section capture choose anchors, a selector or target_box. Use masks for detail to hide.');
+    phone = true;
+  } else if (anchors || target_box || duration != null || hold != null) throw Error('Choose still, scroll or zoom for a targeted capture.');
+  const { browser, ctx, page, final, status } = await openPublic(url, { readOnly:!!mode, ...(phone ? { phone: true, ...(phone === 'frame' ? { h: 740 } : {}) } : { w, h, scale: 1 }), dark, ...(lookup ? { lookup } : {}) });
   try {
     if (status >= 400) throw new Error('the page returned HTTP ' + status);
     await page.waitForTimeout(1500); // fonts and entrance animations
     if (await page.evaluate(() => !!document.querySelector('input[type="password"]'))) throw new Error('a sign in page');
+    const masked = mode ? await screenshotMasks(page,masks) : {};
+    if (blur?.length) {
+      // Apply the filter during exposure so matching lazy-loaded nodes are covered too.
+      for (const css of blur) {
+        if (!await page.evaluate(s=>!!document.querySelector(s),css)) throw Error('Page blur did not match: '+css);
+      }
+      masked.style = blur.map(css=>css+' { filter: blur(12px) !important }').join('\n');
+    }
+    if (mode) {
+      const section = await captureSection(page,out,{mode,selector,target_box,anchors:anchors ?? (find ? [find] : []),duration,hold},masked);
+      return {final,title:await page.title(),section};
+    }
     const el = selector ? page.locator(selector).first() : page, part = selector && await el.boundingBox().catch(() => null);
     const { found, out: gone } = await STILL.page(page, { go: () => (phone || find ? aim(page, find) : part ? el.scrollIntoViewIfNeeded().then(() => true, () => true) : true), tall: part ? part.height + h : full ? 6000 : 0, without, asIs }); if (!found) throw new Error(`"${find}" is not on that page`);
     if (part && gone.length && !(await el.isVisible())) throw new Error(`that part of the page is ${gone.join(' and ')}. Take the top of the page, or a part with its name or text`);
-    const masked = await screenshotMasks(page,masks);
+    Object.assign(masked,await screenshotMasks(page,masks));
     if (crop) {
       const {x,y,width,height} = crop, view = page.viewportSize();
       if (selector || full || phone === 'frame') throw new Error('Choose crop alone, optionally with a phone viewport.');
@@ -134,25 +154,38 @@ export async function fetchImage({ url, name, clean, as_is, dir }, io = {}) {
   return note(join(dir, slug + '.json'), { file, source: url, ...(size || {}), license: WEB_LICENSE.name, clip: await register(io, file, { title: name || slug, sourceUrl: url }) });
 }
 
-export async function capturePage({ url, full_page, selector, phone, find, without, as_is, crop, masks, name, dir }, io = {}) {
+export async function capturePage({ url, full_page, selector, phone, find, without, as_is, crop, masks, blur, mode, anchors, target_box, duration, hold, name, dir }, io = {}) {
   io = { ...IO, ...io };
   mkdirSync(dir, { recursive: true });
-  const u = /^https?:\/\//i.test(url) ? url : 'https://' + url, slug = free(dir, slugOf(name || u.replace(/^https?:\/\/(www\.)?/i, '')) || 'page'), file = join(dir, slug + '.jpg');
-  let r;
-  const exact = !gated() || !!crop || !!masks?.length;
-  try {
-    r = await io.snap(u,file,{full:!!full_page,selector,phone,find,without,crop,masks,asIs:as_is ?? exact});
-  } catch (e) {
-    rmSync(file,{force:true});
-    throw new Error('Page capture failed: '+e.message);
+  const u = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+  const base = slugOf(name || u.replace(/^https?:\/\/(www\.)?/i, '')) || 'page';
+  const ext = ['scroll','zoom'].includes(mode) ? '.mp4' : '.jpg';
+  let slug, file;
+  // Reserve the stem across both formats and their shared provenance sidecars.
+  for (;;) {
+    slug = free(dir,base);
+    file = join(dir,slug+ext);
+    try { closeSync(openSync(join(dir,slug+'.pending'),'wx')); break; }
+    catch (e) { if (e.code !== 'EEXIST') throw e; }
   }
-  const source = r.final || u;
-  const clip = await io.vault(file,{source:'capture',rights:'public-page',license:WEB_LICENSE,title:r.title || slug,sourceUrl:source,exact});
-  const size = (crop || selector) && sizeOf(readFileSync(file));
-  const warning = size && (size.w < 270 || size.h < 64)
-    ? slug+' captured at '+size.w+'×'+size.h+' px. Aim for at least 270×64 px on a 1080×1920 reel. Keep more of the page and use masks to cover unwanted details.'
-    : null;
-  return note(join(dir, slug + '.json'), {file,source,title:r.title,clip,...(warning ? {warning} : {}),...(crop ? {crop} : {}),...((r.gone || []).length ? {taken_out:r.gone} : {}),license:WEB_LICENSE.name});
+  try {
+    let r;
+    const exact = !!mode || !gated() || !!crop || !!masks?.length || !!blur?.length;
+    try {
+      r = await io.snap(u,file,{full:!!full_page,selector,phone,find,without,crop,masks,blur,mode,anchors,target_box,duration,hold,asIs:as_is ?? exact});
+    } catch (e) {
+      rmSync(file,{force:true});
+      throw new Error('Page capture failed: '+e.message);
+    }
+    const source = r.final || u;
+    const clip = await io.vault(file,{source:'capture',rights:'public-page',license:WEB_LICENSE,title:r.title || slug,sourceUrl:source,exact});
+    const section = r.section;
+    const size = section ? {w:Math.round(section.target.width*section.dpr),h:Math.round(section.target.height*section.dpr)} : (crop || selector) && sizeOf(readFileSync(file));
+    const warning = size && (size.w < 270 || size.h < 64)
+      ? slug+' captured at '+size.w+'×'+size.h+' px. Aim for at least 270×64 px on a 1080×1920 reel. Keep more of the page and use masks to cover unwanted details.'
+      : null;
+    return note(join(dir, slug + '.json'), {file,source,title:r.title,clip,...(section ? {section} : {}),...(warning ? {warning} : {}),...(crop ? {crop} : {}),...((r.gone || []).length ? {taken_out:r.gone} : {}),license:WEB_LICENSE.name});
+  } finally { rmSync(join(dir,slug+'.pending'),{force:true}); }
 
 }
 
@@ -231,8 +264,8 @@ export const TOOLS = [
     inputSchema: obj({ query: s, kind: { type: 'string', enum: ['web', 'images', 'videos'] }, count: { type: 'number' } }, ['query']), direct: a => webSearch(a) },
   { name: 'fetch_image', description: `Download one picture by its own address (from web_search images, or one the person gives). clean: true clears a plain background. One of a video (a play button) or with a stranger's face is refused; as_is: true takes it when they asked to see it. ${USE} Read the file to check it is the right one.`,
     inputSchema: obj({ url: s, name: s, clean: { type: 'boolean' }, as_is: { type: 'boolean' } }, ['url']), direct: a => fetchImage({ ...a, dir: artDir('images') }) },
-  { name: 'capture_page', description: `Capture the pixels of a public page. Choose crop {x,y,width,height} in viewport CSS pixels (desktop 1440×900, phone 360×640), a selector, or full_page. find scrolls to a phrase before cropping. Crops and selectors below 270×64 output pixels return an advisory readability warning. Use masks on a full_page to cover prices or member counts while keeping context. Each mask is a CSS selector or {x,y,width,height} in document CSS pixels. without removes specified lines. ${USE} Place the returned clip with fill_slot. Report capture errors to the editor.`,
-    inputSchema: obj({ url: s, full_page: { type: 'boolean' }, crop: box, masks: {type:"array",items:{anyOf:[s,box]}}, selector: s, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] }, find: { type: 'string', description: 'words on the page to scroll to, as they are written there' }, without: { type: 'array', items: s }, as_is: { type: 'boolean' }, name: s }, ['url']), direct: a => capturePage({ ...a, dir: artDir('pages') }) },
+  { name: 'capture_page', description: `Capture the pixels of a public page. Set mode to still (offer section), scroll (from the top to the offer), or zoom (camera push into the section). Section modes use a 360×640 phone at DPR 3. Give anchors (visible text), selector or target_box in document CSS pixels. Read section.matches and target before placing. duration is moving seconds, hold is extra end seconds. All masks apply to every frame. blur accepts CSS selectors for a soft blur; use opaque masks for identities. For a classic screenshot choose crop {x,y,width,height} in viewport CSS pixels (desktop 1440×900, phone 360×640), a selector, or full_page. find scrolls to a phrase before cropping. Crops and selectors below 270×64 output pixels return an advisory readability warning. Use masks on a full_page to cover prices or member counts while keeping context. Each mask is a CSS selector or {x,y,width,height} in document CSS pixels. without removes specified lines. ${USE} Place the returned clip with fill_slot. Report capture errors to the editor.`,
+    inputSchema: obj({ url: s, mode:{type:'string',enum:['still','scroll','zoom']}, anchors:{type:'array',items:{type:'string',minLength:1},maxItems:12}, target_box:box, blur:{type:'array',items:s}, duration:{type:'number',minimum:0.25,maximum:12}, hold:{type:'number',minimum:0,maximum:6}, full_page: { type: 'boolean' }, crop: box, masks: {type:"array",items:{anyOf:[s,box]}}, selector: s, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] }, find: { type: 'string', description: 'words on the page to scroll to, as they are written there' }, without: { type: 'array', items: s }, as_is: { type: 'boolean' }, name: s }, ['url']), direct: a => capturePage({ ...a, dir: artDir('pages') }) },
   { name: 'fetch_screenshots', description: `The REAL screenshots of a project, app or site, for every one a video shows: its showcase and demo pages, the pictures in its README, its home page and its GitHub page, up to count (default 9). Give url or github (owner/repo) when you know it (sure: false means it was guessed from the name). Use these in a recreation wherever the reference shows a website, an app or a repo; draw cards only when it says found: false. phone: true takes the pages as a phone shows them, for full frame cutaways. ${USE} Read them, then build_scene with the returned scene. Takes up to a minute.`,
     inputSchema: obj({ name: s, url: s, github: s, hint: { type: 'string', description: 'a word or two on what it is, for a name alone' }, count: { type: 'number' }, phone: { type: ['boolean', 'string'], enum: [true, false, 'frame'] } }, ['name']),
     direct: async a => { const r = await fetchScreenshots({ ...a, dir: artDir('screens') }); return r.found ? { ...r, scene: { template: 'screens', params: { images: r.images } } } : r; } },
