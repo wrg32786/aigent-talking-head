@@ -18,6 +18,9 @@ Third-party files keep their own terms:
 - kit/transitions.json adapts motion-pack's xfade name map (MIT). The hormozi and karaoke caption looks follow
   Capite (https://github.com/muneebkhan08/Capite), MIT, Copyright (c) 2026 Capite Contributors. Title entrances
   use nexu-io/motion-anything (Apache-2.0) as a reference only. Details in THIRD_PARTY.md.
+- Lucide icons (kit/lucide/, installed as the lucide-static npm package, not vendored): Lucide (https://github.com/lucide-icons/lucide), ISC,
+  Copyright (c) 2026 Lucide Icons and Contributors; icons derived from Feather are MIT, Copyright (c) 2013-present Cole Bemis.
+  Both texts are in kit/lucide/LICENSE-lucide.txt. Details in THIRD_PARTY.md.
 - kit/example/skool-logo.svg: the Skool wordmark, a trademark of Skool, not covered by the Apache license.
 - effects/vendor/claude-video-effects/: claude-video-effects by Vibha Ramprakash
   (https://github.com/Vibha-Ramprakash/claude-video-effects), MIT, Copyright (c) 2026 Vibha Ramprakash.

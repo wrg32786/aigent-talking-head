@@ -65,6 +65,7 @@ Studio measures the ones it keeps the data for by itself, with the type checks t
 | Rule | Why | Checked by |
 | --- | --- | --- |
 | One style through the reel, carried out fully; mix styles only when they clearly belong together or clearly clash. | A strong idea done the same way throughout beats uneven polish, and a half mix looks undecided. | Faces: `type sense` too many faces; colours: `type sense` near colours and many colours. |
+| Small pictures that carry an idea (icons) come from one set and share one stroke weight, so they read as a family. | Icons from mixed sets or mixed weights look pasted on. | None. The Lucide library is in the effect library as `icon:lucide`; `find_icon` and `make_icon` set size, color and stroke width. Brand marks stay the owner's own. |
 | Effects only where they serve the line: shadows, see-through and depth go out of date fast. Keep one quiet shadow style. | An effect the line does not need is noise. | None. Studio's words get one soft shadow unless the look has an outline or a glow (kit/text-ink.cjs). |
 | Fit the purpose rather than chase harmony: a reel that wants bite can clash on purpose. | What matters is that every part agrees with what the reel is for. | None. |
 

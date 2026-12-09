@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { ROOT } from './core.mjs';
 import { guide } from './ref-effects.mjs';
 import { finishes } from '../brand-marks/finish.mjs';
+import { styles as iconStyles } from '../lucide/finish.mjs';
 import Rules from '../rules.cjs';
 import Sounds from '../sfx-plan.cjs';
 const catalog = JSON.parse(readFileSync(join(ROOT,'effects/catalog.json'),'utf8')).effects;
@@ -18,6 +19,12 @@ const scriptBrushes = Object.entries(faces).filter(([,f]) => f.kind === 'script'
 
 const brandBrushes = Object.entries(finishes).map(([style,when]) => ({id:'brand-mark:'+style,when,
   how:'Call fetch_logo with the product name and style "'+style+'". Inspect the owner source and PNG. To place it on the word, add the returned brand to your selections.'}));
+const iconFor = {
+  lucide: ['A plain concept the words name, such as money, growth, a lock or a message, that a clean line icon states at a glance. Lucide has no brand logos, so a product or company still takes its owner mark.',
+    'Call find_icon with the idea in plain words, add sheet: true and read the picture to compare silhouettes. Then make_icon, or name the icon as lucide:<name> in a B-roll icon or diagram card and in a motion scene. Credit it with source "lucide:<name>". Size, color and stroke width are yours to set.'],
+  ...Object.fromEntries(Object.entries(iconStyles).map(([style,when]) => [style,[when,'Call make_icon with the icon name and style "'+style+'". Inspect the PNG on the intended background, then add the returned brand to your selections.']])),
+};
+const iconBrushes = Object.entries(iconFor).map(([name,[when,how]]) => ({id:'icon:'+name,when,how}));
 const pageBrushes = [
   ['still', 'Keep the offer on screen while viewers read the terms or included list.',
     'Frame a selector, a target_box in document CSS pixels, or the span of several text anchors.'],
@@ -30,7 +37,7 @@ const pageBrushes = [
     ' Try anchors like ["/month","Included"] or a selector. Inspect section.matches and target. Use masks for identities. Check the offer at phone size, including the 270×64 px minimum-size advisory. Place the returned clip with fill_slot.'}));
 const motionBrush = {id:'preview:motion',when:'Inspect a seam, entrance or moving effect on a storyboard card.',
   how:'Open motionPreviews on get_storyboard or the labelled loop next to its stills in plan.md.'};
-const brushes = [...pageBrushes,...brandBrushes,motionBrush,...scriptBrushes];
+const brushes = [...pageBrushes,...brandBrushes,...iconBrushes,motionBrush,...scriptBrushes];
 
 function files(folder) {
   return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {

@@ -652,15 +652,15 @@ A clip says where it came from in plain words: **Made in Studio** for a card mad
 | --- | --- | --- |
 | `kinetic` | `words` (1 to 4 key words), `emphasis` (which word takes the accent), `style`: `stack`, `slam` or `type` | Big key words, one after another |
 | `list` | `items` (2 to 6), `title`, `at` (seconds per row), `numbered` | Rows build one by one |
-| `icon` | `icon` (an id from `kit/icons/map.json`), `label`, `sub` | The icon draws on, the label pops |
-| `diagram` | `nodes` (2 to 4 labels), `shape`: `chain`, `cycle` or `fork`, `icons` | Boxes appear, arrows join them |
+| `icon` | `icon` (an id from `kit/icons/map.json`, or `lucide:<name>` for any [Lucide](https://lucide.dev) icon; `find_icon` searches them), `label`, `sub`, `strokeWidth` | The icon draws on, the label pops |
+| `diagram` | `nodes` (2 to 4 labels), `shape`: `chain`, `cycle` or `fork`, `icons` (the same ids as the icon card) | Boxes appear, arrows join them |
 | `versus` | `left` and `right` (`{ label, value }`), `win`: `left`, `right` or none | Two sides, a strike on the losing one |
 | `mockup` | `frame`: `browser`, `phone`, `chat` or `search`, `lines` (1 to 6), `title`, `typed` | A drawn window with your lines |
 | `emoji` | `emoji` (an id from `kit/emoji/map.json`), `count`: 1, 3 or `burst` | An emoji pops or bursts |
 | `headline` | `text` (9 words or fewer, your own words, never a copied headline), `kicker`, `date` | A news-style card |
 | `still` | `file` (a jpg, png or webp on this computer), `move`: `push`, `pull`, `pan-left` or `pan-right` | A slow move on a picture (ffmpeg, no Chrome needed) |
 
-The icons are a subset of Tabler Icons and the emoji are Fluent Emoji, both MIT (see `THIRD_PARTY.md`). With the brain on (the default since v2.0; `STUDIO_BRAIN=0` or Settings `brain.on: false` turn it off), it picks these by what the line says: a list line gets the list card, steps on a screen a mockup, "A versus B" the versus card, a word the kit has an icon for the icon card, and in entertainment a feeling line can get a short emoji burst.
+The bundled icons are a subset of Tabler Icons and the emoji are Fluent Emoji, both MIT (see `THIRD_PARTY.md`). The full Lucide library (ISC, about 2,180 icons) sits beside them: your agent searches it with `find_icon`, draws one with `make_icon` (any size, color and stroke width; plain, raised, extruded, glass or badge) and names it `lucide:<name>` in an icon or diagram card. Each use is credited on the storyboard as `Lucide: <name>`. With the brain on (the default since v2.0; `STUDIO_BRAIN=0` or Settings `brain.on: false` turn it off), it picks these by what the line says: a list line gets the list card, steps on a screen a mockup, "A versus B" the versus card, a word the kit has an icon for the icon card, and in entertainment a feeling line can get a short emoji burst.
 
 **Raw uploads are cut first.** A raw upload goes to `inbox/studio/<job>/raw/`, is transcribed, and is cut with the same cutter as your footage (`kit/studio/cut.mjs` lines: every edge in the quiet next to its words, never mid-word, retakes and fragments left out) into pieces of 3 to 12 s. Each piece lands in the library tagged with its words and its kind. A raw clip with no speech is split every 5 s.
 

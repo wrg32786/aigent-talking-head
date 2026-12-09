@@ -39,7 +39,7 @@ async function check(mode) {
       studio_run_report find_reference_recipes studio_eye_check studio_names set_grade web_search fetch_image
       capture_page fetch_screenshots fetch_clip compare_scene motion_library motion_new_track motion_get_track
       build_scene remove_scene preview_scene render_motion motion_status build_3d build_mf_scene
-      use_motion_in_video fetch_logo match_mascot list_scripts get_script load_teleprompter write_script
+      use_motion_in_video fetch_logo find_icon make_icon match_mascot list_scripts get_script load_teleprompter write_script
       set_output get_cuts set_cuts render_cuts find_highlights get_highlights score_highlights pick_highlights
       get_lines set_bites render_bites list_broll replace_broll_file add_broll suggest_broll
       get_broll_research search_free_library use_found_asset fill_slot clear_broll pick_broll add_spot
