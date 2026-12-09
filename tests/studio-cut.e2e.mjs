@@ -4,7 +4,7 @@
 // - the Cut step, on its Clips layer: smart defaults and the summary, the picker cards behind Change, the clips find
 //   themselves, Find clips again, the timeline behind Trim on the timeline: trim by dragging an edge, untick one, add
 //   one by dragging on a lane (tests/studio-cut-layers.e2e.mjs covers the three layers, the point and Pacing)
-// - batch render on Render: kept cuts become their own videos (a stand-in for the engine, tests/fixtures/fake-reel.mjs, with the
+// - AI-first plain export joins the kept ranges without approval; gated batch render makes each cut its own reel (a stand-in for the engine, tests/fixtures/fake-reel.mjs, with the
 //   real extract), a long form one through the real 16:9 pass (1920x1080), an ad one with the CTA end card
 // - Picture, the reference view: Pull script puts the reference's words in Scripts with [hook], [body] and [cta]
 // - cut points on the audio: a synthetic clip with tone "words" at known times, a breath and room tone, and a transcript
@@ -60,9 +60,28 @@ for (let n=0,t=0.4;t<109;n++) {
 }
 writeFileSync(TXW, JSON.stringify({ 'long-take': {duration:112,words:cameraWords}, 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
 const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
+  STUDIO_TEARDOWN: 'tests/fixtures/fake-teardown.mjs', // Pull script uses the transcript of the reference.
   STUDIO_AUTOREAD: '0' }; // this test presses Show transcript and Find the clips itself; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
-const srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env });
-const url = await new Promise((ok, bad) => { let out = ''; srv.stdout.on('data', d => { out += d; const m = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/); if (m) ok(m[1]); }); srv.stderr.on('data', d => { out += d; }); srv.on('close', c => bad(new Error('server exited ' + c + ': ' + out))); });
+let srv;
+async function startStudio(mode) {
+  srv = spawn(process.execPath, [join(ROOT, 'kit', 'studio', 'server.mjs'), '--port', '0', '--no-open'], { cwd: ROOT, env: { ...env, STUDIO_MODE: mode } });
+  return new Promise((resolve, reject) => {
+    let out = '';
+    srv.stdout.on('data', chunk => {
+      out += chunk;
+      const match = out.match(/Studio: (http:\/\/127\.0\.0\.1:\d+)/);
+      if (match) resolve(match[1]);
+    });
+    srv.stderr.resume();
+    srv.once('error', reject);
+    srv.once('close', code => reject(new Error('Studio exited during startup: ' + code)));
+  });
+}
+async function stopStudio() {
+  if (srv.exitCode !== null || srv.signalCode !== null) return;
+  await new Promise(resolve => { srv.once('close', resolve); srv.kill(); });
+}
+let url = await startStudio('ai-first');
 const api = async (p, b) => (await fetch(url + p, b === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 // Studio keeps a live connection, so the page never goes network idle: wait for the stepper, and for the step a link names
 const STEP_OF = { reference: 'picture', post: 'render' };
@@ -88,7 +107,9 @@ try {
   assert.ok(take && mkv, 'uploaded');
   const errs = [];
   const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await pg.addInitScript(() => { if (!localStorage.getItem('studio.cutLayer')) localStorage.setItem('studio.cutLayer', 'clips'); }); // this test is about the Clips layer (tests/studio-pieces.e2e.mjs covers Best lines)
+  await pg.addInitScript(() => {
+    if (location.protocol === 'http:' && !localStorage.getItem('studio.cutLayer')) localStorage.setItem('studio.cutLayer', 'clips');
+  }); // this test is about the Clips layer (tests/studio-pieces.e2e.mjs covers Best lines)
   // the timeline sits in a closed fold on Clips, and it closes again on every load
   const openTrim = async () => { await pg.waitForSelector('#cut-trim'); if (!(await pg.$eval('#cut-trim', d => d.open))) await pg.click('#cut-trim > summary'); await pg.waitForSelector('#cut-timeline'); };
   const row = id => `#cut-candidates li.clip-row[data-id="${id}"]`;
@@ -182,7 +203,7 @@ try {
     await until(async () => !(await api('/api/cut')).candidates.some(x => x.id === 'm1'));
     if (shots) await shot(pg, '#cut-timeline', 'cut-timeline.png');
   });
-  await t('one place renders: the Cut step has no Render; the Render step renders every kept cut as its own video in its one Render', async () => {
+  await t('AI-first: the Cut step selects clips and Render exports the kept ranges as plain files without approval', async () => {
     assert.strictEqual(await pg.$('#s-cut #cut-render'), null, 'no Render button on the Cut step');
     assert.strictEqual(await pg.$$eval('#s-cut button', x => x.filter(b => /^(Render|Save as)/.test(b.textContent.trim())).length), 0, 'nothing on the Cut step renders or saves a file');
     // the page catches up with the untick above, then says what moves on: the 3 kept ones, as one reel
@@ -194,7 +215,36 @@ try {
     await pg.waitForSelector('#fin-exports #exp-clips');
     assert.strictEqual(await pg.$('#kept-cuts'), null, 'one render path: no second render card');
     assert.strictEqual(await pg.textContent('#exp-clips'), '3 clips on their own');
-    // each kept cut as its own reel, and no reel of them all this time
+    const kept = (await api('/api/cut')).candidates.filter(c => c.keep);
+    assert.strictEqual(kept.length, 3);
+    // Without approval, edited clips are refused even when the full reel is turned off.
+    await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="true"]');
+    await pg.click('#exp-reel'); await pg.waitForSelector('#exp-reel[aria-pressed="false"]');
+    const [edited] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')), pg.click('#render')]);
+    assert.equal(edited.status(), 409);
+    assert.match((await edited.json()).error, /approve.*before rendering/i);
+
+    await pg.click('#exp-plain'); await pg.waitForSelector('#exp-plain[aria-pressed="true"]');
+    await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="false"]');
+    const [plain] = await Promise.all([pg.waitForResponse(r => r.url().endsWith('/api/render')), pg.click('#render')]);
+    assert.equal(plain.status(), 202, (await plain.json()).error);
+    const v = await waitTask(); assert.strictEqual(v.task.status, 'done', (v.task.lines || []).slice(-4).join(' '));
+    const file = id => join(ROOT, 'inbox', 'studio', JOB, 'cuts', id + '.mp4');
+    for (const c of kept) assert.ok(Math.abs(+probe(file(c.id)).format.duration - c.seconds) < 0.6, c.id);
+    assert.ok(!existsSync(file('c3')), 'the dropped clip is excluded');
+    assert.deepStrictEqual(subs(), [], 'plain extraction creates no edited clip jobs');
+    if (shots) { await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(300); await shot(pg, '#s-render', 'finish-pieces.png'); }
+    await api('/api/state', { finish: { reel: true, clips: false, plain: false } });
+  });
+
+  // The following exports draft and rebuild each kept cut independently, including the legacy ad CTA.
+  await pg.goto('about:blank');
+  await stopStudio();
+  url = await startStudio('gated');
+  await api('/api/state', { pace: { tighten: null } }); // Let the legacy ad choose its pace on this saved take.
+  await t('gated: Render drafts and rebuilds each kept cut as its own reel', async () => {
+    await open(pg, '#step=render');
+    await openFold(pg, '#make-fold');
     await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="true"]');
     await pg.click('#exp-reel'); await pg.waitForSelector('#exp-reel[aria-pressed="false"]');
     await pg.waitForFunction(() => document.querySelector('#render').getAttribute('aria-disabled') !== 'true');
@@ -213,15 +263,6 @@ try {
     assert.ok(cj.precut && e1 && Array.isArray(e1.words) && e1.words.length && Math.abs(e1.dur - want) < 0.05, JSON.stringify(e1).slice(0, 300));
     await pg.waitForSelector('#cut-outputs figure');
     assert.strictEqual(await pg.$$eval('#cut-outputs figure', x => x.length), 3);
-    // plain clips: each kept cut joined as it is, no reel edit
-    const plain = join(ROOT, 'inbox', 'studio', JOB, 'cuts', 'c1.mp4'), reelLog = join(ROOT, 'jobs', `${JOB}-c1`, 'fake-reel.log'), logBefore = readFileSync(reelLog, 'utf8');
-    rmSync(plain);
-    await pg.click('#exp-plain'); await pg.waitForSelector('#exp-plain[aria-pressed="true"]'); await pg.click('#exp-clips'); await pg.waitForSelector('#exp-clips[aria-pressed="false"]');
-    await pg.click('#render');
-    const pv = await waitTask(); assert.strictEqual(pv.task.status, 'done', JSON.stringify(pv.task).slice(0, 800));
-    assert.ok(existsSync(plain) && Math.abs(+probe(plain).format.duration - want) < 0.6, 'the plain clip');
-    assert.strictEqual(readFileSync(reelLog, 'utf8'), logBefore, 'a plain clip does not run the reel edit');
-    if (shots) { await pg.evaluate(() => scrollTo(0, 0)); await pg.waitForTimeout(300); await shot(pg, '#s-render', 'finish-pieces.png'); }
     await api('/api/state', { finish: { reel: true, clips: false, plain: false } });
   });
   await t('long form: a clip through the real 16:9 pass is 1920x1080; an ad gets the CTA end card and tighter cuts', async () => {
@@ -355,9 +396,9 @@ try {
   assert.deepStrictEqual(errs.filter(e => !/favicon/.test(e)), []);
   await pg.close();
 } finally {
-  await browser.close(); srv.kill();
+  await browser.close(); await stopStudio();
   rmSync(STATE, { recursive: true, force: true });
-  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true });
+  for (const d of [join('inbox', 'studio', JOB), join('teardown-in', 'studio', JOB), join('teardown', `studio-${JOB}-r1`), join('jobs', JOB)]) rmSync(join(ROOT, d), { recursive: true, force: true });
   try { for (const d of subs()) rmSync(join(ROOT, 'jobs', d), { recursive: true, force: true }); } catch {}
 }
 console.log(`\n${n} studio cut browser tests passed`);
