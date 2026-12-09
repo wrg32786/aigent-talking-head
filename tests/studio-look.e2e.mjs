@@ -30,6 +30,8 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// This fixture checks the legacy suggestions and reference entries on the look picker.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = SDIR;
 const C = await import('../kit/studio/core.mjs');
 const EX = { name: 'Hormozi hook', shots: 23, transitions: { glitch: 3 }, entrances: [], finishes: [], graphics: ['lower-third', 'sticker-pop'], effects: [], music: {},
