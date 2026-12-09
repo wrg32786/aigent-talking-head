@@ -13,7 +13,7 @@ const work = mkdtempSync(join(tmpdir(), 'fxinv-')), SD = process.env.STUDIO_DIR 
 const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/studio/ref-effects.mjs'), TM = require('../kit/title-mix.cjs'), R = require('../kit/rules.cjs');
 const { findChrome } = await import('../kit/chrome.mjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
-const HAS_FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, HAS_PIL = spawnSync(PY, ['-c', 'import PIL']).status === 0;
+const HAS_FF = spawnSync('ffmpeg', ['-version']).status === 0, HAS_PIL = spawnSync(PY, ['-c', 'import PIL']).status === 0;
 let HAS_CHROME = false; try { HAS_CHROME = !!findChrome(); } catch { /* no Chrome here */ }
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); };
 const skip = why => { console.log('skip: ' + why); return 'skip'; };

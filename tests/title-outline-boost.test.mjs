@@ -18,7 +18,7 @@ process.env.STUDIO_DIR = join(TMP, 'studio'); mkdirSync(process.env.STUDIO_DIR, 
 const C = await import('../kit/studio/core.mjs');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok ' + name); };
 const cat = C.catalog();
-const hasFf = !process.env.CI && spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+const hasFf = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 let chrome = null; try { chrome = (await import('../kit/chrome.mjs')).findChrome(); } catch {}
 
 const noBoost = s => C.compose(s).args.includes('--no-boost');

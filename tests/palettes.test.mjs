@@ -10,7 +10,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'pal-')), SD = join(work, 'studio'); Object.assign(process.env, { STUDIO_DIR: SD, STUDIO_TX_SIGNOFF: '1' });
 const C = await import('../kit/studio/core.mjs'), PAL = await import('../kit/studio/palettes.mjs'), FM = await import('../kit/studio/font-match.mjs'), MEM = await import('../kit/studio/memory.mjs'), TASTE = await import('../kit/studio/color-taste.mjs'), { footageColors } = await import('../kit/studio/footage-colors.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs');
-const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
+const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = existsSync(findChrome()); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = w => { console.log('skip: ' + w); return 'skip'; };
 
 // two reels: gold letters that run to a deeper gold with a red-orange brush, and flat lime

@@ -15,7 +15,7 @@ const C = await import('../kit/studio/core.mjs'), FX = await import('../kit/stud
 const { findChrome } = await import('../kit/chrome.mjs'), { safeLookup } = await import('../kit/repo-broll.mjs');
 const WE = require('../kit/word-edits.cjs'), R = require('../kit/rules.cjs'), PT = require('../kit/phrase-titles.cjs'), SCN = require('../kit/scenes.cjs'), USE = require('../kit/effect-use.cjs');
 const PY = [join(ROOT, '.venv/bin/python'), join(ROOT, '.venv/Scripts/python.exe')].find(f => existsSync(f)) || process.env.PYTHON || 'python3';
-const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = !process.env.CI && !!findChrome(); } catch {}
+const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy, PIL']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = why => { console.log('skip: ' + why); return 'skip'; };
 const JOB = `dense-${process.pid}`, FACE = [330, 470, 750, 960, 380]; // where the face is in the drawn tests
 const say = (text, from = 0.2, step = 0.34) => text.split(' ').map((word, i) => ({ start: +(from + i * step).toFixed(2), end: +(from + i * step + 0.28).toFixed(2), word }));

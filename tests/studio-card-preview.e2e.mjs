@@ -7,7 +7,6 @@
 //  - lock a card: it shows, the agent's state says so; tweak a title: it shows as yours and a fresh draft puts it back
 //  - the bar between the chat and the storyboard (web/src/panels.js): arrow keys, a reload, a double click, none when narrow
 // Needs ffmpeg and Chrome. Run: node tests/studio-card-preview.e2e.mjs [--shots <dir>]
-if (process.env.CI) { console.log('skip preview integration: requires ffmpeg and Chrome'); process.exit(0); }
 process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { spawn, execFileSync } from 'child_process';

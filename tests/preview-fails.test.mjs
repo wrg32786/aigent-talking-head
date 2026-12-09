@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), KIT = join(ROOT, 'kit'), work = mkdtempSync(join(tmpdir(), 'pvfail-')); Object.assign(process.env, { STUDIO_DIR: join(work, 'studio'), STUDIO_PREVIEWS: 'off' }); mkdirSync(join(work, 'studio'), { recursive: true });
 const C = await import('../kit/studio/core.mjs'), CN = await import('../kit/studio/chat-notes.mjs'), CH = await import('../kit/studio/channel.mjs'), PF = await import('../kit/studio/preview-fails.mjs'), KEPT = await import('../kit/studio/picked-kept.mjs'), LEARN = await import('../kit/studio/memory-tools.mjs');
 const AR = await import('../kit/studio/as-rendered.mjs'), QR = await import('../kit/studio/quick-render.mjs'), { findChrome } = await import('../kit/chrome.mjs'), { PY } = await import('../kit/logo-fetch.mjs'), PL = createRequire(import.meta.url)('../kit/placing.cjs');
-const FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0, CV = !process.env.CI && spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0; let CHROME = false; try { CHROME = !process.env.CI && !!findChrome(); } catch {}
+const FF = spawnSync('ffmpeg', ['-version']).status === 0, CV = spawnSync(PY, ['-c', 'import cv2, numpy']).status === 0; let CHROME = false; try { CHROME = !!findChrome(); } catch {}
 let n = 0; const t = async (name, fn) => { if (await fn() === 'skip') return; n++; console.log('ok ' + name); }, skip = why => { console.log('skip: ' + why); return 'skip'; };
 const JOB = `pvfail-test-${process.pid}`, jd = join(ROOT, 'jobs', JOB), said = (s, text, ms = 1000) => { const m = { id: s.chat.length + 100, role: 'user', from: 'ui', to: 'agent', at: new Date(Date.now() + ms).toISOString(), text }; s.chat.push(m); return m; };
 

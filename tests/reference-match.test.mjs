@@ -17,15 +17,15 @@ const PY = [join(ROOT, 'effects/.venv/bin/python'), join(ROOT, '.venv/bin/python
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
 // the CI check job has no ffmpeg, Chrome or Python packages (only the smoke job installs them): those tests say so and skip
 const { findChrome } = await import('../kit/chrome.mjs');
-const HAS_FF = !process.env.CI && spawnSync('ffmpeg', ['-version']).status === 0;
-let HAS_CHROME = false; try { HAS_CHROME = !process.env.CI && !!findChrome(); } catch { /* no Chrome here */ }
-const HAS_PIL = !process.env.CI && spawnSync(PY, ['-c', 'import PIL'], { encoding: 'utf8' }).status === 0;
+const HAS_FF = spawnSync('ffmpeg', ['-version']).status === 0;
+let HAS_CHROME = false; try { HAS_CHROME = !!findChrome(); } catch { /* no Chrome here */ }
+const HAS_PIL = spawnSync(PY, ['-c', 'import PIL'], { encoding: 'utf8' }).status === 0;
 const skip = why => { console.log('skip: ' + why); };
 const KEY = '#cffc00', SMALL = '#ffffff';
 try {
   await t('title pixels: key colour, small colour and layer are read from frames (title_roles.py read_video)', () => {
     // the CI check job has no OpenCV (only the smoke job installs requirements.txt): say so and skip, like the other frame tests
-    if (process.env.CI || spawnSync(PY, ['-c', 'import cv2, numpy'], { encoding: 'utf8' }).status !== 0) { console.log('skip title_roles.py --selftest: no Python with cv2 and numpy'); return; }
+    if (spawnSync(PY, ['-c', 'import cv2, numpy'], { encoding: 'utf8' }).status !== 0) { console.log('skip title_roles.py --selftest: no Python with cv2 and numpy'); return; }
     const r = spawnSync(PY, [join(KIT, 'title_roles.py'), '--selftest'], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr);
   });
@@ -162,7 +162,7 @@ try {
   await t('a missing tool is announced, a failed install is said, and PYTHON is kept', () => {
     if (process.platform === 'win32') return; // the stand-in Python is a shell script
     const py = join(work, 'py'); writeFileSync(py, '#!/bin/sh\nexit 1\n', { mode: 0o755 }); writeFileSync(join(work, 'a.mp4'), 'x');
-    const o = spawnSync(process.execPath, [join(KIT, 'teardown.mjs'), join(work, 'a.mp4'), '--out', join(work, 'bad'), '--install'], { encoding: 'utf8', env: { ...process.env, PYTHON: py } }).stdout;
+    const o = spawnSync(process.execPath, [join(KIT, 'teardown.mjs'), join(work, 'a.mp4'), '--out', join(work, 'bad'), '--install'], { encoding: 'utf8', env: { ...process.env, PYTHON: py, STUDIO_CLOUD: 'off', REA_VIDEO: '', PATH: process.env.PATH.split(':').filter(d => !existsSync(join(d,'rea-video'))).join(':') } }).stdout;
     assert.ok(/^stage install: .*requirements\.txt.*GitHub.*216 MB/m.test(o), o); assert.ok(/^install failed: The Python packages did not install/m.test(o), o); assert.ok(/^> py .*teardown\.py analyze/m.test(o), 'PYTHON is still the one used: ' + o);
     const run = STG.newRun(); STG.feed(run, 'stage cuts'); STG.feed(run, 'stage install: x'); assert.strictEqual(STG.view(run).label, 'Installing tools');
     STG.feed(run, 'stage cuts'); assert.strictEqual(STG.view(run).label, 'Finding cuts');
