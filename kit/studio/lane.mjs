@@ -17,7 +17,7 @@ const r2 = x => +(+x).toFixed(2);
 // a page they captured (not a picture by its own address): over the talking take it is always a split, the page on the top half and the person
 // below, the head in front of its edge, whatever place was asked. Loop 4e: put on full, a tall phone page showed as a small strip on black
 export const isPage = c => !!(c && c.kind === 'image' && c.from && c.from.what === 'page' && !/\.(jpe?g|png|webp|gif)([?#]|$)/i.test(c.sourceUrl || ''));
-export const placeFor = (c, asked) => (isPage(c) && (gated() || !asked) ? 'top' : asked);
+export const placeFor = (c, asked) => (isPage(c) && (!asked || gated() && !c.from.exact) ? 'top' : asked);
 export const PAGE_SPLIT = 'A page over you is always a split screen: the page fills the top half, you stay in the bottom half with your head in front of its edge.';
 
 export function beats(cut, caps) {

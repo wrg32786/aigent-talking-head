@@ -1,6 +1,7 @@
 // Exercise public-page capture against a local HTML fixture through its test lookup.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -30,6 +31,11 @@ test('an editor crop reaches the lane as the captured JPEG', {skip:!!process.env
     vault:(file,m)=>{item={id:'capture',kind:'image',file,sourceUrl:m.sourceUrl,from:{what:'page',exact:m.exact}};return item.id},
   });
   assert.deepEqual(sizeOf(readFileSync(result.file)),{w:180,h:48});
+  const pixel=spawnSync('ffmpeg',['-v','error','-i',result.file,'-vf','crop=2:2:100:30,scale=1:1',
+    '-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','-']);
+  assert.equal(pixel.status,0);
+  const [red,green,blue]=pixel.stdout;
+  assert.ok(red>230 && green<20 && blue<20,'the chosen crop contains the red page header');
   const lane = inserts({1:{clip:result.clip,place:'full'}},[{n:1,start:0,seconds:3}],()=>item,c=>c.file);
   const cut = {};
   applyLane({cut,plan:{inserts:lane},build:dir});
