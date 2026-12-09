@@ -1,10 +1,12 @@
 // Smoke-test the MCP tool catalog and real stdio calls in both Studio workflows.
 // In: an installed checkout with its shipped recipe and packs.
 // Out: a passing check or an error naming the broken tool.
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { extract } from './studio/reference.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -67,6 +69,28 @@ async function check(mode) {
     const st = sg.structuredContent;
     if (sg.isError || st.state.pack !== 'cinematic' || !st.compose.lockString.includes('transitions=dissolve') || !st.catalog.selectable.includes('effect:slow-push') || st.state.chat[0].text !== 'Went calmer.') fail('MCP studio_get_state: ' + JSON.stringify(sg).slice(0, 400));
     if (JSON.parse(readFileSync(join(studioDir, 'state.json'), 'utf8')).pack !== 'cinematic') fail('studio state file not shared');
+    if (mode === 'ai-first') {
+      // A completed teardown is available to the connected editor.
+      const file = join(studioDir, 'state.json');
+      const session = JSON.parse(readFileSync(file));
+      const extracted = extract(join(KIT, '../examples/recipes/cinematic.Reel.md'));
+      Object.assign(session.reference, {status:'ready', extracted});
+      writeFileSync(file, JSON.stringify(session));
+      const select = async args => {
+        const r = await cl.callTool({name:'studio_set_selections',arguments:args});
+        assert.ok(!r.isError, r.content[0].text);
+        return JSON.parse(readFileSync(file));
+      };
+      const own = await select({pack:'magazine',reference:{mode:'recreate'}});
+      assert.equal(own.pack,'magazine');
+      assert.equal(own.reference.auto,undefined);
+      const borrowed = await select({useReferenceLook:true});
+      assert.equal(borrowed.pack,'cinematic');
+      assert.deepEqual(borrowed.picks.captionStyle.allow,[extracted.captionStyle]);
+      const explicit = await select({boost:'on',picks:{'transition:dissolve':'allow'}});
+      assert.equal(explicit.boost,'on');
+      assert.ok(explicit.picks.transition.allow.includes('dissolve'));
+    }
     const sb = await cl.callTool({ name: 'studio_set_selections', arguments: { picks: { 'transition:teleport': 'allow' } } });
     if (!sb.isError) fail('MCP studio_set_selections took a name the engine does not have');
     const bad = await cl.callTool({ name: 'render', arguments: { look: 'nope' } });
