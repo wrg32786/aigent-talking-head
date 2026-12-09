@@ -1,7 +1,7 @@
 // Record successful research calls for the open video and check the editor's declared sources.
 // In: job directory, tool call and current reference ids.
 // Out: consultation history and missing research.
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { effectIds } from './editor-library.mjs';
 import { creditProblem, referenceId } from './decision-credit.mjs';
 import { join } from 'node:path';
@@ -69,6 +69,16 @@ export function consultation(dir, plan, references = []) {
   if (!references.length && !trail.some(r => ['recipes','reference'].includes(r.kind))) missing.push('Search the reference library for this brief with find_reference_recipes.');
   for (const ref of references) if (!trail.some(r => r.kind === 'reference' && r.item === String(ref))) missing.push('Read reference '+ref+' with studio_get_reference_teardown.');
   const nudges = [];
+  const captures = join(dir,'assets','pages');
+  let entries = [];
+  try { entries = readdirSync(captures); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const latest = new Map();
+  for (const entry of entries.filter(f => f.endsWith('.json'))) {
+    let page;
+    try { page = JSON.parse(readFileSync(join(captures,entry),'utf8')); } catch { continue; }
+    if (page.source && (!latest.has(page.source) || page.fetched >= latest.get(page.source).fetched)) latest.set(page.source,page);
+  }
+  for (const page of latest.values()) if (page.warning) nudges.push(page.warning);
   const typeSkill = /^(video-ai-skills\/(designing-with-type|typography-principle|graphic-design-bible|visual-design|motion-design-toolkit)\/|kit\/type-sense\/|kit\/studio\/ref-(clusters|titles)\.mjs$)/;
   if (!trail.some(r => r.kind === 'skill' && typeSkill.test(r.item))) nudges.push('Read a type or layout skill with studio_read_skill before presenting the board.');
   for (const ref of references) {
