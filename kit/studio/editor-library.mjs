@@ -42,6 +42,8 @@ export function skillText({id, offset = 0}) {
 export function effectsIndex(query) {
   const effects = guide({guidance:true}).map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
   const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Use studio_plan_video to align the peak to a word, a transition (fields.sfx), or a timed SFX placement.'}));
+  const behind = effects.find(e => e.id === 'titleLayer:behind');
+  if (behind) behind.how += ' Inspect the storyboard event for per-word hidden ink and estimated body parts.';
   const ids = new Set(effects.map(e => e.id));
   const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
   return page([...effects,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
@@ -68,6 +70,7 @@ export function effectDetail(id) {
   const entry = guide({ids:[id]})[0];
   if (!entry && id.startsWith('transition:') && Rules.transitionNames().includes(id.slice(11))) return transitionDetail(id.slice(11));
   if (!entry) throw new Error('Unknown effect ' + id);
+  if (id === 'titleLayer:behind') return {...entry,how:effectsIndex({q:id}).items.find(e => e.id === id)?.how};
   return entry;
 }
 const string = {type:'string'}, offset = {type:'integer',minimum:0}, query = {q:string,offset,limit:{type:'integer',minimum:1,maximum:100}};

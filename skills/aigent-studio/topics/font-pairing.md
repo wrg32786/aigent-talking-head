@@ -217,3 +217,5 @@ Plus Jakarta Sans with Plus Jakarta Sans over it, and Plus Jakarta Sans for the 
 <!-- /pairs -->
 
 A reel with its own fonts needs none of these. Studio says why that pair works too, from what its letters measure.
+
+For a behind title, inspect each word’s occlusion in the storyboard event. The report estimates cap or hair, face and body regions inside the sampled matte, including partner words drawn in front. Decide which overlaps read well.

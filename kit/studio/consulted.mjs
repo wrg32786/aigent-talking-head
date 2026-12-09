@@ -69,6 +69,8 @@ export function consultation(dir, plan, references = []) {
   if (!references.length && !trail.some(r => ['recipes','reference'].includes(r.kind))) missing.push('Search the reference library for this brief with find_reference_recipes.');
   for (const ref of references) if (!trail.some(r => r.kind === 'reference' && r.item === String(ref))) missing.push('Read reference '+ref+' with studio_get_reference_teardown.');
   const nudges = [];
+  if (plan?.beats?.some(b => b.fires?.some(f => f.id === 'titleLayer:behind' || f.fields?.layer === 'behind')))
+    nudges.push('Inspect the behind-title event’s sampled word shares and estimated body parts before settling its placement.');
   const captures = join(dir,'assets','pages');
   let entries = [];
   try { entries = readdirSync(captures); } catch (e) { if (e.code !== 'ENOENT') throw e; }

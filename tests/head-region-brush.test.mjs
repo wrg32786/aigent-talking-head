@@ -85,6 +85,9 @@ test('Chrome places the ink over the tracked head at the explicit y and scales i
     'outline.compose(json.load(open(sys.argv[2])))'].join('\n'),resolve('kit'),join(build,'samples.json')],{encoding:'utf8'});
   assert.equal(sampled.status,0,'could not measure fixture title pixels');
   const [over, clear, untracked] = JSON.parse(sampled.stdout);
+  assert.equal(over.titles[0].words[0].word,'FIELD');
+  assert.ok(over.titles[0].words[0].hidden > 0);
+  assert.ok(over.titles[0].words[0].coveredBy.head > 0);
   assert.deepEqual([over.titles[0].overlap,clear.titles[0].overlap],[true,false]);
   assert.equal(typeof untracked.titles[0].overlap,'boolean','the current still supplies a missing tracked head');
 });

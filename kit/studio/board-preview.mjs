@@ -23,7 +23,7 @@ const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'ut
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
-export function sigOf(build, version = '8') {
+export function sigOf(build, version = '9') {
   const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
   const cut = parse(inputs[1]), lane = parse(inputs[3]);
   const files = [cut?.segs, cut?.inserts, lane?.inserts].filter(Array.isArray).flat()
@@ -114,7 +114,7 @@ async function make(build, cards) {
     const track = caps.faceTrack, zone = track?.zones[Math.round(s.t*track.fps)];
     if (titles?.length) {
       s.titleInk = titles;
-      if (zone) s.headBox = Head.head(zone);
+      if (zone) Object.assign(s,{headBox:Head.head(zone),zone});
     }
   }
   for (const frame of shows) delete frame.titleInk;

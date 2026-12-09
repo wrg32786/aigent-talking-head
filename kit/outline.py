@@ -8,7 +8,7 @@
 The person is cut out of a few frames of the stretch with the small MediaPipe model and the cut-outs are added up, so the
 line stays off them however they move. It never climbs steeper than about 55 degrees, so every letter stays readable.
 """
-import base64, io, json, os, subprocess, sys
+import json, os, subprocess, sys
 import numpy as np
 
 W, H, S = 270, 480, 4
@@ -143,7 +143,7 @@ def compose(job):
                 ink = np.asarray(back.getchannel("A")) > 128
                 if 150 < ink.sum() < ink.size * 0.5:  # more than that is a scene behind the person, not letters
                     hid[-1] = round(float((ink & (m > 128)).sum()) / float(ink.sum()), 3)
-                box = s.get("headBox")
+                zone, box = s.get("zone"), s.get("headBox")
                 if s.get("titleInk") and not box:
                     # A revised cut can put a sample between tracked faces. Measure this picture directly.
                     import facezone as F
@@ -158,15 +158,13 @@ def compose(job):
                             measured = regions(m > 128, zone)
                             head = (measured or {}).get("head") or [zone[0], min(zone[1], zone[4]), zone[2], zone[3]]
                             box = dict(zip(("x0", "y0", "x1", "y1"), head))
-                if box and s.get("titleInk"):
-                    x0, y0 = max(0, int(box["x0"]/2)), max(0, int(box["y0"]/2))
-                    x1, y1 = max(0, int(np.ceil(box["x1"]/2))), max(0, int(np.ceil(box["y1"]/2)))
-                    head = (m > 128)[y0:y1, x0:x1]
-                    titles = []
-                    for title in s["titleInk"]:
-                        glyphs = Image.open(io.BytesIO(base64.b64decode(title["png"]))).getchannel("A").resize(im.size)
-                        overlap = (np.asarray(glyphs)[y0:y1, x0:x1] > 128) & head
-                        titles.append({"start": title["start"], "text": title["text"], "overlap": bool(overlap.any())})
+                if s.get("titleInk"):
+                    from title_occlusion import anatomy, report
+                    parts = anatomy(m > 128, zone, box)
+                    titles = [report(title, parts) for title in s["titleInk"]]
+                    if not box:
+                        for title in titles:
+                            title["overlap"] = None
                     hid[-1] = {"covered": hid[-1], "titles": titles}
                 base.putalpha(Image.fromarray(cv2.GaussianBlur(m, (0, 0), 1.2)))
                 im.alpha_composite(base)

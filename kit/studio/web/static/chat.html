@@ -294,7 +294,7 @@ function drawBoard(){const b=board;if(!b)return'<p class="dim">Loading…</p>';
    tags.push(decisionHtml(c.plain||'Beat',[c]));
    const covered=new Set();
    for(const e of c.events){
-    const overlap = 'headOverlap' in e ? ' · Head overlap '+(e.headOverlap == null ? 'unmeasured' : e.headOverlap ? 'seen in sampled stills' : 'absent in sampled stills') : '';
+    const overlap = 'headOverlap' in e ? ' · Head overlap '+(e.headOverlap == null ? 'unmeasured' : e.headOverlap ? 'seen in sampled stills' : 'absent in sampled stills')+(e.occlusionNote ? ' · '+e.occlusionNote : '') : '';
     const handle = e.handle ? ' · Hard cut. '+e.handle.fix : '';
     tags.push(decisionHtml(e.kind+' · '+(e.text||e.id)+' · '+ts(e.start)+'–'+ts(e.end)+overlap+handle,e.attributions));
     for(const a of e.attributions)if(a.id)covered.add(JSON.stringify([a.id,a.say,a.skill,a.source,a.why]));
