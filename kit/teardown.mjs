@@ -20,7 +20,7 @@
 // Writes teardown/<name>/: Reel.md, teardown.md (what was detected and how sure), contact.jpg, videomd/ (rea-video's
 // package and report.html) or fallback.json.
 import { execFile, execFileSync, spawnSync, spawn } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, rmSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync, rmSync } from 'fs';
 import { basename, dirname, join, resolve, relative, delimiter } from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'node:util';
@@ -111,10 +111,15 @@ function findRea() {
 }
 function installRea() {
   console.log(`installing rea-video into ${PY} (Apache-2.0; first breakdown downloads ~216 MB of audio models)`);
+  const mark = event => { if (process.env.STUDIO_TEST_CV_TRACE) appendFileSync(process.env.STUDIO_TEST_CV_TRACE, JSON.stringify({time:Date.now()/1000,job:name,event})+'\n'); };
+  mark('install rea-video');
   run(PY, ['-m', 'pip', 'install', REA_PKG]);
+  mark('uninstall opencv-python');
   // rapidocr-onnxruntime pulls opencv-python, which fights opencv-python-headless for cv2 (rea-video's setup note)
   spawnSync(PY, ['-m', 'pip', 'uninstall', '-y', 'opencv-python'], { stdio: 'inherit' });
+  mark('replace headless wheel');
   run(PY, ['-m', 'pip', 'install', '--force-reinstall', '--no-deps', 'opencv-python-headless>=4.8,<5']);
+  mark('installed headless wheel');
 }
 
 let engine = opt('engine', 'rea');
