@@ -21,6 +21,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright-core';
 import { findChrome } from '../kit/chrome.mjs';
+import { PY } from '../kit/logo-fetch.mjs';
 import { patient } from './fixtures/patient.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -59,7 +60,10 @@ for (let n=0,t=0.4;t<109;n++) {
   t+=n%4===3 ? 1.2 : 0.4;
 }
 writeFileSync(TXW, JSON.stringify({ 'long-take': {duration:112,words:cameraWords}, 'synthetic-speech': { duration: 9, words: [[1.0, 1.6, 'One'], [1.75, 2.25, 'two.'], [3.3, 4.0, 'Three'], [4.1, 5.1, 'four.'], [6.3, 6.7, 'Five'], [6.8, 7.5, 'six.']] } }));
-const env = { ...process.env, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
+// Uploading the reference starts a real background reader install. Give pip its own
+// prefix so it can replace OpenCV without changing another Studio worker's files.
+const cutPython = execFileSync(PY, [join(ROOT, 'tests/fixtures/isolated-python.py'), join(STATE, 'python')], { encoding: 'utf8' }).trim();
+const env = { ...process.env, PYTHON: cutPython, FAKE_REEL_EDIT:'transcript', FAKE_TX_WORDS: TXW, CI: '1', STUDIO_DIR: STATE, STUDIO_CHAT: '', ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', STUDIO_TX: 'tests/fixtures/fake-tx.mjs', FAKE_TX_DELAY: '300', STUDIO_REEL: 'tests/fixtures/fake-reel.mjs',
   STUDIO_AUTOREAD: '0' }; // this test presses Show transcript and Find the clips itself; the read on landing has its own test (tests/studio-read-on-land.test.mjs)
 let srv;
 async function startStudio(mode) {

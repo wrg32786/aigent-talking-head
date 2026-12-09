@@ -127,25 +127,7 @@ def compose(job):
     """Each shot: picture, then the words behind the person, the person, then screen cards, the words in front and the cut's mark.
     Prints, for each shot, how much of the letters behind the person the person covers (0 to 1), or null."""
     from PIL import Image, ImageDraw, ImageFont
-    trace = os.environ.get("STUDIO_TEST_CV_TRACE")
-    if trace:
-        import importlib.util, pathlib, time, importlib.metadata
-        def record_cv(event):
-            spec = importlib.util.find_spec("cv2")
-            files = [] if not spec or not spec.origin else [str(p) for p in pathlib.Path(spec.origin).parent.glob("cv2*.so")]
-            wheels = [d.version for d in importlib.metadata.distributions(name="opencv-python-headless")]
-            with open(trace, "a") as f:
-                print(json.dumps(dict(time=time.time(), job=pathlib.Path(sys.argv[2]).parents[3].name,
-                                      event=event, python=sys.executable, files=files, wheels=wheels)), file=f)
-        record_cv("compose import")
-    try:
-        import cv2
-    except ImportError as error:
-        if trace:
-            record_cv(str(error))
-        raise
-    if trace:
-        record_cv("loaded " + str(getattr(getattr(cv2, "_native", cv2), "__file__", None)) + " " + cv2.__version__)
+    import cv2
     fn, detector, hid = None, None, []
     for s in job["shots"]:
         hid.append(None)

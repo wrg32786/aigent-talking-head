@@ -1095,21 +1095,12 @@ try {
       ['The default path with the real engine: an untouched new video drafts on Cinematic with the B-roll plan, 5 or more shots per 30 s of 3 kinds, every brain row green, no word cut (tests/default-path.e2e.mjs)', 'default-path.e2e.mjs'],
       ['Studio stopping in Chrome: the Studio stopped bar with Copy for my agent, and it goes when Studio comes back (tests/studio-offline.e2e.mjs)', 'studio-offline.e2e.mjs'],
     ];
-    const trace = join(work, 'opencv.jsonl');
-    process.env.STUDIO_TEST_CV_TRACE = trace;
-    let traced = 0;
-    const showTrace = () => {
-      if (!existsSync(trace)) return;
-      const records = readFileSync(trace, 'utf8').split('\n');
-      for (const line of records.slice(traced, -1)) console.log('[cv-trace]', line);
-      traced = records.length - 1;
-    };
     const jobs = Math.max(1, +process.env.SMOKE_E2E_JOBS || 2), out = new Array(E2E.length);
     const one = k => new Promise(done => { const t0 = Date.now(), c = spawn(node, [join(dirname(KIT), 'tests', E2E[k][1])], { cwd: dirname(KIT), stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
       let log = ''; c.stdout.on('data', d => { log += d; }); c.stderr.on('data', d => { log += d; });
       // one that hangs is stopped with its log, instead of holding every result until the CI step times out
       const lim = (+process.env.SMOKE_E2E_TIMEOUT || 360) * 1000, kill = setTimeout(() => { log += `\n[smoke] ${E2E[k][1]} timed out after ${lim / 1000} s and was stopped\n`; c.kill('SIGKILL'); }, lim);
-      c.on('close', code => { clearTimeout(kill); showTrace(); out[k] = { code, log, s: Math.round((Date.now() - t0) / 1000) }; done(); }); });
+      c.on('close', code => { clearTimeout(kill); out[k] = { code, log, s: Math.round((Date.now() - t0) / 1000) }; done(); }); });
     let next = 0; await Promise.all(Array.from({ length: Math.min(jobs, E2E.length) }, async () => { while (next < E2E.length) await one(next++); }));
     for (let k = 0; k < E2E.length; k++) step(E2E[k][0], () => { if (out[k].code !== 0) { process.stderr.write(out[k].log.slice(-6000)); fail(`${E2E[k][1]} exited ${out[k].code}`); } });
   }
