@@ -84,9 +84,10 @@ export async function openPublic(u, { phone = false, w = phone ? PHONE.w : 780, 
   try {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light', acceptDownloads: false, serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true, userAgent: PHONE_UA } : {}) });
     const page = await ctx.newPage();
-    try { await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
+    let response;
+    try { response = await page.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch { response = await page.goto(u, { waitUntil: 'load', timeout: 30000 }); }
     const final = page.url(), why = await publicUrl(final); if (why) throw new Error(`${u} went to ${final}: ${why}`);
-    return { browser, ctx, page, final };
+    return { browser, ctx, page, final, status: response?.status() };
   } catch (e) { await browser.close(); throw e; }
 }
 
