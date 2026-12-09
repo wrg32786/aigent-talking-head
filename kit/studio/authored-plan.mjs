@@ -27,6 +27,7 @@ export function author(lines, previous, input, editsOf) {
   for (const b of beats) {
     for (const pick of [b,...b.fires,...(b.placements || [])]) requireCredit(pick,b.n);
     for (const p of b.placements || []) {
+      if (p.kind === 'SFX' && p.id?.startsWith('sfx:') && !Sounds.lookup(p.id.slice(4))) throw new Error('Unknown sound '+p.id);
       if (!placementKinds.includes(p.kind) || !p.id?.trim() || (p.at != null && !(Number.isFinite(p.at) && p.at >= 0))) throw new Error('Give a placement kind, id and optional time in seconds on beat '+b.n+'.');
     }
     const words = b.said.split(/\s+/).map((word,i) => ({word,start:i,end:i+1}));
@@ -34,7 +35,7 @@ export function author(lines, previous, input, editsOf) {
       if (!Words.find(words,fire.say)) throw new Error('Give the spoken phrase and reason for ' + fire.id + ' on beat ' + b.n);
       if (fire.id.startsWith('sfx:')) {
         if (!Sounds.lookup(fire.id.slice(4))) throw new Error('Unknown sound ' + fire.id);
-      } else if (!Object.values(editsOf({beats:[{...b,fires:[fire]}]})).some(list => list.length)) {
+      } else if (!Object.values(editsOf({beats:[{...b,placements:[],fires:[fire]}]})).some(list => list.length)) {
         throw new Error(fire.id + ' is not a word edit. Use its catalog tool to place it.');
       }
     }

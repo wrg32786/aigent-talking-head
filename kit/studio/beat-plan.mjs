@@ -216,12 +216,7 @@ export function editsOf(plan) {
       else if (k === 'transition') out.cuts.push({ ...base, transition: nameOf(f.id), ...f.fields, ...sec });
       else if (k === 'sfx') out.sounds.push({ ...base, id: nameOf(f.id) });
     }
-    for (const p of b.placements || []) {
-      if (p.kind !== 'SFX' || p.at == null) continue;
-      const id = p.id.replace(/^sfx:/, '');
-      // Other event ids can credit a legacy or custom sample already in cut.sfx.
-      if (Sounds.lookup(id)) out.sounds.push({id, at:p.at, plan:true});
-    }
+    out.sounds.push(...Sounds.timedPlacements(b));
     out.titles.push(...Object.values(title));
     preceding.push(...String(b.said).split(' ').map((word,i) => ({word,start:i,end:i+1})));
   }

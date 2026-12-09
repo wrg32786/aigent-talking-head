@@ -55,6 +55,10 @@ function creditsFor(event, beat, placements, used) {
   if (timed.length) { timed.forEach(p => used.add(p)); return timed.map(creditOf); }
   const placed = (beat?.placements || []).filter(p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id && p.at == null);
   if (placed.length === 1 && !used.has(placed[0])) { used.add(placed[0]); return placed.map(creditOf); }
+  if (event.kind === 'SFX') {
+    const cuts = (beat?.fires || []).filter(f => f.id.startsWith('transition:') && f.fields?.sfx === event.id);
+    if (cuts.length === 1) return cuts.map(f => ({...creditOf(f),id:f.id,say:f.say}));
+  }
   const text = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const matches = (beat?.fires || []).filter(f => {
     if (event.kind === 'title') return /^(title|entrance)/.test(f.id) && (' '+text(event.text)+' ').includes(' '+text(f.fields?.text || f.say)+' ');

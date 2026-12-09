@@ -41,7 +41,7 @@ export function skillText({id, offset = 0}) {
 }
 export function effectsIndex(query) {
   const effects = guide({guidance:true}).map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
-  const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Align the sound peak with a spoken word using studio_plan_video.'}));
+  const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Use studio_plan_video to align the peak to a word, a transition (fields.sfx), or a timed SFX placement.'}));
   const ids = new Set(effects.map(e => e.id));
   const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
   return page([...effects,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
@@ -54,7 +54,7 @@ function transitionDetail(name) {
 }
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
-  if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Align the sound peak to a spoken anchor with studio_plan_video.'}; }
+  if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Anchor a sound fire to a spoken word, set fields.sfx on a transition, or supply a timed SFX placement.'}; }
   const effect = catalog.find(e => 'effect:'+e.name === id);
   if (effect) return {id,...effect,tool:'studio_plan_video'};
   if (id.startsWith('spoken:')) {

@@ -27,7 +27,7 @@ const EC = require('./end-card.cjs'), { stickyOf } = require('./line-graphics/in
 const FXC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'effects', 'catalog.json'), 'utf8')).effects;
 
 const KINDS = ['titles', 'graphics', 'effects', 'cuts', 'shade', 'sounds'], SHADOWS = ['none', 'soft', 'strong'], LAYERS = ['front', 'behind'], STACKS = ['italic-over', 'slash'];
-const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
+const KEYS = { sounds: ['id', 'at'], titles: ['effect', 'text', 'key', 'hero', 'words', 'follow', 'rings', 'spin', 'layer', 'shadow', 'contrast', 'color', 'seconds', 'lock', 'asked', 'hold', 'over'], graphics: ['graphic', 'fields', 'layer', 'seconds', 'hold'], effects: ['effect', 'fields', 'seconds'], cuts: ['edge', 'transition', 'sfx', 'seconds', 'on', 'zoom', 'punchX', 'punchY'], shade: ['shadow', 'contrast', 'seconds'] };
 const EMPTY = () => ({ titles: [], graphics: [], effects: [], cuts: [], shade: [], sounds: [] });
 const fileOf = jobDir => path.join(jobDir, 'word-edits.json');
 const DENSITY = ['dense', 'normal'];
@@ -106,6 +106,7 @@ function validate(x) {
       if (kind === 'cuts') {
         const fr = ['zoom', 'punchX', 'punchY'].some(k => e[k] !== undefined); num('zoom', 1, 3); num('punchX', 0, 1); num('punchY', 0, 1);
         if ((!fr || e.transition !== undefined) && (!e.transition || R.xfadeMode(e.transition) === undefined)) no(`no transition ${e.transition} (studio_effect_catalog kind transition)`);
+        if (e.sfx != null && (!e.transition || !require('./sfx-plan.cjs').lookup(e.sfx))) no('sfx needs a transition and a pack sound id');
         if (e.edge !== undefined && !['start', 'end'].includes(e.edge)) no('edge is start or end');
         if (e.on !== undefined && !['scene', 'broll'].includes(e.on)) no('on is scene or broll');
       }
@@ -120,7 +121,7 @@ function read(jobDir) {
   if (v.errs.length) throw new Error('word-edits.json problems:\n- ' + v.errs.join('\n- '));
   return v.edits;
 }
-const idOf = e => e.at != null ? e.id + '@' + e.at : norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '');
+const idOf = e => e.at != null ? e.id + '@' + e.at : norm(e.say).join(' ') + '#' + (e.nth || 1) + (e.edge || '') + (e.id || '');
 // a new edit takes the place of a saved one of the same kind on the same words
 const merge = (old, add) => { const d = (add || {}).density || (old || {}).density, one = [...new Set([...((old || {}).together || []), ...((add || {}).together || [])])]; return { ...Object.fromEntries(KINDS.map(k => [k, [...((old || {})[k] || []).filter(o => !((add || {})[k] || []).some(n => idOf(n) === idOf(o))), ...((add || {})[k] || [])]])), ...(d ? { density: d } : {}), ...(one.length ? { together: one } : {}) }; };
 const flat = t => String(t || '').split(/[\s|]+/).filter(Boolean);
@@ -263,7 +264,7 @@ function applyCut(cut, edits, words, log = []) {
   // an end card runs past the voice: the cut's tail is as long as it needs, and goes back to what it was when the card goes (kit/end-card.cjs)
   if ('tailWas' in cut) { cut.tail = cut.tailWas; delete cut.tailWas; }
   for (const e of edits.graphics) { const sc = SCN.get(e.graphic); if (!sc || !sc.endCard) continue; const w = find(words, e.say, e.nth || 1); if (!w) continue; const spoken = cut.segs.reduce((a, s) => a + (+s.out - +s.in) + (+s.pad || 0), 0); cut.tailWas = cut.tail ?? null; cut.tail = EC.tail(spoken, w.end + EC.LAND + (e.seconds || sc.seconds), cut.tail); log.push(`the end card: the reel runs ${cut.tail} s after the voice`); }
-  const WH = { added: [], held: [] };
+  const WH = { added: [], held: [] }, seamSounds = [];
   for (const e of edits.cuts) {
     const w = find(words, e.say, e.nth || 1); if (!w) { log.push(`WARNING: the ${e.transition || 'framed'} cut on "${e.say}" left out: those words are not said in this cut`); continue; }
     const T = r3(Math.round((e.edge === 'end' ? w.end : w.start) * 24) / 24), dur = e.seconds, inserts = (cut.inserts || []).filter(x => +x.dur > 0 && !x.skip), frame = CF.frameOf(e);
@@ -274,6 +275,7 @@ function applyCut(cut, edits, words, log = []) {
       if (br.side === 'in') { x.dur = r3(Math.max(0.3, end - T)); x.at = T; x.cutIn = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
       else { x.dur = r3(Math.max(0.3, T - x.at)); x.cutOut = { transition: e.transition, ...(dur ? { seconds: dur } : {}) }; }
       if (x.place && x.place !== 'full' && R.xfadeMode(e.transition)) log.push(`WARNING: the ${e.transition} on "${e.say}" is a plain cut: B-roll in a ${x.place} panel has no drawn transitions`);
+      if (e.sfx) seamSounds.push({id:e.sfx,at:br.side === 'in' ? x.at : x.at+x.dur});
       log.push(`word edit: B-roll ${br.side === 'in' ? 'comes in' : 'goes'} on "${e.say}" at ${T}s by ${e.transition}`); continue;
     }
     if (e.on === 'broll') { log.push(`WARNING: no B-roll starts or ends near "${e.say}", so its ${e.transition} is left out`); continue; }
@@ -292,6 +294,7 @@ function applyCut(cut, edits, words, log = []) {
     if (!e.transition) continue; // a frame alone: the cut stays as it was
     if (!s.wordCut && !s.wordWas) s.wordWas = { transition: s.transition ?? null, transitionDur: s.transitionDur ?? null };
     s.transition = e.transition; if (dur) s.transitionDur = dur; else delete s.transitionDur;
+    if (e.sfx) seamSounds.push({id:e.sfx,at:when});
     // the glitch shake on this cut goes, or comes when it is the one asked for
     WH.held.push(...(cut.hits || []).filter(h => Math.abs(h[0] - when) < 0.06)); cut.hits = (cut.hits || []).filter(h => Math.abs(h[0] - when) >= 0.06);
     if (e.transition === 'glitch') { const h = [when, 24]; cut.hits.push(h); WH.added.push(h); }
@@ -299,10 +302,11 @@ function applyCut(cut, edits, words, log = []) {
   }
   if (WH.added.length || WH.held.length) cut.wordHits = WH;
   if (edits.cuts.length) require('./transition-sounds.cjs').retime(cut);
-  if (edits.sounds?.length || cut.sfxHits?.some(h => h.wordEdit)) {
+  const sounds = [...(edits.sounds || []),...seamSounds];
+  if (sounds.length || cut.sfxHits?.some(h => h.wordEdit)) {
     const before = JSON.stringify(cut.sfxHits);
     cut.sfxHits = (cut.sfxHits || []).filter(h => !h.wordEdit);
-    for (const e of edits.sounds || []) {
+    for (const e of sounds) {
       const t = e.at ?? find(words,e.say,e.nth || 1)?.start;
       if (t != null) {
         if (!cut.sfxHits.some(h => h.id === e.id && h.t === t)) cut.sfxHits.push({id:e.id,t,named:true,wordEdit:true});
@@ -317,8 +321,16 @@ function applyCut(cut, edits, words, log = []) {
 function applyToBuild(build) {
   const jobDir = path.dirname(build), cutF = path.join(build, 'cut.json'), capF = path.join(build, 'captions.js');
   if (!fs.existsSync(cutF) || !fs.existsSync(capF)) return [];
-  const edits = read(jobDir), cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
-  const authored = PLAN.signed(jobDir)?.authored;
+  let edits = read(jobDir);
+  const cut = JSON.parse(fs.readFileSync(cutF, 'utf8')), caps = R.readCaptions(capF), words = S.timeline(cut.segs, build), log = [], was = JSON.stringify(caps);
+  const plan = PLAN.signed(jobDir), authored = plan?.authored;
+  // Older authored jobs stored timed placements in the plan alone. Reuse the
+  // same compiler on rebuild, respecting the person's locked card.
+  if (authored) {
+    const timed = plan.beats.flatMap(require('./sfx-plan.cjs').timedPlacements)
+      .filter(e => !require('./card-pins.cjs').lockedIn(jobDir,e.at,e.at+1/24).length);
+    if (timed.length) edits = {...EMPTY(),...edits,sounds:merge({sounds:timed},{sounds:edits?.sounds}).sounds};
+  }
   if (authored) caps.authoredPlan = true; else delete caps.authoredPlan;
   if (edits) { applyCaptions(caps, edits, words, log, authored); applyCut(cut, edits, words, log); }
   PLAN.only(caps, { jobDir, build, words, find, density: (edits || {}).density }, log); // with a plan they said yes to, the draft makes no title of its own
