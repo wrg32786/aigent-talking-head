@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { basename, dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import {drawMotion} from './storyboard-motion.mjs';
 import Handles from '../handles.cjs';
 import { aheadFile, laneFile } from './as-rendered.mjs';
 import {moves as cameraMoves, writeStrips} from './camera-review.mjs';
@@ -23,7 +24,7 @@ const r3 = x => +(+x).toFixed(3), read = f => { try { return readFileSync(f, 'ut
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
-export function sigOf(build, version = '9') {
+export function sigOf(build, version = '10') {
   const inputs = ['captions.js','cut.json','theme.js'].map(f => join(build,f)).concat(laneFile(build),aheadFile(build)).map(read);
   const cut = parse(inputs[1]), lane = parse(inputs[3]);
   const files = [cut?.segs, cut?.inserts, lane?.inserts].filter(Array.isArray).flat()
@@ -34,7 +35,7 @@ export function sigOf(build, version = '9') {
     try { st = statSync(resolve(build,file), {throwIfNoEntry:false}); } catch { /* Unreadable media has no stamp. */ }
     return [file,st?.size,st?.mtimeMs,st?.ctimeMs];
   });
-  return createHash('sha1').update(JSON.stringify([version,inputs,stamps])).digest('hex').slice(0,16);
+  return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json'))])).digest('hex').slice(0,16);
 }
 // Text findings belong to the matching manifest even while its picture files are unavailable.
 export function previewState(build, version) {
@@ -43,7 +44,7 @@ export function previewState(build, version) {
   const current = manifest?.sig === sig && Array.isArray(manifest.shots);
   let pictures = null;
   try {
-    if (current && manifest.shots.length && manifest.shots.every(s => {
+    if (current && manifest.shots.length && [...manifest.shots,...(manifest.motion || [])].every(s => {
       const st = s.file && statSync(s.file,{throwIfNoEntry:false});
       return st?.isFile() && st.size > 0;
     })) pictures = manifest;
@@ -120,9 +121,12 @@ async function make(build, cards) {
   for (const frame of shows) delete frame.titleInk;
   writeFileSync(join(tmp, 'compose.json'), JSON.stringify({ font: join(KIT, 'fonts', 'ArchivoBlack-Regular.ttf'), shots }));
   let hid = []; { const o = execFileSync(py, [join(KIT, 'outline.py'), 'compose', join(tmp, 'compose.json')], { env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split('\n').pop(); try { hid = JSON.parse(o); } catch {} }
+  let motion = [], motionWarning;
+  try { motion = await drawMotion(cards,P,dir,sig); }
+  catch { motionWarning = 'Motion previews are unavailable for this board. Check the selected processing backend and redraw.'; }
   const cameraStrips = writeStrips(strips, new Map(probes.map(s => [s.t,s.out])), {python:py, sheets:join(KIT,'sheets.py'), dir, sig});
   for (const f of readdirSync(dir)) if (f.startsWith('pv-') && !f.includes(sig)) rmSync(join(dir, f), { force: true });
-  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, picture:basename(P.picture), cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: typeof hid[i] === 'number' ? hid[i] : hid[i]?.covered ?? null,...(hid[i]?.titles ? {titleOverlaps:hid[i].titles} : {}) } })) }));
+  writeFileSync(join(dir, 'previews.json'), JSON.stringify({ sig, motion, motionWarning, picture:basename(P.picture), cameraStrips, ...(P.notes.length ? { notes: P.notes } : {}), shots: shots.map(({ n, k, t, out, tx }, i) => ({ n, k, t, file: out, ...(tx ? { transition: tx } : {}), shows: { ...(shows.find(x => x.t === t) || {}), covered: typeof hid[i] === 'number' ? hid[i] : hid[i]?.covered ?? null,...(hid[i]?.titles ? {titleOverlaps:hid[i].titles} : {}) } })) }));
   try { checkEye(dirname(build)); } catch (err) { console.warn('Eye check skipped:', err.message); }
   rmSync(tmp, { recursive: true, force: true }); for (const d of ['stills-front', 'stills-titles', 'stills-panels']) rmSync(join(od, d), { recursive: true, force: true });
 }

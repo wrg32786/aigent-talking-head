@@ -71,6 +71,9 @@ export function consultation(dir, plan, references = []) {
   const nudges = [];
   if (plan?.beats?.some(b => b.fires?.some(f => f.id === 'titleLayer:behind' || f.fields?.layer === 'behind')))
     nudges.push('Inspect the behind-title event’s sampled word shares and estimated body parts before settling its placement.');
+  if (plan?.beats?.some(b => b.fires?.some(f => /^(entrance|effect|transition):/.test(f.id))) &&
+      !trail.some(r => r.item === 'preview:motion'))
+    nudges.push('Play the labelled motion previews to check the entrances, effects and transitions.');
   const captures = join(dir,'assets','pages');
   let entries = [];
   try { entries = readdirSync(captures); } catch (e) { if (e.code !== 'ENOENT') throw e; }

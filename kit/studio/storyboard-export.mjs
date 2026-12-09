@@ -123,7 +123,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const manifestFile = join(out,'plan.json');
   let prior;
   try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const complete = cards.length && cards.every(c => c.previews?.length && c.previews.every(p => {
+  const complete = cards.length && cards.every(c => c.previews?.length && [...c.previews,...(c.motionPreviews || [])].every(p => {
     const st = p.file && statSync(join(root,p.file),{throwIfNoEntry:false});
     return st?.isFile() && st.size > 0;
   }));
@@ -131,23 +131,33 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   if (!publish) return result;
   if (!complete) return {...result,ready:false,drawing:true,why:'Storyboard stills drawing'};
   mkdirSync(join(out,'stills'),{recursive:true});
+  const motionDir = join(out,'motion');
+  mkdirSync(motionDir,{recursive:true});
   const saved = cards.map(c => {
+    const motion = (c.motionPreviews || []).map((m,i) => {
+      const file = 'motion/card-'+c.n+'-'+(i+1)+'.webp';
+      copyFileSync(join(root,m.file),join(out,file));
+      return {...m,file};
+    });
     const stills = c.previews.map((p,i) => {
       const file = 'stills/card-'+c.n+'-'+(i+1)+'.jpg', src = join(root,p.file), dest = join(out,file);
       if (prior?.revision !== revision || !existsSync(dest) || statSync(src).mtimeMs > statSync(dest).mtimeMs || statSync(src).size !== statSync(dest).size) copyFileSync(src,dest);
       return {at:p.at,file};
     });
-    return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,stills};
+    return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,motion,motionWarning:c.motionWarning,stills};
   });
   result.presentedAt ||= Date.now();
   const manifest = {nudges,presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
   write(manifestFile,JSON.stringify(manifest,null,2)+'\n');
   const md = ['# Storyboard',plan.whole,'## What I consulted',...trail.map(r => '- '+r.tool+' · '+r.item),
     ...saved.flatMap(c => ['## '+c.start+'–'+c.end+' s',c.said,...[c.plain,describeCredit(c)].filter(Boolean),...c.stills.map(p => '![Card '+c.n+']('+p.file+')'),
+      ...c.motion.map(m => '!['+m.label+' at '+m.at+' s]('+m.file+')'),...(c.motionWarning ? [c.motionWarning] : []),
       ...c.choices.map(f => '- '+f.id+' on “'+f.say+'” · '+describeCredit(f)),
       ...c.unmatchedPlacements.map(p => '- Planned '+p.kind+' · '+p.id+' (no matching draft event) · '+describeCredit(p)),
       ...c.events.map(e => '- '+e.start.toFixed(2)+'–'+e.end.toFixed(2)+' s · '+e.kind+' · '+(e.text || e.id)+('headOverlap' in e ? ' · Head overlap in sampled stills: '+(e.headOverlap ?? 'unmeasured') : '')+(e.occlusionNote ? ' · '+e.occlusionNote : '')+(e.handle ? ' · Hard cut. '+e.handle.fix : '')+' · '+e.attributions.map(a => (a.id ? a.id+' · ' : '')+describeCredit(a)).join(' / '))])];
   write(join(out,'plan.md'),md.join('\n\n')+'\n');
+  const motionFiles = new Set(saved.flatMap(c => c.motion.map(m => basename(m.file))));
+  for (const name of readdirSync(motionDir)) if (/^card-\d+-\d+\.webp$/.test(name) && !motionFiles.has(name)) unlinkSync(join(motionDir,name));
   const referenced = new Set(saved.flatMap(c => c.stills.map(p => basename(p.file))));
   for (const entry of readdirSync(join(out,'stills'),{withFileTypes:true})) {
     if (entry.isFile() && /\.(jpe?g|png|webp)$/i.test(entry.name) && !referenced.has(entry.name))

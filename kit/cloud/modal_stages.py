@@ -230,12 +230,27 @@ def reference_text(stage, digest, opts, job):
 effects_image = (modal.Image.debian_slim(python_version="3.12")
                  .apt_install("ffmpeg", "libgl1", "libegl1", "libgles2", "libglib2.0-0", "fonts-dejavu-core")
                  .pip_install("numpy==2.5.5", "pillow==13.0.0", "opencv-python==5.1.0.95", "mediapipe==1.3.0"))
+motion_image = effects_image.apt_install("chromium", "fonts-liberation").pip_install("playwright")
 effects_image = effects_image.add_local_dir(kit / "fonts", "/studio/kit/fonts", ignore=lambda path: "local" in Path(path).parts)
 for path in ["cloud/stage_task.py", "head_regions.py", "head_top.py", "facezone.py", "teardown.py", "framing.py", "grade_match.py", "camera_move.py", "fontmatch.py", "title_roles.py", "titlelook.py"]:
     effects_image = effects_image.add_local_file(kit / path, "/studio/kit/" + path)
 model_dir = "effects/vendor/claude-video-effects/models/"
 for model in ["selfie_segmenter.tflite", "yunet.onnx"]:
     effects_image = effects_image.add_local_file(kit.parent / model_dir / model, "/studio/" + model_dir + model)
+
+
+for path in ["cloud/stage_task.py","cloud/motion_preview.py","cloud/capture_task.py","teardown.py","fonts/ArchivoBlack-Regular.ttf"]:
+    motion_image = motion_image.add_local_file(kit / path, "/studio/kit/" + path)
+motion_image = motion_image.add_local_file(kit.parent / model_dir / "selfie_segmenter.tflite", "/studio/"+model_dir+"selfie_segmenter.tflite")
+
+for path in ["kit/spoken_fx","effects/vendor/claude-video-effects/fonts"]:
+    motion_image = motion_image.add_local_dir(kit.parent / path, "/studio/"+path, ignore=["**/__pycache__/**"])
+for path in ["kit/spoken-fx.json","kit/fonts/DMSerifDisplay-Regular.ttf",model_dir+"yunet.onnx"]:
+    motion_image = motion_image.add_local_file(kit.parent / path, "/studio/"+path)
+
+@app.function(image=motion_image, **resources)
+def motion(stage, digest, opts, job):
+    return execute("motion", digest, opts, job)
 
 
 @app.function(image=effects_image, **resources)

@@ -16,6 +16,9 @@ import zipfile
 KIT = Path(__file__).resolve().parents[1]
 
 def run(stage, src, dst, opts):
+    if stage == "motion":
+        from motion_preview import render
+        return render(src,dst,opts)
     if stage == "head_region":
         sys.path.insert(0, str(KIT))
         from head_regions import sample

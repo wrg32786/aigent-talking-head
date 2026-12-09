@@ -14,6 +14,7 @@ const stages = {
   judge: { label: 'Word, face and cut measurements', seconds: 24 },
   frames: { label: 'Every-frame log', seconds: 24 },
   review: { label: 'Review JPEGs', where: 'with the frame judge, or locally on a cache miss' },
+  motion: { label: 'Storyboard motion loops', where: 'on the selected worker, with local fallback for up to two loops' },
   storyboard: { label: 'Single storyboard thumbnail', where: 'locally' },
   sheets: { label: 'Review contact sheets', where: 'locally from the selected JPEGs' }
 };

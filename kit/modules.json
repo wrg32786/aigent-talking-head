@@ -123,6 +123,8 @@
     "kit/font-pairs.mjs": "Which fonts go together, and why",
     "kit/font-roles.cjs": "The fonts and colors of titles a reel is asked for, checked and kept",
     "kit/handles.cjs": "The frames a blend reads past a cut from the shot before, or a hard cut when its file has none",
+    "kit/studio/storyboard-motion.mjs": "Sample timed storyboard motion using the prepared overlay and picture",
+    "kit/cloud/motion_preview.py": "Composite and encode a labelled storyboard loop",
     "kit/title_occlusion.py": "Sample word ink against presenter anatomy on storyboard frames",
     "kit/head_top.py": "The real top of the head over each tracked face, hair or a tall hat, from the person cut-out, so words keep off it or go behind it",
     "kit/line-graphics/index.cjs": "What a line of the script asks to see, tied to the words that say it: a brand named gets its real logo, or none that pretends to be one",

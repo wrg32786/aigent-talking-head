@@ -15,6 +15,9 @@ const scriptBrushes = Object.entries(faces).filter(([,f]) => f.kind === 'script'
   how:'In a title word edit, set words:[{word:"your word",font:"'+name+'"}]. Compare the accent height and position to the reference run.'
 }));
 
+const motionBrush = {id:'preview:motion',when:'Inspect a seam, entrance or moving effect on a storyboard card.',
+  how:'Open motionPreviews on get_storyboard or the labelled loop next to its stills in plan.md.'};
+
 function files(folder) {
   return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {
     const id = folder + '/' + entry.name;
@@ -52,7 +55,7 @@ export function effectsIndex(query) {
   if (behind) behind.how += ' Inspect the storyboard event for per-word hidden ink and estimated body parts.';
   const ids = new Set(effects.map(e => e.id));
   const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
-  return page([...effects,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
+  return page([...effects,motionBrush,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
 }
 function transitionDetail(name) {
   const alias = Object.keys(Rules.TRANSITIONS.names).find(k => Rules.TRANSITIONS.names[k] === name);
@@ -62,6 +65,7 @@ function transitionDetail(name) {
 }
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
+  if (id === motionBrush.id) return motionBrush;
   const brush = scriptBrushes.find(b => b.id === id);
   if (brush) return brush;
   if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Anchor a sound fire to a spoken word, set fields.sfx on a transition, or supply a timed SFX placement.'}; }

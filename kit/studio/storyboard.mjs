@@ -160,6 +160,8 @@ function boardOf(root, s, catalog) {
   }
   for (const c of cards) {
     c.previews = (pv?.shots || []).filter(s => s.n === c.n).map(s => ({at:s.t,file:rel(root,s.file),...(s.transition ? {transition:s.transition} : {})}));
+    c.motionPreviews = (pv?.motion || []).filter(m => m.n === c.n).map(m => ({...m,file:rel(root,m.file)}));
+    if (pv?.motionWarning) c.motionWarning = pv.motionWarning;
     c.thumb = c.previews[0]?.file || null;
   }
   // music: what the draft plays, with a file the page can play

@@ -127,3 +127,5 @@ The whole skill is `effects/<name>.md` in this folder.
 - [front-page](effects/front-page.md): The speaker says front page in a reel about these 20 effects. They become the photo on a newspaper. Call: set_spoken_effects.
 - [paper-rip](effects/paper-rip.md): An old plan is thrown out, or a new part starts. A newspaper page rips down the middle and the speaker is behind it. Call: set_spoken_effects.
 - [dust-away](effects/dust-away.md): Something is over: a job, a habit, the video itself. The speaker crumbles into dust and blows away. Call: set_spoken_effects.
+
+For a moving cue, open the `preview:motion` brush and play the card’s labelled loop. For mixed type, search `script-accent`. For behind titles, read the event’s per-word matte report.
