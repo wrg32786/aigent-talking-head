@@ -37,18 +37,27 @@ export function sigOf(build, version = '10') {
   });
   return createHash('sha1').update(JSON.stringify([version,inputs,stamps,read(join(build,'..','spoken-fx.json'))])).digest('hex').slice(0,16);
 }
+function hasPicture(shot) {
+  try {
+    const st = shot?.file && statSync(shot.file, {throwIfNoEntry:false});
+    return st?.isFile() && st.size > 0;
+  } catch { return false; }
+}
 // Text findings belong to the matching manifest even while its picture files are unavailable.
 export function previewState(build, version) {
   const sig = sigOf(build, version);
   const manifest = parse(read(join(build, 'storyboard', 'previews.json')));
   const current = manifest?.sig === sig && Array.isArray(manifest.shots);
   let pictures = null;
-  try {
-    if (current && manifest.shots.length && [...manifest.shots,...(manifest.motion || [])].every(s => {
-      const st = s.file && statSync(s.file,{throwIfNoEntry:false});
-      return st?.isFile() && st.size > 0;
-    })) pictures = manifest;
-  } catch { /* An unreadable still needs to be drawn again. */ }
+  if (current && manifest.shots.length && manifest.shots.every(hasPicture)) {
+    pictures = manifest;
+    if (Array.isArray(manifest.motion)) {
+      const motion = manifest.motion.filter(hasPicture);
+      if (motion.length < manifest.motion.length) {
+        pictures = {...manifest, motion, motionWarning:'Some motion previews are unavailable.'};
+      }
+    }
+  }
   return { sig, current, pictures };
 }
 export const saved = (build, version) => previewState(build, version).pictures;
@@ -132,8 +141,19 @@ async function make(build, cards) {
 }
 
 // why a run failed, from what it printed: the exception, else the first thing the program that failed said. Never the line of code Node prints above an error
-export const whyOf = err => { const L = err.split('\n');
-  return (L.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l)) || L.slice(L.findIndex(l => /^Error: Command failed/.test(l)) + 1).find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l)) || 'the pictures could not be drawn').replace(/^Error: /, '').slice(0, 300); };
+export function whyOf(err, fallback = 'the pictures could not be drawn') {
+  const lines = err.split('\n');
+  const cause = lines.slice(lines.findIndex(l => /^Error: Command failed/.test(l)) + 1);
+  const reason = lines.find(l => /^[\w.]*(error|exception)(: (?!command failed)|$)/i.test(l))
+    || cause.find(l => !/^([\s[(}]|$|node[:.]|file:|note:|warning|error: command failed)/i.test(l))
+    || cause.find(l => /^\[.+?\].*(?:error|failed|invalid|unavailable|cannot)/i.test(l));
+  if (reason) return reason.replace(/^Error: /, '').slice(0, 300);
+  const command = lines.filter(l => /^Error: Command failed: /.test(l)).at(-1) || '';
+  const tool = command.match(/\b(ffmpeg|assemble\.cjs|render\.mjs|outline\.py)\b/)?.[1];
+  const signal = lines.join('\n').match(/^\s*signal: '(SIG[A-Z]+)'/m)?.[1];
+  if (signal) return `${tool || 'A storyboard subprocess'} stopped with ${signal}.`;
+  return tool ? `${tool} failed while drawing the storyboard.` : fallback;
+}
 
 // ---------- Studio: one at a time, beside the server, never while a draft or render runs ----------
 let child = null; const failed = new Map();
@@ -148,8 +168,8 @@ export function ensure(build, cards, { busy = false, onReady } = {}) {
   if (!child) {
     mkdirSync(join(build, 'storyboard'), { recursive: true }); const f = join(build, 'storyboard', 'cards.json'); writeFileSync(f, JSON.stringify(cards.map(({ n, start, end, cuts, effects }) => ({ n, start, end, cuts, effects }))));
     const c = spawn(process.execPath, [ME, build], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' }); child = c; c.sig = sig; let err = '';
-    c.stderr.on('data', d => { err = (err + d).slice(0, 40000); }); c.unref();
-    c.on('close', code => { if (child !== c) return; child = null; if (code) { failed.set(sig, whyOf(err)); console.warn('storyboard previews: ' + failed.get(sig)); } else {
+    c.stderr.on('data', d => { err = (err + d).slice(-40000); }); c.unref();
+    c.on('close', (code, signal) => { if (child !== c) return; child = null; if (code || signal) { failed.set(sig, whyOf(err, signal ? `The storyboard worker stopped with ${signal}.` : `The storyboard worker exited with code ${code}.`)); console.warn('storyboard previews: ' + failed.get(sig)); } else {
       try { if (sig === sigOf(build)) onReady?.(); }
       catch (e) { console.warn('Publishing storyboard previews: '+e.message); }
     } });

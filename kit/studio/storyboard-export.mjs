@@ -123,7 +123,7 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const manifestFile = join(out,'plan.json');
   let prior;
   try { prior = JSON.parse(readFileSync(manifestFile,'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const complete = cards.length && cards.every(c => c.previews?.length && [...c.previews,...(c.motionPreviews || [])].every(p => {
+  const complete = cards.length && cards.every(c => c.previews?.length && c.previews.every(p => {
     const st = p.file && statSync(join(root,p.file),{throwIfNoEntry:false});
     return st?.isFile() && st.size > 0;
   }));
@@ -134,17 +134,27 @@ export function prepareBoard(root,s,board,plan,{publish = false} = {}) {
   const motionDir = join(out,'motion');
   mkdirSync(motionDir,{recursive:true});
   const saved = cards.map(c => {
-    const motion = (c.motionPreviews || []).map((m,i) => {
-      const file = 'motion/card-'+c.n+'-'+(i+1)+'.webp';
-      copyFileSync(join(root,m.file),join(out,file));
-      return {...m,file};
-    });
+    const motion = [];
+    let motionWarning = c.motionWarning;
+    for (const m of c.motionPreviews || []) {
+      const file = 'motion/card-'+c.n+'-'+(motion.length+1)+'.webp';
+      const src = m.file && join(root,m.file);
+      try {
+        const st = src && statSync(src,{throwIfNoEntry:false});
+        if (st?.isFile() && st.size > 0) {
+          copyFileSync(src,join(out,file));
+          motion.push({...m,file});
+          continue;
+        }
+      } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      motionWarning = 'Some motion previews are unavailable.';
+    }
     const stills = c.previews.map((p,i) => {
       const file = 'stills/card-'+c.n+'-'+(i+1)+'.jpg', src = join(root,p.file), dest = join(out,file);
       if (prior?.revision !== revision || !existsSync(dest) || statSync(src).mtimeMs > statSync(dest).mtimeMs || statSync(src).size !== statSync(dest).size) copyFileSync(src,dest);
       return {at:p.at,file};
     });
-    return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,motion,motionWarning:c.motionWarning,stills};
+    return {n:c.n,start:c.start,end:c.end,said:c.said,...creditOf(c),placements:c.placements,unmatchedPlacements:c.unmatchedPlacements,plain:c.plain,choices:c.choices,events:c.events,motion,motionWarning,stills};
   });
   result.presentedAt ||= Date.now();
   const manifest = {nudges,presentedAt:result.presentedAt,job:s.job,revision,look:plan.whole,skills:plan.skills,beats:plan.beats,events:cards.flatMap(c => c.events),music:board.music,consulted:trail,cards:saved};
