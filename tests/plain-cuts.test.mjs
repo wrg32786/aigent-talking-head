@@ -6,7 +6,7 @@
 //   3. plain cuts (the person's words, or the transition pick): no title's exit owns a cut, the cut stays a hard cut in the picture and in the overlay
 //   4. the print's border is the look's paper, never green: the xfade expression gets its picture in the planes it was written for
 import assert from 'assert';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -96,7 +96,9 @@ await ok('plain cuts: no title\'s exit owns a cut, in the picture or in the over
   assert.strictEqual(LK.cutsOf(locked, caps)[1], null, 'a hard cut in the picture');
   assert.strictEqual(R.resolveTitles({ ...caps, titleExit: 'blow-up' }, locked)[0].exit, 'blow-up', 'an exit of the title alone still plays');
 });
-await ok('the print\'s border is the look\'s paper and never green, whatever planes the finished shot is in', () => {
+if (spawnSync('ffmpeg',['-version'],{stdio:'ignore'}).status !== 0) {
+  console.log('skip the rendered print border: ffmpeg unavailable');
+} else await ok('the print\'s border is the look\'s paper and never green, whatever planes the finished shot is in', () => {
   const d = join(TMP, 'asm'), ff = a => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { cwd: d, stdio: 'pipe' }); mkdirSync(d);
   for (const [f, c] of [['a.mp4', '0x3a5a7a'], ['b.mp4', '0x7a5a3a']]) ff(['-f', 'lavfi', '-i', `color=c=${c}:s=1080x1920:r=24:d=2`, '-f', 'lavfi', '-i', 'sine=f=300:d=2', '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', f]);
   // a graded second shot: the teal grade (colorbalance) works in RGB planes, as on lap5d's 0:03 and 0:07
