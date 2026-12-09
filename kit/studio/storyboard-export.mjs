@@ -47,9 +47,9 @@ export function eventsOf({flips,cut,cuts,effects}) {
 // External tools can place two unrelated items on one spoken line. Match them individually.
 function creditsFor(event, beat, placements, used) {
   const at = event.at ?? event.start;
-  const timed = placements.filter(p => p.kind === event.kind && p.id === event.id && p.at != null && Math.abs(p.at-at) < 0.006);
+  const timed = placements.filter(p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id && p.at != null && Math.abs(p.at-at) < 0.006);
   if (timed.length) { timed.forEach(p => used.add(p)); return timed.map(creditOf); }
-  const placed = (beat?.placements || []).filter(p => p.kind === event.kind && p.id === event.id && p.at == null);
+  const placed = (beat?.placements || []).filter(p => p.kind === event.kind && (p.kind === 'SFX' ? p.id.replace(/^sfx:/,'') : p.id) === event.id && p.at == null);
   if (placed.length === 1 && !used.has(placed[0])) { used.add(placed[0]); return placed.map(creditOf); }
   const text = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const matches = (beat?.fires || []).filter(f => {

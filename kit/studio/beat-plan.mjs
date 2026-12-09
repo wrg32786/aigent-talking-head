@@ -1,4 +1,5 @@
 import { gated } from './editor-mode.mjs';
+import Sounds from '../sfx-plan.cjs';
 import { author } from './authored-plan.mjs';
 import RouteMap from '../route-map.cjs';
 import {reviewRows} from './camera-review.mjs';
@@ -215,6 +216,12 @@ export function editsOf(plan) {
       else if (k === 'transition') out.cuts.push({ ...base, transition: nameOf(f.id), ...f.fields, ...sec });
       else if (k === 'sfx') out.sounds.push({ ...base, id: nameOf(f.id) });
     }
+    for (const p of b.placements || []) {
+      if (p.kind !== 'SFX' || p.at == null) continue;
+      const id = p.id.replace(/^sfx:/, '');
+      // Other event ids can credit a legacy or custom sample already in cut.sfx.
+      if (Sounds.lookup(id)) out.sounds.push({id, at:p.at, plan:true});
+    }
     out.titles.push(...Object.values(title));
     preceding.push(...String(b.said).split(' ').map((word,i) => ({word,start:i,end:i+1})));
   }
@@ -335,7 +342,7 @@ function wholeOf(s) {
 function apply(job, P) {
   const dir = join(C.ROOT, 'jobs', job), old = WE.read(dir) || WE.EMPTY(), mine = editsOf(P); mkdirSync(dir, { recursive: true });
   let words = []; try { words = SP.timeline(JSON.parse(readFileSync(join(dir, 'build', 'cut.json'), 'utf8')).segs, join(dir, 'build')); } catch {}
-  const locked = e => { const w = words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}) }; let n = 0;
+  const locked = e => { const w = e.at != null ? {start:e.at, end:e.at+1/24} : words.length ? WE.find(words, e.say, e.nth || 1) : null; return !!(w && PINS.lockedIn(dir, w.start, w.end).length); }, next = { ...WE.EMPTY(), ...(old.density ? { density: old.density } : {}) }; let n = 0;
   for (const k of WE.KINDS) { const keep = old[k].filter(e => !e.plan || locked(e)), add = mine[k].filter(e => !locked(e)); next[k] = WE.merge({ ...WE.EMPTY(), [k]: add }, { ...WE.EMPTY(), [k]: keep })[k]; n += add.length; }
   WE.write(dir, next); return `${n} put on their words; the next draft shows them`;
 }
