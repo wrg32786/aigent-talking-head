@@ -2,6 +2,7 @@
 // In: job directory, tool call and current reference ids.
 // Out: consultation history and missing research.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import marks from '../brand-marks/index.cjs';
 import { effectIds } from './editor-library.mjs';
 import { creditProblem, referenceId } from './decision-credit.mjs';
 import { join } from 'node:path';
@@ -74,6 +75,9 @@ export function consultation(dir, plan, references = []) {
   if (plan?.beats?.some(b => b.fires?.some(f => /^(entrance|effect|transition):/.test(f.id))) &&
       !trail.some(r => r.item === 'preview:motion'))
     nudges.push('Play the labelled motion previews to check the entrances, effects and transitions.');
+  if (plan?.beats?.some(b => marks.mentioned(b.said || '').length || [...(b.placements || []),...(b.fires || [])].some(f => /brand|logo|app-label|mark-in-relief/i.test([f.id,f.kind,f.logo,f.brand,f.fields?.scene,f.scene].join(' ')))) &&
+      !trail.some(r => String(r.item).startsWith('brand-mark:')))
+    nudges.push('Check the owner mark and compare the raised tile, extruded, glass and badge brushes at the intended size.');
   const captures = join(dir,'assets','pages');
   let entries = [];
   try { entries = readdirSync(captures); } catch (e) { if (e.code !== 'ENOENT') throw e; }

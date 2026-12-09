@@ -460,6 +460,10 @@ export function applyPatch(s, p, cat = catalog(), { nested = false } = {}) {
         if (!b || !b.word || !String(b.word).trim()) { errs.push('brands: each needs a word'); continue; }
         if (!ok) { errs.push(`brands: logo "${logo}" is not one you added in Studio (or ${KIT_BRANDS.join(', ')})`); continue; }
         const placement = {};
+        if (b.markStyle != null) {
+          if (['raised','extruded','glass','badge'].includes(b.markStyle)) placement.markStyle = b.markStyle;
+          else errs.push('brands: unknown mark finish');
+        }
         for (const [key,min,max] of [['x',0,1],['y',0,1],['size',1,1080],['angle',-360,360],['seconds',0.04,60]]) if (b[key] != null) {
           if (Number.isFinite(b[key]) && b[key] >= min && b[key] <= max) placement[key] = b[key];
           else errs.push('brands: '+key+' must be between '+min+' and '+max);

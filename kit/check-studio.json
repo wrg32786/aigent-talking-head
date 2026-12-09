@@ -2,6 +2,7 @@
   "ai-first.test.mjs",
   "authored-page.test.mjs",
   "authored-sound.test.mjs",
+  "brand-mark-brush.test.mjs",
   "head-region-brush.test.mjs",
   "reference-layout-brush.test.mjs",
   "storyboard-motion.test.mjs",

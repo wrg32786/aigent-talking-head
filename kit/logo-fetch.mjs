@@ -9,6 +9,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { execFile } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { randomUUID } from 'node:crypto';
+import marks from './brand-marks/index.cjs';
 import { safeGet, readmeAssets } from './repo-broll.mjs';
 
 const KIT = dirname(fileURLToPath(import.meta.url)), ROOT = dirname(KIT);
@@ -105,14 +107,14 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
   const slug = slugOf(name); if (!slug) throw new Error('name: the brand or project');
   const json = async u => { try { return JSON.parse((await io.get(u, 'text')).body.toString('utf8')); } catch { return null; } };
   mkdirSync(dir, { recursive: true });
-  const tmp = join(dir, `.${slug}-${process.pid}`), tried = [], temps = [];
+  const tmp = join(dir, `.${slug}-${randomUUID()}`), tried = [], temps = [];
   let gh = readGithub(github), home = url ? (/^https?:\/\//i.test(url) ? url : 'https://' + url) : null, guess = false;
 
   // download, clean and measure one candidate; null when it is no logo
   async function take(c) {
     const f = `${tmp}-${temps.length}`; temps.push(f);
     try {
-      const got = c.svg ? { body: Buffer.from(c.svg), type: 'image/svg+xml' } : await io.get(c.url, 'image');
+      const got = c.file ? { body: readFileSync(c.file), type: c.file.endsWith('.svg') ? 'image/svg+xml' : 'image/png' } : c.svg ? { body: Buffer.from(c.svg), type: 'image/svg+xml' } : await io.get(c.url, 'image');
       const svg = /svg/.test(got.type) || /^\s*(<\?xml|<svg|<!--)/i.test(got.body.subarray(0, 200).toString('utf8'));
       let m = null, score = c.score;
       if (svg) {
@@ -136,6 +138,8 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
 
   try {
     let repo = null;
+    const verified = !gh && !home && marks.officialMark(name);
+    if (verified) home = verified.source;
     if (!gh && !home) {
       // only a name: a well-known repo called that (small ones are often fan projects), then (below) the .com whose title says it
       guess = true;
@@ -143,7 +147,7 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
     }
     if (gh && gh.repo && !home) { repo = repo || await json(`https://api.github.com/repos/${gh.owner}/${gh.repo}`); home = siteOfRepo(repo); }
 
-    let found = home ? await site(home) : [];
+    let found = verified ? await best([{ method: 'verified owner mark', score: 110, file: verified.file, url: verified.source }]) : home ? await site(home) : [];
     if (!found.some(c => c.good) && gh) {
       const list = [{ method: 'GitHub picture', score: 45, url: `https://github.com/${gh.owner}.png` }];
       if (gh.repo) { const base = `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/HEAD/`; try { list.push(...readmeLogos((await io.get(base + 'README.md', 'text')).body.toString('utf8'), base, name)); } catch {} }
@@ -153,7 +157,7 @@ export async function fetchLogo({ name, url, github, hint, dir }, io = {}) {
       const u = `https://${norm(name)}.com`;
       try { if (norm(((await io.get(u, 'text')).body.toString('utf8').match(/<title[^>]*>([^<]*)/i) || [])[1]).includes(norm(name))) { home = u; found.push(...await site(u)); } } catch {}
     }
-    if (!found.some(c => c.good)) {
+    if (!verified && !found.some(c => c.good)) {
       guess = true;
       try { found.push(...await best(searchResults((await io.get(`https://www.bing.com/images/search?q=${encodeURIComponent(`${name} ${hint || ''} logo`)}&qft=+filterui:photo-transparent`, 'text')).body.toString('utf8'), name))); } catch (e) { tried.push({ url: 'image search', why: e.message }); }
     }

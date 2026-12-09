@@ -12,7 +12,7 @@ const marks = require('./brand-marks/index.cjs');
 const { logoIn } = require('./line-graphics/index.cjs');
 
 const IMG = /\.(svg|png|webp|jpe?g)$/i;
-const placement = b => Object.fromEntries(['x','y','size','angle'].filter(k => Number.isFinite(b[k])).map(k => [k,b[k]]));
+const placement = b => ({ ...(b.markStyle ? {markStyle:b.markStyle} : {}), ...Object.fromEntries(['x','y','size','angle'].filter(k => Number.isFinite(b[k])).map(k => [k,b[k]])) });
 function parse(x, base = process.cwd()) {
   if (!x) return [];
   const list = Array.isArray(x) ? x : typeof x === 'object' ? Object.entries(x).map(([word, logo]) => ({ word, logo })) : [];

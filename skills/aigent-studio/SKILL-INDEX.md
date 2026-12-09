@@ -129,3 +129,5 @@ The whole skill is `effects/<name>.md` in this folder.
 - [dust-away](effects/dust-away.md): Something is over: a job, a habit, the video itself. The speaker crumbles into dust and blows away. Call: set_spoken_effects.
 
 For a moving cue, open the `preview:motion` brush and play the card’s labelled loop. For mixed type, search `script-accent`. For behind titles, read the event’s per-word matte report.
+
+For a named product, search `brand-mark:` in the effect index. Compare the owner’s silhouette at the intended screen size. `fetch_logo` accepts `style` of `extruded`, `glass`, `badge` or `raised`. Each returns a PNG, its source and a placement you can choose. A wide wordmark may need more width.

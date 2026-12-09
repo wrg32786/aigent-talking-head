@@ -1,0 +1,7 @@
+{
+  "claude": {"file":"official/claude.svg","source":"https://claude.com","part":"Clay starburst path from the ClaudeWordmark SVG"},
+  "anthropic": {"file":"official/anthropic.svg","source":"https://www.anthropic.com","part":"Abbreviated header mark SVG"},
+  "starlink": {"file":"official/starlink.png","source":"https://starlink.com/assets/images/logo/logo_white.png","part":"Transparent 612 px wordmark from the site header"},
+  "skool": {"file":"../example/skool-logo.svg","source":"https://www.skool.com","part":"Full colour 2783 by 905 header wordmark"},
+  "openai": {"file":"official/openai.svg","source":"https://cdn.openai.com/brand/openai-logos.zip","part":"OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg"}
+}

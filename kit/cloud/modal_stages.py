@@ -248,6 +248,14 @@ for path in ["kit/spoken_fx","effects/vendor/claude-video-effects/fonts"]:
 for path in ["kit/spoken-fx.json","kit/fonts/DMSerifDisplay-Regular.ttf",model_dir+"yunet.onnx"]:
     motion_image = motion_image.add_local_file(kit.parent / path, "/studio/"+path)
 
+brand_image = base.apt_install("blender")
+for path in ["cloud/stage_task.py", "cloud/brand_mark.py", "cloud/brand_scene.py"]:
+    brand_image = brand_image.add_local_file(kit / path, "/studio/kit/" + path)
+
+@app.function(image=brand_image, **resources)
+def brandmark(stage, digest, opts, job):
+    return execute("brandmark", digest, opts, job)
+
 @app.function(image=motion_image, **resources)
 def motion(stage, digest, opts, job):
     return execute("motion", digest, opts, job)
