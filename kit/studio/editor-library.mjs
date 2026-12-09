@@ -30,6 +30,7 @@ const pageBrushes = [
     ' Try anchors like ["/month","Included"] or a selector. Inspect section.matches and target. Use masks for identities. Check the offer at phone size, including the 270×64 px minimum-size advisory. Place the returned clip with fill_slot.'}));
 const motionBrush = {id:'preview:motion',when:'Inspect a seam, entrance or moving effect on a storyboard card.',
   how:'Open motionPreviews on get_storyboard or the labelled loop next to its stills in plan.md.'};
+const brushes = [...pageBrushes,...brandBrushes,motionBrush,...scriptBrushes];
 
 function files(folder) {
   return readdirSync(join(ROOT, folder), {withFileTypes:true}).flatMap(entry => {
@@ -62,24 +63,25 @@ export function skillText({id, offset = 0}) {
   return {id, text:text.slice(offset,offset+12000), next:offset+12000 < text.length ? offset+12000 : null};
 }
 export function effectsIndex(query) {
-  const effects = guide({guidance:true}).map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
+  const entries = guide({guidance:true});
+  const effects = entries.map(({id,what,use}) => ({id,when:use?.when || what,how:use?.where || 'Place '+id+' on the chosen beat.'}));
   const sounds = Sounds.loadManifest().sounds.map(s => ({id:'sfx:'+s.id,when:s.category,how:'Use studio_plan_video to align the peak to a word, a transition (fields.sfx), or a timed SFX placement.'}));
   const behind = effects.find(e => e.id === 'titleLayer:behind');
   if (behind) behind.how += ' Inspect the storyboard event for per-word hidden ink and estimated body parts.';
   const ids = new Set(effects.map(e => e.id));
-  const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name));
-  return page([...effects,...pageBrushes,...brandBrushes,motionBrush,...scriptBrushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
+  const transitions = Rules.transitionNames().filter(name => !ids.has('transition:'+name)).map(name => transitionDetail(name,entries));
+  return page([...effects,...brushes,...transitions,...sounds.filter(s => !ids.has(s.id))],query);
 }
-function transitionDetail(name) {
+function transitionDetail(name, entries) {
   const alias = Object.keys(Rules.TRANSITIONS.names).find(k => Rules.TRANSITIONS.names[k] === name);
-  const use = alias && guide({ids:['transition:'+alias]})[0]?.use;
+  const id = 'transition:'+alias;
+  const use = alias && (entries || guide({ids:[id]})).find(e => e.id === id)?.use;
   return {id:'transition:'+name,when:use?.when || 'For a scene change using the '+name+' xfade.',
     how:use?.where || 'Anchor this transition to the first word of the incoming shot. Set seconds for the blend duration.'};
 }
 export const effectIds = () => new Set(effectsIndex({limit:Infinity}).items.map(e => e.id));
 export function effectDetail(id) {
-  if (id === motionBrush.id) return motionBrush;
-  const brush = [...pageBrushes,...brandBrushes,...scriptBrushes].find(b => b.id === id);
+  const brush = brushes.find(b => b.id === id);
   if (brush) return brush;
   if (id.startsWith('sfx:')) { const s = Sounds.lookup(id.slice(4)); if (s) return {...s,id,when:s.category,how:'Anchor a sound fire to a spoken word, set fields.sfx on a transition, or supply a timed SFX placement.'}; }
   const effect = catalog.find(e => 'effect:'+e.name === id);

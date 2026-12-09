@@ -8,7 +8,6 @@ import { dispatch } from './cloud/stages.mjs';
 
 const FPS = 24;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
-const boxOf = ({x,y,width,height}) => ({x,y,width,height});
 
 // Report alternatives so the editor can distinguish an inline price from a sticky CTA.
 async function locations(locator, includeButton = false) {
@@ -49,7 +48,7 @@ async function locate(page, {selector, anchors = [], target_box}) {
   const {x,y,width,height} = box;
   if (![x,y,width,height].every(Number.isInteger) || x<0 || y<0 || width<1 || height<1 || x+width>bounds.width || y+height>bounds.height)
     throw Error('Target box must fit the document in CSS pixels.');
-  return {target:boxOf(box),matches,bounds};
+  return {target:{x,y,width,height},matches,bounds};
 }
 
 const scroll = (page,y) => page.evaluate(async y => {

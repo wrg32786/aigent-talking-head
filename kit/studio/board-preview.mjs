@@ -48,17 +48,12 @@ export function previewState(build, version) {
   const sig = sigOf(build, version);
   const manifest = parse(read(join(build, 'storyboard', 'previews.json')));
   const current = manifest?.sig === sig && Array.isArray(manifest.shots);
-  let pictures = null;
-  if (current && manifest.shots.length && manifest.shots.every(hasPicture)) {
-    pictures = manifest;
-    if (Array.isArray(manifest.motion)) {
-      const motion = manifest.motion.filter(hasPicture);
-      if (motion.length < manifest.motion.length) {
-        pictures = {...manifest, motion, motionWarning:'Some motion previews are unavailable.'};
-      }
-    }
+  if (!current || !manifest.shots.length || !manifest.shots.every(hasPicture)) return {sig,current,pictures:null};
+  if (Array.isArray(manifest.motion)) {
+    const motion = manifest.motion.filter(hasPicture);
+    if (motion.length < manifest.motion.length) return {sig,current,pictures:{...manifest,motion,motionWarning:'Some motion previews are unavailable.'}};
   }
-  return { sig, current, pictures };
+  return {sig,current,pictures:manifest};
 }
 export const saved = (build, version) => previewState(build, version).pictures;
 

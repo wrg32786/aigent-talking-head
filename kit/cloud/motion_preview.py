@@ -5,7 +5,6 @@ Out: a labelled looping WebP from the original edit clock.
 import io
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -48,16 +47,15 @@ def render(src, dst, opts, local_layers=None):
     if not 1 <= len(times) <= 24 or not all(0 <= t < 86400 for t in times):
         raise ValueError('Invalid preview timestamps')
     with tempfile.TemporaryDirectory() as tmp:
-        picture = Path(tmp)/'picture.mp4'
-        with zipfile.ZipFile(src) as archive, archive.open('picture.mp4') as inp, picture.open('wb') as out:
-            shutil.copyfileobj(inp,out)
+        with zipfile.ZipFile(src) as archive:
+            picture = archive.extract('picture.mp4', tmp)
         if local_layers is None:
             from capture_task import draw
             layers = Path(tmp)/'layers.zip'
             draw(src,layers,dict(times=times,layers=LAYERS,start=0))
         frames = []
         segment = None
-        cap = cv2.VideoCapture(str(picture))
+        cap = cv2.VideoCapture(picture)
         try:
             for i,t in enumerate(times):
                 cap.set(cv2.CAP_PROP_POS_FRAMES,round(t*24))
@@ -90,11 +88,11 @@ def render(src, dst, opts, local_layers=None):
             cap.release()
         if opts.get('spoken'):
             frames = spoken_frames(frames, opts, Path(tmp))
+        font = ImageFont.truetype(str(KIT/'fonts'/'ArchivoBlack-Regular.ttf'),12)
+        label = '\n'.join(textwrap.wrap(opts['label'],24))
         for im in frames:
             im.thumbnail((240,428))
             draw_label = ImageDraw.Draw(im)
-            font = ImageFont.truetype(str(KIT/'fonts'/'ArchivoBlack-Regular.ttf'),12)
-            label = '\n'.join(textwrap.wrap(opts['label'],24))
             bounds = draw_label.multiline_textbbox((6,5),label,font=font)
             draw_label.rectangle((0,0,im.width,bounds[3]+5),fill='black')
             draw_label.multiline_text((6,5),label,font=font,fill='white')
