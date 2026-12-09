@@ -534,12 +534,11 @@ function writePlanFile(s) {
   if (!s.videoPlan) { try { rmSync(join(ROOT, 'jobs', s.job, 'build', 'video-plan.json'), { force: true }); } catch {} return; }
   try { const d = join(ROOT, 'jobs', s.job, 'build'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'video-plan.json'), JSON.stringify(planOf(s, C.catalog()), null, 1)); } catch (e) { console.error(e.message); }
 }
+const renderChecks = { needFor, checkTranscript: txGateErr, syncLane: laneNow };
 // the effects the last pass of a render puts on the picture: { fx, pinned }. fx is null when there are none
 const effectsAhead = (s, comp) => renderEffects(s, comp, env().effectsReady, readChoices);
 function renderSteps(s, memory) {
-  txGateErr(s, { render: true });
-  laneNow(s);
-  if (gated()) BookGates.requireBooks(s.job);
+  if (!gated()) laneNow(s);
   writeLookChoices(s); NAMES.save(s);
   const comp = C.compose(s, { refPack: refPackName(s) });
   const args = ['--rebuild', '--name', s.job, '--json', ...(gated() ? ['--studio-book-gate'] : [])], EF = C.effortOf(s);
@@ -1588,7 +1587,7 @@ async function api(req, res, u) {
     const bites = p === '/api/lines/render';
     const selection = bites ? await biteSelection(s, ids, b.path) : s.cut;
     const keep = selectCuts(s, selection, ids), plain = b.only === 'file', master = !gated() && !plain;
-    renderPreflight(s, master, b.memory, needFor);
+    renderPreflight(s, master, b.memory, renderChecks);
     if (master) sbGateErr(s);
     const r = cutSteps(s, selection.source, keep), kind = bites ? 'bites' : 'cuts';
     const steps = plain ? r.steps.filter(x => x[1][0] === 'extract') : [...(master ? renderSteps(s, b.memory).steps : []), ...r.steps];
@@ -1809,7 +1808,7 @@ async function api(req, res, u) {
     const combo = comboOf(s0,false); // independent clips keep the selected ranges and get their own book plan
     if (!fin.reel && !combo.pieces.length) return json(res, 400, { error: 'keep a clip on the Cut step first, or turn the reel back on' });
     const master = fin.reel || (!gated() && fin.clips);
-    const mem = renderPreflight(s0, master, b.memory, needFor);
+    const mem = renderPreflight(s0, master, b.memory, renderChecks);
     if (!gated() && master) sbGateErr(s0);
     if (!fin.reel) {
       txGateErr(s0, { render: true }); // clips are cut from the words too: same transcript sign-off as the reel
