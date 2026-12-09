@@ -1,7 +1,6 @@
 // Names as the person writes them (kit/names.cjs, kit/studio/names.mjs): in Loop 4 a product called aigent-os came on screen as AIGENT–OS. Where the names come from,
 // what a draft does with them, and the check of every frame that the storyboard and the judge use.
 // Run: node tests/names.test.mjs   (the frames need Chrome; part of npm run check)
-process.env.STUDIO_MODE = 'gated'; // Legacy name-spelling sign-off.
 import assert from 'assert';
 import { execFileSync } from 'child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -102,12 +101,14 @@ try {
     assert.deepStrictEqual([mine, small, [{ ...mine[0], asked: undefined }]].map(f => PF.place([beat], said, look(f))[0].capsHero), [true, false, true], 'asked for, kept as written, one of Studio\'s');
   });
 
+  process.env.STUDIO_MODE = 'gated'; // Name drift vetoes legacy sign-off.
   await t('a storyboard with a changed name is not ready, and the judge has a row for it', () => {
     const p = { check: 'name', at: 20.6, end: 22.5, words: ['AIGENT–OS'], what: '"AIGENT–OS" is not how they write it: aigent-os', fix: 'x' }, card = { n: 6, start: 20, end: 23, said: 'aigent-os', problems: [p] }, s = SB.summary(work, 'none', [card]);
     assert.ok(!s.allReady && /one place has a name that is not written the way they write it\. Card 6, 0:20\.6: "AIGENT–OS" is not how they write it: aigent-os/.test(SB.gateMessage(s)), SB.gateMessage(s));
     const row = l => J.check({ seconds: 30, words: [], cuts: [], hasText: true, captions: true, text: l }).find(r => r.id === 'names'); assert.deepStrictEqual([row([p]).ok, row([p]).at.length, row([]).ok], [false, 1, true]);
   });
 
+  delete process.env.STUDIO_MODE;
   let chrome = true; try { findChrome(); } catch { chrome = false; console.log('skipped: no Chrome to draw frames with'); }
   if (chrome) await t('on the frames: in a style that is all capitals a name stays as it is, and one that was changed is flagged', () => {
     const draw = caps => { const d = join(work, 'd' + n + Math.random().toString(36).slice(2)); mkdirSync(d); writeFileSync(join(d, 'cut.json'), '{"segs":[]}'); writeFileSync(join(d, 'captions.js'), 'window.CAPTIONS=' + JSON.stringify(caps) + ';\n');

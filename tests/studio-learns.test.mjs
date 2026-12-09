@@ -1,7 +1,6 @@
 // An editor that learns: effects saved for later videos, lessons, styles, the plan before a draft, sign-offs and notes from the
 // chat, the look back at a render and the report of a run. The chat is scripted: the person never names an effect.
 // Run: node tests/studio-learns.test.mjs   (parts need ffmpeg, Python with Pillow or OCR; each says so and skips without them)
-process.env.STUDIO_MODE = 'gated'; // Regression coverage for the original sign-off workflow.
 import assert from 'assert';
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
@@ -111,6 +110,7 @@ try {
     await call('studio_save_effect_inventory', { effects: seenFx });
   });
 
+  await stop(); env.STUDIO_MODE = 'gated'; await start(); // Legacy effect menu, generated plan and waiver.
   await t('a chat that never names an effect: the plan fits the opening, the number and the ask, and the person only says yes or pushes back', async () => {
     open(A); assert.strictEqual((await post('/api/draft', {})).status, 409); await assert.rejects(call('studio_run', { action: 'draft' }), /Waiting for/);
     await say('make it look like these'); const first = await call('studio_wait_for_message', { timeout_s: 2 }); assert.strictEqual(first.messages.at(-1).text, 'make it look like these'); assert.ok(first.context.notes.file.endsWith('NOTES.md'));
@@ -142,6 +142,7 @@ try {
     assert.strictEqual((await call('approve_storyboard', { message: await say('all good now') })).signoff.allReady, true); const notes = (await call('studio_job_notes')).notes; assert.ok(/Looks good: storyboard cards 1, 2 \(their message \d+: "cards 1 and 2 are good"\)/.test(notes), notes); assert.ok(existsSync(join(jobDir(A), 'NOTES.md')));
   });
 
+  await stop(); delete env.STUDIO_MODE; await start();
   await t('a long chat comes shortened, and what it decided stays', async () => {
     const s = C.load(); for (let i = 0; i < 60; i++) C.applyPatch(s, { reply: 'line ' + i }); C.save(s); const g = await call('studio_get_state'); assert.strictEqual(g.state.chat.length, 30); assert.ok(g.earlierChat.lines >= 30 && g.earlierChat.decided.some(x => /Looks good/.test(x)) && g.earlierChat.decided.some(x => /vertical and a square/.test(x)));
     assert.strictEqual(C.load().chat.length, s.chat.length, 'the page keeps its chat');

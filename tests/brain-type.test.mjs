@@ -1,7 +1,6 @@
 // The kind of video as a choice of its own (kit/studio/brain-type.mjs, kit/studio/core.mjs): the guess per fixture, your
 // pick over the guess, repo mode, the plan's mix by kind, and what a pick does to the session. No server, no Chrome.
 //   node tests/brain-type.test.mjs
-process.env.STUDIO_MODE = 'gated'; // Automatic draft allocation by content type.
 import assert from 'assert';
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
@@ -106,6 +105,7 @@ try {
     const noPlan = fresh(); assert.deepStrictEqual(patch(noPlan, { contentType: 'news' }).errs, []); assert.ok(!noPlan.videoPlan, 'no plan is made for it');
   });
 
+  process.env.STUDIO_MODE = 'gated'; // Changing the kind invalidates a draft that Studio planned.
   ok('a new kind marks a draft the brain planned as out of date; the same kind does not', () => {
     const drafted = () => fresh({ footage: ['inbox/studio/kind-test/take.mp4'], drafted: { key: 'take:x', at: 1 } });
     process.env.STUDIO_BRAIN = '0'; // on by default since v2.0
@@ -123,6 +123,7 @@ try {
     } finally { delete process.env.STUDIO_BRAIN; }
   });
 
+  delete process.env.STUDIO_MODE;
   ok('the kind belongs to its video: a fresh edit and a new video start from the guess', () => {
     const s = fresh({ videoPlan: PLAN.blank() }); patch(s, { contentType: 'opinion' });
     C.resetEdit(s); assert.strictEqual(pickedType(s), null);

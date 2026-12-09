@@ -6,7 +6,6 @@
 // - a new reference, a new video, new footage on a board with an edit and a saved look each clear the pick and the lock
 // - the teardown's font goes into the recipe, the look and build/match.json, and Review shows Font: Matched, Close or Guess
 // No server, no Chrome, no network. Run: node tests/studio-fonts.test.mjs   (npm run check runs it too)
-process.env.STUDIO_MODE = 'gated'; // Legacy reference-driven font pairing.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -45,6 +44,7 @@ try {
     assert.strictEqual(RM.toPreset(RM.load(join(A, 'Reel.md'))).fonts, 'haas', 'the reel draws with it (the recipe preset)');
     assert.strictEqual(C.extract(join(ROOT, 'examples', 'recipes', 'cinematic.Reel.md')).font, null, 'a recipe with no font read has none'); });
 
+  process.env.STUDIO_MODE = 'gated'; // Recreate automatically clears and installs reference fonts in legacy Studio.
   t('Recreate: the old font pick is cleared and never sent, so the reference\'s font draws the words', () => {
     const s = withRef(old(), A, 'recreate');
     assert.deepStrictEqual(picked(s), [], 'the pick from the last video is gone'); assert.strictEqual(s.fontLock, false);
@@ -86,6 +86,7 @@ try {
     s.reference = { ...s.reference, out: B, extracted: C.extract(join(B, 'Reel.md')), auto: null }; C.setReferenceLook(s, cat); // what the server does when another reference comes into use
     assert.deepStrictEqual(picked(s), []); assert.strictEqual(s.fontLock, false); assert.strictEqual(fontsArg(s), null); });
 
+  delete process.env.STUDIO_MODE;
   t('a new video never carries the font over, with Keep my look or without', () => {
     for (const keepLook of [true, false]) { const s = old(); s.fontLock = true; s.pack = 'magazine'; C.freshSession(s, { job: 'video-two', keepLook });
       assert.deepStrictEqual(picked(s), [], `keepLook ${keepLook}`); assert.strictEqual(s.fontLock, false); assert.strictEqual(fontsArg(s), null);

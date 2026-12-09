@@ -2,7 +2,6 @@
 // so the brain gives no slots, no graphics and no full-screen card, only pacing and punch-ins, and Studio does not
 // even pass --brain to the reel. With the flag off nothing is passed at all.
 // Run: node tests/brain-repo.test.mjs   (npm run check runs it too)
-process.env.STUDIO_MODE = 'gated'; // The legacy automatic B-roll brain and its repo exception.
 import assert from 'assert';
 import { readFileSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
@@ -37,6 +36,7 @@ try {
     assert.ok(repoRuleBreaks(BS.forBrain(p, f.words).filter(s => s.kind === 'full').map(s => BS.insertOf({ ...s, file: '/x/a.mp4' }))).length >= 1, 'a full-screen insert is a break in repo mode');
     assert.ok(!B.check(p, null, null, { words: f.words }).some(r => r.id === 'repo-rule'), 'no row outside repo mode');
   });
+  process.env.STUDIO_MODE = 'gated'; // The legacy draft selects the brain by default.
   t('Studio passes --brain by default (v2.0), not with STUDIO_BRAIN=0, and never in repo mode', () => {
     const s = C.defaultState(), has = st => C.compose(st).args.includes('--brain');
     delete process.env.STUDIO_BRAIN; assert.ok(has(s), 'on by default');

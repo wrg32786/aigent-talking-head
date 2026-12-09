@@ -8,7 +8,6 @@
 // - compose never sends a ruled out pick to the reel and says so; Sound map reaches the reel (--sfx-map)
 // - the page and the server read the same file; the agent (MCP studio_set_selections) gets the same rules
 // Run: node tests/studio-conflicts.test.mjs   (npm run check runs it too)
-process.env.STUDIO_MODE = 'gated'; // Legacy automatic selection conflict resolution.
 import assert from 'assert';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, readdirSync } from 'fs';
 import { tmpdir } from 'os';
@@ -62,6 +61,7 @@ try {
     for (const it of Object.values(cat.items)) { const b = CF.blockOf(it, CF.contextOf({ ...fresh(), pack: 'minimal-clean', picks: { captionStyle: { allow: ['pill'], deny: [] } }, music: { bed: 'none' }, sound: { sfx: 'off' }, pace: { tighten: 'off', punch: 'off' } }, cat));
       if (b) { assert.ok(b.reason.length <= 60 && !/[\u2014\u2013]/.test(b.reason + b.why + b.act), b.reason); } }
   });
+  process.env.STUDIO_MODE = 'gated'; // The legacy picker switches conflicting controls and offers Undo.
   await t('a pick that rules something out turns it off with one line, and Undo puts it back', async () => {
     const s = fresh();
     assert.deepStrictEqual(C.applyPatch(s, { picks: { 'captionEntrance:typewriter': 'allow' } }).errs, []);
@@ -113,6 +113,7 @@ try {
     m.picks = { editing: { allow: [], deny: ['sfx-map'] } }; assert.ok(C.compose(m).args.includes('--no-sfx-map'));
     const reel = readFileSync(join(ROOT, 'kit', 'reel.cjs'), 'utf8'); assert.ok(reel.includes("flag('no-sfx-map')") && reel.includes("flag('sfx-map')"));
   });
+  delete process.env.STUDIO_MODE;
   await t('the page reads the same rules file', async () => {
     const src = join(ROOT, 'kit', 'studio', 'web', 'src');
     assert.ok(/from '\.\.\/\.\.\/conflicts\.mjs'/.test(readFileSync(join(src, 'Style.jsx'), 'utf8')));
@@ -121,6 +122,7 @@ try {
     const built = readdirSync(join(ROOT, 'kit', 'studio', 'public', 'assets')).filter(f => f.endsWith('.js')).map(f => readFileSync(join(ROOT, 'kit', 'studio', 'public', 'assets', f), 'utf8')).join('\n');
     assert.ok(built.includes('Caption entrances only move Kinetic captions.'), 'the built page carries the rules (npm run studio:build)');
   });
+  process.env.STUDIO_MODE = 'gated'; // The legacy MCP picker offers the same conflict resolution.
   await t('MCP: studio_set_selections refuses a ruled out pick with the reason, turns off what a change rules out, switches', async () => {
     mkdirSync(SDIR, { recursive: true }); writeFileSync(join(SDIR, 'state.json'), JSON.stringify(fresh()));
     client = new Client({ name: 'conflicts-test', version: '1.0.0' });

@@ -1,6 +1,5 @@
 // What the chat agent uses to match a reference: curved titles, titles behind the person, fonts, transitions, words, previews.
 // Run: node tests/ref-match-tools.test.mjs   (parts need ffmpeg, Chrome and Python with OpenCV; each says so and skips without them)
-process.env.STUDIO_MODE = 'gated'; // Legacy reference effect selection and automatic title mix.
 import assert from 'assert';
 import { execFileSync, spawnSync } from 'child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -109,6 +108,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     for (const [name, want] of Object.entries(TX)) assert.ok(got[name].includes(want), `${name}: ${got[name]}`);
   });
 
+  process.env.STUDIO_MODE = 'gated'; // The legacy effect picker carries the chosen reference effects to a new lead.
   await t('the lead reference can change, and the chosen effects stay on', () => {
     const ref = (id, name) => { const out = join(work, name); mkdirSync(out); writeFileSync(join(out, 'Reel.md'), '# x\n'); return { id, out, file: join(work, name + '.mp4'), status: 'ready', title: name }; };
     const s = C.defaultState(), q = [ref(1, 'one'), ref(2, 'two')], lead = x => Object.assign(s.reference, { active: x.id, out: x.out, file: x.file });
@@ -121,6 +121,7 @@ cv2.imwrite(sys.argv[2],im)`, String(seed), f);
     const a = C.compose(s).args; assert.strictEqual(a[a.indexOf('--title-mix') + 1], 'arc'); assert.deepStrictEqual(s.picks.transition.allow, ['whip-pan']); assert.deepStrictEqual(s.fontRoles, { accent: 'caveat-brush' });
   });
 
+  delete process.env.STUDIO_MODE;
   await t('previews: a card is drawn with its title, its B-roll and the name of its cut', () => {
     const card = { start: 0, end: 2 }; assert.deepStrictEqual(BP.momentsOf(card, [], []), [1]);
     assert.strictEqual(BP.momentsOf(card, [{ mode: 7, start: 0, end: 0.9 }], [{ at: 1, dur: 1 }]).length, 2, 'apart in time, so two pictures');
