@@ -21,6 +21,8 @@ const STATE = mkdtempSync(join(tmpdir(), 'studio-small-e2e-')), SDIR = join(STAT
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('ok ' + name); };
+// This fixture checks the legacy default that automatically boosts hard-to-read words.
+process.env.STUDIO_MODE = 'gated';
 process.env.STUDIO_DIR = SDIR;
 const C = await import('../kit/studio/core.mjs');
 mkdirSync(SDIR, { recursive: true }); mkdirSync(REF, { recursive: true });
